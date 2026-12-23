@@ -955,6 +955,13 @@ class L10nFr extends L10n {
       'Pour une adresse IP, un domaine gratuit sslip.io est proposé. Votre propre domaine doit pointer vers ce VPS.';
 
   @override
+  String get serversAutoUpdate => 'Mises à jour automatiques';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Cherche une nouvelle version chaque nuit et revient à la précédente si elle ne démarre pas';
+
+  @override
   String get serversVoice => 'Appels';
 
   @override

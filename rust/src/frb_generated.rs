@@ -11373,6 +11373,7 @@ const _: fn() = || {
         let _: bool = InstallOptions.voice;
         let _: u16 = InstallOptions.port;
         let _: String = InstallOptions.mem_limit;
+        let _: bool = InstallOptions.auto_update;
         let _: Option<String> = InstallOptions.image;
         let _: Option<String> = InstallOptions.binary_url;
         let _: Vec<(String, String)> = InstallOptions.settings;
@@ -12012,6 +12013,7 @@ impl SseDecode for crate::api::deploy::InstallOptions {
         let mut var_voice = <bool>::sse_decode(deserializer);
         let mut var_port = <u16>::sse_decode(deserializer);
         let mut var_memLimit = <String>::sse_decode(deserializer);
+        let mut var_autoUpdate = <bool>::sse_decode(deserializer);
         let mut var_image = <Option<String>>::sse_decode(deserializer);
         let mut var_binaryUrl = <Option<String>>::sse_decode(deserializer);
         let mut var_settings = <Vec<(String, String)>>::sse_decode(deserializer);
@@ -12024,6 +12026,7 @@ impl SseDecode for crate::api::deploy::InstallOptions {
             voice: var_voice,
             port: var_port,
             mem_limit: var_memLimit,
+            auto_update: var_autoUpdate,
             image: var_image,
             binary_url: var_binaryUrl,
             settings: var_settings,
@@ -15629,6 +15632,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::deploy::InstallOpt
             self.0.voice.into_into_dart().into_dart(),
             self.0.port.into_into_dart().into_dart(),
             self.0.mem_limit.into_into_dart().into_dart(),
+            self.0.auto_update.into_into_dart().into_dart(),
             self.0.image.into_into_dart().into_dart(),
             self.0.binary_url.into_into_dart().into_dart(),
             self.0.settings.into_into_dart().into_dart(),
@@ -17952,6 +17956,7 @@ impl SseEncode for crate::api::deploy::InstallOptions {
         <bool>::sse_encode(self.voice, serializer);
         <u16>::sse_encode(self.port, serializer);
         <String>::sse_encode(self.mem_limit, serializer);
+        <bool>::sse_encode(self.auto_update, serializer);
         <Option<String>>::sse_encode(self.image, serializer);
         <Option<String>>::sse_encode(self.binary_url, serializer);
         <Vec<(String, String)>>::sse_encode(self.settings, serializer);

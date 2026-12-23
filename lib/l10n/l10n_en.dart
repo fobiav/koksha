@@ -947,6 +947,13 @@ class L10nEn extends L10n {
       'For an IP address a free sslip.io domain is filled in. Your own domain must point to this VPS.';
 
   @override
+  String get serversAutoUpdate => 'Automatic updates';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Checks for a new release every night and returns to the previous one if it does not start';
+
+  @override
   String get serversVoice => 'Calls';
 
   @override

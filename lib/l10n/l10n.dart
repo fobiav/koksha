@@ -1808,6 +1808,18 @@ abstract class L10n {
   /// **'For an IP address a free sslip.io domain is filled in. Your own domain must point to this VPS.'**
   String get serversDomainHelper;
 
+  /// No description provided for @serversAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic updates'**
+  String get serversAutoUpdate;
+
+  /// No description provided for @serversAutoUpdateDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks for a new release every night and returns to the previous one if it does not start'**
+  String get serversAutoUpdateDescription;
+
   /// No description provided for @serversVoice.
   ///
   /// In en, this message translates to:

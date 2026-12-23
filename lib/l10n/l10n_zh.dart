@@ -922,6 +922,12 @@ class L10nZh extends L10n {
       '对于 IP 地址，会自动填入免费的 sslip.io 域名。你自己的域名必须指向此 VPS。';
 
   @override
+  String get serversAutoUpdate => '自动更新';
+
+  @override
+  String get serversAutoUpdateDescription => '每晚检查新版本，如果新版本无法启动则恢复旧版本';
+
+  @override
   String get serversVoice => '通话';
 
   @override

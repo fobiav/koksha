@@ -283,6 +283,8 @@
   "serversDetailAdvanced": "Gelişmiş",
   "serversDomain": "Alan adı",
   "serversDomainHelper": "IP adresi için ücretsiz bir sslip.io alan adı yazılır. Kendi alan adın bu VPS'i göstermelidir.",
+  "serversAutoUpdate": "Otomatik güncelleme",
+  "serversAutoUpdateDescription": "Her gece yeni sürümü denetler, yeni sürüm başlamazsa öncekine döner",
   "serversVoice": "Aramalar",
   "serversVoiceDescription": "Ses ve görüntü için aynı alan adına LiveKit kurar",
   "serversGeneral": "Kurulum",

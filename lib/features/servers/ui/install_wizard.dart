@@ -49,6 +49,7 @@ class _InstallWizardState extends ConsumerState<InstallWizard> {
   var _mode = Mode.docker;
   var _caddy = true;
   var _voice = true;
+  var _autoUpdate = true;
   late final List<ServerParam> _params;
 
   /// Settings changed from their defaults.
@@ -100,6 +101,7 @@ class _InstallWizardState extends ConsumerState<InstallWizard> {
     _mode = _defaults.mode;
     _caddy = _defaults.caddy;
     _voice = _defaults.voice;
+    _autoUpdate = _defaults.autoUpdate;
     setState(() {
       _keyConfirmed = true;
       _stage = _Stage.options;
@@ -119,6 +121,7 @@ class _InstallWizardState extends ConsumerState<InstallWizard> {
         voice: _voice,
         port: _defaults.port,
         memLimit: _defaults.memLimit,
+        autoUpdate: _autoUpdate,
         image: _defaults.image,
         settings: const [],
       );
@@ -132,6 +135,7 @@ class _InstallWizardState extends ConsumerState<InstallWizard> {
       voice: _voice,
       port: int.tryParse(_appPort.text.trim()) ?? _defaults.port,
       memLimit: _opt(_mem) ?? _defaults.memLimit,
+      autoUpdate: _autoUpdate,
       image: _mode == Mode.docker ? _opt(_image) : null,
       binaryUrl: _opt(_binaryUrl),
       settings: [
@@ -231,6 +235,12 @@ class _InstallWizardState extends ConsumerState<InstallWizard> {
         title: l.serversVoice,
         description: l.serversVoiceDescription,
         control: AppSwitch(value: _voice, onChanged: (v) => setState(() => _voice = v)),
+      ),
+      const AppGap.m(),
+      AppSettingRow(
+        title: l.serversAutoUpdate,
+        description: l.serversAutoUpdateDescription,
+        control: AppSwitch(value: _autoUpdate, onChanged: (v) => setState(() => _autoUpdate = v)),
       ),
       if (_detail == _Detail.advanced) ..._advanced(l),
       if (_error != null) ...[const AppGap.m(), AppStatus(tone: AppStatusTone.danger, text: _error!)],

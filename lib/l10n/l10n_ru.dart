@@ -950,6 +950,13 @@ class L10nRu extends L10n {
       'Для IP подставлен бесплатный домен sslip.io. Свой домен должен указывать на этот VPS.';
 
   @override
+  String get serversAutoUpdate => 'Автообновление';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Каждую ночь проверяет новый выпуск и возвращает прежний, если новый не запустился';
+
+  @override
   String get serversVoice => 'Звонки';
 
   @override

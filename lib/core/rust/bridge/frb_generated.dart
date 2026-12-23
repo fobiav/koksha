@@ -10214,8 +10214,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   InstallOptions dco_decode_install_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return InstallOptions(
       domain: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -10225,9 +10225,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       voice: dco_decode_bool(arr[5]),
       port: dco_decode_u_16(arr[6]),
       memLimit: dco_decode_String(arr[7]),
-      image: dco_decode_opt_String(arr[8]),
-      binaryUrl: dco_decode_opt_String(arr[9]),
-      settings: dco_decode_list_record_string_string(arr[10]),
+      autoUpdate: dco_decode_bool(arr[8]),
+      image: dco_decode_opt_String(arr[9]),
+      binaryUrl: dco_decode_opt_String(arr[10]),
+      settings: dco_decode_list_record_string_string(arr[11]),
     );
   }
 
@@ -12595,6 +12596,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_voice = sse_decode_bool(deserializer);
     var var_port = sse_decode_u_16(deserializer);
     var var_memLimit = sse_decode_String(deserializer);
+    var var_autoUpdate = sse_decode_bool(deserializer);
     var var_image = sse_decode_opt_String(deserializer);
     var var_binaryUrl = sse_decode_opt_String(deserializer);
     var var_settings = sse_decode_list_record_string_string(deserializer);
@@ -12607,6 +12609,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       voice: var_voice,
       port: var_port,
       memLimit: var_memLimit,
+      autoUpdate: var_autoUpdate,
       image: var_image,
       binaryUrl: var_binaryUrl,
       settings: var_settings,
@@ -15554,6 +15557,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.voice, serializer);
     sse_encode_u_16(self.port, serializer);
     sse_encode_String(self.memLimit, serializer);
+    sse_encode_bool(self.autoUpdate, serializer);
     sse_encode_opt_String(self.image, serializer);
     sse_encode_opt_String(self.binaryUrl, serializer);
     sse_encode_list_record_string_string(self.settings, serializer);

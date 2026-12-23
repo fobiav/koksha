@@ -283,6 +283,8 @@
   "serversDetailAdvanced": "Avanzado",
   "serversDomain": "Dominio",
   "serversDomainHelper": "Para una dirección IP se usa un dominio gratuito de sslip.io. Tu propio dominio debe apuntar a este VPS.",
+  "serversAutoUpdate": "Actualizaciones automáticas",
+  "serversAutoUpdateDescription": "Busca una versión nueva cada noche y vuelve a la anterior si no arranca",
   "serversVoice": "Llamadas",
   "serversVoiceDescription": "Instala LiveKit para voz y vídeo en el mismo dominio",
   "serversGeneral": "Instalación",

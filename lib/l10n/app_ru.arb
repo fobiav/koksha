@@ -283,6 +283,8 @@
   "serversDetailAdvanced": "Расширенно",
   "serversDomain": "Домен",
   "serversDomainHelper": "Для IP подставлен бесплатный домен sslip.io. Свой домен должен указывать на этот VPS.",
+  "serversAutoUpdate": "Автообновление",
+  "serversAutoUpdateDescription": "Каждую ночь проверяет новый выпуск и возвращает прежний, если новый не запустился",
   "serversVoice": "Звонки",
   "serversVoiceDescription": "Ставит LiveKit для голоса и видео на тот же домен",
   "serversGeneral": "Установка",

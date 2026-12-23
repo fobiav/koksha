@@ -948,6 +948,13 @@ class L10nTr extends L10n {
       'IP adresi için ücretsiz bir sslip.io alan adı yazılır. Kendi alan adın bu VPS\'i göstermelidir.';
 
   @override
+  String get serversAutoUpdate => 'Otomatik güncelleme';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Her gece yeni sürümü denetler, yeni sürüm başlamazsa öncekine döner';
+
+  @override
   String get serversVoice => 'Aramalar';
 
   @override

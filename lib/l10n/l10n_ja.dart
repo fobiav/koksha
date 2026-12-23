@@ -926,6 +926,13 @@ class L10nJa extends L10n {
       'IP アドレスの場合は無料の sslip.io ドメインが入ります。自分のドメインはこの VPS を指している必要があります。';
 
   @override
+  String get serversAutoUpdate => '自動更新';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      '毎晩新しいバージョンを確認し、起動しない場合は前のバージョンに戻します';
+
+  @override
   String get serversVoice => '通話';
 
   @override
