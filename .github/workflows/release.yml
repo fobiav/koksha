@@ -38,6 +38,17 @@ jobs:
         with:
           workspaces: rust
       - run: flutter build windows --release
+      # A clean Windows has no Visual C++ runtime; next to the program it needs no installation.
+      - name: Visual C++ runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$($crt.FullName)\$dll" build/windows/x64/runner/Release/
+          }
       - name: Pack
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath koksha-windows-x64-portable.zip
