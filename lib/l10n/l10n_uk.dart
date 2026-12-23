@@ -1877,7 +1877,7 @@ class L10nUk extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Запис збережено: Завантаження → Koksha → Recordings';
+      'Запис збережено: Завантаження → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {

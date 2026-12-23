@@ -3449,7 +3449,7 @@ abstract class L10n {
   /// No description provided for @callRecordSaved.
   ///
   /// In en, this message translates to:
-  /// **'Recording saved: Downloads → Koksha → Recordings'**
+  /// **'Recording saved: Downloads → KokshaDownloads → Recordings'**
   String get callRecordSaved;
 
   /// No description provided for @callRecordStoppedBy.

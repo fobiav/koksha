@@ -1833,7 +1833,8 @@ class L10nJa extends L10n {
   String get callRecordDeny => '禁止';
 
   @override
-  String get callRecordSaved => '録画を保存しました：ダウンロード → Koksha → Recordings';
+  String get callRecordSaved =>
+      '録画を保存しました：ダウンロード → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {

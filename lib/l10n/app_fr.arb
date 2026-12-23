@@ -556,7 +556,7 @@
   "callRecordAsk": "{name} veut enregistrer l'appel",
   "callRecordAllow": "Autoriser",
   "callRecordDeny": "Interdire",
-  "callRecordSaved": "Enregistrement sauvegardé : Téléchargements → Koksha → Recordings",
+  "callRecordSaved": "Enregistrement sauvegardé : Téléchargements → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} interdit l'enregistrement, il a donc été arrêté et sauvegardé",
   "callRecordDeclined": "Tout le monde n'a pas accepté l'enregistrement",
   "callRecordFailed": "Impossible d'enregistrer l'appel",

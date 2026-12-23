@@ -556,7 +556,7 @@
   "callRecordAsk": "{name} quer gravar a chamada",
   "callRecordAllow": "Permitir",
   "callRecordDeny": "Proibir",
-  "callRecordSaved": "Gravação salva: Downloads → Koksha → Recordings",
+  "callRecordSaved": "Gravação salva: Downloads → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} proíbe a gravação, então ela foi interrompida e salva",
   "callRecordDeclined": "Nem todos concordaram com a gravação",
   "callRecordFailed": "Não foi possível gravar a chamada",

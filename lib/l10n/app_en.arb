@@ -1035,7 +1035,7 @@
   },
   "callRecordAllow": "Allow",
   "callRecordDeny": "Forbid",
-  "callRecordSaved": "Recording saved: Downloads → Koksha → Recordings",
+  "callRecordSaved": "Recording saved: Downloads → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} forbids recording, so it was stopped and saved",
   "@callRecordStoppedBy": {
     "placeholders": {

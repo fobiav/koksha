@@ -556,7 +556,7 @@
   "callRecordAsk": "{name} möchte den Anruf aufnehmen",
   "callRecordAllow": "Erlauben",
   "callRecordDeny": "Verbieten",
-  "callRecordSaved": "Aufnahme gespeichert: Downloads → Koksha → Recordings",
+  "callRecordSaved": "Aufnahme gespeichert: Downloads → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} verbietet Aufnahmen, daher wurde sie beendet und gespeichert",
   "callRecordDeclined": "Nicht alle haben der Aufnahme zugestimmt",
   "callRecordFailed": "Der Anruf konnte nicht aufgenommen werden",

@@ -556,7 +556,7 @@
   "callRecordAsk": "{name} さんが通話を録画したいそうです",
   "callRecordAllow": "許可",
   "callRecordDeny": "禁止",
-  "callRecordSaved": "録画を保存しました：ダウンロード → Koksha → Recordings",
+  "callRecordSaved": "録画を保存しました：ダウンロード → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} さんが録画を禁止しているため、録画を止めて保存しました",
   "callRecordDeclined": "全員が録画に同意しませんでした",
   "callRecordFailed": "通話を録画できませんでした",

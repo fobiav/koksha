@@ -556,7 +556,7 @@
   "callRecordAsk": "{name} хочет записать звонок",
   "callRecordAllow": "Разрешить",
   "callRecordDeny": "Запретить",
-  "callRecordSaved": "Запись сохранена: Загрузки → Koksha → Записи",
+  "callRecordSaved": "Запись сохранена: Загрузки → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} запрещает запись — запись остановлена и сохранена",
   "callRecordDeclined": "Не все участники разрешили запись",
   "callRecordFailed": "Не удалось записать звонок",

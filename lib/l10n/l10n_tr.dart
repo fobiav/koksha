@@ -1874,7 +1874,7 @@ class L10nTr extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Kayıt saklandı: İndirilenler → Koksha → Recordings';
+      'Kayıt saklandı: İndirilenler → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {

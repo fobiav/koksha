@@ -556,7 +556,7 @@
   "callRecordAsk": "{name} aramayı kaydetmek istiyor",
   "callRecordAllow": "İzin ver",
   "callRecordDeny": "Yasakla",
-  "callRecordSaved": "Kayıt saklandı: İndirilenler → Koksha → Recordings",
+  "callRecordSaved": "Kayıt saklandı: İndirilenler → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} kaydı yasaklıyor, bu yüzden kayıt durduruldu ve saklandı",
   "callRecordDeclined": "Herkes kaydı kabul etmedi",
   "callRecordFailed": "Arama kaydedilemedi",

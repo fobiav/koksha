@@ -1874,7 +1874,8 @@ class L10nRu extends L10n {
   String get callRecordDeny => 'Запретить';
 
   @override
-  String get callRecordSaved => 'Запись сохранена: Загрузки → Koksha → Записи';
+  String get callRecordSaved =>
+      'Запись сохранена: Загрузки → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {

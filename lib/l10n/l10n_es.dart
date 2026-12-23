@@ -1884,7 +1884,7 @@ class L10nEs extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Grabación guardada: Descargas → Koksha → Recordings';
+      'Grabación guardada: Descargas → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {

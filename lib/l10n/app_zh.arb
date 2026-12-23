@@ -556,7 +556,7 @@
   "callRecordAsk": "{name} 想录制通话",
   "callRecordAllow": "允许",
   "callRecordDeny": "禁止",
-  "callRecordSaved": "录音已保存：下载 → Koksha → Recordings",
+  "callRecordSaved": "录音已保存：下载 → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} 禁止录制，因此录制已停止并保存",
   "callRecordDeclined": "并非所有人都同意录制",
   "callRecordFailed": "无法录制通话",

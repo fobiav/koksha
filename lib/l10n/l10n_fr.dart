@@ -1889,7 +1889,7 @@ class L10nFr extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Enregistrement sauvegardé : Téléchargements → Koksha → Recordings';
+      'Enregistrement sauvegardé : Téléchargements → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {

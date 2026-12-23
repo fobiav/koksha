@@ -1819,7 +1819,7 @@ class L10nZh extends L10n {
   String get callRecordDeny => '禁止';
 
   @override
-  String get callRecordSaved => '录音已保存：下载 → Koksha → Recordings';
+  String get callRecordSaved => '录音已保存：下载 → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {
