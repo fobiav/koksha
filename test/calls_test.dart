@@ -537,8 +537,10 @@ void main() {
 
     // Bob forbade recording: it stops, the file is saved.
     engine.receive('$bob|B', recTopic, seal({'t': 'state', 'no_rec': true, 'rec': false}));
-    await flush();
-    await flush();
+    // The file is deleted from a real disk before the notice, so its time is not known.
+    for (var i = 0; i < 500 && c.read(recordingProvider).notice == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     final s = c.read(recordingProvider);
     expect(s.recording, isFalse);
     expect(recorder.stops, 1);
