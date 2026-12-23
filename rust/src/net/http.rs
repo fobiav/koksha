@@ -95,6 +95,42 @@ impl Http {
             .await
     }
 
+    /// Downloading a public file to disk, at most `size` bytes. `progress` gets the bytes received.
+    pub async fn save(
+        &self,
+        url: Url,
+        to: &std::path::Path,
+        size: u64,
+        progress: impl Fn(u64),
+    ) -> CoreResult<()> {
+        use tokio::io::AsyncWriteExt;
+        let network =
+            |e: reqwest::Error| CoreError::new(CoreErrorKind::Network, format!("{url}: {e}"));
+        let disk = |e: std::io::Error| CoreError::new(CoreErrorKind::Io, e.to_string());
+        let mut res = self
+            .client
+            .get(url.clone())
+            .timeout(FILE_TIMEOUT)
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(network)?;
+        let mut file = tokio::fs::File::create(to).await.map_err(disk)?;
+        let mut done = 0;
+        while let Some(chunk) = res.chunk().await.map_err(network)? {
+            done += chunk.len() as u64;
+            if done > size {
+                return Err(CoreError::new(
+                    CoreErrorKind::NotKoksha,
+                    format!("{url}: larger than announced"),
+                ));
+            }
+            file.write_all(&chunk).await.map_err(disk)?;
+            progress(done);
+        }
+        file.flush().await.map_err(disk)
+    }
+
     /// Sending a request; a successful answer gives the body, an error gives [`CoreError`].
     async fn send(
         &self,

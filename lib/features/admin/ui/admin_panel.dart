@@ -156,7 +156,7 @@ class _Users extends ConsumerStatefulWidget {
 class _UsersState extends ConsumerState<_Users> {
   var _query = '';
 
-  Future<void> _change(ServerUserItem u, {bool? admin, bool? disabled}) async {
+  Future<void> _change(ServerUserItem u, {bool? admin, bool? disabled, bool? canInvite}) async {
     final l = L10n.of(context);
     if (disabled == true) {
       final ok = await showAppDialog<bool>(
@@ -175,7 +175,9 @@ class _UsersState extends ConsumerState<_Users> {
       if (ok != true) return;
     }
     try {
-      await ref.read(adminControllerProvider).setUser(u.username, admin: admin, disabled: disabled);
+      await ref
+          .read(adminControllerProvider)
+          .setUser(u.username, admin: admin, disabled: disabled, canInvite: canInvite);
     } catch (e) {
       if (mounted) showError(context, e);
     }
@@ -185,6 +187,9 @@ class _UsersState extends ConsumerState<_Users> {
     final l = L10n.of(context);
     final v = await showAppMenu<String>(context, at, [
       AppMenuItem('admin', u.admin ? l.adminRemoveRights : l.adminGiveRights, icon: AppIcons.key),
+      // An administrator invites anyway.
+      if (!u.admin)
+        AppMenuItem('invite', u.canInvite ? l.memberDenyInvite : l.memberAllowInvite, icon: AppIcons.personAdd),
       AppMenuItem(
         'block',
         u.disabled ? l.adminUnblock : l.adminBlock,
@@ -196,6 +201,8 @@ class _UsersState extends ConsumerState<_Users> {
     switch (v) {
       case 'admin':
         await _change(u, admin: !u.admin);
+      case 'invite':
+        await _change(u, canInvite: !u.canInvite);
       case 'block':
         await _change(u, disabled: !u.disabled);
     }

@@ -41,6 +41,7 @@ class FakeDeploy implements DeployRepository {
     voice: true,
     port: 3000,
     memLimit: '150m',
+    autoUpdate: true,
     settings: const [],
   );
 

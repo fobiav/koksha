@@ -2,12 +2,22 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <cwchar>
+
 #include "app_links/app_links_plugin_c_api.h"
 #include "flutter_window.h"
 #include "utils.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // An update: this new version puts itself in place of the old one and starts it.
+  if (std::wcsncmp(command_line, L"--apply-update ", 15) == 0) {
+    HMODULE core = ::LoadLibraryW(L"koksha_core.dll");
+    auto apply = core ? reinterpret_cast<int (*)()>(
+                            ::GetProcAddress(core, "koksha_apply_update"))
+                      : nullptr;
+    return apply ? apply() : EXIT_FAILURE;
+  }
   // A koksha:// link goes to the app if it is already running, no second window opens.
   if (SendAppLinkToInstance()) {
     return EXIT_SUCCESS;

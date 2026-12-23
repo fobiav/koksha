@@ -45,8 +45,8 @@ class AdminController {
     ref.invalidate(adminSettingsProvider);
   }
 
-  Future<void> setUser(String username, {bool? admin, bool? disabled}) async {
-    await _client.setAdminUser(username: username, admin: admin, disabled: disabled);
+  Future<void> setUser(String username, {bool? admin, bool? disabled, bool? canInvite}) async {
+    await _client.setAdminUser(username: username, admin: admin, disabled: disabled, canInvite: canInvite);
     ref.invalidate(adminUsersProvider);
   }
 

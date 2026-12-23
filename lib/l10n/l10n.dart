@@ -1808,6 +1808,18 @@ abstract class L10n {
   /// **'For an IP address a free sslip.io domain is filled in. Your own domain must point to this VPS.'**
   String get serversDomainHelper;
 
+  /// No description provided for @serversAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic updates'**
+  String get serversAutoUpdate;
+
+  /// No description provided for @serversAutoUpdateDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks for a new release every night and returns to the previous one if it does not start'**
+  String get serversAutoUpdateDescription;
+
   /// No description provided for @serversVoice.
   ///
   /// In en, this message translates to:
@@ -3449,7 +3461,7 @@ abstract class L10n {
   /// No description provided for @callRecordSaved.
   ///
   /// In en, this message translates to:
-  /// **'Recording saved: Downloads → Koksha → Recordings'**
+  /// **'Recording saved: Downloads → KokshaDownloads → Recordings'**
   String get callRecordSaved;
 
   /// No description provided for @callRecordStoppedBy.
@@ -8264,6 +8276,138 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'“{text}”'**
   String quoted(String text);
+
+  /// No description provided for @inviteOnceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Each link works for one person: they sign up with it and appear in your contacts right away. People you invite cannot invite others.'**
+  String get inviteOnceText;
+
+  /// No description provided for @inviteOnceCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a one-time link'**
+  String get inviteOnceCreate;
+
+  /// No description provided for @inviteOnceUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used yet'**
+  String get inviteOnceUnused;
+
+  /// No description provided for @inviteOnceDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the link'**
+  String get inviteOnceDelete;
+
+  /// No description provided for @inviteOnceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many unused links. Cancel the ones you do not need'**
+  String get inviteOnceLimit;
+
+  /// No description provided for @inviteContactText.
+  ///
+  /// In en, this message translates to:
+  /// **'The link adds you to each other if the friend already has an account. Only the administrator and the people they invited can bring new people to this server.'**
+  String get inviteContactText;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available'**
+  String updateTitle(String version);
+
+  /// No description provided for @updateText.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {version}. The update takes less than a minute, the app restarts by itself.'**
+  String updateText(String version);
+
+  /// No description provided for @updateCall.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in a call: it will be interrupted.'**
+  String get updateCall;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this version'**
+  String get updateLater;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading: {percent} %'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateBar.
+  ///
+  /// In en, this message translates to:
+  /// **'New version {version} is available'**
+  String updateBar(String version);
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get updateChecking;
+
+  /// No description provided for @updateLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the latest version'**
+  String get updateLatest;
+
+  /// No description provided for @updateVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String updateVersion(String version);
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update. Try again or download the new version from the site and unpack it over this one.'**
+  String get updateFailed;
+
+  /// No description provided for @updateOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the site'**
+  String get updateOpenPage;
+
+  /// No description provided for @pickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When to send'**
+  String get pickTitle;
+
+  /// No description provided for @pickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get pickTime;
+
+  /// No description provided for @pickTimeWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 18:30'**
+  String get pickTimeWrong;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

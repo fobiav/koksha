@@ -10,6 +10,7 @@ import '../core/messaging/presence.dart';
 import '../core/messaging/secret.dart';
 import '../core/notifications/notifications.dart';
 import '../core/platform.dart';
+import '../core/update/update.dart';
 import '../features/auth/state/invite_links.dart';
 import 'unread_badges.dart';
 
@@ -46,6 +47,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(updateProvider.notifier).start(hidden: widget.hidden));
     // On Windows the launcher itself does not show the window (windows/runner).
     if (widget.hidden && !isWindows) {
       WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(desktopShellProvider)?.hide());

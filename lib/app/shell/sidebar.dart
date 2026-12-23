@@ -25,6 +25,7 @@ import '../../features/contacts/ui/status_menu.dart';
 import '../../features/security/ui/outage_banner.dart';
 import '../../features/spaces/state/spaces_state.dart';
 import '../../features/spaces/ui/spaces_tab.dart';
+import '../../features/update/ui/update_views.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/kit/kit.dart';
 import '../../ui/theme/tokens.dart';
@@ -166,6 +167,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
               ],
             ),
             const ConnectionBanner(),
+            const UpdateBar(),
             Expanded(
               child: searching
                   ? _Found(query: _query.text.trim(), people: _people, onOpened: _clear)

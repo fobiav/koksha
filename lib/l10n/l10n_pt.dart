@@ -953,6 +953,13 @@ class L10nPt extends L10n {
       'Para um endereço IP é usado um domínio gratuito do sslip.io. Seu próprio domínio deve apontar para este VPS.';
 
   @override
+  String get serversAutoUpdate => 'Atualizações automáticas';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Procura uma versão nova todas as noites e volta à anterior se ela não iniciar';
+
+  @override
   String get serversVoice => 'Chamadas';
 
   @override
@@ -1880,7 +1887,7 @@ class L10nPt extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Gravação salva: Downloads → Koksha → Recordings';
+      'Gravação salva: Downloads → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {
@@ -4600,4 +4607,84 @@ class L10nPt extends L10n {
   String quoted(String text) {
     return '“$text”';
   }
+
+  @override
+  String get inviteOnceText =>
+      'Cada link serve para uma pessoa: ela cria a conta com ele e aparece na hora nos seus contatos. Quem você convidar não poderá convidar outros.';
+
+  @override
+  String get inviteOnceCreate => 'Criar um link de uso único';
+
+  @override
+  String get inviteOnceUnused => 'Ainda não usados';
+
+  @override
+  String get inviteOnceDelete => 'Cancelar o link';
+
+  @override
+  String get inviteOnceLimit =>
+      'Links não usados demais. Cancele os desnecessários';
+
+  @override
+  String get inviteContactText =>
+      'O link adiciona vocês um ao outro se o amigo já tiver conta. Só o administrador e as pessoas que ele convidou podem trazer gente nova para este servidor.';
+
+  @override
+  String updateTitle(String version) {
+    return 'Versão $version disponível';
+  }
+
+  @override
+  String updateText(String version) {
+    return 'Você tem a $version. A atualização leva menos de um minuto e o aplicativo reinicia sozinho.';
+  }
+
+  @override
+  String get updateCall => 'Você está em uma chamada: ela será interrompida.';
+
+  @override
+  String get updateLater => 'Usar esta versão';
+
+  @override
+  String get updateNow => 'Atualizar';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Baixando: $percent %';
+  }
+
+  @override
+  String updateBar(String version) {
+    return 'Há uma versão nova: $version';
+  }
+
+  @override
+  String get updateCheck => 'Procurar atualizações';
+
+  @override
+  String get updateChecking => 'Procurando atualizações…';
+
+  @override
+  String get updateLatest => 'Você tem a versão mais recente';
+
+  @override
+  String updateVersion(String version) {
+    return 'Versão $version';
+  }
+
+  @override
+  String get updateFailed =>
+      'Não foi possível atualizar. Tente de novo ou baixe a versão nova do site e descompacte por cima desta.';
+
+  @override
+  String get updateOpenPage => 'Abrir o site';
+
+  @override
+  String get pickTitle => 'Quando enviar';
+
+  @override
+  String get pickTime => 'Hora';
+
+  @override
+  String get pickTimeWrong => 'Por exemplo, 18:30';
 }

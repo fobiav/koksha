@@ -955,6 +955,13 @@ class L10nFr extends L10n {
       'Pour une adresse IP, un domaine gratuit sslip.io est proposé. Votre propre domaine doit pointer vers ce VPS.';
 
   @override
+  String get serversAutoUpdate => 'Mises à jour automatiques';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Cherche une nouvelle version chaque nuit et revient à la précédente si elle ne démarre pas';
+
+  @override
   String get serversVoice => 'Appels';
 
   @override
@@ -1889,7 +1896,7 @@ class L10nFr extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Enregistrement sauvegardé : Téléchargements → Koksha → Recordings';
+      'Enregistrement sauvegardé : Téléchargements → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {
@@ -4626,4 +4633,84 @@ class L10nFr extends L10n {
   String quoted(String text) {
     return '« $text »';
   }
+
+  @override
+  String get inviteOnceText =>
+      'Chaque lien sert à une seule personne : elle s\'inscrit avec et apparaît aussitôt dans vos contacts. Vos invités ne pourront inviter personne.';
+
+  @override
+  String get inviteOnceCreate => 'Créer un lien à usage unique';
+
+  @override
+  String get inviteOnceUnused => 'Pas encore utilisés';
+
+  @override
+  String get inviteOnceDelete => 'Annuler le lien';
+
+  @override
+  String get inviteOnceLimit =>
+      'Trop de liens non utilisés. Annulez ceux dont vous n\'avez pas besoin';
+
+  @override
+  String get inviteContactText =>
+      'Le lien vous ajoute l\'un à l\'autre si votre ami a déjà un compte. Seuls l\'administrateur et les personnes qu\'il a invitées peuvent faire venir du monde sur ce serveur.';
+
+  @override
+  String updateTitle(String version) {
+    return 'La version $version est disponible';
+  }
+
+  @override
+  String updateText(String version) {
+    return 'Vous avez la $version. La mise à jour prend moins d\'une minute, l\'application redémarre toute seule.';
+  }
+
+  @override
+  String get updateCall => 'Vous êtes en appel : il sera interrompu.';
+
+  @override
+  String get updateLater => 'Lancer cette version';
+
+  @override
+  String get updateNow => 'Mettre à jour';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Téléchargement : $percent %';
+  }
+
+  @override
+  String updateBar(String version) {
+    return 'Nouvelle version $version disponible';
+  }
+
+  @override
+  String get updateCheck => 'Rechercher des mises à jour';
+
+  @override
+  String get updateChecking => 'Recherche de mises à jour…';
+
+  @override
+  String get updateLatest => 'Vous avez la dernière version';
+
+  @override
+  String updateVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get updateFailed =>
+      'La mise à jour a échoué. Réessayez ou téléchargez la nouvelle version sur le site et décompressez-la par-dessus celle-ci.';
+
+  @override
+  String get updateOpenPage => 'Ouvrir le site';
+
+  @override
+  String get pickTitle => 'Quand envoyer';
+
+  @override
+  String get pickTime => 'Heure';
+
+  @override
+  String get pickTimeWrong => 'Par exemple 18:30';
 }

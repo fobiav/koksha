@@ -478,6 +478,8 @@
   "serversDetailAdvanced": "Advanced",
   "serversDomain": "Domain",
   "serversDomainHelper": "For an IP address a free sslip.io domain is filled in. Your own domain must point to this VPS.",
+  "serversAutoUpdate": "Automatic updates",
+  "serversAutoUpdateDescription": "Checks for a new release every night and returns to the previous one if it does not start",
   "serversVoice": "Calls",
   "serversVoiceDescription": "Installs LiveKit for voice and video on the same domain",
   "serversGeneral": "Installation",
@@ -1035,7 +1037,7 @@
   },
   "callRecordAllow": "Allow",
   "callRecordDeny": "Forbid",
-  "callRecordSaved": "Recording saved: Downloads → Koksha → Recordings",
+  "callRecordSaved": "Recording saved: Downloads → KokshaDownloads → Recordings",
   "callRecordStoppedBy": "{name} forbids recording, so it was stopped and saved",
   "@callRecordStoppedBy": {
     "placeholders": {
@@ -2679,5 +2681,62 @@
         "type": "int"
       }
     }
-  }
+  },
+  "inviteOnceText": "Each link works for one person: they sign up with it and appear in your contacts right away. People you invite cannot invite others.",
+  "inviteOnceCreate": "Create a one-time link",
+  "inviteOnceUnused": "Not used yet",
+  "inviteOnceDelete": "Cancel the link",
+  "inviteOnceLimit": "Too many unused links. Cancel the ones you do not need",
+  "inviteContactText": "The link adds you to each other if the friend already has an account. Only the administrator and the people they invited can bring new people to this server.",
+  "updateTitle": "Version {version} is available",
+  "@updateTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateText": "You have {version}. The update takes less than a minute, the app restarts by itself.",
+  "@updateText": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCall": "You are in a call: it will be interrupted.",
+  "updateLater": "Run this version",
+  "updateNow": "Update",
+  "updateDownloading": "Downloading: {percent} %",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateBar": "New version {version} is available",
+  "@updateBar": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheck": "Check for updates",
+  "updateChecking": "Checking for updates…",
+  "updateLatest": "You have the latest version",
+  "updateVersion": "Version {version}",
+  "@updateVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFailed": "Could not update. Try again or download the new version from the site and unpack it over this one.",
+  "updateOpenPage": "Open the site",
+  "pickTitle": "When to send",
+  "pickTime": "Time",
+  "pickTimeWrong": "For example, 18:30"
 }

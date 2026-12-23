@@ -947,6 +947,13 @@ class L10nEn extends L10n {
       'For an IP address a free sslip.io domain is filled in. Your own domain must point to this VPS.';
 
   @override
+  String get serversAutoUpdate => 'Automatic updates';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Checks for a new release every night and returns to the previous one if it does not start';
+
+  @override
   String get serversVoice => 'Calls';
 
   @override
@@ -1872,7 +1879,7 @@ class L10nEn extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Recording saved: Downloads → Koksha → Recordings';
+      'Recording saved: Downloads → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {
@@ -4587,4 +4594,84 @@ class L10nEn extends L10n {
   String quoted(String text) {
     return '“$text”';
   }
+
+  @override
+  String get inviteOnceText =>
+      'Each link works for one person: they sign up with it and appear in your contacts right away. People you invite cannot invite others.';
+
+  @override
+  String get inviteOnceCreate => 'Create a one-time link';
+
+  @override
+  String get inviteOnceUnused => 'Not used yet';
+
+  @override
+  String get inviteOnceDelete => 'Cancel the link';
+
+  @override
+  String get inviteOnceLimit =>
+      'Too many unused links. Cancel the ones you do not need';
+
+  @override
+  String get inviteContactText =>
+      'The link adds you to each other if the friend already has an account. Only the administrator and the people they invited can bring new people to this server.';
+
+  @override
+  String updateTitle(String version) {
+    return 'Version $version is available';
+  }
+
+  @override
+  String updateText(String version) {
+    return 'You have $version. The update takes less than a minute, the app restarts by itself.';
+  }
+
+  @override
+  String get updateCall => 'You are in a call: it will be interrupted.';
+
+  @override
+  String get updateLater => 'Run this version';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading: $percent %';
+  }
+
+  @override
+  String updateBar(String version) {
+    return 'New version $version is available';
+  }
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateChecking => 'Checking for updates…';
+
+  @override
+  String get updateLatest => 'You have the latest version';
+
+  @override
+  String updateVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get updateFailed =>
+      'Could not update. Try again or download the new version from the site and unpack it over this one.';
+
+  @override
+  String get updateOpenPage => 'Open the site';
+
+  @override
+  String get pickTitle => 'When to send';
+
+  @override
+  String get pickTime => 'Time';
+
+  @override
+  String get pickTimeWrong => 'For example, 18:30';
 }

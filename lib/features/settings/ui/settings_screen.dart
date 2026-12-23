@@ -8,6 +8,7 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../admin/ui/admin_panel.dart';
 import '../../security/ui/security_panel.dart';
+import '../../update/ui/update_views.dart';
 import 'accounts_panel.dart';
 import 'appearance_panel.dart';
 import 'connection_panel.dart';
@@ -59,7 +60,8 @@ class SettingsScreen extends ConsumerWidget {
         AppNavPage(icon: AppIcons.lock, label: l.privacyTitle, builder: (_) => const PrivacyPanel()),
         AppNavPage(icon: AppIcons.key, label: l.securityTitle, builder: (_) => const SecurityPanel()),
         AppNavPage(icon: AppIcons.person, label: l.accountsTitle, builder: (_) => const AccountsPanel()),
-        if (visibleSettings(SettingsSection.desktop).isNotEmpty) section(SettingsSection.desktop, AppIcons.window),
+        if (visibleSettings(SettingsSection.desktop).isNotEmpty)
+          section(SettingsSection.desktop, AppIcons.window, below: const UpdatePanel()),
         section(SettingsSection.storage, AppIcons.backup, below: const StoragePanel()),
         AppNavPage(
           icon: AppIcons.connection,

@@ -147,6 +147,7 @@ class InstallOptions {
   final bool voice;
   final int port;
   final String memLimit;
+  final bool autoUpdate;
   final String? image;
   final String? binaryUrl;
   final List<(String, String)> settings;
@@ -160,6 +161,7 @@ class InstallOptions {
     required this.voice,
     required this.port,
     required this.memLimit,
+    required this.autoUpdate,
     this.image,
     this.binaryUrl,
     required this.settings,
@@ -175,6 +177,7 @@ class InstallOptions {
       voice.hashCode ^
       port.hashCode ^
       memLimit.hashCode ^
+      autoUpdate.hashCode ^
       image.hashCode ^
       binaryUrl.hashCode ^
       settings.hashCode;
@@ -192,6 +195,7 @@ class InstallOptions {
           voice == other.voice &&
           port == other.port &&
           memLimit == other.memLimit &&
+          autoUpdate == other.autoUpdate &&
           image == other.image &&
           binaryUrl == other.binaryUrl &&
           settings == other.settings;

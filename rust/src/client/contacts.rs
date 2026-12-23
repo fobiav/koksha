@@ -1,11 +1,13 @@
 //! Contacts, requests, blocks, finding people.
 
 use koksha_proto::contacts::{
-    ContactRequest, ContactRequestOutcome, ContactsResponse, NewContactRequest, NewContactResponse,
-    PersonalInvite, UserSearchResponse,
+    self as proto, ContactRequest, ContactRequestOutcome, ContactsResponse, NewContactRequest,
+    NewContactResponse, PersonalInvite, UserSearchResponse,
 };
 
-use super::{Client, ContactsView, Person, PersonalInviteLink, RequestItem};
+use super::{
+    Client, ContactsView, InviteRight, OneTimeInviteLink, Person, PersonalInviteLink, RequestItem,
+};
 use crate::error::CoreResult;
 use crate::net::Method;
 
@@ -82,15 +84,58 @@ impl Client {
         } else {
             self.inner.api.get(&path, &[]).await?
         };
+        Ok(PersonalInviteLink {
+            link: self.invite_link(&r.code),
+            right: match r.right {
+                proto::InviteRight::Many => InviteRight::Many,
+                proto::InviteRight::Once => InviteRight::Once,
+                proto::InviteRight::None => InviteRight::None,
+            },
+            code: r.code,
+        })
+    }
+
+    fn invite_link(&self, code: &str) -> String {
         let frag: String = url::form_urlencoded::Serializer::new(String::new())
-            .append_pair("invite", &r.code)
+            .append_pair("invite", code)
             .append_pair("from", &self.inner.me)
             .finish();
         let base = self.inner.api.base().as_str().trim_end_matches('/');
-        Ok(PersonalInviteLink {
-            link: format!("{base}/join#{frag}"),
-            code: r.code,
-        })
+        format!("{base}/join#{frag}")
+    }
+
+    fn one_time_link(&self, i: proto::OneTimeInvite) -> OneTimeInviteLink {
+        OneTimeInviteLink {
+            link: self.invite_link(&i.code),
+            code: i.code,
+            created_at: i.created_at,
+        }
+    }
+
+    /// Unused links for one person each, new ones first.
+    pub async fn one_time_invites(&self) -> CoreResult<Vec<OneTimeInviteLink>> {
+        let r: proto::OneTimeInvites = self.inner.api.get(&["account", "invites"], &[]).await?;
+        Ok(r.invites
+            .into_iter()
+            .map(|i| self.one_time_link(i))
+            .collect())
+    }
+
+    pub async fn add_one_time_invite(&self) -> CoreResult<OneTimeInviteLink> {
+        let r = self
+            .inner
+            .api
+            .send(Method::POST, &["account", "invites"], &())
+            .await?;
+        Ok(self.one_time_link(r))
+    }
+
+    /// An unused link stops working.
+    pub async fn delete_one_time_invite(&self, code: &str) -> CoreResult<()> {
+        self.inner
+            .api
+            .call(Method::DELETE, &["account", "invites", code], None::<&()>)
+            .await
     }
 
     pub async fn accept_request(&self, id: &str) -> CoreResult<()> {

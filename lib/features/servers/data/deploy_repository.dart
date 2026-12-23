@@ -2,9 +2,9 @@
 // bridge directly.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../../core/rust/bridge/api/deploy.dart' as core;
+import '../../../core/storage/downloads.dart';
 
 export '../../../core/rust/bridge/api/deploy.dart'
     show BackedUp, DeployEvent, DeployEventKind, DeployOutcome, InstallOptions, Installed, Mode, ServerParam, SshLogin;
@@ -38,8 +38,7 @@ class DeployRepository {
       core.deployDownload(login: login, remotePath: remotePath, localPath: localPath);
 
   /// Folder for downloaded backups.
-  Future<String> backupDir() async =>
-      ((await getDownloadsDirectory()) ?? await getApplicationDocumentsDirectory()).path;
+  Future<String> backupDir() async => (await downloadsDir()).path;
 }
 
 final deployRepositoryProvider = Provider<DeployRepository>((ref) => const DeployRepository());

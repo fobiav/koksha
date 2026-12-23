@@ -147,14 +147,6 @@ ThemeData buildThemeData(AppTokens t) {
       decoration: BoxDecoration(color: c.surfaceRaised, borderRadius: BorderRadius.circular(t.radii.s)),
       textStyle: t.text.caption.copyWith(color: c.text),
     ),
-    datePickerTheme: DatePickerThemeData(
-      backgroundColor: c.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radii.l)),
-    ),
-    timePickerTheme: TimePickerThemeData(
-      backgroundColor: c.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radii.l)),
-    ),
     extensions: [t],
   );
 }

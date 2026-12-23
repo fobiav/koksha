@@ -18,7 +18,7 @@ Get the latest version on the [releases page](https://github.com/fobiav/koksha/r
 
 | System | File |
 | --- | --- |
-| Windows 10 and 11 | `koksha-windows-x64.zip`: unpack it and run `koksha.exe` |
+| Windows 10 and 11 | `koksha-windows-x64-setup.exe`: the installer, no administrator rights needed. Without installing: `koksha-windows-x64-portable.zip`, unpack it and run `koksha.exe` |
 | Android | `koksha-android-arm64-v8a.apk` for most phones |
 | Linux | `koksha-linux-x64.tar.gz`: unpack it and run `koksha` |
 

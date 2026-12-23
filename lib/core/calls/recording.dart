@@ -2,7 +2,7 @@
 // - a conversation is sound only; when finished it goes to the call chat (if it
 //   cannot be sent, the file stays);
 // - a shared screen, someone's or the own one, is video with sound saved to a
-//   file on this computer ("Downloads/Koksha/Recordings").
+//   file on this computer ("Downloads/KokshaDownloads/Recordings").
 //
 // Who may be recorded is agreed by the participants over the call data channel
 // (topic `rec`, spec 07 §7.8):
@@ -22,10 +22,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../messaging/messaging.dart';
 import '../rust/bridge/api/record.dart' as bridge;
+import '../storage/downloads.dart';
 import 'calls.dart';
 
 /// Data channel topic for recording.
@@ -80,14 +80,8 @@ final callRecorderProvider = Provider<CallRecorder>((ref) => const RustCallRecor
 
 /// Folder for recordings.
 final recordingsDirProvider = Provider<Future<Directory> Function()>(
-  (ref) => () async {
-    final base = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
-    final sep = Platform.pathSeparator;
-    return Directory(
-      '${base.path}${sep}Koksha$sep'
-      'Recordings',
-    );
-  },
+  (ref) =>
+      () => downloadsDir('Recordings'),
 );
 
 /// Whether I forbid recording calls with me (shared by all devices of the

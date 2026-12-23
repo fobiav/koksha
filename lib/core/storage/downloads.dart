@@ -1,4 +1,5 @@
-// Where files are saved for the person: the system "Downloads" folder.
+// Where files are saved for the person: "Downloads/KokshaDownloads", with
+// folders for call recordings and (on a computer) the cache inside.
 
 import 'dart:io';
 
@@ -10,9 +11,13 @@ import '../platform.dart';
 /// paths).
 String safeFileName(String name) => name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
 
-Future<Directory> downloadsDir() async => await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+/// The folder for saved files or a folder [inside] it; created if missing.
+Future<Directory> downloadsDir([String? inside]) async {
+  final base = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+  return Directory([base.path, 'KokshaDownloads', ?inside].join(Platform.pathSeparator)).create(recursive: true);
+}
 
-/// A free name in "Downloads" (with a number if taken).
+/// A free name among saved files (with a number if taken).
 Future<File> freeDownload(String original) async {
   final name = safeFileName(original);
   final dir = await downloadsDir();

@@ -5,7 +5,7 @@ import 'package:koksha/core/format.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/l10n/l10n_en.dart';
 import 'package:koksha/ui/kit/kit.dart';
-import 'package:material_ui/material_ui.dart' show Dialog;
+import 'package:material_ui/material_ui.dart' show Builder, Dialog, EditableText;
 
 import 'support/fake_client.dart';
 
@@ -73,6 +73,39 @@ void main() {
     await tester.tap(find.text('10 s'));
     await tester.pumpAndSettle();
     expect(client.calls, contains('send $_dm burns ttl=10'));
+  });
+
+  testWidgets('own date and time: the window of the app', (tester) async {
+    DateTime? picked;
+    await pumpWithClient(
+      tester,
+      FakeClient(),
+      Builder(
+        builder: (context) => AppButton(
+          label: 'open',
+          onPressed: () async => picked = await showAppDateTimePicker(
+            context,
+            title: 'When',
+            initial: DateTime(2026, 12, 23, 15),
+            first: DateTime(2026, 12, 23, 14),
+            last: DateTime(2027, 12, 23),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5'));
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5'));
+    await tester.enterText(find.byType(EditableText), '25:00');
+    await tester.pumpAndSettle();
+    expect(find.text('For example, 18:30'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '9:05');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(picked, DateTime(2027, 1, 5, 9, 5));
   });
 
   testWidgets('scheduled: "In an hour", the bar above the field, send now, cancel', (tester) async {

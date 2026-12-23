@@ -82,8 +82,8 @@ class FakeClient extends Fake implements KokshaClient {
   Future<List<ServerUserItem>> adminUsers() async => users;
 
   @override
-  Future<void> setAdminUser({required String username, bool? admin, bool? disabled}) async =>
-      calls.add('user $username admin=$admin disabled=$disabled');
+  Future<void> setAdminUser({required String username, bool? admin, bool? disabled, bool? canInvite}) async => calls
+      .add(canInvite == null ? 'user $username admin=$admin disabled=$disabled' : 'user $username invite=$canInvite');
 
   @override
   Future<KnownServerList> adminServers() async => servers;
@@ -552,7 +552,21 @@ class FakeClient extends Fake implements KokshaClient {
   Future<PersonalInviteLink> personalInvite({required bool renew}) async => PersonalInviteLink(
     code: renew ? 'NEW' : 'OLD',
     link: 'https://example.org/join#invite=${renew ? 'NEW' : 'OLD'}&from=me',
+    right: inviteRight,
   );
+
+  InviteRight inviteRight = InviteRight.many;
+  List<OneTimeInviteLink> oneTime = [];
+
+  @override
+  Future<List<OneTimeInviteLink>> oneTimeInvites() async => oneTime;
+
+  @override
+  Future<OneTimeInviteLink> addOneTimeInvite() async =>
+      const OneTimeInviteLink(code: 'ONE', link: 'https://example.org/join#invite=ONE&from=me', createdAt: 0);
+
+  @override
+  Future<void> deleteOneTimeInvite({required String code}) async => calls.add('delete invite $code');
 
   @override
   Future<void> removeContact({required String address}) async => calls.add('remove $address');

@@ -1,4 +1,5 @@
-// Cache of decrypted attachments on the device: `<data folder>/cache/<sha256>`.
+// Cache of decrypted attachments on the device: `KokshaDownloads/Cache/<sha256>`
+// on a computer, the private folder of the app on a phone.
 // One mechanism for everything: pictures, sound, stickers, "Open" and "Save".
 
 import 'dart:async';
@@ -8,8 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../messaging/messaging.dart';
+import '../platform.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
+import 'downloads.dart';
 
 class FileCache {
   FileCache(this.dir, {this.openDir});
@@ -93,14 +96,16 @@ class FileCache {
 }
 
 final fileCacheProvider = FutureProvider<FileCache>((ref) async {
-  final data = await ref.watch(dataDirProvider.future);
   String? open;
   try {
     open = '${(await getTemporaryDirectory()).path}${Platform.pathSeparator}koksha-open';
   } catch (_) {
     open = null;
   }
-  return FileCache('$data${Platform.pathSeparator}cache', openDir: open);
+  final dir = isDesktop
+      ? (await downloadsDir('Cache')).path
+      : '${await ref.watch(dataDirProvider.future)}${Platform.pathSeparator}cache';
+  return FileCache(dir, openDir: open);
 });
 
 /// Cache limit from settings, bytes (`0` means no limit).

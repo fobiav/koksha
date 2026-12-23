@@ -950,6 +950,13 @@ class L10nUk extends L10n {
       'Для IP-адреси підставлено безкоштовний домен sslip.io. Власний домен має вказувати на цей VPS.';
 
   @override
+  String get serversAutoUpdate => 'Автооновлення';
+
+  @override
+  String get serversAutoUpdateDescription =>
+      'Щоночі перевіряє новий випуск і повертає попередній, якщо новий не запустився';
+
+  @override
   String get serversVoice => 'Дзвінки';
 
   @override
@@ -1877,7 +1884,7 @@ class L10nUk extends L10n {
 
   @override
   String get callRecordSaved =>
-      'Запис збережено: Завантаження → Koksha → Recordings';
+      'Запис збережено: Завантаження → KokshaDownloads → Recordings';
 
   @override
   String callRecordStoppedBy(String name) {
@@ -4591,4 +4598,84 @@ class L10nUk extends L10n {
   String quoted(String text) {
     return '«$text»';
   }
+
+  @override
+  String get inviteOnceText =>
+      'Кожне посилання — для однієї людини: вона зареєструється за ним і одразу з\'явиться у ваших контактах. Запрошувати інших ваші гості не зможуть.';
+
+  @override
+  String get inviteOnceCreate => 'Створити одноразове посилання';
+
+  @override
+  String get inviteOnceUnused => 'Ще не використані';
+
+  @override
+  String get inviteOnceDelete => 'Скасувати посилання';
+
+  @override
+  String get inviteOnceLimit =>
+      'Забагато невикористаних посилань. Скасуйте зайві';
+
+  @override
+  String get inviteContactText =>
+      'Посилання додасть вас одне до одного, якщо у друга вже є акаунт. Нових людей на цей сервер запрошують лише адміністратор і ті, кого запросив він сам.';
+
+  @override
+  String updateTitle(String version) {
+    return 'Доступна версія $version';
+  }
+
+  @override
+  String updateText(String version) {
+    return 'Зараз встановлено $version. Оновлення триватиме менше хвилини, програма перезапуститься сама.';
+  }
+
+  @override
+  String get updateCall => 'Зараз триває дзвінок — він перерветься.';
+
+  @override
+  String get updateLater => 'Запустити цю версію';
+
+  @override
+  String get updateNow => 'Оновити';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Завантаження: $percent %';
+  }
+
+  @override
+  String updateBar(String version) {
+    return 'Доступна нова версія $version';
+  }
+
+  @override
+  String get updateCheck => 'Перевірити оновлення';
+
+  @override
+  String get updateChecking => 'Перевіряємо оновлення…';
+
+  @override
+  String get updateLatest => 'У вас остання версія';
+
+  @override
+  String updateVersion(String version) {
+    return 'Версія $version';
+  }
+
+  @override
+  String get updateFailed =>
+      'Не вдалося оновити. Спробуйте ще раз або завантажте нову версію із сайту й розпакуйте поверх цієї.';
+
+  @override
+  String get updateOpenPage => 'Відкрити сайт';
+
+  @override
+  String get pickTitle => 'Коли надіслати';
+
+  @override
+  String get pickTime => 'Час';
+
+  @override
+  String get pickTimeWrong => 'Наприклад, 18:30';
 }

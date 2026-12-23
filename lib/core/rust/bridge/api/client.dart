@@ -41,6 +41,8 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> addMember({required String roomId, required String address});
 
+  Future<OneTimeInviteLink> addOneTimeInvite();
+
   /// A picture as a sticker in an own pack (without a pack, in a new one called `name`).
   Future<StickerPackRef> addStickerImage({
     StickerPackRef? pack,
@@ -131,6 +133,8 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> deleteMessage({required String roomId, required String eventId});
 
+  Future<void> deleteOneTimeInvite({required String code});
+
   /// Delete own uploads from the server.
   Future<void> deleteServerFiles({required List<String> uris});
 
@@ -208,6 +212,8 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   /// Whether I forbid recording calls with me (shared by all devices).
   bool noRec();
+
+  Future<List<OneTimeInviteLink>> oneTimeInvites();
 
   /// Opens the local database of the account; `data_dir` is the app data folder.
   static KokshaClient open({
@@ -392,6 +398,7 @@ abstract class KokshaClient implements RustOpaqueInterface {
     required String username,
     bool? admin,
     bool? disabled,
+    bool? canInvite,
   });
 
   Future<void> setAlias({required String address, String? alias});

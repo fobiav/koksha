@@ -87,6 +87,17 @@ async fn personal_invite_and_delete_chat() {
         anna.personal_invite(false).await.expect("same").code,
         link.code
     );
+    // One-time links lead to the same place.
+    let once = anna.add_one_time_invite().await.expect("one-time");
+    let parsed = account::parse_invite(&once.link).expect("parse");
+    assert_eq!(parsed.invite, once.code);
+    let unused = anna.one_time_invites().await.expect("list");
+    assert_eq!(unused.len(), 1);
+    assert_eq!(unused[0], once);
+    anna.delete_one_time_invite(&once.code)
+        .await
+        .expect("delete");
+    assert!(anna.one_time_invites().await.expect("list").is_empty());
     // By a personal invite people become contacts at once, without an answer.
     assert!(
         boris

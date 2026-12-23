@@ -34,6 +34,7 @@ pub struct _InstallOptions {
     pub voice: bool,
     pub port: u16,
     pub mem_limit: String,
+    pub auto_update: bool,
     pub image: Option<String>,
     pub binary_url: Option<String>,
     pub settings: Vec<(String, String)>,

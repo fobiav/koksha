@@ -39,6 +39,7 @@ enum AppSound {
   join([Tone(523), Tone(784)]),
   leave([Tone(784), Tone(523)]),
   message([Tone(880, sec: 0.09, volume: 0.08), Tone(1175, sec: 0.09, volume: 0.08)]),
+  update([Tone(523, sec: 0.35, volume: 0.06, attack: 0.03), Tone(784, sec: 0.5, volume: 0.06, attack: 0.03)]),
   switchOn([Tone(600, sec: 0.06, volume: 0.08, triangle: true)]),
   switchOff([Tone(400, sec: 0.06, volume: 0.08, triangle: true)]);
 

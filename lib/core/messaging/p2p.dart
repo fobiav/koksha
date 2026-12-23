@@ -1,11 +1,9 @@
 // Direct file transfer: the state of a file on this device. The core downloads
 // and shares, reporting changes with `UpdateKind.p2P`.
 
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../storage/downloads.dart';
 import 'messaging.dart';
 
 /// State of the file `fileId`.
@@ -30,11 +28,8 @@ final p2pTransferProvider = NotifierProvider.autoDispose.family<P2pTransferNotif
   P2pTransferNotifier.new,
 );
 
-/// Where directly downloaded files go: "Downloads/Koksha".
-final p2pFolderProvider = FutureProvider<String>((ref) async {
-  final base = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
-  return '${base.path}${Platform.pathSeparator}Koksha';
-});
+/// Where directly downloaded files go.
+final p2pFolderProvider = FutureProvider<String>((ref) async => (await downloadsDir()).path);
 
 /// Larger files are sent directly by default.
 const p2pSuggestedBytes = 15 * 1024 * 1024;
