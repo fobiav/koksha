@@ -1376,5 +1376,8 @@
   "updateLatest": "最新バージョンです",
   "updateVersion": "バージョン {version}",
   "updateFailed": "更新できませんでした。もう一度試すか、サイトから新しいバージョンをダウンロードして上書き展開してください。",
-  "updateOpenPage": "サイトを開く"
+  "updateOpenPage": "サイトを開く",
+  "pickTitle": "送信日時",
+  "pickTime": "時刻",
+  "pickTimeWrong": "例：18:30"
 }

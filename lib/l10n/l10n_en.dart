@@ -4658,4 +4658,13 @@ class L10nEn extends L10n {
 
   @override
   String get updateOpenPage => 'Open the site';
+
+  @override
+  String get pickTitle => 'When to send';
+
+  @override
+  String get pickTime => 'Time';
+
+  @override
+  String get pickTimeWrong => 'For example, 18:30';
 }

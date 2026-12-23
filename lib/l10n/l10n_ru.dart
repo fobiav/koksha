@@ -4660,4 +4660,13 @@ class L10nRu extends L10n {
 
   @override
   String get updateOpenPage => 'Открыть сайт';
+
+  @override
+  String get pickTitle => 'Когда отправить';
+
+  @override
+  String get pickTime => 'Время';
+
+  @override
+  String get pickTimeWrong => 'Например, 18:30';
 }

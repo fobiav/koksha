@@ -276,10 +276,35 @@ pub fn apply(args: impl Iterator<Item = OsString>) -> i32 {
     if let Some(log) = from.parent().map(|d| d.join("update.log")) {
         let _ = fs::write(log, format!("{}: {swapped:?}\n", from.display()));
     }
+    if swapped.is_ok() {
+        note_version();
+    }
     // Whatever happened, the person gets their app back.
     let started = Command::new(folder.join(EXE)).current_dir(&folder).spawn();
     i32::from(swapped.is_err() || started.is_err())
 }
+
+/// The list of installed apps shows the new version, if the app came from the installer
+/// (`windows/installer`).
+#[cfg(windows)]
+fn note_version() {
+    use std::os::windows::process::CommandExt;
+    const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\space.koksha";
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let reg = |args: &[&str]| {
+        Command::new("reg")
+            .args(args)
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .is_ok_and(|s| s.success())
+    };
+    if reg(&["query", KEY]) {
+        reg(&["add", KEY, "/v", "DisplayVersion", "/d", CURRENT, "/f"]);
+    }
+}
+
+#[cfg(not(windows))]
+fn note_version() {}
 
 /// All files of a folder with paths relative to it.
 fn files_of(root: &Path) -> io::Result<Vec<PathBuf>> {

@@ -40,11 +40,11 @@ jobs:
       - run: flutter build windows --release
       - name: Pack
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath koksha-windows-x64.zip
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath koksha-windows-x64-portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: koksha-windows
-          path: koksha-windows-x64.zip
+          path: koksha-windows-x64-portable.zip
 
       - name: "Separate windows: build the check"
         if: inputs.windows_check
@@ -138,6 +138,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Windows installer
+        run: |
+          sudo apt-get update && sudo apt-get install -y nsis
+          unzip -q dist/koksha-windows-x64-portable.zip -d /tmp/windows
+          makensis -V2 -DVERSION="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)" -DFILES=/tmp/windows \
+            -DOUT="$PWD/dist/koksha-windows-x64-setup.exe" windows/installer/koksha.nsi
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -148,7 +154,7 @@ jobs:
           # What the app reads to update itself (rust/src/update.rs).
           entry() { jq -n --arg n "$1" --argjson s "$(stat -c %s "dist/$1")" \
             --arg h "$(sha256sum "dist/$1" | cut -d' ' -f1)" '{name: $n, size: $s, sha256: $h}'; }
-          jq -n --arg v "${tag#v}" --argjson w "$(entry koksha-windows-x64.zip)" \
+          jq -n --arg v "${tag#v}" --argjson w "$(entry koksha-windows-x64-portable.zip)" \
             --argjson l "$(entry koksha-linux-x64.tar.gz)" \
             '{version: $v, files: {"windows-x64": $w, "linux-x64": $l}}' > dist/latest.json
           cat dist/latest.json

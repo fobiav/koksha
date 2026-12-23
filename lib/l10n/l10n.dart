@@ -8378,6 +8378,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Open the site'**
   String get updateOpenPage;
+
+  /// No description provided for @pickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When to send'**
+  String get pickTitle;
+
+  /// No description provided for @pickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get pickTime;
+
+  /// No description provided for @pickTimeWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, 18:30'**
+  String get pickTimeWrong;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

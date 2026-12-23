@@ -4697,4 +4697,13 @@ class L10nFr extends L10n {
 
   @override
   String get updateOpenPage => 'Ouvrir le site';
+
+  @override
+  String get pickTitle => 'Quand envoyer';
+
+  @override
+  String get pickTime => 'Heure';
+
+  @override
+  String get pickTimeWrong => 'Par exemple 18:30';
 }

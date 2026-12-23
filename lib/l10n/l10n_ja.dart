@@ -4559,4 +4559,13 @@ class L10nJa extends L10n {
 
   @override
   String get updateOpenPage => 'サイトを開く';
+
+  @override
+  String get pickTitle => '送信日時';
+
+  @override
+  String get pickTime => '時刻';
+
+  @override
+  String get pickTimeWrong => '例：18:30';
 }

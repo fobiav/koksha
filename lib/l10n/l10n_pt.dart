@@ -4671,4 +4671,13 @@ class L10nPt extends L10n {
 
   @override
   String get updateOpenPage => 'Abrir o site';
+
+  @override
+  String get pickTitle => 'Quando enviar';
+
+  @override
+  String get pickTime => 'Hora';
+
+  @override
+  String get pickTimeWrong => 'Por exemplo, 18:30';
 }

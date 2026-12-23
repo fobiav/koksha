@@ -1376,5 +1376,8 @@
   "updateLatest": "Du hast die neueste Version",
   "updateVersion": "Version {version}",
   "updateFailed": "Das Update ist fehlgeschlagen. Versuche es erneut oder lade die neue Version von der Website und entpacke sie über diese.",
-  "updateOpenPage": "Website öffnen"
+  "updateOpenPage": "Website öffnen",
+  "pickTitle": "Wann senden",
+  "pickTime": "Uhrzeit",
+  "pickTimeWrong": "Zum Beispiel 18:30"
 }

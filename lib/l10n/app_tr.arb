@@ -1376,5 +1376,8 @@
   "updateLatest": "En son sürümü kullanıyorsun",
   "updateVersion": "Sürüm {version}",
   "updateFailed": "Güncellenemedi. Yeniden dene veya yeni sürümü siteden indirip bunun üzerine aç.",
-  "updateOpenPage": "Siteyi aç"
+  "updateOpenPage": "Siteyi aç",
+  "pickTitle": "Ne zaman gönderilsin",
+  "pickTime": "Saat",
+  "pickTimeWrong": "Örneğin 18:30"
 }

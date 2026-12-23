@@ -2733,5 +2733,8 @@
     }
   },
   "updateFailed": "Could not update. Try again or download the new version from the site and unpack it over this one.",
-  "updateOpenPage": "Open the site"
+  "updateOpenPage": "Open the site",
+  "pickTitle": "When to send",
+  "pickTime": "Time",
+  "pickTimeWrong": "For example, 18:30"
 }

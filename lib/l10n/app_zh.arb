@@ -1376,5 +1376,8 @@
   "updateLatest": "已是最新版本",
   "updateVersion": "版本 {version}",
   "updateFailed": "更新失败。请重试，或从网站下载新版本并解压覆盖当前版本。",
-  "updateOpenPage": "打开网站"
+  "updateOpenPage": "打开网站",
+  "pickTitle": "何时发送",
+  "pickTime": "时间",
+  "pickTimeWrong": "例如 18:30"
 }

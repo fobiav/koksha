@@ -140,6 +140,7 @@ Future<DateTime?> pickSendTime(BuildContext context, Offset at, {DateTime? now})
   if (preset != null) return preset;
   final picked = await showAppDateTimePicker(
     context,
+    title: l.pickTitle,
     initial: n.add(const Duration(hours: 1)),
     first: n,
     last: n.add(const Duration(days: 365)),

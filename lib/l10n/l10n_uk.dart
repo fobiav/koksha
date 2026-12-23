@@ -4662,4 +4662,13 @@ class L10nUk extends L10n {
 
   @override
   String get updateOpenPage => 'Відкрити сайт';
+
+  @override
+  String get pickTitle => 'Коли надіслати';
+
+  @override
+  String get pickTime => 'Час';
+
+  @override
+  String get pickTimeWrong => 'Наприклад, 18:30';
 }

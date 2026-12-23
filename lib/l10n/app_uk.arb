@@ -1376,5 +1376,8 @@
   "updateLatest": "У вас остання версія",
   "updateVersion": "Версія {version}",
   "updateFailed": "Не вдалося оновити. Спробуйте ще раз або завантажте нову версію із сайту й розпакуйте поверх цієї.",
-  "updateOpenPage": "Відкрити сайт"
+  "updateOpenPage": "Відкрити сайт",
+  "pickTitle": "Коли надіслати",
+  "pickTime": "Час",
+  "pickTimeWrong": "Наприклад, 18:30"
 }

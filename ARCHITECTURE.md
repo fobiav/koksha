@@ -46,6 +46,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `rust/src/net/` | HTTP requests, WebSocket and SSH are created, server errors are parsed |
 | `rust/src/p2p/` | direct file transfer: a WebRTC connection, STUN, pieces and frames; it knows nothing about accounts (who gives what to whom is in `client/p2p.rs`) |
 | `rust/src/update.rs` | a new version is found (`latest.json` of the GitHub release), downloaded, checked (SHA-256) and put in place of the running one by the new version itself (`--apply-update`); `KOKSHA_UPDATE_URL` points it to another release address |
+| `windows/installer/` | the Windows installer is described (NSIS, one click, for the current user); it is built in `release.yml` from the same files as the portable archive |
 | `rust/src/deploy/` | an own server is installed, updated and backed up: SSH → root or sudo → the script from the crate `koksha-deploy` → the result |
 | `rust/src/host/` | the server on this computer runs: the embedded `koksha-server` (`run::start`) with settings from `koksha_deploy::params` |
 | `rust/src/crypto/` | cryptography lives: keys from a password (Argon2id + HKDF), the copy of the identity key (XChaCha20-Poly1305), Ed25519 keys, the recovery phrase (BIP-39) |

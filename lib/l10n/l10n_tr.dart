@@ -4655,4 +4655,13 @@ class L10nTr extends L10n {
 
   @override
   String get updateOpenPage => 'Siteyi aç';
+
+  @override
+  String get pickTitle => 'Ne zaman gönderilsin';
+
+  @override
+  String get pickTime => 'Saat';
+
+  @override
+  String get pickTimeWrong => 'Örneğin 18:30';
 }

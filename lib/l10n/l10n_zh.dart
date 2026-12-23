@@ -4524,4 +4524,13 @@ class L10nZh extends L10n {
 
   @override
   String get updateOpenPage => '打开网站';
+
+  @override
+  String get pickTitle => '何时发送';
+
+  @override
+  String get pickTime => '时间';
+
+  @override
+  String get pickTimeWrong => '例如 18:30';
 }

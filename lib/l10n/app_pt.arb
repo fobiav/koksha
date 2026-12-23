@@ -1376,5 +1376,8 @@
   "updateLatest": "Você tem a versão mais recente",
   "updateVersion": "Versão {version}",
   "updateFailed": "Não foi possível atualizar. Tente de novo ou baixe a versão nova do site e descompacte por cima desta.",
-  "updateOpenPage": "Abrir o site"
+  "updateOpenPage": "Abrir o site",
+  "pickTitle": "Quando enviar",
+  "pickTime": "Hora",
+  "pickTimeWrong": "Por exemplo, 18:30"
 }

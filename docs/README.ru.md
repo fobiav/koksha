@@ -18,7 +18,7 @@
 
 | Система | Файл |
 | --- | --- |
-| Windows 10 и 11 | `koksha-windows-x64.zip`: распакуйте и запустите `koksha.exe` |
+| Windows 10 и 11 | `koksha-windows-x64-setup.exe` — установщик, права администратора не нужны. Без установки: `koksha-windows-x64-portable.zip`, распакуйте и запустите `koksha.exe` |
 | Android | `koksha-android-arm64-v8a.apk` подходит для большинства телефонов |
 | Linux | `koksha-linux-x64.tar.gz`: распакуйте и запустите `koksha` |
 
