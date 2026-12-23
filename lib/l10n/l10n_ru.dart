@@ -4589,4 +4589,75 @@ class L10nRu extends L10n {
   String quoted(String text) {
     return '«$text»';
   }
+
+  @override
+  String get inviteOnceText =>
+      'Каждая ссылка — для одного человека: он зарегистрируется по ней и сразу окажется у вас в контактах. Приглашать других ваши гости не смогут.';
+
+  @override
+  String get inviteOnceCreate => 'Создать одноразовую ссылку';
+
+  @override
+  String get inviteOnceUnused => 'Ещё не использованы';
+
+  @override
+  String get inviteOnceDelete => 'Отменить ссылку';
+
+  @override
+  String get inviteOnceLimit =>
+      'Слишком много неиспользованных ссылок. Отмените лишние';
+
+  @override
+  String get inviteContactText =>
+      'Ссылка добавит вас друг к другу, если у друга уже есть аккаунт. Новых людей на этот сервер приглашают только администратор и те, кого пригласил он сам.';
+
+  @override
+  String updateTitle(String version) {
+    return 'Доступна версия $version';
+  }
+
+  @override
+  String updateText(String version) {
+    return 'Сейчас установлена $version. Обновление займёт меньше минуты, программа перезапустится сама.';
+  }
+
+  @override
+  String get updateCall => 'Сейчас идёт звонок — он прервётся.';
+
+  @override
+  String get updateLater => 'Запустить эту версию';
+
+  @override
+  String get updateNow => 'Обновить';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Загрузка: $percent %';
+  }
+
+  @override
+  String updateBar(String version) {
+    return 'Доступна новая версия $version';
+  }
+
+  @override
+  String get updateCheck => 'Проверить обновления';
+
+  @override
+  String get updateChecking => 'Проверяем обновления…';
+
+  @override
+  String get updateLatest => 'У вас последняя версия';
+
+  @override
+  String updateVersion(String version) {
+    return 'Версия $version';
+  }
+
+  @override
+  String get updateFailed =>
+      'Обновить не получилось. Попробуйте ещё раз или скачайте новую версию с сайта и распакуйте поверх этой.';
+
+  @override
+  String get updateOpenPage => 'Открыть сайт';
 }

@@ -16,6 +16,7 @@
 //! - [`p2p`]: direct file transfer between devices (WebRTC);
 //! - [`spell`]: spelling with the system dictionary;
 //! - [`web`]: a web page inside a window (YouTube clips);
+//! - [`update`]: a newer version of the app is found, downloaded and installed;
 //! - [`video`]: frames of clips and video stickers;
 //! - [`error`]: the single error type of the core.
 
@@ -42,5 +43,6 @@ pub mod protect;
 pub mod record;
 pub mod spell;
 pub mod store;
+pub mod update;
 pub mod video;
 pub mod web;

@@ -177,6 +177,9 @@ class ServerUserItem {
   /// Sign-in is closed.
   final bool disabled;
 
+  /// May create one-time invites.
+  final bool canInvite;
+
   const ServerUserItem({
     required this.username,
     required this.displayName,
@@ -185,6 +188,7 @@ class ServerUserItem {
     required this.files,
     required this.admin,
     required this.disabled,
+    required this.canInvite,
   });
 
   @override
@@ -195,7 +199,8 @@ class ServerUserItem {
       lastSeen.hashCode ^
       files.hashCode ^
       admin.hashCode ^
-      disabled.hashCode;
+      disabled.hashCode ^
+      canInvite.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -208,5 +213,6 @@ class ServerUserItem {
           lastSeen == other.lastSeen &&
           files == other.files &&
           admin == other.admin &&
-          disabled == other.disabled;
+          disabled == other.disabled &&
+          canInvite == other.canInvite;
 }

@@ -410,6 +410,26 @@ pub struct ProposalItem {
 pub struct PersonalInviteLink {
     pub code: String,
     pub link: String,
+    pub right: InviteRight,
+}
+
+/// How I may bring new people to the server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InviteRight {
+    /// Any number of people with the personal invite.
+    Many,
+    /// One person per one-time link.
+    Once,
+    /// The personal invite only makes contacts.
+    None,
+}
+
+/// An unused link for one person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OneTimeInviteLink {
+    pub code: String,
+    pub link: String,
+    pub created_at: i64,
 }
 
 /// How the server is doing (for an admin). Sizes are in bytes.

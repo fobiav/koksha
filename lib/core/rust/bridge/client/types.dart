@@ -355,6 +355,18 @@ class Forwarded {
           ts == other.ts;
 }
 
+/// How I may bring new people to the server.
+enum InviteRight {
+  /// Any number of people with the personal invite.
+  many,
+
+  /// One person per one-time link.
+  once,
+
+  /// The personal invite only makes contacts.
+  none,
+}
+
 /// Kind of timeline line.
 enum ItemKind {
   message,
@@ -528,6 +540,31 @@ class MemberItem {
           canInvite == other.canInvite;
 }
 
+/// An unused link for one person.
+class OneTimeInviteLink {
+  final String code;
+  final String link;
+  final PlatformInt64 createdAt;
+
+  const OneTimeInviteLink({
+    required this.code,
+    required this.link,
+    required this.createdAt,
+  });
+
+  @override
+  int get hashCode => code.hashCode ^ link.hashCode ^ createdAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OneTimeInviteLink &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          link == other.link &&
+          createdAt == other.createdAt;
+}
+
 /// A file passed directly between devices.
 class P2pFile {
   final String id;
@@ -656,11 +693,16 @@ class Person {
 class PersonalInviteLink {
   final String code;
   final String link;
+  final InviteRight right;
 
-  const PersonalInviteLink({required this.code, required this.link});
+  const PersonalInviteLink({
+    required this.code,
+    required this.link,
+    required this.right,
+  });
 
   @override
-  int get hashCode => code.hashCode ^ link.hashCode;
+  int get hashCode => code.hashCode ^ link.hashCode ^ right.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -668,7 +710,8 @@ class PersonalInviteLink {
       other is PersonalInviteLink &&
           runtimeType == other.runtimeType &&
           code == other.code &&
-          link == other.link;
+          link == other.link &&
+          right == other.right;
 }
 
 /// Whether a person is here now (spec 03 §3.8).

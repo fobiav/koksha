@@ -81,6 +81,8 @@ pub struct ServerUserItem {
     pub admin: bool,
     /// Sign-in is closed.
     pub disabled: bool,
+    /// May create one-time invites.
+    pub can_invite: bool,
 }
 
 /// A server this one exchanges messages with.
@@ -161,23 +163,30 @@ impl Client {
                 files: i64::try_from(u.files).unwrap_or(i64::MAX),
                 admin: u.admin,
                 disabled: u.disabled,
+                can_invite: u.can_invite,
             })
             .collect())
     }
 
-    /// Grants or removes admin rights, closes or opens sign-in; `None` keeps as is.
+    /// Grants or removes admin rights, closes or opens sign-in, allows or forbids one-time
+    /// invites; `None` keeps as is.
     pub async fn set_admin_user(
         &self,
         username: &str,
         admin: Option<bool>,
         disabled: Option<bool>,
+        can_invite: Option<bool>,
     ) -> CoreResult<()> {
         self.inner
             .api
             .call(
                 Method::PUT,
                 &["admin", "users", username],
-                Some(&wire::SetServerUser { admin, disabled }),
+                Some(&wire::SetServerUser {
+                    admin,
+                    disabled,
+                    can_invite,
+                }),
             )
             .await
     }

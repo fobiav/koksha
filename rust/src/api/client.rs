@@ -15,12 +15,13 @@ pub use crate::client::admin::{
 pub use crate::client::outage::Outage;
 pub use crate::client::types::{
     Attachment, CallInfo, CallKey, CallLogItem, CallMemberInfo, ClientUpdate, CommonRoom,
-    ContactsView, ItemKind, JoinedCall, LastMessage, LinkState, MemberItem, P2pFile, P2pState,
-    P2pTransfer, Person, PersonalInviteLink, PresenceActivity, PresenceInfo, PrivacySettings,
-    ProposalItem, ReactionGroup, ReactionUser, ReaderItem, ReplyPreview, RequestItem, RoomItem,
-    ScheduledItem, SecretChatItem, SecretMessage, SecretState, SendOptions, SendState, ServerFile,
-    ServerFileKind, ServerFiles, ServerLoad, ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker,
-    StickerInfo, StickerPack, StickerPackRef, TimelineItem, TimelinePage, UpdateKind, UserStatus,
+    ContactsView, InviteRight, ItemKind, JoinedCall, LastMessage, LinkState, MemberItem,
+    OneTimeInviteLink, P2pFile, P2pState, P2pTransfer, Person, PersonalInviteLink,
+    PresenceActivity, PresenceInfo, PrivacySettings, ProposalItem, ReactionGroup, ReactionUser,
+    ReaderItem, ReplyPreview, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage,
+    SecretState, SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles, ServerLoad,
+    ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack, StickerPackRef,
+    TimelineItem, TimelinePage, UpdateKind, UserStatus,
 };
 use crate::client::{self as core, Client, PersonNote, runtime};
 use crate::error::{CoreError, CoreErrorKind};
@@ -736,9 +737,14 @@ impl KokshaClient {
         username: String,
         admin: Option<bool>,
         disabled: Option<bool>,
+        can_invite: Option<bool>,
     ) -> R<()> {
         let c = self.0.clone();
-        on_core(async move { c.set_admin_user(&username, admin, disabled).await }).await
+        on_core(async move {
+            c.set_admin_user(&username, admin, disabled, can_invite)
+                .await
+        })
+        .await
     }
 
     pub async fn admin_servers(&self) -> R<KnownServerList> {
@@ -817,6 +823,21 @@ impl KokshaClient {
     pub async fn personal_invite(&self, renew: bool) -> R<PersonalInviteLink> {
         let c = self.0.clone();
         on_core(async move { c.personal_invite(renew).await }).await
+    }
+
+    pub async fn one_time_invites(&self) -> R<Vec<OneTimeInviteLink>> {
+        let c = self.0.clone();
+        on_core(async move { c.one_time_invites().await }).await
+    }
+
+    pub async fn add_one_time_invite(&self) -> R<OneTimeInviteLink> {
+        let c = self.0.clone();
+        on_core(async move { c.add_one_time_invite().await }).await
+    }
+
+    pub async fn delete_one_time_invite(&self, code: String) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.delete_one_time_invite(&code).await }).await
     }
 
     pub async fn mute_in_call(&self, room_id: String, user: String, enabled: bool) -> R<()> {

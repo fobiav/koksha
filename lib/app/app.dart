@@ -12,6 +12,7 @@ import '../features/auth/ui/auth_screen.dart';
 import '../features/auth/ui/language_screen.dart';
 import '../features/servers/state/host_server.dart';
 import '../features/servers/ui/servers_screen.dart';
+import '../features/update/ui/update_views.dart';
 import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
 import '../ui/theme/tokens.dart';
@@ -48,24 +49,26 @@ class KokshaApp extends ConsumerWidget {
         frame: ref.watch(mainWindowFrameProvider),
         home: Material(
           type: MaterialType.transparency,
-          child: switch (accounts) {
-            // The first launch: the language, even before signing up.
-            AsyncData(:final value) when value.isEmpty && !languageAsked => const LanguageScreen(),
-            // Before the first account a person can set up their own server.
-            AsyncData(:final value) when value.isEmpty && ownServer => ServersScreen(onClose: closeOwnServer),
-            AsyncData(:final value) when value.isEmpty || adding => AuthScreen(
-              canCancel: !value.isEmpty,
-              onOwnServer: value.isEmpty ? openOwnServer : null,
-            ),
-            AsyncData() => CallbackShortcuts(
-              bindings: shortcutsFor(ref),
-              child: const Focus(autofocus: true, child: AppShell()),
-            ),
-            // Storage is unavailable: start with the login screen, saving will
-            // show the error.
-            AsyncError() => const AuthScreen(),
-            _ => const _Splash(),
-          },
+          child: UpdateAnswers(
+            child: switch (accounts) {
+              // The first launch: the language, even before signing up.
+              AsyncData(:final value) when value.isEmpty && !languageAsked => const LanguageScreen(),
+              // Before the first account a person can set up their own server.
+              AsyncData(:final value) when value.isEmpty && ownServer => ServersScreen(onClose: closeOwnServer),
+              AsyncData(:final value) when value.isEmpty || adding => AuthScreen(
+                canCancel: !value.isEmpty,
+                onOwnServer: value.isEmpty ? openOwnServer : null,
+              ),
+              AsyncData() => CallbackShortcuts(
+                bindings: shortcutsFor(ref),
+                child: const Focus(autofocus: true, child: AppShell()),
+              ),
+              // Storage is unavailable: start with the login screen, saving will
+              // show the error.
+              AsyncError() => const AuthScreen(),
+              _ => const _Splash(),
+            },
+          ),
         ),
       ),
     );

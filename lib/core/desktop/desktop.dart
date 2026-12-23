@@ -16,6 +16,7 @@ import '../language.dart';
 import '../platform.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
+import '../update/update.dart';
 import '../windows/windows.dart';
 
 /// Command line switch: start without a window (used by autostart).
@@ -23,7 +24,7 @@ const hiddenArg = '--hidden';
 
 /// The app window and tray.
 class DesktopShell {
-  DesktopShell({required this.closeToTray, required this.texts});
+  DesktopShell({required this.closeToTray, required this.texts, this.onUpdate});
 
   /// The close button hides the window instead of quitting.
   final bool Function() closeToTray;
@@ -31,9 +32,14 @@ class DesktopShell {
   /// Texts in the current language.
   final L10n Function() texts;
 
+  /// "Check for updates" in the tray menu; `null`: there is no such item.
+  final void Function()? onUpdate;
+
   Window? _window;
   tray.TrayIcon? _tray;
-  final _items = <tray.MenuItem>[];
+
+  /// Items of the tray menu with their texts.
+  final _items = <(tray.MenuItem, String Function(L10n l))>[];
   tray.Menu? _menu;
   bool _quitting = false;
 
@@ -54,9 +60,17 @@ class DesktopShell {
     icon.setTooltip(l.appName);
     final menu = tray.Menu.create();
     if (menu != null) {
-      menu.addItem(_item(l.trayOpen, show));
+      menu.addItem(_item((l) => l.trayOpen, show));
+      if (onUpdate case final update?) {
+        menu.addItem(
+          _item((l) => l.updateCheck, () {
+            show();
+            update();
+          }),
+        );
+      }
       menu.addSeparator();
-      menu.addItem(_item(l.trayQuit, quit));
+      menu.addItem(_item((l) => l.trayQuit, quit));
       icon.setContextMenu(menu);
       // On Linux the panel itself shows the menu and needs an ordinary click.
       icon.setContextMenuTrigger(
@@ -71,20 +85,19 @@ class DesktopShell {
     _menu = menu;
   }
 
-  tray.MenuItem _item(String label, void Function() onClick) {
-    final item = tray.MenuItem.createWithLabelAndType(label, tray.MenuItemType.normal)!;
+  tray.MenuItem _item(String Function(L10n l) label, void Function() onClick) {
+    final item = tray.MenuItem.createWithLabelAndType(label(texts()), tray.MenuItemType.normal)!;
     item.addListener((e) {
       if (e is tray.MenuItemClickedEvent) onClick();
     });
-    _items.add(item);
+    _items.add((item, label));
     return item;
   }
 
   /// The language changed: the tray menu gets new texts.
   void relabel() {
-    if (_items case [final open, final quit]) {
-      open.label = texts().trayOpen;
-      quit.label = texts().trayQuit;
+    for (final (item, label) in _items) {
+      item.label = label(texts());
     }
   }
 
@@ -172,7 +185,7 @@ class DesktopShell {
     _tray = null;
     _menu?.dispose();
     _menu = null;
-    for (final i in _items) {
+    for (final (i, _) in _items) {
       i.dispose();
     }
     _items.clear();
@@ -199,6 +212,7 @@ final desktopShellProvider = Provider<DesktopShell?>((ref) {
   final shell = DesktopShell(
     closeToTray: () => ref.read(settingsProvider.notifier).valueOf(closeToTraySetting),
     texts: () => ref.read(l10nProvider),
+    onUpdate: ref.read(updaterProvider).supported ? () => ref.read(updateProvider.notifier).check(ask: true) : null,
   )..start();
   ref.onDispose(shell.dispose);
 

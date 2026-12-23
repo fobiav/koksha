@@ -66,8 +66,15 @@ void main() {
   });
 
   testWidgets('users: rights and blocking, not for oneself', (tester) async {
-    ServerUserItem user(String name) =>
-        ServerUserItem(username: name, displayName: name, createdAt: 0, files: 1024, admin: false, disabled: false);
+    ServerUserItem user(String name) => ServerUserItem(
+      username: name,
+      displayName: name,
+      createdAt: 0,
+      files: 1024,
+      admin: false,
+      disabled: false,
+      canInvite: true,
+    );
     final client = FakeClient()..users = [user('me'), user('boris')];
     await pumpWithClient(tester, client, _panel);
     await tester.tap(find.text('People'));

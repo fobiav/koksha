@@ -4584,4 +4584,75 @@ class L10nTr extends L10n {
   String quoted(String text) {
     return '“$text”';
   }
+
+  @override
+  String get inviteOnceText =>
+      'Her bağlantı bir kişi içindir: onunla kaydolur ve hemen kişilerinde görünür. Davet ettiklerin başkalarını davet edemez.';
+
+  @override
+  String get inviteOnceCreate => 'Tek kullanımlık bağlantı oluştur';
+
+  @override
+  String get inviteOnceUnused => 'Henüz kullanılmadı';
+
+  @override
+  String get inviteOnceDelete => 'Bağlantıyı iptal et';
+
+  @override
+  String get inviteOnceLimit =>
+      'Çok fazla kullanılmamış bağlantı var. Gereksizleri iptal et';
+
+  @override
+  String get inviteContactText =>
+      'Arkadaşının zaten hesabı varsa bağlantı sizi birbirinize ekler. Bu sunucuya yeni kişileri yalnızca yönetici ve onun davet ettikleri getirebilir.';
+
+  @override
+  String updateTitle(String version) {
+    return '$version sürümü hazır';
+  }
+
+  @override
+  String updateText(String version) {
+    return 'Yüklü sürüm $version. Güncelleme bir dakikadan kısa sürer, uygulama kendiliğinden yeniden başlar.';
+  }
+
+  @override
+  String get updateCall => 'Bir aramadasın: arama kesilecek.';
+
+  @override
+  String get updateLater => 'Bu sürümü çalıştır';
+
+  @override
+  String get updateNow => 'Güncelle';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'İndiriliyor: %$percent';
+  }
+
+  @override
+  String updateBar(String version) {
+    return 'Yeni sürüm var: $version';
+  }
+
+  @override
+  String get updateCheck => 'Güncellemeleri denetle';
+
+  @override
+  String get updateChecking => 'Güncellemeler denetleniyor…';
+
+  @override
+  String get updateLatest => 'En son sürümü kullanıyorsun';
+
+  @override
+  String updateVersion(String version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String get updateFailed =>
+      'Güncellenemedi. Yeniden dene veya yeni sürümü siteden indirip bunun üzerine aç.';
+
+  @override
+  String get updateOpenPage => 'Siteyi aç';
 }

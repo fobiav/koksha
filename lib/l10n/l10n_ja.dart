@@ -4489,4 +4489,74 @@ class L10nJa extends L10n {
   String quoted(String text) {
     return '「$text」';
   }
+
+  @override
+  String get inviteOnceText =>
+      'リンク1つにつき1人だけ登録でき、登録するとすぐにあなたの連絡先に現れます。招待された人は他の人を招待できません。';
+
+  @override
+  String get inviteOnceCreate => '1回限りのリンクを作成';
+
+  @override
+  String get inviteOnceUnused => '未使用';
+
+  @override
+  String get inviteOnceDelete => 'リンクを取り消す';
+
+  @override
+  String get inviteOnceLimit => '未使用のリンクが多すぎます。不要なものを取り消してください';
+
+  @override
+  String get inviteContactText =>
+      '友だちがすでにアカウントを持っている場合、リンクでお互いを追加できます。このサーバーに新しい人を招待できるのは、管理者と管理者が招待した人だけです。';
+
+  @override
+  String updateTitle(String version) {
+    return 'バージョン $version があります';
+  }
+
+  @override
+  String updateText(String version) {
+    return '現在のバージョンは $version です。更新は1分もかからず、アプリは自動で再起動します。';
+  }
+
+  @override
+  String get updateCall => '通話中です。更新すると通話が切れます。';
+
+  @override
+  String get updateLater => 'このバージョンを使う';
+
+  @override
+  String get updateNow => '更新';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'ダウンロード中：$percent%';
+  }
+
+  @override
+  String updateBar(String version) {
+    return '新しいバージョン $version があります';
+  }
+
+  @override
+  String get updateCheck => '更新を確認';
+
+  @override
+  String get updateChecking => '更新を確認しています…';
+
+  @override
+  String get updateLatest => '最新バージョンです';
+
+  @override
+  String updateVersion(String version) {
+    return 'バージョン $version';
+  }
+
+  @override
+  String get updateFailed =>
+      '更新できませんでした。もう一度試すか、サイトから新しいバージョンをダウンロードして上書き展開してください。';
+
+  @override
+  String get updateOpenPage => 'サイトを開く';
 }

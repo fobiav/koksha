@@ -1,10 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/accounts/accounts.dart';
 import '../../core/accounts/profile.dart';
-import '../../core/errors.dart';
 import '../../core/messaging/messaging.dart';
 import '../../core/messaging/presence.dart';
 import '../../core/settings/settings_registry.dart';
@@ -13,6 +11,7 @@ import '../../features/calls/ui/leave_guard.dart';
 import '../../features/chats/ui/dialogs.dart';
 import '../../features/chats/ui/room_list.dart';
 import '../../features/contacts/state/contacts_state.dart';
+import '../../features/contacts/ui/invite_friend.dart';
 import '../../features/contacts/ui/person_avatar.dart';
 import '../../features/contacts/ui/status_menu.dart';
 import '../../features/spaces/ui/space_dialogs.dart';
@@ -184,65 +183,4 @@ Future<void> _confirmLogout(BuildContext context, WidgetRef ref, String address)
     ],
   );
   if (ok == true) await ctl.logout(address);
-}
-
-/// Personal invite: a friend signs up with the link and lands in my contacts.
-Future<void> showInviteFriendDialog(BuildContext context, WidgetRef ref) async {
-  final c = ref.read(clientProvider);
-  if (c == null) return;
-  final l = L10n.of(context);
-  PersonalInviteLink invite;
-  try {
-    invite = await c.personalInvite(renew: false);
-  } catch (e) {
-    if (context.mounted) showError(context, e);
-    return;
-  }
-  if (!context.mounted) return;
-  await showAppDialog<void>(
-    context,
-    title: l.sideInviteFriend,
-    content: (_) => StatefulBuilder(
-      builder: (ctx, setState) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppText.muted(l.inviteFriendText),
-          const AppGap.m(),
-          AppCard(child: SelectableText(invite.link)),
-          const AppGap.s(),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              label: l.spaceInviteRenew,
-              icon: AppIcons.retry,
-              variant: AppButtonVariant.ghost,
-              onPressed: () async {
-                try {
-                  final next = await c.personalInvite(renew: true);
-                  if (!ctx.mounted) return;
-                  setState(() => invite = next);
-                  showAppToast(ctx, l.spaceInviteRenewed);
-                } catch (e) {
-                  if (ctx.mounted) showError(ctx, e);
-                }
-              },
-            ),
-          ),
-        ],
-      ),
-    ),
-    actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-      AppButton(
-        label: l.inviteFriendCopy,
-        icon: AppIcons.copy,
-        variant: AppButtonVariant.primary,
-        onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: l.inviteFriendMessage(invite.link)));
-          if (ctx.mounted) Navigator.of(ctx).pop();
-          if (context.mounted) showAppToast(context, l.inviteFriendCopied, tone: AppStatusTone.success);
-        },
-      ),
-    ],
-  );
 }

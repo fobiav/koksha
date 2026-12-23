@@ -16,6 +16,7 @@ import 'api/overlay.dart';
 import 'api/record.dart';
 import 'api/server.dart';
 import 'api/spell.dart';
+import 'api/update.dart';
 import 'api/video.dart';
 import 'api/web.dart';
 import 'client/admin.dart';
@@ -128,6 +129,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<Pointer> dco_decode_StreamSink_pointer_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<UpdateDownload> dco_decode_StreamSink_update_download_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -135,6 +141,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Action dco_decode_action(dynamic raw);
+
+  @protected
+  AppRelease dco_decode_app_release(dynamic raw);
 
   @protected
   Attachment dco_decode_attachment(dynamic raw);
@@ -156,6 +165,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     dynamic raw,
   );
+
+  @protected
+  AppRelease dco_decode_box_autoadd_app_release(dynamic raw);
 
   @protected
   Attachment dco_decode_box_autoadd_attachment(dynamic raw);
@@ -371,6 +383,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InviteLink dco_decode_invite_link(dynamic raw);
 
   @protected
+  InviteRight dco_decode_invite_right(dynamic raw);
+
+  @protected
   ItemKind dco_decode_item_kind(dynamic raw);
 
   @protected
@@ -411,6 +426,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MemberItem> dco_decode_list_member_item(dynamic raw);
+
+  @protected
+  List<OneTimeInviteLink> dco_decode_list_one_time_invite_link(dynamic raw);
 
   @protected
   List<Person> dco_decode_list_person(dynamic raw);
@@ -500,6 +518,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MyProfile dco_decode_my_profile(dynamic raw);
 
   @protected
+  OneTimeInviteLink dco_decode_one_time_invite_link(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -513,6 +534,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     dynamic raw,
   );
+
+  @protected
+  AppRelease? dco_decode_opt_box_autoadd_app_release(dynamic raw);
 
   @protected
   Attachment? dco_decode_opt_box_autoadd_attachment(dynamic raw);
@@ -815,6 +839,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UpdateDownload dco_decode_update_download(dynamic raw);
+
+  @protected
   UpdateKind dco_decode_update_kind(dynamic raw);
 
   @protected
@@ -904,6 +931,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<UpdateDownload> sse_decode_StreamSink_update_download_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -911,6 +943,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Action sse_decode_action(SseDeserializer deserializer);
+
+  @protected
+  AppRelease sse_decode_app_release(SseDeserializer deserializer);
 
   @protected
   Attachment sse_decode_attachment(SseDeserializer deserializer);
@@ -932,6 +967,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     SseDeserializer deserializer,
   );
+
+  @protected
+  AppRelease sse_decode_box_autoadd_app_release(SseDeserializer deserializer);
 
   @protected
   Attachment sse_decode_box_autoadd_attachment(SseDeserializer deserializer);
@@ -1173,6 +1211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InviteLink sse_decode_invite_link(SseDeserializer deserializer);
 
   @protected
+  InviteRight sse_decode_invite_right(SseDeserializer deserializer);
+
+  @protected
   ItemKind sse_decode_item_kind(SseDeserializer deserializer);
 
   @protected
@@ -1217,6 +1258,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MemberItem> sse_decode_list_member_item(SseDeserializer deserializer);
+
+  @protected
+  List<OneTimeInviteLink> sse_decode_list_one_time_invite_link(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<Person> sse_decode_list_person(SseDeserializer deserializer);
@@ -1330,6 +1376,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MyProfile sse_decode_my_profile(SseDeserializer deserializer);
 
   @protected
+  OneTimeInviteLink sse_decode_one_time_invite_link(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -1341,6 +1392,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   WebPage?
   sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AppRelease? sse_decode_opt_box_autoadd_app_release(
     SseDeserializer deserializer,
   );
 
@@ -1699,6 +1755,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  UpdateDownload sse_decode_update_download(SseDeserializer deserializer);
+
+  @protected
   UpdateKind sse_decode_update_kind(SseDeserializer deserializer);
 
   @protected
@@ -1804,6 +1863,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_update_download_Sse(
+    RustStreamSink<UpdateDownload> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -1811,6 +1876,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_action(Action self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_app_release(AppRelease self, SseSerializer serializer);
 
   @protected
   void sse_encode_attachment(Attachment self, SseSerializer serializer);
@@ -1832,6 +1900,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     WebPage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_app_release(
+    AppRelease self,
     SseSerializer serializer,
   );
 
@@ -2172,6 +2246,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_invite_link(InviteLink self, SseSerializer serializer);
 
   @protected
+  void sse_encode_invite_right(InviteRight self, SseSerializer serializer);
+
+  @protected
   void sse_encode_item_kind(ItemKind self, SseSerializer serializer);
 
   @protected
@@ -2234,6 +2311,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_member_item(
     List<MemberItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_one_time_invite_link(
+    List<OneTimeInviteLink> self,
     SseSerializer serializer,
   );
 
@@ -2382,6 +2465,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_my_profile(MyProfile self, SseSerializer serializer);
 
   @protected
+  void sse_encode_one_time_invite_link(
+    OneTimeInviteLink self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -2395,6 +2484,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     WebPage? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_app_release(
+    AppRelease? self,
     SseSerializer serializer,
   );
 
@@ -2838,6 +2933,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_download(
+    UpdateDownload self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_update_kind(UpdateKind self, SseSerializer serializer);

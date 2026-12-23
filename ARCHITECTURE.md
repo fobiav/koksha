@@ -31,6 +31,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `lib/core/notifications/` | notifications are shown and it is decided which message deserves one |
 | `lib/core/calls/` | calls live: known and incoming calls, the active call (`activeCallProvider`), handing out the call key, drawing, recording, remote control. Sound, video and screen sharing go only through `CallEngine` (LiveKit in `livekit_engine.dart`) |
 | `lib/core/desktop/` | the desktop window, tray, closing to tray and autostart (`--hidden`) live |
+| `lib/core/update/` | the app updates itself: a check at the start and every hour, a silent download, installing only after "Update" (`updateProvider`); windows and the bar are in `lib/features/update` |
 | `lib/core/windows/` | separate windows (a chat, a stream) live: the list `appWindowsProvider`, the focused window `activeWindowProvider`. Only `native_windows.dart` knows the experimental multi-window API of Flutter |
 | `lib/core/errors.dart` | core errors become texts for people (an action gives its own wording through the `api` parameter) |
 | `lib/core/secrets/` | tokens and keys are stored (`SecretStore`: the protected storage of the system, memory in tests) |
@@ -44,6 +45,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `rust/src/api/` | core functions visible from Dart (a thin layer) |
 | `rust/src/net/` | HTTP requests, WebSocket and SSH are created, server errors are parsed |
 | `rust/src/p2p/` | direct file transfer: a WebRTC connection, STUN, pieces and frames; it knows nothing about accounts (who gives what to whom is in `client/p2p.rs`) |
+| `rust/src/update.rs` | a new version is found (`latest.json` of the GitHub release), downloaded, checked (SHA-256) and put in place of the running one by the new version itself (`--apply-update`); `KOKSHA_UPDATE_URL` points it to another release address |
 | `rust/src/deploy/` | an own server is installed, updated and backed up: SSH → root or sudo → the script from the crate `koksha-deploy` → the result |
 | `rust/src/host/` | the server on this computer runs: the embedded `koksha-server` (`run::start`) with settings from `koksha_deploy::params` |
 | `rust/src/crypto/` | cryptography lives: keys from a password (Argon2id + HKDF), the copy of the identity key (XChaCha20-Poly1305), Ed25519 keys, the recovery phrase (BIP-39) |

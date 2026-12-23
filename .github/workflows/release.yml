@@ -109,7 +109,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+      # An own signing key from the secrets, if there is one (android/app/build.gradle.kts).
+      - name: Signing key
+        run: |
+          [ -n "$KEYSTORE" ] || exit 0
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       - run: flutter build apk --release --split-per-abi
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - run: for f in build/app/outputs/flutter-apk/app-*-release.apk; do n=${f##*/app-}; mv "$f" "koksha-android-${n%-release.apk}.apk"; done
       - uses: actions/upload-artifact@v4
         with:
@@ -133,4 +145,11 @@ jobs:
           if [ "$GITHUB_REF_TYPE" != tag ]; then
             tag="v$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
           fi
+          # What the app reads to update itself (rust/src/update.rs).
+          entry() { jq -n --arg n "$1" --argjson s "$(stat -c %s "dist/$1")" \
+            --arg h "$(sha256sum "dist/$1" | cut -d' ' -f1)" '{name: $n, size: $s, sha256: $h}'; }
+          jq -n --arg v "${tag#v}" --argjson w "$(entry koksha-windows-x64.zip)" \
+            --argjson l "$(entry koksha-linux-x64.tar.gz)" \
+            '{version: $v, files: {"windows-x64": $w, "linux-x64": $l}}' > dist/latest.json
+          cat dist/latest.json
           gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Koksha $tag" --generate-notes

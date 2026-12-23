@@ -4456,4 +4456,72 @@ class L10nZh extends L10n {
   String quoted(String text) {
     return '“$text”';
   }
+
+  @override
+  String get inviteOnceText => '每个链接只供一人使用：对方用它注册后会立即出现在你的联系人中。你邀请的人不能再邀请别人。';
+
+  @override
+  String get inviteOnceCreate => '创建一次性链接';
+
+  @override
+  String get inviteOnceUnused => '尚未使用';
+
+  @override
+  String get inviteOnceDelete => '作废链接';
+
+  @override
+  String get inviteOnceLimit => '未使用的链接太多，请作废不需要的';
+
+  @override
+  String get inviteContactText =>
+      '如果朋友已有账号，链接会让你们互相添加。只有管理员和管理员邀请的人才能邀请新人加入此服务器。';
+
+  @override
+  String updateTitle(String version) {
+    return '新版本 $version 可用';
+  }
+
+  @override
+  String updateText(String version) {
+    return '当前版本为 $version。更新不到一分钟，应用会自动重启。';
+  }
+
+  @override
+  String get updateCall => '你正在通话，更新会中断通话。';
+
+  @override
+  String get updateLater => '运行当前版本';
+
+  @override
+  String get updateNow => '更新';
+
+  @override
+  String updateDownloading(int percent) {
+    return '正在下载：$percent%';
+  }
+
+  @override
+  String updateBar(String version) {
+    return '有新版本 $version';
+  }
+
+  @override
+  String get updateCheck => '检查更新';
+
+  @override
+  String get updateChecking => '正在检查更新…';
+
+  @override
+  String get updateLatest => '已是最新版本';
+
+  @override
+  String updateVersion(String version) {
+    return '版本 $version';
+  }
+
+  @override
+  String get updateFailed => '更新失败。请重试，或从网站下载新版本并解压覆盖当前版本。';
+
+  @override
+  String get updateOpenPage => '打开网站';
 }
