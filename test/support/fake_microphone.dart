@@ -1,0 +1,48 @@
+// A fake core microphone: calls are recorded in fields.
+
+import 'package:koksha/core/calls/microphone.dart';
+
+class FakeMicrophone implements Microphone {
+  MicEffects? effects;
+  double learned = 0;
+  final holds = <bool>[];
+  int attached = 0;
+  final started = <(String, String)>[];
+  int stopped = 0;
+  bool listening = false;
+  double level = -35;
+
+  @override
+  bool supported = true;
+
+  @override
+  void setEffects(MicEffects e) => effects = e;
+
+  @override
+  double autoGain() => learned;
+
+  @override
+  void setAutoGain(double db) => learned = db;
+
+  @override
+  void holdVolume(bool on) => holds.add(on);
+
+  @override
+  bool attach() {
+    attached++;
+    return true;
+  }
+
+  @override
+  Future<void> testStart({required String microphone, required String speaker}) async =>
+      started.add((microphone, speaker));
+
+  @override
+  void testListen(bool on) => listening = on;
+
+  @override
+  double testLevel() => level;
+
+  @override
+  Future<void> testStop() async => stopped++;
+}

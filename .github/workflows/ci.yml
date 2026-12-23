@@ -1,0 +1,58 @@
+name: Checks
+
+on:
+  # Branches are checked through pull requests; after merging, main is checked once more.
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: 3.50.3
+  CARGO_TERM_COLOR: always
+  # Without debug info: with it the core tests do not fit on the disk.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      # The tray and the window (nativeapi) are built for Linux in tests and need GTK, X11, Xi.
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev pkg-config
+      - run: flutter pub get
+      - name: Dart formatting
+        run: tool/format.sh --set-exit-if-changed
+      - run: flutter analyze
+      - name: Design rules
+        run: dart run tool/design_rules.dart
+      - run: flutter test
+
+      - name: "Core: formatting"
+        working-directory: rust
+        run: cargo fmt --check
+      - name: "Core: clippy"
+        working-directory: rust
+        run: cargo clippy --all-targets -- -D warnings
+      - name: "Core: tests"
+        working-directory: rust
+        run: cargo test

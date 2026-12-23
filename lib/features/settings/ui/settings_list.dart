@@ -1,0 +1,165 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/calls/calls.dart';
+import '../../../core/settings/setting.dart';
+import '../../../core/settings/settings_registry.dart';
+import '../../../core/settings/settings_store.dart';
+import '../../../l10n/l10n.dart';
+import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/themes.dart';
+
+/// Settings of a section visible on this platform.
+List<Setting<Object>> visibleSettings(SettingsSection section) => [
+  for (final s in appSettings)
+    if (s.section == section && s.isVisible) s,
+];
+
+/// Settings of a section from the registry or ([only]) a few chosen ones, for
+/// example the microphone right in a call.
+class SettingsList extends ConsumerWidget {
+  const SettingsList(SettingsSection this.section, {super.key}) : only = const [];
+  const SettingsList.only(this.only, {super.key}) : section = null;
+
+  final SettingsSection? section;
+  final List<Setting<Object>> only;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    ref.watch(settingsProvider);
+    final store = ref.read(settingsProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in section == null ? only.where((s) => s.isVisible) : visibleSettings(section!))
+          switch (s) {
+            ToggleSetting() => AppCheckbox(
+              value: store.valueOf(s),
+              label: s.title(l),
+              description: s.description?.call(l) ?? '',
+              onChanged: (v) => store.set(s, v),
+            ),
+            DeviceSetting() => _DeviceSelect(s),
+            RangeSetting() => _RangeRow(s),
+            ChoiceSetting() => Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppText.section(s.title(l)),
+                  const SizedBox(height: 6),
+                  if (identical(s, themeSetting))
+                    const _ThemeCards()
+                  else
+                    AppSelect<Object>(
+                      value: store.valueOf(s),
+                      options: [for (final o in s.options) (o.value, o.label(l))],
+                      onChanged: (v) => store.set(s, v),
+                    ),
+                  if (s.description?.call(l) case final note?) ...[const SizedBox(height: 6), AppText.caption(note)],
+                ],
+              ),
+            ),
+          },
+      ],
+    );
+  }
+}
+
+/// A slider: title, value and explanation.
+class _RangeRow extends ConsumerWidget {
+  const _RangeRow(this.setting);
+
+  final RangeSetting setting;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final value = watchSetting(ref, setting);
+    final by = setting.disabledBy;
+    final enabled = by == null || !watchSetting(ref, by);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: AppText.section(setting.title(l))),
+              AppText.caption(setting.format(l, value)),
+            ],
+          ),
+          AppSlider(
+            value: value,
+            min: setting.min,
+            max: setting.max,
+            divisions: (setting.max - setting.min).round(),
+            onChanged: enabled ? (v) => ref.read(settingsProvider.notifier).set(setting, v) : null,
+          ),
+          if (setting.description?.call(l) case final note?) AppText.caption(note),
+        ],
+      ),
+    );
+  }
+}
+
+/// Microphone, speakers or camera: "Default" and what the system has.
+class _DeviceSelect extends ConsumerWidget {
+  const _DeviceSelect(this.setting);
+
+  final DeviceSetting setting;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final value = watchSetting(ref, setting);
+    final devices = [
+      for (final d in ref.watch(mediaDevicesProvider).value ?? const <MediaDeviceInfo>[])
+        if (d.kind == setting.kind) d,
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppText.section(setting.title(l)),
+          const SizedBox(height: 6),
+          AppSelect<String>(
+            value: value,
+            options: [
+              ('', l.deviceDefault),
+              for (final d in devices) (d.id, d.name),
+              if (value.isNotEmpty && !devices.any((d) => d.id == value)) (value, l.deviceMissing),
+            ],
+            onChanged: (v) => ref.read(settingsProvider.notifier).set(setting, v),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeCards extends ConsumerWidget {
+  const _ThemeCards();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final current = watchSetting(ref, themeSetting);
+    return Row(
+      spacing: 8,
+      children: [
+        for (final o in themeSetting.options)
+          Expanded(
+            child: AppThemeCard(
+              label: o.label(l),
+              colors: tokensFor(o.value).colors,
+              selected: o.value == current,
+              onTap: () => ref.read(settingsProvider.notifier).set(themeSetting, o.value),
+            ),
+          ),
+      ],
+    );
+  }
+}

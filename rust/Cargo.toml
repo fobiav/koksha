@@ -1,0 +1,80 @@
+[package]
+name = "koksha_core"
+description = "Koksha client core: network, protocol, storage, encryption"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+# The protocol is shared with the server: one source of truth for types.
+koksha-proto = { git = "https://github.com/fobiav/koksha_server", branch = "main" }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+url = "2"
+argon2 = "0.6"
+hkdf = "0.13.0"
+sha2 = "0.11"
+chacha20poly1305 = "0.11.0"
+ed25519-dalek = "3"
+getrandom = "0.4"
+# Recovery phrase (12 BIP-39 words).
+bip39 = "2.2"
+bytes = "1.12.2"
+# Olm/Megolm encryption, local database, event stream.
+vodozemac = "0.12"
+rusqlite = { version = "0.44", features = ["bundled"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "fs", "net"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+# Installing a server over SSH. The script and the settings schema are shared with the server.
+koksha-deploy = { git = "https://github.com/fobiav/koksha_server", branch = "main" }
+# Cryptography is ring (aws-lc-rs needs cmake for Android and Windows). The server on this computer
+# is the same koksha-server.
+koksha-server = { git = "https://github.com/fobiav/koksha_server", branch = "main" }
+russh = { version = "0.66", default-features = false, features = ["ring", "cipher-aes-ctr", "cipher-aes-gcm", "kex-ecdh", "kex-dh", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+# Direct files: WebRTC without I/O (DTLS/SCTP in pure Rust).
+str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
+# Addresses of network interfaces for a direct connection.
+netdev = "0.48"
+rusty_vp9 = "0.4"
+webp-animation = "0.10"
+
+# Pictures and files in the clipboard.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+arboard = "3"
+
+# Recording a call and a stream: Media Foundation encoding, WASAPI sound.
+[target.'cfg(windows)'.dependencies]
+windows-capture = "2.0.1"
+wasapi = "0.28.0"
+# Remote control: input through SendInput.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi_Common", "Win32_System_LibraryLoader", "Win32_System_Com", "Win32_Media_MediaFoundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Globalization"] }
+# YouTube clips inside the app.
+webview2-com = "0.39"
+
+[dev-dependencies]
+axum = "0.8"
+serde = "1"
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "rt-multi-thread", "process"] }
+url = "2"
+# Federation between test servers in memory.
+tower = { version = "0.5", features = ["util"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[lints.clippy]
+unwrap_used = "warn"
+dbg_macro = "deny"
+
+# Argon2 without optimisations is very slow, so it is built with them even in debug builds.
+[profile.dev.package.argon2]
+opt-level = 3

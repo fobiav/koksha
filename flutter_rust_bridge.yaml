@@ -1,0 +1,5 @@
+# Rust ↔ Dart bridge. Everything in rust/src/api is available from Dart. Regenerate after changing
+# the API: flutter_rust_bridge_codegen generate
+rust_input: crate::api,crate::error
+rust_root: rust/
+dart_output: lib/core/rust/bridge

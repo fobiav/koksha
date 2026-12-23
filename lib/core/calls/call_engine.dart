@@ -1,0 +1,299 @@
+// Call media: connection to LiveKit, microphone, camera, encryption key. Other
+// code sees only [CallEngine]; LiveKit lives in `livekit_engine.dart`, tests
+// use a fake.
+
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart' show Widget;
+
+import '../settings/setting.dart' show MediaKind;
+import 'call_stats.dart';
+
+export 'call_stats.dart' show CallStats, LinkQuality, VideoStats;
+
+/// A call participant as seen by the media layer.
+class EngineParticipant {
+  const EngineParticipant({
+    required this.identity,
+    this.speaking = false,
+    this.micOn = false,
+    this.cameraOn = false,
+    this.screenOn = false,
+    this.screenSound = false,
+    this.watching = false,
+    this.listening = false,
+    this.local = false,
+    this.quality = LinkQuality.unknown,
+  });
+
+  /// `address|device`.
+  final String identity;
+  final bool speaking;
+  final bool micOn;
+  final bool cameraOn;
+
+  /// Shares a screen or window (the picture).
+  final bool screenOn;
+
+  /// Sends the sound of the stream.
+  final bool screenSound;
+
+  /// Shares sound only.
+  bool get soundOnly => screenSound && !screenOn;
+
+  /// I am watching their screen (a stream is loaded only after "Watch").
+  final bool watching;
+
+  /// I do not receive the picture but hear the sound.
+  final bool listening;
+  final bool local;
+
+  /// Their connection to the call server.
+  final LinkQuality quality;
+
+  String get user => identity.split('|').first;
+}
+
+/// What I receive from someone's stream: nothing, sound only or everything.
+enum ScreenWatch { off, sound, full }
+
+/// What to share: the screen with sound, without it, or sound alone.
+enum ScreenMode { both, video, sound }
+
+/// What matters more when sharing a screen.
+enum ScreenQuality {
+  sharp(width: 2560, height: 1440, fps: 30, bitrate: 6000000),
+  smooth(width: 1920, height: 1080, fps: 60, bitrate: 8000000),
+  economy(width: 1280, height: 720, fps: 30, bitrate: 1500000);
+
+  const ScreenQuality({required this.width, required this.height, required this.fps, required this.bitrate});
+
+  /// A bigger picture is scaled down, a smaller one is sent as is.
+  final int width;
+  final int height;
+  final int fps;
+  final int bitrate;
+}
+
+/// How to compress the shared screen.
+enum ScreenCodec {
+  vp9('VP9'),
+  av1('AV1'),
+  h264('H.264'),
+  vp8('VP8');
+
+  const ScreenCodec(this.label);
+
+  final String label;
+}
+
+class ScreenShareOptions {
+  const ScreenShareOptions({
+    this.mode = ScreenMode.both,
+    this.quality = ScreenQuality.sharp,
+    this.codec = ScreenCodec.vp9,
+  });
+
+  final ScreenMode mode;
+  final ScreenQuality quality;
+  final ScreenCodec codec;
+}
+
+/// Height of the camera picture.
+enum CameraQuality { p480, p720, p1080 }
+
+/// Camera preview before turning it on: only I see it.
+abstract interface class CameraPreview {
+  /// Turn on camera [device] (empty means default); the previous one is turned
+  /// off.
+  Future<void> start(String device);
+
+  Widget? view({required bool mirror});
+
+  Future<void> stop();
+}
+
+/// Microphone sound processing.
+class MicProcessing {
+  const MicProcessing({
+    this.noiseSuppression = true,
+    this.echoCancellation = true,
+    this.autoGain = false,
+    this.highPass = true,
+  });
+
+  final bool noiseSuppression;
+  final bool echoCancellation;
+  final bool autoGain;
+  final bool highPass;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MicProcessing &&
+      other.noiseSuppression == noiseSuppression &&
+      other.echoCancellation == echoCancellation &&
+      other.autoGain == autoGain &&
+      other.highPass == highPass;
+
+  @override
+  int get hashCode => Object.hash(noiseSuppression, echoCancellation, autoGain, highPass);
+}
+
+/// A system device: microphone, speakers or camera.
+class MediaDeviceInfo {
+  const MediaDeviceInfo({required this.id, required this.name, required this.kind});
+
+  final String id;
+  final String name;
+  final MediaKind kind;
+}
+
+/// Chosen call devices; empty means default.
+class CallDevices {
+  const CallDevices({this.microphone = '', this.speaker = '', this.camera = ''});
+
+  final String microphone;
+  final String speaker;
+  final String camera;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CallDevices && other.microphone == microphone && other.speaker == speaker && other.camera == camera;
+
+  @override
+  int get hashCode => Object.hash(microphone, speaker, camera);
+}
+
+/// What can be shared: a screen or a window.
+class ScreenSource {
+  const ScreenSource({required this.id, required this.name, required this.window, this.thumbnail});
+
+  final String id;
+  final String name;
+
+  /// A window (otherwise a whole screen).
+  final bool window;
+
+  /// JPEG preview.
+  final Uint8List? thumbnail;
+}
+
+/// A participant's message on the call data channel.
+class EngineData {
+  const EngineData({required this.identity, required this.topic, required this.data});
+
+  /// `address|device` of the sender.
+  final String identity;
+  final String topic;
+  final Uint8List data;
+}
+
+/// Connection to the LiveKit room of one call. Stream tracks (WebRTC `id`s) are
+/// recorded by the core.
+class ScreenTracks {
+  const ScreenTracks(this.video, {this.sound});
+
+  final String video;
+  final String? sound;
+}
+
+abstract interface class CallEngine {
+  /// Connect. [key] is the call key (it may come later through [setKey]).
+  Future<void> connect({
+    required String url,
+    required String token,
+    Uint8List? key,
+    int keyIndex = 0,
+    MicProcessing mic = const MicProcessing(),
+    bool micOn = true,
+    CallDevices devices = const CallDevices(),
+  });
+
+  /// Change the microphone, speakers or camera during the call.
+  Future<void> setDevices(CallDevices devices);
+
+  /// Change microphone processing during the call.
+  Future<void> setMicProcessing(MicProcessing mic);
+
+  /// Screens and windows that can be shared (computers only).
+  Future<List<ScreenSource>> screenSources();
+
+  /// Share a screen or window (sound on Windows: a screen gives everything
+  /// except this app, a window gives only the sound of its program). "Sound
+  /// only" sends no picture at all.
+  Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options);
+
+  /// Whether my stream is on (picture and sound may be paused).
+  bool get sharingScreen;
+
+  /// Stream codecs this device supports.
+  Future<Set<ScreenCodec>> screenCodecs();
+
+  /// Pause or resume the picture or the sound of the own stream.
+  Future<void> setScreenPart({bool? video, bool? sound});
+
+  /// Volume of the stream sound by frequency (0…1, low to high) for the
+  /// equalizer; `null` if there is no stream sound.
+  Stream<List<double>>? screenLevels(String identity);
+
+  Future<void> stopScreenShare();
+
+  /// New call key number [index]; frames are encrypted with the last one set.
+  Future<void> setKey(Uint8List key, int index);
+
+  /// Volume of a person's voice or ([screen]) of their stream on all their
+  /// devices: 0…2, 1 is as is.
+  Future<void> setVolume(String user, double volume, {bool screen = false});
+
+  /// These people are not heard whatever they send (muted by an admin).
+  Future<void> setSilenced(Set<String> users);
+
+  /// Ping, losses, speed; `null` if there is nothing to measure yet.
+  Future<CallStats?> stats();
+
+  /// Watch a participant's screen or stop (video and sound of a stream are not
+  /// loaded until asked for).
+  Future<void> watchScreen(String identity, ScreenWatch mode);
+
+  /// Send to all participants over the reliable data channel (already
+  /// encrypted).
+  Future<void> sendData(String topic, Uint8List data);
+
+  /// Data received from other participants.
+  Stream<EngineData> get data;
+
+  Future<void> setMicrophone(bool on);
+
+  /// Turn off all call sound (people's volumes are remembered).
+  Future<void> setDeafened(bool on);
+
+  /// [mirror]: as in a mirror, only on my screen.
+  Future<void> setCamera(bool on, {String device = '', CameraQuality quality = CameraQuality.p720, bool mirror = true});
+  Future<void> disconnect();
+
+  /// Participants (the own one has `local`).
+  List<EngineParticipant> get participants;
+
+  /// Something changed: participants, "speaking", microphone, camera, a drop.
+  Stream<void> get changes;
+
+  /// The connection to LiveKit is lost for good.
+  bool get disconnected;
+
+  /// A participant's video or `null` if the camera is off.
+  Widget? videoOf(String identity);
+
+  /// A participant's shared screen or `null`. [over] covers exactly the
+  /// picture, without the margins when its proportions differ from the
+  /// available place.
+  Widget? screenOf(String identity, {Widget? over});
+
+  /// A participant's stream tracks; `null` means no picture.
+  ScreenTracks? screenTracks(String identity);
+
+  /// The current frame of the stream (PNG) or `null`.
+  Future<Uint8List?> captureScreen(String identity);
+}
+
+typedef CameraPreviewFactory = CameraPreview Function();
+typedef CallEngineFactory = CallEngine Function();

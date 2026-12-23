@@ -1,0 +1,252 @@
+//! Status, "online" and read receipts (spec 03 §3.8).
+//!
+//! The "online" state of others comes in the stream (`presence`) and on the `POST /presence`
+//! request at every connection; kept in memory only. Own visibility settings are open fields of
+//! `prefs`, next to `enc`.
+
+use std::collections::BTreeSet;
+
+use koksha_proto::account::MeResponse;
+use koksha_proto::contacts::ContactsResponse;
+use koksha_proto::event::ClientMessage;
+use koksha_proto::presence::{
+    Activity, PRESENCE_QUERY_MAX, Presence, PresenceQuery, PresenceResponse, ShowOnline, Status,
+};
+use koksha_proto::room::RoomKind;
+use serde_json::Value;
+
+use super::types::{PresenceActivity, PresenceInfo, PrivacySettings, ShowOnlineTo, UserStatus};
+use super::{Client, ClientUpdate, UpdateKind};
+use crate::error::CoreResult;
+use crate::net::Method;
+
+impl From<Status> for UserStatus {
+    fn from(s: Status) -> Self {
+        match s {
+            Status::Online => Self::Online,
+            Status::Busy => Self::Busy,
+            Status::Dnd => Self::Dnd,
+            Status::Invisible => Self::Invisible,
+        }
+    }
+}
+
+impl From<UserStatus> for Status {
+    fn from(s: UserStatus) -> Self {
+        match s {
+            UserStatus::Online => Self::Online,
+            UserStatus::Busy => Self::Busy,
+            UserStatus::Dnd => Self::Dnd,
+            UserStatus::Invisible => Self::Invisible,
+        }
+    }
+}
+
+fn show_str(s: ShowOnlineTo) -> &'static str {
+    match s {
+        ShowOnlineTo::All => "all",
+        ShowOnlineTo::Contacts => "contacts",
+        ShowOnlineTo::Nobody => "none",
+    }
+}
+
+fn info(p: &Presence) -> PresenceInfo {
+    PresenceInfo {
+        user: p.user.clone(),
+        activity: match p.activity {
+            Activity::Online => PresenceActivity::Online,
+            Activity::Idle => PresenceActivity::Idle,
+            Activity::Offline => PresenceActivity::Offline,
+        },
+        status: p.status.map(Into::into),
+        last_seen: p.last_seen,
+    }
+}
+
+/// Open `prefs` fields about visibility.
+pub(super) fn privacy_from(prefs: &Value) -> PrivacySettings {
+    let text = |k: &str| prefs.get(k).and_then(Value::as_str);
+    PrivacySettings {
+        status: text("status")
+            .and_then(Status::parse)
+            .unwrap_or_default()
+            .into(),
+        show_online: match text("show_online").and_then(ShowOnline::parse) {
+            Some(ShowOnline::Contacts) => ShowOnlineTo::Contacts,
+            Some(ShowOnline::None) => ShowOnlineTo::Nobody,
+            _ => ShowOnlineTo::All,
+        },
+        show_online_allow: prefs
+            .get("show_online_allow")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        receipts: prefs
+            .get("receipts")
+            .and_then(Value::as_bool)
+            .unwrap_or(true),
+    }
+}
+
+impl Client {
+    /// How a person is seen now; `None` if not known yet.
+    pub fn presence_of(&self, user: &str) -> Option<PresenceInfo> {
+        self.inner
+            .presence
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(user)
+            .map(info)
+    }
+
+    pub(super) fn set_presence(&self, list: Vec<Presence>) {
+        if list.is_empty() {
+            return;
+        }
+        let users: Vec<String> = list.iter().map(|p| p.user.clone()).collect();
+        {
+            let mut map = self
+                .inner
+                .presence
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            for p in list {
+                map.insert(p.user.clone(), p);
+            }
+        }
+        self.emit(ClientUpdate {
+            users,
+            ..ClientUpdate::of(UpdateKind::Presence)
+        });
+    }
+
+    /// Ask for the "online" state of people: contacts and direct chat partners (after connecting).
+    pub async fn refresh_presence(&self) -> CoreResult<()> {
+        let contacts: ContactsResponse = self.inner.api.get(&["contacts"], &[]).await?;
+        let mut users: BTreeSet<String> = contacts.contacts.into_iter().map(|c| c.user).collect();
+        for room in self.inner.store.rooms()? {
+            if room.kind == RoomKind::Dm
+                && let Some(p) = room.peer
+            {
+                users.insert(p);
+            }
+        }
+        self.ask_presence(users).await
+    }
+
+    /// Ask for the "online" state of these people (common rooms or contacts).
+    pub(super) async fn ask_presence(&self, mut users: BTreeSet<String>) -> CoreResult<()> {
+        users.remove(&self.inner.me);
+        let users: Vec<String> = users.into_iter().collect();
+        for chunk in users.chunks(PRESENCE_QUERY_MAX) {
+            let r: PresenceResponse = self
+                .inner
+                .api
+                .send(
+                    Method::POST,
+                    &["presence"],
+                    &PresenceQuery {
+                        users: chunk.to_vec(),
+                    },
+                )
+                .await?;
+            self.set_presence(r.presence);
+        }
+        Ok(())
+    }
+
+    /// The device has been idle for long ("sleeping") or the person is back. Remembered and
+    /// repeated after reconnecting.
+    pub fn set_idle(&self, idle: bool) {
+        *self.inner.idle.lock().unwrap_or_else(|e| e.into_inner()) = idle;
+        self.send_ws(ClientMessage::Presence { idle });
+    }
+
+    pub(super) fn idle(&self) -> bool {
+        *self.inner.idle.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Own visibility settings (the last known).
+    pub fn privacy(&self) -> PrivacySettings {
+        self.inner
+            .privacy
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub(super) fn keep_privacy(&self, prefs: &Value) {
+        let p = privacy_from(prefs);
+        let changed = {
+            let mut cur = self.inner.privacy.lock().unwrap_or_else(|e| e.into_inner());
+            let changed = *cur != p;
+            *cur = p;
+            changed
+        };
+        if changed {
+            self.emit(ClientUpdate::of(UpdateKind::Privacy));
+        }
+    }
+
+    /// Save visibility settings (other `prefs` fields are not touched).
+    pub async fn set_privacy(&self, p: PrivacySettings) -> CoreResult<()> {
+        let _guard = self.inner.prefs_write.lock().await;
+        let me: MeResponse = self.inner.api.get(&["me"], &[]).await?;
+        let mut all = match me.prefs {
+            Value::Object(m) => m,
+            _ => serde_json::Map::new(),
+        };
+        all.insert(
+            "status".into(),
+            Status::from(p.status).as_str().to_owned().into(),
+        );
+        all.insert("show_online".into(), show_str(p.show_online).into());
+        all.insert(
+            "show_online_allow".into(),
+            Value::Array(
+                p.show_online_allow
+                    .iter()
+                    .map(|a| Value::String(a.trim().to_ascii_lowercase()))
+                    .collect(),
+            ),
+        );
+        all.insert("receipts".into(), p.receipts.into());
+        let all = Value::Object(all);
+        self.inner
+            .api
+            .call(Method::PUT, &["me", "prefs"], Some(&all))
+            .await?;
+        self.keep_privacy(&all);
+        Ok(())
+    }
+
+    /// "Do not disturb": notifications are not shown.
+    pub(super) fn do_not_disturb(&self) -> bool {
+        self.privacy().status == UserStatus::Dnd
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn privacy_defaults_and_values() {
+        let p = privacy_from(&serde_json::json!({"discoverable": true}));
+        assert_eq!(p.status, UserStatus::Online);
+        assert_eq!(p.show_online, ShowOnlineTo::All);
+        assert!(p.receipts);
+        let p = privacy_from(&serde_json::json!({
+            "status": "dnd", "show_online": "none", "show_online_allow": ["a@b"], "receipts": false
+        }));
+        assert_eq!(p.status, UserStatus::Dnd);
+        assert_eq!(p.show_online, ShowOnlineTo::Nobody);
+        assert_eq!(p.show_online_allow, vec!["a@b".to_owned()]);
+        assert!(!p.receipts);
+    }
+}

@@ -1,0 +1,243 @@
+// Fake sound and video of a call: calls are recorded in fields.
+
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/sound/sounds.dart';
+import 'package:material_ui/material_ui.dart';
+
+class FakeEngine implements CallEngine {
+  Uint8List? connectedKey;
+  final keys = <(List<int>, int)>[];
+  bool connected = false;
+  bool? connectedMic;
+  final _changes = StreamController<void>.broadcast();
+
+  MicProcessing? mic;
+  CallDevices? devices;
+
+  @override
+  Future<void> setDevices(CallDevices devices) async => this.devices = devices;
+  ScreenSource? sharing;
+  ScreenShareOptions? shareOptions;
+  (bool?, bool?)? sharePart;
+  final levels = <String, Stream<List<double>>>{};
+
+  @override
+  bool get sharingScreen => sharing != null || people.any((p) => p.local && (p.screenOn || p.screenSound));
+
+  @override
+  Future<Set<ScreenCodec>> screenCodecs() async => {ScreenCodec.vp9, ScreenCodec.h264, ScreenCodec.vp8};
+
+  @override
+  Future<void> setScreenPart({bool? video, bool? sound}) async => sharePart = (video, sound);
+
+  @override
+  Stream<List<double>>? screenLevels(String identity) => levels[identity];
+
+  @override
+  Future<void> connect({
+    required String url,
+    required String token,
+    Uint8List? key,
+    int keyIndex = 0,
+    MicProcessing mic = const MicProcessing(),
+    bool micOn = true,
+    CallDevices devices = const CallDevices(),
+  }) async {
+    this.devices = devices;
+    connected = true;
+    connectedMic = micOn;
+    connectedKey = key;
+    this.mic = mic;
+  }
+
+  @override
+  Future<void> setMicProcessing(MicProcessing mic) async => this.mic = mic;
+
+  @override
+  Future<List<ScreenSource>> screenSources() async => const [
+    ScreenSource(id: '1', name: 'Screen 1', window: false),
+    ScreenSource(id: '42', name: 'Browser', window: true),
+  ];
+
+  @override
+  Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) async {
+    sharing = source;
+    shareOptions = options;
+  }
+
+  @override
+  Future<void> stopScreenShare() async => sharing = null;
+
+  @override
+  Widget? screenOf(String identity, {Widget? over}) => over;
+
+  @override
+  ScreenTracks? screenTracks(String identity) => ScreenTracks('v:$identity', sound: 'a:$identity');
+
+  @override
+  Future<Uint8List?> captureScreen(String identity) async => null;
+
+  @override
+  Future<void> setKey(Uint8List key, int index) async => keys.add((key, index));
+
+  @override
+  Future<void> setMicrophone(bool on) async => mics.add(on);
+
+  final mics = <bool>[];
+  bool deafened = false;
+
+  @override
+  Future<void> setDeafened(bool on) async => deafened = on;
+
+  final sent = <(String, Uint8List)>[];
+  final _data = StreamController<EngineData>.broadcast();
+
+  @override
+  Future<void> sendData(String topic, Uint8List data) async => sent.add((topic, data));
+
+  @override
+  Stream<EngineData> get data => _data.stream;
+
+  void receive(String identity, String topic, Uint8List data) =>
+      _data.add(EngineData(identity: identity, topic: topic, data: data));
+
+  Set<String> silenced = const {};
+  CallStats? callStats;
+
+  @override
+  Future<void> setSilenced(Set<String> users) async => silenced = users;
+
+  @override
+  Future<CallStats?> stats() async => callStats;
+
+  final volumes = <String, double>{};
+  final watched = <String, ScreenWatch>{};
+
+  @override
+  Future<void> setVolume(String user, double volume, {bool screen = false}) async =>
+      volumes[screen ? 'screen:$user' : user] = volume;
+
+  @override
+  Future<void> watchScreen(String identity, ScreenWatch mode) async => watched[identity] = mode;
+
+  @override
+  Future<void> setCamera(
+    bool on, {
+    String device = '',
+    CameraQuality quality = CameraQuality.p720,
+    bool mirror = true,
+  }) async => camera = on ? quality : null;
+
+  CameraQuality? camera;
+
+  @override
+  Future<void> disconnect() async => connected = false;
+
+  List<EngineParticipant> people = const [];
+
+  @override
+  List<EngineParticipant> get participants => [
+    for (final p in people)
+      EngineParticipant(
+        identity: p.identity,
+        screenOn: p.screenOn,
+        screenSound: p.screenSound,
+        micOn: p.micOn,
+        speaking: p.speaking,
+        local: p.local,
+        quality: p.quality,
+        watching: p.local || watched[p.identity] == ScreenWatch.full,
+        listening:
+            !p.local &&
+            p.screenSound &&
+            (p.screenOn ? watched[p.identity] == ScreenWatch.sound : watched[p.identity] != ScreenWatch.off),
+      ),
+  ];
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  void changesForTest() => _changes.add(null);
+
+  @override
+  bool get disconnected => false;
+
+  @override
+  Widget? videoOf(String identity) => null;
+}
+
+/// A "cipher" for tests: the first key byte goes in front, without it the data
+/// does not open.
+class FakeCipher implements CallCipher {
+  @override
+  Uint8List seal(Uint8List key, Uint8List plain) => Uint8List.fromList([key.first, ...plain]);
+
+  @override
+  Uint8List open(Uint8List key, Uint8List data) {
+    if (data.isEmpty || data.first != key.first) throw StateError('wrong key');
+    return data.sublist(1);
+  }
+
+  @override
+  List<String> code(Uint8List key) => const ['🐶', '🐱', '🐭', '🐹', '🐰'];
+}
+
+class FakeSounds implements SoundPlayer {
+  final played = <AppSound>[];
+  final looping = <LoopSound>{};
+  int starts = 0;
+
+  @override
+  void play(AppSound sound) => played.add(sound);
+
+  @override
+  void loop(LoopSound sound, bool on) {
+    if (on) starts++;
+    on ? looping.add(sound) : looping.remove(sound);
+  }
+}
+
+class FakeRecorder implements CallRecorder {
+  String? path;
+  bool? mic;
+  int stops = 0;
+  (String path, ScreenTracks tracks, ScreenSource? source)? stream;
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<void> startStream(String path, ScreenTracks tracks, {ScreenSource? source}) async =>
+      stream = (path, tracks, source);
+
+  @override
+  Future<void> stopStream() async => stream = null;
+
+  @override
+  Future<void> startCall(String path, {required bool mic}) async {
+    this.path = path;
+    this.mic = mic;
+  }
+
+  @override
+  void setMic(bool on) => mic = on;
+
+  @override
+  Future<void> stopCall() async => stops++;
+}
+
+class FakeCameraPreview implements CameraPreview {
+  String? device;
+
+  @override
+  Future<void> start(String device) async => this.device = device;
+
+  @override
+  Widget? view({required bool mirror}) => Text('camera $device, mirror $mirror');
+
+  @override
+  Future<void> stop() async => device = null;
+}

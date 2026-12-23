@@ -1,0 +1,155 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/notifications/notifications.dart';
+import 'package:koksha/core/settings/settings_registry.dart';
+import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/sound/sounds.dart';
+
+import 'support/fake_client.dart';
+
+class FakeNotifications implements SystemNotifications {
+  final shown = <({int id, String title, String body, String payload, String? image})>[];
+  void Function(String payload)? tap;
+
+  @override
+  Future<void> init(void Function(String payload) onTap) async => tap = onTap;
+
+  @override
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+    String? image,
+  }) async => shown.add((id: id, title: title, body: body, payload: payload, image: image));
+}
+
+class FakeSounds implements SoundPlayer {
+  final played = <AppSound>[];
+
+  @override
+  void play(AppSound sound) => played.add(sound);
+
+  @override
+  void loop(LoopSound sound, bool on) {}
+}
+
+ClientUpdate msg(String room, {String? body = 'hello'}) =>
+    ClientUpdate(kind: UpdateKind.message, roomId: room, users: const ['@anna:x'], title: 'Anna', body: body);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('no notification about a chat open in the active window', () {
+    bool ask(NotifyMode mode, RoomKind kind, String? onScreen) =>
+        shouldNotify(mode: mode, kind: kind, roomOnScreen: onScreen, roomId: '!a');
+    expect(ask(NotifyMode.all, RoomKind.group, '!a'), isFalse);
+    expect(ask(NotifyMode.all, RoomKind.group, '!b'), isTrue);
+    expect(ask(NotifyMode.all, RoomKind.group, null), isTrue);
+    expect(ask(NotifyMode.personal, RoomKind.group, null), isFalse);
+    expect(ask(NotifyMode.personal, RoomKind.dm, null), isTrue);
+    expect(ask(NotifyMode.off, RoomKind.dm, null), isFalse);
+  });
+
+  late FakeClient client;
+  late FakeNotifications sys;
+  late int taps;
+  late int flashes;
+  late FakeSounds sounds;
+
+  ProviderContainer container() {
+    final c = ProviderContainer(
+      overrides: [
+        clientProvider.overrideWithValue(client),
+        systemNotificationsProvider.overrideWithValue(sys),
+        soundPlayerProvider.overrideWithValue(sounds),
+        flashWindowProvider.overrideWithValue(() => flashes++),
+        notificationAvatarProvider.overrideWithValue((address, name) async => '/tmp/$address.png'),
+        onNotificationTapProvider.overrideWithValue(() => taps++),
+      ],
+    );
+    addTearDown(c.dispose);
+    // As in the app: the service is on while someone watches it.
+    c.listen(messageNotificationsProvider, (_, _) {});
+    return c;
+  }
+
+  setUp(() {
+    client = FakeClient();
+    sys = FakeNotifications();
+    taps = 0;
+    flashes = 0;
+    sounds = FakeSounds();
+  });
+
+  Future<void> flush() => Future<void>.delayed(Duration.zero);
+
+  test('a new message is shown, a press opens the chat', () async {
+    final c = container();
+    c.read(selectedRoomProvider.notifier).select('!a');
+    client.push(msg('!a'));
+    await flush();
+    expect(sys.shown, isEmpty, reason: 'the chat is open and the window is active');
+
+    // The window is in front: a card inside the app.
+    client.push(msg('!b'));
+    await flush();
+    expect(sys.shown, isEmpty);
+    expect(c.read(noticesProvider).single.title, 'Anna');
+    expect(c.read(noticesProvider).single.address, '@anna:x');
+    expect(sounds.played, [AppSound.message]);
+    expect(flashes, 0);
+
+    c.read(appActiveProvider.notifier).set(false);
+    client.push(msg('!b'));
+    await flush();
+    expect(sys.shown.single.title, 'Anna');
+    expect(sys.shown.single.body, 'hello');
+    expect(sys.shown.single.image, '/tmp/@anna:x.png');
+    expect(flashes, 1);
+
+    sys.tap!('!b');
+    expect(c.read(selectedRoomProvider), '!b');
+    expect(taps, 1);
+    expect(c.read(noticesProvider), isEmpty, reason: 'the chat is open: no card needed');
+  });
+
+  test('without the text and with notifications off', () async {
+    final c = container();
+    c.read(appActiveProvider.notifier).set(false);
+    c.read(settingsProvider.notifier).set(notificationPreviewSetting, false);
+    client.push(msg('!a'));
+    await flush();
+    expect(sys.shown.single.body, 'New message');
+
+    c.read(settingsProvider.notifier).set(notificationsSetting, false);
+    client.push(msg('!a'));
+    await flush();
+    expect(sys.shown, hasLength(1));
+  });
+
+  test('no sound, no cards, and no more than three cards', () async {
+    final c = container();
+    final set = c.read(settingsProvider.notifier).set;
+    for (var i = 0; i < 5; i++) {
+      client.push(msg('!$i'));
+    }
+    await flush();
+    expect(c.read(noticesProvider).map((n) => n.payload), ['!4', '!3', '!2']);
+
+    set(messageSoundSetting, false);
+    set(noticeCardsSetting, false);
+    client.push(msg('!9'));
+    await flush();
+    expect(c.read(noticesProvider), hasLength(3));
+    expect(sounds.played, hasLength(5));
+
+    set(notifyModeSetting, NotifyMode.off);
+    c.read(appActiveProvider.notifier).set(false);
+    client.push(msg('!9'));
+    await flush();
+    expect(sys.shown, isEmpty);
+    expect(flashes, 0);
+  });
+}

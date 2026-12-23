@@ -1,0 +1,66 @@
+//! Video inside the app: frames of a clip in order (a thin layer over [`crate::video`]). The
+//! interface handles sound and time.
+
+use flutter_rust_bridge::frb;
+
+use crate::video::{self, Player};
+
+/// Whether this system can show video inside the app.
+#[frb(sync)]
+pub fn video_supported() -> bool {
+    video::supported()
+}
+
+/// A picture (RGBA) → WebP for a sticker, within the server limit.
+pub fn sticker_picture(width: u32, height: u32, rgba: Vec<u8>) -> Option<Vec<u8>> {
+    video::picture_webp(width, height, rgba)
+}
+
+/// A frame: BGRA, rows from top to bottom.
+#[frb(non_opaque)]
+pub struct VideoFrame {
+    pub width: u32,
+    pub height: u32,
+    /// When to show it, ms from the start.
+    pub ts: i64,
+    pub bgra: Vec<u8>,
+}
+
+#[frb(opaque)]
+pub struct VideoReader(Player);
+
+impl VideoReader {
+    /// Open a file; `None` if the system cannot read it.
+    pub fn open(path: String, max_width: u32, max_height: u32) -> Option<VideoReader> {
+        Player::open(&path, max_width, max_height).map(VideoReader)
+    }
+
+    #[frb(sync)]
+    pub fn width(&self) -> u32 {
+        self.0.info().width
+    }
+
+    #[frb(sync)]
+    pub fn height(&self) -> u32 {
+        self.0.info().height
+    }
+
+    #[frb(sync)]
+    pub fn duration_ms(&self) -> i64 {
+        self.0.info().duration_ms
+    }
+
+    /// The next frame not earlier than `from_ms`; `None` if the clip ended or was rewound.
+    pub fn next(&self, from_ms: i64) -> Option<VideoFrame> {
+        self.0.next(from_ms).map(|f| VideoFrame {
+            width: f.width,
+            height: f.height,
+            ts: f.ts,
+            bgra: f.bgra,
+        })
+    }
+
+    pub fn seek(&self, ms: i64) {
+        self.0.seek(ms);
+    }
+}

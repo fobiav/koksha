@@ -1,0 +1,103 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/app_shell.dart';
+import 'package:koksha/app/navigation.dart';
+import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/format.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/settings/settings_registry.dart';
+import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/features/chats/ui/texts.dart';
+import 'package:koksha/l10n/l10n.dart';
+import 'package:koksha/ui/kit/kit.dart';
+import 'package:koksha/ui/theme/themes.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_client.dart';
+
+RoomItem _dm(String id, String title, {int unread = 0}) => RoomItem(
+  canInvite: true,
+  proposals: 0,
+  roomId: id,
+  kind: RoomKind.dm,
+  title: title,
+  peer: '$title@example.org',
+  memberCount: 2,
+  unread: unread,
+  myRole: Role.member,
+  archived: false,
+  pinned: false,
+  muted: false,
+  markedUnread: false,
+);
+
+void main() {
+  testWidgets('search filters chats, the ☰ menu and night mode', (tester) async {
+    final client = FakeClient()..roomList = [_dm('!a', 'Anna'), _dm('!b', 'Boris')];
+    final c = await pumpWithClient(tester, client, const HomeScreen());
+    await tester.enterText(find.byType(TextField).first, 'bor');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Boris'), findsOneWidget);
+    expect(find.text('Anna'), findsNothing);
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Anna'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create a group'), findsOneWidget);
+    await tester.tap(find.text('Night mode'));
+    await tester.pumpAndSettle();
+    expect(c.read(settingsProvider.notifier).valueOf(themeSetting), AppThemeId.light);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(c.read(navigationProvider), AppSection.settings);
+  });
+
+  testWidgets('a section over the chat closes with the cross, the tab stays', (tester) async {
+    final c = await pumpWithClient(tester, FakeClient(), const AppShell());
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+    c.read(navigationProvider.notifier).open(AppSection.contacts);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppWindowPanel), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppWindowPanel), findsNothing);
+    expect(c.read(navigationProvider), AppSection.spaces);
+  });
+
+  testWidgets('timeline: days, new messages, groups, a link', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_dm('!a', 'Anna', unread: 1)]
+      ..timelines = {
+        '!a': [
+          message('1', 'Anna@example.org', 'first', seq: 1),
+          message('2', 'Anna@example.org', 'second', seq: 2),
+          message('3', 'Anna@example.org', 'see https://example.com.', seq: 3),
+        ],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    expect(find.text('New messages'), findsOneWidget);
+    final rows = tester.widgetList<AppMessageRow>(find.byType(AppMessageRow)).toList();
+    expect([for (final r in rows) (r.first, r.last)], unorderedEquals([(true, false), (false, true), (true, true)]));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('links in text', () {
+    expect(splitLinks('no links'), [('no links', false)]);
+    expect(splitLinks('see https://a.b/c.'), [('see ', false), ('https://a.b/c', true), ('.', false)]);
+  });
+
+  test('day in the timeline', () async {
+    final l = await L10n.delegate.load(const Locale('en'));
+    final now = DateTime(2026, 12, 23, 0, 30);
+    int at(int y, int m, int d) => DateTime(y, m, d, 23, 50).millisecondsSinceEpoch;
+    expect(formatDay(now.millisecondsSinceEpoch, l, now: now), 'Today');
+    expect(formatDay(at(2026, 12, 22), l, now: now), 'Yesterday');
+    expect(formatDay(at(2026, 4, 17), l, now: now), '17 April');
+    expect(formatDay(at(2025, 4, 17), l, now: now), '17 April 2025');
+  });
+}

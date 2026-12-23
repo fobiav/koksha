@@ -1,0 +1,347 @@
+// Settings registry: all app settings in one list.
+
+import '../../l10n/l10n.dart';
+import '../../ui/theme/themes.dart';
+import '../calls/call_engine.dart';
+import '../platform.dart';
+import 'setting.dart';
+
+/// Interface language; empty means as in the system. Every language names
+/// itself in its own file.
+final languageSetting = ChoiceSetting<String>(
+  key: 'appearance.language',
+  section: SettingsSection.appearance,
+  title: (l) => l.languageTitle,
+  defaultValue: '',
+  options: [
+    SettingOption('', (l) => l.languageSystem),
+    for (final locale in L10n.supportedLocales)
+      SettingOption(locale.languageCode, (_) => lookupL10n(locale).languageName),
+  ],
+);
+
+/// The language was already asked on the first launch.
+final languageAskedSetting = ToggleSetting(
+  key: 'appearance.language_asked',
+  section: SettingsSection.appearance,
+  title: (l) => l.languageTitle,
+  defaultValue: false,
+);
+
+/// Theme.
+final themeSetting = ChoiceSetting<AppThemeId>(
+  key: 'appearance.theme',
+  section: SettingsSection.appearance,
+  title: (l) => l.settingTheme,
+  description: (l) => l.settingThemeDescription,
+  defaultValue: AppThemeId.dark,
+  options: [
+    SettingOption(AppThemeId.dark, (l) => l.themeDark),
+    SettingOption(AppThemeId.night, (l) => l.themeNight),
+    SettingOption(AppThemeId.light, (l) => l.themeLight),
+  ],
+);
+
+/// Which dark theme "Night mode" returns to after the light one.
+final lastDarkThemeSetting = ChoiceSetting<AppThemeId>(
+  key: 'appearance.last_dark',
+  section: SettingsSection.appearance,
+  title: (l) => l.themeDark,
+  defaultValue: AppThemeId.dark,
+  options: themeSetting.options,
+);
+
+/// Notifications about new messages.
+final notificationsSetting = ToggleSetting(
+  key: 'notifications.enabled',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingNotifications,
+  description: (l) => l.settingNotificationsDescription,
+  defaultValue: true,
+);
+
+/// Show message text in notifications.
+final notificationPreviewSetting = ToggleSetting(
+  key: 'notifications.preview',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingNotificationPreview,
+  description: (l) => l.settingNotificationPreviewDescription,
+  defaultValue: true,
+);
+
+/// Which messages to notify about.
+enum NotifyMode { all, personal, off }
+
+final notifyModeSetting = ChoiceSetting<NotifyMode>(
+  key: 'notifications.mode',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingNotifyMode,
+  defaultValue: NotifyMode.all,
+  options: [
+    SettingOption(NotifyMode.all, (l) => l.notifyAll),
+    SettingOption(NotifyMode.personal, (l) => l.notifyPersonal),
+    SettingOption(NotifyMode.off, (l) => l.notifyOff),
+  ],
+);
+
+/// Own sound of a new message.
+final messageSoundSetting = ToggleSetting(
+  key: 'notifications.sound',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingMessageSound,
+  description: (l) => l.settingMessageSoundDescription,
+  defaultValue: true,
+);
+
+/// A card at the top of the window about a message in another chat.
+final noticeCardsSetting = ToggleSetting(
+  key: 'notifications.cards',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingNoticeCards,
+  description: (l) => l.settingNoticeCardsDescription,
+  defaultValue: true,
+);
+
+/// Microphone, speakers and camera for calls.
+final microphoneSetting = DeviceSetting(
+  key: 'calls.microphone',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicrophone,
+  kind: MediaKind.microphone,
+);
+final speakerSetting = DeviceSetting(
+  key: 'calls.speaker',
+  section: SettingsSection.calls,
+  title: (l) => l.settingSpeaker,
+  kind: MediaKind.speaker,
+);
+final cameraSetting = DeviceSetting(
+  key: 'calls.camera',
+  section: SettingsSection.calls,
+  title: (l) => l.settingCamera,
+  kind: MediaKind.camera,
+);
+
+/// The microphone is always open (off: it opens by the threshold).
+final micAutoSetting = ToggleSetting(
+  key: 'calls.mic_auto',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicAuto,
+  description: (l) => l.settingMicAutoDescription,
+  defaultValue: true,
+  visible: () => isWindows,
+);
+
+/// Sensitivity threshold, dB: quieter keeps the microphone silent.
+final micThresholdSetting = RangeSetting(
+  key: 'calls.mic_threshold',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicThreshold,
+  description: (l) => l.settingMicThresholdDescription,
+  defaultValue: -50,
+  min: -70,
+  max: -10,
+  format: (l, v) => l.decibels(v.round().toString()),
+  disabledBy: micAutoSetting,
+  visible: () => isWindows,
+);
+
+/// Microphone gain, dB.
+final micGainSetting = RangeSetting(
+  key: 'calls.mic_gain',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicGain,
+  defaultValue: 0,
+  min: -12,
+  max: 18,
+  format: (l, v) => l.decibels('${v > 0 ? '+' : ''}${v.round()}'),
+  visible: () => isWindows,
+);
+
+/// Microphone noise suppression.
+final noiseSuppressionSetting = ToggleSetting(
+  key: 'calls.noise_suppression',
+  section: SettingsSection.calls,
+  title: (l) => l.settingNoiseSuppression,
+  description: (l) => l.settingNoiseSuppressionDescription,
+  defaultValue: true,
+);
+
+/// Echo cancellation (when the sound comes from speakers, not headphones).
+final echoCancellationSetting = ToggleSetting(
+  key: 'calls.echo_cancellation',
+  section: SettingsSection.calls,
+  title: (l) => l.settingEchoCancellation,
+  description: (l) => l.settingEchoCancellationDescription,
+  defaultValue: true,
+);
+
+/// Automatic microphone gain: on Windows the app's own, with memory for every
+/// microphone.
+final autoGainSetting = ToggleSetting(
+  key: 'calls.auto_gain',
+  section: SettingsSection.calls,
+  title: (l) => l.settingAutoGain,
+  description: (l) => l.settingAutoGainDescription,
+  defaultValue: true,
+);
+
+/// Low cut (rumble, desk knocks).
+final highPassSetting = ToggleSetting(
+  key: 'calls.high_pass',
+  section: SettingsSection.calls,
+  title: (l) => l.settingHighPass,
+  description: (l) => l.settingHighPassDescription,
+  defaultValue: true,
+);
+
+/// Compressor: quiet gets louder, loud gets quieter (0 is off).
+final micCompressSetting = RangeSetting(
+  key: 'calls.mic_compress',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicCompress,
+  description: (l) => l.settingMicCompressDescription,
+  defaultValue: 0,
+  min: 0,
+  max: 10,
+  format: (l, v) => v < 1 ? l.settingOff : v.round().toString(),
+  visible: () => isWindows,
+);
+
+/// Limiter: a shout or a desk hit does not overload the sound.
+final micLimiterSetting = ToggleSetting(
+  key: 'calls.mic_limiter',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicLimiter,
+  description: (l) => l.settingMicLimiterDescription,
+  defaultValue: true,
+  visible: () => isWindows,
+);
+
+/// Call sounds: joined, left, microphone click.
+final callSoundsSetting = ToggleSetting(
+  key: 'calls.sounds',
+  section: SettingsSection.calls,
+  title: (l) => l.settingCallSounds,
+  description: (l) => l.settingCallSoundsDescription,
+  defaultValue: true,
+);
+
+// Screen sharing and camera: chosen in their own windows in a call and
+// remembered until next time, so they are not in the settings list.
+
+/// What to share: video and sound, video only, sound only.
+final screenModeSetting = ChoiceSetting<ScreenMode>(
+  key: 'calls.screen_mode',
+  section: SettingsSection.calls,
+  title: (l) => l.screenModeTitle,
+  defaultValue: ScreenMode.both,
+  options: [
+    SettingOption(ScreenMode.both, (l) => l.screenModeBoth),
+    SettingOption(ScreenMode.video, (l) => l.screenModeVideo),
+    SettingOption(ScreenMode.sound, (l) => l.screenModeSound),
+  ],
+);
+
+/// What matters more in the shared picture.
+final screenQualitySetting = ChoiceSetting<ScreenQuality>(
+  key: 'calls.screen_quality',
+  section: SettingsSection.calls,
+  title: (l) => l.screenQualityTitle,
+  defaultValue: ScreenQuality.sharp,
+  options: [
+    SettingOption(ScreenQuality.sharp, (l) => l.screenQualitySharp),
+    SettingOption(ScreenQuality.smooth, (l) => l.screenQualitySmooth),
+    SettingOption(ScreenQuality.economy, (l) => l.screenQualityEconomy),
+  ],
+);
+
+final screenCodecSetting = ChoiceSetting<ScreenCodec>(
+  key: 'calls.screen_codec',
+  section: SettingsSection.calls,
+  title: (l) => l.screenCodecTitle,
+  defaultValue: ScreenCodec.vp9,
+  options: [for (final c in ScreenCodec.values) SettingOption(c, (_) => c.label)],
+);
+
+final cameraQualitySetting = ChoiceSetting<CameraQuality>(
+  key: 'calls.camera_quality',
+  section: SettingsSection.calls,
+  title: (l) => l.cameraQualityTitle,
+  defaultValue: CameraQuality.p720,
+  options: [
+    SettingOption(CameraQuality.p480, (l) => l.cameraQuality480),
+    SettingOption(CameraQuality.p720, (l) => l.cameraQuality720),
+    SettingOption(CameraQuality.p1080, (l) => l.cameraQuality1080),
+  ],
+);
+
+/// Own camera on the own screen is mirrored.
+final cameraMirrorSetting = ToggleSetting(
+  key: 'calls.camera_mirror',
+  section: SettingsSection.calls,
+  title: (l) => l.cameraMirror,
+  defaultValue: true,
+);
+
+/// Closing the window sends the app to the tray.
+final closeToTraySetting = ToggleSetting(
+  key: 'desktop.close_to_tray',
+  section: SettingsSection.desktop,
+  title: (l) => l.settingCloseToTray,
+  description: (l) => l.settingCloseToTrayDescription,
+  defaultValue: true,
+  visible: () => isDesktop,
+);
+
+/// Start with the system (no window, the app stays in the tray).
+final autostartSetting = ToggleSetting(
+  key: 'desktop.autostart',
+  section: SettingsSection.desktop,
+  title: (l) => l.settingAutostart,
+  description: (l) => l.settingAutostartDescription,
+  defaultValue: false,
+  visible: () => isDesktop,
+);
+
+/// Limit of the file cache on the device, GB (`0` means no limit).
+final cacheLimitSetting = ChoiceSetting<int>(
+  key: 'storage.cache_limit_gb',
+  section: SettingsSection.storage,
+  title: (l) => l.settingCacheLimit,
+  description: (l) => l.settingCacheLimitDescription,
+  defaultValue: 5,
+  options: [
+    SettingOption(1, (l) => l.sizeGb('1')),
+    SettingOption(5, (l) => l.sizeGb('5')),
+    SettingOption(20, (l) => l.sizeGb('20')),
+    SettingOption(0, (l) => l.cacheLimitNone),
+  ],
+);
+
+/// All settings in display order.
+final List<Setting<Object>> appSettings = [
+  languageSetting,
+  themeSetting,
+  notifyModeSetting,
+  notificationsSetting,
+  notificationPreviewSetting,
+  messageSoundSetting,
+  noticeCardsSetting,
+  microphoneSetting,
+  speakerSetting,
+  cameraSetting,
+  micAutoSetting,
+  micThresholdSetting,
+  micGainSetting,
+  noiseSuppressionSetting,
+  echoCancellationSetting,
+  autoGainSetting,
+  highPassSetting,
+  micCompressSetting,
+  micLimiterSetting,
+  callSoundsSetting,
+  closeToTraySetting,
+  autostartSetting,
+  cacheLimitSetting,
+];

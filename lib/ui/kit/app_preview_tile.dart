@@ -1,0 +1,69 @@
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+import 'app_icon.dart';
+
+/// A selectable tile with a picture and caption (screens and windows to share).
+class AppPreviewTile extends StatelessWidget {
+  const AppPreviewTile({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.image,
+    this.icon = AppIcons.monitor,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// A picture (PNG/JPEG); without it [icon] is shown.
+  final Uint8List? image;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    return InkWell(
+      borderRadius: BorderRadius.circular(t.radii.m),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        padding: EdgeInsets.all(t.space.xs),
+        decoration: BoxDecoration(
+          color: selected ? c.active : c.surfaceRaised,
+          borderRadius: BorderRadius.circular(t.radii.m),
+          border: Border.all(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(t.radii.s),
+                child: ColoredBox(
+                  color: c.background,
+                  child: image != null && image!.isNotEmpty
+                      ? Image.memory(image!, fit: BoxFit.contain, gaplessPlayback: true)
+                      : Center(child: AppIcon(icon, size: 32)),
+                ),
+              ),
+            ),
+            SizedBox(height: t.space.xs),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.text.caption.copyWith(color: selected ? c.textStrong : c.text),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

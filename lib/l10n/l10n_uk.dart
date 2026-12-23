@@ -1,0 +1,4587 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'l10n.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Ukrainian (`uk`).
+class L10nUk extends L10n {
+  L10nUk([String locale = 'uk']) : super(locale);
+
+  @override
+  String get appName => 'Koksha';
+
+  @override
+  String get navChats => 'Чати';
+
+  @override
+  String get navContacts => 'Контакти';
+
+  @override
+  String get navSettings => 'Налаштування';
+
+  @override
+  String get navShowcase => 'Вітрина компонентів';
+
+  @override
+  String get fieldShowPassword => 'Показати або сховати пароль';
+
+  @override
+  String get back => 'Назад';
+
+  @override
+  String get close => 'Закрити';
+
+  @override
+  String get chatsTitle => 'Чати';
+
+  @override
+  String get chatsEmpty =>
+      'Чатів поки немає. Знайдіть людину в контактах і напишіть їй або створіть групу.';
+
+  @override
+  String get chatPick => 'Виберіть чат ліворуч';
+
+  @override
+  String get chatSaved => 'Збережене';
+
+  @override
+  String get chatSavedHint => 'Нотатки та файли для себе';
+
+  @override
+  String get chatUntitled => 'Без назви';
+
+  @override
+  String get chatEmpty => 'Немає повідомлень';
+
+  @override
+  String get linkOffline =>
+      'Немає зв\'язку із сервером. Повідомлення надійдуть, коли він з\'явиться';
+
+  @override
+  String get linkConnecting => 'Підключення…';
+
+  @override
+  String get timelineEmpty =>
+      'Повідомлень ще немає. Усе, що ви пишете, шифрується на цьому пристрої.';
+
+  @override
+  String get timelineError => 'Не вдалося завантажити повідомлення';
+
+  @override
+  String membersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count учасника',
+      many: '$count учасників',
+      few: '$count учасники',
+      one: '$count учасник',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get typingDm => 'друкує…';
+
+  @override
+  String typingOne(String name) {
+    return '$name друкує…';
+  }
+
+  @override
+  String typingMany(int count) {
+    return 'Друкують: $count…';
+  }
+
+  @override
+  String get msgWaiting => 'Очікуємо ключ розшифрування…';
+
+  @override
+  String get msgUndecryptable => 'Не вдалося розшифрувати повідомлення';
+
+  @override
+  String get msgRedacted => 'Повідомлення видалено';
+
+  @override
+  String get msgMemberChange => 'Склад учасників змінився';
+
+  @override
+  String get msgRoomRenamed => 'Групу перейменовано';
+
+  @override
+  String get msgUnsupported => 'Невідома подія';
+
+  @override
+  String get msgFile => 'Файл';
+
+  @override
+  String get msgEdited => 'змінено';
+
+  @override
+  String get msgFailed => 'не надіслано';
+
+  @override
+  String get roomPin => 'Закріпити';
+
+  @override
+  String get roomUnpin => 'Відкріпити';
+
+  @override
+  String get roomMute => 'Без сповіщень';
+
+  @override
+  String get roomMuteHour => 'На годину';
+
+  @override
+  String get roomMute8h => 'На 8 годин';
+
+  @override
+  String get roomMuteDay => 'На день';
+
+  @override
+  String get roomMuteForever => 'Назавжди';
+
+  @override
+  String get roomUnmute => 'Увімкнути сповіщення';
+
+  @override
+  String get roomMarkUnread => 'Позначити непрочитаним';
+
+  @override
+  String get roomMarkRead => 'Позначити прочитаним';
+
+  @override
+  String get personAliasNote => 'Псевдонім і нотатка';
+
+  @override
+  String get personAlias => 'Псевдонім (бачите лише ви)';
+
+  @override
+  String get personNote => 'Нотатка (бачите лише ви)';
+
+  @override
+  String get msgReply => 'Відповісти';
+
+  @override
+  String get msgReplyQuote => 'Відповісти з цитатою';
+
+  @override
+  String get msgForward => 'Переслати';
+
+  @override
+  String get msgSelect => 'Вибрати';
+
+  @override
+  String msgForwardedFrom(String name) {
+    return 'Переслано від $name';
+  }
+
+  @override
+  String get msgForwardTitle => 'Переслати до…';
+
+  @override
+  String get msgForwarded => 'Переслано';
+
+  @override
+  String msgSelectedCount(int count) {
+    return 'Вибрано: $count';
+  }
+
+  @override
+  String get msgDeleteSelected => 'Видалити вибрані повідомлення?';
+
+  @override
+  String get msgCopied => 'Скопійовано';
+
+  @override
+  String get fmtBold => 'Жирний';
+
+  @override
+  String get fmtItalic => 'Курсив';
+
+  @override
+  String get fmtUnderline => 'Підкреслений';
+
+  @override
+  String get fmtStrike => 'Закреслений';
+
+  @override
+  String get fmtCode => 'Код';
+
+  @override
+  String get fmtSpoiler => 'Спойлер';
+
+  @override
+  String get msgEdit => 'Змінити';
+
+  @override
+  String get msgCopy => 'Копіювати';
+
+  @override
+  String get msgDelete => 'Видалити';
+
+  @override
+  String get msgRetry => 'Надіслати ще раз';
+
+  @override
+  String get msgDiscard => 'Видалити чернетку';
+
+  @override
+  String memberJoined(String name) {
+    return '$name приєднується до групи';
+  }
+
+  @override
+  String memberInvited(String name) {
+    return '$name отримує запрошення';
+  }
+
+  @override
+  String memberLeft(String name) {
+    return '$name виходить із групи';
+  }
+
+  @override
+  String memberKicked(String name) {
+    return '$name вилучено з групи';
+  }
+
+  @override
+  String roomRenamedTo(String who, String name) {
+    return '$who змінює назву групи на «$name»';
+  }
+
+  @override
+  String get composerHint => 'Повідомлення';
+
+  @override
+  String get composerSend => 'Надіслати';
+
+  @override
+  String get composerAttach => 'Прикріпити файл';
+
+  @override
+  String get composerEditing => 'Редагування повідомлення';
+
+  @override
+  String composerReplyTo(String name, String text) {
+    return 'Відповідь $name: $text';
+  }
+
+  @override
+  String get fileSave => 'Зберегти';
+
+  @override
+  String fileSaved(String path) {
+    return 'Збережено: $path';
+  }
+
+  @override
+  String get fileUnavailable => 'Файл недоступний';
+
+  @override
+  String sizeBytes(int n) {
+    return '$n Б';
+  }
+
+  @override
+  String sizeKb(String n) {
+    return '$n КБ';
+  }
+
+  @override
+  String sizeMb(String n) {
+    return '$n МБ';
+  }
+
+  @override
+  String sizeGb(String n) {
+    return '$n ГБ';
+  }
+
+  @override
+  String get groupNew => 'Нова група';
+
+  @override
+  String get groupName => 'Назва';
+
+  @override
+  String get groupPick => 'Кого додати:';
+
+  @override
+  String get groupNoContacts =>
+      'Контактів ще немає. Учасників можна додати пізніше.';
+
+  @override
+  String get groupCreate => 'Створити';
+
+  @override
+  String get groupCantAdd => 'Додавати можна лише людей із контактів';
+
+  @override
+  String get groupLeave => 'Вийти з групи';
+
+  @override
+  String get membersTitle => 'Учасники';
+
+  @override
+  String get membersAdd => 'Додати';
+
+  @override
+  String membersYou(String name) {
+    return '$name (ви)';
+  }
+
+  @override
+  String get roleOwner => 'власник';
+
+  @override
+  String get roleAdmin => 'адмін';
+
+  @override
+  String get contactsTitle => 'Контакти';
+
+  @override
+  String get contactsSearchHint => 'Ім\'я або ім\'я@сервер';
+
+  @override
+  String get contactsNotFound => 'Нікого не знайдено';
+
+  @override
+  String get contactsAdd => 'Додати в контакти';
+
+  @override
+  String get contactsWrite => 'Написати';
+
+  @override
+  String get contactsRequestSent => 'Запит надіслано';
+
+  @override
+  String get contactsIncoming => 'Хочуть додати вас';
+
+  @override
+  String get contactsAccept => 'Прийняти';
+
+  @override
+  String get contactsDecline => 'Відхилити';
+
+  @override
+  String get contactsList => 'Контакти';
+
+  @override
+  String get contactsEmpty =>
+      'Тут поки порожньо. Знайдіть людину за іменем або адресою та надішліть запит.';
+
+  @override
+  String get contactsOutgoing => 'Ваші запити';
+
+  @override
+  String get contactsCancelRequest => 'Відкликати';
+
+  @override
+  String get contactsBlocked => 'Заблоковані';
+
+  @override
+  String get contactsUnblock => 'Розблокувати';
+
+  @override
+  String get contactsRemove => 'Видалити з контактів';
+
+  @override
+  String get contactsBlock => 'Заблокувати';
+
+  @override
+  String get contactsMore => 'Ще';
+
+  @override
+  String get contactsForbidden => 'Ця дія недоступна';
+
+  @override
+  String get contactsNeedAccept =>
+      'Написати можна буде, коли людина прийме запит';
+
+  @override
+  String get authRegister => 'Реєстрація';
+
+  @override
+  String get authLogin => 'Вхід';
+
+  @override
+  String get authCancel => 'Скасувати';
+
+  @override
+  String get authServer => 'Сервер';
+
+  @override
+  String get authServerHint => 'example.org';
+
+  @override
+  String get authServerOrLinkHint => 'example.org або посилання-запрошення';
+
+  @override
+  String get authServerApply => 'Готово';
+
+  @override
+  String get authServerSearching => 'Шукаємо сервер…';
+
+  @override
+  String authServerLine(String domain) {
+    return 'Сервер: $domain';
+  }
+
+  @override
+  String get authServerChange => 'Інший сервер';
+
+  @override
+  String get authUsername => 'Ім\'я';
+
+  @override
+  String get authUsernameHint => 'Латинські літери, цифри, крапка, _ і -';
+
+  @override
+  String authAddressPreview(String address) {
+    return 'Ваша адреса: $address';
+  }
+
+  @override
+  String get authInvite => 'Код запрошення';
+
+  @override
+  String get authInviteHint => 'Його дає власник сервера';
+
+  @override
+  String get authPassword => 'Пароль';
+
+  @override
+  String get authPasswordWarning =>
+      'Паролем шифрується ваш ключ, і він не залишає цей пристрій. Відновити його неможливо, тож запам\'ятайте його.';
+
+  @override
+  String get authCreate => 'Створити акаунт';
+
+  @override
+  String get authNameTaken => 'Це ім\'я зайняте';
+
+  @override
+  String get authInviteWrong => 'Неправильний код запрошення';
+
+  @override
+  String get authBadInput => 'Перевірте ім\'я та пароль';
+
+  @override
+  String get authLoginField => 'Ім\'я або адреса';
+
+  @override
+  String authLoginHint(String server) {
+    return 'ім\'я або ім\'я@$server';
+  }
+
+  @override
+  String get authWrongPassword => 'Неправильне ім\'я або пароль';
+
+  @override
+  String get accountsTitle => 'Акаунти';
+
+  @override
+  String accountsCurrent(String address) {
+    return '$address · поточний';
+  }
+
+  @override
+  String get accountsSwitch => 'Перейти';
+
+  @override
+  String get accountsLogout => 'Вийти';
+
+  @override
+  String get accountsAdd => 'Додати акаунт';
+
+  @override
+  String get errorInvalidUrl => 'Це не схоже на адресу сервера';
+
+  @override
+  String get errorNetwork =>
+      'Сервер не відповідає. Перевірте адресу та інтернет';
+
+  @override
+  String get errorNotKoksha => 'За цією адресою немає сервера Koksha';
+
+  @override
+  String errorApi(String code) {
+    return 'Сервер повернув помилку: $code';
+  }
+
+  @override
+  String get errorInvalidAddress =>
+      'Неправильне ім\'я. Використовуйте латинські літери, цифри, крапку, _ і -';
+
+  @override
+  String get errorCrypto => 'Не вдалося розшифрувати ключ акаунта';
+
+  @override
+  String get errorRegistrationClosed => 'Реєстрацію на цьому сервері закрито';
+
+  @override
+  String get errorNoServer => 'Жоден сервер не відповідає. Перевірте інтернет';
+
+  @override
+  String get errorIncompatible =>
+      'Версія сервера не підходить до цієї версії програми';
+
+  @override
+  String get errorRateLimited => 'Забагато спроб. Зачекайте трохи';
+
+  @override
+  String get errorUnavailable =>
+      'Інший сервер зараз не відповідає. Спробуйте пізніше';
+
+  @override
+  String get errorUnauthorized => 'Сеанс більше не дійсний, увійдіть знову';
+
+  @override
+  String get errorGone => 'Цей акаунт переїхав на інший сервер';
+
+  @override
+  String errorMovedTo(String address) {
+    return 'Цей акаунт переїхав. Нова адреса: $address';
+  }
+
+  @override
+  String get errorStorage => 'Не вдалося відкрити дані на цьому пристрої';
+
+  @override
+  String get errorIo => 'Не вдалося прочитати або записати файл';
+
+  @override
+  String get errorSshAuth =>
+      'VPS не прийняв логін, пароль або ключ. Потрібен root або користувач із sudo';
+
+  @override
+  String get errorHostKeyChanged =>
+      'Ключ VPS змінився з минулого входу. Якщо ви не перевстановлювали систему, зупиніться: хтось може видавати себе за нього';
+
+  @override
+  String errorInstall(String details) {
+    return 'Встановлення зупинилося: $details';
+  }
+
+  @override
+  String get errorUnknown => 'Невідома помилка';
+
+  @override
+  String get settingsTitle => 'Налаштування';
+
+  @override
+  String get settingsSectionAppearance => 'Оформлення';
+
+  @override
+  String get settingTheme => 'Тема';
+
+  @override
+  String get settingThemeDescription => 'Кольори всієї програми';
+
+  @override
+  String get themeDark => 'Темна';
+
+  @override
+  String get themeNight => 'Нічна';
+
+  @override
+  String get themeLight => 'Світла';
+
+  @override
+  String get showcaseTitle => 'Вітрина компонентів';
+
+  @override
+  String get showcaseIntro =>
+      'Усі елементи інтерфейсу в усіх темах. Новий елемент спершу з\'являється тут.';
+
+  @override
+  String get showcaseSample => 'Приклад тексту';
+
+  @override
+  String get showcasePrimary => 'Основна';
+
+  @override
+  String get showcaseSecondary => 'Другорядна';
+
+  @override
+  String get showcaseDanger => 'Небезпечна';
+
+  @override
+  String get showcaseGhost => 'Прозора';
+
+  @override
+  String get showcaseBusy => 'Завантаження';
+
+  @override
+  String get showcaseDisabled => 'Вимкнена';
+
+  @override
+  String get showcaseFieldError => 'Текст помилки';
+
+  @override
+  String get settingsSectionNotifications => 'Сповіщення';
+
+  @override
+  String get settingsSectionDesktop => 'Програма';
+
+  @override
+  String get settingNotifications => 'Системні сповіщення';
+
+  @override
+  String get settingNotificationsDescription =>
+      'Коли програму згорнуто або ви в іншому вікні';
+
+  @override
+  String get settingNotificationPreview => 'Текст у сповіщеннях';
+
+  @override
+  String get settingNotificationPreviewDescription =>
+      'Вимкніть, щоб бачити лише «Нове повідомлення»';
+
+  @override
+  String get settingCloseToTray => 'Закривати в трей';
+
+  @override
+  String get settingCloseToTrayDescription =>
+      'Хрестик ховає вікно, програма залишається в треї';
+
+  @override
+  String get settingAutostart => 'Запускати разом із системою';
+
+  @override
+  String get settingAutostartDescription =>
+      'Програма стартує прихованою в треї';
+
+  @override
+  String get profileTitle => 'Профіль';
+
+  @override
+  String get profileRename => 'Змінити ім\'я';
+
+  @override
+  String get profileName => 'Ім\'я';
+
+  @override
+  String get profileSave => 'Зберегти';
+
+  @override
+  String get profileRenamed => 'Ім\'я змінено';
+
+  @override
+  String get profileDiscoverable => 'Знаходити мене за іменем';
+
+  @override
+  String get profileDiscoverableDescription =>
+      'Люди на цьому та інших серверах побачать вас у пошуку. За повною адресою вас знайдуть завжди';
+
+  @override
+  String get notificationNewMessage => 'Нове повідомлення';
+
+  @override
+  String get trayOpen => 'Відкрити';
+
+  @override
+  String get trayQuit => 'Вийти';
+
+  @override
+  String get notificationChannel => 'Повідомлення';
+
+  @override
+  String get callStart => 'Подзвонити';
+
+  @override
+  String get callJoin => 'Приєднатися до дзвінка';
+
+  @override
+  String get callIncoming => 'Вхідний дзвінок';
+
+  @override
+  String callIncomingGroup(String name) {
+    return 'Дзвонить $name';
+  }
+
+  @override
+  String get callAccept => 'Відповісти';
+
+  @override
+  String get callDecline => 'Відхилити';
+
+  @override
+  String get callHangUp => 'Покласти слухавку';
+
+  @override
+  String get callMicOn => 'Увімкнути мікрофон';
+
+  @override
+  String get callMicOff => 'Вимкнути мікрофон';
+
+  @override
+  String get callCameraOn => 'Увімкнути камеру';
+
+  @override
+  String get callCameraOff => 'Вимкнути камеру';
+
+  @override
+  String get callConnecting => 'Підключення…';
+
+  @override
+  String get callWaitingKey => 'Отримуємо ключ шифрування…';
+
+  @override
+  String get callWaiting => 'Чекаємо на відповідь';
+
+  @override
+  String get callEncrypted => 'Дзвінок зашифровано';
+
+  @override
+  String get callYou => 'Ви';
+
+  @override
+  String callDeclinedBy(String name) {
+    return '$name не може відповісти';
+  }
+
+  @override
+  String get settingsSectionCalls => 'Голос і мікрофон';
+
+  @override
+  String get settingNoiseSuppression => 'Шумозаглушення';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Прибирає фоновий шум: вентилятори, клавіатуру, вулицю';
+
+  @override
+  String get settingEchoCancellation => 'Приглушення луни';
+
+  @override
+  String get settingEchoCancellationDescription =>
+      'Потрібне, коли інших чути з колонок';
+
+  @override
+  String get settingAutoGain => 'Автопідсилення';
+
+  @override
+  String get settingAutoGainDescription =>
+      'Вирівнює гучність голосу; може змінювати її посеред фрази';
+
+  @override
+  String get settingHighPass => 'Фільтр гулу';
+
+  @override
+  String get settingHighPassDescription =>
+      'Прибирає низький гул і стукіт по столу';
+
+  @override
+  String get callScreenShare => 'Показати екран';
+
+  @override
+  String get callScreenStop => 'Зупинити показ';
+
+  @override
+  String get callScreenPick => 'Що показати';
+
+  @override
+  String get callScreenScreens => 'Екрани';
+
+  @override
+  String get callScreenWindows => 'Вікна';
+
+  @override
+  String get callScreenNone => 'Немає що показувати';
+
+  @override
+  String get callScreenStart => 'Показати';
+
+  @override
+  String get commonCancel => 'Скасувати';
+
+  @override
+  String callScreenOf(String name) {
+    return 'Екран: $name';
+  }
+
+  @override
+  String get navServers => 'Свій сервер';
+
+  @override
+  String get authOwnServer => 'Встановити свій сервер';
+
+  @override
+  String get serversTitle => 'Свій сервер';
+
+  @override
+  String get serversIntro =>
+      'Свій сервер працює на будь-якому VPS із Debian або Ubuntu. Потрібні його адреса, логін і пароль або ключ SSH. Пароль і ключ ніколи не зберігаються, програма запитає їх знову перед оновленням або резервною копією.';
+
+  @override
+  String get serversEmpty => 'У вас ще немає серверів.';
+
+  @override
+  String get serversInstall => 'Встановити сервер';
+
+  @override
+  String get serversRegister => 'Зареєструватися на ньому';
+
+  @override
+  String get serversUpdate => 'Оновити';
+
+  @override
+  String get serversStatus => 'Перевірити';
+
+  @override
+  String get serversBackup => 'Зробити копію';
+
+  @override
+  String get serversCopyInvite => 'Скопіювати код запрошення';
+
+  @override
+  String get serversInviteCopied => 'Код скопійовано';
+
+  @override
+  String get serversRemove => 'Прибрати зі списку';
+
+  @override
+  String get serversRemoveText =>
+      'Сервер далі працюватиме на VPS, програма просто забуде про нього.';
+
+  @override
+  String get serversMore => 'Ще';
+
+  @override
+  String get serversHost => 'Адреса VPS';
+
+  @override
+  String get serversHostHint => 'IP або домен';
+
+  @override
+  String get serversPort => 'Порт SSH';
+
+  @override
+  String get serversUser => 'Користувач';
+
+  @override
+  String get serversAuthPassword => 'Пароль';
+
+  @override
+  String get serversAuthKey => 'Ключ SSH';
+
+  @override
+  String get serversPassword => 'Пароль';
+
+  @override
+  String get serversSecretHelper =>
+      'Не зберігається, потрібен лише для цього завдання';
+
+  @override
+  String get serversKey => 'Приватний ключ';
+
+  @override
+  String get serversKeyHint => 'Вміст файлу ключа, наприклад id_ed25519';
+
+  @override
+  String get serversKeyPick => 'Завантажити з файлу';
+
+  @override
+  String get serversKeyPassphrase => 'Пароль ключа, якщо є';
+
+  @override
+  String get serversNeedHost => 'Введіть адресу VPS';
+
+  @override
+  String get serversNeedUser => 'Введіть користувача';
+
+  @override
+  String get serversNeedPassword => 'Введіть пароль';
+
+  @override
+  String get serversNeedKey => 'Вставте ключ';
+
+  @override
+  String get serversNeedDomain => 'Введіть домен';
+
+  @override
+  String get serversBadPort => 'Порт — число від 1 до 65535';
+
+  @override
+  String get serversContinue => 'Продовжити';
+
+  @override
+  String get serversNext => 'Далі';
+
+  @override
+  String get serversBack => 'Назад';
+
+  @override
+  String get serversClose => 'Закрити';
+
+  @override
+  String get serversHide => 'Сховати';
+
+  @override
+  String get serversHideHint =>
+      'Встановлення триває, за ним можна стежити в розділі «Свій сервер».';
+
+  @override
+  String get serversConfirmKeyTitle => 'Перевірте ключ сервера';
+
+  @override
+  String get serversConfirmKeyText =>
+      'Це відбиток ключа VPS. Його можна звірити в панелі хостингу або командою ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub на VPS. Програма запам\'ятає його й попередить, якщо він зміниться.';
+
+  @override
+  String get serversConfirmKey => 'Ключ правильний';
+
+  @override
+  String get serversDetailSimple => 'Просто';
+
+  @override
+  String get serversDetailAdvanced => 'Розширено';
+
+  @override
+  String get serversDomain => 'Домен';
+
+  @override
+  String get serversDomainHelper =>
+      'Для IP-адреси підставлено безкоштовний домен sslip.io. Власний домен має вказувати на цей VPS.';
+
+  @override
+  String get serversVoice => 'Дзвінки';
+
+  @override
+  String get serversVoiceDescription =>
+      'Встановлює LiveKit для голосу та відео на тому самому домені';
+
+  @override
+  String get serversGeneral => 'Встановлення';
+
+  @override
+  String get serversName => 'Назва сервера';
+
+  @override
+  String get serversRegistration => 'Реєстрація';
+
+  @override
+  String get serversRegInvite => 'За кодом';
+
+  @override
+  String get serversRegOpen => 'Відкрита';
+
+  @override
+  String get serversRegClosed => 'Закрита';
+
+  @override
+  String get serversRunMode => 'Як запускати';
+
+  @override
+  String get serversRunDocker => 'Docker';
+
+  @override
+  String get serversRunSystemd => 'Без Docker';
+
+  @override
+  String get serversCaddy => 'Власний вебсервер із HTTPS';
+
+  @override
+  String get serversCaddyDescription =>
+      'Caddy із сертифікатом Let\'s Encrypt. Вимкніть, якщо на VPS уже є вебсервер: тоді сервер слухатиме порт нижче.';
+
+  @override
+  String get serversAppPort => 'Порт сервера';
+
+  @override
+  String get serversMemLimit => 'Ліміт пам\'яті';
+
+  @override
+  String get serversImage => 'Власний образ Docker';
+
+  @override
+  String get serversBinaryUrl => 'Посилання на програму сервера';
+
+  @override
+  String get serversBinaryUrlHelper =>
+      'Файл koksha-server для Linux. Порожньо — остання версія';
+
+  @override
+  String get serversSettings => 'Налаштування сервера';
+
+  @override
+  String get serversSettingsHelper =>
+      'Порожнє поле означає стандартне значення.';
+
+  @override
+  String get serversStart => 'Встановити';
+
+  @override
+  String get serversRunning => 'На сервері вже виконується завдання';
+
+  @override
+  String get serversStepCheck => 'Перевірка VPS';
+
+  @override
+  String get serversStepDeps => 'Встановлення Docker і залежностей';
+
+  @override
+  String get serversStepFiles => 'Налаштування та файли';
+
+  @override
+  String get serversStepBinary => 'Завантаження сервера';
+
+  @override
+  String get serversStepStart => 'Запуск';
+
+  @override
+  String get serversStepWait => 'Чекаємо на відповідь сервера';
+
+  @override
+  String get serversStepBackup => 'Резервна копія';
+
+  @override
+  String get serversStepDone => 'Готово';
+
+  @override
+  String get serversJobInstall => 'Встановлення';
+
+  @override
+  String get serversJobUpdate => 'Оновлення';
+
+  @override
+  String get serversJobStatus => 'Перевірка';
+
+  @override
+  String get serversJobBackup => 'Резервна копія';
+
+  @override
+  String get serversJobFailed => 'Завдання зупинилося';
+
+  @override
+  String get serversCallsOn => 'Дзвінки ввімкнено';
+
+  @override
+  String get serversCallsOff => 'Дзвінки вимкнено';
+
+  @override
+  String get serversLogShow => 'Показати журнал';
+
+  @override
+  String get serversLogHide => 'Сховати журнал';
+
+  @override
+  String serversLoginTitle(String target) {
+    return 'Вхід на $target';
+  }
+
+  @override
+  String serversRemoveTitle(String domain) {
+    return 'Прибрати $domain?';
+  }
+
+  @override
+  String serversInstalled(String url) {
+    return 'Сервер працює: $url';
+  }
+
+  @override
+  String serversInvite(String code) {
+    return 'Код запрошення: $code';
+  }
+
+  @override
+  String serversBackupSaved(String path) {
+    return 'Копію збережено: $path';
+  }
+
+  @override
+  String serversLine(String url, String login) {
+    return '$url · вхід $login';
+  }
+
+  @override
+  String get authBack => 'Назад';
+
+  @override
+  String get authForgot => 'Забули пароль?';
+
+  @override
+  String get authRestore =>
+      'Домашній сервер зник? Відновіть акаунт на резервному';
+
+  @override
+  String get authNewPassword => 'Новий пароль';
+
+  @override
+  String get recoverTitle => 'Новий пароль за фразою';
+
+  @override
+  String get recoverHelp =>
+      'Введіть адресу акаунта та фразу відновлення з 12 слів. На інших пристроях відбудеться вихід.';
+
+  @override
+  String get recoverSubmit => 'Змінити пароль і увійти';
+
+  @override
+  String get recoverWrongPhrase => 'Фраза не підходить до цього акаунта';
+
+  @override
+  String get restoreTitle => 'Відновлення на резервному сервері';
+
+  @override
+  String get restoreHelp =>
+      'Якщо ваш сервер перестав працювати, акаунт можна повернути на резервному. Ваші контакти отримають нову адресу.';
+
+  @override
+  String get restoreServer => 'Резервний сервер';
+
+  @override
+  String get restoreOldAddress => 'Попередня адреса';
+
+  @override
+  String get restoreOldAddressHint => 'ім\'я@старий.сервер';
+
+  @override
+  String get restoreByPassword => 'Старий пароль';
+
+  @override
+  String get restoreByPhrase => 'Фраза';
+
+  @override
+  String get restoreOldPassword => 'Пароль старого акаунта';
+
+  @override
+  String get restoreNameHelp =>
+      'Ім\'я на резервному сервері, може бути тим самим';
+
+  @override
+  String get restoreSubmit => 'Відновити';
+
+  @override
+  String get restoreWrongSecret => 'Пароль або фраза не підходять';
+
+  @override
+  String get restoreNoCopy => 'На цьому сервері немає копії того акаунта';
+
+  @override
+  String get securityTitle => 'Безпека';
+
+  @override
+  String get securityContinue => 'Продовжити';
+
+  @override
+  String get securityWrongPassword => 'Неправильний пароль';
+
+  @override
+  String get recoveryTitle => 'Фраза відновлення';
+
+  @override
+  String get recoveryOn => 'Увімкнено: з нею можна задати новий пароль';
+
+  @override
+  String get recoveryOff => 'Вимкнено: без пароля акаунт втрачено';
+
+  @override
+  String get recoveryEnable => 'Увімкнути';
+
+  @override
+  String get recoveryReplace => 'Нова фраза';
+
+  @override
+  String get recoveryDisable => 'Вимкнути';
+
+  @override
+  String get recoveryEnableNote =>
+      'Для нової фрази потрібен поточний пароль. Попередня фраза, якщо була, перестане діяти.';
+
+  @override
+  String get recoveryDisableNote => 'Без фрази забутий пароль не відновити.';
+
+  @override
+  String get recoveryDisabled => 'Фразу відновлення вимкнено';
+
+  @override
+  String get recoveryPhrase => 'Фраза відновлення';
+
+  @override
+  String get recoveryPhraseHint => '12 слів через пробіл';
+
+  @override
+  String get recoveryPhraseOnce =>
+      'Запишіть ці слова й зберігайте їх окремо від пристрою. Більше їх ніде немає, і показати їх знову неможливо.';
+
+  @override
+  String get recoveryCopy => 'Копіювати';
+
+  @override
+  String get recoveryCopied => 'Фразу скопійовано';
+
+  @override
+  String get recoverySaved => 'Записано';
+
+  @override
+  String get backupServerTitle => 'Резервний сервер';
+
+  @override
+  String get backupServerNone => 'Не вибрано, копія не зберігається';
+
+  @override
+  String backupServerSynced(String server, String time) {
+    return '$server, копія від $time';
+  }
+
+  @override
+  String backupServerPending(String server) {
+    return '$server, копія ще не надійшла';
+  }
+
+  @override
+  String get backupServerChoose => 'Вибрати';
+
+  @override
+  String get backupServerChange => 'Змінити';
+
+  @override
+  String get backupServerHelp =>
+      'Резервний сервер зберігає зашифровану копію акаунта. Якщо ваш сервер зникне, акаунт можна відновити за паролем або фразою.';
+
+  @override
+  String get backupServerRemove => 'Більше не використовувати';
+
+  @override
+  String get backupServerRemoved => 'Резервний сервер прибрано';
+
+  @override
+  String backupServerSet(String server) {
+    return 'Копію надіслано на $server';
+  }
+
+  @override
+  String get backupServerRefused => 'Цей сервер не приймає копії';
+
+  @override
+  String get moveTitle => 'Переїхати на інший сервер';
+
+  @override
+  String get moveDescription =>
+      'Нова адреса, контакти й групи переїдуть із вами';
+
+  @override
+  String get moveOpen => 'Переїхати';
+
+  @override
+  String get moveHelp =>
+      'Акаунт з\'явиться на новому сервері з тим самим ключем. Старий сервер і контакти отримають підписаний запис про переїзд, групові чати продовжаться з нової адреси.';
+
+  @override
+  String get moveServer => 'Новий сервер';
+
+  @override
+  String get moveInviteHint => 'Якщо сервер його вимагає';
+
+  @override
+  String get movePasswordHelp =>
+      'Ваш поточний пароль, на новому сервері він буде той самий';
+
+  @override
+  String get moveSubmit => 'Переїхати';
+
+  @override
+  String moveDone(String address) {
+    return 'Готово, ваша нова адреса: $address';
+  }
+
+  @override
+  String moveDoneOldOffline(String address) {
+    return 'Готово, ваша нова адреса: $address. Старий сервер не відповів, контактам повідомив новий';
+  }
+
+  @override
+  String errorHost(String reason) {
+    return 'Сервер не запустився: $reason';
+  }
+
+  @override
+  String get hostTitle => 'Сервер на цьому комп\'ютері';
+
+  @override
+  String get hostIntro =>
+      'Сервер працює просто в програмі, поки вона відкрита. Друзі підключаються через інтернет за посиланням, публічна IP-адреса або VPS не потрібні.';
+
+  @override
+  String get hostCreate => 'Створити сервер';
+
+  @override
+  String get hostCreateHelp =>
+      'Адреса сервера вибирається один раз: від неї залежать адреси людей (ім\'я@адреса).';
+
+  @override
+  String get hostName => 'Назва';
+
+  @override
+  String get hostNameHint => 'Наприклад, Дім';
+
+  @override
+  String get hostDomainField => 'Адреса сервера';
+
+  @override
+  String get hostDomainHelp => 'Латинські літери з крапкою: home.lan';
+
+  @override
+  String get hostPort => 'Порт';
+
+  @override
+  String get hostCreateSubmit => 'Створити й запустити';
+
+  @override
+  String get hostBadDomain =>
+      'Адреса — латинські літери та цифри з крапкою, наприклад home.lan';
+
+  @override
+  String get hostBadPort => 'Порт — число від 1024 до 65535';
+
+  @override
+  String get hostRunning => 'Працює';
+
+  @override
+  String get hostStopped => 'Зупинено';
+
+  @override
+  String get hostStart => 'Запустити';
+
+  @override
+  String get hostStop => 'Зупинити';
+
+  @override
+  String get hostCopyLink => 'Скопіювати запрошення';
+
+  @override
+  String get hostLinkCopied => 'Посилання скопійовано';
+
+  @override
+  String hostLine(String domain, String url) {
+    return '$domain · $url';
+  }
+
+  @override
+  String hostDomain(String domain) {
+    return '$domain';
+  }
+
+  @override
+  String get hostLocalOnly =>
+      'Доступний лише у вашій мережі, без зв\'язку з іншими серверами.';
+
+  @override
+  String get hostAccessRelay => 'Через інтернет';
+
+  @override
+  String get hostAccessLocal => 'Лише моя мережа';
+
+  @override
+  String get hostRelayHelp =>
+      'Сервер буде доступний звідусіль через релей — публічний сервер Koksha, який передає запити на ваш комп\'ютер. Публічна IP-адреса та домен не потрібні. Адреса матиме вигляд pc-….домен-релея і не зміниться.';
+
+  @override
+  String get hostRelay => 'Релей';
+
+  @override
+  String get hostRelayFieldHelp =>
+      'Адреса публічного сервера з увімкненим релеєм';
+
+  @override
+  String hostViaRelay(String relay) {
+    return 'Доступний з інтернету через $relay, поки програма відкрита.';
+  }
+
+  @override
+  String hostDirectOn(String url) {
+    return 'Прямий доступ через роутер: $url';
+  }
+
+  @override
+  String get hostDirectOff =>
+      'Прямого доступу немає: роутер не відкрив порт 443, усе йде через релей.';
+
+  @override
+  String get errorNotRelay => 'Цей сервер не працює як релей';
+
+  @override
+  String get presenceOnline => 'у мережі';
+
+  @override
+  String get presenceIdle => 'спить';
+
+  @override
+  String get presenceBusy => 'зайнято';
+
+  @override
+  String get presenceDnd => 'не турбувати';
+
+  @override
+  String presenceLastSeen(String when) {
+    return 'востаннє в мережі $when';
+  }
+
+  @override
+  String lastSeenYesterday(String time) {
+    return 'учора о $time';
+  }
+
+  @override
+  String lastSeenDate(String date, String time) {
+    return '$date о $time';
+  }
+
+  @override
+  String get statusTitle => 'Статус';
+
+  @override
+  String get statusOnline => 'У мережі';
+
+  @override
+  String get statusBusy => 'Зайнято';
+
+  @override
+  String get statusDnd => 'Не турбувати';
+
+  @override
+  String get statusInvisible => 'Невидимка';
+
+  @override
+  String get statusDescription =>
+      '«Не турбувати» вимикає сповіщення. Невидимку всі бачать не в мережі, а позначки прочитання приховано.';
+
+  @override
+  String get privacyTitle => 'Приватність';
+
+  @override
+  String get privacyShowOnline => 'Хто бачить, що я в мережі';
+
+  @override
+  String get privacyShowOnlineDescription =>
+      'І коли ви були востаннє. Винятки — у меню контакту.';
+
+  @override
+  String get privacyShowAll => 'Усі знайомі';
+
+  @override
+  String get privacyShowContacts => 'Контакти';
+
+  @override
+  String get privacyShowNobody => 'Ніхто';
+
+  @override
+  String get privacyReceipts => 'Позначки прочитання';
+
+  @override
+  String get privacyReceiptsDescription =>
+      'Інші бачать, що ви прочитали їхні повідомлення';
+
+  @override
+  String get personShowOnline => 'Завжди показувати, що я в мережі';
+
+  @override
+  String get personHideOnline => 'Прибрати з винятків «у мережі»';
+
+  @override
+  String get msgRead => 'Прочитано';
+
+  @override
+  String get msgDelivered => 'Надіслано';
+
+  @override
+  String galleryCounter(int n, int total) {
+    return '$n з $total';
+  }
+
+  @override
+  String get fileOpen => 'Відкрити';
+
+  @override
+  String get audioPlay => 'Відтворити';
+
+  @override
+  String get audioPause => 'Пауза';
+
+  @override
+  String get attachTitle => 'Надіслати файли';
+
+  @override
+  String get attachCaption => 'Підпис';
+
+  @override
+  String get attachSend => 'Надіслати';
+
+  @override
+  String get attachRemove => 'Прибрати';
+
+  @override
+  String get sendSilent => 'Надіслати без звуку';
+
+  @override
+  String get sendSchedule => 'Відкласти…';
+
+  @override
+  String get sendDisappearing => 'Зникне після прочитання…';
+
+  @override
+  String get scheduleInHour => 'Через годину';
+
+  @override
+  String get scheduleTonight => 'Сьогодні о 20:00';
+
+  @override
+  String get scheduleTomorrow => 'Завтра о 9:00';
+
+  @override
+  String get schedulePick => 'Вибрати дату й час…';
+
+  @override
+  String get scheduleInPast => 'Цей час уже минув';
+
+  @override
+  String scheduleDone(String when) {
+    return 'Надійде $when';
+  }
+
+  @override
+  String get scheduledTitle => 'Відкладені повідомлення';
+
+  @override
+  String scheduledCount(int count) {
+    return 'Відкладено: $count';
+  }
+
+  @override
+  String get scheduledCancel => 'Скасувати надсилання';
+
+  @override
+  String get scheduledUnreadable => 'Повідомлення';
+
+  @override
+  String scheduleWhen(String date, String time) {
+    return '$date о $time';
+  }
+
+  @override
+  String durSeconds(int n) {
+    return '$n с';
+  }
+
+  @override
+  String durMinutes(int n) {
+    return '$n хв';
+  }
+
+  @override
+  String durHours(int n) {
+    return '$n год';
+  }
+
+  @override
+  String get msgDisappearing => 'Зникоме повідомлення';
+
+  @override
+  String msgDisappearsAfter(String time) {
+    return 'Зникне через $time після прочитання';
+  }
+
+  @override
+  String msgDisappearsIn(String time) {
+    return 'Зникне через $time';
+  }
+
+  @override
+  String get msgDisappeared => 'Повідомлення зникло';
+
+  @override
+  String get msgSilent => 'Без звуку';
+
+  @override
+  String get composerEmoji => 'Емодзі та стікери';
+
+  @override
+  String get emojiSearch => 'Знайти емодзі';
+
+  @override
+  String get panelEmoji => 'Емодзі';
+
+  @override
+  String get panelStickers => 'Стікери';
+
+  @override
+  String get stickerNewPack => 'Новий набір';
+
+  @override
+  String get stickerPackName => 'Назва набору';
+
+  @override
+  String get stickerPickImages => 'Додати картинки';
+
+  @override
+  String get stickerHint => 'PNG, WebP або GIF до 512 КБ, до 120 у наборі';
+
+  @override
+  String get stickerCreate => 'Створити';
+
+  @override
+  String get stickerSave => 'Зберегти';
+
+  @override
+  String get stickerEditPack => 'Змінити набір';
+
+  @override
+  String get stickerRemovePack => 'Прибрати набір';
+
+  @override
+  String get stickerRemove => 'Прибрати стікер';
+
+  @override
+  String stickerAddPack(String name) {
+    return 'Додати набір «$name»';
+  }
+
+  @override
+  String stickerAdded(String name) {
+    return 'Набір «$name» додано';
+  }
+
+  @override
+  String get stickerHave => 'Цей набір у вас уже є';
+
+  @override
+  String get stickerNoPacks =>
+      'Наборів ще немає. Створіть свій або додайте з отриманого стікера.';
+
+  @override
+  String stickerCount(int count) {
+    return 'Стікерів: $count';
+  }
+
+  @override
+  String get msgSticker => 'Стікер';
+
+  @override
+  String get youtubeOpen => 'Відкрити на YouTube';
+
+  @override
+  String get navSpaces => 'Сервери';
+
+  @override
+  String get spacesTitle => 'Сервери';
+
+  @override
+  String get spacesEmpty =>
+      'Серверів ще немає. Створіть свій або приєднайтеся за запрошенням.';
+
+  @override
+  String get spaceNew => 'Новий сервер';
+
+  @override
+  String get spaceNewHint =>
+      'На ньому одразу будуть канали «general» і «Voice». Запрошуйте друзів посиланням.';
+
+  @override
+  String get spaceName => 'Назва';
+
+  @override
+  String get spaceCreate => 'Створити';
+
+  @override
+  String get spaceJoin => 'Увійти за запрошенням';
+
+  @override
+  String get spaceJoinLink => 'Посилання-запрошення';
+
+  @override
+  String get spaceJoinAction => 'Увійти';
+
+  @override
+  String spaceJoinAsk(String server) {
+    return 'Вас запрошують на сервер $server. Увійти?';
+  }
+
+  @override
+  String get spaceJoinBadLink => 'Це не запрошення на сервер із каналами';
+
+  @override
+  String get spaceJoinBadCode => 'Запрошення застаріло або неправильне';
+
+  @override
+  String get spaceInvite => 'Запросити';
+
+  @override
+  String get spaceInviteText =>
+      'Надішліть посилання друзям: за ним можна увійти на сервер, навіть якщо ви не в контактах.';
+
+  @override
+  String get spaceInviteCopy => 'Копіювати';
+
+  @override
+  String get spaceInviteCopied => 'Посилання скопійовано';
+
+  @override
+  String get spaceInviteRenew => 'Нове посилання';
+
+  @override
+  String get spaceInviteRenewed => 'Попереднє посилання більше не діє';
+
+  @override
+  String get spaceRename => 'Перейменувати сервер';
+
+  @override
+  String get spaceLeave => 'Вийти із сервера';
+
+  @override
+  String spaceLeaveAsk(String name) {
+    return 'Вийти із сервера «$name»? Повернутися можна лише за новим запрошенням.';
+  }
+
+  @override
+  String get spaceMembers => 'Учасники сервера';
+
+  @override
+  String get spaceAdminOnly => 'Це може лише адмін сервера';
+
+  @override
+  String get spacePickChannel => 'Виберіть канал';
+
+  @override
+  String get channelNew => 'Новий канал';
+
+  @override
+  String get channelName => 'Назва каналу';
+
+  @override
+  String get channelVoice => 'Голосовий канал';
+
+  @override
+  String get channelPrivate => 'Закритий: лише вибрані учасники й адміни';
+
+  @override
+  String get channelUp => 'Вище';
+
+  @override
+  String get channelDown => 'Нижче';
+
+  @override
+  String get channelRename => 'Перейменувати канал';
+
+  @override
+  String get channelSave => 'Зберегти';
+
+  @override
+  String get channelVoiceHint =>
+      'Голосовий канал: натисніть кнопку дзвінка, щоб увійти';
+
+  @override
+  String get callWatch => 'Дивитися';
+
+  @override
+  String get callUnwatch => 'Не дивитися';
+
+  @override
+  String get callVolume => 'Гучність';
+
+  @override
+  String callVolumeOf(String name) {
+    return 'Гучність: $name';
+  }
+
+  @override
+  String callVolumePercent(int value) {
+    return '$value%';
+  }
+
+  @override
+  String get callVolumeReset => 'Скинути';
+
+  @override
+  String get callBoard => 'Дошка';
+
+  @override
+  String get callBoardOpen => 'Відкрити дошку';
+
+  @override
+  String get callBoardClose => 'Закрити дошку';
+
+  @override
+  String get callDraw => 'Малювати';
+
+  @override
+  String get callDrawStop => 'Не малювати';
+
+  @override
+  String get callDrawUndo => 'Скасувати мою останню дію (Ctrl+Z)';
+
+  @override
+  String get callDrawClear => 'Стерти все для всіх';
+
+  @override
+  String get drawPen => 'Ручка: лінія залишається';
+
+  @override
+  String get drawMarker => 'Маркер: широка прозора лінія';
+
+  @override
+  String get drawLine => 'Лінія';
+
+  @override
+  String get drawArrow => 'Стрілка';
+
+  @override
+  String get drawRect => 'Прямокутник';
+
+  @override
+  String get drawEllipse => 'Овал';
+
+  @override
+  String get drawEraser =>
+      'Гумка: стирає те, по чому проводите (закріплене залишається)';
+
+  @override
+  String get callRecord => 'Записати';
+
+  @override
+  String get callRecordAsking => 'Питаємо учасників…';
+
+  @override
+  String callRecordForbidden(String names) {
+    return 'Запис заборонили: $names';
+  }
+
+  @override
+  String get callRecordUnsupported =>
+      'Запис дзвінка поки працює лише в програмі для Windows';
+
+  @override
+  String get callRecording => 'Іде запис';
+
+  @override
+  String callRecordingBy(String names) {
+    return 'Записують: $names';
+  }
+
+  @override
+  String callRecordAsk(String name) {
+    return '$name хоче записати дзвінок';
+  }
+
+  @override
+  String get callRecordAllow => 'Дозволити';
+
+  @override
+  String get callRecordDeny => 'Заборонити';
+
+  @override
+  String get callRecordSaved =>
+      'Запис збережено: Завантаження → Koksha → Recordings';
+
+  @override
+  String callRecordStoppedBy(String name) {
+    return '$name забороняє запис, тож його зупинено й збережено';
+  }
+
+  @override
+  String get callRecordDeclined => 'Не всі погодилися на запис';
+
+  @override
+  String get callRecordFailed => 'Не вдалося записати дзвінок';
+
+  @override
+  String get privacyNoRec => 'Заборонити записувати дзвінки зі мною';
+
+  @override
+  String get privacyNoRecDescription =>
+      'Поки ви в дзвінку, інші не можуть його записувати';
+
+  @override
+  String get errorRecord => 'Не вдалося записати дзвінок';
+
+  @override
+  String get callControl => 'Керувати';
+
+  @override
+  String get callControlStop => 'Припинити керування';
+
+  @override
+  String get callControlWaiting => 'Чекаємо на дозвіл…';
+
+  @override
+  String callControlAsk(String name) {
+    return '$name хоче керувати вашим екраном';
+  }
+
+  @override
+  String get callControlAllow => 'Дозволити';
+
+  @override
+  String get callControlDeny => 'Заборонити';
+
+  @override
+  String callControlledBy(String name) {
+    return '$name керує вашим екраном';
+  }
+
+  @override
+  String callControllingHint(String name) {
+    return 'Ви керуєте екраном: $name';
+  }
+
+  @override
+  String get callControlRevoke => 'Зупинити';
+
+  @override
+  String callControlDenied(String name) {
+    return '$name не дозволяє керування';
+  }
+
+  @override
+  String callControlUnsupported(String name) {
+    return 'Керування недоступне для $name (поки лише в програмі для Windows)';
+  }
+
+  @override
+  String callControlTimeout(String name) {
+    return '$name не відповідає';
+  }
+
+  @override
+  String get callControlEnded => 'Керування завершено';
+
+  @override
+  String get callMini => 'Маленьке вікно поверх усіх';
+
+  @override
+  String get callMiniExit => 'Повернути вікно';
+
+  @override
+  String get commonDone => 'Готово';
+
+  @override
+  String get themeEditor => 'Редактор теми';
+
+  @override
+  String get themeEditorDescription => 'Кожен колір і скруглення окремо';
+
+  @override
+  String get themeEditorChanged =>
+      'Тему змінено: ваші правки лежать поверх вибраної теми';
+
+  @override
+  String get themeEditorOpen => 'Відкрити';
+
+  @override
+  String get themeGroupSurfaces => 'Фон і панелі';
+
+  @override
+  String get themeGroupText => 'Текст';
+
+  @override
+  String get themeGroupAccent => 'Кнопки, посилання та виділення';
+
+  @override
+  String get themeGroupStates => 'Статуси й сигнали';
+
+  @override
+  String get themeColorBackground => 'Фон вікна';
+
+  @override
+  String get themeColorSurface => 'Панелі та картки';
+
+  @override
+  String get themeColorSurfaceRaised => 'Поля, меню, кнопки';
+
+  @override
+  String get themeColorHover => 'Наведення';
+
+  @override
+  String get themeColorActive => 'Вибраний рядок';
+
+  @override
+  String get themeColorBorder => 'Межі';
+
+  @override
+  String get themeColorBorderStrong => 'Помітні межі';
+
+  @override
+  String get themeColorText => 'Текст';
+
+  @override
+  String get themeColorTextStrong => 'Заголовки';
+
+  @override
+  String get themeColorTextMuted => 'Підписи';
+
+  @override
+  String get themeColorTextFaint => 'Підказки';
+
+  @override
+  String get themeColorLink => 'Посилання';
+
+  @override
+  String get themeColorAccent => 'Акцент';
+
+  @override
+  String get themeColorAccentHover => 'Акцент при наведенні';
+
+  @override
+  String get themeColorOnAccent => 'Текст на акценті';
+
+  @override
+  String get themeColorSuccess => 'Успіх';
+
+  @override
+  String get themeColorDanger => 'Небезпека';
+
+  @override
+  String get themeColorWarning => 'Попередження';
+
+  @override
+  String get themeColorReset => 'Повернути колір теми';
+
+  @override
+  String get themeRadius => 'Скруглення';
+
+  @override
+  String get themeTextScale => 'Розмір тексту';
+
+  @override
+  String get themeCopy => 'Скопіювати тему';
+
+  @override
+  String get themeCopied =>
+      'Тему скопійовано. Вставте її на іншому пристрої або надішліть другові';
+
+  @override
+  String get themePaste => 'Вставити тему';
+
+  @override
+  String get themePasteInvalid => 'У буфері обміну немає теми';
+
+  @override
+  String get themeResetAll => 'Скинути все';
+
+  @override
+  String get colorHue => 'Відтінок';
+
+  @override
+  String get colorSaturation => 'Насиченість';
+
+  @override
+  String get colorBrightness => 'Яскравість';
+
+  @override
+  String get settingsSectionStorage => 'Пам\'ять і кеш';
+
+  @override
+  String get settingCacheLimit => 'Кеш файлів на цьому пристрої';
+
+  @override
+  String get settingCacheLimitDescription =>
+      'Відкриті картинки, звук і файли зберігаються розшифрованими, щоб не завантажувати їх знову. Понад ліміт стираються ті, що найдовше не відкривалися';
+
+  @override
+  String get cacheLimitNone => 'Без ліміту';
+
+  @override
+  String get storageCache => 'Кеш на цьому пристрої';
+
+  @override
+  String storageCacheSize(String size) {
+    return 'Зайнято: $size';
+  }
+
+  @override
+  String get storageCounting => 'Рахуємо…';
+
+  @override
+  String get storageCacheClear => 'Очистити';
+
+  @override
+  String get storageCacheCleared => 'Кеш очищено';
+
+  @override
+  String get storageServer => 'Мої файли на сервері';
+
+  @override
+  String storageServerUsed(String used) {
+    return 'Завантажено: $used';
+  }
+
+  @override
+  String storageServerUsedOf(String used, String quota) {
+    return 'Завантажено: $used з $quota';
+  }
+
+  @override
+  String get storageServerFailed => 'Не вдалося запитати сервер';
+
+  @override
+  String get storageServerFiles => 'Мої файли';
+
+  @override
+  String get storageServerEmpty =>
+      'Ви ще нічого не завантажували на цей сервер';
+
+  @override
+  String get storageServerHint =>
+      'Тут усе, що ви завантажили на свій сервер. Видалений файл більше ніхто не відкриє, але повідомлення з ним залишаться.';
+
+  @override
+  String get storageOrderNewest => 'Спочатку нові';
+
+  @override
+  String get storageOrderLargest => 'Спочатку великі';
+
+  @override
+  String storageKindSticker(String emoji) {
+    return 'Стікер $emoji';
+  }
+
+  @override
+  String storageKindPack(String name) {
+    return 'Набір стікерів «$name»';
+  }
+
+  @override
+  String get storageUnknownFile =>
+      'Файл без назви (повідомлення видалено або надіслано з іншого пристрою)';
+
+  @override
+  String storageFileLine(String name, String size, String date) {
+    return '$name — $size, $date';
+  }
+
+  @override
+  String get storageDeleteSelected => 'Видалити вибрані';
+
+  @override
+  String storageDeleteSelectedSize(int count, String size) {
+    return 'Видалити вибрані ($count, $size)';
+  }
+
+  @override
+  String get storageDeleteTitle => 'Видалити файли із сервера?';
+
+  @override
+  String get storageDeleteWarning =>
+      'Ні ви, ні інші більше не зможуть їх відкрити. Це не можна скасувати.';
+
+  @override
+  String get monthsGenitive =>
+      'січня,лютого,березня,квітня,травня,червня,липня,серпня,вересня,жовтня,листопада,грудня';
+
+  @override
+  String birthdayDate(int day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String birthdayToday(String name) {
+    return '$name 🎂';
+  }
+
+  @override
+  String get profileBirthday => 'День народження';
+
+  @override
+  String get profileBirthdayDescription =>
+      'Без року. Його бачать усі, хто бачить ваш профіль; цього дня біля імені з\'явиться тортик.';
+
+  @override
+  String get profileBirthdayNone => 'Не вказано';
+
+  @override
+  String get profileBirthdaySet => 'Вказати';
+
+  @override
+  String get profileBirthdayChange => 'Змінити';
+
+  @override
+  String get profileBirthdayRemove => 'Прибрати';
+
+  @override
+  String get profileBirthdayInput => 'День і місяць';
+
+  @override
+  String get profileBirthdayHint => '17.04';
+
+  @override
+  String get profileBirthdayInvalid =>
+      'Немає такої дати: напишіть день і місяць, наприклад 17.04';
+
+  @override
+  String get personCardTitle => 'Профіль';
+
+  @override
+  String get personBirthday => 'День народження';
+
+  @override
+  String get personNoteLabel => 'Нотатка';
+
+  @override
+  String get personCommon => 'Спільні групи та сервери';
+
+  @override
+  String get personCommonNone => 'Спільних груп і серверів немає';
+
+  @override
+  String get personCommonFailed => 'Не вдалося дізнатися';
+
+  @override
+  String get personCommonGroup => 'Група';
+
+  @override
+  String get personCommonSpace => 'Сервер';
+
+  @override
+  String get secretStart => 'Секретний чат';
+
+  @override
+  String secretWith(String name) {
+    return 'Секретний: $name';
+  }
+
+  @override
+  String get secretWaiting => 'Чекаємо на згоду';
+
+  @override
+  String secretWaitingLong(String name) {
+    return 'Запрошення надіслано. Чат відкриється, коли $name погодиться.';
+  }
+
+  @override
+  String get secretInvites => 'Запрошує вас до секретного чату';
+
+  @override
+  String secretInvite(String name) {
+    return '$name запрошує вас до секретного чату.';
+  }
+
+  @override
+  String get secretInviteShort => 'Запрошує вас до секретного чату';
+
+  @override
+  String get secretOpen => 'Наскрізне шифрування, нічого не зберігається';
+
+  @override
+  String get secretHint =>
+      'Повідомлення йдуть напряму між двома пристроями й ніде не зберігаються. Чат закриється, коли хтось із вас його закриє або вийде з мережі.';
+
+  @override
+  String get secretClosed => 'Чат закрито';
+
+  @override
+  String get secretClosedLong =>
+      'Секретний чат закрито, повідомлення стерто в обох.';
+
+  @override
+  String get secretAccept => 'Відкрити чат';
+
+  @override
+  String get secretDecline => 'Відхилити';
+
+  @override
+  String get secretCloseChat => 'Закрити чат';
+
+  @override
+  String get secretCancel => 'Відкликати';
+
+  @override
+  String get secretDismiss => 'Прибрати';
+
+  @override
+  String get secretComposerHint => 'Секретне повідомлення';
+
+  @override
+  String get secretTtlOff => 'Не зникають';
+
+  @override
+  String secretTtlAfter(String time) {
+    return 'Зникає через $time';
+  }
+
+  @override
+  String errorP2p(String reason) {
+    return 'Не вдалося передати файл напряму: $reason';
+  }
+
+  @override
+  String get p2pAttachDirect => 'Передати напряму, без завантаження на сервер';
+
+  @override
+  String p2pAttachRow(String size) {
+    return '$size · напряму';
+  }
+
+  @override
+  String get p2pAttachHint =>
+      'Файл завантажується просто з вашого пристрою: програма має працювати, а файл — лежати на місці. Інші побачать вашу IP-адресу.';
+
+  @override
+  String p2pFile(String size) {
+    return '$size · напряму';
+  }
+
+  @override
+  String p2pSearching(String size) {
+    return '$size · шукаємо джерело';
+  }
+
+  @override
+  String p2pProgress(String done, String size, int peers) {
+    return '$done з $size · джерел: $peers';
+  }
+
+  @override
+  String p2pSeeding(String size) {
+    return '$size · роздається';
+  }
+
+  @override
+  String p2pUploading(String size, int peers) {
+    return '$size · завантажують: $peers';
+  }
+
+  @override
+  String p2pFailed(String size) {
+    return '$size · не завантажилося';
+  }
+
+  @override
+  String p2pLost(String size) {
+    return '$size · файл переміщено або видалено';
+  }
+
+  @override
+  String get p2pDownload => 'Завантажити';
+
+  @override
+  String get p2pCancel => 'Зупинити завантаження';
+
+  @override
+  String get p2pSeedStop => 'Припинити роздачу';
+
+  @override
+  String get p2pSeedStart => 'Роздавати';
+
+  @override
+  String get windowOpenChat => 'Відкрити в окремому вікні';
+
+  @override
+  String get windowOpenStream => 'Окреме вікно';
+
+  @override
+  String get windowOnTop => 'Поверх усіх вікон';
+
+  @override
+  String get windowOnTopOff => 'Не тримати поверх усіх';
+
+  @override
+  String get windowReturn => 'Повернути в головне вікно';
+
+  @override
+  String get windowScreenAway => 'Трансляція в окремому вікні';
+
+  @override
+  String get windowCameraAway => 'Камера в окремому вікні';
+
+  @override
+  String get windowBack => 'Повернути сюди';
+
+  @override
+  String get themeColorBubbleMine => 'Мої повідомлення';
+
+  @override
+  String get themeColorBubbleTheirs => 'Чужі повідомлення';
+
+  @override
+  String get themeColorBubbleText => 'Текст повідомлень';
+
+  @override
+  String get themeColorBubbleMeta => 'Час у чужих повідомленнях';
+
+  @override
+  String get themeColorBubbleMetaMine => 'Час у моїх повідомленнях';
+
+  @override
+  String get themeColorRead => 'Позначки «Прочитано»';
+
+  @override
+  String get themeColorChatBackground => 'Фон чату';
+
+  @override
+  String get themeColorOnline => 'Напис «у мережі»';
+
+  @override
+  String get themeColorSleeping => 'Точка «спить»';
+
+  @override
+  String get themeColorScroll => 'Смуга прокрутки';
+
+  @override
+  String get themeGroupChat => 'Вікно чату';
+
+  @override
+  String get sideMenu => 'Меню';
+
+  @override
+  String get sideMenuClose => 'Закрити меню';
+
+  @override
+  String get sideSearch => 'Пошук';
+
+  @override
+  String get sideCompose => 'Новий чат';
+
+  @override
+  String get sideNewDm => 'Новий особистий чат';
+
+  @override
+  String get sideNewGroup => 'Нова група';
+
+  @override
+  String get sideFindPerson => 'Знайти людину';
+
+  @override
+  String get sideCreateGroup => 'Створити групу';
+
+  @override
+  String get sideCreateSpace => 'Створити сервер';
+
+  @override
+  String get sideJoinSpace => 'Увійти за запрошенням';
+
+  @override
+  String get sideInviteFriend => 'Запросити друга';
+
+  @override
+  String get sideNight => 'Нічний режим';
+
+  @override
+  String get sideSaved => 'Збережене';
+
+  @override
+  String get sideSearchChats => 'Чати';
+
+  @override
+  String get sideSearchPeople => 'Люди';
+
+  @override
+  String get sideSearchNothing => 'Нічого не знайдено';
+
+  @override
+  String get inviteFriendText =>
+      'Надішліть посилання другові: за ним можна зареєструватися, і людина одразу з\'явиться у ваших контактах. Якщо акаунт уже є, посилання просто додасть вас одне до одного.';
+
+  @override
+  String inviteFriendMessage(String link) {
+    return 'Напиши мені в Koksha: $link';
+  }
+
+  @override
+  String get inviteFriendCopy => 'Скопіювати запрошення';
+
+  @override
+  String get inviteFriendCopied => 'Запрошення скопійовано';
+
+  @override
+  String previewMine(String text) {
+    return 'Ви: $text';
+  }
+
+  @override
+  String get dayToday => 'Сьогодні';
+
+  @override
+  String get dayYesterday => 'Учора';
+
+  @override
+  String dayDate(int day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String dayDateYear(int day, String month, int year) {
+    return '$day $month $year';
+  }
+
+  @override
+  String get timelineNew => 'Нові повідомлення';
+
+  @override
+  String get timelineToBottom => 'До останнього повідомлення';
+
+  @override
+  String channelWelcome(String name) {
+    return 'Ласкаво просимо до #$name';
+  }
+
+  @override
+  String get channelWelcomeText => 'Це початок каналу.';
+
+  @override
+  String composerHintTo(String name) {
+    return 'Написати $name';
+  }
+
+  @override
+  String composerHintChannel(String name) {
+    return 'Написати в #$name';
+  }
+
+  @override
+  String get composerStickers => 'Стікери';
+
+  @override
+  String get msgReact => 'Реакція';
+
+  @override
+  String get msgReactMore => 'Інші реакції';
+
+  @override
+  String get chatMore => 'Ще';
+
+  @override
+  String get roomInfo => 'Про групу';
+
+  @override
+  String get personInfo => 'Профіль';
+
+  @override
+  String get channelsText => 'Текстові канали';
+
+  @override
+  String get channelsVoice => 'Голосові канали';
+
+  @override
+  String get spacesBack => 'Усі сервери';
+
+  @override
+  String get userSettings => 'Налаштування';
+
+  @override
+  String get spaceMenu => 'Меню сервера';
+
+  @override
+  String logoutAsk(String address) {
+    return 'Вийти з $address на цьому пристрої? Чати на ньому буде стерто, наступного разу знадобиться пароль.';
+  }
+
+  @override
+  String get settingsLogout => 'Вийти';
+
+  @override
+  String accountsLogoutConfirm(String address) {
+    return 'Вийти з $address на цьому пристрої? Чати залишаться на сервері, знадобиться пароль.';
+  }
+
+  @override
+  String get authTagline => 'Месенджер для друзів';
+
+  @override
+  String get authLoginSubmit => 'Увійти';
+
+  @override
+  String get contactsSearchLabel => 'Знайти людей';
+
+  @override
+  String get callSoundOff => 'Вимкнути звук трансляції';
+
+  @override
+  String get callSoundOn => 'Увімкнути звук';
+
+  @override
+  String get callFullscreen => 'На весь екран';
+
+  @override
+  String get callFullscreenExit => 'Вийти з повноекранного режиму';
+
+  @override
+  String get callNobody => 'Зараз тут нікого немає';
+
+  @override
+  String get callJoinAction => 'Приєднатися';
+
+  @override
+  String get voiceConnected => 'Голос підключено';
+
+  @override
+  String voiceIn(String name) {
+    return 'Дзвінок: $name';
+  }
+
+  @override
+  String get voiceChatShow => 'Чат голосового каналу';
+
+  @override
+  String get voiceChatHide => 'Сховати чат';
+
+  @override
+  String membersOnline(int count) {
+    return 'У мережі — $count';
+  }
+
+  @override
+  String membersOffline(int count) {
+    return 'Не в мережі — $count';
+  }
+
+  @override
+  String get membersExpand => 'Показати список з іменами';
+
+  @override
+  String get membersCollapse => 'Згорнути до аватарок';
+
+  @override
+  String membersCountOnline(String members, int online) {
+    return '$members, $online у мережі';
+  }
+
+  @override
+  String callYouNamed(String name) {
+    return '$name (ви)';
+  }
+
+  @override
+  String get avatarBadFile => 'Не вдалося відкрити картинку';
+
+  @override
+  String get avatarCrop => 'Кадрування';
+
+  @override
+  String get avatarPreview => 'Як це виглядатиме:';
+
+  @override
+  String get avatarCropHint =>
+      'Перетягуйте картинку мишею, масштаб — коліщатком або повзунком.';
+
+  @override
+  String get avatarDone => 'Готово';
+
+  @override
+  String get avatarPick => 'Завантажити картинку';
+
+  @override
+  String get avatarChange => 'Змінити картинку';
+
+  @override
+  String get avatarRemove => 'Прибрати';
+
+  @override
+  String get profilePhotoSet => 'Завантажити фото';
+
+  @override
+  String get profilePhotoChange => 'Змінити фото';
+
+  @override
+  String get msgRoomAvatar => 'Нова картинка';
+
+  @override
+  String roomAvatarBy(String who) {
+    return '$who змінює картинку';
+  }
+
+  @override
+  String get groupEdit => 'Змінити групу';
+
+  @override
+  String get roomPeek => 'Прочитати непомітно';
+
+  @override
+  String get peekChip => 'Непомітно';
+
+  @override
+  String get peekHint =>
+      'Людина не побачить, що ви прочитали. Натисніть, щоб позначити прочитаним';
+
+  @override
+  String get msgPin => 'Закріпити';
+
+  @override
+  String get msgUnpin => 'Відкріпити';
+
+  @override
+  String get msgPinned => 'Закріплено';
+
+  @override
+  String get pinDone => 'Повідомлення закріплено';
+
+  @override
+  String get pinRemoved => 'Повідомлення відкріплено';
+
+  @override
+  String get pinLimit => 'Закріплювати тут може лише адмін, до 50 повідомлень';
+
+  @override
+  String get pinTitle => 'Закріплене повідомлення';
+
+  @override
+  String pinTitleOf(int n, int count) {
+    return 'Закріплене $n з $count';
+  }
+
+  @override
+  String get pinsAll => 'Усі закріплені';
+
+  @override
+  String get pinsTitle => 'Закріплені повідомлення';
+
+  @override
+  String get pinsEmpty => 'Закріплених повідомлень немає.';
+
+  @override
+  String get jumpNotFound => 'Повідомлення не знайдено';
+
+  @override
+  String get accentTitle => 'Колір акценту';
+
+  @override
+  String get accentDefault => 'Стандартний';
+
+  @override
+  String get accentCustom => 'Свій колір';
+
+  @override
+  String get backdropTitle => 'Фон чатів';
+
+  @override
+  String get backdropGradient => 'Градієнт';
+
+  @override
+  String get backdropPlain => 'Рівний';
+
+  @override
+  String get backdropDots => 'Крапки';
+
+  @override
+  String get backdropWaves => 'Смуги';
+
+  @override
+  String get backdropImage => 'Картинка';
+
+  @override
+  String get backdropPickOther => 'Вибрати іншу картинку';
+
+  @override
+  String get gradAccent => 'Як акцент';
+
+  @override
+  String get gradSunset => 'Захід сонця';
+
+  @override
+  String get gradSea => 'Море';
+
+  @override
+  String get gradFire => 'Вогонь';
+
+  @override
+  String get gradNeon => 'Неон';
+
+  @override
+  String get gradSummer => 'Літо';
+
+  @override
+  String get gradGraphite => 'Графіт';
+
+  @override
+  String get gradPeach => 'Персик';
+
+  @override
+  String get gradFirst => 'Колір 1';
+
+  @override
+  String get gradSecond => 'Колір 2';
+
+  @override
+  String get gradStrength => 'Сила градієнта';
+
+  @override
+  String get fontTitle => 'Шрифт';
+
+  @override
+  String get fontSystem => 'Системний';
+
+  @override
+  String get bubbleRadiusTitle => 'Скруглення повідомлень';
+
+  @override
+  String get compactTitle => 'Компактний список чатів';
+
+  @override
+  String get compactHint => 'На екрані вміщується більше чатів';
+
+  @override
+  String get appearanceHint =>
+      'Ширину списку чатів можна змінити, потягнувши за його край. Оформлення зберігається на цьому пристрої.';
+
+  @override
+  String get appearanceReset => 'Скинути оформлення';
+
+  @override
+  String pixels(int n) {
+    return '$n px';
+  }
+
+  @override
+  String percent(int n) {
+    return '$n%';
+  }
+
+  @override
+  String get secretAttach => 'Прикріпити файл';
+
+  @override
+  String get settingMicrophone => 'Мікрофон';
+
+  @override
+  String get settingSpeaker => 'Виведення звуку';
+
+  @override
+  String get settingCamera => 'Камера';
+
+  @override
+  String get deviceDefault => 'Стандартний';
+
+  @override
+  String get deviceMissing => 'Вибраний пристрій від\'єднано';
+
+  @override
+  String get stickersHint =>
+      'Картинки PNG, WebP або GIF. Свої набори можна змінювати; чужі додаються натисканням на стікер у чаті.';
+
+  @override
+  String get sharedMedia => 'Медіа';
+
+  @override
+  String get sharedFiles => 'Файли';
+
+  @override
+  String get sharedAudio => 'Аудіо';
+
+  @override
+  String get sharedLinks => 'Посилання';
+
+  @override
+  String get sharedEmpty => 'Тут поки нічого немає';
+
+  @override
+  String get sharedMore => 'Шукати раніше';
+
+  @override
+  String get callSoundOnly => 'Лише звук';
+
+  @override
+  String get spaceInviteWho => 'Кого запросити';
+
+  @override
+  String get settingMicAuto => 'Визначати чутливість автоматично';
+
+  @override
+  String get settingMicAutoDescription =>
+      'Мікрофон завжди відкритий, тишу прибирає шумозаглушення';
+
+  @override
+  String get settingMicThreshold => 'Поріг чутливості';
+
+  @override
+  String get settingMicThresholdDescription =>
+      'Нижче позначки на смужці мікрофон мовчить, вище — відкривається';
+
+  @override
+  String get settingMicGain => 'Підсилення мікрофона';
+
+  @override
+  String decibels(String value) {
+    return '$value дБ';
+  }
+
+  @override
+  String get micTestTitle => 'Рівень мікрофона';
+
+  @override
+  String get micListen => 'Чути себе';
+
+  @override
+  String get micListenStop => 'Зупинити';
+
+  @override
+  String get micListenNote =>
+      'Краще в навушниках. Поки ви слухаєте себе, інші в дзвінку вас не чують. Шумозаглушення тут не діє, лише в дзвінку.';
+
+  @override
+  String get screenModeTitle => 'Що передавати';
+
+  @override
+  String get screenModeBoth => 'Відео та звук';
+
+  @override
+  String get screenModeVideo => 'Лише відео';
+
+  @override
+  String get screenModeSound => 'Лише звук';
+
+  @override
+  String get screenSoundScreen =>
+      'Звук: усе, що грає на комп\'ютері, крім дзвінка.';
+
+  @override
+  String get screenSoundWindow => 'Звук: лише цієї програми.';
+
+  @override
+  String get screenSoundOnlyNote => 'Картинка не передається взагалі.';
+
+  @override
+  String get screenQualityTitle => 'Що важливіше';
+
+  @override
+  String get screenQualitySharp => 'Чіткість';
+
+  @override
+  String get screenQualitySmooth => 'Плавність';
+
+  @override
+  String get screenQualityEconomy => 'Економія';
+
+  @override
+  String get screenQualitySharpNote =>
+      'Текст, код, браузер, малювання. До 1440p, до 30 кадрів, літери чіткі.';
+
+  @override
+  String get screenQualitySmoothNote => 'Ігри та відео. 1080p, 60 кадрів.';
+
+  @override
+  String get screenQualityEconomyNote =>
+      'Повільний інтернет у вас або в друзів. 720p, 30 кадрів.';
+
+  @override
+  String get screenCodecTitle => 'Кодек';
+
+  @override
+  String screenCodecMissing(String name) {
+    return '$name (не підтримується)';
+  }
+
+  @override
+  String get screenCodecVp9Note =>
+      'Найкращий вибір: чітко за тієї самої швидкості.';
+
+  @override
+  String get screenCodecAv1Note =>
+      'Найчіткіший, але важкий для процесора. Для потужних комп\'ютерів і карт RTX 40, RX 7000, Intel Arc.';
+
+  @override
+  String get screenCodecH264Note =>
+      'Кодує відеокарта: найлегше для комп\'ютера, добре для ігор. Картинка трохи м\'якша.';
+
+  @override
+  String get screenCodecVp8Note =>
+      'Найсумісніший, але найменш чіткий. Якщо інші не працюють.';
+
+  @override
+  String get screenVideoPause => 'Вимкнути картинку';
+
+  @override
+  String get screenVideoResume => 'Увімкнути картинку';
+
+  @override
+  String get screenSoundPause => 'Вимкнути звук';
+
+  @override
+  String get screenSoundResume => 'Увімкнути звук';
+
+  @override
+  String get screenOptions => 'Керування показом';
+
+  @override
+  String get screenSoundOnlyOf => 'Передає лише звук';
+
+  @override
+  String get screenSoundOnlyMine => 'Ви передаєте лише звук';
+
+  @override
+  String get screenVideoOffByMe => 'Ви вимкнули картинку трансляції';
+
+  @override
+  String get screenListen => 'Слухати трансляцію';
+
+  @override
+  String get screenUnlisten => 'Не слухати трансляцію';
+
+  @override
+  String get screenVolume => 'Гучність трансляції';
+
+  @override
+  String screenVolumeOf(String name) {
+    return 'Трансляція: $name';
+  }
+
+  @override
+  String get callConfirm => 'Подзвонити?';
+
+  @override
+  String get callConfirmGroup => 'Почати дзвінок у групі?';
+
+  @override
+  String get callConfirmYes => 'Подзвонити';
+
+  @override
+  String get cameraTitle => 'Камера';
+
+  @override
+  String get cameraQualityTitle => 'Якість';
+
+  @override
+  String get cameraQuality480 => '480p: повільний інтернет';
+
+  @override
+  String get cameraQuality720 => '720p: звичайна';
+
+  @override
+  String get cameraQuality1080 => '1080p: чітка';
+
+  @override
+  String get cameraMirror => 'Дзеркалити моє зображення';
+
+  @override
+  String get cameraMirrorNote => 'Інші бачать вас без дзеркала.';
+
+  @override
+  String get cameraTurnOn => 'Увімкнути камеру';
+
+  @override
+  String get cameraFailed =>
+      'Камера не відкрилася. Можливо, її використовує інша програма.';
+
+  @override
+  String get cameraOpening => 'Відкриваємо камеру…';
+
+  @override
+  String get cameraOptions => 'Налаштування камери';
+
+  @override
+  String get cameraPreviewAndOn => 'Переглянути та ввімкнути…';
+
+  @override
+  String get micOptions => 'Налаштування мікрофона';
+
+  @override
+  String get micAllSettings => 'Усі налаштування та перевірка мікрофона';
+
+  @override
+  String get drawMove =>
+      'Вибір: рухати, змінювати розмір і закріплювати картинки й текст';
+
+  @override
+  String get drawLaser => 'Указка: сяйливий слід, що одразу тане';
+
+  @override
+  String get drawCurve =>
+      'Крива: проведіть лінію, потім зігніть її мишею та клацніть';
+
+  @override
+  String get drawPoly =>
+      'Ламана: клацайте точку за точкою; завершити — права кнопка, Esc або подвійне клацання';
+
+  @override
+  String get drawText => 'Текст: клацніть, напишіть і натисніть Enter';
+
+  @override
+  String get drawTextHint => 'Текст…';
+
+  @override
+  String get drawCurveHint => 'Зігніть мишею та клацніть';
+
+  @override
+  String get drawImage => 'Картинка з комп\'ютера (або Ctrl+V з буфера)';
+
+  @override
+  String get drawImageHint =>
+      'Проведіть, щоб позначити місце для картинки, або просто клацніть. Esc — скасувати';
+
+  @override
+  String get drawImageFailed => 'Не вдалося відкрити картинку';
+
+  @override
+  String get drawImageNoClipboard => 'У буфері обміну немає картинки';
+
+  @override
+  String get drawLock => 'Закріпити: не можна випадково зсунути або стерти';
+
+  @override
+  String get drawUnlock => 'Відкріпити';
+
+  @override
+  String get drawResize => 'Потягніть, щоб змінити розмір';
+
+  @override
+  String get drawWidth => 'Товщина';
+
+  @override
+  String get drawAlpha => 'Непрозорість';
+
+  @override
+  String get drawTail => 'Слід';
+
+  @override
+  String drawTailSeconds(String value) {
+    return '$value с';
+  }
+
+  @override
+  String get drawColor => 'Колір';
+
+  @override
+  String get drawColorCustom => 'Свій колір';
+
+  @override
+  String get drawTextEdit => 'Змінити текст';
+
+  @override
+  String get drawFontSans => 'Звичайний';
+
+  @override
+  String get drawFontRound => 'Округлий';
+
+  @override
+  String get drawFontSerif => 'Із зарубками';
+
+  @override
+  String get drawFontMono => 'Моноширинний';
+
+  @override
+  String get drawFontHand => 'Рукописний';
+
+  @override
+  String get drawFontPoster => 'Плакатний';
+
+  @override
+  String get drawTextBold => 'Жирний';
+
+  @override
+  String get drawTextSize => 'Розмір';
+
+  @override
+  String get drawPlateNone => 'Без підкладки';
+
+  @override
+  String get drawPlateDark => 'Темна підкладка';
+
+  @override
+  String get drawPlateLight => 'Світла підкладка';
+
+  @override
+  String get drawPlateColor => 'Підкладка кольору тексту';
+
+  @override
+  String get drawBackground => 'Колір і візерунок дошки';
+
+  @override
+  String get drawPattern => 'Візерунок';
+
+  @override
+  String get drawPatternNone => 'Без візерунка';
+
+  @override
+  String get drawPatternDots => 'Крапки';
+
+  @override
+  String get drawPatternGrid => 'Клітинка';
+
+  @override
+  String get drawPatternLines => 'Лінії';
+
+  @override
+  String get drawCollapse => 'Згорнути панель';
+
+  @override
+  String get drawExpand => 'Показати інструменти';
+
+  @override
+  String get drawSave => 'Зберегти малюнок';
+
+  @override
+  String get drawSaveChat => 'У чат дзвінка';
+
+  @override
+  String get drawSaveFile => 'У файл на комп\'ютері';
+
+  @override
+  String drawSaved(String path) {
+    return 'Малюнок збережено: $path';
+  }
+
+  @override
+  String get drawSentToChat => 'Малюнок надіслано в чат';
+
+  @override
+  String get drawNothingToUndo => 'Більше немає чого скасовувати';
+
+  @override
+  String get drawCleared => 'Стерте повернуто';
+
+  @override
+  String get drawPerm => 'Хто може малювати на моєму екрані';
+
+  @override
+  String get drawPermAll => 'Усі';
+
+  @override
+  String get drawPermNone => 'Ніхто';
+
+  @override
+  String get drawPermSome => 'Лише вибрані';
+
+  @override
+  String get drawForbidden => 'Той, хто показує, вимкнув для вас малювання';
+
+  @override
+  String get callRecordCall => 'Записати дзвінок, запис надійде в чат';
+
+  @override
+  String get callRecordCallAsk => 'Записати дзвінок, усіх запитають про згоду';
+
+  @override
+  String get callRecordCallStop => 'Зупинити запис дзвінка';
+
+  @override
+  String callRecordStream(String name) {
+    return 'Записати трансляцію: $name';
+  }
+
+  @override
+  String get callRecordMine => 'Записати мій екран';
+
+  @override
+  String get callRecordStreamStop => 'Зупинити запис трансляції';
+
+  @override
+  String get callRecordNoStreams => 'Зараз ніхто не показує екран';
+
+  @override
+  String get callRecordingStream => 'Іде запис трансляції';
+
+  @override
+  String callRecordingStreamBy(String names) {
+    return 'Записують трансляцію: $names';
+  }
+
+  @override
+  String get callRecordSent => 'Запис дзвінка надіслано в чат';
+
+  @override
+  String get windowMinimize => 'Згорнути';
+
+  @override
+  String get windowMaximize => 'Розгорнути';
+
+  @override
+  String get settingMicCompress => 'Компресор';
+
+  @override
+  String get settingMicCompressDescription =>
+      'Тихе робить гучнішим, а гучне тихішим: голос звучить рівно.';
+
+  @override
+  String get settingOff => 'вимк.';
+
+  @override
+  String get settingMicLimiter => 'Лімітер';
+
+  @override
+  String get settingMicLimiterDescription =>
+      'Крик або удар по столу не оглушить інших.';
+
+  @override
+  String get settingCallSounds => 'Звуки дзвінка';
+
+  @override
+  String get settingCallSoundsDescription =>
+      'Хтось увійшов або вийшов, клацання при вмиканні та вимиканні мікрофона.';
+
+  @override
+  String get settingNotifyMode => 'Про що сповіщати';
+
+  @override
+  String get notifyAll => 'Усі повідомлення';
+
+  @override
+  String get notifyPersonal => 'Лише особисті';
+
+  @override
+  String get notifyOff => 'Нічого';
+
+  @override
+  String get settingMessageSound => 'Звук повідомлення';
+
+  @override
+  String get settingMessageSoundDescription =>
+      'М\'який сигнал, коли надходить нове повідомлення.';
+
+  @override
+  String get settingNoticeCards => 'Картки повідомлень у програмі';
+
+  @override
+  String get settingNoticeCardsDescription =>
+      'Повідомлення з іншого чату з\'являється карткою вгорі праворуч.';
+
+  @override
+  String get penPanel => 'Малювання на екрані';
+
+  @override
+  String get penStart => 'Малювати на екрані (Ctrl+Shift+D)';
+
+  @override
+  String get penStop => 'Припинити малювання на екрані';
+
+  @override
+  String get penDone => 'Готово';
+
+  @override
+  String get callControlPanel => 'Керування екраном';
+
+  @override
+  String get controlMouse => 'миша';
+
+  @override
+  String get controlKeyboard => 'клавіатура';
+
+  @override
+  String get controlEmergency => 'Екстрена зупинка: двічі Esc або Ctrl+Alt+Esc';
+
+  @override
+  String get settingsSectionConnection => 'З\'єднання';
+
+  @override
+  String get qualityExcellent => 'відмінне';
+
+  @override
+  String get qualityGood => 'добре';
+
+  @override
+  String get qualityPoor => 'погане';
+
+  @override
+  String get qualityLost => 'зв\'язок втрачено';
+
+  @override
+  String get qualityUnknown => 'поки невідомо';
+
+  @override
+  String get statVoice => 'Голос';
+
+  @override
+  String get statNoCall =>
+      'Ви не в дзвінку. Увійдіть у голосовий канал, щоб побачити тут пінг і втрати.';
+
+  @override
+  String get statPing => 'Пінг';
+
+  @override
+  String get statQuality => 'Якість зв\'язку';
+
+  @override
+  String get statLoss => 'Втрати';
+
+  @override
+  String get statJitter => 'Джитер';
+
+  @override
+  String get statCodec => 'Кодек';
+
+  @override
+  String get statTraffic => 'Віддача / завантаження';
+
+  @override
+  String get statVideoOut => 'Ваше відео';
+
+  @override
+  String get statVideoIn => 'Вхідне відео';
+
+  @override
+  String get statChat => 'Чат';
+
+  @override
+  String get statState => 'Стан';
+
+  @override
+  String get statConnected => 'Підключено';
+
+  @override
+  String get statReconnecting => 'Повторне підключення…';
+
+  @override
+  String get statServer => 'Адреса сервера';
+
+  @override
+  String get statServerSection => 'Сервер (бачать лише адміни)';
+
+  @override
+  String get statLoading => 'Запитуємо сервер…';
+
+  @override
+  String get statUptime => 'Працює без перерви';
+
+  @override
+  String get statCpu => 'Навантаження процесора';
+
+  @override
+  String get statMemory => 'Пам\'ять';
+
+  @override
+  String get statMemoryApp => 'Займає месенджер';
+
+  @override
+  String get statDisk => 'Вільно на диску';
+
+  @override
+  String get statFiles => 'Файли в чатах';
+
+  @override
+  String get statOnline => 'У мережі / у дзвінках';
+
+  @override
+  String get statUsers => 'Користувачі / повідомлення';
+
+  @override
+  String get statOpen => 'Статистика з\'єднання';
+
+  @override
+  String statMs(int ms) {
+    return '$ms мс';
+  }
+
+  @override
+  String statFps(int n) {
+    return '$n к/с';
+  }
+
+  @override
+  String statPercent(String v) {
+    return '$v%';
+  }
+
+  @override
+  String statKbps(int up, int down) {
+    return '$up / $down кбіт/с';
+  }
+
+  @override
+  String statOf(String a, String b) {
+    return '$a з $b';
+  }
+
+  @override
+  String statUptimeValue(int d, int h, int m) {
+    return '$d дн $h год $m хв';
+  }
+
+  @override
+  String get codeTitle => 'Код шифрування';
+
+  @override
+  String get codeHintCall =>
+      'Звірте ці емодзі з іншими голосом. Якщо в усіх однакові, розмову чуєте лише ви.';
+
+  @override
+  String get codeHintSecret =>
+      'Звірте ці емодзі зі співрозмовником іншим способом. Якщо збігаються, чат читаєте лише ви двоє.';
+
+  @override
+  String get volumeVoice => 'Голос';
+
+  @override
+  String get volumeStream => 'Звук трансляції';
+
+  @override
+  String get volumeHint => 'Двічі клацніть повзунок, щоб повернути 100%.';
+
+  @override
+  String get windowOpenMini => 'Мінівікно поверх усіх програм';
+
+  @override
+  String get callMutedByAdmin => 'Мікрофон вимкнув адмін';
+
+  @override
+  String get callMuteForAll => 'Вимкнути мікрофон для всіх';
+
+  @override
+  String get callUnmuteForAll => 'Увімкнути мікрофон';
+
+  @override
+  String get leaveCallTitle => 'Ви в дзвінку';
+
+  @override
+  String get leaveCallText => 'Зміна акаунта завершить дзвінок.';
+
+  @override
+  String get leaveCallStay => 'Залишитися';
+
+  @override
+  String get leaveCallGo => 'Вийти з дзвінка та змінити';
+
+  @override
+  String floatingSoundOnly(String name) {
+    return '$name: лише звук';
+  }
+
+  @override
+  String get floatingShow => 'Показати картинку';
+
+  @override
+  String get floatingHide => 'Сховати картинку, лише звук';
+
+  @override
+  String get floatingOpen => 'Відкрити дзвінок';
+
+  @override
+  String get callLogTitle => 'Дзвінок';
+
+  @override
+  String get callLogNoAnswer => 'Без відповіді';
+
+  @override
+  String get callLogMissed => 'Пропущений дзвінок';
+
+  @override
+  String get callLogOutgoing => 'Вихідний дзвінок';
+
+  @override
+  String get callLogIncoming => 'Вхідний дзвінок';
+
+  @override
+  String get callLogWithoutMe => 'Дзвінок без вас';
+
+  @override
+  String get callLogAgain => 'Подзвонити ще раз';
+
+  @override
+  String durationHours(int h, int m) {
+    return '$h год $m хв';
+  }
+
+  @override
+  String durationMinutes(int m, int s) {
+    return '$m хв $s с';
+  }
+
+  @override
+  String durationSeconds(int s) {
+    return '$s с';
+  }
+
+  @override
+  String get spellNone => 'Немає варіантів';
+
+  @override
+  String get spellLearn => 'Додати до словника';
+
+  @override
+  String get fieldCut => 'Вирізати';
+
+  @override
+  String get fieldPaste => 'Вставити';
+
+  @override
+  String get fieldSelectAll => 'Виділити все';
+
+  @override
+  String get sendSpoiler => 'Надіслати під спойлером';
+
+  @override
+  String get ttlCustom => 'Свій час…';
+
+  @override
+  String get ttlTitle => 'Зникоме повідомлення';
+
+  @override
+  String get ttlHours => 'Години';
+
+  @override
+  String get ttlMinutes => 'Хвилини';
+
+  @override
+  String get ttlSeconds => 'Секунди';
+
+  @override
+  String ttlHint(String ttl) {
+    return 'Зникне через $ttl після відкриття';
+  }
+
+  @override
+  String get ttlRange => 'Від 1 секунди до 23:59:59';
+
+  @override
+  String get ttlDone => 'Готово';
+
+  @override
+  String get scheduledSendNow => 'Надіслати зараз';
+
+  @override
+  String scheduledMore(int count) {
+    return 'Ще $count';
+  }
+
+  @override
+  String get dropHint => 'Відпустіть файли, щоб надіслати їх';
+
+  @override
+  String get attachSpoiler => 'Сховати під спойлер';
+
+  @override
+  String get attachSpoilerHint =>
+      'Картинка або відео розмиті, доки на них не натиснуть';
+
+  @override
+  String get attachDisappearing => 'Зникоме повідомлення';
+
+  @override
+  String get attachDisappearingHint =>
+      'Людина відкриває його натисканням, далі починається відлік';
+
+  @override
+  String get imageCopied => 'Картинку скопійовано';
+
+  @override
+  String get imageCopyFailed => 'Не вдалося скопіювати картинку';
+
+  @override
+  String get imageCopy => 'Скопіювати картинку';
+
+  @override
+  String get fileSaveAs => 'Зберегти в Завантаження';
+
+  @override
+  String get spoilerHint => 'Спойлер';
+
+  @override
+  String get videoSound => 'Звук';
+
+  @override
+  String get videoExpand => 'На весь екран';
+
+  @override
+  String get stickerMake => 'Зробити стікер';
+
+  @override
+  String get stickerCopy => 'Скопіювати стікер у свій набір';
+
+  @override
+  String get msgReaders => 'Хто прочитав';
+
+  @override
+  String get readersNone => 'Ще ніхто не прочитав';
+
+  @override
+  String msgOpenHidden(String ttl) {
+    return 'Натисніть, щоб відкрити · зникне через $ttl';
+  }
+
+  @override
+  String get msgForwardedHidden => 'Переслане повідомлення';
+
+  @override
+  String get draftLabel => 'Чернетка:';
+
+  @override
+  String get msgForwardSearch => 'Знайти чат';
+
+  @override
+  String get msgForwardHide => 'Приховати автора';
+
+  @override
+  String msgForwardSend(int count) {
+    return 'Переслати: $count';
+  }
+
+  @override
+  String get stickerToPack => 'Набір';
+
+  @override
+  String get stickerEmoji => 'Емодзі';
+
+  @override
+  String get stickerMakeTitle => 'Новий стікер';
+
+  @override
+  String get stickerPickFirst => 'Виберіть картинку';
+
+  @override
+  String get stickerBadImage => 'Картинку не вдалося прочитати';
+
+  @override
+  String get stickerPickImage => 'Вибрати картинку';
+
+  @override
+  String get stickerOutline => 'Білий контур';
+
+  @override
+  String get stickerOutlineHint => 'Найкраще для картинок із прозорим фоном';
+
+  @override
+  String get stickerNamePack => 'Назвіть новий набір';
+
+  @override
+  String get stickerTelegram => 'Набір із Telegram';
+
+  @override
+  String get stickerTelegramTitle => 'Стікери з Telegram';
+
+  @override
+  String get stickerTelegramHint =>
+      'Вставте посилання на набір. Усі його стікери, і анімовані теж, стануть вашим набором.';
+
+  @override
+  String get stickerTelegramLink => 'Посилання на набір';
+
+  @override
+  String get stickerTelegramImport => 'Імпортувати';
+
+  @override
+  String get stickerRecent => 'Недавні';
+
+  @override
+  String get stickerAdd => 'Додати стікери';
+
+  @override
+  String get statusBusyFeminine => 'Зайнято';
+
+  @override
+  String contactRequestTitle(String name) {
+    return 'Запит у контакти: $name';
+  }
+
+  @override
+  String get contactRequestNote => 'Повідомлення до запиту';
+
+  @override
+  String get contactRequestNoteHint => 'Наприклад: привіт, це Анна з роботи';
+
+  @override
+  String contactRequestNoteLimit(int max) {
+    return 'Необов\'язково, до $max символів';
+  }
+
+  @override
+  String get contactRequestSend => 'Надіслати запит';
+
+  @override
+  String get contactAdded => 'Додано в контакти';
+
+  @override
+  String get contactWants => 'Хоче додати вас у контакти';
+
+  @override
+  String contactsBlockAsk(String name) {
+    return '$name не зможе писати вам і дзвонити. Розблокувати можна в контактах.';
+  }
+
+  @override
+  String get friendInviteTitle => 'Запрошення в контакти';
+
+  @override
+  String friendInviteAsk(String address) {
+    return 'Додати $address у контакти?';
+  }
+
+  @override
+  String get memberMakeAdmin => 'Зробити адміном';
+
+  @override
+  String get memberRemoveAdmin => 'Зняти права адміна';
+
+  @override
+  String get memberAllowInvite => 'Дозволити запрошувати';
+
+  @override
+  String get memberDenyInvite => 'Заборонити запрошувати';
+
+  @override
+  String get memberKickSpace => 'Вилучити із сервера';
+
+  @override
+  String get memberKickGroup => 'Вилучити з групи';
+
+  @override
+  String get memberKickTitle => 'Вилучити учасника';
+
+  @override
+  String memberKickAsk(String name, String room) {
+    return 'Вилучити $name з «$room»?';
+  }
+
+  @override
+  String get memberKick => 'Вилучити';
+
+  @override
+  String get roleInviter => 'може запрошувати';
+
+  @override
+  String get deletePasswordNeeded => 'Введіть пароль акаунта';
+
+  @override
+  String get deletePasswordWrong => 'Неправильний пароль';
+
+  @override
+  String get deletePassword => 'Пароль акаунта';
+
+  @override
+  String get deleteForbidden => 'Видалити може лише власник';
+
+  @override
+  String get deleteGroup => 'Видалити групу';
+
+  @override
+  String get deleteSpace => 'Видалити сервер';
+
+  @override
+  String get deleteChannel => 'Видалити канал';
+
+  @override
+  String get deleteChat => 'Видалити чат';
+
+  @override
+  String get deleteAction => 'Видалити';
+
+  @override
+  String deleteGroupAsk(String name) {
+    return 'Група «$name» і всі її повідомлення зникнуть у всіх учасників. Це не можна скасувати.';
+  }
+
+  @override
+  String deleteSpaceAsk(String name) {
+    return 'Сервер «$name», усі його канали та повідомлення зникнуть у всіх учасників. Це не можна скасувати.';
+  }
+
+  @override
+  String deleteChannelAsk(String name) {
+    return 'Канал «$name» і його повідомлення зникнуть у всіх. Це не можна скасувати.';
+  }
+
+  @override
+  String deleteChatAsk(String name) {
+    return 'Видалити чат із $name? Він зникне з усіх ваших пристроїв.';
+  }
+
+  @override
+  String deleteForBoth(String name) {
+    return 'Також видалити для $name';
+  }
+
+  @override
+  String groupLeaveAsk(String name) {
+    return 'Вийти з групи «$name»? Повернутися можна, лише якщо вас додадуть знову.';
+  }
+
+  @override
+  String roomDeletedBy(String who, String title) {
+    return '$who: чат «$title» видалено';
+  }
+
+  @override
+  String birthdayTodayHint(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '🎂 Сьогодні день народження святкують: $names!',
+      one: '🎂 Сьогодні день народження святкує $names!',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposeTitle => 'Запропонувати учасника';
+
+  @override
+  String get proposeText =>
+      'Ви не можете запрошувати на цей сервер. Виберіть, кого запропонувати, а власник або адмін вирішить.';
+
+  @override
+  String get proposeNobody => 'Усі ваші контакти вже на сервері';
+
+  @override
+  String get proposeAction => 'Запропонувати';
+
+  @override
+  String get proposeDone => 'Запропоновано';
+
+  @override
+  String get proposalsTitle => 'Запропоновані учасники';
+
+  @override
+  String proposalsCount(int count) {
+    return 'Запропонованих учасників: $count';
+  }
+
+  @override
+  String get proposalsNone => 'Пропозицій немає';
+
+  @override
+  String proposalBy(String name) {
+    return 'Пропонує $name';
+  }
+
+  @override
+  String proposalFailed(String name) {
+    return 'Не вдалося додати: людини немає ні у ваших контактах, ні в контактах того, хто запропонував ($name)';
+  }
+
+  @override
+  String spaceMenuProposals(int count) {
+    return 'Меню сервера · пропозицій: $count';
+  }
+
+  @override
+  String get channelAccess => 'Хто бачить канал';
+
+  @override
+  String channelAccessOf(String name) {
+    return 'Хто бачить канал «$name»';
+  }
+
+  @override
+  String get channelAccessHint =>
+      'Канал бачать лише адміни й ті, кого ви позначите';
+
+  @override
+  String get channelAccessNobody =>
+      'На сервері поки лише адміни, вони бачать усе';
+
+  @override
+  String get personCommonHidden =>
+      'Ця людина приховує спільні групи та сервери';
+
+  @override
+  String get personMore => 'Про людину…';
+
+  @override
+  String get privacyHideCommon => 'Приховати спільні групи та сервери';
+
+  @override
+  String get privacyHideCommonDescription =>
+      'Інші не побачать у вашому профілі, які у вас спільні групи';
+
+  @override
+  String get profileRealName => 'Ім\'я та прізвище';
+
+  @override
+  String get profileRealNameHint =>
+      'За ними вас можна знайти в пошуку. У чатах завжди видно лише ваше ім\'я для показу.';
+
+  @override
+  String get profileFirstName => 'Ім\'я';
+
+  @override
+  String get profileLastName => 'Прізвище';
+
+  @override
+  String get profileColor => 'Колір імені';
+
+  @override
+  String get profileColorHint =>
+      'Цим кольором ваше ім\'я показується в групах і на серверах';
+
+  @override
+  String get profileColorPick => 'Вибрати колір';
+
+  @override
+  String get profileColorReset => 'Повернути звичайний колір';
+
+  @override
+  String get profileGender => 'Стать';
+
+  @override
+  String get profileGenderHint =>
+      'Бачите лише ви. Деякі мови за нею вибирають закінчення слів.';
+
+  @override
+  String get profileGenderNone => 'Не вказано';
+
+  @override
+  String get profileGenderMale => 'Чоловіча';
+
+  @override
+  String get profileGenderFemale => 'Жіноча';
+
+  @override
+  String trayUnread(String app, int count) {
+    return '$app — непрочитаних: $count';
+  }
+
+  @override
+  String unreadCount(int count) {
+    return 'Непрочитаних: $count';
+  }
+
+  @override
+  String get fileReveal => 'Показати в папці';
+
+  @override
+  String p2pDone(String name) {
+    return 'Файл «$name» завантажено';
+  }
+
+  @override
+  String get mutedTitle => 'Чати без сповіщень';
+
+  @override
+  String get mutedEmpty => 'Сповіщення ввімкнено в усіх чатах.';
+
+  @override
+  String get mutedEnable => 'Увімкнути';
+
+  @override
+  String mutedChannel(String space, String channel) {
+    return '$space — $channel';
+  }
+
+  @override
+  String get storageDownloads => 'Завантаження';
+
+  @override
+  String get storageDownloadsHint =>
+      'Сюди зберігаються файли та записи дзвінків';
+
+  @override
+  String get storageDownloadsOpen => 'Відкрити завантаження';
+
+  @override
+  String get storageFull =>
+      'Місце на сервері скінчилося: нові файли не надсилатимуться, доки ви не видалите старі.';
+
+  @override
+  String get storageAlmostFull =>
+      'Місце на сервері майже скінчилося. Видаліть непотрібне в «Моїх файлах».';
+
+  @override
+  String get storagePlaceAll => 'Усюди';
+
+  @override
+  String get storagePlaceOther => 'Стікери, аватарки та інше';
+
+  @override
+  String get storagePlaceGone => 'Чат, якого більше немає';
+
+  @override
+  String storagePlaceSize(String name, String size) {
+    return '$name — $size';
+  }
+
+  @override
+  String get storageFilterAll => 'Усі';
+
+  @override
+  String get storageFilterMedia => 'Медіа';
+
+  @override
+  String get storageFilterFiles => 'Файли';
+
+  @override
+  String get storageOrderOldest => 'Спочатку старі';
+
+  @override
+  String get storageNothing => 'За цим відбором нічого немає.';
+
+  @override
+  String storageSelectAll(int count) {
+    return 'Вибрати всі ($count)';
+  }
+
+  @override
+  String get roomStorage => 'Мої файли в цьому чаті';
+
+  @override
+  String get logTitle => 'Журнал програми';
+
+  @override
+  String get logHint =>
+      'Стане в пригоді, якщо щось не працює: запуск, з\'єднання, дзвінки, помилки. Текстів повідомлень у ньому немає, і він нікуди не надсилається.';
+
+  @override
+  String get logOpen => 'Показати журнал';
+
+  @override
+  String storageAge(String age) {
+    String _temp0 = intl.Intl.selectLogic(age, {
+      'week': 'Старші за тиждень',
+      'month': 'Старші за місяць',
+      'quarter': 'Старші за три місяці',
+      'year': 'Старші за рік',
+      'other': 'За весь час',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get themeGroupSidebar => 'Список чатів ліворуч';
+
+  @override
+  String get themeGroupPanel => 'Нижня панель: профіль і дзвінок';
+
+  @override
+  String get themeGroupBubbles => 'Бульбашки повідомлень';
+
+  @override
+  String get themeGroupComposer => 'Поле введення';
+
+  @override
+  String get themeGroupMembers => 'Учасники праворуч';
+
+  @override
+  String get themeGroupMenu => 'Меню';
+
+  @override
+  String get themeGroupWindow => 'Вікна й налаштування';
+
+  @override
+  String get themeGroupPalette => 'Спільна палітра';
+
+  @override
+  String get themeGroupPaletteHint =>
+      'Ці кольори змінюють багато місць одразу. Щоб змінити щось одне, шукайте його в групах вище.';
+
+  @override
+  String get themeElSidebar => 'Фон списку чатів';
+
+  @override
+  String get themeElSearch => 'Поле пошуку';
+
+  @override
+  String get themeElPanel => 'Фон панелей';
+
+  @override
+  String get themeElComposer => 'Фон поля введення';
+
+  @override
+  String get themeElMembers => 'Фон панелі учасників';
+
+  @override
+  String get themeElMenu => 'Фон меню';
+
+  @override
+  String get themeElWindow => 'Фон вікон';
+
+  @override
+  String get themeElRowHover => 'Чат під курсором';
+
+  @override
+  String get themeElRowActive => 'Вибраний чат';
+
+  @override
+  String get themeEditorDone => 'Готово';
+
+  @override
+  String get themeEditorHint =>
+      'Це вікно можна пересувати й згортати. Програма поруч змінюється одразу, а місце, яке фарбує група, обводиться.';
+
+  @override
+  String get toolExpand => 'Розгорнути';
+
+  @override
+  String get toolCollapse => 'Згорнути';
+
+  @override
+  String get toolCancel => 'Закрити без збереження';
+
+  @override
+  String get previewButton => 'Кнопка';
+
+  @override
+  String get previewLink => 'Посилання';
+
+  @override
+  String get previewChatSelected => 'Вибраний чат';
+
+  @override
+  String get previewChatHover => 'Чат під курсором';
+
+  @override
+  String get previewChat => 'Звичайний чат';
+
+  @override
+  String get previewHello => 'Привіт!';
+
+  @override
+  String get previewMyName => 'Моє ім\'я';
+
+  @override
+  String get previewName => 'Анна';
+
+  @override
+  String get previewMessage => 'Звичайне повідомлення';
+
+  @override
+  String get previewTheirs => 'Чуже повідомлення';
+
+  @override
+  String get previewTyped => 'Набраний текст';
+
+  @override
+  String get previewHint => 'Підказка в порожньому полі';
+
+  @override
+  String get previewSend => 'Надіслати';
+
+  @override
+  String get previewMenuItem => 'Відповісти';
+
+  @override
+  String get previewMenuHover => 'Копіювати';
+
+  @override
+  String get previewWindowTitle => 'Заголовок вікна';
+
+  @override
+  String get previewWindowText => 'Текст у вікні';
+
+  @override
+  String get previewField => 'Поле введення';
+
+  @override
+  String get previewMineBubble => 'Моє повідомлення';
+
+  @override
+  String get msgUnselect => 'Зняти вибір';
+
+  @override
+  String get msgSelectCancel => 'Скасувати вибір';
+
+  @override
+  String get penMouse => 'Звичайна миша, без малювання (Esc)';
+
+  @override
+  String get adminTitle => 'Керування сервером';
+
+  @override
+  String get adminOverview => 'Навантаження';
+
+  @override
+  String get adminSettings => 'Налаштування';
+
+  @override
+  String get adminUsers => 'Люди';
+
+  @override
+  String get adminServers => 'Сервери';
+
+  @override
+  String get adminSettingsHint =>
+      'Після збереження сервер перезапуститься, зв\'язок зникне на кілька секунд. Домен, HTTPS і дзвінки змінюються через встановлення.';
+
+  @override
+  String get adminSave => 'Зберегти';
+
+  @override
+  String get adminSaved => 'Налаштування збережено';
+
+  @override
+  String adminRejected(String reason) {
+    return 'Сервер не прийняв налаштування: $reason';
+  }
+
+  @override
+  String get adminSecretSet => 'Задано. Введіть нове значення, щоб замінити';
+
+  @override
+  String get adminUserSearch => 'Пошук за іменем';
+
+  @override
+  String get adminIsAdmin => 'адмін';
+
+  @override
+  String get adminBlocked => 'вхід закрито';
+
+  @override
+  String adminRegistered(String date) {
+    return 'з $date';
+  }
+
+  @override
+  String get adminGiveRights => 'Зробити адміном сервера';
+
+  @override
+  String get adminRemoveRights => 'Зняти права адміна';
+
+  @override
+  String get adminBlock => 'Закрити вхід';
+
+  @override
+  String get adminUnblock => 'Відкрити вхід';
+
+  @override
+  String adminBlockTitle(String name) {
+    return 'Закрити вхід для $name?';
+  }
+
+  @override
+  String get adminBlockText =>
+      'На всіх пристроях цієї людини відбудеться вихід, увійти не вийде, доки ви не відкриєте вхід знову. Чати залишаться.';
+
+  @override
+  String get adminServersHint =>
+      'Сервери дізнаються один про одного самі. Надійним вони віддають на зберігання зашифровані копії акаунтів.';
+
+  @override
+  String get adminBackedUp => 'Людей із резервною копією';
+
+  @override
+  String get adminMirrorsHere => 'Копій, що зберігаються тут для інших';
+
+  @override
+  String get adminServerDomain => 'Домен іншого сервера';
+
+  @override
+  String get adminServerAdd => 'Познайомити';
+
+  @override
+  String adminServerAdded(String domain) {
+    return 'Сервер $domain додано';
+  }
+
+  @override
+  String get adminServersEmpty => 'Інших серверів поки не знаємо';
+
+  @override
+  String get adminServerUp => 'у мережі';
+
+  @override
+  String adminServerDown(String time) {
+    return 'мовчить з $time';
+  }
+
+  @override
+  String get adminServerOpen => 'відкрита реєстрація';
+
+  @override
+  String get adminServerMirrors => 'зберігає копії';
+
+  @override
+  String get adminServerTelegram => 'допомагає зі стікерами';
+
+  @override
+  String get backupServerSearching =>
+      'Підхожого сервера ще немає, копія не зберігається';
+
+  @override
+  String get backupServerAuto => 'Вибирати автоматично';
+
+  @override
+  String get backupServerAutoOn => 'Резервний сервер буде вибрано автоматично';
+
+  @override
+  String outageNoBackup(String since) {
+    return 'Сервер мовчить з $since. Резервного сервера в акаунта немає. Історія доступна, нові повідомлення надійдуть, коли сервер повернеться.';
+  }
+
+  @override
+  String outageReady(String since, String server) {
+    return 'Сервер мовчить з $since. Можна продовжити на резервному сервері $server.';
+  }
+
+  @override
+  String outageBackupSilent(String since, String server) {
+    return 'Сервер мовчить з $since, і резервний $server теж. Перевірте свою мережу.';
+  }
+
+  @override
+  String get outageMove => 'Переїхати на резервний';
+
+  @override
+  String get outageMoveTitle => 'Переїзд на резервний сервер';
+
+  @override
+  String outageMoveHelp(String server) {
+    return 'Акаунт продовжиться на $server. Контакти самі дізнаються нову адресу, а попередні чати залишаться на цьому пристрої для читання. Введіть поточний пароль.';
+  }
+
+  @override
+  String get outageNoCopy => 'На цьому сервері немає копії акаунта';
+
+  @override
+  String get chatArchived =>
+      'Чати з попереднього сервера. Їх можна лише читати.';
+
+  @override
+  String get setName => 'Назва сервера';
+
+  @override
+  String get setNameHelp => 'Її бачать користувачі.';
+
+  @override
+  String get setRegistration => 'Реєстрація';
+
+  @override
+  String get setRegistrationHelp => 'Хто може створити акаунт на сервері.';
+
+  @override
+  String get setInvite => 'Код запрошення';
+
+  @override
+  String get setInviteHelp => 'Потрібен для реєстрації за кодом.';
+
+  @override
+  String get setFileMax => 'Найбільший файл, МБ';
+
+  @override
+  String get setFileMaxHelp => 'Більші файли передаються напряму між людьми.';
+
+  @override
+  String get setFileQuota => 'Місце на людину, МБ';
+
+  @override
+  String get setFileQuotaHelp =>
+      'Скільки файлів загалом може завантажити одна людина. 0 — без ліміту.';
+
+  @override
+  String get setStun => 'Сервери STUN';
+
+  @override
+  String get setStunHelp =>
+      'Допомагають передавати файли напряму, host:port через кому. Порожньо — лише локальна мережа.';
+
+  @override
+  String get setAdmins => 'Адміни сервера';
+
+  @override
+  String get setAdminsHelp =>
+      'Імена через кому. Порожньо — перший зареєстрований.';
+
+  @override
+  String get setTelegramToken => 'Токен бота Telegram';
+
+  @override
+  String get setTelegramTokenHelp =>
+      'Дозволяє імпортувати набори стікерів за посиланням. Токен дає @BotFather.';
+
+  @override
+  String get setTelegramProxy => 'Проксі для Telegram';
+
+  @override
+  String get setTelegramProxyHelp =>
+      'Якщо Telegram недоступний із сервера: socks5h://host:port або http://host:port.';
+
+  @override
+  String get setTelegramShare => 'Стікери для інших серверів';
+
+  @override
+  String get setTelegramShareHelp =>
+      'Завантажувати набори Telegram для серверів, які не мають до нього доступу.';
+
+  @override
+  String get setSeeds => 'Перші відомі сервери';
+
+  @override
+  String get setSeedsHelp =>
+      'Через них сервер дізнається про решту. Домени через кому.';
+
+  @override
+  String get setFederation => 'Зв\'язок з іншими серверами';
+
+  @override
+  String get setFederationHelp =>
+      'Без нього люди спілкуються лише всередині цього сервера.';
+
+  @override
+  String get setFederationDeny => 'Заборонені сервери';
+
+  @override
+  String get setFederationDenyHelp => 'Домени через кому.';
+
+  @override
+  String get setFederationAllow => 'Лише ці сервери';
+
+  @override
+  String get setFederationAllowHelp =>
+      'Якщо не порожньо, зв\'язок є лише з ними. Домени через кому.';
+
+  @override
+  String get setFederationPeers => 'Показувати відомі сервери';
+
+  @override
+  String get setFederationPeersHelp =>
+      'Допомагає іншим серверам і новим людям знайти мережу.';
+
+  @override
+  String get setMirrors => 'Зберігати копії чужих акаунтів';
+
+  @override
+  String get setMirrorsHelp =>
+      'Сервер стає резервним для людей з інших серверів. Копії зашифровані.';
+
+  @override
+  String get setRelay => 'Релей для домашніх комп\'ютерів';
+
+  @override
+  String get setRelayHelp =>
+      'Відкриває в інтернет сервери, що працюють на домашніх ПК.';
+
+  @override
+  String get setRelayDomain => 'Домен релея';
+
+  @override
+  String get setRelayDomainHelp => 'Порожньо — домен сервера.';
+
+  @override
+  String get setRelayMax => 'Серверів через релей';
+
+  @override
+  String get setRelayMaxHelp =>
+      'Скільки домашніх серверів можуть працювати одночасно.';
+
+  @override
+  String get setDirectory => 'Список відкритих серверів';
+
+  @override
+  String get setDirectoryHelp =>
+      'Публікувати підписаний список серверів із відкритою реєстрацією.';
+
+  @override
+  String get languageTitle => 'Мова';
+
+  @override
+  String get languageSystem => 'Як у системі';
+
+  @override
+  String get languagePick => 'Виберіть мову';
+
+  @override
+  String get serversImageHelper =>
+      'Залиште порожнім, щоб запустити готовий сервер';
+
+  @override
+  String get languageName => 'Українська';
+
+  @override
+  String get languageContinue => 'Продовжити';
+
+  @override
+  String get decimalPoint => ',';
+
+  @override
+  String get monthsShort => 'січ,лют,бер,кві,тра,чер,лип,сер,вер,жов,лис,гру';
+
+  @override
+  String dateShort(int day, int month, String dd, String mm, String name) {
+    return '$dd.$mm';
+  }
+
+  @override
+  String dateShortYear(
+    int day,
+    int month,
+    String dd,
+    String mm,
+    String name,
+    int year,
+  ) {
+    return '$dd.$mm.$year';
+  }
+
+  @override
+  String quoted(String text) {
+    return '«$text»';
+  }
+}

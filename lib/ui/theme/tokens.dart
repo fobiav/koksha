@@ -1,0 +1,529 @@
+// Design tokens: the only place where colours, sizes, corner radii and fonts
+// are defined. The rest of the app takes values from here (through
+// `context.tokens`) instead of writing numbers and colours itself.
+//
+// A new colour is a field in [AppColors] + a value in every theme in
+// `themes.dart`.
+
+import 'package:material_ui/material_ui.dart';
+
+/// Theme colours.
+@immutable
+class AppColors {
+  const AppColors({
+    required this.background,
+    required this.surface,
+    required this.surfaceRaised,
+    required this.hover,
+    required this.active,
+    required this.border,
+    required this.borderStrong,
+    required this.text,
+    required this.textStrong,
+    required this.textMuted,
+    required this.textFaint,
+    required this.accent,
+    required this.accentHover,
+    required this.onAccent,
+    required this.link,
+    required this.success,
+    required this.danger,
+    required this.warning,
+    required this.bubbleMine,
+    required this.bubbleTheirs,
+    required this.bubbleText,
+    required this.bubbleMeta,
+    required this.bubbleMetaMine,
+    required this.read,
+    required this.chatBackground,
+    required this.online,
+    required this.sleeping,
+    required this.scroll,
+    required this.bubbleBase,
+    required this.bubbleShare,
+    this.elements = const {},
+  });
+
+  /// Window background.
+  final Color background;
+
+  /// Panels (chat list, cards).
+  final Color surface;
+
+  /// Raised elements (input fields, menus, secondary buttons).
+  final Color surfaceRaised;
+
+  /// Hover over a row or button.
+  final Color hover;
+
+  /// Selected row.
+  final Color active;
+  final Color border;
+  final Color borderStrong;
+
+  /// Ordinary text.
+  final Color text;
+
+  /// Headings and important text.
+  final Color textStrong;
+
+  /// Captions and secondary text.
+  final Color textMuted;
+
+  /// Very pale text (hints in fields).
+  final Color textFaint;
+
+  /// Accent: primary buttons, links, selection.
+  final Color accent;
+  final Color accentHover;
+
+  /// Text and icons over the accent.
+  final Color onAccent;
+  final Color link;
+  final Color success;
+  final Color danger;
+  final Color warning;
+
+  /// My message bubble. If not set in the editor, it is mixed from the accent.
+  final Color bubbleMine;
+
+  /// Someone else's message bubble.
+  final Color bubbleTheirs;
+
+  /// Text in a bubble.
+  final Color bubbleText;
+
+  /// Time in someone else's bubble.
+  final Color bubbleMeta;
+
+  /// Time in the own bubble.
+  final Color bubbleMetaMine;
+
+  /// "Read" ticks.
+  final Color read;
+
+  /// Chat background.
+  final Color chatBackground;
+
+  /// The "online" caption.
+  final Color online;
+
+  /// The "sleeping" dot.
+  final Color sleeping;
+
+  /// Scrollbar.
+  final Color scroll;
+
+  /// What [bubbleMine] is mixed from: a [bubbleShare] fraction of the accent
+  /// over [bubbleBase]; changing the accent changes own bubbles too.
+  final Color bubbleBase;
+  final double bubbleShare;
+
+  /// Own colours of separate places; if not set, the "parent" colour from
+  /// [parents] is used.
+  final Map<String, Color> elements;
+
+  /// Separate places and whose colour they take while they have none of their
+  /// own.
+  static const parents = {
+    'sidebar': 'surface',
+    'search': 'surfaceRaised',
+    'panel': 'sidebar',
+    'composer': 'surface',
+    'members': 'surface',
+    'menu': 'background',
+    'window': 'background',
+    'rowHover': 'hover',
+    'rowActive': 'accent',
+  };
+
+  Color _element(String name, Color parent) => elements[name] ?? parent;
+
+  /// Chat list on the left.
+  Color get sidebar => _element('sidebar', surface);
+
+  /// Its search field.
+  Color get search => _element('search', surfaceRaised);
+
+  /// Bottom panel: profile and call.
+  Color get panel => _element('panel', sidebar);
+
+  /// Message field.
+  Color get composer => _element('composer', surface);
+
+  /// Members on the right.
+  Color get members => _element('members', surface);
+
+  /// Menu.
+  Color get menu => _element('menu', background);
+
+  /// Windows and settings.
+  Color get window => _element('window', background);
+
+  /// The chat under the cursor and the selected one.
+  Color get rowHover => _element('rowHover', hover);
+  Color get rowActive => _element('rowActive', accent);
+
+  /// Colour names (for the theme editor and saving it).
+  static const names = [
+    'background',
+    'surface',
+    'surfaceRaised',
+    'hover',
+    'active',
+    'border',
+    'borderStrong',
+    'text',
+    'textStrong',
+    'textMuted',
+    'textFaint',
+    'accent',
+    'accentHover',
+    'onAccent',
+    'link',
+    'success',
+    'danger',
+    'warning',
+    'bubbleMine',
+    'bubbleTheirs',
+    'bubbleText',
+    'bubbleMeta',
+    'bubbleMetaMine',
+    'read',
+    'chatBackground',
+    'online',
+    'sleeping',
+    'scroll',
+    'sidebar',
+    'search',
+    'panel',
+    'composer',
+    'members',
+    'menu',
+    'window',
+    'rowHover',
+    'rowActive',
+  ];
+
+  /// Colours by the names from [names].
+  Map<String, Color> toMap() => {
+    'background': background,
+    'surface': surface,
+    'surfaceRaised': surfaceRaised,
+    'hover': hover,
+    'active': active,
+    'border': border,
+    'borderStrong': borderStrong,
+    'text': text,
+    'textStrong': textStrong,
+    'textMuted': textMuted,
+    'textFaint': textFaint,
+    'accent': accent,
+    'accentHover': accentHover,
+    'onAccent': onAccent,
+    'link': link,
+    'success': success,
+    'danger': danger,
+    'warning': warning,
+    'bubbleMine': bubbleMine,
+    'bubbleTheirs': bubbleTheirs,
+    'bubbleText': bubbleText,
+    'bubbleMeta': bubbleMeta,
+    'bubbleMetaMine': bubbleMetaMine,
+    'read': read,
+    'chatBackground': chatBackground,
+    'online': online,
+    'sleeping': sleeping,
+    'scroll': scroll,
+    'sidebar': sidebar,
+    'search': search,
+    'panel': panel,
+    'composer': composer,
+    'members': members,
+    'menu': menu,
+    'window': window,
+    'rowHover': rowHover,
+    'rowActive': rowActive,
+  };
+
+  /// The same colours with some replaced; unknown names are skipped.
+  AppColors withOverrides(Map<String, Color> o) => AppColors(
+    background: o['background'] ?? background,
+    surface: o['surface'] ?? surface,
+    surfaceRaised: o['surfaceRaised'] ?? surfaceRaised,
+    hover: o['hover'] ?? hover,
+    active: o['active'] ?? active,
+    border: o['border'] ?? border,
+    borderStrong: o['borderStrong'] ?? borderStrong,
+    text: o['text'] ?? text,
+    textStrong: o['textStrong'] ?? textStrong,
+    textMuted: o['textMuted'] ?? textMuted,
+    textFaint: o['textFaint'] ?? textFaint,
+    accent: o['accent'] ?? accent,
+    accentHover:
+        o['accentHover'] ??
+        (o['accent'] == null ? accentHover : Color.lerp(o['accent'], const Color(0xFF000000), 0.12)!),
+    onAccent: o['onAccent'] ?? onAccent,
+    link: o['link'] ?? link,
+    success: o['success'] ?? success,
+    danger: o['danger'] ?? danger,
+    warning: o['warning'] ?? warning,
+    bubbleMine:
+        o['bubbleMine'] ?? (o['accent'] == null ? bubbleMine : Color.lerp(bubbleBase, o['accent'], bubbleShare)!),
+    bubbleTheirs: o['bubbleTheirs'] ?? bubbleTheirs,
+    bubbleText: o['bubbleText'] ?? bubbleText,
+    bubbleMeta: o['bubbleMeta'] ?? bubbleMeta,
+    bubbleMetaMine: o['bubbleMetaMine'] ?? bubbleMetaMine,
+    read: o['read'] ?? read,
+    chatBackground: o['chatBackground'] ?? chatBackground,
+    online: o['online'] ?? online,
+    sleeping: o['sleeping'] ?? sleeping,
+    scroll: o['scroll'] ?? scroll,
+    bubbleBase: bubbleBase,
+    bubbleShare: bubbleShare,
+    elements: {...elements, for (final name in parents.keys) name: ?o[name]},
+  );
+
+  static Map<String, Color> _lerpElements(AppColors a, AppColors b, double t) {
+    if (a.elements.isEmpty && b.elements.isEmpty) return const {};
+    if (t >= 1) return b.elements;
+    final from = a.toMap(), to = b.toMap();
+    return {for (final name in parents.keys) name: Color.lerp(from[name], to[name], t)!};
+  }
+
+  static AppColors lerp(AppColors a, AppColors b, double t) {
+    Color l(Color x, Color y) => Color.lerp(x, y, t)!;
+    return AppColors(
+      background: l(a.background, b.background),
+      surface: l(a.surface, b.surface),
+      surfaceRaised: l(a.surfaceRaised, b.surfaceRaised),
+      hover: l(a.hover, b.hover),
+      active: l(a.active, b.active),
+      border: l(a.border, b.border),
+      borderStrong: l(a.borderStrong, b.borderStrong),
+      text: l(a.text, b.text),
+      textStrong: l(a.textStrong, b.textStrong),
+      textMuted: l(a.textMuted, b.textMuted),
+      textFaint: l(a.textFaint, b.textFaint),
+      accent: l(a.accent, b.accent),
+      accentHover: l(a.accentHover, b.accentHover),
+      onAccent: l(a.onAccent, b.onAccent),
+      link: l(a.link, b.link),
+      success: l(a.success, b.success),
+      danger: l(a.danger, b.danger),
+      warning: l(a.warning, b.warning),
+      bubbleMine: l(a.bubbleMine, b.bubbleMine),
+      bubbleTheirs: l(a.bubbleTheirs, b.bubbleTheirs),
+      bubbleText: l(a.bubbleText, b.bubbleText),
+      bubbleMeta: l(a.bubbleMeta, b.bubbleMeta),
+      bubbleMetaMine: l(a.bubbleMetaMine, b.bubbleMetaMine),
+      read: l(a.read, b.read),
+      chatBackground: l(a.chatBackground, b.chatBackground),
+      online: l(a.online, b.online),
+      sleeping: l(a.sleeping, b.sleeping),
+      scroll: l(a.scroll, b.scroll),
+      bubbleBase: l(a.bubbleBase, b.bubbleBase),
+      bubbleShare: a.bubbleShare + (b.bubbleShare - a.bubbleShare) * t,
+      elements: _lerpElements(a, b, t),
+    );
+  }
+}
+
+/// Gaps. Used through `context.tokens.space`.
+@immutable
+class AppSpacing {
+  const AppSpacing();
+  double get xs => 4;
+  double get s => 8;
+  double get m => 12;
+  double get l => 16;
+  double get xl => 24;
+  double get xxl => 32;
+}
+
+/// Corner radii.
+@immutable
+class AppRadii {
+  const AppRadii({this.base = 8, this.bubbleBase});
+
+  /// Base corner radius; the others are computed from it, so one setting in the
+  /// theme editor changes everything consistently.
+  final double base;
+  double get s => base * 0.75;
+  double get m => base;
+  double get l => base * 1.5;
+
+  /// Message bubbles.
+  double get bubble => bubbleBase ?? base * 2;
+
+  /// Own bubble radius; `null` computes it from the base one.
+  final double? bubbleBase;
+  double get pill => 999;
+}
+
+/// Pattern of the chat background.
+enum ChatBackdropKind { gradient, plain, dots, waves, image }
+
+/// Chat background over `chatBackground`.
+@immutable
+class ChatBackdrop {
+  const ChatBackdrop({
+    this.kind = ChatBackdropKind.gradient,
+    this.first,
+    this.second,
+    this.strength = defaultStrength,
+    this.image,
+  });
+
+  final ChatBackdropKind kind;
+
+  /// Colours of the gradient spots; `null` for the accent and [defaultSecond].
+  final Color? first;
+  final Color? second;
+
+  /// Gradient strength.
+  final double strength;
+
+  /// Picture file on this device.
+  final String? image;
+
+  static const defaultSecond = Color(0xFFC43BB0);
+  static const defaultStrength = 0.22;
+  static const minStrength = 0.05;
+  static const maxStrength = 0.6;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatBackdrop &&
+      other.kind == kind &&
+      other.first == first &&
+      other.second == second &&
+      other.strength == strength &&
+      other.image == image;
+
+  @override
+  int get hashCode => Object.hash(kind, first, second, strength, image);
+}
+
+/// Typography. Styles are built from theme colours.
+@immutable
+class AppTypography {
+  const AppTypography(this._c, {this.scale = 1});
+
+  final AppColors _c;
+
+  /// Text scale (from the theme editor).
+  final double scale;
+
+  TextStyle get display => TextStyle(
+    fontSize: 24 * scale,
+    letterSpacing: 0,
+    fontWeight: FontWeight.w700,
+    color: _c.textStrong,
+    height: 1.25,
+  );
+  TextStyle get title => TextStyle(
+    fontSize: 20 * scale,
+    letterSpacing: 0,
+    fontWeight: FontWeight.w600,
+    color: _c.textStrong,
+    height: 1.25,
+  );
+  TextStyle get heading =>
+      TextStyle(fontSize: 16 * scale, letterSpacing: 0, fontWeight: FontWeight.w600, color: _c.textStrong, height: 1.3);
+  TextStyle get body => TextStyle(fontSize: 15 * scale, letterSpacing: 0, color: _c.text, height: 1.38);
+  TextStyle get bodyStrong => body.copyWith(fontWeight: FontWeight.w600, color: _c.textStrong);
+  TextStyle get muted => TextStyle(fontSize: 14 * scale, letterSpacing: 0, color: _c.textMuted, height: 1.4);
+  TextStyle get caption => TextStyle(fontSize: 12 * scale, letterSpacing: 0, color: _c.textMuted, height: 1.3);
+  TextStyle get label => TextStyle(fontSize: 14 * scale, letterSpacing: 0, fontWeight: FontWeight.w600, height: 1.2);
+
+  /// Time and ticks in a bubble.
+  TextStyle get meta => TextStyle(fontSize: 11 * scale, letterSpacing: 0, color: _c.bubbleMeta, height: 1.3);
+
+  /// Caption above a field or group: small capitals.
+  TextStyle get section => TextStyle(
+    fontSize: 12 * scale,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.24,
+    color: _c.textMuted,
+    height: 1.3,
+  );
+}
+
+/// All theme tokens together. Connected to Flutter as a [ThemeExtension].
+@immutable
+class AppTokens extends ThemeExtension<AppTokens> {
+  const AppTokens({
+    required this.colors,
+    this.radii = const AppRadii(),
+    this.space = const AppSpacing(),
+    this.brightness = Brightness.dark,
+    this.textScale = 1,
+    this.font,
+    this.backdrop = const ChatBackdrop(),
+    this.compact = false,
+  });
+
+  final AppColors colors;
+  final AppRadii radii;
+  final AppSpacing space;
+  final Brightness brightness;
+
+  /// Text scale (theme editor).
+  final double textScale;
+
+  /// App font (a family from `pubspec.yaml`); `null` for the system one.
+  final String? font;
+  final ChatBackdrop backdrop;
+
+  /// Lower rows in the chat list: more of them fit on the screen.
+  final bool compact;
+
+  AppTypography get text => AppTypography(colors, scale: textScale);
+
+  @override
+  AppTokens copyWith({
+    AppColors? colors,
+    AppRadii? radii,
+    Brightness? brightness,
+    double? textScale,
+    String? font,
+    ChatBackdrop? backdrop,
+    bool? compact,
+  }) => AppTokens(
+    colors: colors ?? this.colors,
+    radii: radii ?? this.radii,
+    space: space,
+    brightness: brightness ?? this.brightness,
+    textScale: textScale ?? this.textScale,
+    font: font ?? this.font,
+    backdrop: backdrop ?? this.backdrop,
+    compact: compact ?? this.compact,
+  );
+
+  @override
+  AppTokens lerp(AppTokens? other, double t) {
+    if (other == null) return this;
+    return AppTokens(
+      colors: AppColors.lerp(colors, other.colors, t),
+      radii: AppRadii(
+        base: radii.base + (other.radii.base - radii.base) * t,
+        bubbleBase: radii.bubble + (other.radii.bubble - radii.bubble) * t,
+      ),
+      space: space,
+      brightness: t < 0.5 ? brightness : other.brightness,
+      textScale: textScale + (other.textScale - textScale) * t,
+      font: t < 0.5 ? font : other.font,
+      backdrop: t < 0.5 ? backdrop : other.backdrop,
+      compact: t < 0.5 ? compact : other.compact,
+    );
+  }
+}
+
+/// Access to tokens: `context.tokens.colors.accent`.
+extension AppTokensContext on BuildContext {
+  AppTokens get tokens => Theme.of(this).extension<AppTokens>()!;
+}
+
+/// Sticker outline: white in any theme, it is sent with the picture.
+const stickerOutlineColor = Color(0xFFFFFFFF);

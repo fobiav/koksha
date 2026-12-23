@@ -1,0 +1,387 @@
+// Pictures of screens with sample data, to check the look. Not a part of the
+// checks: `flutter test tool/screens_test.dart` puts PNG files into the folder
+// from KOKSHA_SCREENS (build/screens by default).
+
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/app_shell.dart';
+import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/ui/kit/kit.dart' show AppIcons;
+
+import '../test/support/fake_client.dart';
+import '../test/support/fake_engine.dart';
+
+final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens');
+
+/// Language of the interface: `KOKSHA_LANGUAGE=de`, English by default.
+final _language = Platform.environment['KOKSHA_LANGUAGE'] ?? 'en';
+
+Map<String, dynamic> _texts(String language) =>
+    jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync()) as Map<String, dynamic>;
+
+/// The translation of an English interface text; [key] is for texts that several
+/// keys share.
+String _t(String english, {String? key}) {
+  final from = _texts('en');
+  return _texts(_language)[key ?? from.keys.firstWhere((k) => from[k] == english)] as String;
+}
+
+const _fonts = {
+  'Roboto': [
+    '/usr/share/fonts/opentype/inter/Inter-Regular.otf',
+    '/usr/share/fonts/opentype/inter/Inter-Medium.otf',
+    '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf',
+    '/usr/share/fonts/opentype/inter/Inter-Bold.otf',
+  ],
+  'Emoji': ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'],
+};
+
+Future<void> _loadFonts() async {
+  for (final MapEntry(key: name, value: files) in _fonts.entries) {
+    final loader = FontLoader(name);
+    for (final f in files) {
+      if (File(f).existsSync()) loader.addFont(File(f).readAsBytes().then(ByteData.sublistView));
+    }
+    await loader.load();
+  }
+  final icons = Directory(
+    '${Platform.environment['PUB_CACHE'] ?? '${Platform.environment['HOME']}/.pub-cache'}/hosted/pub.dev',
+  ).listSync().whereType<Directory>().where((d) => d.path.contains('lucide_icons_flutter-')).first;
+  await (FontLoader(
+    'packages/lucide_icons_flutter/Lucide',
+  )..addFont(File('${icons.path}/assets/lucide.ttf').readAsBytes().then(ByteData.sublistView))).load();
+}
+
+const _me = 'sergey@example.org';
+final _day = DateTime.now().copyWith(hour: 2, minute: 56).millisecondsSinceEpoch;
+
+LastMessage _last(String text, {bool mine = false, String who = 'Anna'}) => LastMessage(
+  sender: '$who@example.org',
+  senderName: who,
+  ts: _day,
+  text: text,
+  kind: ItemKind.message,
+  hasAttachments: false,
+  disappearing: false,
+  sticker: false,
+  mine: mine,
+  read: false,
+);
+
+RoomItem _room(
+  String id,
+  RoomKind kind,
+  String title, {
+  int unread = 0,
+  LastMessage? last,
+  int members = 2,
+  ChannelInfo? channel,
+  Role role = Role.owner,
+}) => RoomItem(
+  canInvite: true,
+  proposals: 0,
+  roomId: id,
+  kind: kind,
+  title: title,
+  peer: kind == RoomKind.dm ? '$title@example.org' : null,
+  memberCount: members,
+  unread: unread,
+  myRole: role,
+  archived: false,
+  pinned: false,
+  muted: false,
+  markedUnread: false,
+  last: last,
+  channel: channel,
+);
+
+RoomItem _channel(String id, String title, {bool voice = false, int unread = 0}) => _room(
+  id,
+  RoomKind.channel,
+  title,
+  unread: unread,
+  channel: ChannelInfo(parent: '!srv', voice: voice, private: false, position: 0),
+);
+
+TimelineItem _msg(
+  String id,
+  String who,
+  String text, {
+  bool mine = false,
+  ReplyPreview? reply,
+  List<ReactionGroup> reactions = const [],
+  List<MarkupSpan>? spans,
+}) => TimelineItem(
+  spoiler: false,
+  id: id,
+  seq: int.parse(id),
+  sender: mine ? _me : '$who@example.org',
+  senderName: who,
+  mine: mine,
+  ts: _day,
+  kind: ItemKind.message,
+  text: text,
+  spans: spans ?? [plainSpan(text)],
+  reply: reply,
+  attachments: const [],
+  edited: false,
+  reactions: reactions,
+  state: SendState.sent,
+  read: false,
+  silent: false,
+  youtube: const [],
+);
+
+FakeClient _client() {
+  final channels = [
+    _channel('!c1', 'general'),
+    _channel('!c2', 'memes', unread: 2),
+    _channel('!v1', 'Lounge', voice: true),
+    _channel('!v2', 'Games', voice: true),
+  ];
+  const long =
+      'Great. How about screen sharing? Yesterday I could not pick a window at first, I wonder '
+      'if everyone has this or only me';
+  CallMemberInfo caller(String name, {bool self = false}) => CallMemberInfo(
+    muted: false,
+    user: self ? _me : '$name@example.org',
+    name: name,
+    deviceId: 'A',
+    joinedAt: self ? 1 : 2,
+    me: self,
+  );
+  MemberItem person(String name, {Role role = Role.member}) =>
+      MemberItem(canInvite: true, address: '$name@example.org', displayName: name, role: role, active: true);
+  return FakeClient()
+    ..memberList = [
+      const MemberItem(canInvite: true, address: _me, displayName: 'Sergey', role: Role.owner, active: true),
+      for (final n in const ['Anna', 'Bob', 'Kate', 'Max']) person(n),
+    ]
+    ..presence = {
+      for (final n in const ['Anna', 'Bob'])
+        '$n@example.org': PresenceInfo(user: '$n@example.org', activity: PresenceActivity.online),
+    }
+    ..onJoin = ((room) => JoinedCall(
+      call: CallInfo(roomId: room, callId: 'c', startedBy: _me, startedAt: 1, members: [caller('Sergey', self: true)]),
+      url: '',
+      livekitRoom: '',
+      token: '',
+      identity: '$_me|A',
+    ))
+    ..contactsView = ContactsView(
+      contacts: [
+        for (final n in const ['Anna', 'Bob', 'Kate', 'Max'])
+          Person(hideCommon: false, address: '$n@example.org', displayName: n),
+      ],
+      incoming: const [],
+      outgoing: const [],
+      blocked: const [],
+    )
+    ..roomList = [
+      _room('!g', RoomKind.group, 'Friends', members: 5, unread: 1, last: _last('See you at 21:30', who: 'Bob')),
+      _room('!k', RoomKind.dm, 'Kate', last: _last('Thank you!', mine: true)),
+      _room('!b', RoomKind.dm, 'Bob', unread: 2, last: _last('And a link to the server')),
+      _room('!a', RoomKind.dm, 'Anna', last: _last('Let us call tonight https://example.com')),
+      ...channels,
+    ]
+    ..spaceList = [
+      SpaceItem(space: _room('!srv', RoomKind.space, 'Koksha', members: 1), channels: channels, unread: 2),
+      SpaceItem(space: _room('!srv2', RoomKind.space, 'Game club', members: 5), channels: const [], unread: 0),
+    ]
+    ..timelines = {
+      '!a': [
+        _msg('1', 'Anna', 'Hi! Have you seen the new build?'),
+        _msg('2', 'Sergey', 'Yes, just installed it', mine: true),
+        _msg(
+          '3',
+          'Sergey',
+          'Looks great, the sound is clean',
+          mine: true,
+          spans: [plainSpan('Looks '), plainSpan('great', bold: true), plainSpan(', the sound is clean')],
+        ),
+        _msg(
+          '4',
+          'Anna',
+          long,
+          reactions: const [
+            ReactionGroup(
+              key: '🔥',
+              count: 1,
+              mine: false,
+              users: [ReactionUser(address: _me, name: 'Sergey')],
+            ),
+          ],
+        ),
+        _msg(
+          '5',
+          'Sergey',
+          'It works, checked on two monitors',
+          mine: true,
+          reply: const ReplyPreview(eventId: '4', senderName: 'Anna', text: long, disappearing: false, quoted: false),
+          reactions: const [
+            ReactionGroup(
+              key: '👍',
+              count: 1,
+              mine: false,
+              users: [ReactionUser(address: 'Anna@example.org', name: 'Anna')],
+            ),
+          ],
+        ),
+        _msg('6', 'Anna', 'Let us call tonight https://example.com'),
+      ],
+      '!g': [
+        _msg('1', 'Max', 'Who is playing today?'),
+        _msg('2', 'Kate', 'I can after nine'),
+        _msg('3', 'Sergey', 'Me too', mine: true),
+        _msg('4', 'Bob', 'See you at 21:30'),
+      ],
+      '!c1': [
+        _msg('1', 'Max', 'Who is playing today?'),
+        _msg('2', 'Max', 'I would gather a party by nine, there is a new map'),
+        _msg('3', 'Kate', 'I can after nine'),
+      ],
+    };
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  Future<void> shoot(WidgetTester tester, String name) async {
+    if (tester.takeException() case final e?) debugPrint('$name: $e');
+    final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+    await tester.runAsync(() async {
+      final image = await layer.toImage(Offset.zero & const Size(1280, 800));
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      _out.createSync(recursive: true);
+      File('${_out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  testWidgets('pictures', (tester) async {
+    debugDisableShadows = false;
+    final engine = FakeEngine()
+      ..people = const [
+        EngineParticipant(identity: '$_me|A', local: true, micOn: true),
+        EngineParticipant(identity: 'Anna@example.org|A', micOn: true, speaking: true),
+        EngineParticipant(identity: 'Bob@example.org|A'),
+      ];
+    final client = _client();
+    await pumpWithClient(
+      tester,
+      client,
+      const AppShell(),
+      session: fakeSession,
+      engine: engine,
+      language: _language,
+      overrides: [mediaDevicesProvider.overrideWith((_) async => const [])],
+    );
+    tester.view.physicalSize = const Size(1280, 800);
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder f, {int buttons = 1}) async {
+      await tester.tap(f, buttons: buttons);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Anna'));
+    await shoot(tester, 'chat');
+    await tap(find.byTooltip(_t('More')));
+    await tap(find.text(_t('Profile')));
+    await shoot(tester, 'person');
+    await tap(find.text(_t('Close')));
+    await tap(find.byTooltip(_t('Menu')));
+    await shoot(tester, 'menu');
+    await tap(find.byTooltip(_t('Close menu')));
+    await tap(find.text('Friends'));
+    await shoot(tester, 'group');
+    client.pinned['!g'] = client.timelines['!g']!.sublist(0, 2);
+    client.push(const ClientUpdate(kind: UpdateKind.pins, roomId: '!g', users: []));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'pins');
+    await tap(find.text('I can after nine', findRichText: true).last, buttons: 2);
+    await shoot(tester, 'msgmenu');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.text('Me too', findRichText: true).last));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'react');
+    await mouse.removePointer();
+    await tap(find.text('I can after nine', findRichText: true).last, buttons: 2);
+    await tap(find.text(_t('Select')));
+    await tap(find.text('Me too', findRichText: true).last);
+    await shoot(tester, 'select');
+    await tap(find.text('Me too', findRichText: true).last, buttons: 2);
+    await shoot(tester, 'selectmenu');
+    await tap(find.text(_t('Cancel selection')));
+    await tap(find.byTooltip(_t('Emoji and stickers')));
+    await shoot(tester, 'emoji');
+    await tap(find.text(_t('Servers')));
+    await shoot(tester, 'servers');
+    await tap(find.text('Koksha'));
+    await shoot(tester, 'server');
+    await tap(find.byTooltip(_t('Show the list with names')));
+    await shoot(tester, 'members');
+    await tap(find.byTooltip(_t('Settings')));
+    for (final (i, name) in const ['Voice and microphone', 'Appearance', 'Privacy', 'Security', 'Stickers'].indexed) {
+      await tap(find.text(_t(name)).first);
+      await shoot(tester, 'settings$i');
+    }
+    await tap(find.text(_t('Profile')).first);
+    await shoot(tester, 'settings');
+    await tap(find.byTooltip(_t('Close')));
+    await tap(find.byTooltip(_t('Menu')));
+    await tap(find.text(_t('Contacts')));
+    await shoot(tester, 'contacts');
+    await tap(find.byTooltip(_t('Close')));
+    await tap(find.text('Lounge').first);
+    engine.changesForTest();
+    await tester.pumpAndSettle();
+    await shoot(tester, 'voice');
+    engine.people = const [
+      EngineParticipant(identity: '$_me|A', local: true, micOn: true),
+      EngineParticipant(identity: 'Anna@example.org|A', micOn: true, screenOn: true),
+      EngineParticipant(identity: 'Bob@example.org|A'),
+    ];
+    engine.changesForTest();
+    await tester.pumpAndSettle();
+    await tap(find.byTooltip(_t('Voice channel chat')));
+    await shoot(tester, 'voicescreen');
+    await tap(find.text(_t('Chats')));
+    await tap(find.byTooltip(_t('Hang up')).first);
+    await tap(find.text('Anna').first);
+    await tester.tap(find.byTooltip(_t('Call')));
+    await tester.pump(const Duration(seconds: 1));
+    // The "Call?" window pulses, so waiting until everything stops is
+    // impossible.
+    await tester.tap(find.byIcon(AppIcons.call).last);
+    await tester.pump(const Duration(seconds: 1));
+    engine.changesForTest();
+    await tester.pump(const Duration(seconds: 1));
+    await shoot(tester, 'chatcall');
+    // The window at its smallest size, the call stretched to the limit.
+    tester.view.physicalSize = const Size(800, 560);
+    await tester.pump(const Duration(seconds: 1));
+    await shoot(tester, 'chatcallmin');
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip(_t('Open the whiteboard')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.timedDragFrom(const Offset(860, 160), const Offset(150, 60), const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    await shoot(tester, 'board');
+    await tester.tap(find.byTooltip(_t('Hang up')).first);
+    await tester.pump(const Duration(seconds: 1));
+    debugDisableShadows = true;
+    debugDefaultTargetPlatformOverride = null;
+  });
+}

@@ -1,0 +1,158 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/features/settings/ui/theme_editor.dart';
+import 'package:koksha/l10n/l10n.dart';
+import 'package:koksha/ui/kit/kit.dart';
+import 'package:koksha/ui/theme/custom_theme.dart';
+import 'package:koksha/ui/theme/themes.dart';
+import 'package:koksha/ui/theme/tokens.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  test('an own theme lies over the built-in one and survives JSON', () {
+    const theme = CustomTheme(colors: {'accent': 0xFFE91E63, 'background': 0xFF101010}, radius: 4, textScale: 1.1);
+    final t = theme.applyTo(tokensFor(AppThemeId.dark));
+    expect(t.colors.accent, const Color(0xFFE91E63));
+    expect(t.colors.background, const Color(0xFF101010));
+    expect(t.colors.surface, tokensFor(AppThemeId.dark).colors.surface);
+    expect(t.radii.m, 4);
+    expect(t.text.body.fontSize, closeTo(15 * 1.1, 0.001));
+
+    final again = CustomTheme.decode(theme.encode())!;
+    expect(again.colors, theme.colors);
+    expect(again.radius, 4);
+    expect(again.textScale, 1.1);
+    expect(const CustomTheme().isEmpty, isTrue);
+    expect(CustomTheme.decode(const CustomTheme().encode())!.isEmpty, isTrue);
+  });
+
+  test('background, font and sizes survive JSON, the picture does not go to the clipboard', () {
+    final theme = const CustomTheme()
+        .withFont('Rubik')
+        .withBubbleRadius(4)
+        .withCompact(true)
+        .withBackdrop(
+          const ChatBackdrop(
+            kind: ChatBackdropKind.image,
+            first: Color(0xFF112233),
+            strength: 0.4,
+            image: '/home/me/x',
+          ),
+        );
+    final again = CustomTheme.decode(theme.encode())!;
+    expect(again.backdrop, theme.backdrop);
+    expect(again.font, 'Rubik');
+    expect(again.compact, isTrue);
+    expect(again.applyTo(tokensFor(AppThemeId.dark)).radii.bubble, 4);
+    final shared = theme.encode(shared: true);
+    expect(shared, isNot(contains('/home/me')));
+    expect(CustomTheme.decode(shared)!.backdrop.kind, ChatBackdropKind.plain);
+    expect(CustomTheme.decode('{"font":"Foreign"}')!.font, isNull);
+  });
+
+  test('the colour of a separate place comes from its "parent" until it is set', () {
+    final base = tokensFor(AppThemeId.dark);
+    final t = const CustomTheme().withColor('surface', const Color(0xFF112233)).applyTo(base);
+    expect(t.colors.sidebar, const Color(0xFF112233));
+    expect(t.colors.panel, const Color(0xFF112233));
+    final own = const CustomTheme().withColor('sidebar', const Color(0xFF445566));
+    final c = CustomTheme.decode(own.encode())!.applyTo(base).colors;
+    expect(c.sidebar, const Color(0xFF445566));
+    expect(c.composer, base.colors.surface);
+    expect(AppColors.lerp(base.colors, c, 1).sidebar, c.sidebar);
+  });
+
+  test('foreign and damaged parts of a theme are skipped', () {
+    final t = CustomTheme.decode('{"colors":{"accent":"#E91E63","nope":"#fff","danger":"zz","link":5},"radius":99}')!;
+    expect(t.colors, {'accent': 0xFFE91E63});
+    expect(t.radius, CustomTheme.maxRadius);
+    expect(CustomTheme.decode('not json'), isNull);
+    expect(CustomTheme.decode('[1]'), isNull);
+    expect(parseColorHex('#5288c1'), const Color(0xFF5288C1));
+    expect(parseColorHex('5288c'), isNull);
+    expect(colorHex(const Color(0xFF5288C1)), '#5288C1');
+  });
+
+  test('an own theme is kept on the device', () async {
+    final backend = MemorySettingsBackend();
+    final c = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(backend)]);
+    addTearDown(c.dispose);
+    c.read(customThemeProvider.notifier).set(const CustomTheme().withColor('accent', const Color(0xFF00FF00)));
+    // Written when the slider has settled, not at every step.
+    expect(backend.values, isEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    final again = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(backend)]);
+    addTearDown(again.dispose);
+    expect(again.read(customThemeProvider).colors, {'accent': 0xFF00FF00});
+  });
+
+  testWidgets('editor: a colour from the list changes, "Cancel" restores it, resetting everything', (tester) async {
+    final c = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(MemorySettingsBackend())]);
+    addTearDown(c.dispose);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const Material(child: ThemeEditorWindow()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Accent on hover'), findsOneWidget);
+
+    // The accent colour is chosen right under its line.
+    Finder swatch(String label) => find.descendant(
+      of: find.ancestor(of: find.text(label), matching: find.byType(AppSettingRow)).last,
+      matching: find.byType(AppColorSwatch),
+    );
+    await tester.tap(swatch('Accent'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.bySemanticsLabel('#E91E63').first);
+    await tester.tap(find.bySemanticsLabel('#E91E63').first);
+    await tester.pump();
+    expect(c.read(customThemeProvider).colors['accent'], 0xFFE91E63);
+
+    // The "Chat list on the left" group highlights the place on the screen.
+    await tester.ensureVisible(find.text('Chat list on the left'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chat list on the left'));
+    await tester.pump();
+    expect(AppThemeSpots.current.value, AppThemePart.sidebar);
+    await tester.pump(const Duration(seconds: 2));
+    expect(AppThemeSpots.current.value, isNull);
+    expect(find.text('Search field'), findsOneWidget);
+
+    // Collapsed: only the header is left.
+    await tester.tap(find.byTooltip('Collapse'));
+    await tester.pumpAndSettle();
+    expect(find.text('Done'), findsNothing);
+    await tester.tap(find.byTooltip('Expand'));
+    await tester.pumpAndSettle();
+
+    // "Cancel" restores everything as it was before opening.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(c.read(customThemeProvider).isEmpty, isTrue);
+
+    c.read(customThemeProvider.notifier).set(const CustomTheme().withColor('accent', const Color(0xFF23A55A)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Reset everything'));
+    await tester.tap(find.text('Reset everything'));
+    await tester.pump();
+    expect(c.read(customThemeProvider).isEmpty, isTrue);
+    semantics.dispose();
+  });
+}

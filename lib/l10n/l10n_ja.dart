@@ -1,0 +1,4485 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'l10n.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Japanese (`ja`).
+class L10nJa extends L10n {
+  L10nJa([String locale = 'ja']) : super(locale);
+
+  @override
+  String get appName => 'Koksha';
+
+  @override
+  String get navChats => 'チャット';
+
+  @override
+  String get navContacts => '連絡先';
+
+  @override
+  String get navSettings => '設定';
+
+  @override
+  String get navShowcase => 'コンポーネント一覧';
+
+  @override
+  String get fieldShowPassword => 'パスワードの表示を切り替え';
+
+  @override
+  String get back => '戻る';
+
+  @override
+  String get close => '閉じる';
+
+  @override
+  String get chatsTitle => 'チャット';
+
+  @override
+  String get chatsEmpty => 'まだチャットがありません。連絡先で相手を探してメッセージを送るか、グループを作成してください。';
+
+  @override
+  String get chatPick => '左のチャットを選んでください';
+
+  @override
+  String get chatSaved => '保存済み';
+
+  @override
+  String get chatSavedHint => '自分用のメモとファイル';
+
+  @override
+  String get chatUntitled => '名前なし';
+
+  @override
+  String get chatEmpty => 'メッセージなし';
+
+  @override
+  String get linkOffline => 'サーバーに接続できません。接続が戻るとメッセージが送信されます';
+
+  @override
+  String get linkConnecting => '接続中…';
+
+  @override
+  String get timelineEmpty => 'まだメッセージがありません。書いた内容はすべてこの端末で暗号化されます。';
+
+  @override
+  String get timelineError => 'メッセージを読み込めませんでした';
+
+  @override
+  String membersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'メンバー $count 人',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get typingDm => '入力中…';
+
+  @override
+  String typingOne(String name) {
+    return '$name さんが入力中…';
+  }
+
+  @override
+  String typingMany(int count) {
+    return '$count 人が入力中…';
+  }
+
+  @override
+  String get msgWaiting => '復号キーを待っています…';
+
+  @override
+  String get msgUndecryptable => 'メッセージを復号できませんでした';
+
+  @override
+  String get msgRedacted => 'メッセージは削除されました';
+
+  @override
+  String get msgMemberChange => 'メンバーが変わりました';
+
+  @override
+  String get msgRoomRenamed => 'グループ名が変わりました';
+
+  @override
+  String get msgUnsupported => '未対応のイベント';
+
+  @override
+  String get msgFile => 'ファイル';
+
+  @override
+  String get msgEdited => '編集済み';
+
+  @override
+  String get msgFailed => '未送信';
+
+  @override
+  String get roomPin => 'ピン留め';
+
+  @override
+  String get roomUnpin => 'ピン留めを解除';
+
+  @override
+  String get roomMute => '通知をオフ';
+
+  @override
+  String get roomMuteHour => '1時間';
+
+  @override
+  String get roomMute8h => '8時間';
+
+  @override
+  String get roomMuteDay => '1日';
+
+  @override
+  String get roomMuteForever => 'ずっと';
+
+  @override
+  String get roomUnmute => '通知をオン';
+
+  @override
+  String get roomMarkUnread => '未読にする';
+
+  @override
+  String get roomMarkRead => '既読にする';
+
+  @override
+  String get personAliasNote => 'ニックネームとメモ';
+
+  @override
+  String get personAlias => 'ニックネーム（自分だけに表示）';
+
+  @override
+  String get personNote => 'メモ（自分だけに表示）';
+
+  @override
+  String get msgReply => '返信';
+
+  @override
+  String get msgReplyQuote => '引用して返信';
+
+  @override
+  String get msgForward => '転送';
+
+  @override
+  String get msgSelect => '選択';
+
+  @override
+  String msgForwardedFrom(String name) {
+    return '$name さんから転送';
+  }
+
+  @override
+  String get msgForwardTitle => '転送先…';
+
+  @override
+  String get msgForwarded => '転送しました';
+
+  @override
+  String msgSelectedCount(int count) {
+    return '選択中：$count';
+  }
+
+  @override
+  String get msgDeleteSelected => '選択したメッセージを削除しますか？';
+
+  @override
+  String get msgCopied => 'コピーしました';
+
+  @override
+  String get fmtBold => '太字';
+
+  @override
+  String get fmtItalic => '斜体';
+
+  @override
+  String get fmtUnderline => '下線';
+
+  @override
+  String get fmtStrike => '取り消し線';
+
+  @override
+  String get fmtCode => 'コード';
+
+  @override
+  String get fmtSpoiler => 'ネタバレ';
+
+  @override
+  String get msgEdit => '編集';
+
+  @override
+  String get msgCopy => 'コピー';
+
+  @override
+  String get msgDelete => '削除';
+
+  @override
+  String get msgRetry => '再送信';
+
+  @override
+  String get msgDiscard => '下書きを削除';
+
+  @override
+  String memberJoined(String name) {
+    return '$name さんがグループに参加しました';
+  }
+
+  @override
+  String memberInvited(String name) {
+    return '$name さんが招待されました';
+  }
+
+  @override
+  String memberLeft(String name) {
+    return '$name さんがグループを退出しました';
+  }
+
+  @override
+  String memberKicked(String name) {
+    return '$name さんがグループから外されました';
+  }
+
+  @override
+  String roomRenamedTo(String who, String name) {
+    return '$who さんがグループ名を「$name」に変更しました';
+  }
+
+  @override
+  String get composerHint => 'メッセージ';
+
+  @override
+  String get composerSend => '送信';
+
+  @override
+  String get composerAttach => 'ファイルを添付';
+
+  @override
+  String get composerEditing => 'メッセージを編集中';
+
+  @override
+  String composerReplyTo(String name, String text) {
+    return '$name さんへの返信：$text';
+  }
+
+  @override
+  String get fileSave => '保存';
+
+  @override
+  String fileSaved(String path) {
+    return '保存しました：$path';
+  }
+
+  @override
+  String get fileUnavailable => 'ファイルを利用できません';
+
+  @override
+  String sizeBytes(int n) {
+    return '$n B';
+  }
+
+  @override
+  String sizeKb(String n) {
+    return '$n KB';
+  }
+
+  @override
+  String sizeMb(String n) {
+    return '$n MB';
+  }
+
+  @override
+  String sizeGb(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String get groupNew => '新しいグループ';
+
+  @override
+  String get groupName => '名前';
+
+  @override
+  String get groupPick => '追加する人：';
+
+  @override
+  String get groupNoContacts => 'まだ連絡先がありません。メンバーは後で追加できます。';
+
+  @override
+  String get groupCreate => '作成';
+
+  @override
+  String get groupCantAdd => '追加できるのは連絡先にいる人だけです';
+
+  @override
+  String get groupLeave => 'グループを退出';
+
+  @override
+  String get membersTitle => 'メンバー';
+
+  @override
+  String get membersAdd => '追加';
+
+  @override
+  String membersYou(String name) {
+    return '$name（自分）';
+  }
+
+  @override
+  String get roleOwner => 'オーナー';
+
+  @override
+  String get roleAdmin => '管理者';
+
+  @override
+  String get contactsTitle => '連絡先';
+
+  @override
+  String get contactsSearchHint => '名前 または 名前@サーバー';
+
+  @override
+  String get contactsNotFound => '見つかりませんでした';
+
+  @override
+  String get contactsAdd => '連絡先に追加';
+
+  @override
+  String get contactsWrite => 'メッセージを送る';
+
+  @override
+  String get contactsRequestSent => 'リクエストを送信しました';
+
+  @override
+  String get contactsIncoming => 'あなたを追加したい人';
+
+  @override
+  String get contactsAccept => '承認';
+
+  @override
+  String get contactsDecline => '拒否';
+
+  @override
+  String get contactsList => '連絡先';
+
+  @override
+  String get contactsEmpty => 'まだ誰もいません。名前またはアドレスで探してリクエストを送ってください。';
+
+  @override
+  String get contactsOutgoing => '送信したリクエスト';
+
+  @override
+  String get contactsCancelRequest => '取り消す';
+
+  @override
+  String get contactsBlocked => 'ブロック中';
+
+  @override
+  String get contactsUnblock => 'ブロックを解除';
+
+  @override
+  String get contactsRemove => '連絡先から削除';
+
+  @override
+  String get contactsBlock => 'ブロック';
+
+  @override
+  String get contactsMore => 'その他';
+
+  @override
+  String get contactsForbidden => 'この操作はできません';
+
+  @override
+  String get contactsNeedAccept => 'リクエストが承認されるとメッセージを送れます';
+
+  @override
+  String get authRegister => '新規登録';
+
+  @override
+  String get authLogin => 'ログイン';
+
+  @override
+  String get authCancel => 'キャンセル';
+
+  @override
+  String get authServer => 'サーバー';
+
+  @override
+  String get authServerHint => 'example.org';
+
+  @override
+  String get authServerOrLinkHint => 'example.org または招待リンク';
+
+  @override
+  String get authServerApply => '完了';
+
+  @override
+  String get authServerSearching => 'サーバーを探しています…';
+
+  @override
+  String authServerLine(String domain) {
+    return 'サーバー：$domain';
+  }
+
+  @override
+  String get authServerChange => '別のサーバー';
+
+  @override
+  String get authUsername => '名前';
+
+  @override
+  String get authUsernameHint => '英字、数字、ピリオド、_ と -';
+
+  @override
+  String authAddressPreview(String address) {
+    return 'あなたのアドレス：$address';
+  }
+
+  @override
+  String get authInvite => '招待コード';
+
+  @override
+  String get authInviteHint => 'サーバーのオーナーから受け取ります';
+
+  @override
+  String get authPassword => 'パスワード';
+
+  @override
+  String get authPasswordWarning =>
+      'パスワードはあなたの鍵を暗号化し、この端末から外に出ることはありません。復元できないので、しっかり覚えておいてください。';
+
+  @override
+  String get authCreate => 'アカウントを作成';
+
+  @override
+  String get authNameTaken => 'この名前は使われています';
+
+  @override
+  String get authInviteWrong => '招待コードが違います';
+
+  @override
+  String get authBadInput => '名前とパスワードを確認してください';
+
+  @override
+  String get authLoginField => '名前またはアドレス';
+
+  @override
+  String authLoginHint(String server) {
+    return '名前 または 名前@$server';
+  }
+
+  @override
+  String get authWrongPassword => '名前またはパスワードが違います';
+
+  @override
+  String get accountsTitle => 'アカウント';
+
+  @override
+  String accountsCurrent(String address) {
+    return '$address · 使用中';
+  }
+
+  @override
+  String get accountsSwitch => '切り替え';
+
+  @override
+  String get accountsLogout => 'ログアウト';
+
+  @override
+  String get accountsAdd => 'アカウントを追加';
+
+  @override
+  String get errorInvalidUrl => 'サーバーのアドレスではないようです';
+
+  @override
+  String get errorNetwork => 'サーバーが応答しません。アドレスとインターネット接続を確認してください';
+
+  @override
+  String get errorNotKoksha => 'このアドレスに Koksha サーバーはありません';
+
+  @override
+  String errorApi(String code) {
+    return 'サーバーがエラーを返しました：$code';
+  }
+
+  @override
+  String get errorInvalidAddress => '名前が無効です。英字、数字、ピリオド、_ と - を使ってください';
+
+  @override
+  String get errorCrypto => 'アカウントの鍵を復号できませんでした';
+
+  @override
+  String get errorRegistrationClosed => 'このサーバーでは新規登録を受け付けていません';
+
+  @override
+  String get errorNoServer => '応答するサーバーがありません。インターネット接続を確認してください';
+
+  @override
+  String get errorIncompatible => 'サーバーのバージョンがこのアプリに対応していません';
+
+  @override
+  String get errorRateLimited => '試行回数が多すぎます。少し待ってください';
+
+  @override
+  String get errorUnavailable => '相手のサーバーが今応答していません。後でもう一度お試しください';
+
+  @override
+  String get errorUnauthorized => 'セッションが無効になりました。もう一度ログインしてください';
+
+  @override
+  String get errorGone => 'このアカウントは別のサーバーに移転しました';
+
+  @override
+  String errorMovedTo(String address) {
+    return 'このアカウントは移転しました。新しいアドレス：$address';
+  }
+
+  @override
+  String get errorStorage => 'この端末のデータを開けませんでした';
+
+  @override
+  String get errorIo => 'ファイルの読み書きができませんでした';
+
+  @override
+  String get errorSshAuth =>
+      'VPS がユーザー名、パスワード、または鍵を拒否しました。root または sudo が使えるユーザーが必要です';
+
+  @override
+  String get errorHostKeyChanged =>
+      '前回のログイン以降に VPS の鍵が変わりました。システムを再インストールしていない場合は中止してください。誰かがなりすましている可能性があります';
+
+  @override
+  String errorInstall(String details) {
+    return 'インストールが止まりました：$details';
+  }
+
+  @override
+  String get errorUnknown => '不明なエラー';
+
+  @override
+  String get settingsTitle => '設定';
+
+  @override
+  String get settingsSectionAppearance => '外観';
+
+  @override
+  String get settingTheme => 'テーマ';
+
+  @override
+  String get settingThemeDescription => 'アプリ全体の色';
+
+  @override
+  String get themeDark => 'ダーク';
+
+  @override
+  String get themeNight => 'ナイト';
+
+  @override
+  String get themeLight => 'ライト';
+
+  @override
+  String get showcaseTitle => 'コンポーネント一覧';
+
+  @override
+  String get showcaseIntro => 'すべてのテーマでの画面部品の一覧です。新しい部品は最初にここに現れます。';
+
+  @override
+  String get showcaseSample => 'サンプルテキスト';
+
+  @override
+  String get showcasePrimary => 'メイン';
+
+  @override
+  String get showcaseSecondary => 'サブ';
+
+  @override
+  String get showcaseDanger => '危険';
+
+  @override
+  String get showcaseGhost => '透明';
+
+  @override
+  String get showcaseBusy => '読み込み中';
+
+  @override
+  String get showcaseDisabled => '無効';
+
+  @override
+  String get showcaseFieldError => 'エラーの文章';
+
+  @override
+  String get settingsSectionNotifications => '通知';
+
+  @override
+  String get settingsSectionDesktop => 'アプリ';
+
+  @override
+  String get settingNotifications => 'システム通知';
+
+  @override
+  String get settingNotificationsDescription => 'アプリを最小化しているとき、または別のウィンドウにいるとき';
+
+  @override
+  String get settingNotificationPreview => '通知に本文を表示';
+
+  @override
+  String get settingNotificationPreviewDescription =>
+      'オフにすると「新しいメッセージ」とだけ表示します';
+
+  @override
+  String get settingCloseToTray => '閉じるとトレイに格納';
+
+  @override
+  String get settingCloseToTrayDescription => '閉じるボタンでウィンドウが隠れ、アプリはトレイに残ります';
+
+  @override
+  String get settingAutostart => 'システムと同時に起動';
+
+  @override
+  String get settingAutostartDescription => 'アプリはトレイに隠れた状態で起動します';
+
+  @override
+  String get profileTitle => 'プロフィール';
+
+  @override
+  String get profileRename => '名前を変更';
+
+  @override
+  String get profileName => '名前';
+
+  @override
+  String get profileSave => '保存';
+
+  @override
+  String get profileRenamed => '名前を変更しました';
+
+  @override
+  String get profileDiscoverable => '名前で見つけられるようにする';
+
+  @override
+  String get profileDiscoverableDescription =>
+      'このサーバーや他のサーバーの人が検索であなたを見つけられます。完全なアドレスでは常に見つけられます';
+
+  @override
+  String get notificationNewMessage => '新しいメッセージ';
+
+  @override
+  String get trayOpen => '開く';
+
+  @override
+  String get trayQuit => '終了';
+
+  @override
+  String get notificationChannel => 'メッセージ';
+
+  @override
+  String get callStart => '通話';
+
+  @override
+  String get callJoin => '通話に参加';
+
+  @override
+  String get callIncoming => '着信';
+
+  @override
+  String callIncomingGroup(String name) {
+    return '$name さんから着信';
+  }
+
+  @override
+  String get callAccept => '応答';
+
+  @override
+  String get callDecline => '拒否';
+
+  @override
+  String get callHangUp => '切る';
+
+  @override
+  String get callMicOn => 'マイクをオン';
+
+  @override
+  String get callMicOff => 'マイクをオフ';
+
+  @override
+  String get callCameraOn => 'カメラをオン';
+
+  @override
+  String get callCameraOff => 'カメラをオフ';
+
+  @override
+  String get callConnecting => '接続中…';
+
+  @override
+  String get callWaitingKey => '暗号キーを取得中…';
+
+  @override
+  String get callWaiting => '応答を待っています';
+
+  @override
+  String get callEncrypted => '通話は暗号化されています';
+
+  @override
+  String get callYou => '自分';
+
+  @override
+  String callDeclinedBy(String name) {
+    return '$name さんは応答できません';
+  }
+
+  @override
+  String get settingsSectionCalls => '音声とマイク';
+
+  @override
+  String get settingNoiseSuppression => 'ノイズ除去';
+
+  @override
+  String get settingNoiseSuppressionDescription => 'ファン、キーボード、街の音などの雑音を取り除きます';
+
+  @override
+  String get settingEchoCancellation => 'エコー除去';
+
+  @override
+  String get settingEchoCancellationDescription => '相手の声をスピーカーで聞くときに必要です';
+
+  @override
+  String get settingAutoGain => '自動音量調整';
+
+  @override
+  String get settingAutoGainDescription => '声の大きさを自動で調整します。話の途中で変わることがあります';
+
+  @override
+  String get settingHighPass => '低音カット';
+
+  @override
+  String get settingHighPassDescription => '低いうなりや机をたたく音を取り除きます';
+
+  @override
+  String get callScreenShare => '画面を共有';
+
+  @override
+  String get callScreenStop => '共有を停止';
+
+  @override
+  String get callScreenPick => '共有するもの';
+
+  @override
+  String get callScreenScreens => '画面';
+
+  @override
+  String get callScreenWindows => 'ウィンドウ';
+
+  @override
+  String get callScreenNone => '共有できるものがありません';
+
+  @override
+  String get callScreenStart => '共有';
+
+  @override
+  String get commonCancel => 'キャンセル';
+
+  @override
+  String callScreenOf(String name) {
+    return '画面：$name';
+  }
+
+  @override
+  String get navServers => 'マイサーバー';
+
+  @override
+  String get authOwnServer => '自分のサーバーを立てる';
+
+  @override
+  String get serversTitle => 'マイサーバー';
+
+  @override
+  String get serversIntro =>
+      '自分のサーバーは Debian または Ubuntu の VPS で動きます。アドレス、ユーザー名、パスワードまたは SSH 鍵が必要です。パスワードと鍵は保存されず、更新やバックアップの前に毎回入力します。';
+
+  @override
+  String get serversEmpty => 'まだサーバーがありません。';
+
+  @override
+  String get serversInstall => 'サーバーを立てる';
+
+  @override
+  String get serversRegister => 'ここに登録';
+
+  @override
+  String get serversUpdate => '更新';
+
+  @override
+  String get serversStatus => '確認';
+
+  @override
+  String get serversBackup => 'バックアップ';
+
+  @override
+  String get serversCopyInvite => '招待コードをコピー';
+
+  @override
+  String get serversInviteCopied => 'コードをコピーしました';
+
+  @override
+  String get serversRemove => '一覧から削除';
+
+  @override
+  String get serversRemoveText => 'サーバーは VPS で動き続けます。アプリが情報を忘れるだけです。';
+
+  @override
+  String get serversMore => 'その他';
+
+  @override
+  String get serversHost => 'VPS のアドレス';
+
+  @override
+  String get serversHostHint => 'IP またはドメイン';
+
+  @override
+  String get serversPort => 'SSH ポート';
+
+  @override
+  String get serversUser => 'ユーザー';
+
+  @override
+  String get serversAuthPassword => 'パスワード';
+
+  @override
+  String get serversAuthKey => 'SSH 鍵';
+
+  @override
+  String get serversPassword => 'パスワード';
+
+  @override
+  String get serversSecretHelper => '保存されません。この作業にだけ使います';
+
+  @override
+  String get serversKey => '秘密鍵';
+
+  @override
+  String get serversKeyHint => 'id_ed25519 などの鍵ファイルの中身';
+
+  @override
+  String get serversKeyPick => 'ファイルから読み込む';
+
+  @override
+  String get serversKeyPassphrase => '鍵のパスワード（ある場合）';
+
+  @override
+  String get serversNeedHost => 'VPS のアドレスを入力してください';
+
+  @override
+  String get serversNeedUser => 'ユーザーを入力してください';
+
+  @override
+  String get serversNeedPassword => 'パスワードを入力してください';
+
+  @override
+  String get serversNeedKey => '鍵を貼り付けてください';
+
+  @override
+  String get serversNeedDomain => 'ドメインを入力してください';
+
+  @override
+  String get serversBadPort => 'ポートは 1 から 65535 の数字です';
+
+  @override
+  String get serversContinue => '続ける';
+
+  @override
+  String get serversNext => '次へ';
+
+  @override
+  String get serversBack => '戻る';
+
+  @override
+  String get serversClose => '閉じる';
+
+  @override
+  String get serversHide => '隠す';
+
+  @override
+  String get serversHideHint => 'インストールは続いています。「マイサーバー」で進み具合を確認できます。';
+
+  @override
+  String get serversConfirmKeyTitle => 'サーバーの鍵を確認してください';
+
+  @override
+  String get serversConfirmKeyText =>
+      'これは VPS の鍵のフィンガープリントです。ホスティングの管理画面、または VPS で ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub を実行して照合できます。アプリはこれを記憶し、変わったときに警告します。';
+
+  @override
+  String get serversConfirmKey => '鍵は正しい';
+
+  @override
+  String get serversDetailSimple => 'かんたん';
+
+  @override
+  String get serversDetailAdvanced => '詳細';
+
+  @override
+  String get serversDomain => 'ドメイン';
+
+  @override
+  String get serversDomainHelper =>
+      'IP アドレスの場合は無料の sslip.io ドメインが入ります。自分のドメインはこの VPS を指している必要があります。';
+
+  @override
+  String get serversVoice => '通話';
+
+  @override
+  String get serversVoiceDescription => '音声とビデオ用の LiveKit を同じドメインに導入します';
+
+  @override
+  String get serversGeneral => 'インストール';
+
+  @override
+  String get serversName => 'サーバー名';
+
+  @override
+  String get serversRegistration => '新規登録';
+
+  @override
+  String get serversRegInvite => 'コードで';
+
+  @override
+  String get serversRegOpen => '自由';
+
+  @override
+  String get serversRegClosed => '受付停止';
+
+  @override
+  String get serversRunMode => '実行方法';
+
+  @override
+  String get serversRunDocker => 'Docker';
+
+  @override
+  String get serversRunSystemd => 'Docker なし';
+
+  @override
+  String get serversCaddy => 'HTTPS 付きの内蔵ウェブサーバー';
+
+  @override
+  String get serversCaddyDescription =>
+      'Let\'s Encrypt の証明書を使う Caddy です。VPS にすでにウェブサーバーがある場合はオフにしてください。サーバーは下のポートで待ち受けます。';
+
+  @override
+  String get serversAppPort => 'サーバーのポート';
+
+  @override
+  String get serversMemLimit => 'メモリ上限';
+
+  @override
+  String get serversImage => '独自の Docker イメージ';
+
+  @override
+  String get serversBinaryUrl => 'サーバープログラムへのリンク';
+
+  @override
+  String get serversBinaryUrlHelper => 'Linux 用の koksha-server ファイル。空欄なら最新版';
+
+  @override
+  String get serversSettings => 'サーバーの設定';
+
+  @override
+  String get serversSettingsHelper => '空欄は既定値を意味します。';
+
+  @override
+  String get serversStart => 'インストール';
+
+  @override
+  String get serversRunning => 'サーバーで別の作業が実行中です';
+
+  @override
+  String get serversStepCheck => 'VPS を確認中';
+
+  @override
+  String get serversStepDeps => 'Docker と依存関係をインストール中';
+
+  @override
+  String get serversStepFiles => '設定とファイル';
+
+  @override
+  String get serversStepBinary => 'サーバーをダウンロード中';
+
+  @override
+  String get serversStepStart => '起動';
+
+  @override
+  String get serversStepWait => 'サーバーの応答を待っています';
+
+  @override
+  String get serversStepBackup => 'バックアップ';
+
+  @override
+  String get serversStepDone => '完了';
+
+  @override
+  String get serversJobInstall => 'インストール';
+
+  @override
+  String get serversJobUpdate => '更新';
+
+  @override
+  String get serversJobStatus => '確認';
+
+  @override
+  String get serversJobBackup => 'バックアップ';
+
+  @override
+  String get serversJobFailed => '作業が止まりました';
+
+  @override
+  String get serversCallsOn => '通話は有効です';
+
+  @override
+  String get serversCallsOff => '通話は無効です';
+
+  @override
+  String get serversLogShow => 'ログを表示';
+
+  @override
+  String get serversLogHide => 'ログを隠す';
+
+  @override
+  String serversLoginTitle(String target) {
+    return '$target にログイン';
+  }
+
+  @override
+  String serversRemoveTitle(String domain) {
+    return '$domain を削除しますか？';
+  }
+
+  @override
+  String serversInstalled(String url) {
+    return 'サーバーは動作中です：$url';
+  }
+
+  @override
+  String serversInvite(String code) {
+    return '招待コード：$code';
+  }
+
+  @override
+  String serversBackupSaved(String path) {
+    return 'バックアップを保存しました：$path';
+  }
+
+  @override
+  String serversLine(String url, String login) {
+    return '$url · ユーザー $login';
+  }
+
+  @override
+  String get authBack => '戻る';
+
+  @override
+  String get authForgot => 'パスワードを忘れましたか？';
+
+  @override
+  String get authRestore => 'ホームサーバーがなくなった場合は予備サーバーで復元';
+
+  @override
+  String get authNewPassword => '新しいパスワード';
+
+  @override
+  String get recoverTitle => 'フレーズで新しいパスワードを設定';
+
+  @override
+  String get recoverHelp => 'アカウントのアドレスと 12 語の復元フレーズを入力してください。他の端末はログアウトされます。';
+
+  @override
+  String get recoverSubmit => 'パスワードを変更してログイン';
+
+  @override
+  String get recoverWrongPhrase => 'フレーズがこのアカウントと一致しません';
+
+  @override
+  String get restoreTitle => '予備サーバーで復元';
+
+  @override
+  String get restoreHelp =>
+      'サーバーが動かなくなった場合、予備サーバーでアカウントを取り戻せます。連絡先には新しいアドレスが届きます。';
+
+  @override
+  String get restoreServer => '予備サーバー';
+
+  @override
+  String get restoreOldAddress => '以前のアドレス';
+
+  @override
+  String get restoreOldAddressHint => 'name@old.server';
+
+  @override
+  String get restoreByPassword => '以前のパスワード';
+
+  @override
+  String get restoreByPhrase => 'フレーズ';
+
+  @override
+  String get restoreOldPassword => '以前のアカウントのパスワード';
+
+  @override
+  String get restoreNameHelp => '予備サーバーでの名前（同じままでも構いません）';
+
+  @override
+  String get restoreSubmit => '復元';
+
+  @override
+  String get restoreWrongSecret => 'パスワードまたはフレーズが一致しません';
+
+  @override
+  String get restoreNoCopy => 'このサーバーにこのアカウントのコピーはありません';
+
+  @override
+  String get securityTitle => 'セキュリティ';
+
+  @override
+  String get securityContinue => '続ける';
+
+  @override
+  String get securityWrongPassword => 'パスワードが違います';
+
+  @override
+  String get recoveryTitle => '復元フレーズ';
+
+  @override
+  String get recoveryOn => 'オン：新しいパスワードを設定できます';
+
+  @override
+  String get recoveryOff => 'オフ：パスワードを忘れるとアカウントを失います';
+
+  @override
+  String get recoveryEnable => 'オンにする';
+
+  @override
+  String get recoveryReplace => '新しいフレーズ';
+
+  @override
+  String get recoveryDisable => 'オフにする';
+
+  @override
+  String get recoveryEnableNote =>
+      '新しいフレーズには現在のパスワードが必要です。以前のフレーズがある場合は使えなくなります。';
+
+  @override
+  String get recoveryDisableNote => 'フレーズがないと、忘れたパスワードは復元できません。';
+
+  @override
+  String get recoveryDisabled => '復元フレーズをオフにしました';
+
+  @override
+  String get recoveryPhrase => '復元フレーズ';
+
+  @override
+  String get recoveryPhraseHint => 'スペースで区切った 12 語';
+
+  @override
+  String get recoveryPhraseOnce =>
+      'この単語を書き留め、端末とは別の場所に保管してください。他のどこにも存在せず、もう一度表示することはできません。';
+
+  @override
+  String get recoveryCopy => 'コピー';
+
+  @override
+  String get recoveryCopied => 'フレーズをコピーしました';
+
+  @override
+  String get recoverySaved => '書き留めました';
+
+  @override
+  String get backupServerTitle => '予備サーバー';
+
+  @override
+  String get backupServerNone => '未選択。コピーは保管されていません';
+
+  @override
+  String backupServerSynced(String server, String time) {
+    return '$server、コピー日時 $time';
+  }
+
+  @override
+  String backupServerPending(String server) {
+    return '$server、コピーはまだ届いていません';
+  }
+
+  @override
+  String get backupServerChoose => '選択';
+
+  @override
+  String get backupServerChange => '変更';
+
+  @override
+  String get backupServerHelp =>
+      '予備サーバーはアカウントの暗号化されたコピーを保管します。サーバーがなくなっても、パスワードまたはフレーズで復元できます。';
+
+  @override
+  String get backupServerRemove => '使用をやめる';
+
+  @override
+  String get backupServerRemoved => '予備サーバーを解除しました';
+
+  @override
+  String backupServerSet(String server) {
+    return 'コピーを $server に送信しました';
+  }
+
+  @override
+  String get backupServerRefused => 'このサーバーはコピーを受け付けていません';
+
+  @override
+  String get moveTitle => '別のサーバーに移転';
+
+  @override
+  String get moveDescription => 'アドレスが変わり、連絡先とグループは引き継がれます';
+
+  @override
+  String get moveOpen => '移転する';
+
+  @override
+  String get moveHelp =>
+      '同じ鍵のまま新しいサーバーにアカウントが作られます。以前のサーバーと連絡先には署名付きの移転通知が届き、グループは新しいアドレスから続けられます。';
+
+  @override
+  String get moveServer => '新しいサーバー';
+
+  @override
+  String get moveInviteHint => 'サーバーが求める場合';
+
+  @override
+  String get movePasswordHelp => '現在のパスワード。新しいサーバーでも同じです';
+
+  @override
+  String get moveSubmit => '移転する';
+
+  @override
+  String moveDone(String address) {
+    return '完了しました。新しいアドレス：$address';
+  }
+
+  @override
+  String moveDoneOldOffline(String address) {
+    return '完了しました。新しいアドレス：$address。以前のサーバーは応答しませんでしたが、新しいサーバーが連絡先に知らせました';
+  }
+
+  @override
+  String errorHost(String reason) {
+    return 'サーバーが起動しませんでした：$reason';
+  }
+
+  @override
+  String get hostTitle => 'このコンピューターのサーバー';
+
+  @override
+  String get hostIntro =>
+      'アプリを開いている間、サーバーがアプリの中で動きます。友だちは招待リンクでインターネット経由で接続でき、グローバル IP も VPS も不要です。';
+
+  @override
+  String get hostCreate => 'サーバーを作成';
+
+  @override
+  String get hostCreateHelp =>
+      'サーバーのアドレスは一度だけ選べます。ユーザーのアドレス（名前@アドレス）はこれで決まります。';
+
+  @override
+  String get hostName => '名前';
+
+  @override
+  String get hostNameHint => '例：自宅';
+
+  @override
+  String get hostDomainField => 'サーバーのアドレス';
+
+  @override
+  String get hostDomainHelp => 'ピリオドを含む英字：home.lan';
+
+  @override
+  String get hostPort => 'ポート';
+
+  @override
+  String get hostCreateSubmit => '作成して起動';
+
+  @override
+  String get hostBadDomain => 'アドレスは英字と数字にピリオドを含む形です。例：home.lan';
+
+  @override
+  String get hostBadPort => 'ポートは 1024 から 65535 の数字です';
+
+  @override
+  String get hostRunning => '動作中';
+
+  @override
+  String get hostStopped => '停止中';
+
+  @override
+  String get hostStart => '起動';
+
+  @override
+  String get hostStop => '停止';
+
+  @override
+  String get hostCopyLink => '招待をコピー';
+
+  @override
+  String get hostLinkCopied => '招待リンクをコピーしました';
+
+  @override
+  String hostLine(String domain, String url) {
+    return '$domain · $url';
+  }
+
+  @override
+  String hostDomain(String domain) {
+    return '$domain';
+  }
+
+  @override
+  String get hostLocalOnly => '自分のネットワーク内だけで使え、他のサーバーとはつながりません。';
+
+  @override
+  String get hostAccessRelay => 'インターネット経由';
+
+  @override
+  String get hostAccessLocal => '自分のネットワークのみ';
+
+  @override
+  String get hostRelayHelp =>
+      'サーバーは中継を通してどこからでも使えます。中継とは、リクエストをあなたのコンピューターに渡す公開 Koksha サーバーです。グローバル IP もドメインも不要です。アドレスは pc-….中継のドメイン の形で、変わることはありません。';
+
+  @override
+  String get hostRelay => '中継';
+
+  @override
+  String get hostRelayFieldHelp => '中継が有効な公開サーバーのアドレス';
+
+  @override
+  String hostViaRelay(String relay) {
+    return 'アプリを開いている間、$relay 経由でインターネットから使えます。';
+  }
+
+  @override
+  String hostDirectOn(String url) {
+    return 'ルーター経由の直接アクセス：$url';
+  }
+
+  @override
+  String get hostDirectOff => '直接アクセスなし：ルーターが 443 番ポートを開いていないため、すべて中継を通ります。';
+
+  @override
+  String get errorNotRelay => 'このサーバーは中継として動いていません';
+
+  @override
+  String get presenceOnline => 'オンライン';
+
+  @override
+  String get presenceIdle => '離席中';
+
+  @override
+  String get presenceBusy => '取り込み中';
+
+  @override
+  String get presenceDnd => '通知オフ';
+
+  @override
+  String presenceLastSeen(String when) {
+    return '最終オンライン：$when';
+  }
+
+  @override
+  String lastSeenYesterday(String time) {
+    return '昨日 $time';
+  }
+
+  @override
+  String lastSeenDate(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String get statusTitle => 'ステータス';
+
+  @override
+  String get statusOnline => 'オンライン';
+
+  @override
+  String get statusBusy => '取り込み中';
+
+  @override
+  String get statusDnd => '通知オフ';
+
+  @override
+  String get statusInvisible => '非表示';
+
+  @override
+  String get statusDescription =>
+      '「通知オフ」では通知が鳴りません。「非表示」では全員にオフラインと表示され、既読も隠されます。';
+
+  @override
+  String get privacyTitle => 'プライバシー';
+
+  @override
+  String get privacyShowOnline => 'オンライン状態を見られる人';
+
+  @override
+  String get privacyShowOnlineDescription =>
+      '最後にオンラインだった時刻も含みます。例外は連絡先のメニューで設定できます。';
+
+  @override
+  String get privacyShowAll => '知り合い全員';
+
+  @override
+  String get privacyShowContacts => '連絡先';
+
+  @override
+  String get privacyShowNobody => '誰にも見せない';
+
+  @override
+  String get privacyReceipts => '既読の表示';
+
+  @override
+  String get privacyReceiptsDescription => '相手のメッセージを読んだことが相手に表示されます';
+
+  @override
+  String get personShowOnline => 'オンライン状態を常に見せる';
+
+  @override
+  String get personHideOnline => 'オンライン表示の例外から外す';
+
+  @override
+  String get msgRead => '既読';
+
+  @override
+  String get msgDelivered => '送信済み';
+
+  @override
+  String galleryCounter(int n, int total) {
+    return '$n / $total';
+  }
+
+  @override
+  String get fileOpen => '開く';
+
+  @override
+  String get audioPlay => '再生';
+
+  @override
+  String get audioPause => '一時停止';
+
+  @override
+  String get attachTitle => 'ファイルを送信';
+
+  @override
+  String get attachCaption => 'キャプション';
+
+  @override
+  String get attachSend => '送信';
+
+  @override
+  String get attachRemove => '削除';
+
+  @override
+  String get sendSilent => '通知音なしで送信';
+
+  @override
+  String get sendSchedule => '日時を指定…';
+
+  @override
+  String get sendDisappearing => '消えるメッセージ…';
+
+  @override
+  String get scheduleInHour => '1時間後';
+
+  @override
+  String get scheduleTonight => '今日の 20:00';
+
+  @override
+  String get scheduleTomorrow => '明日の 9:00';
+
+  @override
+  String get schedulePick => '日時を選ぶ…';
+
+  @override
+  String get scheduleInPast => 'その時刻は過ぎています';
+
+  @override
+  String scheduleDone(String when) {
+    return '$when に送信されます';
+  }
+
+  @override
+  String get scheduledTitle => '予約メッセージ';
+
+  @override
+  String scheduledCount(int count) {
+    return '予約：$count';
+  }
+
+  @override
+  String get scheduledCancel => '送信を取り消す';
+
+  @override
+  String get scheduledUnreadable => 'メッセージ';
+
+  @override
+  String scheduleWhen(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String durSeconds(int n) {
+    return '$n 秒';
+  }
+
+  @override
+  String durMinutes(int n) {
+    return '$n 分';
+  }
+
+  @override
+  String durHours(int n) {
+    return '$n 時間';
+  }
+
+  @override
+  String get msgDisappearing => '消えるメッセージ';
+
+  @override
+  String msgDisappearsAfter(String time) {
+    return '読んでから $time で消えます';
+  }
+
+  @override
+  String msgDisappearsIn(String time) {
+    return 'あと $time で消えます';
+  }
+
+  @override
+  String get msgDisappeared => 'メッセージは消えました';
+
+  @override
+  String get msgSilent => '通知音なし';
+
+  @override
+  String get composerEmoji => '絵文字とスタンプ';
+
+  @override
+  String get emojiSearch => '絵文字を検索';
+
+  @override
+  String get panelEmoji => '絵文字';
+
+  @override
+  String get panelStickers => 'スタンプ';
+
+  @override
+  String get stickerNewPack => '新しいセット';
+
+  @override
+  String get stickerPackName => 'セットの名前';
+
+  @override
+  String get stickerPickImages => '画像を追加';
+
+  @override
+  String get stickerHint => 'PNG、WebP、GIF（512 KB まで、1セット 120 個まで）';
+
+  @override
+  String get stickerCreate => '作成';
+
+  @override
+  String get stickerSave => '保存';
+
+  @override
+  String get stickerEditPack => 'セットを編集';
+
+  @override
+  String get stickerRemovePack => 'セットを外す';
+
+  @override
+  String get stickerRemove => 'スタンプを外す';
+
+  @override
+  String stickerAddPack(String name) {
+    return 'セット「$name」を追加';
+  }
+
+  @override
+  String stickerAdded(String name) {
+    return 'セット「$name」を追加しました';
+  }
+
+  @override
+  String get stickerHave => 'このセットはすでに持っています';
+
+  @override
+  String get stickerNoPacks => 'まだセットがありません。自分で作るか、受け取ったスタンプから追加してください。';
+
+  @override
+  String stickerCount(int count) {
+    return 'スタンプ：$count';
+  }
+
+  @override
+  String get msgSticker => 'スタンプ';
+
+  @override
+  String get youtubeOpen => 'YouTube で開く';
+
+  @override
+  String get navSpaces => 'サーバー';
+
+  @override
+  String get spacesTitle => 'サーバー';
+
+  @override
+  String get spacesEmpty => 'まだサーバーがありません。自分で作るか、招待リンクで参加してください。';
+
+  @override
+  String get spaceNew => '新しいサーバー';
+
+  @override
+  String get spaceNewHint =>
+      '「general」と「Voice」の2つのチャンネルから始まります。リンクで友だちを招待しましょう。';
+
+  @override
+  String get spaceName => '名前';
+
+  @override
+  String get spaceCreate => '作成';
+
+  @override
+  String get spaceJoin => '招待で参加';
+
+  @override
+  String get spaceJoinLink => '招待リンク';
+
+  @override
+  String get spaceJoinAction => '参加';
+
+  @override
+  String spaceJoinAsk(String server) {
+    return 'サーバー $server に招待されています。参加しますか？';
+  }
+
+  @override
+  String get spaceJoinBadLink => 'チャンネルのあるサーバーへの招待ではありません';
+
+  @override
+  String get spaceJoinBadCode => '招待の期限が切れているか、正しくありません';
+
+  @override
+  String get spaceInvite => '招待';
+
+  @override
+  String get spaceInviteText => 'リンクを友だちに送ってください。連絡先に登録していなくてもサーバーに参加できます。';
+
+  @override
+  String get spaceInviteCopy => 'コピー';
+
+  @override
+  String get spaceInviteCopied => 'リンクをコピーしました';
+
+  @override
+  String get spaceInviteRenew => '新しいリンク';
+
+  @override
+  String get spaceInviteRenewed => '以前のリンクは使えなくなりました';
+
+  @override
+  String get spaceRename => 'サーバー名を変更';
+
+  @override
+  String get spaceLeave => 'サーバーを退出';
+
+  @override
+  String spaceLeaveAsk(String name) {
+    return 'サーバー「$name」を退出しますか？戻るには新しい招待が必要です。';
+  }
+
+  @override
+  String get spaceMembers => 'サーバーのメンバー';
+
+  @override
+  String get spaceAdminOnly => 'サーバーの管理者だけができます';
+
+  @override
+  String get spacePickChannel => 'チャンネルを選んでください';
+
+  @override
+  String get channelNew => '新しいチャンネル';
+
+  @override
+  String get channelName => 'チャンネル名';
+
+  @override
+  String get channelVoice => 'ボイスチャンネル';
+
+  @override
+  String get channelPrivate => '非公開：選んだメンバーと管理者のみ';
+
+  @override
+  String get channelUp => '上へ';
+
+  @override
+  String get channelDown => '下へ';
+
+  @override
+  String get channelRename => 'チャンネル名を変更';
+
+  @override
+  String get channelSave => '保存';
+
+  @override
+  String get channelVoiceHint => 'ボイスチャンネル：通話ボタンを押して参加';
+
+  @override
+  String get callWatch => '見る';
+
+  @override
+  String get callUnwatch => '視聴をやめる';
+
+  @override
+  String get callVolume => '音量';
+
+  @override
+  String callVolumeOf(String name) {
+    return '音量：$name';
+  }
+
+  @override
+  String callVolumePercent(int value) {
+    return '$value%';
+  }
+
+  @override
+  String get callVolumeReset => 'リセット';
+
+  @override
+  String get callBoard => 'ホワイトボード';
+
+  @override
+  String get callBoardOpen => 'ホワイトボードを開く';
+
+  @override
+  String get callBoardClose => 'ホワイトボードを閉じる';
+
+  @override
+  String get callDraw => '描く';
+
+  @override
+  String get callDrawStop => '描くのをやめる';
+
+  @override
+  String get callDrawUndo => '自分の直前の操作を取り消す（Ctrl+Z）';
+
+  @override
+  String get callDrawClear => '全員の画面からすべて消す';
+
+  @override
+  String get drawPen => 'ペン：線が残ります';
+
+  @override
+  String get drawMarker => 'マーカー：太く半透明の線';
+
+  @override
+  String get drawLine => '直線';
+
+  @override
+  String get drawArrow => '矢印';
+
+  @override
+  String get drawRect => '四角形';
+
+  @override
+  String get drawEllipse => '楕円';
+
+  @override
+  String get drawEraser => '消しゴム：なぞったものを消します（ロックしたものは残ります）';
+
+  @override
+  String get callRecord => '録画';
+
+  @override
+  String get callRecordAsking => '参加者に確認中…';
+
+  @override
+  String callRecordForbidden(String names) {
+    return '録画を禁止している人：$names';
+  }
+
+  @override
+  String get callRecordUnsupported => '通話の録画は今のところ Windows 版アプリだけで使えます';
+
+  @override
+  String get callRecording => '録画中';
+
+  @override
+  String callRecordingBy(String names) {
+    return '録画している人：$names';
+  }
+
+  @override
+  String callRecordAsk(String name) {
+    return '$name さんが通話を録画したいそうです';
+  }
+
+  @override
+  String get callRecordAllow => '許可';
+
+  @override
+  String get callRecordDeny => '禁止';
+
+  @override
+  String get callRecordSaved => '録画を保存しました：ダウンロード → Koksha → Recordings';
+
+  @override
+  String callRecordStoppedBy(String name) {
+    return '$name さんが録画を禁止しているため、録画を止めて保存しました';
+  }
+
+  @override
+  String get callRecordDeclined => '全員が録画に同意しませんでした';
+
+  @override
+  String get callRecordFailed => '通話を録画できませんでした';
+
+  @override
+  String get privacyNoRec => '自分が参加する通話の録画を禁止';
+
+  @override
+  String get privacyNoRecDescription => 'あなたが通話にいる間、他の人は録画できません';
+
+  @override
+  String get errorRecord => '通話の録画に失敗しました';
+
+  @override
+  String get callControl => '操作する';
+
+  @override
+  String get callControlStop => '操作をやめる';
+
+  @override
+  String get callControlWaiting => '許可を待っています…';
+
+  @override
+  String callControlAsk(String name) {
+    return '$name さんがあなたの画面を操作したいそうです';
+  }
+
+  @override
+  String get callControlAllow => '許可';
+
+  @override
+  String get callControlDeny => '禁止';
+
+  @override
+  String callControlledBy(String name) {
+    return '$name さんがあなたの画面を操作しています';
+  }
+
+  @override
+  String callControllingHint(String name) {
+    return '画面を操作中：$name';
+  }
+
+  @override
+  String get callControlRevoke => '停止';
+
+  @override
+  String callControlDenied(String name) {
+    return '$name さんは操作を許可しませんでした';
+  }
+
+  @override
+  String callControlUnsupported(String name) {
+    return '$name さんの画面は操作できません（今のところ Windows 版アプリのみ）';
+  }
+
+  @override
+  String callControlTimeout(String name) {
+    return '$name さんから返事がありませんでした';
+  }
+
+  @override
+  String get callControlEnded => '操作が終わりました';
+
+  @override
+  String get callMini => '最前面の小さなウィンドウ';
+
+  @override
+  String get callMiniExit => 'ウィンドウを元に戻す';
+
+  @override
+  String get commonDone => '完了';
+
+  @override
+  String get themeEditor => 'テーマエディター';
+
+  @override
+  String get themeEditorDescription => '色や角の丸みを1つずつ';
+
+  @override
+  String get themeEditorChanged => 'テーマが変更されています。選んだテーマの上に変更が重なっています';
+
+  @override
+  String get themeEditorOpen => '開く';
+
+  @override
+  String get themeGroupSurfaces => '背景とパネル';
+
+  @override
+  String get themeGroupText => '文字';
+
+  @override
+  String get themeGroupAccent => 'ボタン、リンク、選択';
+
+  @override
+  String get themeGroupStates => '状態と合図';
+
+  @override
+  String get themeColorBackground => 'ウィンドウの背景';
+
+  @override
+  String get themeColorSurface => 'パネルとカード';
+
+  @override
+  String get themeColorSurfaceRaised => '入力欄、メニュー、ボタン';
+
+  @override
+  String get themeColorHover => 'マウスを重ねたとき';
+
+  @override
+  String get themeColorActive => '選択中の行';
+
+  @override
+  String get themeColorBorder => '枠線';
+
+  @override
+  String get themeColorBorderStrong => 'はっきりした枠線';
+
+  @override
+  String get themeColorText => '文字';
+
+  @override
+  String get themeColorTextStrong => '見出し';
+
+  @override
+  String get themeColorTextMuted => '説明文';
+
+  @override
+  String get themeColorTextFaint => 'ヒント';
+
+  @override
+  String get themeColorLink => 'リンク';
+
+  @override
+  String get themeColorAccent => 'アクセント';
+
+  @override
+  String get themeColorAccentHover => 'マウスを重ねたときのアクセント';
+
+  @override
+  String get themeColorOnAccent => 'アクセント上の文字';
+
+  @override
+  String get themeColorSuccess => '成功';
+
+  @override
+  String get themeColorDanger => '危険';
+
+  @override
+  String get themeColorWarning => '警告';
+
+  @override
+  String get themeColorReset => 'テーマの色に戻す';
+
+  @override
+  String get themeRadius => '角の丸み';
+
+  @override
+  String get themeTextScale => '文字の大きさ';
+
+  @override
+  String get themeCopy => 'テーマをコピー';
+
+  @override
+  String get themeCopied => 'テーマをコピーしました。別の端末に貼り付けたり、友だちに送ったりできます';
+
+  @override
+  String get themePaste => 'テーマを貼り付け';
+
+  @override
+  String get themePasteInvalid => 'クリップボードにテーマがありません';
+
+  @override
+  String get themeResetAll => 'すべてリセット';
+
+  @override
+  String get colorHue => '色相';
+
+  @override
+  String get colorSaturation => '彩度';
+
+  @override
+  String get colorBrightness => '明るさ';
+
+  @override
+  String get settingsSectionStorage => 'ストレージとキャッシュ';
+
+  @override
+  String get settingCacheLimit => 'この端末のファイルキャッシュ';
+
+  @override
+  String get settingCacheLimitDescription =>
+      '開いた画像、音声、ファイルは、再ダウンロードしなくて済むように復号した状態で保存されます。上限を超えると、長く開いていないものから消えます';
+
+  @override
+  String get cacheLimitNone => '無制限';
+
+  @override
+  String get storageCache => 'この端末のキャッシュ';
+
+  @override
+  String storageCacheSize(String size) {
+    return '使用量：$size';
+  }
+
+  @override
+  String get storageCounting => '計算中…';
+
+  @override
+  String get storageCacheClear => '消去';
+
+  @override
+  String get storageCacheCleared => 'キャッシュを消去しました';
+
+  @override
+  String get storageServer => 'サーバー上の自分のファイル';
+
+  @override
+  String storageServerUsed(String used) {
+    return 'アップロード済み：$used';
+  }
+
+  @override
+  String storageServerUsedOf(String used, String quota) {
+    return 'アップロード済み：$used / $quota';
+  }
+
+  @override
+  String get storageServerFailed => 'サーバーに問い合わせできませんでした';
+
+  @override
+  String get storageServerFiles => '自分のファイル';
+
+  @override
+  String get storageServerEmpty => 'このサーバーにはまだ何もアップロードしていません';
+
+  @override
+  String get storageServerHint =>
+      '自分のサーバーにアップロードしたものがすべてあります。削除したファイルは誰も開けなくなりますが、メッセージは残ります。';
+
+  @override
+  String get storageOrderNewest => '新しい順';
+
+  @override
+  String get storageOrderLargest => '大きい順';
+
+  @override
+  String storageKindSticker(String emoji) {
+    return 'スタンプ $emoji';
+  }
+
+  @override
+  String storageKindPack(String name) {
+    return 'スタンプのセット「$name」';
+  }
+
+  @override
+  String get storageUnknownFile => '名前のないファイル（メッセージが削除されたか、別の端末から送信）';
+
+  @override
+  String storageFileLine(String name, String size, String date) {
+    return '$name — $size、$date';
+  }
+
+  @override
+  String get storageDeleteSelected => '選択したものを削除';
+
+  @override
+  String storageDeleteSelectedSize(int count, String size) {
+    return '選択したものを削除（$count、$size）';
+  }
+
+  @override
+  String get storageDeleteTitle => 'サーバーからファイルを削除しますか？';
+
+  @override
+  String get storageDeleteWarning => 'あなたも他の人も開けなくなります。この操作は取り消せません。';
+
+  @override
+  String get monthsGenitive => '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月';
+
+  @override
+  String birthdayDate(int day, String month) {
+    return '$month$day日';
+  }
+
+  @override
+  String birthdayToday(String name) {
+    return '$name 🎂';
+  }
+
+  @override
+  String get profileBirthday => '誕生日';
+
+  @override
+  String get profileBirthdayDescription =>
+      '年は含みません。プロフィールを見られる人全員に表示され、当日は名前の横にケーキが付きます。';
+
+  @override
+  String get profileBirthdayNone => '未設定';
+
+  @override
+  String get profileBirthdaySet => '設定';
+
+  @override
+  String get profileBirthdayChange => '変更';
+
+  @override
+  String get profileBirthdayRemove => '削除';
+
+  @override
+  String get profileBirthdayInput => '日と月';
+
+  @override
+  String get profileBirthdayHint => '17.04';
+
+  @override
+  String get profileBirthdayInvalid => 'その日付はありません。17.04 のように日と月を入力してください';
+
+  @override
+  String get personCardTitle => 'プロフィール';
+
+  @override
+  String get personBirthday => '誕生日';
+
+  @override
+  String get personNoteLabel => 'メモ';
+
+  @override
+  String get personCommon => '共通のグループとサーバー';
+
+  @override
+  String get personCommonNone => '共通のグループやサーバーはありません';
+
+  @override
+  String get personCommonFailed => '確認できませんでした';
+
+  @override
+  String get personCommonGroup => 'グループ';
+
+  @override
+  String get personCommonSpace => 'サーバー';
+
+  @override
+  String get secretStart => 'シークレットチャット';
+
+  @override
+  String secretWith(String name) {
+    return 'シークレット：$name';
+  }
+
+  @override
+  String get secretWaiting => '同意を待っています';
+
+  @override
+  String secretWaitingLong(String name) {
+    return '招待を送りました。$name さんが同意するとチャットが開きます。';
+  }
+
+  @override
+  String get secretInvites => 'シークレットチャットに招待しています';
+
+  @override
+  String secretInvite(String name) {
+    return '$name さんがシークレットチャットに招待しています。';
+  }
+
+  @override
+  String get secretInviteShort => 'シークレットチャットに招待しています';
+
+  @override
+  String get secretOpen => 'エンドツーエンド暗号化、何も保存されません';
+
+  @override
+  String get secretHint =>
+      'メッセージは2台の端末の間で直接やり取りされ、どこにも保存されません。どちらかが閉じるかオフラインになるとチャットは終わります。';
+
+  @override
+  String get secretClosed => 'チャットは終了しました';
+
+  @override
+  String get secretClosedLong => 'シークレットチャットは終了し、双方のメッセージが消えました。';
+
+  @override
+  String get secretAccept => 'チャットを開く';
+
+  @override
+  String get secretDecline => '拒否';
+
+  @override
+  String get secretCloseChat => 'チャットを終了';
+
+  @override
+  String get secretCancel => '取り消す';
+
+  @override
+  String get secretDismiss => '削除';
+
+  @override
+  String get secretComposerHint => 'シークレットメッセージ';
+
+  @override
+  String get secretTtlOff => '消さない';
+
+  @override
+  String secretTtlAfter(String time) {
+    return 'あと $time で消えます';
+  }
+
+  @override
+  String errorP2p(String reason) {
+    return 'ファイルを直接転送できませんでした：$reason';
+  }
+
+  @override
+  String get p2pAttachDirect => 'サーバーに上げずに直接送る';
+
+  @override
+  String p2pAttachRow(String size) {
+    return '$size · 直接';
+  }
+
+  @override
+  String get p2pAttachHint =>
+      'ファイルはあなたの端末から直接ダウンロードされます。アプリを起動したまま、ファイルを移動しないでください。相手にあなたの IP アドレスが見えます。';
+
+  @override
+  String p2pFile(String size) {
+    return '$size · 直接';
+  }
+
+  @override
+  String p2pSearching(String size) {
+    return '$size · 配布元を探しています';
+  }
+
+  @override
+  String p2pProgress(String done, String size, int peers) {
+    return '$done / $size · 配布元：$peers';
+  }
+
+  @override
+  String p2pSeeding(String size) {
+    return '$size · 共有中';
+  }
+
+  @override
+  String p2pUploading(String size, int peers) {
+    return '$size · ダウンロード中の人数：$peers';
+  }
+
+  @override
+  String p2pFailed(String size) {
+    return '$size · ダウンロード失敗';
+  }
+
+  @override
+  String p2pLost(String size) {
+    return '$size · ファイルが移動または削除されました';
+  }
+
+  @override
+  String get p2pDownload => 'ダウンロード';
+
+  @override
+  String get p2pCancel => 'ダウンロードを中止';
+
+  @override
+  String get p2pSeedStop => '共有をやめる';
+
+  @override
+  String get p2pSeedStart => '共有する';
+
+  @override
+  String get windowOpenChat => '別ウィンドウで開く';
+
+  @override
+  String get windowOpenStream => '別ウィンドウ';
+
+  @override
+  String get windowOnTop => '常に手前に表示';
+
+  @override
+  String get windowOnTopOff => '手前に表示しない';
+
+  @override
+  String get windowReturn => 'メインウィンドウに戻す';
+
+  @override
+  String get windowScreenAway => '画面共有は別ウィンドウにあります';
+
+  @override
+  String get windowCameraAway => 'カメラ映像は別ウィンドウにあります';
+
+  @override
+  String get windowBack => 'ここに戻す';
+
+  @override
+  String get themeColorBubbleMine => '自分のメッセージ';
+
+  @override
+  String get themeColorBubbleTheirs => '相手のメッセージ';
+
+  @override
+  String get themeColorBubbleText => 'メッセージの文字';
+
+  @override
+  String get themeColorBubbleMeta => '相手のメッセージの時刻';
+
+  @override
+  String get themeColorBubbleMetaMine => '自分のメッセージの時刻';
+
+  @override
+  String get themeColorRead => '既読のチェック';
+
+  @override
+  String get themeColorChatBackground => 'チャットの背景';
+
+  @override
+  String get themeColorOnline => '「オンライン」の文字';
+
+  @override
+  String get themeColorSleeping => '「離席中」の点';
+
+  @override
+  String get themeColorScroll => 'スクロールバー';
+
+  @override
+  String get themeGroupChat => 'チャットウィンドウ';
+
+  @override
+  String get sideMenu => 'メニュー';
+
+  @override
+  String get sideMenuClose => 'メニューを閉じる';
+
+  @override
+  String get sideSearch => '検索';
+
+  @override
+  String get sideCompose => '新しいチャット';
+
+  @override
+  String get sideNewDm => '新しいダイレクトチャット';
+
+  @override
+  String get sideNewGroup => '新しいグループ';
+
+  @override
+  String get sideFindPerson => '人を探す';
+
+  @override
+  String get sideCreateGroup => 'グループを作成';
+
+  @override
+  String get sideCreateSpace => 'サーバーを作成';
+
+  @override
+  String get sideJoinSpace => '招待で参加';
+
+  @override
+  String get sideInviteFriend => '友だちを招待';
+
+  @override
+  String get sideNight => 'ナイトモード';
+
+  @override
+  String get sideSaved => '保存済み';
+
+  @override
+  String get sideSearchChats => 'チャット';
+
+  @override
+  String get sideSearchPeople => '人';
+
+  @override
+  String get sideSearchNothing => '見つかりませんでした';
+
+  @override
+  String get inviteFriendText =>
+      'リンクを友だちに送ってください。登録するとすぐにあなたの連絡先に現れます。すでにアカウントがある場合は、お互いを連絡先に追加するだけです。';
+
+  @override
+  String inviteFriendMessage(String link) {
+    return 'Koksha で連絡してね：$link';
+  }
+
+  @override
+  String get inviteFriendCopy => '招待をコピー';
+
+  @override
+  String get inviteFriendCopied => '招待をコピーしました';
+
+  @override
+  String previewMine(String text) {
+    return '自分：$text';
+  }
+
+  @override
+  String get dayToday => '今日';
+
+  @override
+  String get dayYesterday => '昨日';
+
+  @override
+  String dayDate(int day, String month) {
+    return '$month$day日';
+  }
+
+  @override
+  String dayDateYear(int day, String month, int year) {
+    return '$year年$month$day日';
+  }
+
+  @override
+  String get timelineNew => '新しいメッセージ';
+
+  @override
+  String get timelineToBottom => '最新のメッセージへ';
+
+  @override
+  String channelWelcome(String name) {
+    return '#$name へようこそ';
+  }
+
+  @override
+  String get channelWelcomeText => 'ここがチャンネルの始まりです。';
+
+  @override
+  String composerHintTo(String name) {
+    return '$name さんにメッセージ';
+  }
+
+  @override
+  String composerHintChannel(String name) {
+    return '#$name にメッセージ';
+  }
+
+  @override
+  String get composerStickers => 'スタンプ';
+
+  @override
+  String get msgReact => 'リアクション';
+
+  @override
+  String get msgReactMore => '他のリアクション';
+
+  @override
+  String get chatMore => 'その他';
+
+  @override
+  String get roomInfo => 'グループについて';
+
+  @override
+  String get personInfo => 'プロフィール';
+
+  @override
+  String get channelsText => 'テキストチャンネル';
+
+  @override
+  String get channelsVoice => 'ボイスチャンネル';
+
+  @override
+  String get spacesBack => 'すべてのサーバー';
+
+  @override
+  String get userSettings => '設定';
+
+  @override
+  String get spaceMenu => 'サーバーメニュー';
+
+  @override
+  String logoutAsk(String address) {
+    return 'この端末で $address からログアウトしますか？チャットは端末から消え、次回はパスワードが必要です。';
+  }
+
+  @override
+  String get settingsLogout => 'ログアウト';
+
+  @override
+  String accountsLogoutConfirm(String address) {
+    return 'この端末で $address からログアウトしますか？チャットはサーバーに残り、パスワードが必要になります。';
+  }
+
+  @override
+  String get authTagline => '友だちのためのメッセンジャー';
+
+  @override
+  String get authLoginSubmit => 'ログイン';
+
+  @override
+  String get contactsSearchLabel => '人を探す';
+
+  @override
+  String get callSoundOff => '共有の音を消す';
+
+  @override
+  String get callSoundOn => '音を出す';
+
+  @override
+  String get callFullscreen => '全画面';
+
+  @override
+  String get callFullscreenExit => '全画面を終了';
+
+  @override
+  String get callNobody => '今は誰もいません';
+
+  @override
+  String get callJoinAction => '参加';
+
+  @override
+  String get voiceConnected => '音声接続中';
+
+  @override
+  String voiceIn(String name) {
+    return '通話：$name';
+  }
+
+  @override
+  String get voiceChatShow => 'ボイスチャンネルのチャット';
+
+  @override
+  String get voiceChatHide => 'チャットを隠す';
+
+  @override
+  String membersOnline(int count) {
+    return 'オンライン — $count';
+  }
+
+  @override
+  String membersOffline(int count) {
+    return 'オフライン — $count';
+  }
+
+  @override
+  String get membersExpand => '名前の一覧を表示';
+
+  @override
+  String get membersCollapse => 'アイコンだけにする';
+
+  @override
+  String membersCountOnline(String members, int online) {
+    return '$members、$online 人オンライン';
+  }
+
+  @override
+  String callYouNamed(String name) {
+    return '$name（自分）';
+  }
+
+  @override
+  String get avatarBadFile => '画像を開けませんでした';
+
+  @override
+  String get avatarCrop => '切り抜き';
+
+  @override
+  String get avatarPreview => '仕上がり：';
+
+  @override
+  String get avatarCropHint => 'マウスで画像を動かし、ホイールかスライダーで拡大できます。';
+
+  @override
+  String get avatarDone => '完了';
+
+  @override
+  String get avatarPick => '画像をアップロード';
+
+  @override
+  String get avatarChange => '画像を変更';
+
+  @override
+  String get avatarRemove => '削除';
+
+  @override
+  String get profilePhotoSet => '写真をアップロード';
+
+  @override
+  String get profilePhotoChange => '写真を変更';
+
+  @override
+  String get msgRoomAvatar => '新しい画像';
+
+  @override
+  String roomAvatarBy(String who) {
+    return '$who さんが画像を変更しました';
+  }
+
+  @override
+  String get groupEdit => 'グループを編集';
+
+  @override
+  String get roomPeek => '既読を付けずに読む';
+
+  @override
+  String get peekChip => '既読なし';
+
+  @override
+  String get peekHint => '読んだことは相手に伝わりません。押すと既読になります';
+
+  @override
+  String get msgPin => 'ピン留め';
+
+  @override
+  String get msgUnpin => 'ピン留めを解除';
+
+  @override
+  String get msgPinned => 'ピン留め';
+
+  @override
+  String get pinDone => 'メッセージをピン留めしました';
+
+  @override
+  String get pinRemoved => 'ピン留めを解除しました';
+
+  @override
+  String get pinLimit => 'ここでピン留めできるのは管理者だけで、50 件までです';
+
+  @override
+  String get pinTitle => 'ピン留めメッセージ';
+
+  @override
+  String pinTitleOf(int n, int count) {
+    return 'ピン留め $n / $count';
+  }
+
+  @override
+  String get pinsAll => 'すべてのピン留め';
+
+  @override
+  String get pinsTitle => 'ピン留めメッセージ';
+
+  @override
+  String get pinsEmpty => 'ピン留めメッセージはありません。';
+
+  @override
+  String get jumpNotFound => 'メッセージが見つかりません';
+
+  @override
+  String get accentTitle => 'アクセントカラー';
+
+  @override
+  String get accentDefault => '標準';
+
+  @override
+  String get accentCustom => '好きな色';
+
+  @override
+  String get backdropTitle => 'チャットの背景';
+
+  @override
+  String get backdropGradient => 'グラデーション';
+
+  @override
+  String get backdropPlain => '単色';
+
+  @override
+  String get backdropDots => 'ドット';
+
+  @override
+  String get backdropWaves => 'ストライプ';
+
+  @override
+  String get backdropImage => '画像';
+
+  @override
+  String get backdropPickOther => '別の画像を選ぶ';
+
+  @override
+  String get gradAccent => 'アクセントに合わせる';
+
+  @override
+  String get gradSunset => '夕焼け';
+
+  @override
+  String get gradSea => '海';
+
+  @override
+  String get gradFire => '炎';
+
+  @override
+  String get gradNeon => 'ネオン';
+
+  @override
+  String get gradSummer => '夏';
+
+  @override
+  String get gradGraphite => 'グラファイト';
+
+  @override
+  String get gradPeach => 'ピーチ';
+
+  @override
+  String get gradFirst => '色 1';
+
+  @override
+  String get gradSecond => '色 2';
+
+  @override
+  String get gradStrength => 'グラデーションの強さ';
+
+  @override
+  String get fontTitle => 'フォント';
+
+  @override
+  String get fontSystem => 'システム';
+
+  @override
+  String get bubbleRadiusTitle => '吹き出しの角の丸み';
+
+  @override
+  String get compactTitle => 'コンパクトなチャット一覧';
+
+  @override
+  String get compactHint => '画面により多くのチャットが収まります';
+
+  @override
+  String get appearanceHint => 'チャット一覧の端をドラッグすると幅が変わります。外観はこの端末に保存されます。';
+
+  @override
+  String get appearanceReset => '外観をリセット';
+
+  @override
+  String pixels(int n) {
+    return '$n px';
+  }
+
+  @override
+  String percent(int n) {
+    return '$n%';
+  }
+
+  @override
+  String get secretAttach => 'ファイルを添付';
+
+  @override
+  String get settingMicrophone => 'マイク';
+
+  @override
+  String get settingSpeaker => '音声の出力先';
+
+  @override
+  String get settingCamera => 'カメラ';
+
+  @override
+  String get deviceDefault => '標準';
+
+  @override
+  String get deviceMissing => '選んだ機器が外れています';
+
+  @override
+  String get stickersHint =>
+      'PNG、WebP、GIF の画像。自分のセットは編集できます。他の人のセットは、チャットのスタンプを押すと追加できます。';
+
+  @override
+  String get sharedMedia => 'メディア';
+
+  @override
+  String get sharedFiles => 'ファイル';
+
+  @override
+  String get sharedAudio => '音声';
+
+  @override
+  String get sharedLinks => 'リンク';
+
+  @override
+  String get sharedEmpty => 'まだ何もありません';
+
+  @override
+  String get sharedMore => 'さらに前を探す';
+
+  @override
+  String get callSoundOnly => '音声のみ';
+
+  @override
+  String get spaceInviteWho => '招待する人';
+
+  @override
+  String get settingMicAuto => '感度を自動で判定';
+
+  @override
+  String get settingMicAutoDescription => 'マイクは常に開いていて、ノイズ除去が無音部分を取り除きます';
+
+  @override
+  String get settingMicThreshold => '感度のしきい値';
+
+  @override
+  String get settingMicThresholdDescription => 'バーの印より下ではマイクが閉じ、上では開きます';
+
+  @override
+  String get settingMicGain => 'マイクの増幅';
+
+  @override
+  String decibels(String value) {
+    return '$value dB';
+  }
+
+  @override
+  String get micTestTitle => 'マイクの音量';
+
+  @override
+  String get micListen => '自分の声を聞く';
+
+  @override
+  String get micListenStop => '停止';
+
+  @override
+  String get micListenNote =>
+      'ヘッドホンの使用をおすすめします。自分の声を聞いている間、通話相手にはあなたの声が届きません。ノイズ除去はここでは働かず、通話中だけ有効です。';
+
+  @override
+  String get screenModeTitle => '共有するもの';
+
+  @override
+  String get screenModeBoth => '映像と音声';
+
+  @override
+  String get screenModeVideo => '映像のみ';
+
+  @override
+  String get screenModeSound => '音声のみ';
+
+  @override
+  String get screenSoundScreen => '音声：通話以外の、コンピューターで鳴っているすべての音。';
+
+  @override
+  String get screenSoundWindow => '音声：このプログラムのみ。';
+
+  @override
+  String get screenSoundOnlyNote => '映像は一切送信されません。';
+
+  @override
+  String get screenQualityTitle => '重視するもの';
+
+  @override
+  String get screenQualitySharp => '鮮明さ';
+
+  @override
+  String get screenQualitySmooth => 'なめらかさ';
+
+  @override
+  String get screenQualityEconomy => '節約';
+
+  @override
+  String get screenQualitySharpNote =>
+      '文章、コード、ブラウザー、お絵描き向け。最大 1440p、30 fps で文字がくっきりします。';
+
+  @override
+  String get screenQualitySmoothNote => 'ゲームと動画向け。1080p、60 fps。';
+
+  @override
+  String get screenQualityEconomyNote => '自分や友だちの回線が遅いとき向け。720p、30 fps。';
+
+  @override
+  String get screenCodecTitle => 'コーデック';
+
+  @override
+  String screenCodecMissing(String name) {
+    return '$name（未対応）';
+  }
+
+  @override
+  String get screenCodecVp9Note => 'いちばんのおすすめ：同じ通信量でより鮮明です。';
+
+  @override
+  String get screenCodecAv1Note =>
+      '最も鮮明ですが、CPU への負担が大きくなります。高性能なコンピューターや RTX 40、RX 7000、Intel Arc 向けです。';
+
+  @override
+  String get screenCodecH264Note =>
+      'グラフィックボードで処理：負担が最も軽く、ゲームに向きます。映像は少しやわらかくなります。';
+
+  @override
+  String get screenCodecVp8Note => '互換性は最高ですが、鮮明さは最も低くなります。他で動かないときに。';
+
+  @override
+  String get screenVideoPause => '映像をオフ';
+
+  @override
+  String get screenVideoResume => '映像をオン';
+
+  @override
+  String get screenSoundPause => '音声をオフ';
+
+  @override
+  String get screenSoundResume => '音声をオン';
+
+  @override
+  String get screenOptions => '共有の操作';
+
+  @override
+  String get screenSoundOnlyOf => '音声のみ共有中';
+
+  @override
+  String get screenSoundOnlyMine => '音声のみ共有しています';
+
+  @override
+  String get screenVideoOffByMe => 'この共有の映像をオフにしています';
+
+  @override
+  String get screenListen => '共有の音を聞く';
+
+  @override
+  String get screenUnlisten => '共有の音を聞くのをやめる';
+
+  @override
+  String get screenVolume => '共有の音量';
+
+  @override
+  String screenVolumeOf(String name) {
+    return '共有：$name';
+  }
+
+  @override
+  String get callConfirm => '通話しますか？';
+
+  @override
+  String get callConfirmGroup => 'グループ通話を始めますか？';
+
+  @override
+  String get callConfirmYes => '通話する';
+
+  @override
+  String get cameraTitle => 'カメラ';
+
+  @override
+  String get cameraQualityTitle => '画質';
+
+  @override
+  String get cameraQuality480 => '480p：遅い回線向け';
+
+  @override
+  String get cameraQuality720 => '720p：普通';
+
+  @override
+  String get cameraQuality1080 => '1080p：鮮明';
+
+  @override
+  String get cameraMirror => '自分の映像を左右反転';
+
+  @override
+  String get cameraMirrorNote => '相手には反転せずに表示されます。';
+
+  @override
+  String get cameraTurnOn => 'カメラをオン';
+
+  @override
+  String get cameraFailed => 'カメラを開けませんでした。別のプログラムが使っているかもしれません。';
+
+  @override
+  String get cameraOpening => 'カメラを開いています…';
+
+  @override
+  String get cameraOptions => 'カメラの設定';
+
+  @override
+  String get cameraPreviewAndOn => 'プレビューしてオン…';
+
+  @override
+  String get micOptions => 'マイクの設定';
+
+  @override
+  String get micAllSettings => 'すべての設定とマイクテスト';
+
+  @override
+  String get drawMove => '選択：画像と文字の移動、サイズ変更、ロック';
+
+  @override
+  String get drawLaser => 'ポインター：すぐに消える光の跡';
+
+  @override
+  String get drawCurve => '曲線：線を引き、マウスで曲げてクリック';
+
+  @override
+  String get drawPoly => '折れ線：点を順にクリック。右ボタン、Esc、ダブルクリックで終了';
+
+  @override
+  String get drawText => '文字：クリックして入力し、Enter を押す';
+
+  @override
+  String get drawTextHint => '文字…';
+
+  @override
+  String get drawCurveHint => 'マウスで曲げてクリック';
+
+  @override
+  String get drawImage => 'コンピューターの画像（または Ctrl+V でクリップボードから）';
+
+  @override
+  String get drawImageHint => 'ドラッグして画像の場所を決めるか、そのままクリック。Esc でキャンセル';
+
+  @override
+  String get drawImageFailed => '画像を開けませんでした';
+
+  @override
+  String get drawImageNoClipboard => 'クリップボードに画像がありません';
+
+  @override
+  String get drawLock => 'ロック：誤って動かしたり消したりできなくなります';
+
+  @override
+  String get drawUnlock => 'ロックを解除';
+
+  @override
+  String get drawResize => 'ドラッグしてサイズを変更';
+
+  @override
+  String get drawWidth => '太さ';
+
+  @override
+  String get drawAlpha => '不透明度';
+
+  @override
+  String get drawTail => '跡';
+
+  @override
+  String drawTailSeconds(String value) {
+    return '$value 秒';
+  }
+
+  @override
+  String get drawColor => '色';
+
+  @override
+  String get drawColorCustom => '好きな色';
+
+  @override
+  String get drawTextEdit => '文字を編集';
+
+  @override
+  String get drawFontSans => '標準';
+
+  @override
+  String get drawFontRound => '丸文字';
+
+  @override
+  String get drawFontSerif => '明朝';
+
+  @override
+  String get drawFontMono => '等幅';
+
+  @override
+  String get drawFontHand => '手書き';
+
+  @override
+  String get drawFontPoster => 'ポスター';
+
+  @override
+  String get drawTextBold => '太字';
+
+  @override
+  String get drawTextSize => '大きさ';
+
+  @override
+  String get drawPlateNone => '背景なし';
+
+  @override
+  String get drawPlateDark => '暗い背景';
+
+  @override
+  String get drawPlateLight => '明るい背景';
+
+  @override
+  String get drawPlateColor => '文字色の背景';
+
+  @override
+  String get drawBackground => 'ホワイトボードの色と模様';
+
+  @override
+  String get drawPattern => '模様';
+
+  @override
+  String get drawPatternNone => '模様なし';
+
+  @override
+  String get drawPatternDots => 'ドット';
+
+  @override
+  String get drawPatternGrid => '方眼';
+
+  @override
+  String get drawPatternLines => '罫線';
+
+  @override
+  String get drawCollapse => 'パネルをたたむ';
+
+  @override
+  String get drawExpand => 'ツールを表示';
+
+  @override
+  String get drawSave => '絵を保存';
+
+  @override
+  String get drawSaveChat => '通話のチャットへ';
+
+  @override
+  String get drawSaveFile => 'コンピューターのファイルへ';
+
+  @override
+  String drawSaved(String path) {
+    return '絵を保存しました：$path';
+  }
+
+  @override
+  String get drawSentToChat => '絵をチャットに送りました';
+
+  @override
+  String get drawNothingToUndo => '取り消せる操作はもうありません';
+
+  @override
+  String get drawCleared => '消したものを元に戻しました';
+
+  @override
+  String get drawPerm => '自分の画面に描ける人';
+
+  @override
+  String get drawPermAll => '全員';
+
+  @override
+  String get drawPermNone => '誰も描けない';
+
+  @override
+  String get drawPermSome => '選んだ人のみ';
+
+  @override
+  String get drawForbidden => '共有している人が、あなたの描画をオフにしています';
+
+  @override
+  String get callRecordCall => '通話を録画してチャットに送る';
+
+  @override
+  String get callRecordCallAsk => '通話を録画する（全員に同意を求めます）';
+
+  @override
+  String get callRecordCallStop => '通話の録画を停止';
+
+  @override
+  String callRecordStream(String name) {
+    return '共有を録画：$name';
+  }
+
+  @override
+  String get callRecordMine => '自分の画面を録画';
+
+  @override
+  String get callRecordStreamStop => '共有の録画を停止';
+
+  @override
+  String get callRecordNoStreams => '今は誰も画面を共有していません';
+
+  @override
+  String get callRecordingStream => '共有を録画中';
+
+  @override
+  String callRecordingStreamBy(String names) {
+    return '共有を録画している人：$names';
+  }
+
+  @override
+  String get callRecordSent => '通話の録画をチャットに送りました';
+
+  @override
+  String get windowMinimize => '最小化';
+
+  @override
+  String get windowMaximize => '最大化';
+
+  @override
+  String get settingMicCompress => 'コンプレッサー';
+
+  @override
+  String get settingMicCompressDescription => '小さい音を大きく、大きい音を小さくして、声を均一にします。';
+
+  @override
+  String get settingOff => 'オフ';
+
+  @override
+  String get settingMicLimiter => 'リミッター';
+
+  @override
+  String get settingMicLimiterDescription => '叫び声や机をたたく音で相手の耳を痛めません。';
+
+  @override
+  String get settingCallSounds => '通話の効果音';
+
+  @override
+  String get settingCallSoundsDescription => '誰かの入退室、マイクのオンとオフで音が鳴ります。';
+
+  @override
+  String get settingNotifyMode => '通知するもの';
+
+  @override
+  String get notifyAll => 'すべてのメッセージ';
+
+  @override
+  String get notifyPersonal => 'ダイレクトメッセージのみ';
+
+  @override
+  String get notifyOff => '通知しない';
+
+  @override
+  String get settingMessageSound => 'メッセージの音';
+
+  @override
+  String get settingMessageSoundDescription => '新しいメッセージが届くと、やわらかい音が鳴ります。';
+
+  @override
+  String get settingNoticeCards => 'アプリ内のメッセージカード';
+
+  @override
+  String get settingNoticeCardsDescription => '別のチャットのメッセージが右上にカードで表示されます。';
+
+  @override
+  String get penPanel => '画面への描画';
+
+  @override
+  String get penStart => '画面に描く（Ctrl+Shift+D）';
+
+  @override
+  String get penStop => '画面に描くのをやめる';
+
+  @override
+  String get penDone => '完了';
+
+  @override
+  String get callControlPanel => '画面の操作';
+
+  @override
+  String get controlMouse => 'マウス';
+
+  @override
+  String get controlKeyboard => 'キーボード';
+
+  @override
+  String get controlEmergency => '緊急停止：Esc を2回、または Ctrl+Alt+Esc';
+
+  @override
+  String get settingsSectionConnection => '接続';
+
+  @override
+  String get qualityExcellent => 'とても良い';
+
+  @override
+  String get qualityGood => '良い';
+
+  @override
+  String get qualityPoor => '悪い';
+
+  @override
+  String get qualityLost => '接続が切れました';
+
+  @override
+  String get qualityUnknown => 'まだ不明';
+
+  @override
+  String get statVoice => '音声';
+
+  @override
+  String get statNoCall => '通話中ではありません。ボイスチャンネルに参加すると、遅延と損失がここに表示されます。';
+
+  @override
+  String get statPing => '遅延';
+
+  @override
+  String get statQuality => '接続の品質';
+
+  @override
+  String get statLoss => '損失';
+
+  @override
+  String get statJitter => 'ゆらぎ';
+
+  @override
+  String get statCodec => 'コーデック';
+
+  @override
+  String get statTraffic => '送信 / 受信';
+
+  @override
+  String get statVideoOut => '自分の映像';
+
+  @override
+  String get statVideoIn => '受信中の映像';
+
+  @override
+  String get statChat => 'チャット';
+
+  @override
+  String get statState => '状態';
+
+  @override
+  String get statConnected => '接続済み';
+
+  @override
+  String get statReconnecting => '再接続中…';
+
+  @override
+  String get statServer => 'サーバーのアドレス';
+
+  @override
+  String get statServerSection => 'サーバー（管理者だけに表示）';
+
+  @override
+  String get statLoading => 'サーバーに問い合わせ中…';
+
+  @override
+  String get statUptime => '稼働時間';
+
+  @override
+  String get statCpu => 'CPU の負荷';
+
+  @override
+  String get statMemory => 'メモリ';
+
+  @override
+  String get statMemoryApp => 'メッセンジャーの使用量';
+
+  @override
+  String get statDisk => 'ディスクの空き';
+
+  @override
+  String get statFiles => 'チャットのファイル';
+
+  @override
+  String get statOnline => 'オンライン / 通話中';
+
+  @override
+  String get statUsers => 'ユーザー / メッセージ';
+
+  @override
+  String get statOpen => '接続の統計';
+
+  @override
+  String statMs(int ms) {
+    return '$ms ミリ秒';
+  }
+
+  @override
+  String statFps(int n) {
+    return '$n fps';
+  }
+
+  @override
+  String statPercent(String v) {
+    return '$v%';
+  }
+
+  @override
+  String statKbps(int up, int down) {
+    return '$up / $down kbit/s';
+  }
+
+  @override
+  String statOf(String a, String b) {
+    return '$a / $b';
+  }
+
+  @override
+  String statUptimeValue(int d, int h, int m) {
+    return '$d日 $h時間 $m分';
+  }
+
+  @override
+  String get codeTitle => '暗号化コード';
+
+  @override
+  String get codeHintCall => 'この絵文字を他の人と声で照合してください。全員同じなら、通話を聞いているのは参加者だけです。';
+
+  @override
+  String get codeHintSecret => 'この絵文字を別の手段で相手と照合してください。同じなら、チャットを読めるのは2人だけです。';
+
+  @override
+  String get volumeVoice => '音声';
+
+  @override
+  String get volumeStream => '共有の音';
+
+  @override
+  String get volumeHint => 'スライダーをダブルクリックすると 100% に戻ります。';
+
+  @override
+  String get windowOpenMini => 'すべてのプログラムの上に小さなウィンドウ';
+
+  @override
+  String get callMutedByAdmin => '管理者によってミュートされています';
+
+  @override
+  String get callMuteForAll => '全員に対してミュート';
+
+  @override
+  String get callUnmuteForAll => 'ミュートを解除';
+
+  @override
+  String get leaveCallTitle => '通話中です';
+
+  @override
+  String get leaveCallText => 'アカウントを切り替えると通話が終わります。';
+
+  @override
+  String get leaveCallStay => 'とどまる';
+
+  @override
+  String get leaveCallGo => '通話を抜けて切り替える';
+
+  @override
+  String floatingSoundOnly(String name) {
+    return '$name：音声のみ';
+  }
+
+  @override
+  String get floatingShow => '映像を表示';
+
+  @override
+  String get floatingHide => '映像を隠して音声のみ';
+
+  @override
+  String get floatingOpen => '通話を開く';
+
+  @override
+  String get callLogTitle => '通話';
+
+  @override
+  String get callLogNoAnswer => '応答なし';
+
+  @override
+  String get callLogMissed => '不在着信';
+
+  @override
+  String get callLogOutgoing => '発信';
+
+  @override
+  String get callLogIncoming => '着信';
+
+  @override
+  String get callLogWithoutMe => '参加しなかった通話';
+
+  @override
+  String get callLogAgain => 'かけ直す';
+
+  @override
+  String durationHours(int h, int m) {
+    return '$h時間 $m分';
+  }
+
+  @override
+  String durationMinutes(int m, int s) {
+    return '$m分 $s秒';
+  }
+
+  @override
+  String durationSeconds(int s) {
+    return '$s秒';
+  }
+
+  @override
+  String get spellNone => '候補なし';
+
+  @override
+  String get spellLearn => '辞書に追加';
+
+  @override
+  String get fieldCut => '切り取り';
+
+  @override
+  String get fieldPaste => '貼り付け';
+
+  @override
+  String get fieldSelectAll => 'すべて選択';
+
+  @override
+  String get sendSpoiler => 'ネタバレとして送信';
+
+  @override
+  String get ttlCustom => '時間を指定…';
+
+  @override
+  String get ttlTitle => '消えるメッセージ';
+
+  @override
+  String get ttlHours => '時間';
+
+  @override
+  String get ttlMinutes => '分';
+
+  @override
+  String get ttlSeconds => '秒';
+
+  @override
+  String ttlHint(String ttl) {
+    return '開いてから $ttl で消えます';
+  }
+
+  @override
+  String get ttlRange => '1 秒から 23:59:59 まで';
+
+  @override
+  String get ttlDone => '完了';
+
+  @override
+  String get scheduledSendNow => '今すぐ送信';
+
+  @override
+  String scheduledMore(int count) {
+    return '残り $count 件';
+  }
+
+  @override
+  String get dropHint => 'ファイルを離すと送信できます';
+
+  @override
+  String get attachSpoiler => 'ネタバレとして隠す';
+
+  @override
+  String get attachSpoilerHint => '画像や動画は押すまでぼやけて表示されます';
+
+  @override
+  String get attachDisappearing => '消えるメッセージ';
+
+  @override
+  String get attachDisappearingHint => '相手が押して開くとカウントダウンが始まります';
+
+  @override
+  String get imageCopied => '画像をコピーしました';
+
+  @override
+  String get imageCopyFailed => '画像をコピーできませんでした';
+
+  @override
+  String get imageCopy => '画像をコピー';
+
+  @override
+  String get fileSaveAs => 'ダウンロードに保存';
+
+  @override
+  String get spoilerHint => 'ネタバレ';
+
+  @override
+  String get videoSound => '音声';
+
+  @override
+  String get videoExpand => '全画面';
+
+  @override
+  String get stickerMake => 'スタンプを作る';
+
+  @override
+  String get stickerCopy => 'スタンプを自分のセットにコピー';
+
+  @override
+  String get msgReaders => '既読の人';
+
+  @override
+  String get readersNone => 'まだ誰も読んでいません';
+
+  @override
+  String msgOpenHidden(String ttl) {
+    return '押して開く · $ttl で消えます';
+  }
+
+  @override
+  String get msgForwardedHidden => '転送されたメッセージ';
+
+  @override
+  String get draftLabel => '下書き：';
+
+  @override
+  String get msgForwardSearch => 'チャットを検索';
+
+  @override
+  String get msgForwardHide => '送信者を隠す';
+
+  @override
+  String msgForwardSend(int count) {
+    return '$count 件に転送';
+  }
+
+  @override
+  String get stickerToPack => 'セット';
+
+  @override
+  String get stickerEmoji => '絵文字';
+
+  @override
+  String get stickerMakeTitle => '新しいスタンプ';
+
+  @override
+  String get stickerPickFirst => '画像を選んでください';
+
+  @override
+  String get stickerBadImage => '画像を読み取れません';
+
+  @override
+  String get stickerPickImage => '画像を選ぶ';
+
+  @override
+  String get stickerOutline => '白いふちどり';
+
+  @override
+  String get stickerOutlineHint => '背景が透明な画像に最適です';
+
+  @override
+  String get stickerNamePack => '新しいセットに名前を付けてください';
+
+  @override
+  String get stickerTelegram => 'Telegram のセット';
+
+  @override
+  String get stickerTelegramTitle => 'Telegram のスタンプ';
+
+  @override
+  String get stickerTelegramHint =>
+      'セットへのリンクを貼り付けてください。動くものも含め、すべてのスタンプがあなたのセットになります。';
+
+  @override
+  String get stickerTelegramLink => 'セットへのリンク';
+
+  @override
+  String get stickerTelegramImport => '取り込む';
+
+  @override
+  String get stickerRecent => '最近使ったもの';
+
+  @override
+  String get stickerAdd => 'スタンプを追加';
+
+  @override
+  String get statusBusyFeminine => '取り込み中';
+
+  @override
+  String contactRequestTitle(String name) {
+    return '連絡先リクエスト：$name';
+  }
+
+  @override
+  String get contactRequestNote => 'リクエストに添えるメッセージ';
+
+  @override
+  String get contactRequestNoteHint => '例：こんにちは、職場のアンナです';
+
+  @override
+  String contactRequestNoteLimit(int max) {
+    return '任意、$max 文字まで';
+  }
+
+  @override
+  String get contactRequestSend => 'リクエストを送信';
+
+  @override
+  String get contactAdded => '連絡先に追加しました';
+
+  @override
+  String get contactWants => 'あなたを連絡先に追加したいそうです';
+
+  @override
+  String contactsBlockAsk(String name) {
+    return '$name さんはあなたにメッセージも通話もできなくなります。ブロックは連絡先で解除できます。';
+  }
+
+  @override
+  String get friendInviteTitle => '連絡先への招待';
+
+  @override
+  String friendInviteAsk(String address) {
+    return '$address を連絡先に追加しますか？';
+  }
+
+  @override
+  String get memberMakeAdmin => '管理者にする';
+
+  @override
+  String get memberRemoveAdmin => '管理者から外す';
+
+  @override
+  String get memberAllowInvite => '招待を許可';
+
+  @override
+  String get memberDenyInvite => '招待を禁止';
+
+  @override
+  String get memberKickSpace => 'サーバーから外す';
+
+  @override
+  String get memberKickGroup => 'グループから外す';
+
+  @override
+  String get memberKickTitle => 'メンバーを外す';
+
+  @override
+  String memberKickAsk(String name, String room) {
+    return '$name さんを「$room」から外しますか？';
+  }
+
+  @override
+  String get memberKick => '外す';
+
+  @override
+  String get roleInviter => '招待できる';
+
+  @override
+  String get deletePasswordNeeded => 'アカウントのパスワードを入力してください';
+
+  @override
+  String get deletePasswordWrong => 'パスワードが違います';
+
+  @override
+  String get deletePassword => 'アカウントのパスワード';
+
+  @override
+  String get deleteForbidden => '削除できるのはオーナーだけです';
+
+  @override
+  String get deleteGroup => 'グループを削除';
+
+  @override
+  String get deleteSpace => 'サーバーを削除';
+
+  @override
+  String get deleteChannel => 'チャンネルを削除';
+
+  @override
+  String get deleteChat => 'チャットを削除';
+
+  @override
+  String get deleteAction => '削除';
+
+  @override
+  String deleteGroupAsk(String name) {
+    return 'グループ「$name」とすべてのメッセージが全メンバーから消えます。この操作は取り消せません。';
+  }
+
+  @override
+  String deleteSpaceAsk(String name) {
+    return 'サーバー「$name」とそのすべてのチャンネル、メッセージが全メンバーから消えます。この操作は取り消せません。';
+  }
+
+  @override
+  String deleteChannelAsk(String name) {
+    return 'チャンネル「$name」とそのメッセージが全員から消えます。この操作は取り消せません。';
+  }
+
+  @override
+  String deleteChatAsk(String name) {
+    return '$name さんとのチャットを削除しますか？あなたのすべての端末から消えます。';
+  }
+
+  @override
+  String deleteForBoth(String name) {
+    return '$name さんの側でも削除';
+  }
+
+  @override
+  String groupLeaveAsk(String name) {
+    return 'グループ「$name」を退出しますか？戻るには、もう一度追加してもらう必要があります。';
+  }
+
+  @override
+  String roomDeletedBy(String who, String title) {
+    return '$who さんがチャット「$title」を削除しました';
+  }
+
+  @override
+  String birthdayTodayHint(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '🎂 今日は $names さんの誕生日です！',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposeTitle => 'メンバーを提案';
+
+  @override
+  String get proposeText => 'このサーバーには招待できません。提案する人を選ぶと、オーナーか管理者が決めます。';
+
+  @override
+  String get proposeNobody => '連絡先の全員がすでにサーバーにいます';
+
+  @override
+  String get proposeAction => '提案';
+
+  @override
+  String get proposeDone => '提案済み';
+
+  @override
+  String get proposalsTitle => '提案されたメンバー';
+
+  @override
+  String proposalsCount(int count) {
+    return '提案されたメンバー：$count';
+  }
+
+  @override
+  String get proposalsNone => '提案はありません';
+
+  @override
+  String proposalBy(String name) {
+    return '提案者：$name';
+  }
+
+  @override
+  String proposalFailed(String name) {
+    return '追加できません：あなたの連絡先にも $name さんの連絡先にもいない人です';
+  }
+
+  @override
+  String spaceMenuProposals(int count) {
+    return 'サーバーメニュー · 提案：$count';
+  }
+
+  @override
+  String get channelAccess => 'チャンネルを見られる人';
+
+  @override
+  String channelAccessOf(String name) {
+    return 'チャンネル「$name」を見られる人';
+  }
+
+  @override
+  String get channelAccessHint => '管理者とチェックを付けた人だけにチャンネルが見えます';
+
+  @override
+  String get channelAccessNobody => 'サーバーにはまだ管理者しかいません。管理者にはすべて見えます';
+
+  @override
+  String get personCommonHidden => 'この人は共通のグループとサーバーを隠しています';
+
+  @override
+  String get personMore => 'この人について…';
+
+  @override
+  String get privacyHideCommon => '共通のグループとサーバーを隠す';
+
+  @override
+  String get privacyHideCommonDescription => 'あなたのプロフィールで、共通のグループが相手に見えなくなります';
+
+  @override
+  String get profileRealName => '氏名';
+
+  @override
+  String get profileRealNameHint => '検索であなたを見つけるために使われます。チャットには常に表示名だけが出ます。';
+
+  @override
+  String get profileFirstName => '名';
+
+  @override
+  String get profileLastName => '姓';
+
+  @override
+  String get profileColor => '名前の色';
+
+  @override
+  String get profileColorHint => 'グループとサーバーで、あなたの名前がこの色になります';
+
+  @override
+  String get profileColorPick => '色を選ぶ';
+
+  @override
+  String get profileColorReset => '通常の色に戻す';
+
+  @override
+  String get profileGender => '性別';
+
+  @override
+  String get profileGenderHint => '自分だけに表示されます。言語によっては言葉の形を選ぶために使われます。';
+
+  @override
+  String get profileGenderNone => '未設定';
+
+  @override
+  String get profileGenderMale => '男性';
+
+  @override
+  String get profileGenderFemale => '女性';
+
+  @override
+  String trayUnread(String app, int count) {
+    return '$app — 未読：$count';
+  }
+
+  @override
+  String unreadCount(int count) {
+    return '未読：$count';
+  }
+
+  @override
+  String get fileReveal => 'フォルダーに表示';
+
+  @override
+  String p2pDone(String name) {
+    return 'ファイル「$name」をダウンロードしました';
+  }
+
+  @override
+  String get mutedTitle => '通知オフのチャット';
+
+  @override
+  String get mutedEmpty => 'すべてのチャットで通知がオンです。';
+
+  @override
+  String get mutedEnable => 'オンにする';
+
+  @override
+  String mutedChannel(String space, String channel) {
+    return '$space — $channel';
+  }
+
+  @override
+  String get storageDownloads => 'ダウンロード';
+
+  @override
+  String get storageDownloadsHint => 'ファイルと通話の録画はここに保存されます';
+
+  @override
+  String get storageDownloadsOpen => 'ダウンロードを開く';
+
+  @override
+  String get storageFull => 'サーバー上の空き容量がなくなりました。古いファイルを削除するまで新しいファイルは送れません。';
+
+  @override
+  String get storageAlmostFull =>
+      'サーバー上の空き容量が残りわずかです。「自分のファイル」で不要なものを削除してください。';
+
+  @override
+  String get storagePlaceAll => 'すべての場所';
+
+  @override
+  String get storagePlaceOther => 'スタンプ、アイコンなど';
+
+  @override
+  String get storagePlaceGone => 'もう存在しないチャット';
+
+  @override
+  String storagePlaceSize(String name, String size) {
+    return '$name — $size';
+  }
+
+  @override
+  String get storageFilterAll => 'すべて';
+
+  @override
+  String get storageFilterMedia => 'メディア';
+
+  @override
+  String get storageFilterFiles => 'ファイル';
+
+  @override
+  String get storageOrderOldest => '古い順';
+
+  @override
+  String get storageNothing => 'この条件に合うものはありません。';
+
+  @override
+  String storageSelectAll(int count) {
+    return 'すべて選択（$count）';
+  }
+
+  @override
+  String get roomStorage => 'このチャットの自分のファイル';
+
+  @override
+  String get logTitle => 'アプリのログ';
+
+  @override
+  String get logHint =>
+      '起動、接続、通話、エラーなど、うまく動かないときに役立ちます。メッセージの本文は含まれず、どこにも送信されません。';
+
+  @override
+  String get logOpen => 'ログを表示';
+
+  @override
+  String storageAge(String age) {
+    String _temp0 = intl.Intl.selectLogic(age, {
+      'week': '1週間より前',
+      'month': '1か月より前',
+      'quarter': '3か月より前',
+      'year': '1年より前',
+      'other': '全期間',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get themeGroupSidebar => '左のチャット一覧';
+
+  @override
+  String get themeGroupPanel => '下のパネル：プロフィールと通話';
+
+  @override
+  String get themeGroupBubbles => '吹き出し';
+
+  @override
+  String get themeGroupComposer => 'メッセージ入力欄';
+
+  @override
+  String get themeGroupMembers => '右のメンバー';
+
+  @override
+  String get themeGroupMenu => 'メニュー';
+
+  @override
+  String get themeGroupWindow => 'ウィンドウと設定';
+
+  @override
+  String get themeGroupPalette => '共通パレット';
+
+  @override
+  String get themeGroupPaletteHint =>
+      'これらの色は多くの場所を一度に変えます。1か所だけ変えたいときは、上のグループで探してください。';
+
+  @override
+  String get themeElSidebar => 'チャット一覧の背景';
+
+  @override
+  String get themeElSearch => '検索欄';
+
+  @override
+  String get themeElPanel => 'パネルの背景';
+
+  @override
+  String get themeElComposer => 'メッセージ入力欄の背景';
+
+  @override
+  String get themeElMembers => 'メンバーパネルの背景';
+
+  @override
+  String get themeElMenu => 'メニューの背景';
+
+  @override
+  String get themeElWindow => 'ウィンドウの背景';
+
+  @override
+  String get themeElRowHover => 'マウスを重ねたチャット';
+
+  @override
+  String get themeElRowActive => '選択中のチャット';
+
+  @override
+  String get themeEditorDone => '完了';
+
+  @override
+  String get themeEditorHint =>
+      'このウィンドウは動かしたりたたんだりできます。隣のアプリはすぐに変わり、グループが色を付ける場所に枠が表示されます。';
+
+  @override
+  String get toolExpand => '広げる';
+
+  @override
+  String get toolCollapse => 'たたむ';
+
+  @override
+  String get toolCancel => '保存せずに閉じる';
+
+  @override
+  String get previewButton => 'ボタン';
+
+  @override
+  String get previewLink => 'リンク';
+
+  @override
+  String get previewChatSelected => '選択中のチャット';
+
+  @override
+  String get previewChatHover => 'マウスを重ねたチャット';
+
+  @override
+  String get previewChat => '通常のチャット';
+
+  @override
+  String get previewHello => 'こんにちは！';
+
+  @override
+  String get previewMyName => '自分の名前';
+
+  @override
+  String get previewName => 'アンナ';
+
+  @override
+  String get previewMessage => '通常のメッセージ';
+
+  @override
+  String get previewTheirs => '相手のメッセージ';
+
+  @override
+  String get previewTyped => '入力した文字';
+
+  @override
+  String get previewHint => '空の入力欄のヒント';
+
+  @override
+  String get previewSend => '送信';
+
+  @override
+  String get previewMenuItem => '返信';
+
+  @override
+  String get previewMenuHover => 'コピー';
+
+  @override
+  String get previewWindowTitle => 'ウィンドウのタイトル';
+
+  @override
+  String get previewWindowText => 'ウィンドウの文字';
+
+  @override
+  String get previewField => '入力欄';
+
+  @override
+  String get previewMineBubble => '自分のメッセージ';
+
+  @override
+  String get msgUnselect => '選択を外す';
+
+  @override
+  String get msgSelectCancel => '選択をやめる';
+
+  @override
+  String get penMouse => '通常のマウス、描画なし（Esc）';
+
+  @override
+  String get adminTitle => 'サーバー管理';
+
+  @override
+  String get adminOverview => '負荷';
+
+  @override
+  String get adminSettings => '設定';
+
+  @override
+  String get adminUsers => 'ユーザー';
+
+  @override
+  String get adminServers => 'サーバー';
+
+  @override
+  String get adminSettingsHint =>
+      '保存するとサーバーが再起動し、数秒間接続が切れます。ドメイン、HTTPS、通話はインストーラーで変更します。';
+
+  @override
+  String get adminSave => '保存';
+
+  @override
+  String get adminSaved => '設定を保存しました';
+
+  @override
+  String adminRejected(String reason) {
+    return 'サーバーが設定を拒否しました：$reason';
+  }
+
+  @override
+  String get adminSecretSet => '設定済み。新しい値を入力すると置き換わります';
+
+  @override
+  String get adminUserSearch => '名前で検索';
+
+  @override
+  String get adminIsAdmin => '管理者';
+
+  @override
+  String get adminBlocked => 'ログイン停止中';
+
+  @override
+  String adminRegistered(String date) {
+    return '$date から';
+  }
+
+  @override
+  String get adminGiveRights => 'サーバー管理者にする';
+
+  @override
+  String get adminRemoveRights => '管理者から外す';
+
+  @override
+  String get adminBlock => 'ログインを停止';
+
+  @override
+  String get adminUnblock => 'ログインを再開';
+
+  @override
+  String adminBlockTitle(String name) {
+    return '$name さんのログインを停止しますか？';
+  }
+
+  @override
+  String get adminBlockText => 'この人はすべての端末でログアウトされ、再開するまでログインできません。チャットは残ります。';
+
+  @override
+  String get adminServersHint =>
+      'サーバー同士は自動で知り合います。信頼できるサーバーには、アカウントの暗号化されたコピーを預けます。';
+
+  @override
+  String get adminBackedUp => '予備コピーのある人';
+
+  @override
+  String get adminMirrorsHere => 'ここで預かっているコピー';
+
+  @override
+  String get adminServerDomain => '別のサーバーのドメイン';
+
+  @override
+  String get adminServerAdd => '紹介する';
+
+  @override
+  String adminServerAdded(String domain) {
+    return 'サーバー $domain を追加しました';
+  }
+
+  @override
+  String get adminServersEmpty => 'まだ知っているサーバーがありません';
+
+  @override
+  String get adminServerUp => 'オンライン';
+
+  @override
+  String adminServerDown(String time) {
+    return '応答なし：$time';
+  }
+
+  @override
+  String get adminServerOpen => '自由に登録可';
+
+  @override
+  String get adminServerMirrors => 'コピーを預かる';
+
+  @override
+  String get adminServerTelegram => 'スタンプを手伝う';
+
+  @override
+  String get backupServerSearching => '合うサーバーがまだなく、コピーは保管されていません';
+
+  @override
+  String get backupServerAuto => '自動で選ぶ';
+
+  @override
+  String get backupServerAutoOn => '予備サーバーは自動で選ばれます';
+
+  @override
+  String outageNoBackup(String since) {
+    return 'サーバーが応答しません（$since）。このアカウントに予備サーバーはありません。履歴は見られ、新しいメッセージはサーバーが戻ると送信されます。';
+  }
+
+  @override
+  String outageReady(String since, String server) {
+    return 'サーバーが応答しません（$since）。予備サーバー $server で続けられます。';
+  }
+
+  @override
+  String outageBackupSilent(String since, String server) {
+    return 'サーバーが応答しません（$since）。予備サーバー $server も応答しません。ネットワークを確認してください。';
+  }
+
+  @override
+  String get outageMove => '予備サーバーに移る';
+
+  @override
+  String get outageMoveTitle => '予備サーバーへの移転';
+
+  @override
+  String outageMoveHelp(String server) {
+    return 'アカウントは $server で続きます。連絡先には新しいアドレスが自動で伝わり、以前のチャットはこの端末で読めます。現在のパスワードを入力してください。';
+  }
+
+  @override
+  String get outageNoCopy => 'このサーバーにアカウントのコピーはありません';
+
+  @override
+  String get chatArchived => '以前のサーバーのチャットです。閲覧のみできます。';
+
+  @override
+  String get setName => 'サーバー名';
+
+  @override
+  String get setNameHelp => 'ユーザーに表示されます。';
+
+  @override
+  String get setRegistration => '新規登録';
+
+  @override
+  String get setRegistrationHelp => 'サーバーにアカウントを作れる人。';
+
+  @override
+  String get setInvite => '招待コード';
+
+  @override
+  String get setInviteHelp => 'コードでの登録に必要です。';
+
+  @override
+  String get setFileMax => 'ファイルの最大サイズ（MB）';
+
+  @override
+  String get setFileMaxHelp => 'これより大きいファイルは、人から人へ直接送られます。';
+
+  @override
+  String get setFileQuota => '1人あたりの容量（MB）';
+
+  @override
+  String get setFileQuotaHelp => '1人がアップロードできるファイルの合計。0 は無制限です。';
+
+  @override
+  String get setStun => 'STUN サーバー';
+
+  @override
+  String get setStunHelp =>
+      'ファイルの直接転送を助けます。host:port をコンマで区切ります。空欄：ローカルネットワークのみ。';
+
+  @override
+  String get setAdmins => 'サーバー管理者';
+
+  @override
+  String get setAdminsHelp => '名前をコンマで区切ります。空欄：最初に登録したユーザー。';
+
+  @override
+  String get setTelegramToken => 'Telegram ボットのトークン';
+
+  @override
+  String get setTelegramTokenHelp =>
+      'リンクからスタンプのセットを取り込めます。トークンは @BotFather で取得できます。';
+
+  @override
+  String get setTelegramProxy => 'Telegram 用プロキシ';
+
+  @override
+  String get setTelegramProxyHelp =>
+      'サーバーから Telegram に接続できない場合：socks5h://host:port または http://host:port。';
+
+  @override
+  String get setTelegramShare => '他のサーバーのためのスタンプ';
+
+  @override
+  String get setTelegramShareHelp => 'Telegram に接続できないサーバーの代わりにセットをダウンロードします。';
+
+  @override
+  String get setSeeds => '最初に知っているサーバー';
+
+  @override
+  String get setSeedsHelp => 'これらを通して他のサーバーを知ります。ドメインをコンマで区切ります。';
+
+  @override
+  String get setFederation => '他のサーバーとの接続';
+
+  @override
+  String get setFederationHelp => 'オフにすると、このサーバー内だけでやり取りできます。';
+
+  @override
+  String get setFederationDeny => '禁止するサーバー';
+
+  @override
+  String get setFederationDenyHelp => 'ドメインをコンマで区切ります。';
+
+  @override
+  String get setFederationAllow => 'これらのサーバーのみ';
+
+  @override
+  String get setFederationAllowHelp =>
+      '空欄でなければ、ここにあるサーバーとだけ接続します。ドメインをコンマで区切ります。';
+
+  @override
+  String get setFederationPeers => '知っているサーバーを公開';
+
+  @override
+  String get setFederationPeersHelp => '他のサーバーや新しい人がネットワークを見つけやすくなります。';
+
+  @override
+  String get setMirrors => '他のアカウントのコピーを預かる';
+
+  @override
+  String get setMirrorsHelp => 'このサーバーが他のサーバーの人の予備になります。コピーは暗号化されています。';
+
+  @override
+  String get setRelay => '家庭のコンピューター用の中継';
+
+  @override
+  String get setRelayHelp => '家庭の PC で動くサーバーをインターネットから使えるようにします。';
+
+  @override
+  String get setRelayDomain => '中継のドメイン';
+
+  @override
+  String get setRelayDomainHelp => '空欄：サーバーのドメイン。';
+
+  @override
+  String get setRelayMax => '中継を使うサーバーの数';
+
+  @override
+  String get setRelayMaxHelp => '同時に動かせる家庭のサーバーの数。';
+
+  @override
+  String get setDirectory => '公開サーバーの一覧';
+
+  @override
+  String get setDirectoryHelp => '自由に登録できるサーバーの署名付き一覧を公開します。';
+
+  @override
+  String get languageTitle => '言語';
+
+  @override
+  String get languageSystem => 'システムに合わせる';
+
+  @override
+  String get languagePick => '言語を選んでください';
+
+  @override
+  String get serversImageHelper => '空欄なら公開版のサーバーを使います';
+
+  @override
+  String get languageName => '日本語';
+
+  @override
+  String get languageContinue => '続ける';
+
+  @override
+  String get decimalPoint => '.';
+
+  @override
+  String get monthsShort => '1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月';
+
+  @override
+  String dateShort(int day, int month, String dd, String mm, String name) {
+    return '$month月$day日';
+  }
+
+  @override
+  String dateShortYear(
+    int day,
+    int month,
+    String dd,
+    String mm,
+    String name,
+    int year,
+  ) {
+    return '$year年$month月$day日';
+  }
+
+  @override
+  String quoted(String text) {
+    return '「$text」';
+  }
+}

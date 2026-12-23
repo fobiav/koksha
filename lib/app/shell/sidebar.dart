@@ -1,0 +1,344 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/accounts/accounts.dart';
+import '../../core/accounts/profile.dart';
+import '../../core/calls/calls.dart';
+import '../../core/messaging/messaging.dart';
+import '../../core/messaging/presence.dart';
+import '../../core/platform.dart';
+import '../../core/settings/setting.dart';
+import '../../core/settings/settings_request.dart';
+import '../../features/calls/ui/camera_dialog.dart';
+import '../../features/calls/ui/screen_picker.dart';
+import '../../features/chats/state/chats_state.dart';
+import '../../features/chats/ui/dialogs.dart';
+import '../../features/chats/ui/room_list.dart';
+import '../../features/chats/ui/texts.dart';
+import '../../features/contacts/state/contacts_state.dart';
+import '../../features/contacts/ui/person_avatar.dart';
+import '../../features/contacts/ui/person_card.dart';
+import '../../features/contacts/ui/person_menu.dart';
+import '../../features/contacts/ui/status_menu.dart';
+import '../../features/security/ui/outage_banner.dart';
+import '../../features/spaces/state/spaces_state.dart';
+import '../../features/spaces/ui/spaces_tab.dart';
+import '../../l10n/l10n.dart';
+import '../../ui/kit/kit.dart';
+import '../../ui/theme/tokens.dart';
+import '../navigation.dart';
+import 'side_menu.dart';
+
+/// Side panel: the ☰ menu, search, "new chat", the "Chats" and "Servers" tabs.
+class Sidebar extends ConsumerStatefulWidget {
+  const Sidebar({super.key, this.narrow = false});
+
+  final bool narrow;
+
+  @override
+  ConsumerState<Sidebar> createState() => _SidebarState();
+}
+
+enum _New { dm, group, find }
+
+class _SidebarState extends ConsumerState<Sidebar> {
+  final _query = TextEditingController();
+  final _focus = FocusNode();
+  Timer? _delay;
+  List<Person> _people = const [];
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _query.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Chats are filtered at once, people are searched on the server with a small
+  /// delay.
+  void _onQuery(String v) {
+    _delay?.cancel();
+    setState(() => _people = const []);
+    final q = v.trim();
+    if (q.length < 2) return;
+    _delay = Timer(const Duration(milliseconds: 300), () async {
+      try {
+        final found = await ref.read(clientProvider)?.searchPeople(query: q);
+        if (mounted && _query.text.trim() == q) setState(() => _people = found ?? const []);
+      } catch (_) {
+        // No connection: the found chats stay.
+      }
+    });
+  }
+
+  void _clear() {
+    _query.clear();
+    _onQuery('');
+  }
+
+  Future<void> _compose(Offset at) async {
+    final l = L10n.of(context);
+    final v = await showAppMenu<_New>(context, at, [
+      AppMenuItem(_New.dm, l.sideNewDm, icon: AppIcons.chat),
+      AppMenuItem(_New.group, l.sideNewGroup, icon: AppIcons.group),
+      AppMenuItem(_New.find, l.sideFindPerson, icon: AppIcons.search),
+    ]);
+    if (!mounted) return;
+    switch (v) {
+      case _New.dm:
+        ref.read(navigationProvider.notifier).open(AppSection.contacts);
+      case _New.group:
+        await showNewGroupDialog(context, ref);
+      case _New.find:
+        _focus.requestFocus();
+      case null:
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final tab = ref.watch(sidebarTabProvider);
+    final requests = ref.watch(incomingCountProvider);
+    final unread = ref.watch(roomsProvider.select((r) => r.fold(0, (n, x) => n + (x.muted ? 0 : x.unread))));
+    final searching = _query.text.trim().isNotEmpty;
+
+    return AppThemeSpot(
+      AppThemePart.sidebar,
+      child: ColoredBox(
+        color: t.colors.sidebar,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 56,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+                child: Row(
+                  children: [
+                    AppBadged(
+                      count: requests,
+                      child: AppIconButton(
+                        icon: AppIcons.menu,
+                        tooltip: l.sideMenu,
+                        onPressed: () => showSideMenu(context, ref),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AppTextField(
+                        round: true,
+                        fill: t.colors.search,
+                        controller: _query,
+                        focusNode: _focus,
+                        hint: l.sideSearch,
+                        onChanged: _onQuery,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    if (searching)
+                      AppIconButton(icon: AppIcons.close, tooltip: l.authCancel, onPressed: _clear)
+                    else
+                      Builder(
+                        builder: (bctx) => AppIconButton(
+                          icon: AppIcons.compose,
+                          tooltip: l.sideCompose,
+                          onPressed: () {
+                            final box = bctx.findRenderObject()! as RenderBox;
+                            _compose(box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            AppTabs<AppSection>(
+              value: tab,
+              onChanged: ref.read(navigationProvider.notifier).open,
+              tabs: [
+                AppTab(AppSection.chats, l.navChats, count: unread),
+                AppTab(AppSection.spaces, l.navSpaces, count: ref.watch(spacesUnreadProvider)),
+              ],
+            ),
+            const ConnectionBanner(),
+            Expanded(
+              child: searching
+                  ? _Found(query: _query.text.trim(), people: _people, onOpened: _clear)
+                  : tab == AppSection.spaces
+                  ? SpacesTab(autoOpen: !widget.narrow)
+                  : const RoomList(),
+            ),
+            const AppThemeSpot(AppThemePart.panel, child: _CallStatus()),
+            if (tab == AppSection.spaces && !searching) const AppThemeSpot(AppThemePart.panel, child: _UserPanel()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Results: own chats by name and people from the server.
+class _Found extends ConsumerWidget {
+  const _Found({required this.query, required this.people, required this.onOpened});
+
+  final String query;
+  final List<Person> people;
+  final VoidCallback onOpened;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final q = query.toLowerCase();
+    final rooms = [
+      for (final r in ref.watch(roomsProvider))
+        if (roomTitle(r, l).toLowerCase().contains(q) || (r.peer?.toLowerCase().contains(q) ?? false)) r,
+    ];
+    final known = {for (final r in rooms) ?r.peer?.toLowerCase()};
+    final others = people.where((p) => !known.contains(p.address.toLowerCase())).toList();
+    if (rooms.isEmpty && others.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.all(context.tokens.space.xl),
+        child: AppText.muted(l.sideSearchNothing, align: TextAlign.center),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(6),
+      children: [
+        if (rooms.isNotEmpty) AppListSection(l.sideSearchChats),
+        for (final r in rooms) RoomRow(r),
+        if (others.isNotEmpty) AppListSection(l.sideSearchPeople),
+        for (final p in others)
+          AppChatRow(
+            avatar: PersonAvatar(address: p.address, name: p.displayName, size: 48),
+            title: p.displayName,
+            preview: p.address,
+            onTap: () => showPersonCard(context, ref, p.address),
+            onMenu: (at) => showPersonMenu(context, ref, address: p.address, name: p.displayName, at: at),
+          ),
+      ],
+    );
+  }
+}
+
+/// The current call at the bottom of the side panel: where it is, camera,
+/// sharing, hang up.
+class _CallStatus extends ConsumerWidget {
+  const _CallStatus();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final call = ref.watch(activeCallProvider);
+    if (call == null) return const SizedBox.shrink();
+    final l = L10n.of(context);
+    final ctl = ref.read(activeCallProvider.notifier);
+    final room = ref.read(clientProvider)?.room(roomId: call.roomId);
+    final title = room == null ? '' : roomTitle(room, l);
+    final live = call.phase == CallPhase.live;
+    final ping = ref.watch(callStatsProvider.select((s) => s.value?.ping));
+    return AppVoicePanel(
+      status: live ? l.voiceConnected : l.callConnecting,
+      connected: live,
+      place: room?.kind == RoomKind.channel ? title : l.voiceIn(title),
+      onOpen: () => ref.read(selectedRoomProvider.notifier).select(call.roomId),
+      trailing: ping == null
+          ? null
+          : AppPingChip(
+              ms: ping,
+              label: l.statMs(ping),
+              tooltip: l.statOpen,
+              onTap: () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.connection),
+            ),
+      leaveTooltip: l.callHangUp,
+      onLeave: ctl.leave,
+      actions: [
+        AppVoiceAction(
+          icon: AppIcons.camera,
+          tooltip: call.cameraOn ? l.callCameraOff : l.callCameraOn,
+          on: call.cameraOn,
+          onPressed: () => toggleCamera(context, ref),
+        ),
+        if (isDesktop)
+          AppVoiceAction(
+            icon: call.sharing ? AppIcons.screenStop : AppIcons.screenShare,
+            tooltip: call.sharing ? l.callScreenStop : l.callScreenShare,
+            on: call.sharing,
+            onPressed: call.sharing ? ctl.stopScreenShare : () => pickAndShareScreen(context, ref),
+          ),
+      ],
+    );
+  }
+}
+
+/// Bottom of the "Servers" tab: me, my status, microphone, sound and settings.
+class _UserPanel extends ConsumerWidget {
+  const _UserPanel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final me = ref.watch(currentSessionProvider);
+    if (me == null) return const SizedBox.shrink();
+    final status = ref.watch(privacyProvider)?.status ?? UserStatus.online;
+    final self = ref.watch(selfAudioProvider);
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+      decoration: BoxDecoration(
+        color: t.colors.panel,
+        border: Border(top: BorderSide(color: t.colors.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => pickStatus(context, ref, d.globalPosition),
+                child: Row(
+                  children: [
+                    PersonAvatar(address: me.address, name: me.displayName, size: 32, presence: statusDot(status)),
+                    const AppGap.s(),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppText(me.displayName, style: AppTextStyle.bodyStrong, maxLines: 1),
+                          AppText.caption(statusLabel(status, l, feminine: ref.watch(feminineProvider)), maxLines: 1),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AppIconButton(
+            icon: self.mic ? AppIcons.mic : AppIcons.micOff,
+            tooltip: self.mic ? l.callMicOff : l.callMicOn,
+            danger: !self.mic,
+            onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
+          ),
+          AppIconButton(
+            icon: self.deafened ? AppIcons.headphonesOff : AppIcons.headphones,
+            tooltip: self.deafened ? l.callSoundOn : l.callSoundOff,
+            danger: self.deafened,
+            onPressed: ref.read(selfAudioProvider.notifier).toggleDeafen,
+          ),
+          AppIconButton(
+            icon: AppIcons.settings,
+            tooltip: l.userSettings,
+            onPressed: () => ref.read(navigationProvider.notifier).open(AppSection.settings),
+          ),
+        ],
+      ),
+    );
+  }
+}

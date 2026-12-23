@@ -1,0 +1,552 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/calls/calls.dart';
+import '../../../core/errors.dart';
+import '../../../core/format.dart';
+import '../../../core/messaging/avatars.dart';
+import '../../../core/messaging/messaging.dart';
+import '../../../l10n/l10n.dart';
+import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
+import '../../calls/ui/call_actions.dart';
+import '../../contacts/ui/person_avatar.dart';
+import '../../contacts/ui/person_card.dart';
+import '../../contacts/ui/person_menu.dart';
+import '../state/chats_state.dart';
+import 'attachment_view.dart';
+import 'dialogs.dart';
+import 'p2p_file_view.dart';
+import 'pins.dart';
+import 'readers_dialog.dart';
+import 'selection_bar.dart';
+import 'sticker_maker.dart';
+import 'sticker_view.dart';
+import 'texts.dart';
+import 'youtube_card.dart';
+
+/// Quick reactions in the message menu.
+const quickReactions = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+
+enum _Action {
+  reply,
+  pin,
+  quote,
+  forward,
+  select,
+  edit,
+  copy,
+  copyImage,
+  saveFile,
+  makeSticker,
+  addPack,
+  copySticker,
+  readers,
+  delete,
+  retry,
+  discard,
+}
+
+/// A message or a service line of the timeline.
+class MessageTile extends ConsumerWidget {
+  const MessageTile({super.key, required this.item, required this.room, this.first = true, this.last = true});
+
+  final TimelineItem item;
+  final RoomItem? room;
+
+  /// The first and the last in a bundle of consecutive messages from one
+  /// person.
+  final bool first;
+  final bool last;
+
+  bool get _isService => isServiceItem(item);
+
+  bool _pinned(WidgetRef ref) => ref.read(pinsProvider(room?.roomId ?? '')).value?.any((p) => p.id == item.id) ?? false;
+
+  /// A chat kept from the previous address can only be read.
+  bool get _live => !(room?.archived ?? false);
+
+  bool get _canDelete =>
+      _live &&
+      item.state == SendState.sent &&
+      item.kind != ItemKind.redacted &&
+      (item.mine || ((room?.kind.shared ?? false) && room!.myRole != Role.member));
+
+  /// [file] is the attachment that was pressed.
+  Future<void> _menu(BuildContext context, WidgetRef ref, Offset at, {Attachment? file}) async {
+    final l = L10n.of(context);
+    final c = ref.read(clientProvider);
+    if (c == null || room == null) return;
+    final roomId = room!.roomId;
+    final sent = item.state == SendState.sent;
+    final isMessage = item.kind == ItemKind.message;
+    final selected = ref.read(selectedTextProvider(roomId));
+    final pinned = _pinned(ref);
+    final closed = isClosed(item);
+    // A disappearing one is neither saved nor copied.
+    final keep = file != null && item.ttl == null;
+    final quote = selected?.eventId == item.id ? selected!.text : null;
+    final choice = await showAppMenu<Object>(context, at, [
+      if (sent && isMessage && _live) AppMenuItem(_Action.reply, l.msgReply, icon: AppIcons.reply),
+      if (sent && isMessage && _live && quote != null)
+        AppMenuItem(_Action.quote, l.msgReplyQuote, icon: AppIcons.quote),
+      if (sent && isMessage && item.ttl == null && item.p2P == null)
+        AppMenuItem(_Action.forward, l.msgForward, icon: AppIcons.forward),
+      if (sent && !_isService) AppMenuItem(_Action.select, l.msgSelect, icon: AppIcons.select),
+      if (_live && canEdit(item)) AppMenuItem(_Action.edit, l.msgEdit, icon: AppIcons.edit),
+      if (sent && isMessage && item.ttl == null && _live && canPin(room))
+        AppMenuItem(_Action.pin, pinned ? l.msgUnpin : l.msgPin, icon: AppIcons.pin),
+      if (isMessage && item.text.isNotEmpty && !closed) AppMenuItem(_Action.copy, l.msgCopy, icon: AppIcons.copy),
+      if (keep && isImage(file)) AppMenuItem(_Action.copyImage, l.imageCopy, icon: AppIcons.image),
+      if (keep) AppMenuItem(_Action.saveFile, l.fileSaveAs, icon: AppIcons.download),
+      if (keep && isImage(file)) AppMenuItem(_Action.makeSticker, l.stickerMake, icon: AppIcons.sticker),
+      if (item.sticker != null && item.attachments.isNotEmpty)
+        AppMenuItem(_Action.copySticker, l.stickerCopy, icon: AppIcons.stickerAdd),
+      if (sent && isMessage && _live && (room!.kind == RoomKind.group || room!.kind == RoomKind.channel))
+        AppMenuItem(_Action.readers, l.msgReaders, icon: AppIcons.readByOthers),
+      if (item.sticker case final st? when !st.added)
+        AppMenuItem(_Action.addPack, l.stickerAddPack(st.pack.name), icon: AppIcons.sticker),
+      if (item.state == SendState.failed) AppMenuItem(_Action.retry, l.msgRetry, icon: AppIcons.retry),
+      if (!sent || _canDelete) const AppMenuItem.divider(),
+      if (!sent) AppMenuItem(_Action.discard, l.msgDiscard, icon: AppIcons.delete, danger: true),
+      if (_canDelete) AppMenuItem(_Action.delete, l.msgDelete, icon: AppIcons.delete, danger: true),
+    ], header: sent && isMessage ? _QuickReactions(onPicked: (r) => Navigator.of(context).pop(r)) : null);
+    if (!context.mounted || choice == null) return;
+    try {
+      switch (choice) {
+        case _moreReactions:
+          await _pickReaction(context, c);
+        case final String key:
+          await c.toggleReaction(roomId: roomId, eventId: item.id, key: key);
+        case _Action.reply:
+          ref.read(composerProvider(roomId).notifier).reply(item);
+        case _Action.pin:
+          await pinMessage(context, ref, roomId, item.id, !pinned);
+        case _Action.quote:
+          ref.read(composerProvider(roomId).notifier).reply(item, quote: quote);
+        case _Action.forward:
+          await showForwardDialog(context, ref, [item.id]);
+        case _Action.select:
+          ref.read(messageSelectionProvider(roomId).notifier).toggle(item.id);
+        case _Action.edit:
+          ref.read(composerProvider(roomId).notifier).edit(item);
+        case _Action.copyImage:
+          await copyAttachmentImage(context, ref, file!);
+        case _Action.saveFile:
+          await saveAttachment(context, ref, file!);
+        case _Action.makeSticker:
+          final image = await cachedAttachment(ref, file!);
+          final bytes = await image.readAsBytes();
+          if (context.mounted) await showStickerMaker(context, ref, image: bytes);
+        case _Action.copySticker:
+          await showStickerCopy(context, ref, item.attachments.first, item.sticker!.emoji);
+        case _Action.readers:
+          await showReadersDialog(context, ref, roomId, item);
+        case _Action.addPack:
+          await showStickerPackPreview(context, ref, item.sticker!);
+        case _Action.copy:
+          await Clipboard.setData(ClipboardData(text: messagePlain(item)));
+        case _Action.delete:
+          await c.deleteMessage(roomId: roomId, eventId: item.id);
+        case _Action.retry:
+          c.retrySend(txnId: item.id);
+        case _Action.discard:
+          c.discardPending(txnId: item.id);
+      }
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  /// Any reaction from the full emoji set.
+  Future<void> _pickReaction(BuildContext context, KokshaClient c) async {
+    final l = L10n.of(context);
+    final key = await showAppDialog<String>(
+      context,
+      title: l.msgReact,
+      content: (ctx) => SizedBox(
+        height: 360,
+        child: AppEmojiPicker(searchHint: l.emojiSearch, onPicked: (e) => Navigator.of(ctx).pop(e)),
+      ),
+    );
+    if (key != null) await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
+  }
+
+  /// The button at the message under the mouse: only a row of reactions.
+  Future<void> _reactMenu(BuildContext context, WidgetRef ref, Offset at) async {
+    final c = ref.read(clientProvider);
+    if (c == null || room == null) return;
+    final key = await showAppMenu<String>(
+      context,
+      at,
+      const [],
+      header: _QuickReactions(onPicked: (r) => Navigator.of(context).pop(r)),
+    );
+    if (key == null || !context.mounted) return;
+    try {
+      if (key == _moreReactions) return await _pickReaction(context, c);
+      await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    if (item.call case final log?) {
+      return AppMessageRow(
+        first: true,
+        last: true,
+        style: AppMessageStyle.bubbles,
+        selecting: ref.watch(messageSelectionProvider(room?.roomId ?? '').select((s) => s.isNotEmpty)),
+        selectable: false,
+        sideTime: formatTime(item.ts),
+        avatar: PersonAvatar(address: log.by, name: log.byName, size: 36, dot: false),
+        child: AppBubble(
+          mine: item.mine,
+          first: true,
+          last: true,
+          child: AppCallLog(
+            title: callLogTitle(log, l),
+            note: [formatTime(item.ts), if (!log.missed) callDuration(log.duration, l)].join(' · '),
+            missed: log.missed,
+            again: l.callLogAgain,
+            onAgain: room == null || ref.watch(activeCallProvider) != null ? null : () => callRoom(context, ref, room!),
+          ),
+        ),
+      );
+    }
+    // In a direct chat and "Saved messages" nobody comes or leaves.
+    if (item.kind == ItemKind.member && (room?.kind == RoomKind.saved || room?.kind == RoomKind.dm)) {
+      return const SizedBox.shrink();
+    }
+    if (_isService) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: t.space.s),
+        child: Center(child: AppText.caption(serviceText(item, l), align: TextAlign.center)),
+      );
+    }
+
+    final roomId = room?.roomId ?? '';
+    final selection = ref.watch(messageSelectionProvider(roomId));
+    final selecting = selection.isNotEmpty;
+    final picked = selection.contains(item.id);
+    final flat = room?.kind == RoomKind.channel;
+    final saved = room?.kind == RoomKind.saved;
+    final group = room?.kind.shared ?? false;
+    final parts = item.kind == ItemKind.message && item.spans.isNotEmpty ? messageParts(item) : null;
+    final hasText = item.kind != ItemKind.message || parts != null;
+    final closed = isClosed(item);
+    final bigEmoji = parts != null && item.attachments.isEmpty && isEmojiOnly(messagePlain(item));
+    final tapToSelect = selecting && item.state == SendState.sent
+        ? () => ref.read(messageSelectionProvider(roomId).notifier).toggle(item.id)
+        : null;
+
+    void personMenu(Offset at) =>
+        showPersonMenu(context, ref, address: item.sender, name: item.senderName, at: at, room: room);
+
+    final content = closed
+        ? <Widget>[
+            AppHiddenMessage(
+              title: l.msgDisappearing,
+              hint: l.msgOpenHidden(formatTtl(item.ttl!, l)),
+              onOpen: () async {
+                try {
+                  await ref.read(clientProvider)?.messageViewed(roomId: roomId, eventId: item.id);
+                } catch (e) {
+                  if (context.mounted) showError(context, e);
+                }
+              },
+            ),
+          ]
+        : null;
+    final body =
+        content ??
+        <Widget>[
+          if (group && !flat && first && !item.mine)
+            AppSenderName(
+              item.senderName,
+              color: ref.watch(personColorProvider(item.sender)),
+              onTap: selecting ? null : personMenu,
+            ),
+          if (item.forwarded case final f?)
+            Padding(
+              padding: EdgeInsets.only(bottom: t.space.xs),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(AppIcons.forward, size: 14),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: AppBubbleText(
+                      f.from.isEmpty ? l.msgForwardedHidden : l.msgForwardedFrom(f.fromName),
+                      small: true,
+                      italic: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (item.reply case final r?)
+            AppBubbleQuote(
+              onTap: () => ref.read(jumpProvider(roomId).notifier).go(r.eventId),
+              title: r.senderName,
+              text: r.disappearing ? l.msgDisappearing : (r.quoted ? l.quoted(r.text ?? '') : r.text ?? l.msgWaiting),
+              italic: r.quoted,
+              titleColor: item.mine && !flat ? null : t.colors.link,
+            ),
+          if (item.sticker case final st?)
+            GestureDetector(
+              onTap: () => showStickerPackPreview(context, ref, st),
+              child: Tooltip(
+                message: st.emoji ?? st.pack.name,
+                child: item.attachments.isEmpty
+                    ? const AppIcon(AppIcons.sticker)
+                    : StickerImage(file: item.attachments.first, size: 160),
+              ),
+            )
+          else
+            for (final a in item.attachments)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: t.space.xs),
+                child: AttachmentView(
+                  attachment: a,
+                  roomId: roomId,
+                  spoiler: item.spoiler,
+                  onMenu: selecting ? null : (at) => _menu(context, ref, at, file: a),
+                ),
+              ),
+          if (item.p2P case final f?)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: t.space.xs),
+              child: P2pFileView(file: f, item: item, roomId: roomId),
+            ),
+          for (final id in item.youtube) YoutubeCard(videoId: id),
+          if (bigEmoji)
+            AppBigEmoji(messagePlain(item).trim())
+          else if (parts != null)
+            AppRichText(
+              parts,
+              selectable: !selecting,
+              onSelectionChanged: (text) => ref.read(selectedTextProvider(roomId).notifier).set(item.id, text),
+              onLink: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
+            )
+          else if (hasText)
+            AppBubbleText(serviceText(item, l), italic: true, muted: true),
+          if (item.reactions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 1),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final r in item.reactions)
+                    Tooltip(
+                      message: r.users.map((u) => u.name).join(', '),
+                      child: AppReactionChip(
+                        emoji: r.key,
+                        mine: r.mine,
+                        count: r.count > r.users.length ? r.count : null,
+                        faces: [
+                          if (r.count <= r.users.length)
+                            for (final u in r.users)
+                              PersonAvatar(address: u.address, name: u.name, size: 16, dot: false),
+                        ],
+                        onTap: () => ref
+                            .read(clientProvider)
+                            ?.toggleReaction(roomId: roomId, eventId: item.id, key: r.key)
+                            .ignore(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ];
+
+    final reactable = _live && item.state == SendState.sent && item.kind == ItemKind.message;
+    final meta = _Meta(item: item, roomId: roomId, time: !flat);
+    final bubble = AppBubbleContent(
+      meta: meta,
+      lastText: item.reactions.isEmpty && !closed && !bigEmoji ? parts : null,
+      inline: item.reactions.isNotEmpty,
+      children: body,
+    );
+    return AppMessageRow(
+      style: flat ? AppMessageStyle.flat : AppMessageStyle.bubbles,
+      first: first,
+      last: last,
+      wide: saved,
+      selecting: selecting,
+      selected: picked,
+      selectable: item.state == SendState.sent,
+      sideTime: formatTime(item.ts),
+      avatar: GestureDetector(
+        onTap: item.mine || selecting ? tapToSelect : () => showPersonCard(context, ref, item.sender),
+        onSecondaryTapUp: selecting ? null : (d) => personMenu(d.globalPosition),
+        child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
+      ),
+      hoverAction: reactable
+          ? Builder(
+              builder: (bctx) => AppIconButton(
+                icon: AppIcons.emoji,
+                iconSize: 15,
+                size: 24,
+                tooltip: l.msgReact,
+                onPressed: () {
+                  final box = bctx.findRenderObject()! as RenderBox;
+                  _reactMenu(context, ref, box.localToGlobal(Offset.zero));
+                },
+              ),
+            )
+          : null,
+      onTap: tapToSelect,
+      onMenu: (at) => selecting ? SelectedMessages(ref, room!).menu(context, at, item) : _menu(context, ref, at),
+      child: flat
+          ? DefaultTextStyle.merge(
+              style: t.text.body,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (first)
+                    AppMessageHead(
+                      name: item.senderName,
+                      time: formatTime(item.ts),
+                      color: ref.watch(personColorProvider(item.sender)),
+                      onTap: selecting ? null : personMenu,
+                    ),
+                  bubble,
+                ],
+              ),
+            )
+          : item.sticker != null || (bigEmoji && item.reply == null && item.forwarded == null)
+          ? bubble
+          : AppBubble(mine: item.mine, first: first, last: last, child: bubble),
+    );
+  }
+}
+
+/// The value of "Other reactions" in the quick row.
+const _moreReactions = '+';
+
+class _QuickReactions extends StatelessWidget {
+  const _QuickReactions({required this.onPicked});
+
+  final ValueChanged<String> onPicked;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final r in quickReactions) AppEmojiButton(emoji: r, onTap: () => onPicked(r)),
+      AppIconButton(
+        icon: AppIcons.add,
+        tooltip: L10n.of(context).msgReactMore,
+        onPressed: () => onPicked(_moreReactions),
+      ),
+    ],
+  );
+}
+
+/// Time, ticks, "edited", the disappearing timer: in the corner of the message.
+class _Meta extends ConsumerWidget {
+  const _Meta({required this.item, required this.roomId, required this.time});
+
+  final TimelineItem item;
+  final String roomId;
+
+  /// Show the time (in channels it is in the header of the bundle).
+  final bool time;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final pinned = ref.watch(pinsProvider(roomId).select((p) => p.value?.any((i) => i.id == item.id) ?? false));
+    final color = item.mine && time ? t.colors.bubbleMetaMine : t.colors.bubbleMeta;
+    final style = t.text.meta.copyWith(color: color);
+    return IconTheme.merge(
+      data: IconThemeData(color: color),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          if (item.ttl != null && item.kind == ItemKind.message) DisappearTimer(item: item, roomId: roomId),
+          if (item.silent && item.mine) Tooltip(message: l.msgSilent, child: const Icon(AppIcons.muted, size: 12)),
+          if (pinned) Tooltip(message: l.msgPinned, child: const Icon(AppIcons.pin, size: 11)),
+          if (item.edited) Text(l.msgEdited, style: style),
+          if (time) Text(formatTime(item.ts), style: style),
+          if (item.state == SendState.sending) const Icon(AppIcons.clock, size: 12),
+          if (time && item.mine && item.state == SendState.sent && item.kind == ItemKind.message)
+            Tooltip(
+              message: item.read ? l.msgRead : l.msgDelivered,
+              child: Icon(
+                item.read ? AppIcons.readByOthers : AppIcons.sent,
+                size: 13,
+                color: item.read ? t.colors.read : null,
+              ),
+            ),
+          if (item.state == SendState.failed) Text(l.msgFailed, style: style.copyWith(color: t.colors.danger)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The badge of a disappearing message: a countdown after opening, the lifetime
+/// before it.
+class DisappearTimer extends ConsumerStatefulWidget {
+  const DisappearTimer({super.key, required this.item, required this.roomId});
+
+  final TimelineItem item;
+  final String roomId;
+
+  @override
+  ConsumerState<DisappearTimer> createState() => _DisappearTimerState();
+}
+
+class _DisappearTimerState extends ConsumerState<DisappearTimer> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (widget.item.expiresAt != null && mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final i = widget.item;
+    final left = i.expiresAt == null ? null : i.expiresAt! - DateTime.now().millisecondsSinceEpoch;
+    final label = left != null ? (left > 0 ? formatCountdown(left) : l.msgDisappeared) : formatTtl(i.ttl ?? 0, l);
+    final hint = left != null
+        ? l.msgDisappearsIn(formatCountdown(left.clamp(0, 1 << 40)))
+        : l.msgDisappearsAfter(formatTtl(i.ttl ?? 0, l));
+    return Tooltip(
+      message: hint,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(AppIcons.disappearing, size: 12),
+          const SizedBox(width: 2),
+          AppBubbleText(label, small: true, muted: true),
+        ],
+      ),
+    );
+  }
+}

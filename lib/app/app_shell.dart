@@ -1,0 +1,146 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/calls/calls.dart';
+import '../core/messaging/messaging.dart';
+import '../core/messaging/p2p.dart';
+import '../core/settings/setting.dart';
+import '../core/settings/settings_request.dart';
+import '../features/calls/ui/incoming_call_banner.dart';
+import '../features/calls/ui/mini_call_view.dart';
+import '../features/calls/ui/stream_view.dart';
+import '../features/chats/ui/saved_toast.dart';
+import '../features/contacts/ui/contacts_screen.dart';
+import '../features/security/state/security_state.dart';
+import '../features/servers/ui/servers_screen.dart';
+import '../features/settings/ui/settings_screen.dart';
+import '../features/settings/ui/theme_editor.dart';
+import '../features/showcase/ui/showcase_screen.dart';
+import '../l10n/l10n.dart';
+import '../ui/kit/kit.dart';
+import '../ui/theme/tokens.dart';
+import 'navigation.dart';
+import 'notice_stack.dart';
+import 'shell/home_screen.dart';
+
+/// The app window: the list and the chat ([HomeScreen]), with the other
+/// sections and the incoming call on top.
+class AppShell extends ConsumerWidget {
+  const AppShell({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final current = ref.watch(navigationProvider);
+    // The copy of the account data is refreshed in the background while the
+    // account is open.
+    ref.watch(accountBackupProvider);
+    // Call recording lives while the account is open: the saved file is
+    // announced even if the call has already ended.
+    ref.listen(recordingProvider.select((s) => s.notice), (_, n) {
+      if (n == null) return;
+      final who = n.identity == null
+          ? ''
+          : ref.read(activeCallProvider)?.nameOf(n.identity!) ?? n.identity!.split('|').first;
+      final (text, tone) = switch (n.kind) {
+        RecNoticeKind.saved => (l.callRecordSaved, AppStatusTone.success),
+        RecNoticeKind.sent => (l.callRecordSent, AppStatusTone.success),
+        RecNoticeKind.stoppedForbidden => (l.callRecordStoppedBy(who), AppStatusTone.warning),
+        RecNoticeKind.declined => (l.callRecordDeclined, AppStatusTone.warning),
+        RecNoticeKind.failed => (l.callRecordFailed, AppStatusTone.danger),
+      };
+      if (n.path case final path? when n.kind == RecNoticeKind.saved) {
+        showSavedToast(context, path, text: text);
+      } else {
+        showAppToast(context, text, tone: tone);
+      }
+    });
+    ref.listen(remoteControlProvider.select((s) => s.notice), (_, n) {
+      if (n == null) return;
+      final who = ref.read(activeCallProvider)?.nameOf(n.identity) ?? n.identity.split('|').first;
+      final text = switch (n.kind) {
+        CtlNoticeKind.denied => l.callControlDenied(who),
+        CtlNoticeKind.unsupported => l.callControlUnsupported(who),
+        CtlNoticeKind.timeout => l.callControlTimeout(who),
+        CtlNoticeKind.stopped => l.callControlEnded,
+      };
+      showAppToast(context, text, tone: n.kind == CtlNoticeKind.stopped ? AppStatusTone.info : AppStatusTone.warning);
+    });
+    // Something asks to open settings on a given section (for example, from a
+    // call).
+    ref.listen(settingsRequestProvider, (_, section) {
+      if (section != null) ref.read(navigationProvider.notifier).open(AppSection.settings);
+    });
+    ref.listen(navigationProvider, (_, s) {
+      if (s != AppSection.settings) ref.read(settingsRequestProvider.notifier).clear();
+    });
+    // The theme editor hides settings while open and brings them back when
+    // closed.
+    ref.listen(themeEditorOpenProvider, (_, open) {
+      if (open) {
+        ref.read(navigationProvider.notifier).open(ref.read(sidebarTabProvider));
+      } else {
+        ref.read(settingsRequestProvider.notifier).open(SettingsSection.appearance);
+      }
+    });
+    // The other person did not answer: tell the caller.
+    ref.listen(clientUpdatesProvider, (_, next) {
+      final u = next.value?.update;
+      final mine = ref.read(activeCallProvider)?.call.callId;
+      if (u?.kind == UpdateKind.callDeclined && u!.callId == mine && u.users.isNotEmpty) {
+        final name = ref.read(activeCallProvider)?.nameOf(u.users.first) ?? u.users.first;
+        showAppToast(context, l.callDeclinedBy(name));
+      }
+    });
+    // A file from a direct transfer has finished downloading.
+    ref.listen(p2pDoneProvider, (_, done) {
+      if (done == null) return;
+      final path = done.path;
+      final name = path.split(RegExp(r'[\\/]')).last;
+      showSavedToast(context, path, text: l.p2pDone(name));
+    });
+    final call = ref.watch(activeCallProvider);
+    // The window is shrunk to a corner for the call: only the call is inside.
+    if (call != null && ref.watch(miniCallProvider)) return MiniCallView(call: call);
+    final full = ref.watch(fullscreenStreamProvider);
+    void close() => ref.read(navigationProvider.notifier).open(ref.read(sidebarTabProvider));
+
+    return Stack(
+      children: [
+        // Full-screen stream: the rest is hidden but not closed.
+        Offstage(offstage: full != null, child: const HomeScreen()),
+        if (full != null) Positioned.fill(child: FullscreenStreamView(target: full)),
+        // Contacts, settings and the rest open as a window above the chat.
+        if (!SidebarTab.isTab(current))
+          Positioned.fill(
+            child: AppWindowPanel(
+              key: ValueKey(current),
+              onClose: close,
+              width: switch (current) {
+                AppSection.contacts => 460,
+                AppSection.servers => 760,
+                _ => 860,
+              },
+              height: current == AppSection.settings ? 680 : null,
+              child: switch (current) {
+                AppSection.contacts => const ContactsScreen(),
+                AppSection.servers => const ServersScreen(),
+                AppSection.settings => SettingsScreen(initial: ref.read(settingsRequestProvider)),
+                AppSection.showcase => const ShowcaseScreen(),
+                AppSection.chats || AppSection.spaces => const SizedBox.shrink(),
+              },
+            ),
+          ),
+        Positioned(
+          top: t.space.l,
+          left: 0,
+          right: 0,
+          child: const Center(child: IncomingCallBanner()),
+        ),
+        if (ref.watch(themeEditorOpenProvider)) const Positioned.fill(child: ThemeEditorWindow()),
+        const Positioned(top: 12, right: 16, child: NoticeStack()),
+      ],
+    );
+  }
+}

@@ -1,0 +1,232 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/errors.dart';
+import '../../../core/format.dart';
+import '../../../core/messaging/messaging.dart';
+import '../../../core/messaging/prefs.dart';
+import '../../../core/messaging/secret.dart';
+import '../../../core/windows/windows.dart';
+import '../../../l10n/l10n.dart';
+import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
+import '../../contacts/state/contacts_state.dart';
+import '../../contacts/ui/contact_actions.dart';
+import '../../contacts/ui/person_avatar.dart';
+import '../../contacts/ui/person_card.dart';
+import '../../settings/ui/storage_panel.dart';
+import '../../windows/ui/chat_window.dart';
+import '../state/chats_state.dart';
+import 'delete_room.dart';
+import 'dialogs.dart';
+import 'secret_chat.dart';
+import 'texts.dart';
+
+enum _RoomAction { info, window, peek, edit, pin, unpin, mute, unmute, markUnread, markRead, storage, leave, delete }
+
+/// Chat menu: in a separate window, pin, mute, mark (un)read. `info` adds
+/// "Profile" or "About the group" (the "⋯" menu in the chat header). These
+/// settings are shared by all devices of the account.
+Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offset at, {bool info = false}) async {
+  final l = L10n.of(context);
+  final c = ref.read(clientProvider);
+  if (c == null) return;
+  final unread = r.unread > 0 || r.markedUnread;
+  final action = await showAppMenu<_RoomAction>(context, at, [
+    unread
+        ? AppMenuItem(_RoomAction.markRead, l.roomMarkRead, icon: AppIcons.markRead)
+        : AppMenuItem(_RoomAction.markUnread, l.roomMarkUnread, icon: AppIcons.markUnread),
+    // "Saved messages" is always first anyway.
+    if (r.kind != RoomKind.saved)
+      r.pinned
+          ? AppMenuItem(_RoomAction.unpin, l.roomUnpin, icon: AppIcons.pin)
+          : AppMenuItem(_RoomAction.pin, l.roomPin, icon: AppIcons.pin),
+    r.muted
+        ? AppMenuItem(_RoomAction.unmute, l.roomUnmute, icon: AppIcons.unmuted)
+        : AppMenuItem(_RoomAction.mute, l.roomMute, icon: AppIcons.muted),
+    if (r.kind != RoomKind.saved) AppMenuItem(_RoomAction.peek, l.roomPeek, icon: AppIcons.hideOnline),
+    if (ref.read(appWindowsProvider.notifier).available)
+      AppMenuItem(_RoomAction.window, l.windowOpenChat, icon: AppIcons.newWindow),
+    AppMenuItem(_RoomAction.storage, l.roomStorage, icon: AppIcons.backup),
+    if (info || r.kind == RoomKind.group) ...[
+      const AppMenuItem.divider(),
+      AppMenuItem(
+        _RoomAction.info,
+        r.kind == RoomKind.group ? l.roomInfo : l.personInfo,
+        icon: r.kind == RoomKind.group ? AppIcons.group : AppIcons.person,
+      ),
+      if (r.kind == RoomKind.group && r.myRole != Role.member)
+        AppMenuItem(_RoomAction.edit, l.groupEdit, icon: AppIcons.edit),
+    ],
+    if (r.kind != RoomKind.saved) const AppMenuItem.divider(),
+    if (r.kind == RoomKind.group) AppMenuItem(_RoomAction.leave, l.groupLeave, icon: AppIcons.exit, danger: true),
+    if (canDeleteRoom(r))
+      AppMenuItem(
+        _RoomAction.delete,
+        r.kind == RoomKind.group ? l.deleteGroup : l.deleteChat,
+        icon: AppIcons.delete,
+        danger: true,
+      ),
+  ]);
+  if (action == null || !context.mounted) return;
+  try {
+    switch (action) {
+      case _RoomAction.info:
+        if (r.kind == RoomKind.group) {
+          await showMembersDialog(context, ref, r);
+        } else if (r.peer != null) {
+          await showPersonCard(context, ref, r.peer!);
+        }
+      case _RoomAction.storage:
+        await showServerFilesDialog(context, ref, roomId: r.roomId);
+      case _RoomAction.peek:
+        ref.read(peekRoomProvider.notifier).open(r.roomId);
+      case _RoomAction.edit:
+        await showEditRoomDialog(context, ref, r, l.groupEdit);
+      case _RoomAction.leave:
+        await confirmLeaveGroup(context, ref, r);
+      case _RoomAction.delete:
+        await showDeleteRoomDialog(context, ref, r);
+      case _RoomAction.window:
+        openChatWindow(context, ref, r);
+      case _RoomAction.pin || _RoomAction.unpin:
+        await c.setPinned(roomId: r.roomId, pinned: action == _RoomAction.pin);
+      case _RoomAction.unmute:
+        await c.setMuted(roomId: r.roomId);
+      case _RoomAction.mute:
+        await showMuteMenu(context, ref, r, at);
+      case _RoomAction.markUnread:
+        await c.setMarkedUnread(roomId: r.roomId, unread: true);
+      case _RoomAction.markRead:
+        if (r.last == null || r.unread == 0) {
+          await c.setMarkedUnread(roomId: r.roomId, unread: false);
+        } else {
+          final items = await c.timeline(roomId: r.roomId);
+          final last = items.items.where((i) => i.state == SendState.sent).lastOrNull;
+          if (last != null) await c.markRead(roomId: r.roomId, eventId: last.id);
+        }
+    }
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// How long to mute the chat (or unmute it).
+Future<void> showMuteMenu(BuildContext context, WidgetRef ref, RoomItem r, Offset at) async {
+  final l = L10n.of(context);
+  final c = ref.read(clientProvider);
+  if (c == null) return;
+  const hour = 3600 * 1000;
+  const on = -1;
+  final until = await showAppMenu<int>(context, at, [
+    if (r.muted) AppMenuItem(on, l.roomUnmute, icon: AppIcons.unmuted),
+    AppMenuItem(hour, l.roomMuteHour),
+    AppMenuItem(8 * hour, l.roomMute8h),
+    AppMenuItem(24 * hour, l.roomMuteDay),
+    AppMenuItem(0, l.roomMuteForever),
+  ]);
+  if (until == null) return;
+  final now = DateTime.now().millisecondsSinceEpoch;
+  try {
+    await c.setMuted(roomId: r.roomId, until: until == on ? null : (until == 0 ? 0 : now + until));
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Open "Saved messages" (the room is created on the first opening).
+Future<void> openSaved(BuildContext context, WidgetRef ref) async {
+  final c = ref.read(clientProvider);
+  if (c == null) return;
+  try {
+    ref.read(selectedRoomProvider.notifier).select(await c.savedRoom());
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Chats in the side panel: "Saved messages" always first, then secret ones and
+/// the rest.
+class RoomList extends ConsumerWidget {
+  const RoomList({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final rooms = ref.watch(roomsProvider);
+    final saved = rooms.where((r) => r.kind == RoomKind.saved).firstOrNull;
+    final requests = ref.watch(contactsProvider).value?.incoming ?? const <RequestItem>[];
+    final others = rooms.where((r) => r.kind != RoomKind.saved).toList();
+
+    return ListView(
+      padding: const EdgeInsets.all(6),
+      children: [
+        for (final r in requests)
+          ContactRequestCard(
+            r,
+            key: ValueKey('request:${r.id}'),
+            avatar: PersonAvatar(address: r.person.address, name: r.person.displayName, size: 40, dot: false),
+          ),
+        if (saved != null)
+          RoomRow(saved)
+        else
+          AppChatRow(
+            avatar: const AppAvatar.icon(AppIcons.bookmark, size: 48),
+            title: l.chatSaved,
+            preview: l.chatSavedHint,
+            pinned: true,
+            onTap: () => openSaved(context, ref),
+          ),
+        const SecretChatTiles(),
+        for (final r in others) RoomRow(r),
+        if (others.isEmpty)
+          Padding(
+            padding: EdgeInsets.all(t.space.xl),
+            child: AppText.muted(l.chatsEmpty, align: TextAlign.center),
+          ),
+      ],
+    );
+  }
+}
+
+/// The row of one chat.
+class RoomRow extends ConsumerWidget {
+  const RoomRow(this.room, {super.key});
+
+  final RoomItem room;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final r = room;
+    final title = roomTitle(r, l);
+    final last = r.last;
+    final secret = ref.watch(selectedSecretProvider) != null;
+    final selected = !secret && r.roomId == ref.watch(selectedRoomProvider);
+    // An unfinished message is shown until the person returns to the chat.
+    final draft = selected ? '' : ref.watch(draftProvider(r.roomId)).trim();
+    return AppChatRow(
+      avatar: RoomAvatar(room: r, title: title, size: 48),
+      title: title,
+      titleIcon: r.archived
+          ? AppIcons.archive
+          : r.kind == RoomKind.group
+          ? AppIcons.group
+          : null,
+      previewLabel: draft.isEmpty ? null : l.draftLabel,
+      preview: draft.isEmpty ? lastPreview(r, l) : draft.replaceAll('\n', ' '),
+      time: last == null ? null : formatShortDate(last.ts, l),
+      ticks: last != null && last.mine && r.kind != RoomKind.saved && last.kind == ItemKind.message
+          ? (last.read ? AppIcons.readByOthers : AppIcons.sent)
+          : null,
+      pinned: r.pinned || r.kind == RoomKind.saved,
+      muted: r.muted,
+      unread: r.unread,
+      markedUnread: r.markedUnread,
+      selected: selected,
+      onTap: () => ref.read(selectedRoomProvider.notifier).select(r.roomId),
+      onMenu: (at) => showRoomMenu(context, ref, r, at),
+    );
+  }
+}

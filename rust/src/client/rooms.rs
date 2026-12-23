@@ -1,0 +1,309 @@
+//! Rooms: the chat list, creating direct chats, groups and "Saved messages", members.
+
+use koksha_proto::room::{
+    CreateRoomRequest, Membership, PatchRoomRequest, RoomKind, RoomState, RoomSummary,
+};
+
+use super::timeline::{has_attachments, is_disappearing, is_sticker, message_text};
+use super::{
+    Client, ClientUpdate, CommonRoom, ItemKind, LastMessage, MemberItem, RoomItem, UpdateKind,
+};
+use crate::error::CoreResult;
+use crate::net::Method;
+use crate::store::{TimelineRow, visible};
+
+fn active(m: Membership) -> bool {
+    matches!(m, Membership::Join | Membership::Invite)
+}
+
+impl Client {
+    /// The chat list: pinned first in pinning order, then by last activity. Servers with channels
+    /// and channels themselves are not here, they are in [`Client::spaces`].
+    pub fn rooms(&self) -> CoreResult<Vec<RoomItem>> {
+        let pinned = self.chat_prefs().pinned;
+        let mut rooms: Vec<RoomItem> = self
+            .inner
+            .store
+            .rooms()?
+            .into_iter()
+            .filter(|r| !matches!(r.kind, RoomKind::Space | RoomKind::Channel))
+            .map(|r| self.room_item(r))
+            .collect();
+        // Ordered by visible events: an edit of an old message does not raise the chat.
+        rooms.sort_by_key(|r| std::cmp::Reverse(r.last.as_ref().map_or(0, |l| l.ts)));
+        rooms.sort_by_key(|r| {
+            pinned
+                .iter()
+                .position(|p| *p == r.room_id)
+                .unwrap_or(usize::MAX)
+        });
+        Ok(rooms)
+    }
+
+    pub fn room(&self, room_id: &str) -> CoreResult<Option<RoomItem>> {
+        Ok(self.inner.store.room(room_id)?.map(|r| self.room_item(r)))
+    }
+
+    pub(super) fn room_item(&self, r: RoomSummary) -> RoomItem {
+        let title = match r.kind {
+            RoomKind::Saved => String::new(),
+            RoomKind::Dm => r
+                .peer
+                .as_deref()
+                .map(|p| self.display_name(p))
+                .unwrap_or_default(),
+            RoomKind::Group | RoomKind::Space | RoomKind::Channel => {
+                r.name.clone().unwrap_or_default()
+            }
+        };
+        let last = self.last_message(&r);
+        let prefs = self.chat_prefs();
+        RoomItem {
+            kind: r.kind,
+            title,
+            peer: r.peer,
+            member_count: r.member_count,
+            unread: r.unread,
+            my_role: r.my_role,
+            last,
+            pinned: prefs.pinned.contains(&r.room_id),
+            archived: self.inner.store.is_archived(&r.room_id),
+            muted: prefs.is_muted(&r.room_id, crate::store::now_ms()),
+            marked_unread: prefs.unread.contains(&r.room_id),
+            avatar: r.avatar,
+            can_invite: r.can_invite,
+            proposals: r.proposals,
+            channel: r.channel,
+            room_id: r.room_id,
+        }
+    }
+
+    /// The last line of a chat for the list: edits, reactions and other service events are not
+    /// shown by themselves.
+    fn last_message(&self, r: &RoomSummary) -> Option<LastMessage> {
+        let store = &self.inner.store;
+        let members = r.kind.is_shared();
+        let local = store.last_visible(&r.room_id, members).ok().flatten();
+        // A fresh event may not have reached the database yet.
+        let newest = r
+            .last_event
+            .as_ref()
+            .filter(|e| local.as_ref().is_none_or(|l| l.seq < e.seq) && visible(&e.kind, members));
+        let row = match newest {
+            Some(e) => TimelineRow {
+                event_id: e.event_id.clone(),
+                seq: e.seq,
+                sender: e.sender.clone(),
+                kind: e.kind.clone(),
+                origin_ts: e.origin_ts,
+                raw: e.clone(),
+                body: None,
+                redacted: e.redacted,
+                edited: false,
+                reactions: Vec::new(),
+            },
+            None => local?,
+        };
+        let item = self.item(&row);
+        let body = row.body.as_ref().filter(|_| !row.redacted);
+        let mine = row.sender == self.inner.me;
+        Some(LastMessage {
+            sender_name: item.sender_name.clone(),
+            ts: row.origin_ts,
+            text: body.and_then(message_text),
+            kind: item.kind,
+            has_attachments: body.is_some_and(has_attachments),
+            disappearing: body.is_some_and(is_disappearing),
+            sticker: body.is_some_and(is_sticker),
+            mine,
+            read: mine && row.seq <= r.others_read_seq,
+            service: matches!(
+                item.kind,
+                ItemKind::Member | ItemKind::RoomName | ItemKind::RoomAvatar | ItemKind::Call
+            )
+            .then_some(item),
+            sender: row.sender,
+        })
+    }
+
+    pub(super) async fn create(&self, req: CreateRoomRequest) -> CoreResult<String> {
+        let room: RoomSummary = self.inner.api.send(Method::POST, &["rooms"], &req).await?;
+        self.inner.store.put_room(&room)?;
+        self.emit(ClientUpdate::of(UpdateKind::Rooms));
+        Ok(room.room_id)
+    }
+
+    /// A direct chat (existing or new). Returns the room id.
+    pub async fn open_dm(&self, address: &str) -> CoreResult<String> {
+        self.create(CreateRoomRequest {
+            kind: RoomKind::Dm,
+            members: vec![address.to_owned()],
+            name: None,
+            parent: None,
+            voice: false,
+            private: false,
+        })
+        .await
+    }
+
+    pub async fn create_group(&self, name: &str, members: Vec<String>) -> CoreResult<String> {
+        self.create(CreateRoomRequest {
+            kind: RoomKind::Group,
+            members,
+            name: Some(name.trim().to_owned()),
+            parent: None,
+            voice: false,
+            private: false,
+        })
+        .await
+    }
+
+    /// "Saved messages": a room only for oneself.
+    pub async fn saved_room(&self) -> CoreResult<String> {
+        self.create(CreateRoomRequest {
+            kind: RoomKind::Saved,
+            members: Vec::new(),
+            name: None,
+            parent: None,
+            voice: false,
+            private: false,
+        })
+        .await
+    }
+
+    pub async fn rename_group(&self, room_id: &str, name: &str) -> CoreResult<()> {
+        let req = PatchRoomRequest {
+            name: Some(name.trim().to_owned()),
+            ..PatchRoomRequest::default()
+        };
+        let _: RoomSummary = self
+            .inner
+            .api
+            .send(Method::PATCH, &["rooms", room_id], &req)
+            .await?;
+        Ok(())
+    }
+
+    async fn fetch_members(&self, room_id: &str) -> CoreResult<RoomState> {
+        let state: RoomState = self.inner.api.get(&["rooms", room_id], &[]).await?;
+        self.inner.store.put_members(&state)?;
+        self.fetch_missing_profiles(state.members.iter().map(|m| m.user.clone()).collect());
+        Ok(state)
+    }
+
+    pub(super) fn refresh_members_soon(&self, room_id: &str) {
+        let me = self.clone();
+        let room_id = room_id.to_owned();
+        super::runtime().spawn(async move {
+            if me.fetch_members(&room_id).await.is_ok() {
+                me.emit(ClientUpdate::of(UpdateKind::Rooms));
+            }
+        });
+    }
+
+    /// Groups and servers in common with a person (by members: from the cache or, where it is
+    /// missing, from the server). Direct chats, "Saved messages" and channels do not count.
+    pub async fn common_rooms(&self, address: &str) -> CoreResult<Vec<CommonRoom>> {
+        let mut out = Vec::new();
+        for r in self.inner.store.rooms()? {
+            if !matches!(r.kind, RoomKind::Group | RoomKind::Space) {
+                continue;
+            }
+            let state = match self.inner.store.members(&r.room_id)? {
+                Some(s) => s,
+                None => match self.fetch_members(&r.room_id).await {
+                    Ok(s) => s,
+                    Err(_) => continue,
+                },
+            };
+            let with = state
+                .members
+                .iter()
+                .any(|m| m.user == address && active(m.membership));
+            if with {
+                out.push(CommonRoom {
+                    room_id: r.room_id.clone(),
+                    kind: r.kind,
+                    title: r.name.clone().unwrap_or_default(),
+                    avatar: r.avatar.clone(),
+                });
+            }
+        }
+        out.sort_by_key(|a| a.title.to_lowercase());
+        Ok(out)
+    }
+
+    /// Addresses of those in the room now (messages are encrypted for them).
+    pub(super) async fn active_members(&self, room_id: &str) -> CoreResult<Vec<String>> {
+        let state = match self.inner.store.members(room_id)? {
+            Some(s) => s,
+            None => self.fetch_members(room_id).await?,
+        };
+        let mut list: Vec<String> = state
+            .members
+            .into_iter()
+            .filter(|m| active(m.membership))
+            .map(|m| m.user)
+            .collect();
+        if !list.contains(&self.inner.me) {
+            list.push(self.inner.me.clone());
+        }
+        Ok(list)
+    }
+
+    /// Room members (from the server, the cache is updated).
+    pub async fn members(&self, room_id: &str) -> CoreResult<Vec<MemberItem>> {
+        let state = self.fetch_members(room_id).await?;
+        // The "online" state of members comes in the stream, but the first state has to be asked
+        // for; the list must not wait for it.
+        let users = state
+            .members
+            .iter()
+            .filter(|m| active(m.membership))
+            .map(|m| m.user.clone())
+            .collect();
+        let c = self.clone();
+        tokio::spawn(async move { c.ask_presence(users).await.ok() });
+        let mut list: Vec<MemberItem> = state
+            .members
+            .into_iter()
+            .map(|m| MemberItem {
+                display_name: self.display_name(&m.user),
+                address: m.user,
+                role: m.role,
+                active: active(m.membership),
+                can_invite: m.can_invite,
+            })
+            .collect();
+        list.sort_by(|a, b| {
+            b.active
+                .cmp(&a.active)
+                .then(b.role.cmp(&a.role))
+                .then(a.display_name.cmp(&b.display_name))
+        });
+        Ok(list)
+    }
+
+    pub async fn add_member(&self, room_id: &str, address: &str) -> CoreResult<()> {
+        self.inner
+            .api
+            .call(
+                Method::PUT,
+                &["rooms", room_id, "members", address],
+                None::<&()>,
+            )
+            .await
+    }
+
+    /// Remove a member or, with the own address, leave the group.
+    pub async fn remove_member(&self, room_id: &str, address: &str) -> CoreResult<()> {
+        self.inner
+            .api
+            .call(
+                Method::DELETE,
+                &["rooms", room_id, "members", address],
+                None::<&()>,
+            )
+            .await
+    }
+}

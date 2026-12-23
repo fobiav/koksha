@@ -1,0 +1,98 @@
+# Client architecture
+
+The main rule: **every cross-cutting concern has exactly one mechanism**. A new feature uses the existing mechanisms and does not bring its own.
+
+## Layers
+
+```
+lib/features/*  ── screens and state of features
+      │  use
+lib/core/*      ── actions, settings, errors, the bridge to the core
+lib/ui/*        ── theme (tokens) and components
+      │
+rust/ (core)    ── network, protocol, keys and accounts, local database, encryption, messaging
+      │  depends on
+koksha-proto    ── protocol types shared with the server
+```
+
+Dependencies go only down. A feature does not import another feature; what they share moves to `core/`.
+
+## Where things are
+
+| Folder | The only place where… |
+| --- | --- |
+| `lib/ui/theme/tokens.dart` | colours, spacing, corner radii and fonts are set (tokens) |
+| `lib/ui/theme/themes.dart` | themes (dark, night, light) and `ThemeData` for standard Flutter elements are set |
+| `lib/ui/kit/` | components live: buttons, fields, cards, text, icons (`AppIcons`) |
+| `lib/core/actions/` | actions are described (icon, name, shortcut, handler) |
+| `lib/core/settings/` | settings are described (`ChoiceSetting`, `ToggleSetting`…) and stored (`SettingsBackend`: shared_preferences on disk, memory in tests); the settings screen is built from the registry |
+| `lib/core/language.dart` | the interface language is chosen and stored |
+| `lib/core/platform.dart` | the platform is checked (`isDesktop`, `isAndroid`, `isWindows`) |
+| `lib/core/notifications/` | notifications are shown and it is decided which message deserves one |
+| `lib/core/calls/` | calls live: known and incoming calls, the active call (`activeCallProvider`), handing out the call key, drawing, recording, remote control. Sound, video and screen sharing go only through `CallEngine` (LiveKit in `livekit_engine.dart`) |
+| `lib/core/desktop/` | the desktop window, tray, closing to tray and autostart (`--hidden`) live |
+| `lib/core/windows/` | separate windows (a chat, a stream) live: the list `appWindowsProvider`, the focused window `activeWindowProvider`. Only `native_windows.dart` knows the experimental multi-window API of Flutter |
+| `lib/core/errors.dart` | core errors become texts for people (an action gives its own wording through the `api` parameter) |
+| `lib/core/secrets/` | tokens and keys are stored (`SecretStore`: the protected storage of the system, memory in tests) |
+| `lib/core/messaging/` | the messaging client of the current account is created (`clientProvider`), its changes are listened to (`listenUpdates`), the open chat is kept (`selectedRoomProvider`) |
+| `lib/core/format.dart` | time and file sizes are formatted |
+| `lib/core/accounts/` | accounts of the device and the current session (`currentSessionProvider`) are kept: adding, switching, logging out; the server offered for sign-up (`preferredServerProvider`) |
+| `lib/core/rust/bridge/` | bridge code lives (generated, not edited by hand) |
+| `lib/l10n/app_*.arb` | interface texts live, one file per language |
+| `lib/features/<feature>/` | a feature lives: `ui/` screens, `state/` state (Riverpod), `data/` calls to the core |
+| `lib/app/` | the app is put together: the root of every window (`AppRoot`: theme, localization), separate windows next to the main one (`AppWindowsHost`), sections, shortcuts; `SystemServices` turns on the tray and notifications (only from `main`) |
+| `rust/src/api/` | core functions visible from Dart (a thin layer) |
+| `rust/src/net/` | HTTP requests, WebSocket and SSH are created, server errors are parsed |
+| `rust/src/p2p/` | direct file transfer: a WebRTC connection, STUN, pieces and frames; it knows nothing about accounts (who gives what to whom is in `client/p2p.rs`) |
+| `rust/src/deploy/` | an own server is installed, updated and backed up: SSH → root or sudo → the script from the crate `koksha-deploy` → the result |
+| `rust/src/host/` | the server on this computer runs: the embedded `koksha-server` (`run::start`) with settings from `koksha_deploy::params` |
+| `rust/src/crypto/` | cryptography lives: keys from a password (Argon2id + HKDF), the copy of the identity key (XChaCha20-Poly1305), Ed25519 keys, the recovery phrase (BIP-39) |
+| `rust/src/account/` | choosing a server, sign-up, login and logout happen (the password never reaches the server); `recovery.rs`: the phrase, the account data copy, the backup server, moving and restoring (spec 09) |
+| `rust/src/store/` | the local account database lives (SQLite with migrations); secrets are sealed with the device key |
+| `rust/src/e2ee/` | messages are encrypted: vodozemac (Olm between devices, Megolm in rooms), devices are checked against the profile, room keys are backed up |
+| `rust/src/client/` | messaging of an account works: the event stream (WebSocket with reconnection), rooms, the timeline, the send queue, contacts, files, calls |
+| `rust/src/error.rs` | the core error type is described |
+
+## Messaging
+
+The interface knows nothing about encryption and network. It reads ready data from the client (`rooms`, `timeline`, `contacts`) and reads it again when a `ClientUpdate` says what has changed.
+
+- A message first goes to the `pending` queue (it is seen at once), then it is encrypted and sent with a `txn_id`. After a reconnection the queue is sent again and the server does not create a duplicate.
+- An event that came without its key is kept with its `session_id` and decrypted when the key arrives over Olm or from the key backup.
+- The local database is `<data folder>/accounts/<address hash>/<device>.db`. Its encryption key is derived from the device key, which is kept in the protected storage of the system. Logging out deletes the database.
+
+## Calls
+
+- The server gives a LiveKit token and announces the state of the call (`UpdateKind.call`). An incoming call is an ongoing call without any of my devices in it.
+- Frames are encrypted with a common call key (LiveKit E2EE). The keeper, the device that joined before all others, makes the key and hands it out: the current one to newcomers, a new one to everyone after somebody leaves (over Olm, spec 07 §7.6).
+- During a call the client sends `ping` every 30 s. In a direct chat it hangs up after 5 minutes alone.
+
+## Own server
+
+The section **Own server** (`features/servers`) and the button on the first screen. The wizard asks for the address, login and a password or key, shows the fingerprint of the server key for confirmation, then the settings, then the progress by steps. There is one task for the whole app (`deployJobProvider`). The core stream ends with `done` or `failed`. The list (`myServersProvider`, in `SecretStore`) keeps the login address, the fingerprint and the result; the SSH password and key are asked for before every task and never saved.
+
+## Moving and recovery
+
+Everything is in `rust/src/account/recovery.rs`. The password and the phrase never reach the server: it gets only derived values and encrypted copies of the key.
+
+- The account data copy (contacts, blocks, rooms with members) is encrypted with a key derived from the identity key. It lies on the home server and goes to the backup server from there.
+- Moving and restoring register a new address with the same identity key, sign a `MoveRecord` and send it to the addresses from the data copy.
+- The error `gone` carries the new address in `CoreError.movedTo`.
+- Only `accountBackupProvider` updates the data copy in the background.
+
+## Look rules (checked automatically)
+
+Not allowed outside `lib/ui/`: `Color(…)`, `Colors.…`, `TextStyle(…)`, standard Flutter buttons and fields, `Icons.…`, numeric corner radii and interface texts as strings in `Text('…')`. The check is `tool/design_rules.dart`; the test `test/design_rules_test.dart` and CI run it. If a component or a token is missing, add it to `lib/ui/` (and to the showcase, `features/showcase`).
+
+So every new button is an `AppButton`: it takes colours from tokens and follows the theme and the theme editor by itself.
+
+## How to add a feature
+
+1. Protocol: types and events in `koksha_server/crates/proto` and `docs/spec`.
+2. Core: the logic in `rust/src/<area>/`, a thin function in `rust/src/api/`, then `flutter_rust_bridge_codegen generate`.
+3. `lib/features/<feature>/data/`: a wrapper over the bridge (screens do not call the bridge).
+4. `lib/features/<feature>/state/`: state (a Riverpod `Notifier`).
+5. `lib/features/<feature>/ui/`: screens built only from `ui/kit`.
+6. Texts: `lib/l10n/app_en.arb` and all other languages.
+7. Actions: an `AppAction` and a line in the registry. Settings: an entry in `settings_registry.dart`.
+8. Tests: Dart in `test/`, Rust next to the code; scenarios against a real server in `rust/tests/` (the server runs in the same process).

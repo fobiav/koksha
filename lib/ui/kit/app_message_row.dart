@@ -1,0 +1,331 @@
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+import 'app_avatar.dart';
+import 'app_icon.dart';
+
+/// Look of the timeline: bubbles (direct chats and groups) or rows, as in
+/// Discord (server channels).
+enum AppMessageStyle { bubbles, flat }
+
+/// The place of one message in the timeline: avatar on the left, content,
+/// highlight on hover and selection. In bubbles the avatar stands at the last
+/// one of a bundle ([last]), in rows at the first ([first]).
+class AppMessageRow extends StatefulWidget {
+  const AppMessageRow({
+    super.key,
+    required this.child,
+    this.avatar,
+    this.style = AppMessageStyle.bubbles,
+    this.first = true,
+    this.last = true,
+    this.wide = false,
+    this.selecting = false,
+    this.selected = false,
+    this.selectable = true,
+    this.hoverAction,
+    this.sideTime,
+    this.onTap,
+    this.onMenu,
+  });
+
+  final Widget child;
+  final Widget? avatar;
+  final AppMessageStyle style;
+  final bool first;
+  final bool last;
+
+  /// Without a place for the avatar ("Saved messages").
+  final bool wide;
+
+  /// Messages are being selected: a column of ticks on the left, next to the
+  /// messages.
+  final bool selecting;
+  final bool selected;
+
+  /// Whether this row can be selected (a call cannot, it has no tick).
+  final bool selectable;
+
+  /// A button under the message seen on hover (reaction).
+  final Widget? hoverAction;
+
+  /// Time on the left on hover, for rows without a header.
+  final String? sideTime;
+  final VoidCallback? onTap;
+  final void Function(Offset position)? onMenu;
+
+  @override
+  State<AppMessageRow> createState() => _AppMessageRowState();
+}
+
+class _AppMessageRowState extends State<AppMessageRow> {
+  bool _hover = false;
+  bool _right = false;
+
+  /// Width of the tick column. There is always room for it on the right, so
+  /// rows shift during selection but are not wrapped again.
+  static const _checks = 32.0;
+
+  final _link = LayerLink();
+  final _anchor = GlobalKey();
+  final _action = OverlayPortalController();
+  bool _overAction = false;
+  double _lift = 0;
+
+  /// The button hangs from the bottom edge of the message; at the bottom of the
+  /// timeline it is higher, so as not to lie on the message field.
+  void _syncAction() {
+    final show = (_hover || _overAction) && !widget.selecting && widget.hoverAction != null;
+    if (show == _action.isShowing) return;
+    if (!show) return _action.hide();
+    final box = _anchor.currentContext?.findRenderObject() as RenderBox?;
+    final list = Scrollable.maybeOf(context)?.context.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy + _hang;
+    final edge = list == null ? bottom : list.localToGlobal(Offset(0, list.size.height)).dy;
+    _lift = bottom > edge ? bottom - edge : 0;
+    _action.show();
+  }
+
+  static const _hang = 20.0;
+
+  void _over({bool? row, bool? action}) {
+    setState(() {
+      _hover = row ?? _hover;
+      _overAction = action ?? _overAction;
+    });
+    // The mouse goes from the message to the button within one tick: wait for
+    // its end.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncAction();
+    });
+  }
+
+  @override
+  void didUpdateWidget(AppMessageRow old) {
+    super.didUpdateWidget(old);
+    if (widget.selecting != old.selecting) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncAction();
+      });
+    }
+  }
+
+  Widget _hanging(BuildContext context) {
+    final c = this.context.tokens.colors;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: CompositedTransformFollower(
+        link: _link,
+        showWhenUnlinked: false,
+        targetAnchor: Alignment.bottomRight,
+        followerAnchor: Alignment.bottomRight,
+        offset: Offset(0, _hang - _lift),
+        child: MouseRegion(
+          onEnter: (_) => _over(action: true),
+          onExit: (_) => _over(action: false),
+          child: Material(
+            color: c.surfaceRaised,
+            elevation: 2,
+            shape: CircleBorder(side: BorderSide(color: c.border)),
+            child: widget.hoverAction,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final t = context.tokens;
+    final c = t.colors;
+    final flat = w.style == AppMessageStyle.flat;
+    final shift = w.selecting ? _checks : 0.0;
+    final left = (w.wide ? 16.0 : (flat ? 72.0 : 62.0)) + shift;
+    final color = w.selected
+        ? c.accent.withValues(alpha: 0.18)
+        : _hover
+        ? c.text.withValues(alpha: 0.035)
+        : c.text.withValues(alpha: 0);
+    return Padding(
+      padding: EdgeInsets.only(top: w.first ? (flat ? 14 : 10) : 0),
+      child: MouseRegion(
+        onEnter: (_) => _over(row: true),
+        onExit: (_) => _over(row: false),
+        // The right button is listened to directly: otherwise selectable text
+        // inside takes it.
+        child: Listener(
+          onPointerDown: (e) => _right = e.buttons == kSecondaryButton,
+          onPointerUp: (e) {
+            if (_right) w.onMenu?.call(e.position);
+            _right = false;
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: w.onTap,
+            onLongPressStart: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
+            child: ColoredBox(
+              color: color,
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(left, flat ? 3 : 1, 16 + _checks - shift, flat ? 3 : 1),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: CompositedTransformTarget(
+                        link: _link,
+                        child: OverlayPortal(
+                          key: _anchor,
+                          controller: _action,
+                          overlayChildBuilder: _hanging,
+                          child: w.child,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (w.selecting && w.selectable)
+                    Positioned(
+                      left: 14,
+                      top: 0,
+                      bottom: 0,
+                      child: Icon(
+                        w.selected ? AppIcons.selected : AppIcons.pending,
+                        size: 22,
+                        color: w.selected ? c.accent : c.textMuted,
+                      ),
+                    ),
+                  if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
+                    flat
+                        ? Positioned(left: 16 + shift, top: 6, child: w.avatar!)
+                        : Positioned(left: 16 + shift, bottom: 1, child: w.avatar!),
+                  if (flat && !w.first && _hover && w.sideTime != null)
+                    Positioned(
+                      left: 16 + shift,
+                      top: 5,
+                      width: 44,
+                      child: Text(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Header of a channel row: name and time.
+class AppMessageHead extends StatelessWidget {
+  const AppMessageHead({super.key, required this.name, required this.time, this.color, this.onTap});
+
+  final String name;
+  final String time;
+  final Color? color;
+  final ValueChanged<Offset>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      spacing: 8,
+      children: [
+        Flexible(
+          child: AppSenderName(name, color: color, style: t.text.bodyStrong, onTap: onTap),
+        ),
+        Text(time, style: t.text.caption.copyWith(color: t.colors.textFaint)),
+      ],
+    );
+  }
+}
+
+/// The sender's name in the person's colour; a press (any button) opens the
+/// person menu.
+class AppSenderName extends StatelessWidget {
+  const AppSenderName(this.name, {super.key, this.color, this.style, this.onTap});
+
+  final String name;
+  final Color? color;
+  final TextStyle? style;
+  final ValueChanged<Offset>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final base = style ?? t.text.muted.copyWith(fontWeight: FontWeight.w600, height: 1.3);
+    final text = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: color == null ? base : base.copyWith(color: nameColor(color!, t.colors)),
+    );
+    final tap = onTap;
+    if (tap == null) return text;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTapUp: (d) => tap(d.globalPosition),
+        onSecondaryTapUp: (d) => tap(d.globalPosition),
+        child: text,
+      ),
+    );
+  }
+}
+
+/// Start of a channel: a large icon, "Welcome" and a caption.
+class AppChannelIntro extends StatelessWidget {
+  const AppChannelIntro({super.key, required this.icon, required this.title, required this.text});
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: t.colors.active, shape: BoxShape.circle),
+            child: Icon(icon, size: 34, color: t.colors.onAccent),
+          ),
+          const SizedBox(height: 8),
+          Text(title, style: t.text.title),
+          const SizedBox(height: 4),
+          Text(text, style: t.text.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// A flash around the message jumped to: lights up and fades.
+class AppFlash extends StatelessWidget {
+  const AppFlash({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.tokens.colors.accent;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1, end: 0),
+      duration: const Duration(milliseconds: 1600),
+      curve: Curves.easeIn,
+      builder: (_, v, child) => ColoredBox(
+        color: accent.withValues(alpha: 0.3 * v),
+        child: child,
+      ),
+      child: child,
+    );
+  }
+}

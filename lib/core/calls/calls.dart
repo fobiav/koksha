@@ -1,0 +1,740 @@
+// Calls of the current account: which calls are going on (incoming), the own
+// current call, microphone and camera, handing out the call key (spec 07 §7.6).
+//
+// The core knows who is in a call and delivers keys; [CallEngine] is sound and
+// video.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../log.dart';
+import '../messaging/messaging.dart';
+import '../messaging/presence.dart';
+import '../platform.dart';
+import '../poll.dart';
+import '../settings/settings_registry.dart';
+import '../settings/settings_store.dart';
+import '../sound/sounds.dart';
+import 'call_cipher.dart';
+import 'call_engine.dart';
+import 'livekit_engine.dart';
+import 'microphone.dart';
+import 'self_audio.dart';
+
+export 'call_cipher.dart' show CallCipher, callCipherProvider;
+export 'call_engine.dart';
+export 'drawing.dart';
+export 'fullscreen.dart';
+export 'mini_call.dart';
+export 'recording.dart';
+export 'remote_control.dart';
+export 'screen_overlay.dart' show ScreenPen, screenPenProvider;
+export 'self_audio.dart';
+
+/// System devices to choose from in settings (replaced in tests).
+final mediaDevicesProvider = FutureProvider.autoDispose<List<MediaDeviceInfo>>((ref) => systemMediaDevices());
+
+/// Camera preview (a fake in tests).
+final cameraPreviewProvider = Provider<CameraPreviewFactory>((ref) => LiveKitCameraPreview.new);
+
+/// Volume of a participant's stream sound by frequency, for the equalizer.
+final screenLevelsProvider = StreamProvider.autoDispose.family<List<double>, String>((ref, identity) {
+  final ctl = ref.read(activeCallProvider.notifier);
+  // The track does not appear right after "listen": connect once it is there.
+  ref.watch(activeCallProvider.select((_) => ctl.engine?.screenLevels(identity) != null));
+  return ctl.engine?.screenLevels(identity) ?? const Stream.empty();
+});
+
+final callEngineFactoryProvider = Provider<CallEngineFactory>((ref) => LiveKitEngine.new);
+
+/// Ongoing calls by room.
+class KnownCalls extends Notifier<Map<String, CallInfo>> {
+  @override
+  Map<String, CallInfo> build() {
+    final c = ref.watch(clientProvider);
+    listenUpdates(ref, (u) => u.kind == UpdateKind.call && u.roomId != null, (u) {
+      final next = {...state};
+      if (u.call case final call?) {
+        next[u.roomId!] = call;
+      } else {
+        next.remove(u.roomId);
+      }
+      state = next;
+    });
+    return {for (final call in c?.knownCalls() ?? const <CallInfo>[]) call.roomId: call};
+  }
+}
+
+final knownCallsProvider = NotifierProvider<KnownCalls, Map<String, CallInfo>>(KnownCalls.new);
+
+/// Calls declined on this device (by `call_id`).
+class DeclinedCalls extends Notifier<Set<String>> {
+  @override
+  Set<String> build() {
+    ref.watch(clientProvider);
+    return const {};
+  }
+
+  void add(String callId) => state = {...state, callId};
+}
+
+final declinedCallsProvider = NotifierProvider<DeclinedCalls, Set<String>>(DeclinedCalls.new);
+
+/// Incoming call: it is on, I am not in it from any device, I have not declined
+/// it and am not in another call. Voice channels of servers do not ring: people
+/// enter them on their own.
+final incomingCallProvider = Provider<CallInfo?>((ref) {
+  final client = ref.watch(clientProvider);
+  final me = client?.me();
+  final active = ref.watch(activeCallProvider);
+  final declined = ref.watch(declinedCallsProvider);
+  if (me == null || active != null) return null;
+  for (final call in ref.watch(knownCallsProvider).values) {
+    if (declined.contains(call.callId) || call.startedBy == me) continue;
+    if (call.members.any((m) => m.user == me)) continue;
+    if (client?.room(roomId: call.roomId)?.kind == RoomKind.channel) continue;
+    return call;
+  }
+  return null;
+});
+
+/// Connection statistics while someone looks at them: measured every two
+/// seconds.
+final callStatsProvider = StreamProvider.autoDispose<CallStats?>((ref) {
+  final id = ref.watch(activeCallProvider.select((c) => c?.phase == CallPhase.live ? c?.call.callId : null));
+  if (id == null) return const Stream.empty();
+  final ctl = ref.read(activeCallProvider.notifier);
+  CallStats? prev;
+  final clock = Stopwatch()..start();
+  return poll(ref, const Duration(seconds: 2), () async {
+    final now = await ctl.engine?.stats();
+    final last = prev;
+    final seconds = clock.elapsedMilliseconds / 1000;
+    clock.reset();
+    prev = now;
+    return now == null || last == null ? now : now.since(last, seconds);
+  });
+});
+
+/// The melody while someone calls me; silence with "do not disturb". Lives as
+/// long as the app runs.
+final incomingRingProvider = Provider<void>((ref) {
+  final player = ref.read(soundPlayerProvider);
+  final ringing = ref.watch(incomingCallProvider.select((c) => c != null));
+  final quiet = ref.watch(privacyProvider)?.status == UserStatus.dnd;
+  final muted = ref.watch(
+    incomingCallProvider.select((c) => c == null ? null : ref.read(clientProvider)?.room(roomId: c.roomId)?.muted),
+  );
+  if (!ringing || quiet || muted == true) return;
+  player.loop(LoopSound.ring, true);
+  ref.onDispose(() => player.loop(LoopSound.ring, false));
+});
+
+/// Volume of people in calls (address → 0…2) and separately of their streams,
+/// stored on the device next to the settings.
+class CallVolumes extends Notifier<Map<String, double>> {
+  static const key = 'calls.volumes';
+
+  @override
+  Map<String, double> build() {
+    final raw = ref.watch(settingsBackendProvider).load()[key];
+    if (raw == null) return const {};
+    try {
+      return {for (final e in (jsonDecode(raw) as Map<String, dynamic>).entries) e.key: (e.value as num).toDouble()};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static const _screen = 'screen:';
+
+  static String _key(String user, bool screen) => screen ? '$_screen$user' : user;
+
+  /// Whose volume is stored under the key and whether it is a stream sound.
+  static (String, bool) parse(String key) =>
+      key.startsWith(_screen) ? (key.substring(_screen.length), true) : (key, false);
+
+  double of(String user, {bool screen = false}) => state[_key(user, screen)] ?? 1;
+
+  void set(String user, double volume, {bool screen = false}) {
+    final next = {...state};
+    final key = _key(user, screen);
+    (volume - 1).abs() < 0.01 ? next.remove(key) : next[key] = volume;
+    state = next;
+    unawaited(ref.read(settingsBackendProvider).save(CallVolumes.key, jsonEncode(next)));
+  }
+}
+
+final callVolumesProvider = NotifierProvider<CallVolumes, Map<String, double>>(CallVolumes.new);
+
+/// A participant's message on the data channel (already decrypted).
+class CallDataMessage {
+  const CallDataMessage({required this.identity, required this.topic, required this.json});
+
+  /// `address|device` of the sender.
+  final String identity;
+  final String topic;
+  final Map<String, Object?> json;
+}
+
+/// State of the own call.
+enum CallPhase { connecting, waitingKey, live, ended }
+
+class ActiveCall {
+  const ActiveCall({
+    required this.roomId,
+    required this.call,
+    required this.phase,
+    this.participants = const [],
+    this.micOn = true,
+    this.cameraOn = false,
+    this.sharing = false,
+    this.screenOn = false,
+    this.screenSound = false,
+    this.declinedBy = const [],
+  });
+
+  final String roomId;
+  final CallInfo call;
+  final CallPhase phase;
+  final List<EngineParticipant> participants;
+  final bool micOn;
+  final bool cameraOn;
+
+  /// My stream is on (picture or sound may be paused).
+  final bool sharing;
+
+  /// The picture of my stream is being sent.
+  final bool screenOn;
+
+  /// The sound of my stream is being sent.
+  final bool screenSound;
+
+  /// Who did not answer (in a direct chat the call ends).
+  final List<String> declinedBy;
+
+  ActiveCall copyWith({
+    CallInfo? call,
+    CallPhase? phase,
+    List<EngineParticipant>? participants,
+    bool? micOn,
+    bool? cameraOn,
+    bool? sharing,
+    bool? screenOn,
+    bool? screenSound,
+    List<String>? declinedBy,
+  }) => ActiveCall(
+    roomId: roomId,
+    call: call ?? this.call,
+    phase: phase ?? this.phase,
+    participants: participants ?? this.participants,
+    micOn: micOn ?? this.micOn,
+    cameraOn: cameraOn ?? this.cameraOn,
+    sharing: sharing ?? this.sharing,
+    screenOn: screenOn ?? this.screenOn,
+    screenSound: screenSound ?? this.screenSound,
+    declinedBy: declinedBy ?? this.declinedBy,
+  );
+
+  /// A participant's name by `address|device`.
+  String nameOf(String identity) {
+    final user = identity.split('|').first;
+    return call.members.where((m) => m.user == user).firstOrNull?.name ?? user.split('@').first;
+  }
+}
+
+/// The device that keeps the key: the one in the call with the smallest
+/// `joined_at`.
+CallMemberInfo? keyHolder(CallInfo call) {
+  final list = [...call.members]
+    ..sort((a, b) {
+      final t = a.joinedAt.compareTo(b.joinedAt);
+      return t != 0 ? t : '${a.user}|${a.deviceId}'.compareTo('${b.user}|${b.deviceId}');
+    });
+  return list.firstOrNull;
+}
+
+String _id(CallMemberInfo m) => '${m.user}|${m.deviceId}';
+
+/// How long to wait for the others to get the new key before encrypting with
+/// it.
+const keySwitchDelay = Duration(milliseconds: 600);
+
+/// How long to wait for someone in a direct chat or group before hanging up.
+const aloneLimit = Duration(minutes: 5);
+
+class ActiveCallController extends Notifier<ActiveCall?> {
+  CallEngine? _engine;
+  StreamSubscription<void>? _engineSub;
+  StreamSubscription<EngineData>? _dataSub;
+  final _callData = StreamController<CallDataMessage>.broadcast();
+
+  /// The previous call key: messages sent before the change are still arriving.
+  Uint8List? _prevKey;
+  Timer? _ping;
+  Timer? _alone;
+  Uint8List? _key;
+  int _keyIndex = 0;
+  final _random = Random.secure();
+  bool _ringing = false;
+
+  /// Someone besides me has been in the call: ringing is no longer needed.
+  bool _met = false;
+
+  @override
+  ActiveCall? build() {
+    ref.watch(clientProvider);
+    listenUpdates(ref, (u) => u.roomId == state?.roomId, _onUpdate);
+    // Microphone processing was changed in settings during a call: apply at
+    // once.
+    ref.listen(settingsProvider, (_, _) {
+      final mic = _micProcessing();
+      if (mic != _mic) {
+        _mic = mic;
+        unawaited(_engine?.setMicProcessing(mic).catchError((Object _) {}));
+      }
+      final devices = _callDevices();
+      if (devices != _devices) {
+        _devices = devices;
+        unawaited(_engine?.setDevices(devices).catchError((Object _) {}));
+      }
+    });
+    ref.listen(selfAudioProvider, (_, next) => unawaited(_applySelf(next)));
+    ref.listen(micListeningProvider, (_, _) => unawaited(_applySelf(ref.read(selfAudioProvider))));
+    ref.onDispose(_teardown);
+    ref.onDispose(_callData.close);
+    return null;
+  }
+
+  MicProcessing? _mic;
+
+  /// Holds the system microphone volume while the call is on.
+  Microphone? _held;
+  CallDevices? _devices;
+
+  CallDevices _callDevices() {
+    final s = ref.read(settingsProvider.notifier);
+    return CallDevices(
+      microphone: s.valueOf(microphoneSetting),
+      speaker: s.valueOf(speakerSetting),
+      camera: s.valueOf(cameraSetting),
+    );
+  }
+
+  MicProcessing _micProcessing() {
+    final s = ref.read(settingsProvider.notifier);
+    return MicProcessing(
+      noiseSuppression: s.valueOf(noiseSuppressionSetting),
+      echoCancellation: s.valueOf(echoCancellationSetting),
+      // On Windows the app has its own automatic gain with memory per
+      // microphone; a second one would interfere.
+      autoGain: s.valueOf(autoGainSetting) && !ref.read(microphoneProvider).supported,
+      highPass: s.valueOf(highPassSetting),
+    );
+  }
+
+  KokshaClient? get _client => ref.read(clientProvider);
+
+  Uint8List _newKey() => Uint8List.fromList(List.generate(32, (_) => _random.nextInt(256)));
+
+  /// Join the call of a room (or start it).
+  Future<void> join(String roomId) async {
+    final c = _client;
+    if (c == null || state != null) return;
+    appLog.add('Call', 'joining');
+    final joined = await c.joinCall(roomId: roomId);
+    final engine = ref.read(callEngineFactoryProvider)();
+    _engine = engine;
+    final alone = joined.call.members.length == 1;
+    if (alone) {
+      _key = _newKey();
+      _keyIndex = 0;
+    }
+    final self = ref.read(selfAudioProvider);
+    state = ActiveCall(
+      roomId: roomId,
+      micOn: self.mic,
+      call: joined.call,
+      phase: alone ? CallPhase.connecting : CallPhase.waitingKey,
+    );
+    _engineSub = engine.changes.listen((_) => _onEngine());
+    _dataSub = engine.data.listen(_onData);
+    _met = !alone;
+    _ping = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (state != null) unawaited(c.pingCall(roomId: roomId).catchError((Object _) {}));
+    });
+    try {
+      _mic = _micProcessing();
+      _devices = _callDevices();
+      if (self.deafened) await engine.setDeafened(true);
+      await engine.connect(
+        url: joined.url,
+        token: joined.token,
+        key: _key,
+        keyIndex: _keyIndex,
+        mic: _mic!,
+        micOn: self.mic,
+        devices: _devices!,
+      );
+      // Threshold and gain; if they cannot be attached, the sound goes as is.
+      final mic = ref.read(microphoneProvider);
+      if (mic.supported) {
+        mic
+          ..attach()
+          // Windows and headset programs like to move the microphone volume.
+          ..holdVolume(true);
+        _held = mic;
+      }
+      _sound(AppSound.join);
+      // Switched while connecting.
+      await _applySelf(ref.read(selfAudioProvider));
+    } catch (e) {
+      appLog.error('Call', e);
+      await leave();
+      rethrow;
+    }
+    appLog.add(
+      'Call',
+      'connected, participants: ${joined.call.members.length}, key: ${_key == null ? 'waiting' : 'ready'}',
+    );
+    if (_key != null && state != null) state = state!.copyWith(phase: CallPhase.live);
+    _checkAlone();
+    _applyMuted();
+    // Volumes of people from previous calls.
+    for (final MapEntry(:key, value: v) in ref.read(callVolumesProvider).entries) {
+      final (user, screen) = CallVolumes.parse(key);
+      unawaited(engine.setVolume(user, v, screen: screen).catchError((Object _) {}));
+    }
+  }
+
+  /// Data from other participants (drawings and so on).
+  Stream<CallDataMessage> get callData => _callData.stream;
+
+  /// Send to all participants encrypted with the call key. Nothing is sent
+  /// while there is no key.
+  Future<void> sendCallData(String topic, Map<String, Object?> json) async {
+    final key = _key;
+    final e = _engine;
+    if (key == null || e == null) return;
+    final sealed = ref.read(callCipherProvider).seal(key, Uint8List.fromList(utf8.encode(jsonEncode(json))));
+    await e.sendData(topic, sealed);
+  }
+
+  void _onData(EngineData d) {
+    final cipher = ref.read(callCipherProvider);
+    for (final key in [_key, _prevKey]) {
+      if (key == null) continue;
+      try {
+        final json = jsonDecode(utf8.decode(cipher.open(key, d.data)));
+        if (json is Map<String, Object?> && !_callData.isClosed) {
+          _callData.add(CallDataMessage(identity: d.identity, topic: d.topic, json: json));
+        }
+        return;
+      } catch (_) {
+        // Not this key: try the previous one.
+      }
+    }
+  }
+
+  void _useKey(Uint8List key, int index) {
+    if (_key != null && !_sameKey(_key!, key)) _prevKey = _key;
+    _key = key;
+    _keyIndex = index;
+  }
+
+  static bool _sameKey(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Volume of a person or of their stream: in this call and later ones.
+  Future<void> setVolume(String user, double volume, {bool screen = false}) async {
+    ref.read(callVolumesProvider.notifier).set(user, volume, screen: screen);
+    await _engine?.setVolume(user, volume, screen: screen);
+  }
+
+  /// Watch a participant's screen, only listen, or stop.
+  Future<void> watchScreen(String identity, ScreenWatch mode) async {
+    await _engine?.watchScreen(identity, mode);
+    _onEngine();
+  }
+
+  /// Do not answer.
+  Future<void> decline(CallInfo call) async {
+    ref.read(declinedCallsProvider.notifier).add(call.callId);
+    await _client?.declineCall(roomId: call.roomId, callId: call.callId);
+  }
+
+  /// Hang up.
+  Future<void> leave() async {
+    final s = state;
+    if (s == null) return;
+    state = null;
+    appLog.add('Call', 'left');
+    final c = _client;
+    _sound(AppSound.leave);
+    await _teardown();
+    try {
+      await c?.leaveCall(roomId: s.roomId);
+    } catch (_) {
+      // The server removes the device by itself once pings stop.
+    }
+  }
+
+  /// Own microphone and sound in the call media.
+  Future<void> _applySelf(SelfAudio self) async {
+    final e = _engine;
+    if (e == null || state == null) return;
+    try {
+      await e.setDeafened(self.deafened);
+      // While I listen to myself in the microphone test, the call does not hear
+      // me. When a voice channel admin has muted me, I stay silent until they
+      // unmute.
+      final on = self.mic && !ref.read(micListeningProvider) && !mutedByAdmin;
+      if (state?.micOn != on) await e.setMicrophone(on);
+      state = state?.copyWith(micOn: on);
+    } catch (_) {
+      // No microphone or no access to it: stay in the call without it.
+      state = state?.copyWith(micOn: false);
+    }
+  }
+
+  /// A voice channel admin has muted me.
+  bool get mutedByAdmin => state?.call.members.any((m) => m.me && m.muted) ?? false;
+
+  /// Five emoji: the same for everyone in the call means nobody is
+  /// eavesdropping.
+  List<String>? get code => _key == null ? null : ref.read(callCipherProvider).code(_key!);
+
+  void _sound(AppSound sound) {
+    if (ref.read(settingsProvider.notifier).valueOf(callSoundsSetting)) ref.read(soundPlayerProvider).play(sound);
+  }
+
+  /// Turn the camera on (with the device and quality from settings) or off.
+  Future<void> setCamera(bool on) async {
+    if (state == null) return;
+    final s = ref.read(settingsProvider.notifier);
+    await _engine?.setCamera(
+      on,
+      device: s.valueOf(cameraSetting),
+      quality: s.valueOf(cameraQualitySetting),
+      mirror: s.valueOf(cameraMirrorSetting),
+    );
+    state = state?.copyWith(cameraOn: on);
+  }
+
+  CallEngine? get engine => _engine;
+
+  /// Screens and windows to share.
+  Future<List<ScreenSource>> screenSources() async => await _engine?.screenSources() ?? const [];
+
+  Future<Set<ScreenCodec>> screenCodecs() async => await _engine?.screenCodecs() ?? ScreenCodec.values.toSet();
+
+  /// Share a screen or window the way it was chosen last time (the picker
+  /// writes the choice to settings).
+  Future<void> startScreenShare(ScreenSource source) async {
+    final e = _engine;
+    if (e == null || state == null) return;
+    final s = ref.read(settingsProvider.notifier);
+    final options = ScreenShareOptions(
+      // Only Windows can capture system sound.
+      mode: isWindows ? s.valueOf(screenModeSetting) : ScreenMode.video,
+      quality: s.valueOf(screenQualitySetting),
+      codec: s.valueOf(screenCodecSetting),
+    );
+    final what =
+        '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';
+    try {
+      await e.startScreenShare(source, options);
+      appLog.add('Stream', 'started: $what');
+    } catch (err) {
+      appLog.error('Stream ($what)', err);
+      rethrow;
+    }
+    _shared = source;
+    _sharedMode = options.mode;
+    state = state?.copyWith(
+      sharing: true,
+      screenOn: options.mode != ScreenMode.sound,
+      screenSound: options.mode != ScreenMode.video,
+    );
+  }
+
+  /// Pause or resume the picture or the sound of the own stream.
+  Future<void> setScreenPart({bool? video, bool? sound}) async {
+    await _engine?.setScreenPart(video: video, sound: sound);
+    state = state?.copyWith(screenOn: video, screenSound: sound);
+  }
+
+  Future<void> stopScreenShare() async {
+    await _engine?.stopScreenShare();
+    appLog.add('Stream', 'stopped');
+    _shared = null;
+    state = state?.copyWith(sharing: false, screenOn: false, screenSound: false);
+  }
+
+  ScreenSource? _shared;
+  ScreenMode _sharedMode = ScreenMode.both;
+
+  /// What my current stream sends.
+  ScreenMode get sharedMode => _sharedMode;
+
+  /// What I am sharing now (for remote control).
+  ScreenSource? get sharedSource => state?.screenOn == true ? _shared : null;
+
+  Future<void> _teardown() async {
+    _setRinging(false);
+    _held?.holdVolume(false);
+    _held = null;
+    _ping?.cancel();
+    _alone?.cancel();
+    _ping = _alone = null;
+    await _engineSub?.cancel();
+    await _dataSub?.cancel();
+    _engineSub = null;
+    _dataSub = null;
+    _prevKey = null;
+    final e = _engine;
+    _engine = null;
+    _key = null;
+    await e?.disconnect();
+  }
+
+  void _onEngine() {
+    final e = _engine;
+    if (e == null || state == null) return;
+    if (e.disconnected) {
+      unawaited(leave());
+      return;
+    }
+    final people = e.participants;
+    final me = people.where((p) => p.local).firstOrNull;
+    // The stream could have been stopped from outside (window closed, system
+    // button): ask the engine for the truth.
+    state = state!.copyWith(
+      participants: people,
+      sharing: me == null ? null : e.sharingScreen,
+      screenOn: me?.screenOn,
+      screenSound: me?.screenSound,
+    );
+  }
+
+  void _onUpdate(ClientUpdate u) {
+    final s = state;
+    if (s == null) return;
+    switch (u.kind) {
+      case UpdateKind.call:
+        final call = u.call;
+        if (call == null || call.callId != s.call.callId || !call.members.any((m) => m.me)) {
+          // The call ended or the server removed this device.
+          unawaited(leave());
+          return;
+        }
+        final old = s.call;
+        state = s.copyWith(call: call);
+        _membersChanged(old, call);
+        unawaited(_distributeKey(old, call));
+        _checkAlone();
+      case UpdateKind.callKey:
+        final k = u.callKey;
+        if (k == null || k.callId != s.call.callId) return;
+        _useKey(k.key, k.index);
+        unawaited(_engine?.setKey(k.key, k.index));
+        state = s.copyWith(phase: CallPhase.live);
+      case UpdateKind.callDeclined:
+        if (u.callId != s.call.callId) return;
+        state = s.copyWith(declinedBy: [...s.declinedBy, ...u.users]);
+        final room = _client?.room(roomId: s.roomId);
+        if (room?.kind == RoomKind.dm && s.call.members.length == 1) unawaited(leave());
+      default:
+    }
+  }
+
+  /// Joining and leaving can be heard, except for those muted by an admin.
+  void _membersChanged(CallInfo old, CallInfo now) {
+    Set<String> others(CallInfo c) => {
+      for (final m in c.members)
+        if (!m.me) m.user,
+    };
+    final before = others(old), after = others(now);
+    if (after.difference(before).isNotEmpty) {
+      _sound(AppSound.join);
+    } else if (before.difference(after).isNotEmpty) {
+      _sound(AppSound.leave);
+    }
+    _applyMuted();
+    unawaited(_applySelf(ref.read(selfAudioProvider)));
+  }
+
+  void _applyMuted() {
+    final muted = {
+      for (final m in state?.call.members ?? const <CallMemberInfo>[])
+        if (m.muted && !m.me) m.user,
+    };
+    unawaited(_engine?.setSilenced(muted).catchError((Object _) {}));
+  }
+
+  /// The keeper hands out the key: the current one to new devices, a new one to
+  /// everyone after someone leaves.
+  Future<void> _distributeKey(CallInfo old, CallInfo now) async {
+    final c = _client;
+    final holder = keyHolder(now);
+    if (c == null || holder == null || !holder.me) return;
+    final before = old.members.map(_id).toSet();
+    final after = now.members.map(_id).toSet();
+    final left = before.difference(after);
+    final joined = after.difference(before).toList();
+    try {
+      if (_key == null || left.isNotEmpty) {
+        // Someone left (or there is no key yet): a new key for everyone who
+        // stays.
+        final key = _newKey();
+        final index = _key == null ? 0 : (_keyIndex + 1) % 16;
+        await c.sendCallKey(roomId: now.roomId, callId: now.callId, key: key, index: index, to: const []);
+        await Future<void>.delayed(keySwitchDelay);
+        _useKey(key, index);
+        await _engine?.setKey(key, index);
+        if (state != null) state = state!.copyWith(phase: CallPhase.live);
+      } else if (joined.isNotEmpty) {
+        await c.sendCallKey(roomId: now.roomId, callId: now.callId, key: _key!, index: _keyIndex, to: joined);
+      }
+    } catch (_) {
+      // Not delivered: repeated at the next change of participants.
+    }
+  }
+
+  /// Direct chats and groups: ringing while alone (if I called and nobody has
+  /// answered yet), hanging up after a long wait alone. Voice channels of
+  /// servers wait forever.
+  void _checkAlone() {
+    final s = state;
+    _alone?.cancel();
+    _alone = null;
+    if (s != null && s.call.members.map((m) => m.user).toSet().length > 1) _met = true;
+    final kind = s == null ? null : _client?.room(roomId: s.roomId)?.kind;
+    final alone = s != null && s.call.members.length == 1 && (kind == RoomKind.dm || kind == RoomKind.group);
+    _setRinging(alone && !_met && s.call.startedBy == _client?.me());
+    if (!alone) return;
+    _alone = Timer(aloneLimit, () => unawaited(leave()));
+  }
+
+  /// The player is remembered when turned on: ringing also has to be stopped
+  /// while the controller is being destroyed, when providers cannot be read.
+  SoundPlayer? _tone;
+
+  void _setRinging(bool on) {
+    if (on == _ringing) return;
+    _ringing = on;
+    if (on) _tone = ref.read(soundPlayerProvider);
+    _tone?.loop(LoopSound.ringback, on);
+  }
+}
+
+final activeCallProvider = NotifierProvider<ActiveCallController, ActiveCall?>(ActiveCallController.new);

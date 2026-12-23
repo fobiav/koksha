@@ -1,0 +1,259 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/features/chats/state/chats_state.dart';
+import 'package:koksha/features/chats/ui/composer.dart';
+import 'package:koksha/ui/kit/kit.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_client.dart';
+
+void main() {
+  testWidgets('chat list, opening a chat and sending a message', (tester) async {
+    final client = FakeClient()
+      ..roomList = [
+        RoomItem(
+          canInvite: true,
+          proposals: 0,
+          roomId: '!g@example.org',
+          kind: RoomKind.group,
+          title: 'Friends',
+          memberCount: 3,
+          unread: 2,
+          myRole: Role.owner,
+          archived: false,
+          pinned: false,
+          muted: false,
+          markedUnread: false,
+          last: const LastMessage(
+            sender: 'anna@example.org',
+            senderName: 'Anna',
+            ts: 1766116800000,
+            text: 'hi all',
+            kind: ItemKind.message,
+            hasAttachments: false,
+            disappearing: false,
+            sticker: false,
+            mine: false,
+            read: false,
+          ),
+        ),
+        const RoomItem(
+          canInvite: true,
+          proposals: 0,
+          roomId: '!s@example.org',
+          kind: RoomKind.saved,
+          title: '',
+          memberCount: 1,
+          unread: 0,
+          myRole: Role.owner,
+          archived: false,
+          pinned: false,
+          muted: false,
+          markedUnread: false,
+        ),
+      ]
+      ..timelines = {
+        '!g@example.org': [message(r'$1', 'anna@example.org', 'hi all', seq: 1)],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+
+    expect(find.text('Friends'), findsOneWidget);
+    expect(find.text('Anna: hi all'), findsOneWidget);
+    expect(find.text('Saved messages'), findsWidgets);
+    expect(find.text('2'), findsNWidgets(2), reason: 'at the chat and on the tab');
+
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    expect(find.text('hi all'), findsWidgets);
+    expect(find.text('3 members'), findsOneWidget);
+    expect(client.calls, contains(r'read $1'));
+
+    await tester.enterText(find.byType(TextField).last, 'hello!');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('send !g@example.org hello!'));
+  });
+
+  testWidgets('markup, forwarded, quote, selection and forwarding', (tester) async {
+    const group = RoomItem(
+      canInvite: true,
+      proposals: 0,
+      roomId: '!g@example.org',
+      kind: RoomKind.group,
+      title: 'Friends',
+      memberCount: 3,
+      unread: 0,
+      myRole: Role.owner,
+      archived: false,
+      pinned: false,
+      muted: false,
+      markedUnread: false,
+    );
+    final client = FakeClient()
+      ..roomList = [
+        group,
+        const RoomItem(
+          canInvite: true,
+          proposals: 0,
+          roomId: '!s@example.org',
+          kind: RoomKind.saved,
+          title: '',
+          memberCount: 1,
+          unread: 0,
+          myRole: Role.owner,
+          archived: false,
+          pinned: false,
+          muted: false,
+          markedUnread: false,
+        ),
+      ]
+      ..timelines = {
+        '!g@example.org': [
+          message(
+            r'$1',
+            'anna@example.org',
+            '**important** ||secret||',
+            seq: 1,
+            spans: [plainSpan('important', bold: true), plainSpan(' '), plainSpan('secret', spoiler: true)],
+          ),
+          message(
+            r'$2',
+            'boris@example.org',
+            'old',
+            seq: 2,
+            forwarded: const Forwarded(from: 'vera@other.net', fromName: 'Vera', ts: 1766000000000),
+          ),
+        ],
+      };
+    final c = await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('important secret', findRichText: true), findsOneWidget);
+    expect(find.text('Forwarded from Vera'), findsOneWidget);
+
+    // Quote: the selected part of the message goes to `quote`.
+    final item = client.timelines['!g@example.org']!.first;
+    c.read(selectedTextProvider('!g@example.org').notifier).set(r'$1', 'important');
+    c.read(composerProvider('!g@example.org').notifier).reply(item, quote: 'important');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“important”'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'agreed');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('send !g@example.org agreed quote=important'));
+
+    // Formatting the selection in the message field.
+    final field = find.byType(TextField).last;
+    await tester.enterText(field, 'boldly');
+    final ctl = tester.widget<TextField>(field).controller!;
+    ctl.selection = const TextSelection(baseOffset: 0, extentOffset: 6);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bold'));
+    expect(ctl.text, '**boldly**');
+    await tester.tap(find.byTooltip('Bold'));
+    expect(ctl.text, 'boldly');
+
+    // Dragging with the mouse: from text it selects text until the neighbouring
+    // message, then messages; from a selected one it removes the selection.
+    final from = tester.getCenter(find.text('important secret', findRichText: true));
+    final to = tester.getCenter(find.text('Forwarded from Vera'));
+    Set<String> chosen() => c.read(messageSelectionProvider('!g@example.org'));
+    var drag = await tester.startGesture(from, kind: PointerDeviceKind.mouse);
+    await drag.moveBy(const Offset(25, 0));
+    await tester.pump();
+    expect(chosen(), isEmpty);
+    await drag.moveTo(to);
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(chosen(), {r'$1', r'$2'});
+    drag = await tester.startGesture(tester.getCenter(find.text('Forwarded from Vera')), kind: PointerDeviceKind.mouse);
+    await drag.moveBy(const Offset(25, 0));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(chosen(), {r'$1'});
+    c.read(messageSelectionProvider('!g@example.org').notifier).clear();
+    await tester.pumpAndSettle();
+
+    // Selecting two messages and forwarding to "Saved messages".
+    c.read(messageSelectionProvider('!g@example.org').notifier).toggle(r'$1');
+    await tester.pumpAndSettle();
+    expect(find.text('Selected: 1'), findsOneWidget);
+    await tester.tap(find.text('Forwarded from Vera'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected: 2'), findsOneWidget);
+    // The bar is at the top, the message field in place; the ticks form one
+    // column on the left.
+    expect(tester.getTopLeft(find.text('Selected: 2')).dy, lessThan(100));
+    expect(find.byType(Composer), findsOneWidget);
+    final checks = find.byIcon(AppIcons.selected);
+    expect(checks, findsNWidgets(2));
+    expect(tester.getCenter(checks.first).dx, tester.getCenter(checks.last).dx);
+    // The right button opens a menu for the selected ones instead of removing
+    // the selection.
+    await tester.tap(find.text('Forwarded from Vera'), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    for (final item in ['Reply', 'Copy', 'Unselect', 'Cancel selection']) {
+      expect(find.text(item), findsOneWidget);
+    }
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected: 2'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'Forward'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved messages').last);
+    await tester.tap(find.text('Hide the author'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Forward').last);
+    await tester.pumpAndSettle();
+    expect(client.calls, contains(r'forward !s@example.org $1,$2 hidden'));
+    expect(find.text('Selected: 2'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('chat menu: pin, mute, unread', (tester) async {
+    final client = FakeClient()
+      ..roomList = [
+        const RoomItem(
+          canInvite: true,
+          proposals: 0,
+          roomId: '!g@example.org',
+          kind: RoomKind.group,
+          title: 'Friends',
+          memberCount: 3,
+          unread: 0,
+          myRole: Role.owner,
+          archived: false,
+          pinned: true,
+          muted: false,
+          markedUnread: true,
+        ),
+      ];
+    await pumpWithClient(tester, client, const HomeScreen());
+    final row = find.text('Friends');
+
+    await tester.tap(row, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unpin'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('pin !g@example.org false'));
+
+    await tester.tap(row, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mute'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forever'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('mute !g@example.org forever'));
+
+    await tester.tap(row, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark as read'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('unread !g@example.org false'));
+  });
+}

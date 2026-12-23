@@ -1,0 +1,183 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+import 'app_icon.dart';
+
+/// The "online" dot on an avatar.
+enum AppPresenceDot { online, idle, busy, dnd, offline }
+
+/// Colours of avatars without a picture.
+const _palette = [
+  Color(0xFF5865F2),
+  Color(0xFFEB459E),
+  Color(0xFF3BA55C),
+  Color(0xFFE67E22),
+  Color(0xFF9B59B6),
+  Color(0xFF1ABC9C),
+  Color(0xFFED4245),
+  Color(0xFF00A8FC),
+];
+
+const _iconGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF5AA7F0), Color(0xFF3F6FE0)],
+);
+
+/// A constant colour of a person, group or server by its address.
+Color avatarColor(String seed) => _palette[seed.codeUnits.fold<int>(0, (h, c) => (h * 31 + c) & 0x7fffffff) % 8];
+
+/// The name in the person's colour: a little closer to the text colour, to be
+/// readable in any theme.
+Color nameColor(Color c, AppColors colors) => Color.lerp(c, colors.textStrong, 0.28)!;
+
+/// Colour of the "online" dot.
+Color presenceColor(AppPresenceDot p, AppColors c) => switch (p) {
+  AppPresenceDot.online => c.success,
+  AppPresenceDot.idle => c.sleeping,
+  AppPresenceDot.busy => c.warning,
+  AppPresenceDot.dnd => c.danger,
+  AppPresenceDot.offline => c.textFaint,
+};
+
+/// A circle with a picture or, without one, the first letter of the name. The
+/// colour is constant for one `seed` (address) and adapts to the theme.
+/// `presence` is the "online" dot in the corner.
+class AppAvatar extends StatelessWidget {
+  const AppAvatar({
+    super.key,
+    required this.name,
+    required this.seed,
+    this.size = 40,
+    this.image,
+    this.color,
+    this.presence,
+  }) : square = false,
+       icon = null;
+
+  /// A rounded square: a server with channels.
+  const AppAvatar.square({super.key, required this.name, required this.seed, this.size = 40, this.image})
+    : square = true,
+      color = null,
+      icon = null,
+      presence = null;
+
+  /// A circle with an icon on a blue gradient: "Saved messages".
+  const AppAvatar.icon(IconData this.icon, {super.key, this.size = 40})
+    : name = '',
+      seed = '',
+      image = null,
+      color = null,
+      square = false,
+      presence = null;
+
+  final String name;
+  final String seed;
+  final double size;
+  final ImageProvider? image;
+
+  /// The person's own colour; `null` for the constant one by `seed`.
+  final Color? color;
+  final bool square;
+  final IconData? icon;
+  final AppPresenceDot? presence;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final bg = color ?? avatarColor(seed);
+    final letter = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2);
+    final initials = square && words.length > 1 ? words.map((w) => w.characters.first.toUpperCase()).join() : letter;
+    final radius = BorderRadius.circular(square ? size * 0.29 : size / 2);
+    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    final circle = Container(
+      width: size,
+      height: size,
+      // Over the letter: it is visible while the picture is loading or did not
+      // open.
+      foregroundDecoration: image == null
+          ? null
+          : BoxDecoration(
+              borderRadius: radius,
+              image: DecorationImage(
+                image: ResizeImage(image!, width: pixels, height: pixels, policy: ResizeImagePolicy.fit),
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+                onError: (_, _) {},
+              ),
+            ),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: icon == null ? bg : null,
+        gradient: icon == null ? null : _iconGradient,
+        borderRadius: radius,
+      ),
+      child: icon != null
+          ? Icon(icon, size: size * 0.46, color: t.colors.onAccent)
+          : Text(
+              initials,
+              style: t.text.bodyStrong.copyWith(color: t.colors.onAccent, fontSize: size * 0.42, height: 1.2),
+            ),
+    );
+    final p = presence;
+    if (p == null) return circle;
+    final c = t.colors;
+    final dotColor = presenceColor(p, c);
+    final dot = (size * 0.3).clamp(8.0, 16.0);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          circle,
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: dot,
+              height: dot,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: c.surface, width: dot * 0.2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An empty place for a picture: no dashed frame, just "+".
+class AppImageSlot extends StatelessWidget {
+  const AppImageSlot({super.key, required this.tooltip, required this.onPressed, this.size = 56, this.square = false});
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final double size;
+  final bool square;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.tokens.colors;
+    final radius = BorderRadius.circular(square ? size * 0.29 : size / 2);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: c.surfaceRaised,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: size,
+            child: Icon(AppIcons.add, color: c.textMuted),
+          ),
+        ),
+      ),
+    );
+  }
+}

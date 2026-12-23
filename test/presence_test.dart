@@ -1,0 +1,89 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/format.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/messaging/presence.dart';
+import 'package:koksha/l10n/l10n_en.dart';
+import 'package:koksha/ui/kit/kit.dart';
+
+import 'support/fake_client.dart';
+
+void main() {
+  final l = L10nEn();
+
+  test('"online" and last seen labels', () {
+    final now = DateTime(2026, 12, 20, 15);
+    expect(presenceText(null, l), isNull);
+    expect(
+      presenceText(const PresenceInfo(user: 'a@b', activity: PresenceActivity.online, status: UserStatus.dnd), l),
+      'do not disturb',
+    );
+    expect(presenceText(const PresenceInfo(user: 'a@b', activity: PresenceActivity.idle), l), 'sleeping');
+    expect(presenceText(const PresenceInfo(user: 'a@b', activity: PresenceActivity.offline), l), isNull);
+    final yesterday = DateTime(2026, 12, 19, 9, 5).millisecondsSinceEpoch;
+    expect(formatLastSeen(yesterday, l, now: now), 'yesterday at 09:05');
+    final today = DateTime(2026, 12, 20, 14, 30).millisecondsSinceEpoch;
+    expect(formatLastSeen(today, l, now: now), '14:30');
+    final old = DateTime(2026, 12, 1, 8).millisecondsSinceEpoch;
+    expect(formatLastSeen(old, l, now: now), '1 Dec at 08:00');
+    expect(presenceDot(const PresenceInfo(user: 'a@b', activity: PresenceActivity.offline)), AppPresenceDot.offline);
+    expect(
+      presenceDot(const PresenceInfo(user: 'a@b', activity: PresenceActivity.online, status: UserStatus.busy)),
+      AppPresenceDot.busy,
+    );
+  });
+
+  testWidgets('an hour without actions is "sleeping", an action is online again', (tester) async {
+    final sent = <bool>[];
+    final t = IdleTracker(sent.add, after: const Duration(minutes: 1));
+    await tester.pump(const Duration(seconds: 30));
+    t.touch();
+    await tester.pump(const Duration(seconds: 50));
+    expect(sent, isEmpty);
+    await tester.pump(const Duration(seconds: 20));
+    expect(sent, [true]);
+    t.touch();
+    expect(sent, [true, false]);
+    t.dispose();
+  });
+
+  testWidgets('"online" in the direct chat header and two ticks on a read message', (tester) async {
+    const peer = 'anna@example.org';
+    final client = FakeClient()
+      ..roomList = [
+        const RoomItem(
+          canInvite: true,
+          proposals: 0,
+          roomId: '!d@example.org',
+          kind: RoomKind.dm,
+          title: 'Anna',
+          peer: peer,
+          memberCount: 2,
+          unread: 0,
+          myRole: Role.member,
+          archived: false,
+          pinned: false,
+          muted: false,
+          markedUnread: false,
+        ),
+      ]
+      ..timelines = {
+        '!d@example.org': [
+          message(r'$1', 'me@example.org', 'read', seq: 1, mine: true, read: true),
+          message(r'$2', 'me@example.org', 'not yet', seq: 2, mine: true),
+        ],
+      }
+      ..presence = {peer: const PresenceInfo(user: peer, activity: PresenceActivity.online, status: UserStatus.online)};
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    expect(find.text('online'), findsOneWidget);
+    expect(find.byIcon(AppIcons.readByOthers), findsOneWidget);
+    expect(find.byIcon(AppIcons.sent), findsOneWidget);
+
+    client.presence[peer] = const PresenceInfo(user: peer, activity: PresenceActivity.idle);
+    client.push(const ClientUpdate(kind: UpdateKind.presence, users: [peer]));
+    await tester.pumpAndSettle();
+    expect(find.text('sleeping'), findsOneWidget);
+  });
+}

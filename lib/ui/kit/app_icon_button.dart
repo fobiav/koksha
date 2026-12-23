@@ -1,0 +1,87 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+
+/// A square icon button with a tooltip.
+class AppIconButton extends StatefulWidget {
+  const AppIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.active = false,
+    this.onMenu,
+    this.size = 32,
+    this.iconSize = 20,
+    this.accent = false,
+    this.danger = false,
+  });
+
+  final IconData icon;
+
+  /// The tooltip is required: a button without text needs an explanation.
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  /// Selected (for example, the current section in the side panel).
+  final bool active;
+
+  final double size;
+  final double iconSize;
+
+  /// Icon in the accent colour ("Send").
+  final bool accent;
+
+  /// Off, and it matters (microphone, sound): a red icon.
+  final bool danger;
+
+  /// Extra menu: right mouse button or long press, at the point of the press.
+  final void Function(Offset position)? onMenu;
+
+  @override
+  State<AppIconButton> createState() => _AppIconButtonState();
+}
+
+class _AppIconButtonState extends State<AppIconButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    final enabled = widget.onPressed != null;
+    final bg = widget.active ? c.active : (_hover && enabled ? c.hover : c.hover.withValues(alpha: 0));
+    final fg = widget.danger
+        ? c.danger
+        : widget.accent && enabled
+        ? c.accent
+        : widget.active
+        ? c.textStrong
+        : (!enabled ? c.textFaint : (_hover ? c.text : c.textMuted));
+
+    return Tooltip(
+      message: widget.tooltip,
+      child: Semantics(
+        button: true,
+        label: widget.tooltip,
+        child: MouseRegion(
+          cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: GestureDetector(
+            onTap: widget.onPressed,
+            onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+            onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: widget.size,
+              height: widget.size,
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.radii.s)),
+              child: Icon(widget.icon, size: widget.iconSize, color: fg),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,141 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/format.dart';
+import '../../../core/messaging/messaging.dart';
+import '../../../l10n/l10n.dart';
+import '../../../ui/kit/kit.dart';
+import '../state/chats_state.dart';
+import 'attachment_view.dart';
+import 'texts.dart';
+
+enum _Kind { media, files, audio, links }
+
+/// Tabs "Media", "Files", "Audio", "Links" of one chat. Taken from the same
+/// timeline; "Look further back" loads what is deeper in history.
+class SharedMedia extends ConsumerStatefulWidget {
+  const SharedMedia({super.key, required this.roomId});
+
+  final String roomId;
+
+  @override
+  ConsumerState<SharedMedia> createState() => _SharedMediaState();
+}
+
+class _SharedMediaState extends ConsumerState<SharedMedia> {
+  _Kind _kind = _Kind.media;
+
+  /// How many timeline pages one press loads.
+  static const _pages = 5;
+
+  Future<void> _more() async {
+    for (var i = 0; i < _pages && mounted; i++) {
+      if (ref.read(timelineProvider(widget.roomId)).value?.hasMore != true) return;
+      await ref.read(timelineProvider(widget.roomId).notifier).loadMore();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final timeline = ref.watch(timelineProvider(widget.roomId)).value;
+    final items = [
+      for (final i in timeline?.items.reversed ?? const <TimelineItem>[])
+        if (i.kind == ItemKind.message && i.ttl == null) i,
+    ];
+    final files = [
+      for (final i in items)
+        for (final a in i.attachments)
+          if (switch (_kind) {
+            _Kind.media => isImage(a) || isVideo(a),
+            _Kind.audio => isAudio(a),
+            _Kind.files => !isImage(a) && !isVideo(a) && !isAudio(a),
+            _Kind.links => false,
+          })
+            (i, a),
+    ];
+    final links = [
+      if (_kind == _Kind.links)
+        for (final i in items)
+          for (final url in messageLinks(i)) (i, url),
+    ];
+    String when(TimelineItem i) => '${i.senderName} · ${formatDay(i.ts, l)}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSegmented<_Kind>(
+          expand: true,
+          segments: [
+            AppSegment(_Kind.media, l.sharedMedia),
+            AppSegment(_Kind.files, l.sharedFiles),
+            AppSegment(_Kind.audio, l.sharedAudio),
+            AppSegment(_Kind.links, l.sharedLinks),
+          ],
+          value: _kind,
+          onChanged: (v) => setState(() => _kind = v),
+        ),
+        const AppGap.m(),
+        if (files.isEmpty && links.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: AppText.muted(l.sharedEmpty, align: TextAlign.center),
+          )
+        else if (_kind == _Kind.media)
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final (_, a) in files)
+                SizedBox.square(
+                  key: ValueKey(a.uri),
+                  dimension: 120,
+                  child: isImage(a)
+                      ? AttachmentThumb(attachment: a, onTap: () => openGallery(context, ref, widget.roomId, a))
+                      : AppPreviewTile(
+                          label: a.name,
+                          selected: false,
+                          icon: AppIcons.video,
+                          onTap: () => openAttachment(context, ref, a),
+                        ),
+                ),
+            ],
+          )
+        else ...[
+          for (final (i, a) in files)
+            AppListTile(
+              dense: true,
+              leading: AppIcon(isAudio(a) ? AppIcons.play : AppIcons.file),
+              title: a.name,
+              subtitle: '${formatSize(a.size.toInt(), l)} · ${when(i)}',
+              onTap: () => openAttachment(context, ref, a),
+              trailing: AppIconButton(
+                icon: AppIcons.download,
+                tooltip: l.fileSave,
+                onPressed: () => saveAttachment(context, ref, a),
+              ),
+            ),
+          for (final (i, url) in links)
+            AppListTile(
+              dense: true,
+              leading: const AppIcon(AppIcons.link),
+              title: url,
+              subtitle: when(i),
+              onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
+            ),
+        ],
+        if (timeline?.hasMore ?? false) ...[
+          const AppGap.s(),
+          Align(
+            child: AppButton(
+              label: l.sharedMore,
+              variant: AppButtonVariant.ghost,
+              busy: timeline!.loadingMore,
+              onPressed: _more,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

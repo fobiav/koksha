@@ -1,0 +1,879 @@
+//! Room timeline: receiving and decrypting events, history, sending, edits, deletion, reactions,
+//! reading.
+
+use std::collections::BTreeMap;
+
+use koksha_proto::room::{
+    CallLog, DISAPPEAR_MAX_SECS, EventsPage, ReadRequest, RoomEvent, SendEventRequest,
+    SendEventResponse, event_type,
+};
+use serde_json::{Value, json};
+
+use super::{
+    Attachment, CallLogItem, Client, ClientUpdate, Forwarded, ItemKind, MarkupSpan, ReactionGroup,
+    ReactionUser, ReplyPreview, SendOptions, SendState, TimelineItem, TimelinePage, UpdateKind,
+    markup,
+};
+use crate::crypto::random_id;
+use crate::e2ee::session_of;
+use crate::error::{CoreError, CoreResult, ErrorCode};
+use crate::net::Method;
+use crate::store::{PendingRow, TimelineRow, now_ms};
+
+const PAGE: u32 = 50;
+const UNDECRYPTABLE: &str = "undecryptable";
+
+/// Result of decryption: the content or the id of the session whose key is awaited.
+struct Decoded {
+    body: Option<Value>,
+    session: Option<String>,
+}
+
+fn start_key(room_id: &str) -> String {
+    format!("room.start.{room_id}")
+}
+
+fn str_field<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
+    v.get(k).and_then(Value::as_str)
+}
+
+impl Client {
+    fn decrypt_or_wait(&self, ev: &RoomEvent, encrypted: &Value) -> Decoded {
+        let probe = RoomEvent {
+            content: encrypted.clone(),
+            ..ev.clone()
+        };
+        match self.inner.crypto.decrypt_room(&probe) {
+            Ok(Some(inner)) => Decoded {
+                body: Some(inner),
+                session: None,
+            },
+            Ok(None) => Decoded {
+                body: None,
+                session: session_of(encrypted),
+            },
+            Err(_) => Decoded {
+                body: Some(json!({ "type": UNDECRYPTABLE })),
+                session: None,
+            },
+        }
+    }
+
+    fn decode(&self, ev: &RoomEvent) -> Decoded {
+        if ev.redacted {
+            return Decoded {
+                body: None,
+                session: None,
+            };
+        }
+        match ev.kind.as_str() {
+            event_type::MESSAGE => self.decrypt_or_wait(ev, &ev.content),
+            event_type::EDIT => {
+                let enc = ev
+                    .content
+                    .get("new_content")
+                    .cloned()
+                    .unwrap_or(Value::Null);
+                self.decrypt_or_wait(ev, &enc)
+            }
+            _ => Decoded {
+                body: Some(json!({ "type": ev.kind, "content": ev.content })),
+                session: None,
+            },
+        }
+    }
+
+    /// Saves an event from the server. `live`: it has just arrived (counts as unread).
+    pub(super) async fn ingest(&self, ev: &RoomEvent, live: bool) -> CoreResult<()> {
+        let d = self.decode(ev);
+        let s = &self.inner.store;
+        if !s.insert_event(ev, d.body.as_ref(), d.session.as_deref())? {
+            return Ok(());
+        }
+        self.apply_effects(ev, d.body.as_ref())?;
+        let visible = matches!(ev.kind.as_str(), event_type::MESSAGE | event_type::MEMBER);
+        s.touch_room(
+            &ev.room_id,
+            ev,
+            live && visible && ev.sender != self.inner.me,
+        )?;
+        if live && ev.kind == event_type::MESSAGE && ev.sender != self.inner.me {
+            self.notify(ev, d.body.as_ref());
+        }
+        Ok(())
+    }
+
+    /// Notification about a new message: who (and where) and the text if already decrypted.
+    fn notify(&self, ev: &RoomEvent, body: Option<&Value>) {
+        let silent = body.is_some_and(is_silent);
+        if silent || self.room_muted(&ev.room_id) || self.do_not_disturb() {
+            return;
+        }
+        let sender = self.display_name(&ev.sender);
+        let room = self.inner.store.room(&ev.room_id).ok().flatten();
+        let title = match room.and_then(|r| r.name) {
+            Some(group) => format!("{sender} · {group}"),
+            None => sender,
+        };
+        let text = body.and_then(message_text).filter(|t| !t.is_empty());
+        self.emit(ClientUpdate {
+            users: vec![ev.sender.clone()],
+            ..ClientUpdate::message(&ev.room_id, title, text)
+        });
+    }
+
+    /// Effect of an event on other events and on the room.
+    fn apply_effects(&self, ev: &RoomEvent, body: Option<&Value>) -> CoreResult<()> {
+        let s = &self.inner.store;
+        let target = str_field(&ev.content, "target");
+        match ev.kind.as_str() {
+            event_type::EDIT => {
+                if let (Some(t), Some(b)) = (target, body)
+                    && str_field(b, "type") == Some(event_type::MESSAGE)
+                    && let Some((sender, old)) = s.event_body(t)?
+                    && sender == ev.sender
+                {
+                    s.apply_edit(t, &edited(old, b))?;
+                }
+            }
+            event_type::REDACT => {
+                if let Some(t) = target {
+                    if let Some((_, b)) = s.event_body(t)? {
+                        self.p2p_forget(&b);
+                    }
+                    s.apply_redact(t)?;
+                    // The server unpins a deleted message itself.
+                    self.emit(ClientUpdate::pins(&ev.room_id));
+                }
+            }
+            event_type::REACTION => {
+                if let (Some(t), Some(k)) = (target, str_field(&ev.content, "key")) {
+                    s.add_reaction(&ev.event_id, &ev.room_id, t, &ev.sender, k)?;
+                }
+            }
+            event_type::PIN => self.emit(ClientUpdate::pins(&ev.room_id)),
+            event_type::PROPOSAL => self.emit(ClientUpdate {
+                room_id: Some(ev.room_id.clone()),
+                ..ClientUpdate::of(UpdateKind::Proposals)
+            }),
+            event_type::MEMBER => {
+                let m = str_field(&ev.content, "membership");
+                if matches!(m, Some("leave" | "kick")) {
+                    // A person who left must not read new messages.
+                    self.inner.crypto.forget_outbound(&ev.room_id)?;
+                }
+                self.refresh_members_soon(&ev.room_id);
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Session keys arrived: decrypt the events waiting for them.
+    pub(super) fn retry_decrypt(&self, sessions: &[String]) -> CoreResult<()> {
+        let s = &self.inner.store;
+        let mut rooms = Vec::new();
+        for sid in sessions {
+            for w in s.waiting_for(sid)? {
+                let d = self.decode(&w.event);
+                if let Some(body) = d.body {
+                    s.set_body(&w.event.event_id, &body)?;
+                    self.apply_effects(&w.event, Some(&body))?;
+                    if !rooms.contains(&w.event.room_id) {
+                        rooms.push(w.event.room_id.clone());
+                    }
+                }
+            }
+        }
+        for room_id in rooms {
+            self.emit(ClientUpdate::timeline(&room_id));
+        }
+        if !sessions.is_empty() {
+            self.emit(ClientUpdate::of(UpdateKind::Rooms));
+        }
+        Ok(())
+    }
+
+    /// Loads fresh events missed without a connection (the stream is kept for 30 days).
+    pub(super) async fn fill_gap(&self, room_id: &str, local_max: i64) -> CoreResult<()> {
+        let mut before: Option<i64> = None;
+        for _ in 0..10 {
+            let page = self.fetch_page(room_id, before).await?;
+            let reached = page.events.iter().any(|e| e.seq <= local_max + 1);
+            for ev in &page.events {
+                self.ingest(ev, false).await?;
+            }
+            if reached || page.next_before.is_none() {
+                return Ok(());
+            }
+            before = page.next_before;
+        }
+        Ok(())
+    }
+
+    /// Loads fresh events of a chat not opened here yet.
+    pub(super) async fn fetch_latest(&self, room_id: &str) -> CoreResult<()> {
+        for ev in &self.fetch_page(room_id, None).await?.events {
+            self.ingest(ev, false).await?;
+        }
+        Ok(())
+    }
+
+    async fn fetch_page(&self, room_id: &str, before: Option<i64>) -> CoreResult<EventsPage> {
+        let mut q = vec![("limit", PAGE.to_string())];
+        if let Some(b) = before {
+            q.push(("before", b.to_string()));
+        }
+        self.inner.api.get(&["rooms", room_id, "events"], &q).await
+    }
+
+    /// A timeline page up to `before` (exclusive); without `before`, the latest events and unsent
+    /// ones. What is missing is loaded from the server.
+    pub async fn timeline(&self, room_id: &str, before: Option<i64>) -> CoreResult<TimelinePage> {
+        let s = &self.inner.store;
+        let mut rows = s.timeline(room_id, before, PAGE)?;
+        let mut at_start = s.kv_get(&start_key(room_id))?.is_some() || s.is_archived(room_id);
+        if (rows.len() as u32) < PAGE && !at_start {
+            let oldest = s.seq_range(room_id)?.map(|(min, _)| min);
+            let page = self.fetch_page(room_id, oldest).await?;
+            for ev in &page.events {
+                self.ingest(ev, false).await?;
+            }
+            if page.next_before.is_none() {
+                s.kv_set(&start_key(room_id), b"1")?;
+                at_start = true;
+            }
+            rows = s.timeline(room_id, before, PAGE)?;
+        }
+        let senders: Vec<String> = rows.iter().map(|r| r.sender.clone()).collect();
+        self.fetch_missing_profiles(senders);
+        let others_read = s.room(room_id)?.map_or(0, |r| r.others_read_seq);
+        // Channel events (place in the list) are not shown in the timeline.
+        let mut items: Vec<TimelineItem> = rows
+            .iter()
+            .filter(|r| r.kind != event_type::CHANNEL)
+            .map(|r| {
+                let mut item = self.item(r);
+                item.read = item.mine && item.seq <= others_read;
+                item
+            })
+            .collect();
+        if before.is_none() {
+            items.extend(
+                s.pending(Some(room_id))?
+                    .iter()
+                    .map(|p| self.pending_item(p)),
+            );
+        }
+        Ok(TimelinePage {
+            has_more: rows.len() as u32 == PAGE || !at_start,
+            items,
+        })
+    }
+
+    fn reply_preview(&self, event_id: &str, quote: Option<&str>) -> ReplyPreview {
+        let found = self.inner.store.event_body(event_id).ok().flatten();
+        let quote = quote.filter(|q| !q.trim().is_empty());
+        ReplyPreview {
+            event_id: event_id.to_owned(),
+            sender_name: found
+                .as_ref()
+                .map(|(s, _)| self.display_name(s))
+                .unwrap_or_default(),
+            quoted: quote.is_some(),
+            disappearing: found.as_ref().is_some_and(|(_, b)| is_disappearing(b)),
+            text: match quote {
+                Some(q) => Some(q.to_owned()),
+                None => found.and_then(|(_, b)| message_text(&b)),
+            },
+        }
+    }
+
+    fn base_item(&self, id: &str, seq: i64, sender: &str, ts: i64, kind: ItemKind) -> TimelineItem {
+        TimelineItem {
+            id: id.to_owned(),
+            seq,
+            sender: sender.to_owned(),
+            sender_name: self.display_name(sender),
+            mine: sender == self.inner.me,
+            ts,
+            kind,
+            text: String::new(),
+            spans: Vec::new(),
+            reply: None,
+            forwarded: None,
+            attachments: Vec::new(),
+            edited: false,
+            reactions: Vec::new(),
+            state: SendState::Sent,
+            member_user: None,
+            member_name: None,
+            membership: None,
+            read: false,
+            ttl: None,
+            expires_at: None,
+            silent: false,
+            sticker: None,
+            youtube: Vec::new(),
+            p2p: None,
+            spoiler: false,
+            call: None,
+        }
+    }
+
+    fn fill_message(&self, item: &mut TimelineItem, body: &Value) {
+        let c = body.get("content").cloned().unwrap_or(Value::Null);
+        item.text = str_field(&c, "body").unwrap_or_default().to_owned();
+        item.spans = if str_field(&c, "format") == Some(markup::FORMAT_MARKUP) {
+            markup::parse(&item.text)
+        } else if item.text.is_empty() {
+            Vec::new()
+        } else {
+            vec![MarkupSpan {
+                text: item.text.clone(),
+                ..MarkupSpan::default()
+            }]
+        };
+        item.reply =
+            str_field(&c, "reply_to").map(|r| self.reply_preview(r, str_field(&c, "quote")));
+        item.forwarded = c.get("forwarded").and_then(|f| {
+            let from = str_field(f, "from")?.to_owned();
+            Some(Forwarded {
+                from_name: if from.is_empty() {
+                    String::new()
+                } else {
+                    self.display_name(&from)
+                },
+                ts: f.get("ts").and_then(Value::as_i64).unwrap_or_default(),
+                from,
+            })
+        });
+        item.attachments = c
+            .get("attachments")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(parse_attachment).collect())
+            .unwrap_or_default();
+        item.spoiler = c.get("spoiler").and_then(Value::as_bool) == Some(true);
+        item.p2p = super::p2p::p2p_file(&c);
+        item.ttl = ttl_of(&c);
+        item.silent = is_silent(body);
+        item.sticker = self.sticker_info(&c);
+        item.youtube = super::links::youtube_ids(&item.text);
+    }
+
+    pub(super) fn item(&self, r: &TimelineRow) -> TimelineItem {
+        let mut item = self.base_item(
+            &r.event_id,
+            r.seq,
+            &r.sender,
+            r.origin_ts,
+            ItemKind::Unsupported,
+        );
+        item.edited = r.edited;
+        item.reactions = self.group_reactions(&r.reactions);
+        if r.redacted {
+            item.kind = ItemKind::Redacted;
+            return item;
+        }
+        let body = r.body.as_ref();
+        let inner_type = body.and_then(|b| str_field(b, "type"));
+        item.kind = match (r.kind.as_str(), inner_type) {
+            (event_type::MESSAGE, None) => ItemKind::Waiting,
+            (event_type::MESSAGE, Some(UNDECRYPTABLE)) => ItemKind::Undecryptable,
+            (event_type::MESSAGE, Some(event_type::MESSAGE)) => {
+                if let Some(b) = body {
+                    self.fill_message(&mut item, b);
+                }
+                // The server sees the lifetime in an open field, and that one counts.
+                item.ttl = ttl_of(&r.raw.content).or(item.ttl);
+                if item.ttl.is_some() {
+                    item.expires_at = self.expiry_of(&r.event_id);
+                }
+                ItemKind::Message
+            }
+            (event_type::MEMBER, _) => {
+                let c = &r.raw.content;
+                let user = str_field(c, "user").unwrap_or_default();
+                item.member_name = Some(self.display_name(user));
+                item.member_user = Some(user.to_owned());
+                item.membership = str_field(c, "membership").map(str::to_owned);
+                ItemKind::Member
+            }
+            (event_type::ROOM_NAME, _) => {
+                item.text = str_field(&r.raw.content, "name")
+                    .unwrap_or_default()
+                    .to_owned();
+                ItemKind::RoomName
+            }
+            (event_type::ROOM_AVATAR, _) => ItemKind::RoomAvatar,
+            (event_type::CALL_LOG, _) => {
+                match serde_json::from_value::<CallLog>(r.raw.content.clone()) {
+                    Ok(log) => {
+                        item.call = Some(CallLogItem {
+                            by_name: self.display_name(&log.by),
+                            duration: log.duration,
+                            missed: log.missed(),
+                            mine: log.by == self.inner.me,
+                            attended: log.users.contains(&self.inner.me),
+                            by: log.by,
+                        });
+                        ItemKind::Call
+                    }
+                    Err(_) => ItemKind::Unsupported,
+                }
+            }
+            _ => ItemKind::Unsupported,
+        };
+        item
+    }
+
+    /// An event from the server to show outside the timeline: from the database (with edits and
+    /// reactions) or, if it is not there, decrypted on the spot.
+    pub(super) fn item_of_event(&self, ev: &RoomEvent) -> CoreResult<TimelineItem> {
+        if let Some(row) = self.inner.store.event_row(&ev.event_id)? {
+            return Ok(self.item(&row));
+        }
+        Ok(self.item(&TimelineRow {
+            event_id: ev.event_id.clone(),
+            seq: ev.seq,
+            sender: ev.sender.clone(),
+            kind: ev.kind.clone(),
+            origin_ts: ev.origin_ts,
+            raw: ev.clone(),
+            body: self.decode(ev).body,
+            redacted: ev.redacted,
+            edited: false,
+            reactions: Vec::new(),
+        }))
+    }
+
+    fn pending_item(&self, p: &PendingRow) -> TimelineItem {
+        let me = self.inner.me.clone();
+        let mut item = self.base_item(&p.txn_id, i64::MAX, &me, p.created_at, ItemKind::Message);
+        self.fill_message(&mut item, &p.body);
+        item.state = if p.failed {
+            SendState::Failed
+        } else {
+            SendState::Sending
+        };
+        item
+    }
+
+    fn group_reactions(&self, list: &[(String, String)]) -> Vec<ReactionGroup> {
+        let mut groups: BTreeMap<&str, (Vec<&str>, usize)> = BTreeMap::new();
+        for (i, (key, sender)) in list.iter().enumerate() {
+            let g = groups.entry(key.as_str()).or_insert((Vec::new(), i));
+            g.0.push(sender);
+        }
+        let mut out: Vec<(usize, ReactionGroup)> = groups
+            .into_iter()
+            .map(|(key, (senders, first))| {
+                (
+                    first,
+                    ReactionGroup {
+                        key: key.to_owned(),
+                        count: u32::try_from(senders.len()).unwrap_or(u32::MAX),
+                        mine: senders.contains(&self.inner.me.as_str()),
+                        users: senders
+                            .iter()
+                            .take(3)
+                            .map(|a| ReactionUser {
+                                address: (*a).to_owned(),
+                                name: self.display_name(a),
+                            })
+                            .collect(),
+                    },
+                )
+            })
+            .collect();
+        out.sort_by_key(|(first, _)| *first);
+        out.into_iter().map(|(_, g)| g).collect()
+    }
+
+    // --- sending ----------------------------------------------------------
+
+    /// Puts a message in the queue and sends it. Returns `txn_id`.
+    pub fn send_message(
+        &self,
+        room_id: &str,
+        text: &str,
+        reply_to: Option<String>,
+        quote: Option<String>,
+        attachments: Vec<Attachment>,
+        options: SendOptions,
+    ) -> CoreResult<String> {
+        let content =
+            self.message_content(room_id, text, reply_to, quote, &attachments, &options)?;
+        self.queue_message(room_id, content)
+    }
+
+    /// Content of a new message. Disappearing ones only in a direct chat.
+    pub(super) fn message_content(
+        &self,
+        room_id: &str,
+        text: &str,
+        reply_to: Option<String>,
+        quote: Option<String>,
+        attachments: &[Attachment],
+        options: &SendOptions,
+    ) -> CoreResult<Value> {
+        let mut content = text_content(text);
+        if let Some(r) = reply_to {
+            content["reply_to"] = json!(r);
+            if let Some(q) = quote.filter(|q| !q.trim().is_empty()) {
+                content["quote"] = json!(q.chars().take(QUOTE_MAX).collect::<String>());
+            }
+        }
+        if !attachments.is_empty() {
+            content["attachments"] =
+                Value::Array(attachments.iter().map(attachment_json).collect());
+        }
+        if options.spoiler && !attachments.is_empty() {
+            content["spoiler"] = json!(true);
+        }
+        if options.silent {
+            content["silent"] = json!(true);
+        }
+        if let Some(ttl) = options.ttl {
+            let dm = self
+                .inner
+                .store
+                .room(room_id)?
+                .is_some_and(|r| r.kind == super::RoomKind::Dm);
+            if !dm || !(1..=DISAPPEAR_MAX_SECS).contains(&ttl) {
+                return Err(CoreError::api(
+                    ErrorCode::BadRequest,
+                    "disappearing messages work only in direct chats, up to 23:59:59",
+                ));
+            }
+            content["ttl"] = json!(ttl);
+        }
+        Ok(content)
+    }
+
+    pub(super) fn queue_message(&self, room_id: &str, content: Value) -> CoreResult<String> {
+        let txn = random_id();
+        let body = json!({ "type": event_type::MESSAGE, "content": content });
+        self.inner
+            .store
+            .add_pending(&txn, room_id, &body, now_ms())?;
+        self.emit(ClientUpdate::timeline(room_id));
+        let me = self.clone();
+        let t = txn.clone();
+        super::runtime().spawn(async move { me.send_queued(&t).await });
+        Ok(txn)
+    }
+
+    /// Forward messages to a room in order. Text, markup and files go as they are, `forwarded` is
+    /// the author and time of the original (of the first one if forwarded again). Deleted and
+    /// undecrypted ones are skipped. `hide_author`: without the author's name, "Forwarded message".
+    pub fn forward_messages(
+        &self,
+        room_id: &str,
+        event_ids: Vec<String>,
+        hide_author: bool,
+    ) -> CoreResult<u32> {
+        let mut sent = 0;
+        for id in event_ids {
+            let Some((sender, ts, body)) = self.inner.store.event_for_forward(&id)? else {
+                continue;
+            };
+            // Disappearing messages and direct files are not forwarded.
+            if str_field(&body, "type") != Some(event_type::MESSAGE)
+                || !super::p2p::is_forwardable(&body)
+            {
+                continue;
+            }
+            let c = body.get("content").cloned().unwrap_or(Value::Null);
+            let mut content = json!({ "body": str_field(&c, "body").unwrap_or_default() });
+            for key in ["format", "attachments", "sticker", "spoiler"] {
+                if let Some(v) = c.get(key) {
+                    content[key] = v.clone();
+                }
+            }
+            content["forwarded"] = match c.get("forwarded") {
+                _ if hide_author => json!({ "from": "", "ts": ts }),
+                Some(f) if str_field(f, "from") == Some("") => f.clone(),
+                Some(f) if str_field(f, "from").is_some() => f.clone(),
+                _ => json!({ "from": sender, "ts": ts }),
+            };
+            self.queue_message(room_id, content)?;
+            sent += 1;
+        }
+        Ok(sent)
+    }
+
+    /// Retry an unsent one.
+    pub fn retry_send(&self, txn_id: &str) -> CoreResult<()> {
+        self.inner.store.set_pending_failed(txn_id, false)?;
+        let me = self.clone();
+        let t = txn_id.to_owned();
+        super::runtime().spawn(async move { me.send_queued(&t).await });
+        Ok(())
+    }
+
+    /// Remove an unsent one.
+    pub fn discard_pending(&self, txn_id: &str) -> CoreResult<()> {
+        let room = self
+            .inner
+            .store
+            .pending(None)?
+            .into_iter()
+            .find(|p| p.txn_id == txn_id);
+        self.inner.store.remove_pending(txn_id)?;
+        if let Some(p) = room {
+            self.emit(ClientUpdate::timeline(&p.room_id));
+        }
+        Ok(())
+    }
+
+    /// Sends everything unsent (after connecting).
+    pub(super) fn flush_pending(&self) {
+        let me = self.clone();
+        super::runtime().spawn(async move {
+            let Ok(list) = me.inner.store.pending(None) else {
+                return;
+            };
+            for p in list {
+                me.send_queued(&p.txn_id).await;
+            }
+        });
+    }
+
+    async fn send_queued(&self, txn_id: &str) {
+        let Ok(Some(p)) = self
+            .inner
+            .store
+            .pending(None)
+            .map(|l| l.into_iter().find(|p| p.txn_id == txn_id))
+        else {
+            return;
+        };
+        let result = self
+            .send_encrypted(&p.room_id, &p.txn_id, event_type::MESSAGE, &p.body)
+            .await;
+        let s = &self.inner.store;
+        let _ = match result {
+            Ok(_) => s.remove_pending(&p.txn_id),
+            Err(_) => s.set_pending_failed(&p.txn_id, true),
+        };
+        self.emit(ClientUpdate::timeline(&p.room_id));
+    }
+
+    pub(super) async fn send_raw(
+        &self,
+        room_id: &str,
+        txn_id: &str,
+        kind: &str,
+        content: Value,
+    ) -> CoreResult<String> {
+        let r: SendEventResponse = self
+            .inner
+            .api
+            .send(
+                Method::PUT,
+                &["rooms", room_id, "send", txn_id],
+                &SendEventRequest {
+                    kind: kind.to_owned(),
+                    content,
+                },
+            )
+            .await?;
+        Ok(r.event_id)
+    }
+
+    /// Encrypts an event. The lifetime of a disappearing message is repeated openly: the server
+    /// erases the message by it (spec 03 §3.4.2).
+    pub(super) async fn encrypt_for(&self, room_id: &str, inner: &Value) -> CoreResult<Value> {
+        let members = self.active_members(room_id).await?;
+        let mut enc = self
+            .inner
+            .crypto
+            .encrypt_room(room_id, &members, inner)
+            .await?;
+        if let Some(ttl) = inner.get("content").and_then(ttl_of) {
+            enc["ttl"] = json!(ttl);
+        }
+        Ok(enc)
+    }
+
+    async fn send_encrypted(
+        &self,
+        room_id: &str,
+        txn_id: &str,
+        kind: &str,
+        inner: &Value,
+    ) -> CoreResult<String> {
+        let enc = self.encrypt_for(room_id, inner).await?;
+        let id = self.send_raw(room_id, txn_id, kind, enc).await?;
+        // A new outgoing session: its key is needed in the backup for other devices too.
+        self.backup_soon();
+        Ok(id)
+    }
+
+    /// Edit an own message.
+    pub async fn edit_message(&self, room_id: &str, target: &str, text: &str) -> CoreResult<()> {
+        let inner = json!({ "type": event_type::MESSAGE, "content": text_content(text) });
+        let enc = self.encrypt_for(room_id, &inner).await?;
+        self.send_raw(
+            room_id,
+            &random_id(),
+            event_type::EDIT,
+            json!({ "target": target, "new_content": enc }),
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Delete a message (an own one; in a group an admin can delete any).
+    pub async fn delete_message(&self, room_id: &str, target: &str) -> CoreResult<()> {
+        self.send_raw(
+            room_id,
+            &random_id(),
+            event_type::REDACT,
+            json!({ "target": target }),
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Add or remove an own reaction.
+    pub async fn toggle_reaction(&self, room_id: &str, target: &str, key: &str) -> CoreResult<()> {
+        match self.inner.store.own_reaction(target, &self.inner.me, key)? {
+            Some(reaction) => self.delete_message(room_id, &reaction).await,
+            None => self
+                .send_raw(
+                    room_id,
+                    &random_id(),
+                    event_type::REACTION,
+                    json!({ "target": target, "key": key }),
+                )
+                .await
+                .map(|_| ()),
+        }
+    }
+
+    /// Mark as read up to an event.
+    pub async fn mark_read(&self, room_id: &str, event_id: &str) -> CoreResult<()> {
+        if self.inner.store.is_archived(room_id) {
+            return Ok(());
+        }
+        if self.chat_prefs().unread.iter().any(|r| r == room_id) {
+            self.set_marked_unread(room_id, false).await?;
+        }
+        self.inner
+            .api
+            .call(
+                Method::POST,
+                &["rooms", room_id, "read"],
+                Some(&ReadRequest {
+                    event_id: event_id.to_owned(),
+                }),
+            )
+            .await
+    }
+}
+
+/// The longest quote (characters), spec 03 §3.4.1.
+const QUOTE_MAX: usize = 1024;
+
+/// `{body}` and `format: "markup"` if the text has markup.
+pub(super) fn text_content(text: &str) -> Value {
+    let mut c = json!({ "body": text });
+    if markup::has_markup(text) {
+        c["format"] = json!(markup::FORMAT_MARKUP);
+    }
+    c
+}
+
+/// Text of a decrypted message `{type: message, content: {body}}` for previews and notifications:
+/// without markup markers, spoilers hidden.
+pub(super) fn message_text(body: &Value) -> Option<String> {
+    if str_field(body, "type") != Some(event_type::MESSAGE) || is_disappearing(body) {
+        return None;
+    }
+    let c = body.get("content")?;
+    if let Some((_, _, emoji)) = super::stickers::sticker_of(c) {
+        return emoji;
+    }
+    let text = str_field(c, "body")?;
+    Some(if str_field(c, "format") == Some(markup::FORMAT_MARKUP) {
+        markup::plain(text)
+    } else {
+        text.to_owned()
+    })
+}
+
+/// Lifetime of a disappearing message from its content.
+fn ttl_of(content: &Value) -> Option<u32> {
+    content
+        .get("ttl")
+        .and_then(Value::as_u64)
+        .and_then(|t| u32::try_from(t).ok())
+        .filter(|t| (1..=DISAPPEAR_MAX_SECS).contains(t))
+}
+
+/// The decrypted message is a disappearing one (its text is not shown in previews).
+pub(super) fn is_disappearing(body: &Value) -> bool {
+    body.get("content").and_then(ttl_of).is_some()
+}
+
+fn is_silent(body: &Value) -> bool {
+    body.get("content")
+        .and_then(|c| c.get("silent"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+pub(super) fn is_sticker(body: &Value) -> bool {
+    body.get("content")
+        .and_then(super::stickers::sticker_of)
+        .is_some()
+}
+
+/// An edit changes only the text: files, reply and the rest stay.
+fn edited(mut old: Value, new: &Value) -> Value {
+    if let (Some(o), Some(n)) = (
+        old.get_mut("content").and_then(Value::as_object_mut),
+        new.get("content").and_then(Value::as_object),
+    ) {
+        for key in ["body", "format"] {
+            match n.get(key) {
+                Some(v) => o.insert(key.to_owned(), v.clone()),
+                None => o.remove(key),
+            };
+        }
+    }
+    old
+}
+
+pub(super) fn has_attachments(body: &Value) -> bool {
+    if body
+        .get("content")
+        .and_then(super::p2p::parse_p2p)
+        .is_some()
+    {
+        return true;
+    }
+    body.get("content")
+        .and_then(|c| c.get("attachments"))
+        .and_then(Value::as_array)
+        .is_some_and(|a| !a.is_empty())
+}
+
+pub(super) fn attachment_json(a: &Attachment) -> Value {
+    json!({ "uri": a.uri, "name": a.name, "mime": a.mime, "size": a.size, "key": a.key, "sha256": a.sha256 })
+}
+
+pub(super) fn parse_attachment(v: &Value) -> Option<Attachment> {
+    Some(Attachment {
+        uri: str_field(v, "uri")?.to_owned(),
+        name: str_field(v, "name").unwrap_or("file").to_owned(),
+        mime: str_field(v, "mime")
+            .unwrap_or("application/octet-stream")
+            .to_owned(),
+        size: v.get("size").and_then(Value::as_u64).unwrap_or(0),
+        key: str_field(v, "key")?.to_owned(),
+        sha256: str_field(v, "sha256")?.to_owned(),
+    })
+}

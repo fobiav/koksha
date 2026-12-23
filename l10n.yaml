@@ -1,0 +1,8 @@
+# Interface texts: lib/l10n/app_en.arb is the template, the other languages lie next to it. The
+# accessor class L10n is generated during the build (flutter gen-l10n).
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: l10n.dart
+output-class: L10n
+nullable-getter: false
+preferred-supported-locales: [en]

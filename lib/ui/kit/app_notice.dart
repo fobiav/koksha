@@ -1,0 +1,115 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/l10n.dart';
+import '../theme/tokens.dart';
+import 'app_icon.dart';
+import 'app_icon_button.dart';
+
+/// A card at the top right: a message from another chat. Goes away after
+/// [life]; stays while being looked at (the mouse is on it).
+class AppNoticeCard extends StatefulWidget {
+  const AppNoticeCard({
+    super.key,
+    required this.avatar,
+    required this.title,
+    required this.text,
+    required this.onTap,
+    required this.onClose,
+    this.life = const Duration(seconds: 6),
+  });
+
+  static const width = 340.0;
+
+  final Widget avatar;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+  final VoidCallback onClose;
+  final Duration life;
+
+  @override
+  State<AppNoticeCard> createState() => _AppNoticeCardState();
+}
+
+class _AppNoticeCardState extends State<AppNoticeCard> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _arm();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _arm() {
+    _timer?.cancel();
+    _timer = Timer(widget.life, () => widget.onClose());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    final radius = BorderRadius.circular(t.radii.l);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1, end: 0),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      builder: (_, v, child) => Opacity(
+        opacity: 1 - v,
+        child: Transform.translate(offset: Offset(24 * v, 0), child: child),
+      ),
+      child: MouseRegion(
+        onEnter: (_) => _timer?.cancel(),
+        onExit: (_) => _arm(),
+        child: Container(
+          width: AppNoticeCard.width,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
+            ],
+          ),
+          child: Material(
+            color: c.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(color: c.borderStrong),
+            ),
+            child: InkWell(
+              borderRadius: radius,
+              hoverColor: c.hover,
+              onTap: widget.onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    widget.avatar,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
+                          Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.text.muted),
+                        ],
+                      ),
+                    ),
+                    AppIconButton(icon: AppIcons.close, tooltip: L10n.of(context).close, onPressed: widget.onClose),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

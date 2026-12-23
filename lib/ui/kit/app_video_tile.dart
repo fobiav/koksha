@@ -1,0 +1,241 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+import 'app_avatar.dart';
+import 'app_icon.dart';
+import 'app_quality_bars.dart';
+
+/// A button on a call tile (seen on hover).
+class AppTileTool {
+  const AppTileTool({required this.icon, required this.tooltip, required this.onPressed, this.active = false});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool active;
+}
+
+/// A call participant tile: video (or avatar), name, "speaking", "microphone
+/// off", buttons at the top right.
+class AppVideoTile extends StatefulWidget {
+  const AppVideoTile({
+    super.key,
+    required this.name,
+    required this.seed,
+    this.image,
+    this.video,
+    this.speaking = false,
+    this.muted = false,
+    this.icon,
+    this.onTap,
+    this.onDoubleTap,
+    this.onMenu,
+    this.action,
+    this.tools = const [],
+    this.small = false,
+    this.around,
+    this.note,
+    this.quality,
+    this.qualityHint,
+    this.bottom,
+  });
+
+  final String name;
+  final String seed;
+
+  /// The person's picture on the avatar.
+  final ImageProvider? image;
+
+  /// The participant's video; without it the avatar is shown.
+  final Widget? video;
+  final bool speaking;
+  final bool muted;
+
+  /// An icon before the name (for example, "screen sharing").
+  final IconData? icon;
+
+  /// A press on the tile (expand).
+  final VoidCallback? onTap;
+
+  /// A double press (full screen).
+  final VoidCallback? onDoubleTap;
+
+  /// Menu by the right button or a long press (volume and so on).
+  final void Function(Offset position)? onMenu;
+
+  /// Content in the centre of the tile instead of the avatar (for example,
+  /// "Watch").
+  final Widget? action;
+
+  final List<AppTileTool> tools;
+
+  /// What to draw around the avatar (the equalizer of the stream sound).
+  final Widget Function(Widget avatar)? around;
+
+  /// A mark at the top of the tile ("Shares sound only").
+  final String? note;
+
+  /// The person's connection quality, bars out of three; `null` to hide.
+  final int? quality;
+  final String? qualityHint;
+
+  /// A panel at the bottom centre (call buttons in full screen); seen on hover.
+  final Widget? bottom;
+
+  /// A tile in the strip under the expanded one.
+  final bool small;
+
+  @override
+  State<AppVideoTile> createState() => _AppVideoTileState();
+}
+
+/// Colours of the call stage: it is dark in any theme.
+const _onStage = Color(0xFFFFFFFF);
+const _shade = Color(0xAA000000);
+
+class _AppVideoTileState extends State<AppVideoTile> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    final w = widget;
+    final radius = BorderRadius.circular(t.radii.m + 2);
+    final gap = w.small ? 4.0 : 8.0;
+    final tile = Container(
+      decoration: BoxDecoration(color: w.video == null ? c.surface : const Color(0xFF000000), borderRadius: radius),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: c.success.withValues(alpha: w.speaking ? 1 : 0), width: 3),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          w.video ??
+              Center(
+                child:
+                    w.action ??
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final avatar = AppAvatar(
+                          name: w.name,
+                          seed: w.seed,
+                          image: w.image,
+                          size: (box.biggest.shortestSide * 0.46).clamp(24, 80).toDouble(),
+                        );
+                        return w.around?.call(avatar) ?? avatar;
+                      },
+                    ),
+              ),
+          if (w.video != null && w.action != null) Center(child: w.action),
+          Positioned(
+            left: gap,
+            right: gap,
+            bottom: gap,
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: w.small ? 6 : 8, vertical: w.small ? 2 : 3),
+                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      if (w.icon != null) Icon(w.icon, size: 14, color: _onStage),
+                      Flexible(
+                        child: Text(
+                          w.name,
+                          style: t.text.caption.copyWith(color: _onStage),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (w.muted) Icon(AppIcons.micOff, size: 14, color: c.danger),
+                      if (w.quality case final q?)
+                        AppQualityBars(level: q, tooltip: w.qualityHint, idle: _onStage.withValues(alpha: 0.35)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (w.note != null && !w.small)
+            Positioned(
+              left: gap,
+              top: gap,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
+                  child: Text(w.note!, style: t.text.caption.copyWith(color: _onStage)),
+                ),
+              ),
+            ),
+          if (w.bottom != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 16,
+              child: IgnorePointer(
+                ignoring: !_hover,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 150),
+                  opacity: _hover ? 1 : 0,
+                  child: Center(child: w.bottom),
+                ),
+              ),
+            ),
+          if (w.tools.isNotEmpty)
+            Positioned(
+              right: 8,
+              top: 8,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 150),
+                opacity: _hover ? 1 : 0,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(8)),
+                  child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [for (final x in w.tools) _tool(x)]),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    return MouseRegion(
+      cursor: w.onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: w.onTap,
+        onDoubleTap: w.onDoubleTap,
+        onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
+        onLongPressStart: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
+        child: tile,
+      ),
+    );
+  }
+
+  Widget _tool(AppTileTool x) => Tooltip(
+    message: x.tooltip,
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        hoverColor: _onStage.withValues(alpha: 0.15),
+        onTap: x.onPressed,
+        child: SizedBox.square(
+          dimension: 30,
+          child: Icon(
+            x.icon,
+            size: 18,
+            color: x.active ? context.tokens.colors.accent : _onStage.withValues(alpha: x.onPressed == null ? 0.5 : 1),
+          ),
+        ),
+      ),
+    ),
+  );
+}

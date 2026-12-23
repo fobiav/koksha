@@ -1,0 +1,255 @@
+//! Microphone on Windows.
+//!
+//! Call processing: WebRTC has a place for custom processing at the very end
+//! (`RTCAudioProcessing::SetCapturePostProcessing`), but the `flutter_webrtc` plugin does not
+//! expose it to Dart, so the object is taken through [`crate::plugin`].
+//!
+//! The microphone test is a WASAPI stream of its own and does not disturb a call.
+
+use std::collections::VecDeque;
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread::JoinHandle;
+
+use super::dsp::Chain;
+use super::{AUTO_DB, TestOptions, auto_gain_db, settings};
+use crate::plugin;
+use wasapi::{
+    AudioClient, Device, DeviceEnumerator, Direction, Role, SampleType, StreamMode, WaveFormat,
+};
+
+const RATE: u32 = 48_000;
+/// Full scale of samples inside WebRTC.
+const WEBRTC_FULL: f32 = 32_768.0;
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+// --- Call processing ---
+
+/// `RTCAudioProcessing::CustomProcessing`: a table of virtual methods.
+#[repr(C)]
+struct ProcessingTable {
+    initialize: unsafe extern "system" fn(*mut Processing, i32, i32),
+    process: unsafe extern "system" fn(*mut Processing, i32, i32, i32, *mut f32),
+    reset: unsafe extern "system" fn(*mut Processing, i32),
+    release: unsafe extern "system" fn(*mut Processing),
+    destroy: unsafe extern "system" fn(*mut Processing, u32) -> *mut Processing,
+}
+
+#[repr(C)]
+struct Processing {
+    table: *const ProcessingTable,
+}
+
+// SAFETY: inside is only a pointer to a constant static table.
+unsafe impl Sync for Processing {}
+
+static TABLE: ProcessingTable = ProcessingTable {
+    initialize: on_initialize,
+    process: on_process,
+    reset: on_reset,
+    release: on_release,
+    destroy: on_destroy,
+};
+
+/// The object for WebRTC: lives as long as the app runs and has no data.
+static PROCESSING: Processing = Processing { table: &TABLE };
+
+static CHAIN: Mutex<Option<Chain>> = Mutex::new(None);
+
+unsafe extern "system" fn on_initialize(_: *mut Processing, rate: i32, _channels: i32) {
+    *lock(&CHAIN) = Some(Chain::new(rate.unsigned_abs(), auto_gain_db()));
+}
+
+unsafe extern "system" fn on_process(
+    _: *mut Processing,
+    _bands: i32,
+    frames: i32,
+    _size: i32,
+    buffer: *mut f32,
+) {
+    let Ok(frames) = usize::try_from(frames) else {
+        return;
+    };
+    if buffer.is_null() || frames == 0 {
+        return;
+    }
+    // SAFETY: WebRTC passes the first channel, `frames` samples (10 ms), and does not touch them
+    // until we return.
+    let samples = unsafe { std::slice::from_raw_parts_mut(buffer, frames) };
+    let now = *settings();
+    let mut guard = lock(&CHAIN);
+    let chain = guard.get_or_insert_with(|| Chain::new(samples.len() as u32 * 100, auto_gain_db()));
+    chain.process(samples, WEBRTC_FULL, now);
+    AUTO_DB.store(chain.auto_db().to_bits(), Ordering::Relaxed);
+}
+
+unsafe extern "system" fn on_reset(_: *mut Processing, rate: i32) {
+    *lock(&CHAIN) = Some(Chain::new(rate.unsigned_abs(), auto_gain_db()));
+}
+
+unsafe extern "system" fn on_release(_: *mut Processing) {}
+
+unsafe extern "system" fn on_destroy(this: *mut Processing, _: u32) -> *mut Processing {
+    this
+}
+
+/// Start processing anew (the microphone changed).
+pub fn reset_chain() {
+    *lock(&CHAIN) = None;
+}
+
+pub fn attach() -> bool {
+    type SetPostProcessing = unsafe extern "system" fn(*mut c_void, *mut Processing);
+
+    let Some(processing) = plugin::audio_processing() else {
+        return false;
+    };
+    // SAFETY: the fourth method of `RTCAudioProcessing`; `PROCESSING` lives forever.
+    unsafe {
+        plugin::method::<SetPostProcessing>(processing.as_ptr(), 3)(
+            processing.as_ptr(),
+            (&raw const PROCESSING).cast_mut(),
+        );
+    }
+    true
+}
+
+// --- Microphone test ---
+
+struct Test {
+    stop: Arc<AtomicBool>,
+    thread: JoinHandle<()>,
+}
+
+static TEST: Mutex<Option<Test>> = Mutex::new(None);
+static LISTEN: AtomicBool = AtomicBool::new(false);
+/// The loudest sample since the last poll (`f32` as bits).
+static PEAK: AtomicU32 = AtomicU32::new(0);
+
+pub fn test_start(options: TestOptions) {
+    test_stop();
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    let thread = std::thread::spawn(move || {
+        // There is no microphone or no access to it: the meter stays at zero.
+        let _ = run_test(&options, &flag);
+    });
+    *lock(&TEST) = Some(Test { stop, thread });
+}
+
+pub fn test_stop() {
+    let test = lock(&TEST).take();
+    if let Some(t) = test {
+        t.stop.store(true, Ordering::Relaxed);
+        let _ = t.thread.join();
+    }
+    LISTEN.store(false, Ordering::Relaxed);
+    PEAK.store(0, Ordering::Relaxed);
+}
+
+pub fn test_listen(on: bool) {
+    LISTEN.store(on, Ordering::Relaxed);
+}
+
+pub fn test_peak() -> f32 {
+    f32::from_bits(PEAK.swap(0, Ordering::Relaxed))
+}
+
+/// The chosen device or, if missing, the default communication device.
+fn device(id: &str, direction: Direction) -> Result<Device, wasapi::WasapiError> {
+    let all = DeviceEnumerator::new()?;
+    if !id.is_empty()
+        && let Ok(d) = all.get_device(id)
+    {
+        return Ok(d);
+    }
+    all.get_default_device_for_role(direction, Role::Communications)
+}
+
+fn open(id: &str, direction: Direction) -> Result<AudioClient, wasapi::WasapiError> {
+    let mut client = device(id, direction)?.get_iaudioclient()?;
+    let format = WaveFormat::new(32, 32, SampleType::Float, RATE as usize, 1, None);
+    let mode = match direction {
+        Direction::Capture => StreamMode::EventsShared {
+            autoconvert: true,
+            buffer_duration_hns: 0,
+        },
+        Direction::Render => StreamMode::PollingShared {
+            autoconvert: true,
+            buffer_duration_hns: 1_000_000,
+        },
+    };
+    client.initialize_client(&format, direction, mode, None)?;
+    Ok(client)
+}
+
+fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::WasapiError> {
+    /// No more than this (bytes, 100 ms) is kept in the queue: otherwise the voice lags.
+    const QUEUE_MAX: usize = RATE as usize / 10 * 4;
+
+    let _ = wasapi::initialize_mta();
+    let input = open(&options.microphone, Direction::Capture)?;
+    let event = input.set_get_eventhandle()?;
+    let capture = input.get_audiocaptureclient()?;
+    // The level is seen even without headphones or speakers.
+    let output = open(&options.speaker, Direction::Render)
+        .and_then(|c| Ok((c.get_audiorenderclient()?, c)))
+        .ok();
+    input.start_stream()?;
+
+    let mut chain = Chain::new(RATE, auto_gain_db());
+    let mut bytes = VecDeque::<u8>::new();
+    let mut samples = Vec::<f32>::new();
+    let mut queue = VecDeque::<u8>::new();
+    let mut playing = false;
+    while !stop.load(Ordering::Relaxed) {
+        if event.wait_for_event(100).is_err() {
+            continue;
+        }
+        capture.read_from_device_to_deque(&mut bytes)?;
+        samples.clear();
+        while bytes.len() >= 4 {
+            let b: Vec<u8> = bytes.drain(..4).collect();
+            samples.push(f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+        }
+        let peak = samples.iter().fold(0f32, |m, s| m.max(s.abs()));
+        // Positive `f32` compare like their bits.
+        PEAK.fetch_max(peak.to_bits(), Ordering::Relaxed);
+
+        let now = *settings();
+        chain.process(&mut samples, 1.0, now);
+
+        let Some((render, client)) = &output else {
+            continue;
+        };
+        let listen = LISTEN.load(Ordering::Relaxed);
+        if listen != playing {
+            queue.clear();
+            if listen {
+                client.start_stream()?;
+            } else {
+                client.stop_stream()?;
+                client.reset_stream()?;
+            }
+            playing = listen;
+        }
+        if listen {
+            queue.extend(samples.iter().flat_map(|s| s.to_le_bytes()));
+            let extra = queue.len().saturating_sub(QUEUE_MAX);
+            queue.drain(..extra);
+            let free = client.get_available_space_in_frames()? as usize;
+            render.write_to_device_from_deque(free.min(queue.len() / 4), &mut queue, None)?;
+        }
+    }
+    let _ = input.stop_stream();
+    if let Some((_, client)) = &output
+        && playing
+    {
+        let _ = client.stop_stream();
+    }
+    Ok(())
+}

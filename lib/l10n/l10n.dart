@@ -1,0 +1,8314 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'l10n_de.dart';
+import 'l10n_en.dart';
+import 'l10n_es.dart';
+import 'l10n_fr.dart';
+import 'l10n_ja.dart';
+import 'l10n_pt.dart';
+import 'l10n_ru.dart';
+import 'l10n_tr.dart';
+import 'l10n_uk.dart';
+import 'l10n_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of L10n
+/// returned by `L10n.of(context)`.
+///
+/// Applications need to include `L10n.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/l10n.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: L10n.localizationsDelegates,
+///   supportedLocales: L10n.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the L10n.supportedLocales
+/// property.
+abstract class L10n {
+  L10n(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static L10n of(BuildContext context) {
+    return Localizations.of<L10n>(context, L10n)!;
+  }
+
+  static const LocalizationsDelegate<L10n> delegate = _L10nDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('de'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('ja'),
+    Locale('pt'),
+    Locale('ru'),
+    Locale('tr'),
+    Locale('uk'),
+    Locale('zh'),
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Koksha'**
+  String get appName;
+
+  /// No description provided for @navChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get navChats;
+
+  /// No description provided for @navContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get navContacts;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @navShowcase.
+  ///
+  /// In en, this message translates to:
+  /// **'Component showcase'**
+  String get navShowcase;
+
+  /// No description provided for @fieldShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide password'**
+  String get fieldShowPassword;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @chatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatsTitle;
+
+  /// No description provided for @chatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats yet. Find someone in Contacts and write to them, or create a group.'**
+  String get chatsEmpty;
+
+  /// No description provided for @chatPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a chat on the left'**
+  String get chatPick;
+
+  /// No description provided for @chatSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved messages'**
+  String get chatSaved;
+
+  /// No description provided for @chatSavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes and files for yourself'**
+  String get chatSavedHint;
+
+  /// No description provided for @chatUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled'**
+  String get chatUntitled;
+
+  /// No description provided for @chatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages'**
+  String get chatEmpty;
+
+  /// No description provided for @linkOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server. Messages will be sent once it is back'**
+  String get linkOffline;
+
+  /// No description provided for @linkConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get linkConnecting;
+
+  /// No description provided for @timelineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Everything you write is encrypted on this device.'**
+  String get timelineEmpty;
+
+  /// No description provided for @timelineError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load messages'**
+  String get timelineError;
+
+  /// No description provided for @membersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} member} other{{count} members}}'**
+  String membersCount(int count);
+
+  /// No description provided for @typingDm.
+  ///
+  /// In en, this message translates to:
+  /// **'typing…'**
+  String get typingDm;
+
+  /// No description provided for @typingOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing…'**
+  String typingOne(String name);
+
+  /// No description provided for @typingMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people are typing…'**
+  String typingMany(int count);
+
+  /// No description provided for @msgWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the decryption key…'**
+  String get msgWaiting;
+
+  /// No description provided for @msgUndecryptable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not decrypt the message'**
+  String get msgUndecryptable;
+
+  /// No description provided for @msgRedacted.
+  ///
+  /// In en, this message translates to:
+  /// **'Message deleted'**
+  String get msgRedacted;
+
+  /// No description provided for @msgMemberChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Members changed'**
+  String get msgMemberChange;
+
+  /// No description provided for @msgRoomRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Group renamed'**
+  String get msgRoomRenamed;
+
+  /// No description provided for @msgUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported event'**
+  String get msgUnsupported;
+
+  /// No description provided for @msgFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get msgFile;
+
+  /// No description provided for @msgEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get msgEdited;
+
+  /// No description provided for @msgFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'not sent'**
+  String get msgFailed;
+
+  /// No description provided for @roomPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get roomPin;
+
+  /// No description provided for @roomUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get roomUnpin;
+
+  /// No description provided for @roomMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get roomMute;
+
+  /// No description provided for @roomMuteHour.
+  ///
+  /// In en, this message translates to:
+  /// **'For an hour'**
+  String get roomMuteHour;
+
+  /// No description provided for @roomMute8h.
+  ///
+  /// In en, this message translates to:
+  /// **'For 8 hours'**
+  String get roomMute8h;
+
+  /// No description provided for @roomMuteDay.
+  ///
+  /// In en, this message translates to:
+  /// **'For a day'**
+  String get roomMuteDay;
+
+  /// No description provided for @roomMuteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Forever'**
+  String get roomMuteForever;
+
+  /// No description provided for @roomUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get roomUnmute;
+
+  /// No description provided for @roomMarkUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unread'**
+  String get roomMarkUnread;
+
+  /// No description provided for @roomMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get roomMarkRead;
+
+  /// No description provided for @personAliasNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname and note'**
+  String get personAliasNote;
+
+  /// No description provided for @personAlias.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname (only you see it)'**
+  String get personAlias;
+
+  /// No description provided for @personNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (only you see it)'**
+  String get personNote;
+
+  /// No description provided for @msgReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get msgReply;
+
+  /// No description provided for @msgReplyQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply with quote'**
+  String get msgReplyQuote;
+
+  /// No description provided for @msgForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get msgForward;
+
+  /// No description provided for @msgSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get msgSelect;
+
+  /// No description provided for @msgForwardedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarded from {name}'**
+  String msgForwardedFrom(String name);
+
+  /// No description provided for @msgForwardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward to…'**
+  String get msgForwardTitle;
+
+  /// No description provided for @msgForwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarded'**
+  String get msgForwarded;
+
+  /// No description provided for @msgSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {count}'**
+  String msgSelectedCount(int count);
+
+  /// No description provided for @msgDeleteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the selected messages?'**
+  String get msgDeleteSelected;
+
+  /// No description provided for @msgCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get msgCopied;
+
+  /// No description provided for @fmtBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get fmtBold;
+
+  /// No description provided for @fmtItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get fmtItalic;
+
+  /// No description provided for @fmtUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get fmtUnderline;
+
+  /// No description provided for @fmtStrike.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get fmtStrike;
+
+  /// No description provided for @fmtCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get fmtCode;
+
+  /// No description provided for @fmtSpoiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler'**
+  String get fmtSpoiler;
+
+  /// No description provided for @msgEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get msgEdit;
+
+  /// No description provided for @msgCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get msgCopy;
+
+  /// No description provided for @msgDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get msgDelete;
+
+  /// No description provided for @msgRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get msgRetry;
+
+  /// No description provided for @msgDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get msgDiscard;
+
+  /// No description provided for @memberJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} joined the group'**
+  String memberJoined(String name);
+
+  /// No description provided for @memberInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was invited'**
+  String memberInvited(String name);
+
+  /// No description provided for @memberLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left the group'**
+  String memberLeft(String name);
+
+  /// No description provided for @memberKicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was removed from the group'**
+  String memberKicked(String name);
+
+  /// No description provided for @roomRenamedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} renamed the group to “{name}”'**
+  String roomRenamedTo(String who, String name);
+
+  /// No description provided for @composerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get composerHint;
+
+  /// No description provided for @composerSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get composerSend;
+
+  /// No description provided for @composerAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a file'**
+  String get composerAttach;
+
+  /// No description provided for @composerEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing message'**
+  String get composerEditing;
+
+  /// No description provided for @composerReplyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to {name}: {text}'**
+  String composerReplyTo(String name, String text);
+
+  /// No description provided for @fileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get fileSave;
+
+  /// No description provided for @fileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {path}'**
+  String fileSaved(String path);
+
+  /// No description provided for @fileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'File unavailable'**
+  String get fileUnavailable;
+
+  /// No description provided for @sizeBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} B'**
+  String sizeBytes(int n);
+
+  /// No description provided for @sizeKb.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} KB'**
+  String sizeKb(String n);
+
+  /// No description provided for @sizeMb.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} MB'**
+  String sizeMb(String n);
+
+  /// No description provided for @sizeGb.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} GB'**
+  String sizeGb(String n);
+
+  /// No description provided for @groupNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get groupNew;
+
+  /// No description provided for @groupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get groupName;
+
+  /// No description provided for @groupPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Who to add:'**
+  String get groupPick;
+
+  /// No description provided for @groupNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts yet. You can add members later.'**
+  String get groupNoContacts;
+
+  /// No description provided for @groupCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get groupCreate;
+
+  /// No description provided for @groupCantAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only add people from your contacts'**
+  String get groupCantAdd;
+
+  /// No description provided for @groupLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get groupLeave;
+
+  /// No description provided for @membersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get membersTitle;
+
+  /// No description provided for @membersAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get membersAdd;
+
+  /// No description provided for @membersYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String membersYou(String name);
+
+  /// No description provided for @roleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'owner'**
+  String get roleOwner;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'admin'**
+  String get roleAdmin;
+
+  /// No description provided for @contactsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get contactsTitle;
+
+  /// No description provided for @contactsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or name@server'**
+  String get contactsSearchHint;
+
+  /// No description provided for @contactsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody found'**
+  String get contactsNotFound;
+
+  /// No description provided for @contactsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get contactsAdd;
+
+  /// No description provided for @contactsWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get contactsWrite;
+
+  /// No description provided for @contactsRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get contactsRequestSent;
+
+  /// No description provided for @contactsIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to add you'**
+  String get contactsIncoming;
+
+  /// No description provided for @contactsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get contactsAccept;
+
+  /// No description provided for @contactsDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get contactsDecline;
+
+  /// No description provided for @contactsList.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get contactsList;
+
+  /// No description provided for @contactsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody here yet. Find someone by name or address and send a request.'**
+  String get contactsEmpty;
+
+  /// No description provided for @contactsOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests'**
+  String get contactsOutgoing;
+
+  /// No description provided for @contactsCancelRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get contactsCancelRequest;
+
+  /// No description provided for @contactsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get contactsBlocked;
+
+  /// No description provided for @contactsUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get contactsUnblock;
+
+  /// No description provided for @contactsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from contacts'**
+  String get contactsRemove;
+
+  /// No description provided for @contactsBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get contactsBlock;
+
+  /// No description provided for @contactsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get contactsMore;
+
+  /// No description provided for @contactsForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'This action is not available'**
+  String get contactsForbidden;
+
+  /// No description provided for @contactsNeedAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'You can write after they accept your request'**
+  String get contactsNeedAccept;
+
+  /// No description provided for @authRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get authRegister;
+
+  /// No description provided for @authLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get authLogin;
+
+  /// No description provided for @authCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get authCancel;
+
+  /// No description provided for @authServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get authServer;
+
+  /// No description provided for @authServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'example.org'**
+  String get authServerHint;
+
+  /// No description provided for @authServerOrLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'example.org or an invite link'**
+  String get authServerOrLinkHint;
+
+  /// No description provided for @authServerApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get authServerApply;
+
+  /// No description provided for @authServerSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a server…'**
+  String get authServerSearching;
+
+  /// No description provided for @authServerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Server: {domain}'**
+  String authServerLine(String domain);
+
+  /// No description provided for @authServerChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Another server'**
+  String get authServerChange;
+
+  /// No description provided for @authUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get authUsername;
+
+  /// No description provided for @authUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin letters, digits, dot, _ and -'**
+  String get authUsernameHint;
+
+  /// No description provided for @authAddressPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your address: {address}'**
+  String authAddressPreview(String address);
+
+  /// No description provided for @authInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get authInvite;
+
+  /// No description provided for @authInviteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The server owner gives it to you'**
+  String get authInviteHint;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPassword;
+
+  /// No description provided for @authPasswordWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The password encrypts your key and never leaves this device. It cannot be recovered, so remember it.'**
+  String get authPasswordWarning;
+
+  /// No description provided for @authCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authCreate;
+
+  /// No description provided for @authNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is taken'**
+  String get authNameTaken;
+
+  /// No description provided for @authInviteWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong invite code'**
+  String get authInviteWrong;
+
+  /// No description provided for @authBadInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the name and password'**
+  String get authBadInput;
+
+  /// No description provided for @authLoginField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or address'**
+  String get authLoginField;
+
+  /// No description provided for @authLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name or name@{server}'**
+  String authLoginHint(String server);
+
+  /// No description provided for @authWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong name or password'**
+  String get authWrongPassword;
+
+  /// No description provided for @accountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get accountsTitle;
+
+  /// No description provided for @accountsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'{address} · current'**
+  String accountsCurrent(String address);
+
+  /// No description provided for @accountsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get accountsSwitch;
+
+  /// No description provided for @accountsLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get accountsLogout;
+
+  /// No description provided for @accountsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add account'**
+  String get accountsAdd;
+
+  /// No description provided for @errorInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not look like a server address'**
+  String get errorInvalidUrl;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not responding. Check the address and your internet connection'**
+  String get errorNetwork;
+
+  /// No description provided for @errorNotKoksha.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no Koksha server at this address'**
+  String get errorNotKoksha;
+
+  /// No description provided for @errorApi.
+  ///
+  /// In en, this message translates to:
+  /// **'The server returned an error: {code}'**
+  String errorApi(String code);
+
+  /// No description provided for @errorInvalidAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid name. Use Latin letters, digits, dot, _ and -'**
+  String get errorInvalidAddress;
+
+  /// No description provided for @errorCrypto.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not decrypt the account key'**
+  String get errorCrypto;
+
+  /// No description provided for @errorRegistrationClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-up is closed on this server'**
+  String get errorRegistrationClosed;
+
+  /// No description provided for @errorNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'No server is responding. Check your internet connection'**
+  String get errorNoServer;
+
+  /// No description provided for @errorIncompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'The server version does not match this version of the app'**
+  String get errorIncompatible;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a little'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The other server is not responding right now. Try again later'**
+  String get errorUnavailable;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'The session is no longer valid, log in again'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has moved to another server'**
+  String get errorGone;
+
+  /// No description provided for @errorMovedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has moved. New address: {address}'**
+  String errorMovedTo(String address);
+
+  /// No description provided for @errorStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the data on this device'**
+  String get errorStorage;
+
+  /// No description provided for @errorIo.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read or write the file'**
+  String get errorIo;
+
+  /// No description provided for @errorSshAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPS rejected the login, password or key. It must be root or a user with sudo'**
+  String get errorSshAuth;
+
+  /// No description provided for @errorHostKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPS key has changed since the last login. If you did not reinstall the system, stop here: someone may be impersonating it'**
+  String get errorHostKeyChanged;
+
+  /// No description provided for @errorInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation stopped: {details}'**
+  String errorInstall(String details);
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown error'**
+  String get errorUnknown;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsSectionAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsSectionAppearance;
+
+  /// No description provided for @settingTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingTheme;
+
+  /// No description provided for @settingThemeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours of the whole app'**
+  String get settingThemeDescription;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @themeNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get themeNight;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @showcaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Component showcase'**
+  String get showcaseTitle;
+
+  /// No description provided for @showcaseIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every interface component in every theme. A new component appears here first.'**
+  String get showcaseIntro;
+
+  /// No description provided for @showcaseSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample text'**
+  String get showcaseSample;
+
+  /// No description provided for @showcasePrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get showcasePrimary;
+
+  /// No description provided for @showcaseSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary'**
+  String get showcaseSecondary;
+
+  /// No description provided for @showcaseDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger'**
+  String get showcaseDanger;
+
+  /// No description provided for @showcaseGhost.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghost'**
+  String get showcaseGhost;
+
+  /// No description provided for @showcaseBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get showcaseBusy;
+
+  /// No description provided for @showcaseDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get showcaseDisabled;
+
+  /// No description provided for @showcaseFieldError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error text'**
+  String get showcaseFieldError;
+
+  /// No description provided for @settingsSectionNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsSectionNotifications;
+
+  /// No description provided for @settingsSectionDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get settingsSectionDesktop;
+
+  /// No description provided for @settingNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'System notifications'**
+  String get settingNotifications;
+
+  /// No description provided for @settingNotificationsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'When the app is minimised or you are in another window'**
+  String get settingNotificationsDescription;
+
+  /// No description provided for @settingNotificationPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Text in notifications'**
+  String get settingNotificationPreview;
+
+  /// No description provided for @settingNotificationPreviewDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off to show only “New message”'**
+  String get settingNotificationPreviewDescription;
+
+  /// No description provided for @settingCloseToTray.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to tray'**
+  String get settingCloseToTray;
+
+  /// No description provided for @settingCloseToTrayDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The close button hides the window, the app stays in the tray'**
+  String get settingCloseToTrayDescription;
+
+  /// No description provided for @settingAutostart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with the system'**
+  String get settingAutostart;
+
+  /// No description provided for @settingAutostartDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The app starts hidden in the tray'**
+  String get settingAutostartDescription;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Change name'**
+  String get profileRename;
+
+  /// No description provided for @profileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileName;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get profileSave;
+
+  /// No description provided for @profileRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Name changed'**
+  String get profileRenamed;
+
+  /// No description provided for @profileDiscoverable.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people find me by name'**
+  String get profileDiscoverable;
+
+  /// No description provided for @profileDiscoverableDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'People on this and other servers will find you in search. Your full address always works'**
+  String get profileDiscoverableDescription;
+
+  /// No description provided for @notificationNewMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get notificationNewMessage;
+
+  /// No description provided for @trayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get trayOpen;
+
+  /// No description provided for @trayQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get trayQuit;
+
+  /// No description provided for @notificationChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notificationChannel;
+
+  /// No description provided for @callStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callStart;
+
+  /// No description provided for @callJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join call'**
+  String get callJoin;
+
+  /// No description provided for @callIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get callIncoming;
+
+  /// No description provided for @callIncomingGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is calling'**
+  String callIncomingGroup(String name);
+
+  /// No description provided for @callAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get callAccept;
+
+  /// No description provided for @callDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get callDecline;
+
+  /// No description provided for @callHangUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hang up'**
+  String get callHangUp;
+
+  /// No description provided for @callMicOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn microphone on'**
+  String get callMicOn;
+
+  /// No description provided for @callMicOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn microphone off'**
+  String get callMicOff;
+
+  /// No description provided for @callCameraOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn camera on'**
+  String get callCameraOn;
+
+  /// No description provided for @callCameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn camera off'**
+  String get callCameraOff;
+
+  /// No description provided for @callConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get callConnecting;
+
+  /// No description provided for @callWaitingKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the encryption key…'**
+  String get callWaitingKey;
+
+  /// No description provided for @callWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get callWaiting;
+
+  /// No description provided for @callEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'The call is encrypted'**
+  String get callEncrypted;
+
+  /// No description provided for @callYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get callYou;
+
+  /// No description provided for @callDeclinedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cannot answer'**
+  String callDeclinedBy(String name);
+
+  /// No description provided for @settingsSectionCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice and microphone'**
+  String get settingsSectionCalls;
+
+  /// No description provided for @settingNoiseSuppression.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise suppression'**
+  String get settingNoiseSuppression;
+
+  /// No description provided for @settingNoiseSuppressionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes background noise: fans, keyboard, street'**
+  String get settingNoiseSuppressionDescription;
+
+  /// No description provided for @settingEchoCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo cancellation'**
+  String get settingEchoCancellation;
+
+  /// No description provided for @settingEchoCancellationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed when others are heard through speakers'**
+  String get settingEchoCancellationDescription;
+
+  /// No description provided for @settingAutoGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic gain'**
+  String get settingAutoGain;
+
+  /// No description provided for @settingAutoGainDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusts voice volume; may change it mid-sentence'**
+  String get settingAutoGainDescription;
+
+  /// No description provided for @settingHighPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Rumble filter'**
+  String get settingHighPass;
+
+  /// No description provided for @settingHighPassDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes low hum and desk knocks'**
+  String get settingHighPassDescription;
+
+  /// No description provided for @callScreenShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share screen'**
+  String get callScreenShare;
+
+  /// No description provided for @callScreenStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get callScreenStop;
+
+  /// No description provided for @callScreenPick.
+  ///
+  /// In en, this message translates to:
+  /// **'What to share'**
+  String get callScreenPick;
+
+  /// No description provided for @callScreenScreens.
+  ///
+  /// In en, this message translates to:
+  /// **'Screens'**
+  String get callScreenScreens;
+
+  /// No description provided for @callScreenWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows'**
+  String get callScreenWindows;
+
+  /// No description provided for @callScreenNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to share'**
+  String get callScreenNone;
+
+  /// No description provided for @callScreenStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get callScreenStart;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @callScreenOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen: {name}'**
+  String callScreenOf(String name);
+
+  /// No description provided for @navServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Own server'**
+  String get navServers;
+
+  /// No description provided for @authOwnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your own server'**
+  String get authOwnServer;
+
+  /// No description provided for @serversTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Own server'**
+  String get serversTitle;
+
+  /// No description provided for @serversIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.'**
+  String get serversIntro;
+
+  /// No description provided for @serversEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no servers yet.'**
+  String get serversEmpty;
+
+  /// No description provided for @serversInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a server'**
+  String get serversInstall;
+
+  /// No description provided for @serversRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up on it'**
+  String get serversRegister;
+
+  /// No description provided for @serversUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get serversUpdate;
+
+  /// No description provided for @serversStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get serversStatus;
+
+  /// No description provided for @serversBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get serversBackup;
+
+  /// No description provided for @serversCopyInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite code'**
+  String get serversCopyInvite;
+
+  /// No description provided for @serversInviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get serversInviteCopied;
+
+  /// No description provided for @serversRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the list'**
+  String get serversRemove;
+
+  /// No description provided for @serversRemoveText.
+  ///
+  /// In en, this message translates to:
+  /// **'The server keeps running on the VPS, the app will simply forget about it.'**
+  String get serversRemoveText;
+
+  /// No description provided for @serversMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get serversMore;
+
+  /// No description provided for @serversHost.
+  ///
+  /// In en, this message translates to:
+  /// **'VPS address'**
+  String get serversHost;
+
+  /// No description provided for @serversHostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'IP or domain'**
+  String get serversHostHint;
+
+  /// No description provided for @serversPort.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH port'**
+  String get serversPort;
+
+  /// No description provided for @serversUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get serversUser;
+
+  /// No description provided for @serversAuthPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get serversAuthPassword;
+
+  /// No description provided for @serversAuthKey.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key'**
+  String get serversAuthKey;
+
+  /// No description provided for @serversPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get serversPassword;
+
+  /// No description provided for @serversSecretHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved, only needed for this task'**
+  String get serversSecretHelper;
+
+  /// No description provided for @serversKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key'**
+  String get serversKey;
+
+  /// No description provided for @serversKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents of the key file, for example id_ed25519'**
+  String get serversKeyHint;
+
+  /// No description provided for @serversKeyPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Load from file'**
+  String get serversKeyPick;
+
+  /// No description provided for @serversKeyPassphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Key passphrase, if any'**
+  String get serversKeyPassphrase;
+
+  /// No description provided for @serversNeedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the VPS address'**
+  String get serversNeedHost;
+
+  /// No description provided for @serversNeedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the user'**
+  String get serversNeedUser;
+
+  /// No description provided for @serversNeedPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password'**
+  String get serversNeedPassword;
+
+  /// No description provided for @serversNeedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the key'**
+  String get serversNeedKey;
+
+  /// No description provided for @serversNeedDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the domain'**
+  String get serversNeedDomain;
+
+  /// No description provided for @serversBadPort.
+  ///
+  /// In en, this message translates to:
+  /// **'The port is a number from 1 to 65535'**
+  String get serversBadPort;
+
+  /// No description provided for @serversContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get serversContinue;
+
+  /// No description provided for @serversNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get serversNext;
+
+  /// No description provided for @serversBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get serversBack;
+
+  /// No description provided for @serversClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get serversClose;
+
+  /// No description provided for @serversHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get serversHide;
+
+  /// No description provided for @serversHideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The installation continues, you can follow it in “Own server”.'**
+  String get serversHideHint;
+
+  /// No description provided for @serversConfirmKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the server key'**
+  String get serversConfirmKeyTitle;
+
+  /// No description provided for @serversConfirmKeyText.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the fingerprint of the VPS key. You can compare it in the hosting panel or by running ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the VPS. The app will remember it and warn you if it changes.'**
+  String get serversConfirmKeyText;
+
+  /// No description provided for @serversConfirmKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is right'**
+  String get serversConfirmKey;
+
+  /// No description provided for @serversDetailSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get serversDetailSimple;
+
+  /// No description provided for @serversDetailAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get serversDetailAdvanced;
+
+  /// No description provided for @serversDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get serversDomain;
+
+  /// No description provided for @serversDomainHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'For an IP address a free sslip.io domain is filled in. Your own domain must point to this VPS.'**
+  String get serversDomainHelper;
+
+  /// No description provided for @serversVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get serversVoice;
+
+  /// No description provided for @serversVoiceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Installs LiveKit for voice and video on the same domain'**
+  String get serversVoiceDescription;
+
+  /// No description provided for @serversGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation'**
+  String get serversGeneral;
+
+  /// No description provided for @serversName.
+  ///
+  /// In en, this message translates to:
+  /// **'Server name'**
+  String get serversName;
+
+  /// No description provided for @serversRegistration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-up'**
+  String get serversRegistration;
+
+  /// No description provided for @serversRegInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'By code'**
+  String get serversRegInvite;
+
+  /// No description provided for @serversRegOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get serversRegOpen;
+
+  /// No description provided for @serversRegClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get serversRegClosed;
+
+  /// No description provided for @serversRunMode.
+  ///
+  /// In en, this message translates to:
+  /// **'How to run it'**
+  String get serversRunMode;
+
+  /// No description provided for @serversRunDocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker'**
+  String get serversRunDocker;
+
+  /// No description provided for @serversRunSystemd.
+  ///
+  /// In en, this message translates to:
+  /// **'Without Docker'**
+  String get serversRunSystemd;
+
+  /// No description provided for @serversCaddy.
+  ///
+  /// In en, this message translates to:
+  /// **'Own web server with HTTPS'**
+  String get serversCaddy;
+
+  /// No description provided for @serversCaddyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Caddy with a Let\'s Encrypt certificate. Turn it off if the VPS already has a web server: the server will then listen on the port below.'**
+  String get serversCaddyDescription;
+
+  /// No description provided for @serversAppPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Server port'**
+  String get serversAppPort;
+
+  /// No description provided for @serversMemLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory limit'**
+  String get serversMemLimit;
+
+  /// No description provided for @serversImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Own Docker image'**
+  String get serversImage;
+
+  /// No description provided for @serversBinaryUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to the server binary'**
+  String get serversBinaryUrl;
+
+  /// No description provided for @serversBinaryUrlHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The koksha-server file for Linux. Leave empty for the latest release'**
+  String get serversBinaryUrlHelper;
+
+  /// No description provided for @serversSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Server settings'**
+  String get serversSettings;
+
+  /// No description provided for @serversSettingsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'An empty field means the default value.'**
+  String get serversSettingsHelper;
+
+  /// No description provided for @serversStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get serversStart;
+
+  /// No description provided for @serversRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'A task is already running on the server'**
+  String get serversRunning;
+
+  /// No description provided for @serversStepCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the VPS'**
+  String get serversStepCheck;
+
+  /// No description provided for @serversStepDeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing Docker and dependencies'**
+  String get serversStepDeps;
+
+  /// No description provided for @serversStepFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings and files'**
+  String get serversStepFiles;
+
+  /// No description provided for @serversStepBinary.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the server'**
+  String get serversStepBinary;
+
+  /// No description provided for @serversStepStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get serversStepStart;
+
+  /// No description provided for @serversStepWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the server to respond'**
+  String get serversStepWait;
+
+  /// No description provided for @serversStepBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get serversStepBackup;
+
+  /// No description provided for @serversStepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get serversStepDone;
+
+  /// No description provided for @serversJobInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation'**
+  String get serversJobInstall;
+
+  /// No description provided for @serversJobUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get serversJobUpdate;
+
+  /// No description provided for @serversJobStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get serversJobStatus;
+
+  /// No description provided for @serversJobBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get serversJobBackup;
+
+  /// No description provided for @serversJobFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The task has stopped'**
+  String get serversJobFailed;
+
+  /// No description provided for @serversCallsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls are on'**
+  String get serversCallsOn;
+
+  /// No description provided for @serversCallsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls are off'**
+  String get serversCallsOff;
+
+  /// No description provided for @serversLogShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show log'**
+  String get serversLogShow;
+
+  /// No description provided for @serversLogHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide log'**
+  String get serversLogHide;
+
+  /// No description provided for @serversLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to {target}'**
+  String serversLoginTitle(String target);
+
+  /// No description provided for @serversRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {domain}?'**
+  String serversRemoveTitle(String domain);
+
+  /// No description provided for @serversInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is running: {url}'**
+  String serversInstalled(String url);
+
+  /// No description provided for @serversInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code: {code}'**
+  String serversInvite(String code);
+
+  /// No description provided for @serversBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved: {path}'**
+  String serversBackupSaved(String path);
+
+  /// No description provided for @serversLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{url} · login {login}'**
+  String serversLine(String url, String login);
+
+  /// No description provided for @authBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get authBack;
+
+  /// No description provided for @authForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgot;
+
+  /// No description provided for @authRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Home server gone? Restore on the backup one'**
+  String get authRestore;
+
+  /// No description provided for @authNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get authNewPassword;
+
+  /// No description provided for @recoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New password with the phrase'**
+  String get recoverTitle;
+
+  /// No description provided for @recoverHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the account address and the 12-word recovery phrase. Other devices will be logged out.'**
+  String get recoverHelp;
+
+  /// No description provided for @recoverSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password and log in'**
+  String get recoverSubmit;
+
+  /// No description provided for @recoverWrongPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'The phrase does not match this account'**
+  String get recoverWrongPhrase;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore on the backup server'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'If your server has stopped working, the account can be brought back on the backup server. Your contacts will get the new address.'**
+  String get restoreHelp;
+
+  /// No description provided for @restoreServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup server'**
+  String get restoreServer;
+
+  /// No description provided for @restoreOldAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous address'**
+  String get restoreOldAddress;
+
+  /// No description provided for @restoreOldAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@old.server'**
+  String get restoreOldAddressHint;
+
+  /// No description provided for @restoreByPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Old password'**
+  String get restoreByPassword;
+
+  /// No description provided for @restoreByPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrase'**
+  String get restoreByPhrase;
+
+  /// No description provided for @restoreOldPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password of the old account'**
+  String get restoreOldPassword;
+
+  /// No description provided for @restoreNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Name on the backup server, may stay the same'**
+  String get restoreNameHelp;
+
+  /// No description provided for @restoreSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreSubmit;
+
+  /// No description provided for @restoreWrongSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'The password or phrase does not match'**
+  String get restoreWrongSecret;
+
+  /// No description provided for @restoreNoCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no copy of that account'**
+  String get restoreNoCopy;
+
+  /// No description provided for @securityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get securityTitle;
+
+  /// No description provided for @securityContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get securityContinue;
+
+  /// No description provided for @securityWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get securityWrongPassword;
+
+  /// No description provided for @recoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery phrase'**
+  String get recoveryTitle;
+
+  /// No description provided for @recoveryOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: you can set a new password with it'**
+  String get recoveryOn;
+
+  /// No description provided for @recoveryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: without the password the account is lost'**
+  String get recoveryOff;
+
+  /// No description provided for @recoveryEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get recoveryEnable;
+
+  /// No description provided for @recoveryReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'New phrase'**
+  String get recoveryReplace;
+
+  /// No description provided for @recoveryDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get recoveryDisable;
+
+  /// No description provided for @recoveryEnableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A new phrase needs your current password. The previous phrase, if any, will stop working.'**
+  String get recoveryEnableNote;
+
+  /// No description provided for @recoveryDisableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the phrase a forgotten password cannot be recovered.'**
+  String get recoveryDisableNote;
+
+  /// No description provided for @recoveryDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery phrase turned off'**
+  String get recoveryDisabled;
+
+  /// No description provided for @recoveryPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery phrase'**
+  String get recoveryPhrase;
+
+  /// No description provided for @recoveryPhraseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'12 words separated by spaces'**
+  String get recoveryPhraseHint;
+
+  /// No description provided for @recoveryPhraseOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Write these words down and keep them away from the device. They exist nowhere else and cannot be shown again.'**
+  String get recoveryPhraseOnce;
+
+  /// No description provided for @recoveryCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get recoveryCopy;
+
+  /// No description provided for @recoveryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrase copied'**
+  String get recoveryCopied;
+
+  /// No description provided for @recoverySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'I wrote it down'**
+  String get recoverySaved;
+
+  /// No description provided for @backupServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup server'**
+  String get backupServerTitle;
+
+  /// No description provided for @backupServerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen, no copy is kept'**
+  String get backupServerNone;
+
+  /// No description provided for @backupServerSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{server}, copy from {time}'**
+  String backupServerSynced(String server, String time);
+
+  /// No description provided for @backupServerPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{server}, the copy has not arrived yet'**
+  String backupServerPending(String server);
+
+  /// No description provided for @backupServerChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get backupServerChoose;
+
+  /// No description provided for @backupServerChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get backupServerChange;
+
+  /// No description provided for @backupServerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup server keeps an encrypted copy of your account. If your server disappears, you can restore it with your password or phrase.'**
+  String get backupServerHelp;
+
+  /// No description provided for @backupServerRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop using'**
+  String get backupServerRemove;
+
+  /// No description provided for @backupServerRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup server removed'**
+  String get backupServerRemoved;
+
+  /// No description provided for @backupServerSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sent to {server}'**
+  String backupServerSet(String server);
+
+  /// No description provided for @backupServerRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not accept copies'**
+  String get backupServerRefused;
+
+  /// No description provided for @moveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another server'**
+  String get moveTitle;
+
+  /// No description provided for @moveDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'New address, contacts and groups move with you'**
+  String get moveDescription;
+
+  /// No description provided for @moveOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveOpen;
+
+  /// No description provided for @moveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The account will appear on the new server with the same key. The old server and your contacts get a signed record of the move, group chats continue from the new address.'**
+  String get moveHelp;
+
+  /// No description provided for @moveServer.
+  ///
+  /// In en, this message translates to:
+  /// **'New server'**
+  String get moveServer;
+
+  /// No description provided for @moveInviteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the server asks for it'**
+  String get moveInviteHint;
+
+  /// No description provided for @movePasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password, it stays the same on the new server'**
+  String get movePasswordHelp;
+
+  /// No description provided for @moveSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveSubmit;
+
+  /// No description provided for @moveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done, your new address: {address}'**
+  String moveDone(String address);
+
+  /// No description provided for @moveDoneOldOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Done, your new address: {address}. The old server did not respond, the new one told your contacts'**
+  String moveDoneOldOffline(String address);
+
+  /// No description provided for @errorHost.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not start: {reason}'**
+  String errorHost(String reason);
+
+  /// No description provided for @hostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server on this computer'**
+  String get hostTitle;
+
+  /// No description provided for @hostIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The server runs right inside the app while it is open. Friends connect over the internet with an invite link, no public IP or VPS needed.'**
+  String get hostIntro;
+
+  /// No description provided for @hostCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a server'**
+  String get hostCreate;
+
+  /// No description provided for @hostCreateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The server address is chosen once: people\'s addresses depend on it (name@address).'**
+  String get hostCreateHelp;
+
+  /// No description provided for @hostName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get hostName;
+
+  /// No description provided for @hostNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, Home'**
+  String get hostNameHint;
+
+  /// No description provided for @hostDomainField.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get hostDomainField;
+
+  /// No description provided for @hostDomainHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin letters with a dot: home.lan'**
+  String get hostDomainHelp;
+
+  /// No description provided for @hostPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get hostPort;
+
+  /// No description provided for @hostCreateSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and start'**
+  String get hostCreateSubmit;
+
+  /// No description provided for @hostBadDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'The address is Latin letters and digits with a dot, for example home.lan'**
+  String get hostBadDomain;
+
+  /// No description provided for @hostBadPort.
+  ///
+  /// In en, this message translates to:
+  /// **'The port is a number from 1024 to 65535'**
+  String get hostBadPort;
+
+  /// No description provided for @hostRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get hostRunning;
+
+  /// No description provided for @hostStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get hostStopped;
+
+  /// No description provided for @hostStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get hostStart;
+
+  /// No description provided for @hostStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get hostStop;
+
+  /// No description provided for @hostCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite'**
+  String get hostCopyLink;
+
+  /// No description provided for @hostLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link copied'**
+  String get hostLinkCopied;
+
+  /// No description provided for @hostLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{domain} · {url}'**
+  String hostLine(String domain, String url);
+
+  /// No description provided for @hostDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'{domain}'**
+  String hostDomain(String domain);
+
+  /// No description provided for @hostLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Available only in your network, without connection to other servers.'**
+  String get hostLocalOnly;
+
+  /// No description provided for @hostAccessRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the internet'**
+  String get hostAccessRelay;
+
+  /// No description provided for @hostAccessLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'My network only'**
+  String get hostAccessLocal;
+
+  /// No description provided for @hostRelayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The server will be reachable from anywhere through a relay, a public Koksha server that passes requests to your computer. No public IP or domain needed. The address looks like pc-….relay-domain and never changes.'**
+  String get hostRelayHelp;
+
+  /// No description provided for @hostRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay'**
+  String get hostRelay;
+
+  /// No description provided for @hostRelayFieldHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of a public server with the relay turned on'**
+  String get hostRelayFieldHelp;
+
+  /// No description provided for @hostViaRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Reachable from the internet through {relay} while the app is open.'**
+  String hostViaRelay(String relay);
+
+  /// No description provided for @hostDirectOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct access through the router: {url}'**
+  String hostDirectOn(String url);
+
+  /// No description provided for @hostDirectOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No direct access: the router did not open port 443, everything goes through the relay.'**
+  String get hostDirectOff;
+
+  /// No description provided for @errorNotRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not work as a relay'**
+  String get errorNotRelay;
+
+  /// No description provided for @presenceOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'online'**
+  String get presenceOnline;
+
+  /// No description provided for @presenceIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'sleeping'**
+  String get presenceIdle;
+
+  /// No description provided for @presenceBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'busy'**
+  String get presenceBusy;
+
+  /// No description provided for @presenceDnd.
+  ///
+  /// In en, this message translates to:
+  /// **'do not disturb'**
+  String get presenceDnd;
+
+  /// No description provided for @presenceLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'last seen {when}'**
+  String presenceLastSeen(String when);
+
+  /// No description provided for @lastSeenYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday at {time}'**
+  String lastSeenYesterday(String time);
+
+  /// No description provided for @lastSeenDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} at {time}'**
+  String lastSeenDate(String date, String time);
+
+  /// No description provided for @statusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get statusTitle;
+
+  /// No description provided for @statusOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get statusOnline;
+
+  /// No description provided for @statusBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get statusBusy;
+
+  /// No description provided for @statusDnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not disturb'**
+  String get statusDnd;
+
+  /// No description provided for @statusInvisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Invisible'**
+  String get statusInvisible;
+
+  /// No description provided for @statusDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'“Do not disturb” turns notifications off. When invisible, everyone sees you offline and read receipts are hidden.'**
+  String get statusDescription;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacyTitle;
+
+  /// No description provided for @privacyShowOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see that I am online'**
+  String get privacyShowOnline;
+
+  /// No description provided for @privacyShowOnlineDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'And when you were last here. Exceptions are in the contact menu.'**
+  String get privacyShowOnlineDescription;
+
+  /// No description provided for @privacyShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone I know'**
+  String get privacyShowAll;
+
+  /// No description provided for @privacyShowContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get privacyShowContacts;
+
+  /// No description provided for @privacyShowNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get privacyShowNobody;
+
+  /// No description provided for @privacyReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Read receipts'**
+  String get privacyReceipts;
+
+  /// No description provided for @privacyReceiptsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see that you have read their messages'**
+  String get privacyReceiptsDescription;
+
+  /// No description provided for @personShowOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Always show that I am online'**
+  String get personShowOnline;
+
+  /// No description provided for @personHideOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the “online” exceptions'**
+  String get personHideOnline;
+
+  /// No description provided for @msgRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get msgRead;
+
+  /// No description provided for @msgDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get msgDelivered;
+
+  /// No description provided for @galleryCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String galleryCounter(int n, int total);
+
+  /// No description provided for @fileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get fileOpen;
+
+  /// No description provided for @audioPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get audioPlay;
+
+  /// No description provided for @audioPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get audioPause;
+
+  /// No description provided for @attachTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send files'**
+  String get attachTitle;
+
+  /// No description provided for @attachCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get attachCaption;
+
+  /// No description provided for @attachSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get attachSend;
+
+  /// No description provided for @attachRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get attachRemove;
+
+  /// No description provided for @sendSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Send without sound'**
+  String get sendSilent;
+
+  /// No description provided for @sendSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule…'**
+  String get sendSchedule;
+
+  /// No description provided for @sendDisappearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing message…'**
+  String get sendDisappearing;
+
+  /// No description provided for @scheduleInHour.
+  ///
+  /// In en, this message translates to:
+  /// **'In an hour'**
+  String get scheduleInHour;
+
+  /// No description provided for @scheduleTonight.
+  ///
+  /// In en, this message translates to:
+  /// **'Today at 20:00'**
+  String get scheduleTonight;
+
+  /// No description provided for @scheduleTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow at 9:00'**
+  String get scheduleTomorrow;
+
+  /// No description provided for @schedulePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick date and time…'**
+  String get schedulePick;
+
+  /// No description provided for @scheduleInPast.
+  ///
+  /// In en, this message translates to:
+  /// **'This time has already passed'**
+  String get scheduleInPast;
+
+  /// No description provided for @scheduleDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be sent {when}'**
+  String scheduleDone(String when);
+
+  /// No description provided for @scheduledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled messages'**
+  String get scheduledTitle;
+
+  /// No description provided for @scheduledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled: {count}'**
+  String scheduledCount(int count);
+
+  /// No description provided for @scheduledCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel sending'**
+  String get scheduledCancel;
+
+  /// No description provided for @scheduledUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get scheduledUnreadable;
+
+  /// No description provided for @scheduleWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} at {time}'**
+  String scheduleWhen(String date, String time);
+
+  /// No description provided for @durSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s'**
+  String durSeconds(int n);
+
+  /// No description provided for @durMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String durMinutes(int n);
+
+  /// No description provided for @durHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h'**
+  String durHours(int n);
+
+  /// No description provided for @msgDisappearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing message'**
+  String get msgDisappearing;
+
+  /// No description provided for @msgDisappearsAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappears {time} after being read'**
+  String msgDisappearsAfter(String time);
+
+  /// No description provided for @msgDisappearsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappears in {time}'**
+  String msgDisappearsIn(String time);
+
+  /// No description provided for @msgDisappeared.
+  ///
+  /// In en, this message translates to:
+  /// **'The message has disappeared'**
+  String get msgDisappeared;
+
+  /// No description provided for @msgSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Without sound'**
+  String get msgSilent;
+
+  /// No description provided for @composerEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji and stickers'**
+  String get composerEmoji;
+
+  /// No description provided for @emojiSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find emoji'**
+  String get emojiSearch;
+
+  /// No description provided for @panelEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get panelEmoji;
+
+  /// No description provided for @panelStickers.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers'**
+  String get panelStickers;
+
+  /// No description provided for @stickerNewPack.
+  ///
+  /// In en, this message translates to:
+  /// **'New pack'**
+  String get stickerNewPack;
+
+  /// No description provided for @stickerPackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack name'**
+  String get stickerPackName;
+
+  /// No description provided for @stickerPickImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Add pictures'**
+  String get stickerPickImages;
+
+  /// No description provided for @stickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG, WebP or GIF up to 512 KB, up to 120 per pack'**
+  String get stickerHint;
+
+  /// No description provided for @stickerCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get stickerCreate;
+
+  /// No description provided for @stickerSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get stickerSave;
+
+  /// No description provided for @stickerEditPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit pack'**
+  String get stickerEditPack;
+
+  /// No description provided for @stickerRemovePack.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove pack'**
+  String get stickerRemovePack;
+
+  /// No description provided for @stickerRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove sticker'**
+  String get stickerRemove;
+
+  /// No description provided for @stickerAddPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Add pack “{name}”'**
+  String stickerAddPack(String name);
+
+  /// No description provided for @stickerAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack “{name}” added'**
+  String stickerAdded(String name);
+
+  /// No description provided for @stickerHave.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have this pack'**
+  String get stickerHave;
+
+  /// No description provided for @stickerNoPacks.
+  ///
+  /// In en, this message translates to:
+  /// **'No packs yet. Create your own or add one from a sticker you received.'**
+  String get stickerNoPacks;
+
+  /// No description provided for @stickerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers: {count}'**
+  String stickerCount(int count);
+
+  /// No description provided for @msgSticker.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticker'**
+  String get msgSticker;
+
+  /// No description provided for @youtubeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on YouTube'**
+  String get youtubeOpen;
+
+  /// No description provided for @navSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get navSpaces;
+
+  /// No description provided for @spacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get spacesTitle;
+
+  /// No description provided for @spacesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers yet. Create your own or join with an invite link.'**
+  String get spacesEmpty;
+
+  /// No description provided for @spaceNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New server'**
+  String get spaceNew;
+
+  /// No description provided for @spaceNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It starts with the channels “general” and “Voice”. Invite friends with a link.'**
+  String get spaceNewHint;
+
+  /// No description provided for @spaceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get spaceName;
+
+  /// No description provided for @spaceCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get spaceCreate;
+
+  /// No description provided for @spaceJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join by invite'**
+  String get spaceJoin;
+
+  /// No description provided for @spaceJoinLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link'**
+  String get spaceJoinLink;
+
+  /// No description provided for @spaceJoinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get spaceJoinAction;
+
+  /// No description provided for @spaceJoinAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'You were invited to the server {server}. Join?'**
+  String spaceJoinAsk(String server);
+
+  /// No description provided for @spaceJoinBadLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an invite to a server with channels'**
+  String get spaceJoinBadLink;
+
+  /// No description provided for @spaceJoinBadCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The invite is outdated or wrong'**
+  String get spaceJoinBadCode;
+
+  /// No description provided for @spaceInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get spaceInvite;
+
+  /// No description provided for @spaceInviteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link to friends: it lets them join the server even if you are not contacts.'**
+  String get spaceInviteText;
+
+  /// No description provided for @spaceInviteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get spaceInviteCopy;
+
+  /// No description provided for @spaceInviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get spaceInviteCopied;
+
+  /// No description provided for @spaceInviteRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'New link'**
+  String get spaceInviteRenew;
+
+  /// No description provided for @spaceInviteRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous link no longer works'**
+  String get spaceInviteRenewed;
+
+  /// No description provided for @spaceRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename server'**
+  String get spaceRename;
+
+  /// No description provided for @spaceLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave server'**
+  String get spaceLeave;
+
+  /// No description provided for @spaceLeaveAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the server “{name}”? You can return only with a new invite.'**
+  String spaceLeaveAsk(String name);
+
+  /// No description provided for @spaceMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Server members'**
+  String get spaceMembers;
+
+  /// No description provided for @spaceAdminOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a server admin can do this'**
+  String get spaceAdminOnly;
+
+  /// No description provided for @spacePickChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel'**
+  String get spacePickChannel;
+
+  /// No description provided for @channelNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New channel'**
+  String get channelNew;
+
+  /// No description provided for @channelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel name'**
+  String get channelName;
+
+  /// No description provided for @channelVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice channel'**
+  String get channelVoice;
+
+  /// No description provided for @channelPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private: only chosen members and admins'**
+  String get channelPrivate;
+
+  /// No description provided for @channelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get channelUp;
+
+  /// No description provided for @channelDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get channelDown;
+
+  /// No description provided for @channelRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename channel'**
+  String get channelRename;
+
+  /// No description provided for @channelSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get channelSave;
+
+  /// No description provided for @channelVoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice channel: press the call button to join'**
+  String get channelVoiceHint;
+
+  /// No description provided for @callWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get callWatch;
+
+  /// No description provided for @callUnwatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop watching'**
+  String get callUnwatch;
+
+  /// No description provided for @callVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get callVolume;
+
+  /// No description provided for @callVolumeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume: {name}'**
+  String callVolumeOf(String name);
+
+  /// No description provided for @callVolumePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String callVolumePercent(int value);
+
+  /// No description provided for @callVolumeReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get callVolumeReset;
+
+  /// No description provided for @callBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Whiteboard'**
+  String get callBoard;
+
+  /// No description provided for @callBoardOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the whiteboard'**
+  String get callBoardOpen;
+
+  /// No description provided for @callBoardClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the whiteboard'**
+  String get callBoardClose;
+
+  /// No description provided for @callDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get callDraw;
+
+  /// No description provided for @callDrawStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop drawing'**
+  String get callDrawStop;
+
+  /// No description provided for @callDrawUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo my last action (Ctrl+Z)'**
+  String get callDrawUndo;
+
+  /// No description provided for @callDrawClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear everything for everyone'**
+  String get callDrawClear;
+
+  /// No description provided for @drawPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen: the line stays'**
+  String get drawPen;
+
+  /// No description provided for @drawMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Marker: a wide translucent line'**
+  String get drawMarker;
+
+  /// No description provided for @drawLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get drawLine;
+
+  /// No description provided for @drawArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get drawArrow;
+
+  /// No description provided for @drawRect.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle'**
+  String get drawRect;
+
+  /// No description provided for @drawEllipse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse'**
+  String get drawEllipse;
+
+  /// No description provided for @drawEraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser: erases what you drag over (locked items stay)'**
+  String get drawEraser;
+
+  /// No description provided for @callRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get callRecord;
+
+  /// No description provided for @callRecordAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the participants…'**
+  String get callRecordAsking;
+
+  /// No description provided for @callRecordForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording is forbidden by: {names}'**
+  String callRecordForbidden(String names);
+
+  /// No description provided for @callRecordUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Call recording works only in the Windows app for now'**
+  String get callRecordUnsupported;
+
+  /// No description provided for @callRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get callRecording;
+
+  /// No description provided for @callRecordingBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording: {names}'**
+  String callRecordingBy(String names);
+
+  /// No description provided for @callRecordAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to record the call'**
+  String callRecordAsk(String name);
+
+  /// No description provided for @callRecordAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get callRecordAllow;
+
+  /// No description provided for @callRecordDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbid'**
+  String get callRecordDeny;
+
+  /// No description provided for @callRecordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording saved: Downloads → Koksha → Recordings'**
+  String get callRecordSaved;
+
+  /// No description provided for @callRecordStoppedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} forbids recording, so it was stopped and saved'**
+  String callRecordStoppedBy(String name);
+
+  /// No description provided for @callRecordDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everyone agreed to the recording'**
+  String get callRecordDeclined;
+
+  /// No description provided for @callRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record the call'**
+  String get callRecordFailed;
+
+  /// No description provided for @privacyNoRec.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbid recording calls with me'**
+  String get privacyNoRec;
+
+  /// No description provided for @privacyNoRecDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'While you are in a call, others cannot record it'**
+  String get privacyNoRecDescription;
+
+  /// No description provided for @errorRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Call recording failed'**
+  String get errorRecord;
+
+  /// No description provided for @callControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Control'**
+  String get callControl;
+
+  /// No description provided for @callControlStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop controlling'**
+  String get callControlStop;
+
+  /// No description provided for @callControlWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for permission…'**
+  String get callControlWaiting;
+
+  /// No description provided for @callControlAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to control your screen'**
+  String callControlAsk(String name);
+
+  /// No description provided for @callControlAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get callControlAllow;
+
+  /// No description provided for @callControlDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbid'**
+  String get callControlDeny;
+
+  /// No description provided for @callControlledBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is controlling your screen'**
+  String callControlledBy(String name);
+
+  /// No description provided for @callControllingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You are controlling the screen: {name}'**
+  String callControllingHint(String name);
+
+  /// No description provided for @callControlRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get callControlRevoke;
+
+  /// No description provided for @callControlDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not allow control'**
+  String callControlDenied(String name);
+
+  /// No description provided for @callControlUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Control is not available for {name} (only in the Windows app for now)'**
+  String callControlUnsupported(String name);
+
+  /// No description provided for @callControlTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not answer'**
+  String callControlTimeout(String name);
+
+  /// No description provided for @callControlEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Control has ended'**
+  String get callControlEnded;
+
+  /// No description provided for @callMini.
+  ///
+  /// In en, this message translates to:
+  /// **'Small window on top of everything'**
+  String get callMini;
+
+  /// No description provided for @callMiniExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the window'**
+  String get callMiniExit;
+
+  /// No description provided for @commonDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get commonDone;
+
+  /// No description provided for @themeEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme editor'**
+  String get themeEditor;
+
+  /// No description provided for @themeEditorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Every colour and corner separately'**
+  String get themeEditorDescription;
+
+  /// No description provided for @themeEditorChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The theme is changed: your edits lie on top of the chosen theme'**
+  String get themeEditorChanged;
+
+  /// No description provided for @themeEditorOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get themeEditorOpen;
+
+  /// No description provided for @themeGroupSurfaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Background and panels'**
+  String get themeGroupSurfaces;
+
+  /// No description provided for @themeGroupText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get themeGroupText;
+
+  /// No description provided for @themeGroupAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons, links and selection'**
+  String get themeGroupAccent;
+
+  /// No description provided for @themeGroupStates.
+  ///
+  /// In en, this message translates to:
+  /// **'Statuses and signals'**
+  String get themeGroupStates;
+
+  /// No description provided for @themeColorBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Window background'**
+  String get themeColorBackground;
+
+  /// No description provided for @themeColorSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Panels and cards'**
+  String get themeColorSurface;
+
+  /// No description provided for @themeColorSurfaceRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields, menus, buttons'**
+  String get themeColorSurfaceRaised;
+
+  /// No description provided for @themeColorHover.
+  ///
+  /// In en, this message translates to:
+  /// **'Hover'**
+  String get themeColorHover;
+
+  /// No description provided for @themeColorActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected row'**
+  String get themeColorActive;
+
+  /// No description provided for @themeColorBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Borders'**
+  String get themeColorBorder;
+
+  /// No description provided for @themeColorBorderStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong borders'**
+  String get themeColorBorderStrong;
+
+  /// No description provided for @themeColorText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get themeColorText;
+
+  /// No description provided for @themeColorTextStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Headings'**
+  String get themeColorTextStrong;
+
+  /// No description provided for @themeColorTextMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Captions'**
+  String get themeColorTextMuted;
+
+  /// No description provided for @themeColorTextFaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hints'**
+  String get themeColorTextFaint;
+
+  /// No description provided for @themeColorLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get themeColorLink;
+
+  /// No description provided for @themeColorAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent'**
+  String get themeColorAccent;
+
+  /// No description provided for @themeColorAccentHover.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent on hover'**
+  String get themeColorAccentHover;
+
+  /// No description provided for @themeColorOnAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on accent'**
+  String get themeColorOnAccent;
+
+  /// No description provided for @themeColorSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get themeColorSuccess;
+
+  /// No description provided for @themeColorDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger'**
+  String get themeColorDanger;
+
+  /// No description provided for @themeColorWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get themeColorWarning;
+
+  /// No description provided for @themeColorReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the theme colour'**
+  String get themeColorReset;
+
+  /// No description provided for @themeRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner radius'**
+  String get themeRadius;
+
+  /// No description provided for @themeTextScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get themeTextScale;
+
+  /// No description provided for @themeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy theme'**
+  String get themeCopy;
+
+  /// No description provided for @themeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme copied. Paste it on another device or send it to a friend'**
+  String get themeCopied;
+
+  /// No description provided for @themePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste theme'**
+  String get themePaste;
+
+  /// No description provided for @themePasteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no theme in the clipboard'**
+  String get themePasteInvalid;
+
+  /// No description provided for @themeResetAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset everything'**
+  String get themeResetAll;
+
+  /// No description provided for @colorHue.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get colorHue;
+
+  /// No description provided for @colorSaturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get colorSaturation;
+
+  /// No description provided for @colorBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get colorBrightness;
+
+  /// No description provided for @settingsSectionStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage and cache'**
+  String get settingsSectionStorage;
+
+  /// No description provided for @settingCacheLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'File cache on this device'**
+  String get settingCacheLimit;
+
+  /// No description provided for @settingCacheLimitDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened pictures, audio and files are kept decrypted so they are not downloaded again. Above the limit, those not opened for the longest time are erased'**
+  String get settingCacheLimitDescription;
+
+  /// No description provided for @cacheLimitNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get cacheLimitNone;
+
+  /// No description provided for @storageCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache on this device'**
+  String get storageCache;
+
+  /// No description provided for @storageCacheSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Used: {size}'**
+  String storageCacheSize(String size);
+
+  /// No description provided for @storageCounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting…'**
+  String get storageCounting;
+
+  /// No description provided for @storageCacheClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get storageCacheClear;
+
+  /// No description provided for @storageCacheCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache cleared'**
+  String get storageCacheCleared;
+
+  /// No description provided for @storageServer.
+  ///
+  /// In en, this message translates to:
+  /// **'My files on the server'**
+  String get storageServer;
+
+  /// No description provided for @storageServerUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded: {used}'**
+  String storageServerUsed(String used);
+
+  /// No description provided for @storageServerUsedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded: {used} of {quota}'**
+  String storageServerUsedOf(String used, String quota);
+
+  /// No description provided for @storageServerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not ask the server'**
+  String get storageServerFailed;
+
+  /// No description provided for @storageServerFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'My files'**
+  String get storageServerFiles;
+
+  /// No description provided for @storageServerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not uploaded anything to this server yet'**
+  String get storageServerEmpty;
+
+  /// No description provided for @storageServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you uploaded to your server is here. Nobody can open a deleted file any more, but the messages with it stay.'**
+  String get storageServerHint;
+
+  /// No description provided for @storageOrderNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get storageOrderNewest;
+
+  /// No description provided for @storageOrderLargest.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest first'**
+  String get storageOrderLargest;
+
+  /// No description provided for @storageKindSticker.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticker {emoji}'**
+  String storageKindSticker(String emoji);
+
+  /// No description provided for @storageKindPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticker pack “{name}”'**
+  String storageKindPack(String name);
+
+  /// No description provided for @storageUnknownFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed file (the message was deleted or sent from another device)'**
+  String get storageUnknownFile;
+
+  /// No description provided for @storageFileLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — {size}, {date}'**
+  String storageFileLine(String name, String size, String date);
+
+  /// No description provided for @storageDeleteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get storageDeleteSelected;
+
+  /// No description provided for @storageDeleteSelectedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected ({count}, {size})'**
+  String storageDeleteSelectedSize(int count, String size);
+
+  /// No description provided for @storageDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete files from the server?'**
+  String get storageDeleteTitle;
+
+  /// No description provided for @storageDeleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither you nor anyone else will be able to open them. This cannot be undone.'**
+  String get storageDeleteWarning;
+
+  /// No description provided for @monthsGenitive.
+  ///
+  /// In en, this message translates to:
+  /// **'January,February,March,April,May,June,July,August,September,October,November,December'**
+  String get monthsGenitive;
+
+  /// No description provided for @birthdayDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String birthdayDate(int day, String month);
+
+  /// No description provided for @birthdayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} 🎂'**
+  String birthdayToday(String name);
+
+  /// No description provided for @profileBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get profileBirthday;
+
+  /// No description provided for @profileBirthdayDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the year. Everyone who can see your profile sees it; on that day a cake appears next to your name.'**
+  String get profileBirthdayDescription;
+
+  /// No description provided for @profileBirthdayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get profileBirthdayNone;
+
+  /// No description provided for @profileBirthdaySet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get profileBirthdaySet;
+
+  /// No description provided for @profileBirthdayChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get profileBirthdayChange;
+
+  /// No description provided for @profileBirthdayRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get profileBirthdayRemove;
+
+  /// No description provided for @profileBirthdayInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Day and month'**
+  String get profileBirthdayInput;
+
+  /// No description provided for @profileBirthdayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'17.04'**
+  String get profileBirthdayHint;
+
+  /// No description provided for @profileBirthdayInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'No such date: write the day and month, for example 17.04'**
+  String get profileBirthdayInvalid;
+
+  /// No description provided for @personCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get personCardTitle;
+
+  /// No description provided for @personBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get personBirthday;
+
+  /// No description provided for @personNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get personNoteLabel;
+
+  /// No description provided for @personCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups and servers in common'**
+  String get personCommon;
+
+  /// No description provided for @personCommonNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups or servers in common'**
+  String get personCommonNone;
+
+  /// No description provided for @personCommonFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not find out'**
+  String get personCommonFailed;
+
+  /// No description provided for @personCommonGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get personCommonGroup;
+
+  /// No description provided for @personCommonSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get personCommonSpace;
+
+  /// No description provided for @secretStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret chat'**
+  String get secretStart;
+
+  /// No description provided for @secretWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret: {name}'**
+  String secretWith(String name);
+
+  /// No description provided for @secretWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for consent'**
+  String get secretWaiting;
+
+  /// No description provided for @secretWaitingLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent. The chat opens when {name} agrees.'**
+  String secretWaitingLong(String name);
+
+  /// No description provided for @secretInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites you to a secret chat'**
+  String get secretInvites;
+
+  /// No description provided for @secretInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invites you to a secret chat.'**
+  String secretInvite(String name);
+
+  /// No description provided for @secretInviteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites you to a secret chat'**
+  String get secretInviteShort;
+
+  /// No description provided for @secretOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encryption, nothing is saved'**
+  String get secretOpen;
+
+  /// No description provided for @secretHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages go directly between two devices and are not saved anywhere. The chat closes when one of you closes it or goes offline.'**
+  String get secretHint;
+
+  /// No description provided for @secretClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat closed'**
+  String get secretClosed;
+
+  /// No description provided for @secretClosedLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The secret chat is closed, messages are erased for both of you.'**
+  String get secretClosedLong;
+
+  /// No description provided for @secretAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get secretAccept;
+
+  /// No description provided for @secretDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get secretDecline;
+
+  /// No description provided for @secretCloseChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Close chat'**
+  String get secretCloseChat;
+
+  /// No description provided for @secretCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get secretCancel;
+
+  /// No description provided for @secretDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get secretDismiss;
+
+  /// No description provided for @secretComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret message'**
+  String get secretComposerHint;
+
+  /// No description provided for @secretTtlOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not disappear'**
+  String get secretTtlOff;
+
+  /// No description provided for @secretTtlAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappears in {time}'**
+  String secretTtlAfter(String time);
+
+  /// No description provided for @errorP2p.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not transfer the file directly: {reason}'**
+  String errorP2p(String reason);
+
+  /// No description provided for @p2pAttachDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Send directly, without uploading to the server'**
+  String get p2pAttachDirect;
+
+  /// No description provided for @p2pAttachRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · direct'**
+  String p2pAttachRow(String size);
+
+  /// No description provided for @p2pAttachHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is downloaded right from your device: the app must be running and the file must stay in place. Others will see your IP address.'**
+  String get p2pAttachHint;
+
+  /// No description provided for @p2pFile.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · direct'**
+  String p2pFile(String size);
+
+  /// No description provided for @p2pSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · looking for a source'**
+  String p2pSearching(String size);
+
+  /// No description provided for @p2pProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {size} · sources: {peers}'**
+  String p2pProgress(String done, String size, int peers);
+
+  /// No description provided for @p2pSeeding.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · sharing'**
+  String p2pSeeding(String size);
+
+  /// No description provided for @p2pUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · downloading: {peers}'**
+  String p2pUploading(String size, int peers);
+
+  /// No description provided for @p2pFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · download failed'**
+  String p2pFailed(String size);
+
+  /// No description provided for @p2pLost.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · file moved or deleted'**
+  String p2pLost(String size);
+
+  /// No description provided for @p2pDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get p2pDownload;
+
+  /// No description provided for @p2pCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop download'**
+  String get p2pCancel;
+
+  /// No description provided for @p2pSeedStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get p2pSeedStop;
+
+  /// No description provided for @p2pSeedStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get p2pSeedStart;
+
+  /// No description provided for @windowOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in a separate window'**
+  String get windowOpenChat;
+
+  /// No description provided for @windowOpenStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate window'**
+  String get windowOpenStream;
+
+  /// No description provided for @windowOnTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on top'**
+  String get windowOnTop;
+
+  /// No description provided for @windowOnTopOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop keeping on top'**
+  String get windowOnTopOff;
+
+  /// No description provided for @windowReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to the main window'**
+  String get windowReturn;
+
+  /// No description provided for @windowScreenAway.
+  ///
+  /// In en, this message translates to:
+  /// **'The stream is in a separate window'**
+  String get windowScreenAway;
+
+  /// No description provided for @windowCameraAway.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is in a separate window'**
+  String get windowCameraAway;
+
+  /// No description provided for @windowBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back here'**
+  String get windowBack;
+
+  /// No description provided for @themeColorBubbleMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My messages'**
+  String get themeColorBubbleMine;
+
+  /// No description provided for @themeColorBubbleTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Other people\'s messages'**
+  String get themeColorBubbleTheirs;
+
+  /// No description provided for @themeColorBubbleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Message text'**
+  String get themeColorBubbleText;
+
+  /// No description provided for @themeColorBubbleMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in other people\'s messages'**
+  String get themeColorBubbleMeta;
+
+  /// No description provided for @themeColorBubbleMetaMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Time in my messages'**
+  String get themeColorBubbleMetaMine;
+
+  /// No description provided for @themeColorRead.
+  ///
+  /// In en, this message translates to:
+  /// **'“Read” ticks'**
+  String get themeColorRead;
+
+  /// No description provided for @themeColorChatBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat background'**
+  String get themeColorChatBackground;
+
+  /// No description provided for @themeColorOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'“Online” label'**
+  String get themeColorOnline;
+
+  /// No description provided for @themeColorSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'“Sleeping” dot'**
+  String get themeColorSleeping;
+
+  /// No description provided for @themeColorScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrollbar'**
+  String get themeColorScroll;
+
+  /// No description provided for @themeGroupChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat window'**
+  String get themeGroupChat;
+
+  /// No description provided for @sideMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get sideMenu;
+
+  /// No description provided for @sideMenuClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close menu'**
+  String get sideMenuClose;
+
+  /// No description provided for @sideSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get sideSearch;
+
+  /// No description provided for @sideCompose.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get sideCompose;
+
+  /// No description provided for @sideNewDm.
+  ///
+  /// In en, this message translates to:
+  /// **'New direct chat'**
+  String get sideNewDm;
+
+  /// No description provided for @sideNewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get sideNewGroup;
+
+  /// No description provided for @sideFindPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a person'**
+  String get sideFindPerson;
+
+  /// No description provided for @sideCreateGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a group'**
+  String get sideCreateGroup;
+
+  /// No description provided for @sideCreateSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a server'**
+  String get sideCreateSpace;
+
+  /// No description provided for @sideJoinSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Join by invite'**
+  String get sideJoinSpace;
+
+  /// No description provided for @sideInviteFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a friend'**
+  String get sideInviteFriend;
+
+  /// No description provided for @sideNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night mode'**
+  String get sideNight;
+
+  /// No description provided for @sideSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved messages'**
+  String get sideSaved;
+
+  /// No description provided for @sideSearchChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get sideSearchChats;
+
+  /// No description provided for @sideSearchPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get sideSearchPeople;
+
+  /// No description provided for @sideSearchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get sideSearchNothing;
+
+  /// No description provided for @inviteFriendText.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link to a friend: they sign up with it and appear in your contacts right away. If they already have an account, the link simply adds you to each other.'**
+  String get inviteFriendText;
+
+  /// No description provided for @inviteFriendMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to me in Koksha: {link}'**
+  String inviteFriendMessage(String link);
+
+  /// No description provided for @inviteFriendCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite'**
+  String get inviteFriendCopy;
+
+  /// No description provided for @inviteFriendCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite copied'**
+  String get inviteFriendCopied;
+
+  /// No description provided for @previewMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {text}'**
+  String previewMine(String text);
+
+  /// No description provided for @dayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dayToday;
+
+  /// No description provided for @dayYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dayYesterday;
+
+  /// No description provided for @dayDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String dayDate(int day, String month);
+
+  /// No description provided for @dayDateYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String dayDateYear(int day, String month, int year);
+
+  /// No description provided for @timelineNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages'**
+  String get timelineNew;
+
+  /// No description provided for @timelineToBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'To the latest message'**
+  String get timelineToBottom;
+
+  /// No description provided for @channelWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to #{name}'**
+  String channelWelcome(String name);
+
+  /// No description provided for @channelWelcomeText.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the start of the channel.'**
+  String get channelWelcomeText;
+
+  /// No description provided for @composerHintTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to {name}'**
+  String composerHintTo(String name);
+
+  /// No description provided for @composerHintChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to #{name}'**
+  String composerHintChannel(String name);
+
+  /// No description provided for @composerStickers.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers'**
+  String get composerStickers;
+
+  /// No description provided for @msgReact.
+  ///
+  /// In en, this message translates to:
+  /// **'React'**
+  String get msgReact;
+
+  /// No description provided for @msgReactMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reactions'**
+  String get msgReactMore;
+
+  /// No description provided for @chatMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get chatMore;
+
+  /// No description provided for @roomInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'About the group'**
+  String get roomInfo;
+
+  /// No description provided for @personInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get personInfo;
+
+  /// No description provided for @channelsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text channels'**
+  String get channelsText;
+
+  /// No description provided for @channelsVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice channels'**
+  String get channelsVoice;
+
+  /// No description provided for @spacesBack.
+  ///
+  /// In en, this message translates to:
+  /// **'All servers'**
+  String get spacesBack;
+
+  /// No description provided for @userSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get userSettings;
+
+  /// No description provided for @spaceMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Server menu'**
+  String get spaceMenu;
+
+  /// No description provided for @logoutAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of {address} on this device? Chats on it will be erased and you will need the password next time.'**
+  String logoutAsk(String address);
+
+  /// No description provided for @settingsLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get settingsLogout;
+
+  /// No description provided for @accountsLogoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of {address} on this device? Chats stay on the server, you will need the password.'**
+  String accountsLogoutConfirm(String address);
+
+  /// No description provided for @authTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'A messenger for friends'**
+  String get authTagline;
+
+  /// No description provided for @authLoginSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get authLoginSubmit;
+
+  /// No description provided for @contactsSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Find people'**
+  String get contactsSearchLabel;
+
+  /// No description provided for @callSoundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute the stream'**
+  String get callSoundOff;
+
+  /// No description provided for @callSoundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound on'**
+  String get callSoundOn;
+
+  /// No description provided for @callFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get callFullscreen;
+
+  /// No description provided for @callFullscreenExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get callFullscreenExit;
+
+  /// No description provided for @callNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is here right now'**
+  String get callNobody;
+
+  /// No description provided for @callJoinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get callJoinAction;
+
+  /// No description provided for @voiceConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice connected'**
+  String get voiceConnected;
+
+  /// No description provided for @voiceIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Call: {name}'**
+  String voiceIn(String name);
+
+  /// No description provided for @voiceChatShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice channel chat'**
+  String get voiceChatShow;
+
+  /// No description provided for @voiceChatHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide chat'**
+  String get voiceChatHide;
+
+  /// No description provided for @membersOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online — {count}'**
+  String membersOnline(int count);
+
+  /// No description provided for @membersOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — {count}'**
+  String membersOffline(int count);
+
+  /// No description provided for @membersExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the list with names'**
+  String get membersExpand;
+
+  /// No description provided for @membersCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse to avatars'**
+  String get membersCollapse;
+
+  /// No description provided for @membersCountOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'{members}, {online} online'**
+  String membersCountOnline(String members, int online);
+
+  /// No description provided for @callYouNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String callYouNamed(String name);
+
+  /// No description provided for @avatarBadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the picture'**
+  String get avatarBadFile;
+
+  /// No description provided for @avatarCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get avatarCrop;
+
+  /// No description provided for @avatarPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'How it will look:'**
+  String get avatarPreview;
+
+  /// No description provided for @avatarCropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the picture with the mouse, zoom with the wheel or the slider.'**
+  String get avatarCropHint;
+
+  /// No description provided for @avatarDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get avatarDone;
+
+  /// No description provided for @avatarPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a picture'**
+  String get avatarPick;
+
+  /// No description provided for @avatarChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change picture'**
+  String get avatarChange;
+
+  /// No description provided for @avatarRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get avatarRemove;
+
+  /// No description provided for @profilePhotoSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload photo'**
+  String get profilePhotoSet;
+
+  /// No description provided for @profilePhotoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get profilePhotoChange;
+
+  /// No description provided for @msgRoomAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'New picture'**
+  String get msgRoomAvatar;
+
+  /// No description provided for @roomAvatarBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the picture'**
+  String roomAvatarBy(String who);
+
+  /// No description provided for @groupEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit group'**
+  String get groupEdit;
+
+  /// No description provided for @roomPeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Read quietly'**
+  String get roomPeek;
+
+  /// No description provided for @peekChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Quietly'**
+  String get peekChip;
+
+  /// No description provided for @peekHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They will not see that you read it. Press to mark as read'**
+  String get peekHint;
+
+  /// No description provided for @msgPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get msgPin;
+
+  /// No description provided for @msgUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get msgUnpin;
+
+  /// No description provided for @msgPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get msgPinned;
+
+  /// No description provided for @pinDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Message pinned'**
+  String get pinDone;
+
+  /// No description provided for @pinRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Message unpinned'**
+  String get pinRemoved;
+
+  /// No description provided for @pinLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an admin can pin here, up to 50 messages'**
+  String get pinLimit;
+
+  /// No description provided for @pinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned message'**
+  String get pinTitle;
+
+  /// No description provided for @pinTitleOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned {n} of {count}'**
+  String pinTitleOf(int n, int count);
+
+  /// No description provided for @pinsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All pinned'**
+  String get pinsAll;
+
+  /// No description provided for @pinsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned messages'**
+  String get pinsTitle;
+
+  /// No description provided for @pinsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No pinned messages.'**
+  String get pinsEmpty;
+
+  /// No description provided for @jumpNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Message not found'**
+  String get jumpNotFound;
+
+  /// No description provided for @accentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour'**
+  String get accentTitle;
+
+  /// No description provided for @accentDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get accentDefault;
+
+  /// No description provided for @accentCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom colour'**
+  String get accentCustom;
+
+  /// No description provided for @backdropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat background'**
+  String get backdropTitle;
+
+  /// No description provided for @backdropGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get backdropGradient;
+
+  /// No description provided for @backdropPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get backdropPlain;
+
+  /// No description provided for @backdropDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get backdropDots;
+
+  /// No description provided for @backdropWaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Stripes'**
+  String get backdropWaves;
+
+  /// No description provided for @backdropImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get backdropImage;
+
+  /// No description provided for @backdropPickOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another picture'**
+  String get backdropPickOther;
+
+  /// No description provided for @gradAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Like the accent'**
+  String get gradAccent;
+
+  /// No description provided for @gradSunset.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get gradSunset;
+
+  /// No description provided for @gradSea.
+  ///
+  /// In en, this message translates to:
+  /// **'Sea'**
+  String get gradSea;
+
+  /// No description provided for @gradFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire'**
+  String get gradFire;
+
+  /// No description provided for @gradNeon.
+  ///
+  /// In en, this message translates to:
+  /// **'Neon'**
+  String get gradNeon;
+
+  /// No description provided for @gradSummer.
+  ///
+  /// In en, this message translates to:
+  /// **'Summer'**
+  String get gradSummer;
+
+  /// No description provided for @gradGraphite.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get gradGraphite;
+
+  /// No description provided for @gradPeach.
+  ///
+  /// In en, this message translates to:
+  /// **'Peach'**
+  String get gradPeach;
+
+  /// No description provided for @gradFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour 1'**
+  String get gradFirst;
+
+  /// No description provided for @gradSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour 2'**
+  String get gradSecond;
+
+  /// No description provided for @gradStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient strength'**
+  String get gradStrength;
+
+  /// No description provided for @fontTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get fontTitle;
+
+  /// No description provided for @fontSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get fontSystem;
+
+  /// No description provided for @bubbleRadiusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message corner radius'**
+  String get bubbleRadiusTitle;
+
+  /// No description provided for @compactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact chat list'**
+  String get compactTitle;
+
+  /// No description provided for @compactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'More chats fit on the screen'**
+  String get compactHint;
+
+  /// No description provided for @appearanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the edge of the chat list to change its width. Appearance is stored on this device.'**
+  String get appearanceHint;
+
+  /// No description provided for @appearanceReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset appearance'**
+  String get appearanceReset;
+
+  /// No description provided for @pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} px'**
+  String pixels(int n);
+
+  /// No description provided for @percent.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}%'**
+  String percent(int n);
+
+  /// No description provided for @secretAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a file'**
+  String get secretAttach;
+
+  /// No description provided for @settingMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get settingMicrophone;
+
+  /// No description provided for @settingSpeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound output'**
+  String get settingSpeaker;
+
+  /// No description provided for @settingCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get settingCamera;
+
+  /// No description provided for @deviceDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get deviceDefault;
+
+  /// No description provided for @deviceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The chosen device is disconnected'**
+  String get deviceMissing;
+
+  /// No description provided for @stickersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG, WebP or GIF pictures. You can edit your own packs; add other people\'s by pressing a sticker in a chat.'**
+  String get stickersHint;
+
+  /// No description provided for @sharedMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get sharedMedia;
+
+  /// No description provided for @sharedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get sharedFiles;
+
+  /// No description provided for @sharedAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get sharedAudio;
+
+  /// No description provided for @sharedLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get sharedLinks;
+
+  /// No description provided for @sharedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get sharedEmpty;
+
+  /// No description provided for @sharedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Look further back'**
+  String get sharedMore;
+
+  /// No description provided for @callSoundOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound only'**
+  String get callSoundOnly;
+
+  /// No description provided for @spaceInviteWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who to invite'**
+  String get spaceInviteWho;
+
+  /// No description provided for @settingMicAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect sensitivity automatically'**
+  String get settingMicAuto;
+
+  /// No description provided for @settingMicAutoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is always open, noise suppression removes silence'**
+  String get settingMicAutoDescription;
+
+  /// No description provided for @settingMicThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitivity threshold'**
+  String get settingMicThreshold;
+
+  /// No description provided for @settingMicThresholdDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Below the mark on the bar the microphone is silent, above it opens'**
+  String get settingMicThresholdDescription;
+
+  /// No description provided for @settingMicGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone gain'**
+  String get settingMicGain;
+
+  /// No description provided for @decibels.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} dB'**
+  String decibels(String value);
+
+  /// No description provided for @micTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone level'**
+  String get micTestTitle;
+
+  /// No description provided for @micListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear myself'**
+  String get micListen;
+
+  /// No description provided for @micListenStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get micListenStop;
+
+  /// No description provided for @micListenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Better with headphones. While you listen to yourself, others in the call do not hear you. Noise suppression does not apply here, it works only in a call.'**
+  String get micListenNote;
+
+  /// No description provided for @screenModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to share'**
+  String get screenModeTitle;
+
+  /// No description provided for @screenModeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Video and sound'**
+  String get screenModeBoth;
+
+  /// No description provided for @screenModeVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video only'**
+  String get screenModeVideo;
+
+  /// No description provided for @screenModeSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound only'**
+  String get screenModeSound;
+
+  /// No description provided for @screenSoundScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound: everything playing on the computer except the call.'**
+  String get screenSoundScreen;
+
+  /// No description provided for @screenSoundWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound: only from this program.'**
+  String get screenSoundWindow;
+
+  /// No description provided for @screenSoundOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No picture is sent at all.'**
+  String get screenSoundOnlyNote;
+
+  /// No description provided for @screenQualityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What matters more'**
+  String get screenQualityTitle;
+
+  /// No description provided for @screenQualitySharp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharpness'**
+  String get screenQualitySharp;
+
+  /// No description provided for @screenQualitySmooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoothness'**
+  String get screenQualitySmooth;
+
+  /// No description provided for @screenQualityEconomy.
+  ///
+  /// In en, this message translates to:
+  /// **'Economy'**
+  String get screenQualityEconomy;
+
+  /// No description provided for @screenQualitySharpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Text, code, browser, drawing. Up to 1440p, up to 30 fps, letters stay crisp.'**
+  String get screenQualitySharpNote;
+
+  /// No description provided for @screenQualitySmoothNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Games and video. 1080p, 60 fps.'**
+  String get screenQualitySmoothNote;
+
+  /// No description provided for @screenQualityEconomyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow internet for you or your friends. 720p, 30 fps.'**
+  String get screenQualityEconomyNote;
+
+  /// No description provided for @screenCodecTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Codec'**
+  String get screenCodecTitle;
+
+  /// No description provided for @screenCodecMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (not supported)'**
+  String screenCodecMissing(String name);
+
+  /// No description provided for @screenCodecVp9Note.
+  ///
+  /// In en, this message translates to:
+  /// **'The best default: sharp at the same bandwidth.'**
+  String get screenCodecVp9Note;
+
+  /// No description provided for @screenCodecAv1Note.
+  ///
+  /// In en, this message translates to:
+  /// **'The sharpest, but heavy on the processor. For powerful computers and RTX 40, RX 7000, Intel Arc cards.'**
+  String get screenCodecAv1Note;
+
+  /// No description provided for @screenCodecH264Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Encoded by the graphics card: lightest on the computer, good for games. The picture is slightly softer.'**
+  String get screenCodecH264Note;
+
+  /// No description provided for @screenCodecVp8Note.
+  ///
+  /// In en, this message translates to:
+  /// **'The most compatible but the softest. If nothing else works.'**
+  String get screenCodecVp8Note;
+
+  /// No description provided for @screenVideoPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn picture off'**
+  String get screenVideoPause;
+
+  /// No description provided for @screenVideoResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn picture on'**
+  String get screenVideoResume;
+
+  /// No description provided for @screenSoundPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound off'**
+  String get screenSoundPause;
+
+  /// No description provided for @screenSoundResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound on'**
+  String get screenSoundResume;
+
+  /// No description provided for @screenOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing controls'**
+  String get screenOptions;
+
+  /// No description provided for @screenSoundOnlyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares sound only'**
+  String get screenSoundOnlyOf;
+
+  /// No description provided for @screenSoundOnlyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You are sharing sound only'**
+  String get screenSoundOnlyMine;
+
+  /// No description provided for @screenVideoOffByMe.
+  ///
+  /// In en, this message translates to:
+  /// **'You turned the stream picture off'**
+  String get screenVideoOffByMe;
+
+  /// No description provided for @screenListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to the stream'**
+  String get screenListen;
+
+  /// No description provided for @screenUnlisten.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening to the stream'**
+  String get screenUnlisten;
+
+  /// No description provided for @screenVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream volume'**
+  String get screenVolume;
+
+  /// No description provided for @screenVolumeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream: {name}'**
+  String screenVolumeOf(String name);
+
+  /// No description provided for @callConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Call?'**
+  String get callConfirm;
+
+  /// No description provided for @callConfirmGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a group call?'**
+  String get callConfirmGroup;
+
+  /// No description provided for @callConfirmYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callConfirmYes;
+
+  /// No description provided for @cameraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get cameraTitle;
+
+  /// No description provided for @cameraQualityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get cameraQualityTitle;
+
+  /// No description provided for @cameraQuality480.
+  ///
+  /// In en, this message translates to:
+  /// **'480p: slow internet'**
+  String get cameraQuality480;
+
+  /// No description provided for @cameraQuality720.
+  ///
+  /// In en, this message translates to:
+  /// **'720p: normal'**
+  String get cameraQuality720;
+
+  /// No description provided for @cameraQuality1080.
+  ///
+  /// In en, this message translates to:
+  /// **'1080p: sharp'**
+  String get cameraQuality1080;
+
+  /// No description provided for @cameraMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror my view'**
+  String get cameraMirror;
+
+  /// No description provided for @cameraMirrorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see you as you are.'**
+  String get cameraMirrorNote;
+
+  /// No description provided for @cameraTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn camera on'**
+  String get cameraTurnOn;
+
+  /// No description provided for @cameraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera did not open. Another program may be using it.'**
+  String get cameraFailed;
+
+  /// No description provided for @cameraOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the camera…'**
+  String get cameraOpening;
+
+  /// No description provided for @cameraOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera settings'**
+  String get cameraOptions;
+
+  /// No description provided for @cameraPreviewAndOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview and turn on…'**
+  String get cameraPreviewAndOn;
+
+  /// No description provided for @micOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone settings'**
+  String get micOptions;
+
+  /// No description provided for @micAllSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'All settings and microphone test'**
+  String get micAllSettings;
+
+  /// No description provided for @drawMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Select: move, resize and lock pictures and text'**
+  String get drawMove;
+
+  /// No description provided for @drawLaser.
+  ///
+  /// In en, this message translates to:
+  /// **'Pointer: a glowing trail that fades at once'**
+  String get drawLaser;
+
+  /// No description provided for @drawCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Curve: drag a line, then move the mouse to bend it and click'**
+  String get drawCurve;
+
+  /// No description provided for @drawPoly.
+  ///
+  /// In en, this message translates to:
+  /// **'Polyline: click point by point; finish with the right button, Esc or a double click'**
+  String get drawPoly;
+
+  /// No description provided for @drawText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text: click, type and press Enter'**
+  String get drawText;
+
+  /// No description provided for @drawTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Text…'**
+  String get drawTextHint;
+
+  /// No description provided for @drawCurveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the mouse to bend it and click'**
+  String get drawCurveHint;
+
+  /// No description provided for @drawImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture from the computer (or Ctrl+V from the clipboard)'**
+  String get drawImage;
+
+  /// No description provided for @drawImageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to mark the place for the picture or just click. Esc to cancel'**
+  String get drawImageHint;
+
+  /// No description provided for @drawImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the picture'**
+  String get drawImageFailed;
+
+  /// No description provided for @drawImageNoClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no picture in the clipboard'**
+  String get drawImageNoClipboard;
+
+  /// No description provided for @drawLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock: cannot be moved or erased by accident'**
+  String get drawLock;
+
+  /// No description provided for @drawUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get drawUnlock;
+
+  /// No description provided for @drawResize.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to resize'**
+  String get drawResize;
+
+  /// No description provided for @drawWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get drawWidth;
+
+  /// No description provided for @drawAlpha.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity'**
+  String get drawAlpha;
+
+  /// No description provided for @drawTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Trail'**
+  String get drawTail;
+
+  /// No description provided for @drawTailSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} s'**
+  String drawTailSeconds(String value);
+
+  /// No description provided for @drawColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get drawColor;
+
+  /// No description provided for @drawColorCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom colour'**
+  String get drawColorCustom;
+
+  /// No description provided for @drawTextEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit text'**
+  String get drawTextEdit;
+
+  /// No description provided for @drawFontSans.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular'**
+  String get drawFontSans;
+
+  /// No description provided for @drawFontRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded'**
+  String get drawFontRound;
+
+  /// No description provided for @drawFontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get drawFontSerif;
+
+  /// No description provided for @drawFontMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Monospace'**
+  String get drawFontMono;
+
+  /// No description provided for @drawFontHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwritten'**
+  String get drawFontHand;
+
+  /// No description provided for @drawFontPoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster'**
+  String get drawFontPoster;
+
+  /// No description provided for @drawTextBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get drawTextBold;
+
+  /// No description provided for @drawTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get drawTextSize;
+
+  /// No description provided for @drawPlateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No background'**
+  String get drawPlateNone;
+
+  /// No description provided for @drawPlateDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark plate'**
+  String get drawPlateDark;
+
+  /// No description provided for @drawPlateLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light plate'**
+  String get drawPlateLight;
+
+  /// No description provided for @drawPlateColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate in the text colour'**
+  String get drawPlateColor;
+
+  /// No description provided for @drawBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Board colour and pattern'**
+  String get drawBackground;
+
+  /// No description provided for @drawPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern'**
+  String get drawPattern;
+
+  /// No description provided for @drawPatternNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No pattern'**
+  String get drawPatternNone;
+
+  /// No description provided for @drawPatternDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get drawPatternDots;
+
+  /// No description provided for @drawPatternGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get drawPatternGrid;
+
+  /// No description provided for @drawPatternLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get drawPatternLines;
+
+  /// No description provided for @drawCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse the panel'**
+  String get drawCollapse;
+
+  /// No description provided for @drawExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tools'**
+  String get drawExpand;
+
+  /// No description provided for @drawSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save drawing'**
+  String get drawSave;
+
+  /// No description provided for @drawSaveChat.
+  ///
+  /// In en, this message translates to:
+  /// **'To the call chat'**
+  String get drawSaveChat;
+
+  /// No description provided for @drawSaveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'To a file on the computer'**
+  String get drawSaveFile;
+
+  /// No description provided for @drawSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing saved: {path}'**
+  String drawSaved(String path);
+
+  /// No description provided for @drawSentToChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing sent to the chat'**
+  String get drawSentToChat;
+
+  /// No description provided for @drawNothingToUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more to undo'**
+  String get drawNothingToUndo;
+
+  /// No description provided for @drawCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing undone'**
+  String get drawCleared;
+
+  /// No description provided for @drawPerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can draw on my screen'**
+  String get drawPerm;
+
+  /// No description provided for @drawPermAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get drawPermAll;
+
+  /// No description provided for @drawPermNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get drawPermNone;
+
+  /// No description provided for @drawPermSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Only chosen people'**
+  String get drawPermSome;
+
+  /// No description provided for @drawForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The person sharing turned drawing off for you'**
+  String get drawForbidden;
+
+  /// No description provided for @callRecordCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the call, it will be sent to the chat'**
+  String get callRecordCall;
+
+  /// No description provided for @callRecordCallAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the call, everyone will be asked for consent'**
+  String get callRecordCallAsk;
+
+  /// No description provided for @callRecordCallStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording the call'**
+  String get callRecordCallStop;
+
+  /// No description provided for @callRecordStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the stream: {name}'**
+  String callRecordStream(String name);
+
+  /// No description provided for @callRecordMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Record my screen'**
+  String get callRecordMine;
+
+  /// No description provided for @callRecordStreamStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording the stream'**
+  String get callRecordStreamStop;
+
+  /// No description provided for @callRecordNoStreams.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is sharing a screen right now'**
+  String get callRecordNoStreams;
+
+  /// No description provided for @callRecordingStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording the stream'**
+  String get callRecordingStream;
+
+  /// No description provided for @callRecordingStreamBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording the stream: {names}'**
+  String callRecordingStreamBy(String names);
+
+  /// No description provided for @callRecordSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The call recording was sent to the chat'**
+  String get callRecordSent;
+
+  /// No description provided for @windowMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimise'**
+  String get windowMinimize;
+
+  /// No description provided for @windowMaximize.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximise'**
+  String get windowMaximize;
+
+  /// No description provided for @settingMicCompress.
+  ///
+  /// In en, this message translates to:
+  /// **'Compressor'**
+  String get settingMicCompress;
+
+  /// No description provided for @settingMicCompressDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes quiet louder and loud quieter: the voice sounds even.'**
+  String get settingMicCompressDescription;
+
+  /// No description provided for @settingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get settingOff;
+
+  /// No description provided for @settingMicLimiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Limiter'**
+  String get settingMicLimiter;
+
+  /// No description provided for @settingMicLimiterDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A shout or a desk hit will not deafen others.'**
+  String get settingMicLimiterDescription;
+
+  /// No description provided for @settingCallSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Call sounds'**
+  String get settingCallSounds;
+
+  /// No description provided for @settingCallSoundsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone joined or left, a click when the microphone is turned on or off.'**
+  String get settingCallSoundsDescription;
+
+  /// No description provided for @settingNotifyMode.
+  ///
+  /// In en, this message translates to:
+  /// **'What to notify about'**
+  String get settingNotifyMode;
+
+  /// No description provided for @notifyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All messages'**
+  String get notifyAll;
+
+  /// No description provided for @notifyPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct messages only'**
+  String get notifyPersonal;
+
+  /// No description provided for @notifyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get notifyOff;
+
+  /// No description provided for @settingMessageSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sound'**
+  String get settingMessageSound;
+
+  /// No description provided for @settingMessageSoundDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A soft signal when a new message arrives.'**
+  String get settingMessageSoundDescription;
+
+  /// No description provided for @settingNoticeCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Message cards in the app'**
+  String get settingNoticeCards;
+
+  /// No description provided for @settingNoticeCardsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A message from another chat appears as a card in the top right.'**
+  String get settingNoticeCardsDescription;
+
+  /// No description provided for @penPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing on the screen'**
+  String get penPanel;
+
+  /// No description provided for @penStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw on the screen (Ctrl+Shift+D)'**
+  String get penStart;
+
+  /// No description provided for @penStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop drawing on the screen'**
+  String get penStop;
+
+  /// No description provided for @penDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get penDone;
+
+  /// No description provided for @callControlPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen control'**
+  String get callControlPanel;
+
+  /// No description provided for @controlMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'mouse'**
+  String get controlMouse;
+
+  /// No description provided for @controlKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'keyboard'**
+  String get controlKeyboard;
+
+  /// No description provided for @controlEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency stop: Esc twice or Ctrl+Alt+Esc'**
+  String get controlEmergency;
+
+  /// No description provided for @settingsSectionConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get settingsSectionConnection;
+
+  /// No description provided for @qualityExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'excellent'**
+  String get qualityExcellent;
+
+  /// No description provided for @qualityGood.
+  ///
+  /// In en, this message translates to:
+  /// **'good'**
+  String get qualityGood;
+
+  /// No description provided for @qualityPoor.
+  ///
+  /// In en, this message translates to:
+  /// **'poor'**
+  String get qualityPoor;
+
+  /// No description provided for @qualityLost.
+  ///
+  /// In en, this message translates to:
+  /// **'connection lost'**
+  String get qualityLost;
+
+  /// No description provided for @qualityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'not known yet'**
+  String get qualityUnknown;
+
+  /// No description provided for @statVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get statVoice;
+
+  /// No description provided for @statNoCall.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not in a call. Join a voice channel to see ping and losses here.'**
+  String get statNoCall;
+
+  /// No description provided for @statPing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping'**
+  String get statPing;
+
+  /// No description provided for @statQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection quality'**
+  String get statQuality;
+
+  /// No description provided for @statLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss'**
+  String get statLoss;
+
+  /// No description provided for @statJitter.
+  ///
+  /// In en, this message translates to:
+  /// **'Jitter'**
+  String get statJitter;
+
+  /// No description provided for @statCodec.
+  ///
+  /// In en, this message translates to:
+  /// **'Codec'**
+  String get statCodec;
+
+  /// No description provided for @statTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload / download'**
+  String get statTraffic;
+
+  /// No description provided for @statVideoOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Your video'**
+  String get statVideoOut;
+
+  /// No description provided for @statVideoIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video'**
+  String get statVideoIn;
+
+  /// No description provided for @statChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get statChat;
+
+  /// No description provided for @statState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get statState;
+
+  /// No description provided for @statConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get statConnected;
+
+  /// No description provided for @statReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get statReconnecting;
+
+  /// No description provided for @statServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get statServer;
+
+  /// No description provided for @statServerSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Server (only admins see this)'**
+  String get statServerSection;
+
+  /// No description provided for @statLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the server…'**
+  String get statLoading;
+
+  /// No description provided for @statUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get statUptime;
+
+  /// No description provided for @statCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor load'**
+  String get statCpu;
+
+  /// No description provided for @statMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get statMemory;
+
+  /// No description provided for @statMemoryApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the messenger'**
+  String get statMemoryApp;
+
+  /// No description provided for @statDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Free disk space'**
+  String get statDisk;
+
+  /// No description provided for @statFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files in chats'**
+  String get statFiles;
+
+  /// No description provided for @statOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online / in calls'**
+  String get statOnline;
+
+  /// No description provided for @statUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users / messages'**
+  String get statUsers;
+
+  /// No description provided for @statOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection statistics'**
+  String get statOpen;
+
+  /// No description provided for @statMs.
+  ///
+  /// In en, this message translates to:
+  /// **'{ms} ms'**
+  String statMs(int ms);
+
+  /// No description provided for @statFps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} fps'**
+  String statFps(int n);
+
+  /// No description provided for @statPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{v}%'**
+  String statPercent(String v);
+
+  /// No description provided for @statKbps.
+  ///
+  /// In en, this message translates to:
+  /// **'{up} / {down} kbit/s'**
+  String statKbps(int up, int down);
+
+  /// No description provided for @statOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} of {b}'**
+  String statOf(String a, String b);
+
+  /// No description provided for @statUptimeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{d} d {h} h {m} min'**
+  String statUptimeValue(int d, int h, int m);
+
+  /// No description provided for @codeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption code'**
+  String get codeTitle;
+
+  /// No description provided for @codeHintCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare these emoji with the others by voice. If they match for everyone, only you can hear the conversation.'**
+  String get codeHintCall;
+
+  /// No description provided for @codeHintSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare these emoji with the other person in some other way. If they match, only the two of you can read the chat.'**
+  String get codeHintSecret;
+
+  /// No description provided for @volumeVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get volumeVoice;
+
+  /// No description provided for @volumeStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream sound'**
+  String get volumeStream;
+
+  /// No description provided for @volumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-click the slider to return to 100%.'**
+  String get volumeHint;
+
+  /// No description provided for @windowOpenMini.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini window on top of all programs'**
+  String get windowOpenMini;
+
+  /// No description provided for @callMutedByAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted by an admin'**
+  String get callMutedByAdmin;
+
+  /// No description provided for @callMuteForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute for everyone'**
+  String get callMuteForAll;
+
+  /// No description provided for @callUnmuteForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get callUnmuteForAll;
+
+  /// No description provided for @leaveCallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in a call'**
+  String get leaveCallTitle;
+
+  /// No description provided for @leaveCallText.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching the account will end the call.'**
+  String get leaveCallText;
+
+  /// No description provided for @leaveCallStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get leaveCallStay;
+
+  /// No description provided for @leaveCallGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the call and switch'**
+  String get leaveCallGo;
+
+  /// No description provided for @floatingSoundOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: sound only'**
+  String floatingSoundOnly(String name);
+
+  /// No description provided for @floatingShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the picture'**
+  String get floatingShow;
+
+  /// No description provided for @floatingHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the picture, sound only'**
+  String get floatingHide;
+
+  /// No description provided for @floatingOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the call'**
+  String get floatingOpen;
+
+  /// No description provided for @callLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callLogTitle;
+
+  /// No description provided for @callLogNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get callLogNoAnswer;
+
+  /// No description provided for @callLogMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed call'**
+  String get callLogMissed;
+
+  /// No description provided for @callLogOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing call'**
+  String get callLogOutgoing;
+
+  /// No description provided for @callLogIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get callLogIncoming;
+
+  /// No description provided for @callLogWithoutMe.
+  ///
+  /// In en, this message translates to:
+  /// **'A call without you'**
+  String get callLogWithoutMe;
+
+  /// No description provided for @callLogAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Call again'**
+  String get callLogAgain;
+
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h {m} min'**
+  String durationHours(int h, int m);
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{m} min {s} s'**
+  String durationMinutes(int m, int s);
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{s} s'**
+  String durationSeconds(int s);
+
+  /// No description provided for @spellNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggestions'**
+  String get spellNone;
+
+  /// No description provided for @spellLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to dictionary'**
+  String get spellLearn;
+
+  /// No description provided for @fieldCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get fieldCut;
+
+  /// No description provided for @fieldPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get fieldPaste;
+
+  /// No description provided for @fieldSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get fieldSelectAll;
+
+  /// No description provided for @sendSpoiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Send as spoiler'**
+  String get sendSpoiler;
+
+  /// No description provided for @ttlCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom time…'**
+  String get ttlCustom;
+
+  /// No description provided for @ttlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing message'**
+  String get ttlTitle;
+
+  /// No description provided for @ttlHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get ttlHours;
+
+  /// No description provided for @ttlMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get ttlMinutes;
+
+  /// No description provided for @ttlSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds'**
+  String get ttlSeconds;
+
+  /// No description provided for @ttlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappears {ttl} after opening'**
+  String ttlHint(String ttl);
+
+  /// No description provided for @ttlRange.
+  ///
+  /// In en, this message translates to:
+  /// **'From 1 second to 23:59:59'**
+  String get ttlRange;
+
+  /// No description provided for @ttlDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ttlDone;
+
+  /// No description provided for @scheduledSendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get scheduledSendNow;
+
+  /// No description provided for @scheduledMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String scheduledMore(int count);
+
+  /// No description provided for @dropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop the files to send them'**
+  String get dropHint;
+
+  /// No description provided for @attachSpoiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide under a spoiler'**
+  String get attachSpoiler;
+
+  /// No description provided for @attachSpoilerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture or video stays blurred until pressed'**
+  String get attachSpoilerHint;
+
+  /// No description provided for @attachDisappearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Disappearing message'**
+  String get attachDisappearing;
+
+  /// No description provided for @attachDisappearingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person opens it with a press, then the countdown starts'**
+  String get attachDisappearingHint;
+
+  /// No description provided for @imageCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture copied'**
+  String get imageCopied;
+
+  /// No description provided for @imageCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the picture'**
+  String get imageCopyFailed;
+
+  /// No description provided for @imageCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy picture'**
+  String get imageCopy;
+
+  /// No description provided for @fileSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Downloads'**
+  String get fileSaveAs;
+
+  /// No description provided for @spoilerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler'**
+  String get spoilerHint;
+
+  /// No description provided for @videoSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get videoSound;
+
+  /// No description provided for @videoExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get videoExpand;
+
+  /// No description provided for @stickerMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a sticker'**
+  String get stickerMake;
+
+  /// No description provided for @stickerCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sticker to my pack'**
+  String get stickerCopy;
+
+  /// No description provided for @msgReaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Who has read it'**
+  String get msgReaders;
+
+  /// No description provided for @readersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has read it yet'**
+  String get readersNone;
+
+  /// No description provided for @msgOpenHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Press to open · disappears in {ttl}'**
+  String msgOpenHidden(String ttl);
+
+  /// No description provided for @msgForwardedHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarded message'**
+  String get msgForwardedHidden;
+
+  /// No description provided for @draftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft:'**
+  String get draftLabel;
+
+  /// No description provided for @msgForwardSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a chat'**
+  String get msgForwardSearch;
+
+  /// No description provided for @msgForwardHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the author'**
+  String get msgForwardHide;
+
+  /// No description provided for @msgForwardSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward to {count}'**
+  String msgForwardSend(int count);
+
+  /// No description provided for @stickerToPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack'**
+  String get stickerToPack;
+
+  /// No description provided for @stickerEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get stickerEmoji;
+
+  /// No description provided for @stickerMakeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New sticker'**
+  String get stickerMakeTitle;
+
+  /// No description provided for @stickerPickFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get stickerPickFirst;
+
+  /// No description provided for @stickerBadImage.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture cannot be read'**
+  String get stickerBadImage;
+
+  /// No description provided for @stickerPickImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get stickerPickImage;
+
+  /// No description provided for @stickerOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'White outline'**
+  String get stickerOutline;
+
+  /// No description provided for @stickerOutlineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Best for pictures with a transparent background'**
+  String get stickerOutlineHint;
+
+  /// No description provided for @stickerNamePack.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the new pack'**
+  String get stickerNamePack;
+
+  /// No description provided for @stickerTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack from Telegram'**
+  String get stickerTelegram;
+
+  /// No description provided for @stickerTelegramTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers from Telegram'**
+  String get stickerTelegramTitle;
+
+  /// No description provided for @stickerTelegramHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link to a pack. All its stickers, animated ones too, become your pack.'**
+  String get stickerTelegramHint;
+
+  /// No description provided for @stickerTelegramLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack link'**
+  String get stickerTelegramLink;
+
+  /// No description provided for @stickerTelegramImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get stickerTelegramImport;
+
+  /// No description provided for @stickerRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get stickerRecent;
+
+  /// No description provided for @stickerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stickers'**
+  String get stickerAdd;
+
+  /// No description provided for @statusBusyFeminine.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get statusBusyFeminine;
+
+  /// No description provided for @contactRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact request: {name}'**
+  String contactRequestTitle(String name);
+
+  /// No description provided for @contactRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Message with the request'**
+  String get contactRequestNote;
+
+  /// No description provided for @contactRequestNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: hi, it\'s Anna from work'**
+  String get contactRequestNoteHint;
+
+  /// No description provided for @contactRequestNoteLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional, up to {max} characters'**
+  String contactRequestNoteLimit(int max);
+
+  /// No description provided for @contactRequestSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get contactRequestSend;
+
+  /// No description provided for @contactAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to contacts'**
+  String get contactAdded;
+
+  /// No description provided for @contactWants.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants to add you to contacts'**
+  String get contactWants;
+
+  /// No description provided for @contactsBlockAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will not be able to write to you or call you. You can unblock them in contacts.'**
+  String contactsBlockAsk(String name);
+
+  /// No description provided for @friendInviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact invite'**
+  String get friendInviteTitle;
+
+  /// No description provided for @friendInviteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {address} to contacts?'**
+  String friendInviteAsk(String address);
+
+  /// No description provided for @memberMakeAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Make admin'**
+  String get memberMakeAdmin;
+
+  /// No description provided for @memberRemoveAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove admin rights'**
+  String get memberRemoveAdmin;
+
+  /// No description provided for @memberAllowInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow inviting'**
+  String get memberAllowInvite;
+
+  /// No description provided for @memberDenyInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbid inviting'**
+  String get memberDenyInvite;
+
+  /// No description provided for @memberKickSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the server'**
+  String get memberKickSpace;
+
+  /// No description provided for @memberKickGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the group'**
+  String get memberKickGroup;
+
+  /// No description provided for @memberKickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove member'**
+  String get memberKickTitle;
+
+  /// No description provided for @memberKickAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from “{room}”?'**
+  String memberKickAsk(String name, String room);
+
+  /// No description provided for @memberKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get memberKick;
+
+  /// No description provided for @roleInviter.
+  ///
+  /// In en, this message translates to:
+  /// **'can invite'**
+  String get roleInviter;
+
+  /// No description provided for @deletePasswordNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account password'**
+  String get deletePasswordNeeded;
+
+  /// No description provided for @deletePasswordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get deletePasswordWrong;
+
+  /// No description provided for @deletePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Account password'**
+  String get deletePassword;
+
+  /// No description provided for @deleteForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner can delete it'**
+  String get deleteForbidden;
+
+  /// No description provided for @deleteGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get deleteGroup;
+
+  /// No description provided for @deleteSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete server'**
+  String get deleteSpace;
+
+  /// No description provided for @deleteChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete channel'**
+  String get deleteChannel;
+
+  /// No description provided for @deleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get deleteChat;
+
+  /// No description provided for @deleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteAction;
+
+  /// No description provided for @deleteGroupAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The group “{name}” and all its messages will disappear for every member. This cannot be undone.'**
+  String deleteGroupAsk(String name);
+
+  /// No description provided for @deleteSpaceAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The server “{name}”, all its channels and messages will disappear for every member. This cannot be undone.'**
+  String deleteSpaceAsk(String name);
+
+  /// No description provided for @deleteChannelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The channel “{name}” and its messages will disappear for everyone. This cannot be undone.'**
+  String deleteChannelAsk(String name);
+
+  /// No description provided for @deleteChatAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the chat with {name}? It will disappear from all your devices.'**
+  String deleteChatAsk(String name);
+
+  /// No description provided for @deleteForBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete for {name}'**
+  String deleteForBoth(String name);
+
+  /// No description provided for @groupLeaveAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the group “{name}”? You can return only if you are added again.'**
+  String groupLeaveAsk(String name);
+
+  /// No description provided for @roomDeletedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{who}: chat “{title}” deleted'**
+  String roomDeletedBy(String who, String title);
+
+  /// No description provided for @birthdayTodayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{🎂 It is {names}\'s birthday today!} other{🎂 Birthdays today: {names}!}}'**
+  String birthdayTodayHint(int count, String names);
+
+  /// No description provided for @proposeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a member'**
+  String get proposeTitle;
+
+  /// No description provided for @proposeText.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no right to invite to this server. Choose who to suggest, and the owner or an admin will decide.'**
+  String get proposeText;
+
+  /// No description provided for @proposeNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'All your contacts are already on the server'**
+  String get proposeNobody;
+
+  /// No description provided for @proposeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest'**
+  String get proposeAction;
+
+  /// No description provided for @proposeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get proposeDone;
+
+  /// No description provided for @proposalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested members'**
+  String get proposalsTitle;
+
+  /// No description provided for @proposalsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested members: {count}'**
+  String proposalsCount(int count);
+
+  /// No description provided for @proposalsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggestions'**
+  String get proposalsNone;
+
+  /// No description provided for @proposalBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested by {name}'**
+  String proposalBy(String name);
+
+  /// No description provided for @proposalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add: this person is not a contact of yours or of the one who suggested them ({name})'**
+  String proposalFailed(String name);
+
+  /// No description provided for @spaceMenuProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Server menu · suggestions: {count}'**
+  String spaceMenuProposals(int count);
+
+  /// No description provided for @channelAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Who sees the channel'**
+  String get channelAccess;
+
+  /// No description provided for @channelAccessOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Who sees the channel “{name}”'**
+  String channelAccessOf(String name);
+
+  /// No description provided for @channelAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins and the people you tick see the channel'**
+  String get channelAccessHint;
+
+  /// No description provided for @channelAccessNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has only admins so far, they see everything'**
+  String get channelAccessNobody;
+
+  /// No description provided for @personCommonHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'This person hides groups and servers in common'**
+  String get personCommonHidden;
+
+  /// No description provided for @personMore.
+  ///
+  /// In en, this message translates to:
+  /// **'About this person…'**
+  String get personMore;
+
+  /// No description provided for @privacyHideCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide groups and servers in common'**
+  String get privacyHideCommon;
+
+  /// No description provided for @privacyHideCommonDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Others will not see in your profile which groups you share'**
+  String get privacyHideCommonDescription;
+
+  /// No description provided for @profileRealName.
+  ///
+  /// In en, this message translates to:
+  /// **'First and last name'**
+  String get profileRealName;
+
+  /// No description provided for @profileRealNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'People can find you by them in search. Chats always show only your display name.'**
+  String get profileRealNameHint;
+
+  /// No description provided for @profileFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get profileFirstName;
+
+  /// No description provided for @profileLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get profileLastName;
+
+  /// No description provided for @profileColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Name colour'**
+  String get profileColor;
+
+  /// No description provided for @profileColorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name has this colour in groups and on servers'**
+  String get profileColorHint;
+
+  /// No description provided for @profileColorPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a colour'**
+  String get profileColorPick;
+
+  /// No description provided for @profileColorReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the usual colour'**
+  String get profileColorReset;
+
+  /// No description provided for @profileGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get profileGender;
+
+  /// No description provided for @profileGenderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see it. Some languages use it to choose word endings.'**
+  String get profileGenderHint;
+
+  /// No description provided for @profileGenderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get profileGenderNone;
+
+  /// No description provided for @profileGenderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get profileGenderMale;
+
+  /// No description provided for @profileGenderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get profileGenderFemale;
+
+  /// No description provided for @trayUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} — unread: {count}'**
+  String trayUnread(String app, int count);
+
+  /// No description provided for @unreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread: {count}'**
+  String unreadCount(int count);
+
+  /// No description provided for @fileReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in folder'**
+  String get fileReveal;
+
+  /// No description provided for @p2pDone.
+  ///
+  /// In en, this message translates to:
+  /// **'File “{name}” downloaded'**
+  String p2pDone(String name);
+
+  /// No description provided for @mutedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted chats'**
+  String get mutedTitle;
+
+  /// No description provided for @mutedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are on in all chats.'**
+  String get mutedEmpty;
+
+  /// No description provided for @mutedEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get mutedEnable;
+
+  /// No description provided for @mutedChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'{space} — {channel}'**
+  String mutedChannel(String space, String channel);
+
+  /// No description provided for @storageDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get storageDownloads;
+
+  /// No description provided for @storageDownloadsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Files and call recordings are saved here'**
+  String get storageDownloadsHint;
+
+  /// No description provided for @storageDownloadsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open downloads'**
+  String get storageDownloadsOpen;
+
+  /// No description provided for @storageFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You have run out of space on the server: new files will not be sent until you delete old ones.'**
+  String get storageFull;
+
+  /// No description provided for @storageAlmostFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your space on the server is almost full. Delete what you do not need in “My files”.'**
+  String get storageAlmostFull;
+
+  /// No description provided for @storagePlaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everywhere'**
+  String get storagePlaceAll;
+
+  /// No description provided for @storagePlaceOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers, avatars and other'**
+  String get storagePlaceOther;
+
+  /// No description provided for @storagePlaceGone.
+  ///
+  /// In en, this message translates to:
+  /// **'A chat that no longer exists'**
+  String get storagePlaceGone;
+
+  /// No description provided for @storagePlaceSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — {size}'**
+  String storagePlaceSize(String name, String size);
+
+  /// No description provided for @storageFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get storageFilterAll;
+
+  /// No description provided for @storageFilterMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get storageFilterMedia;
+
+  /// No description provided for @storageFilterFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get storageFilterFiles;
+
+  /// No description provided for @storageOrderOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get storageOrderOldest;
+
+  /// No description provided for @storageNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches this filter.'**
+  String get storageNothing;
+
+  /// No description provided for @storageSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all ({count})'**
+  String storageSelectAll(int count);
+
+  /// No description provided for @roomStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'My files in this chat'**
+  String get roomStorage;
+
+  /// No description provided for @logTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App log'**
+  String get logTitle;
+
+  /// No description provided for @logHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful when something does not work: start-up, connection, calls, errors. It has no message text and is not sent anywhere.'**
+  String get logHint;
+
+  /// No description provided for @logOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show log'**
+  String get logOpen;
+
+  /// No description provided for @storageAge.
+  ///
+  /// In en, this message translates to:
+  /// **'{age, select, week{Older than a week} month{Older than a month} quarter{Older than three months} year{Older than a year} other{All time}}'**
+  String storageAge(String age);
+
+  /// No description provided for @themeGroupSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat list on the left'**
+  String get themeGroupSidebar;
+
+  /// No description provided for @themeGroupPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom panel: profile and call'**
+  String get themeGroupPanel;
+
+  /// No description provided for @themeGroupBubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'Message bubbles'**
+  String get themeGroupBubbles;
+
+  /// No description provided for @themeGroupComposer.
+  ///
+  /// In en, this message translates to:
+  /// **'Message field'**
+  String get themeGroupComposer;
+
+  /// No description provided for @themeGroupMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members on the right'**
+  String get themeGroupMembers;
+
+  /// No description provided for @themeGroupMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get themeGroupMenu;
+
+  /// No description provided for @themeGroupWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows and settings'**
+  String get themeGroupWindow;
+
+  /// No description provided for @themeGroupPalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared palette'**
+  String get themeGroupPalette;
+
+  /// No description provided for @themeGroupPaletteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These colours change many places at once. To change just one thing, look for it in the groups above.'**
+  String get themeGroupPaletteHint;
+
+  /// No description provided for @themeElSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat list background'**
+  String get themeElSidebar;
+
+  /// No description provided for @themeElSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search field'**
+  String get themeElSearch;
+
+  /// No description provided for @themeElPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel background'**
+  String get themeElPanel;
+
+  /// No description provided for @themeElComposer.
+  ///
+  /// In en, this message translates to:
+  /// **'Message field background'**
+  String get themeElComposer;
+
+  /// No description provided for @themeElMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members panel background'**
+  String get themeElMembers;
+
+  /// No description provided for @themeElMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu background'**
+  String get themeElMenu;
+
+  /// No description provided for @themeElWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window background'**
+  String get themeElWindow;
+
+  /// No description provided for @themeElRowHover.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat under the cursor'**
+  String get themeElRowHover;
+
+  /// No description provided for @themeElRowActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected chat'**
+  String get themeElRowActive;
+
+  /// No description provided for @themeEditorDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get themeEditorDone;
+
+  /// No description provided for @themeEditorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can move and collapse this window. The app next to it changes at once, and the place coloured by a group gets an outline.'**
+  String get themeEditorHint;
+
+  /// No description provided for @toolExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get toolExpand;
+
+  /// No description provided for @toolCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get toolCollapse;
+
+  /// No description provided for @toolCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close without saving'**
+  String get toolCancel;
+
+  /// No description provided for @previewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Button'**
+  String get previewButton;
+
+  /// No description provided for @previewLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get previewLink;
+
+  /// No description provided for @previewChatSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected chat'**
+  String get previewChatSelected;
+
+  /// No description provided for @previewChatHover.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat under the cursor'**
+  String get previewChatHover;
+
+  /// No description provided for @previewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordinary chat'**
+  String get previewChat;
+
+  /// No description provided for @previewHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi!'**
+  String get previewHello;
+
+  /// No description provided for @previewMyName.
+  ///
+  /// In en, this message translates to:
+  /// **'My name'**
+  String get previewMyName;
+
+  /// No description provided for @previewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Anna'**
+  String get previewName;
+
+  /// No description provided for @previewMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordinary message'**
+  String get previewMessage;
+
+  /// No description provided for @previewTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Their message'**
+  String get previewTheirs;
+
+  /// No description provided for @previewTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed text'**
+  String get previewTyped;
+
+  /// No description provided for @previewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint in an empty field'**
+  String get previewHint;
+
+  /// No description provided for @previewSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get previewSend;
+
+  /// No description provided for @previewMenuItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get previewMenuItem;
+
+  /// No description provided for @previewMenuHover.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get previewMenuHover;
+
+  /// No description provided for @previewWindowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Window title'**
+  String get previewWindowTitle;
+
+  /// No description provided for @previewWindowText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text inside a window'**
+  String get previewWindowText;
+
+  /// No description provided for @previewField.
+  ///
+  /// In en, this message translates to:
+  /// **'Input field'**
+  String get previewField;
+
+  /// No description provided for @previewMineBubble.
+  ///
+  /// In en, this message translates to:
+  /// **'My message'**
+  String get previewMineBubble;
+
+  /// No description provided for @msgUnselect.
+  ///
+  /// In en, this message translates to:
+  /// **'Unselect'**
+  String get msgUnselect;
+
+  /// No description provided for @msgSelectCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel selection'**
+  String get msgSelectCancel;
+
+  /// No description provided for @penMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordinary mouse, no drawing (Esc)'**
+  String get penMouse;
+
+  /// No description provided for @adminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server management'**
+  String get adminTitle;
+
+  /// No description provided for @adminOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get adminOverview;
+
+  /// No description provided for @adminSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get adminSettings;
+
+  /// No description provided for @adminUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get adminUsers;
+
+  /// No description provided for @adminServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get adminServers;
+
+  /// No description provided for @adminSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After saving, the server restarts and the connection drops for a few seconds. Domain, HTTPS and calls are changed through the installer.'**
+  String get adminSettingsHint;
+
+  /// No description provided for @adminSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get adminSave;
+
+  /// No description provided for @adminSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get adminSaved;
+
+  /// No description provided for @adminRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected the setting: {reason}'**
+  String adminRejected(String reason);
+
+  /// No description provided for @adminSecretSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set. Enter a new value to replace it'**
+  String get adminSecretSet;
+
+  /// No description provided for @adminUserSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get adminUserSearch;
+
+  /// No description provided for @adminIsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'admin'**
+  String get adminIsAdmin;
+
+  /// No description provided for @adminBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'login closed'**
+  String get adminBlocked;
+
+  /// No description provided for @adminRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String adminRegistered(String date);
+
+  /// No description provided for @adminGiveRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Make server admin'**
+  String get adminGiveRights;
+
+  /// No description provided for @adminRemoveRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove admin rights'**
+  String get adminRemoveRights;
+
+  /// No description provided for @adminBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Close login'**
+  String get adminBlock;
+
+  /// No description provided for @adminUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Open login'**
+  String get adminUnblock;
+
+  /// No description provided for @adminBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close login for {name}?'**
+  String adminBlockTitle(String name);
+
+  /// No description provided for @adminBlockText.
+  ///
+  /// In en, this message translates to:
+  /// **'This person will be logged out on all devices and cannot log in until you open login again. Their chats stay.'**
+  String get adminBlockText;
+
+  /// No description provided for @adminServersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers learn about each other on their own. They give encrypted account copies to the trusted ones for safekeeping.'**
+  String get adminServersHint;
+
+  /// No description provided for @adminBackedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'People with a backup copy'**
+  String get adminBackedUp;
+
+  /// No description provided for @adminMirrorsHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies kept here for others'**
+  String get adminMirrorsHere;
+
+  /// No description provided for @adminServerDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain of another server'**
+  String get adminServerDomain;
+
+  /// No description provided for @adminServerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Introduce'**
+  String get adminServerAdd;
+
+  /// No description provided for @adminServerAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Server {domain} added'**
+  String adminServerAdded(String domain);
+
+  /// No description provided for @adminServersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No other servers known yet'**
+  String get adminServersEmpty;
+
+  /// No description provided for @adminServerUp.
+  ///
+  /// In en, this message translates to:
+  /// **'online'**
+  String get adminServerUp;
+
+  /// No description provided for @adminServerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'silent since {time}'**
+  String adminServerDown(String time);
+
+  /// No description provided for @adminServerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open sign-up'**
+  String get adminServerOpen;
+
+  /// No description provided for @adminServerMirrors.
+  ///
+  /// In en, this message translates to:
+  /// **'keeps copies'**
+  String get adminServerMirrors;
+
+  /// No description provided for @adminServerTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'helps with stickers'**
+  String get adminServerTelegram;
+
+  /// No description provided for @backupServerSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'No suitable server yet, no copy is kept'**
+  String get backupServerSearching;
+
+  /// No description provided for @backupServerAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose automatically'**
+  String get backupServerAuto;
+
+  /// No description provided for @backupServerAutoOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup server will be chosen automatically'**
+  String get backupServerAutoOn;
+
+  /// No description provided for @outageNoBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has been silent since {since}. The account has no backup server. History is available, new messages will be sent when the server is back.'**
+  String outageNoBackup(String since);
+
+  /// No description provided for @outageReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has been silent since {since}. You can continue on the backup server {server}.'**
+  String outageReady(String since, String server);
+
+  /// No description provided for @outageBackupSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has been silent since {since}, and so is the backup {server}. Check your network.'**
+  String outageBackupSilent(String since, String server);
+
+  /// No description provided for @outageMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to the backup'**
+  String get outageMove;
+
+  /// No description provided for @outageMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving to the backup server'**
+  String get outageMoveTitle;
+
+  /// No description provided for @outageMoveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The account will continue on {server}. Your contacts will learn the new address on their own, and the earlier chats stay on this device for reading. Enter your current password.'**
+  String outageMoveHelp(String server);
+
+  /// No description provided for @outageNoCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no copy of the account'**
+  String get outageNoCopy;
+
+  /// No description provided for @chatArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats from the previous server. They are read-only.'**
+  String get chatArchived;
+
+  /// No description provided for @setName.
+  ///
+  /// In en, this message translates to:
+  /// **'Server name'**
+  String get setName;
+
+  /// No description provided for @setNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Users see it.'**
+  String get setNameHelp;
+
+  /// No description provided for @setRegistration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-up'**
+  String get setRegistration;
+
+  /// No description provided for @setRegistrationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can create an account on the server.'**
+  String get setRegistrationHelp;
+
+  /// No description provided for @setInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get setInvite;
+
+  /// No description provided for @setInviteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to sign up by code.'**
+  String get setInviteHelp;
+
+  /// No description provided for @setFileMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest file, MB'**
+  String get setFileMax;
+
+  /// No description provided for @setFileMaxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger files are sent directly between people.'**
+  String get setFileMaxHelp;
+
+  /// No description provided for @setFileQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Space per person, MB'**
+  String get setFileQuota;
+
+  /// No description provided for @setFileQuotaHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How many files in total one person can upload. 0 means no limit.'**
+  String get setFileQuotaHelp;
+
+  /// No description provided for @setStun.
+  ///
+  /// In en, this message translates to:
+  /// **'STUN servers'**
+  String get setStun;
+
+  /// No description provided for @setStunHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help send files directly, host:port separated by commas. Empty: local network only.'**
+  String get setStunHelp;
+
+  /// No description provided for @setAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Server admins'**
+  String get setAdmins;
+
+  /// No description provided for @setAdminsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Names separated by commas. Empty: the first registered user.'**
+  String get setAdminsHelp;
+
+  /// No description provided for @setTelegramToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram bot token'**
+  String get setTelegramToken;
+
+  /// No description provided for @setTelegramTokenHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Allows importing sticker packs by link. Get the token from @BotFather.'**
+  String get setTelegramTokenHelp;
+
+  /// No description provided for @setTelegramProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram proxy'**
+  String get setTelegramProxy;
+
+  /// No description provided for @setTelegramProxyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'If Telegram is unreachable from the server: socks5h://host:port or http://host:port.'**
+  String get setTelegramProxyHelp;
+
+  /// No description provided for @setTelegramShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers for other servers'**
+  String get setTelegramShare;
+
+  /// No description provided for @setTelegramShareHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch Telegram packs for servers that cannot reach it.'**
+  String get setTelegramShareHelp;
+
+  /// No description provided for @setSeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'First known servers'**
+  String get setSeeds;
+
+  /// No description provided for @setSeedsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The server learns about the others through them. Domains separated by commas.'**
+  String get setSeedsHelp;
+
+  /// No description provided for @setFederation.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection with other servers'**
+  String get setFederation;
+
+  /// No description provided for @setFederationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it people can only chat inside this server.'**
+  String get setFederationHelp;
+
+  /// No description provided for @setFederationDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden servers'**
+  String get setFederationDeny;
+
+  /// No description provided for @setFederationDenyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Domains separated by commas.'**
+  String get setFederationDenyHelp;
+
+  /// No description provided for @setFederationAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these servers'**
+  String get setFederationAllow;
+
+  /// No description provided for @setFederationAllowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'If not empty, only they are connected. Domains separated by commas.'**
+  String get setFederationAllowHelp;
+
+  /// No description provided for @setFederationPeers.
+  ///
+  /// In en, this message translates to:
+  /// **'Show known servers'**
+  String get setFederationPeers;
+
+  /// No description provided for @setFederationPeersHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Helps other servers and new people find the network.'**
+  String get setFederationPeersHelp;
+
+  /// No description provided for @setMirrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copies of other accounts'**
+  String get setMirrors;
+
+  /// No description provided for @setMirrorsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The server becomes a backup for people from other servers. Copies are encrypted.'**
+  String get setMirrorsHelp;
+
+  /// No description provided for @setRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay for home computers'**
+  String get setRelay;
+
+  /// No description provided for @setRelayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens servers running on home PCs to the internet.'**
+  String get setRelayHelp;
+
+  /// No description provided for @setRelayDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay domain'**
+  String get setRelayDomain;
+
+  /// No description provided for @setRelayDomainHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: the server\'s domain.'**
+  String get setRelayDomainHelp;
+
+  /// No description provided for @setRelayMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers through the relay'**
+  String get setRelayMax;
+
+  /// No description provided for @setRelayMaxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How many home servers can work at the same time.'**
+  String get setRelayMaxHelp;
+
+  /// No description provided for @setDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'List of open servers'**
+  String get setDirectory;
+
+  /// No description provided for @setDirectoryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish a signed list of servers with open sign-up.'**
+  String get setDirectoryHelp;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the system'**
+  String get languageSystem;
+
+  /// No description provided for @languagePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get languagePick;
+
+  /// No description provided for @serversImageHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to run the released server'**
+  String get serversImageHelper;
+
+  /// No description provided for @languageName.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageName;
+
+  /// No description provided for @languageContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get languageContinue;
+
+  /// No description provided for @decimalPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'.'**
+  String get decimalPoint;
+
+  /// No description provided for @monthsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec'**
+  String get monthsShort;
+
+  /// No description provided for @dateShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {name}'**
+  String dateShort(int day, int month, String dd, String mm, String name);
+
+  /// No description provided for @dateShortYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {name} {year}'**
+  String dateShortYear(
+    int day,
+    int month,
+    String dd,
+    String mm,
+    String name,
+    int year,
+  );
+
+  /// No description provided for @quoted.
+  ///
+  /// In en, this message translates to:
+  /// **'“{text}”'**
+  String quoted(String text);
+}
+
+class _L10nDelegate extends LocalizationsDelegate<L10n> {
+  const _L10nDelegate();
+
+  @override
+  Future<L10n> load(Locale locale) {
+    return SynchronousFuture<L10n>(lookupL10n(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>[
+    'de',
+    'en',
+    'es',
+    'fr',
+    'ja',
+    'pt',
+    'ru',
+    'tr',
+    'uk',
+    'zh',
+  ].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_L10nDelegate old) => false;
+}
+
+L10n lookupL10n(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return L10nDe();
+    case 'en':
+      return L10nEn();
+    case 'es':
+      return L10nEs();
+    case 'fr':
+      return L10nFr();
+    case 'ja':
+      return L10nJa();
+    case 'pt':
+      return L10nPt();
+    case 'ru':
+      return L10nRu();
+    case 'tr':
+      return L10nTr();
+    case 'uk':
+      return L10nUk();
+    case 'zh':
+      return L10nZh();
+  }
+
+  throw FlutterError(
+    'L10n.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

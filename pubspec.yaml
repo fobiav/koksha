@@ -1,0 +1,90 @@
+name: koksha
+description: "Koksha, a federated messenger"
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
+  flutter_riverpod: ^3.5.0
+  intl: any
+  # The Rust core (folder rust/), built automatically through cargokit.
+  koksha_core:
+    path: rust_builder
+  flutter_rust_bridge: 2.13.0
+  flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.7
+  file_picker: ^13.6.3
+  shared_preferences: ^2.5.6
+  flutter_local_notifications: ^23.2.0
+  nativeapi: ^0.6.3
+  tray_manager: ^0.9.2
+  window_manager: ^0.7.2
+  launch_at_startup: ^0.6.0
+  livekit_client: ^2.15.0
+  flutter_webrtc: ^1.7.0
+  app_links: ^7.2.2
+  audioplayers: ^6.8.1
+  open_filex: ^5.0.0
+  url_launcher: ^6.3.3
+  lucide_icons_flutter: ^4.0.5
+  lottie: ^3.8.2
+  nativeapi_flutter: ^0.6.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/tray/
+    - assets/emoji/
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat.ttf
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+    - family: Comfortaa
+      fonts:
+        - asset: assets/fonts/Comfortaa.ttf
+    - family: PT Sans
+      fonts:
+        - asset: assets/fonts/PTSans-Regular.ttf
+        - asset: assets/fonts/PTSans-Bold.ttf
+          weight: 700
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto.ttf
+    - family: Philosopher
+      fonts:
+        - asset: assets/fonts/Philosopher-Regular.ttf
+        - asset: assets/fonts/Philosopher-Bold.ttf
+          weight: 700
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat.ttf
+    - family: Pacifico
+      fonts:
+        - asset: assets/fonts/Pacifico.ttf

@@ -1,0 +1,511 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+import 'app_drag_select.dart';
+import 'app_theme_spot.dart';
+
+/// Message bubble. Own ones differ by colour, all stand on the left.
+class AppBubble extends StatelessWidget {
+  const AppBubble({
+    super.key,
+    required this.mine,
+    required this.child,
+    this.highlighted = false,
+    this.first = true,
+    this.last = true,
+  });
+
+  final bool mine;
+  final Widget child;
+
+  /// The first and the last in a bundle of consecutive messages from one
+  /// person.
+  final bool first;
+  final bool last;
+
+  /// Highlight (for example, chosen for a reply).
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    final r = Radius.circular(t.radii.bubble);
+    // Messages of one bundle: corners between them are almost square, the last
+    // one has a tail to the avatar.
+    final joined = Radius.circular(t.radii.s);
+    final tail = Radius.circular(t.radii.s / 2);
+    final bg = mine ? c.bubbleMine : c.bubbleTheirs;
+    final fg = c.bubbleText;
+    return AppThemeSpot(
+      AppThemePart.bubbles,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 620),
+        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s - 1),
+        decoration: BoxDecoration(
+          color: bg,
+          border: highlighted ? Border.all(color: c.warning, width: 2) : null,
+          borderRadius: BorderRadius.only(
+            topLeft: first ? r : joined,
+            topRight: r,
+            bottomLeft: last ? tail : joined,
+            bottomRight: r,
+          ),
+          boxShadow: [BoxShadow(color: c.border.withValues(alpha: 0.4), offset: const Offset(0, 1), blurRadius: 1)],
+        ),
+        child: DefaultTextStyle.merge(
+          style: t.text.body.copyWith(color: fg),
+          child: IconTheme.merge(
+            data: IconThemeData(color: fg),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Text inside a bubble takes its colour from the bubble.
+class AppBubbleText extends StatelessWidget {
+  const AppBubbleText(this.text, {super.key, this.muted = false, this.italic = false, this.small = false});
+
+  final String text;
+  final bool muted;
+  final bool italic;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = DefaultTextStyle.of(context).style;
+    final t = context.tokens;
+    return Text(
+      text,
+      style: base.copyWith(
+        fontSize: small ? t.text.caption.fontSize : null,
+        fontStyle: italic ? FontStyle.italic : null,
+        color: muted ? base.color?.withValues(alpha: 0.7) : null,
+      ),
+    );
+  }
+}
+
+/// Emoji alone without text are large.
+class AppBigEmoji extends StatelessWidget {
+  const AppBigEmoji(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(text, style: const TextStyle(fontSize: 40, height: 1.2));
+}
+
+/// A closed message: what is inside is seen only after a press.
+class AppHiddenMessage extends StatelessWidget {
+  const AppHiddenMessage({super.key, required this.title, required this.hint, required this.onOpen});
+
+  final String title;
+  final String hint;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpen,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [AppBubbleText(title), AppBubbleText(hint, small: true, muted: true)],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A piece of formatted text for [AppRichText].
+class AppTextPart {
+  const AppTextPart(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strike = false,
+    this.code = false,
+    this.spoiler = false,
+    this.link = false,
+  });
+
+  final String text;
+  final bool bold;
+  final bool italic;
+  final bool underline;
+  final bool strike;
+  final bool code;
+  final bool spoiler;
+
+  /// A link: underlined, a press calls [AppRichText.onLink] with this text.
+  final bool link;
+}
+
+/// Formatted message text: bold, italic, underline, strikethrough, code and
+/// spoilers (hidden until pressed). The colour comes from the bubble. The text
+/// can be selected; the selection goes to [onSelectionChanged].
+class AppRichText extends StatefulWidget {
+  const AppRichText(this.parts, {super.key, this.onSelectionChanged, this.onLink, this.selectable = true});
+
+  final List<AppTextPart> parts;
+  final ValueChanged<String>? onSelectionChanged;
+  final ValueChanged<String>? onLink;
+
+  /// Selectable with the mouse. Not while whole messages are being selected.
+  final bool selectable;
+
+  static TextStyle _style(AppTextPart p, Color fg, Color link, {required bool hidden}) => TextStyle(
+    fontWeight: p.bold ? FontWeight.w700 : null,
+    fontStyle: p.italic ? FontStyle.italic : null,
+    fontFamily: p.code ? 'monospace' : null,
+    decoration: TextDecoration.combine([
+      if (p.underline || p.link) TextDecoration.underline,
+      if (p.strike) TextDecoration.lineThrough,
+    ]),
+    decorationColor: p.link ? link : null,
+    color: hidden ? fg.withValues(alpha: 0) : (p.link ? link : null),
+    backgroundColor: hidden ? fg.withValues(alpha: 0.35) : (p.code ? fg.withValues(alpha: 0.12) : null),
+  );
+
+  /// The same text without presses, so [AppBubbleContent] knows the width of
+  /// the last line.
+  static TextSpan measure(List<AppTextPart> parts, TextStyle base) {
+    final fg = base.color ?? const Color(0xFF000000);
+    return TextSpan(
+      style: base,
+      children: [for (final p in parts) TextSpan(text: p.text, style: _style(p, fg, fg, hidden: false))],
+    );
+  }
+
+  @override
+  State<AppRichText> createState() => _AppRichTextState();
+}
+
+class _AppRichTextState extends State<AppRichText> {
+  var _revealed = false;
+  final _reveal = TapGestureRecognizer();
+  final _links = <String, TapGestureRecognizer>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal.onTap = () => setState(() => _revealed = true);
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    for (final r in _links.values) {
+      r.dispose();
+    }
+    super.dispose();
+  }
+
+  String get _plain => widget.parts.map((p) => p.text).join();
+
+  TapGestureRecognizer _link(String url) =>
+      _links.putIfAbsent(url, TapGestureRecognizer.new)..onTap = () => widget.onLink?.call(url);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final base = DefaultTextStyle.of(context).style;
+    final fg = base.color ?? t.colors.text;
+    final spans = [
+      for (final p in widget.parts)
+        TextSpan(
+          text: p.text,
+          recognizer: p.spoiler && !_revealed ? _reveal : (p.link ? _link(p.text) : null),
+          style: AppRichText._style(p, fg, t.colors.link, hidden: p.spoiler && !_revealed),
+        ),
+    ];
+    // On a phone a long press opens the message menu, so the text is not
+    // selectable.
+    if (!widget.selectable ||
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      return Text.rich(TextSpan(children: spans));
+    }
+    final text = SelectableText.rich(
+      TextSpan(children: spans),
+      // The right button opens the message menu, not the system one.
+      contextMenuBuilder: null,
+      onSelectionChanged: widget.onSelectionChanged == null
+          ? null
+          : (sel, _) => widget.onSelectionChanged!(sel.isCollapsed ? '' : sel.textInside(_plain)),
+    );
+    return MetaData(metaData: AppDragZone.text, child: text);
+  }
+}
+
+/// Bubble content: blocks from top to bottom, with time and ticks ([meta]) in
+/// the bottom right corner. If the last block is text or reactions and there is
+/// room to the right of its last line, the time goes on that line.
+class AppBubbleContent extends StatelessWidget {
+  const AppBubbleContent({super.key, required this.children, required this.meta, this.lastText, this.inline = false});
+
+  final List<Widget> children;
+  final Widget meta;
+
+  /// Text of the last block (if it is an [AppRichText]).
+  final List<AppTextPart>? lastText;
+
+  /// The last block is not text, but the time can stand beside it (reactions).
+  final bool inline;
+
+  @override
+  Widget build(BuildContext context) {
+    final head = children.length > 1 ? children.sublist(0, children.length - 1) : const <Widget>[];
+    return _BubbleFlow(
+      tail: lastText == null ? null : AppRichText.measure(lastText!, DefaultTextStyle.of(context).style),
+      inline: inline || lastText != null,
+      direction: Directionality.of(context),
+      scaler: MediaQuery.textScalerOf(context),
+      children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: head),
+        if (children.isEmpty) const SizedBox.shrink() else children.last,
+        meta,
+      ],
+    );
+  }
+}
+
+class _BubbleFlow extends MultiChildRenderObjectWidget {
+  const _BubbleFlow({
+    required this.tail,
+    required this.inline,
+    required this.direction,
+    required this.scaler,
+    required super.children,
+  });
+
+  final TextSpan? tail;
+  final bool inline;
+  final TextDirection direction;
+  final TextScaler scaler;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderBubbleFlow(tail, inline, direction, scaler);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBubbleFlow r) => r.update(tail, inline, direction, scaler);
+}
+
+class _FlowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderBubbleFlow extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _FlowData>, RenderBoxContainerDefaultsMixin<RenderBox, _FlowData> {
+  _RenderBubbleFlow(this._tail, this._inline, this._direction, this._scaler);
+
+  TextSpan? _tail;
+  bool _inline;
+  TextDirection _direction;
+  TextScaler _scaler;
+
+  static const _gap = 10.0;
+
+  /// Room for the cursor in selectable text: its lines are slightly shorter.
+  static const _caret = 3.0;
+
+  void update(TextSpan? tail, bool inline, TextDirection direction, TextScaler scaler) {
+    if (tail == _tail && inline == _inline && direction == _direction && scaler == _scaler) return;
+    _tail = tail;
+    _inline = inline;
+    _direction = direction;
+    _scaler = scaler;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _FlowData) child.parentData = _FlowData();
+  }
+
+  double _tailWidth(double maxWidth, double lastWidth) {
+    final tail = _tail;
+    if (tail == null) return lastWidth;
+    final p = TextPainter(text: tail, textDirection: _direction, textScaler: _scaler)
+      ..layout(maxWidth: math.max(0, maxWidth - _caret));
+    final lines = p.computeLineMetrics();
+    final w = lines.isEmpty ? 0.0 : lines.last.width;
+    p.dispose();
+    return w + _caret;
+  }
+
+  Size _measure(BoxConstraints c, Size Function(RenderBox child, BoxConstraints c) lay, {bool place = false}) {
+    final loose = c.loosen();
+    final head = firstChild!;
+    final last = childAfter(head)!;
+    final meta = childAfter(last)!;
+    final h = lay(head, loose);
+    final l = lay(last, loose);
+    final m = lay(meta, loose);
+    final max = loose.maxWidth;
+    final tail = _inline ? _tailWidth(max, l.width) : 0.0;
+    final same = _inline && tail + _gap + m.width <= max;
+    final width = [h.width, l.width, m.width, if (same) tail + _gap + m.width].reduce(math.max);
+    final height = h.height + (same ? math.max(l.height, m.height) : l.height + m.height + 1);
+    final size = c.constrain(Size(width, height));
+    if (place) {
+      (head.parentData! as _FlowData).offset = Offset.zero;
+      (last.parentData! as _FlowData).offset = Offset(0, h.height);
+      (meta.parentData! as _FlowData).offset = Offset(size.width - m.width, size.height - m.height);
+    }
+    return size;
+  }
+
+  @override
+  void performLayout() {
+    size = _measure(constraints, (child, c) {
+      child.layout(c, parentUsesSize: true);
+      return child.size;
+    }, place: true);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => _measure(constraints, (child, c) => child.getDryLayout(c));
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+}
+
+/// A quote or reply inside a bubble: a bar on the left, name and text.
+class AppBubbleQuote extends StatelessWidget {
+  const AppBubbleQuote({
+    super.key,
+    required this.title,
+    required this.text,
+    this.italic = false,
+    this.titleColor,
+    this.onTap,
+  });
+
+  final String title;
+  final String text;
+  final bool italic;
+  final Color? titleColor;
+
+  /// Go to the message being replied to.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fg = DefaultTextStyle.of(context).style.color ?? t.colors.text;
+    final bar = titleColor ?? fg;
+    final style = t.text.muted.copyWith(color: fg, height: 1.3);
+    final quote = Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 4),
+      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      decoration: BoxDecoration(
+        color: fg.withValues(alpha: 0.07),
+        border: Border(left: BorderSide(color: bar, width: 3)),
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(t.radii.s / 2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.copyWith(color: bar, fontWeight: FontWeight.w600),
+          ),
+          Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.copyWith(color: fg.withValues(alpha: 0.75), fontStyle: italic ? FontStyle.italic : null),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return quote;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(onTap: onTap, child: quote),
+    );
+  }
+}
+
+/// A reaction inside a bubble: the emoji and avatars of those who reacted, or a
+/// number if there are many. The own one is highlighted.
+class AppReactionChip extends StatefulWidget {
+  const AppReactionChip({
+    super.key,
+    required this.emoji,
+    this.faces = const [],
+    this.count,
+    this.mine = false,
+    this.onTap,
+  });
+
+  final String emoji;
+  final List<Widget> faces;
+  final int? count;
+  final bool mine;
+  final VoidCallback? onTap;
+
+  @override
+  State<AppReactionChip> createState() => _AppReactionChipState();
+}
+
+class _AppReactionChipState extends State<AppReactionChip> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fg = DefaultTextStyle.of(context).style.color ?? t.colors.text;
+    final base = widget.mine ? t.colors.accent.withValues(alpha: 0.45) : fg.withValues(alpha: 0.12);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Container(
+          height: 24,
+          padding: const EdgeInsets.only(left: 6, right: 6),
+          decoration: BoxDecoration(
+            color: _hover ? Color.alphaBlend(fg.withValues(alpha: 0.08), base) : base,
+            borderRadius: BorderRadius.circular(t.radii.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              Text(widget.emoji, style: t.text.body.copyWith(height: 1.1)),
+              for (final f in widget.faces) f,
+              if (widget.count != null)
+                Text(
+                  '${widget.count}',
+                  style: t.text.caption.copyWith(color: fg, fontWeight: FontWeight.w600),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

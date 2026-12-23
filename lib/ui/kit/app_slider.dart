@@ -1,0 +1,126 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/tokens.dart';
+import 'app_drag_select.dart';
+
+/// A slider in theme colours (volume and so on).
+///
+/// The thumb follows the mouse by itself, without waiting for the new value to
+/// come back from above: applying it may take long (recounting the theme of the
+/// whole window). Values go out no more often than [_step], the last one always
+/// does.
+class AppSlider extends StatefulWidget {
+  const AppSlider({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.min = 0,
+    this.max = 1,
+    this.divisions,
+    this.label,
+    this.onReset,
+  });
+
+  final double value;
+  final ValueChanged<double>? onChanged;
+  final double min;
+  final double max;
+  final int? divisions;
+
+  /// A caption above the thumb while dragging.
+  final String? label;
+
+  /// A double click restores the usual value.
+  final VoidCallback? onReset;
+
+  @override
+  State<AppSlider> createState() => _AppSliderState();
+}
+
+const _step = Duration(milliseconds: 50);
+
+class _AppSliderState extends State<AppSlider> {
+  /// Where the thumb is while being dragged.
+  double? _drag;
+  double? _unsent;
+  Timer? _pause;
+
+  void _move(double v) {
+    setState(() => _drag = v);
+    if (_pause != null) {
+      _unsent = v;
+      return;
+    }
+    widget.onChanged?.call(v);
+    _pause = Timer(_step, () {
+      _pause = null;
+      final next = _unsent;
+      _unsent = null;
+      if (next != null) _move(next);
+    });
+  }
+
+  Duration? _lastDown;
+  bool _reset = false;
+
+  void _down(PointerDownEvent e) {
+    final prev = _lastDown;
+    _lastDown = e.timeStamp;
+    _reset = prev != null && e.timeStamp - prev < kDoubleTapTimeout;
+  }
+
+  void _end(double _) {
+    if (_reset) {
+      _reset = false;
+      _lastDown = null;
+      _pause?.cancel();
+      _pause = null;
+      _unsent = null;
+      setState(() => _drag = null);
+      widget.onReset?.call();
+      return;
+    }
+    _pause?.cancel();
+    _pause = null;
+    final last = _unsent;
+    _unsent = null;
+    if (last != null) widget.onChanged?.call(last);
+    setState(() => _drag = null);
+  }
+
+  @override
+  void dispose() {
+    _pause?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.tokens.colors;
+    // Inside a message the slider is dragged instead of selecting messages.
+    return MetaData(
+      metaData: AppDragZone.own,
+      child: Listener(
+        // A double-click gesture would delay every press, so it is counted
+        // here.
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: widget.onReset == null ? null : _down,
+        child: Slider(
+          value: (_drag ?? widget.value).clamp(widget.min, widget.max),
+          min: widget.min,
+          max: widget.max,
+          divisions: widget.divisions,
+          label: widget.label,
+          activeColor: c.accent,
+          inactiveColor: c.border,
+          thumbColor: c.accent,
+          onChanged: widget.onChanged == null ? null : _move,
+          onChangeEnd: _end,
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,113 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/l10n/l10n.dart';
+import 'package:koksha/ui/kit/kit.dart';
+import 'package:koksha/ui/theme/themes.dart';
+import 'package:material_ui/material_ui.dart';
+
+Future<void> _pump(WidgetTester tester, Widget Function(BuildContext) body) async {
+  tester.view.physicalSize = const Size(1280, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildThemeData(tokensFor(AppThemeId.dark)),
+      locale: const Locale('en'),
+      supportedLocales: L10n.supportedLocales,
+      localizationsDelegates: const [
+        L10n.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: Scaffold(body: Builder(builder: body)),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('viewer: the counter, arrows and keys, Esc closes', (tester) async {
+    late BuildContext ctx;
+    await _pump(tester, (c) {
+      ctx = c;
+      return const SizedBox();
+    });
+    unawaited(
+      showAppLightbox(
+        ctx,
+        count: 3,
+        initial: 1,
+        closeTooltip: 'x',
+        counter: (i) => '${i + 1} of 3',
+        itemBuilder: (_, i) => Text('picture $i'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 3'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('3 of 3'), findsOneWidget);
+    expect(find.byIcon(AppIcons.next), findsNothing, reason: 'nothing further to show');
+    await tester.tap(find.byIcon(AppIcons.prev));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.prev));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3'), findsNothing);
+  });
+
+  testWidgets('sending files: remove an extra one, a caption', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('attach');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final a = File('${dir.path}/report.pdf')..writeAsBytesSync(List.filled(2048, 1));
+    final b = File('${dir.path}/notes.txt')..writeAsStringSync('hello');
+    AttachChoice? result;
+    late BuildContext ctx;
+    await _pump(tester, (c) {
+      ctx = c;
+      return const SizedBox();
+    });
+    final done = showAttachDialog(ctx, [a.path, b.path], fileMax: 1024, caption: 'look').then((r) => result = r);
+    await tester.pumpAndSettle();
+    expect(find.text('report.pdf'), findsOneWidget);
+    expect(find.text('2.0 KB · direct'), findsOneWidget, reason: 'over the server limit');
+    expect(find.text('Send directly, without uploading to the server'), findsOneWidget);
+    await tester.tap(find.byIcon(AppIcons.close).last);
+    await tester.pumpAndSettle();
+    expect(find.text('notes.txt'), findsNothing);
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    await done;
+    expect(result?.paths, [a.path]);
+    expect(result?.caption, 'look');
+    expect(result?.direct, {a.path});
+  });
+
+  testWidgets('the player shows the time and reports a press', (tester) async {
+    var toggled = 0;
+    await _pump(
+      tester,
+      (_) => AppAudioPlayer(
+        title: 'song.mp3',
+        playing: false,
+        position: const Duration(seconds: 7),
+        duration: const Duration(minutes: 2, seconds: 3),
+        onToggle: () => toggled++,
+        onSeek: (_) {},
+        playTooltip: 'Play',
+        pauseTooltip: 'Pause',
+      ),
+    );
+    expect(find.text('0:07 / 2:03'), findsOneWidget);
+    await tester.tap(find.byIcon(AppIcons.play));
+    expect(toggled, 1);
+  });
+}

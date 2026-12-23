@@ -1,0 +1,194 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/calls/calls.dart';
+import '../../../core/errors.dart';
+import '../../../core/platform.dart';
+import '../../../core/settings/settings_registry.dart';
+import '../../../core/settings/settings_store.dart';
+import '../../../l10n/l10n.dart';
+import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
+
+/// Choosing a screen or window, quality and sound, and starting to share.
+Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
+  final ctl = ref.read(activeCallProvider.notifier);
+  final (sources, codecs) = await (ctl.screenSources(), ctl.screenCodecs()).wait;
+  if (!context.mounted) return;
+  // The last choice could have been made with another graphics card.
+  final store = ref.read(settingsProvider.notifier);
+  if (!codecs.contains(store.valueOf(screenCodecSetting))) store.set(screenCodecSetting, codecs.first);
+  final picked = await showAppDialog<ScreenSource>(
+    context,
+    title: L10n.of(context).callScreenPick,
+    width: 640,
+    content: (_) => _ScreenPicker(sources: sources, codecs: codecs),
+  );
+  if (picked == null) return;
+  try {
+    await ctl.startScreenShare(picked);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+class _ScreenPicker extends ConsumerStatefulWidget {
+  const _ScreenPicker({required this.sources, required this.codecs});
+
+  final List<ScreenSource> sources;
+  final Set<ScreenCodec> codecs;
+
+  @override
+  ConsumerState<_ScreenPicker> createState() => _ScreenPickerState();
+}
+
+class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
+  bool _windows = false;
+  ScreenSource? _picked;
+
+  Widget _field(String title, Widget field, String note) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [AppText.section(title), const AppGap.xs(), field, const AppGap.xs(), AppText.caption(note)],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final store = ref.read(settingsProvider.notifier);
+    final mode = watchSetting(ref, screenModeSetting);
+    final quality = watchSetting(ref, screenQualitySetting);
+    final codec = watchSetting(ref, screenCodecSetting);
+    final shown = [
+      for (final s in widget.sources)
+        if (s.window == _windows) s,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppSegmented<bool>(
+            segments: [AppSegment(false, l.callScreenScreens), AppSegment(true, l.callScreenWindows)],
+            value: _windows,
+            onChanged: (v) => setState(() {
+              _windows = v;
+              _picked = null;
+            }),
+          ),
+        ),
+        const AppGap.m(),
+        if (shown.isEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: t.space.xl),
+            child: Center(child: AppText.muted(l.callScreenNone)),
+          )
+        else
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: t.space.s,
+            crossAxisSpacing: t.space.s,
+            childAspectRatio: 1.35,
+            children: [
+              for (final s in shown)
+                AppPreviewTile(
+                  label: s.name,
+                  image: s.thumbnail,
+                  icon: s.window ? AppIcons.window : AppIcons.monitor,
+                  selected: _picked?.id == s.id,
+                  onTap: () => setState(() => _picked = s),
+                ),
+            ],
+          ),
+        if (isWindows) ...[
+          const AppGap.l(),
+          AppText.section(l.screenModeTitle),
+          const AppGap.xs(),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppSegmented<ScreenMode>(
+              segments: [for (final o in screenModeSetting.options) AppSegment(o.value, o.label(l))],
+              value: mode,
+              onChanged: (v) => store.set(screenModeSetting, v),
+            ),
+          ),
+          if (mode != ScreenMode.video) ...[
+            const AppGap.xs(),
+            AppText.caption(
+              [
+                if (mode == ScreenMode.sound) l.screenSoundOnlyNote,
+                _windows ? l.screenSoundWindow : l.screenSoundScreen,
+              ].join(' '),
+            ),
+          ],
+        ],
+        if (mode != ScreenMode.sound || !isWindows) ...[
+          const AppGap.l(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _field(
+                  l.screenQualityTitle,
+                  AppSelect<ScreenQuality>(
+                    value: quality,
+                    options: [for (final o in screenQualitySetting.options) (o.value, o.label(l))],
+                    onChanged: (v) => store.set(screenQualitySetting, v),
+                  ),
+                  switch (quality) {
+                    ScreenQuality.sharp => l.screenQualitySharpNote,
+                    ScreenQuality.smooth => l.screenQualitySmoothNote,
+                    ScreenQuality.economy => l.screenQualityEconomyNote,
+                  },
+                ),
+              ),
+              const AppGap.l(),
+              Expanded(
+                child: _field(
+                  l.screenCodecTitle,
+                  AppSelect<ScreenCodec>(
+                    value: codec,
+                    options: [
+                      for (final c in ScreenCodec.values)
+                        (c, widget.codecs.contains(c) ? c.label : l.screenCodecMissing(c.label)),
+                    ],
+                    onChanged: (v) {
+                      if (widget.codecs.contains(v)) store.set(screenCodecSetting, v);
+                    },
+                  ),
+                  switch (codec) {
+                    ScreenCodec.vp9 => l.screenCodecVp9Note,
+                    ScreenCodec.av1 => l.screenCodecAv1Note,
+                    ScreenCodec.h264 => l.screenCodecH264Note,
+                    ScreenCodec.vp8 => l.screenCodecVp8Note,
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+        const AppGap.l(),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            AppButton(
+              label: l.commonCancel,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            const AppGap.s(),
+            AppButton(
+              label: l.callScreenStart,
+              icon: AppIcons.screenShare,
+              variant: AppButtonVariant.primary,
+              onPressed: _picked == null ? null : () => Navigator.of(context).pop(_picked),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

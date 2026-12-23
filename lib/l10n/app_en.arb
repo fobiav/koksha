@@ -1,0 +1,2681 @@
+{
+  "@@locale": "en",
+  "appName": "Koksha",
+  "navChats": "Chats",
+  "navContacts": "Contacts",
+  "navSettings": "Settings",
+  "navShowcase": "Component showcase",
+  "fieldShowPassword": "Show or hide password",
+  "back": "Back",
+  "close": "Close",
+  "chatsTitle": "Chats",
+  "chatsEmpty": "No chats yet. Find someone in Contacts and write to them, or create a group.",
+  "chatPick": "Pick a chat on the left",
+  "chatSaved": "Saved messages",
+  "chatSavedHint": "Notes and files for yourself",
+  "chatUntitled": "Untitled",
+  "chatEmpty": "No messages",
+  "linkOffline": "No connection to the server. Messages will be sent once it is back",
+  "linkConnecting": "Connecting…",
+  "timelineEmpty": "No messages yet. Everything you write is encrypted on this device.",
+  "timelineError": "Could not load messages",
+  "membersCount": "{count, plural, one{{count} member} other{{count} members}}",
+  "@membersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "typingDm": "typing…",
+  "typingOne": "{name} is typing…",
+  "@typingOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "typingMany": "{count} people are typing…",
+  "@typingMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgWaiting": "Waiting for the decryption key…",
+  "msgUndecryptable": "Could not decrypt the message",
+  "msgRedacted": "Message deleted",
+  "msgMemberChange": "Members changed",
+  "msgRoomRenamed": "Group renamed",
+  "msgUnsupported": "Unsupported event",
+  "msgFile": "File",
+  "msgEdited": "edited",
+  "msgFailed": "not sent",
+  "roomPin": "Pin",
+  "roomUnpin": "Unpin",
+  "roomMute": "Mute",
+  "roomMuteHour": "For an hour",
+  "roomMute8h": "For 8 hours",
+  "roomMuteDay": "For a day",
+  "roomMuteForever": "Forever",
+  "roomUnmute": "Unmute",
+  "roomMarkUnread": "Mark as unread",
+  "roomMarkRead": "Mark as read",
+  "personAliasNote": "Nickname and note",
+  "personAlias": "Nickname (only you see it)",
+  "personNote": "Note (only you see it)",
+  "msgReply": "Reply",
+  "msgReplyQuote": "Reply with quote",
+  "msgForward": "Forward",
+  "msgSelect": "Select",
+  "msgForwardedFrom": "Forwarded from {name}",
+  "@msgForwardedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msgForwardTitle": "Forward to…",
+  "msgForwarded": "Forwarded",
+  "msgSelectedCount": "Selected: {count}",
+  "@msgSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgDeleteSelected": "Delete the selected messages?",
+  "msgCopied": "Copied",
+  "fmtBold": "Bold",
+  "fmtItalic": "Italic",
+  "fmtUnderline": "Underline",
+  "fmtStrike": "Strikethrough",
+  "fmtCode": "Code",
+  "fmtSpoiler": "Spoiler",
+  "msgEdit": "Edit",
+  "msgCopy": "Copy",
+  "msgDelete": "Delete",
+  "msgRetry": "Send again",
+  "msgDiscard": "Delete draft",
+  "memberJoined": "{name} joined the group",
+  "@memberJoined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberInvited": "{name} was invited",
+  "@memberInvited": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberLeft": "{name} left the group",
+  "@memberLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberKicked": "{name} was removed from the group",
+  "@memberKicked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomRenamedTo": "{who} renamed the group to “{name}”",
+  "@roomRenamedTo": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "composerHint": "Message",
+  "composerSend": "Send",
+  "composerAttach": "Attach a file",
+  "composerEditing": "Editing message",
+  "composerReplyTo": "Reply to {name}: {text}",
+  "@composerReplyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "fileSave": "Save",
+  "fileSaved": "Saved: {path}",
+  "@fileSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "fileUnavailable": "File unavailable",
+  "sizeBytes": "{n} B",
+  "@sizeBytes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sizeKb": "{n} KB",
+  "@sizeKb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeMb": "{n} MB",
+  "@sizeMb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeGb": "{n} GB",
+  "@sizeGb": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "groupNew": "New group",
+  "groupName": "Name",
+  "groupPick": "Who to add:",
+  "groupNoContacts": "No contacts yet. You can add members later.",
+  "groupCreate": "Create",
+  "groupCantAdd": "You can only add people from your contacts",
+  "groupLeave": "Leave group",
+  "membersTitle": "Members",
+  "membersAdd": "Add",
+  "membersYou": "{name} (you)",
+  "@membersYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roleOwner": "owner",
+  "roleAdmin": "admin",
+  "contactsTitle": "Contacts",
+  "contactsSearchHint": "Name or name@server",
+  "contactsNotFound": "Nobody found",
+  "contactsAdd": "Add contact",
+  "contactsWrite": "Message",
+  "contactsRequestSent": "Request sent",
+  "contactsIncoming": "Want to add you",
+  "contactsAccept": "Accept",
+  "contactsDecline": "Decline",
+  "contactsList": "Contacts",
+  "contactsEmpty": "Nobody here yet. Find someone by name or address and send a request.",
+  "contactsOutgoing": "Your requests",
+  "contactsCancelRequest": "Withdraw",
+  "contactsBlocked": "Blocked",
+  "contactsUnblock": "Unblock",
+  "contactsRemove": "Remove from contacts",
+  "contactsBlock": "Block",
+  "contactsMore": "More",
+  "contactsForbidden": "This action is not available",
+  "contactsNeedAccept": "You can write after they accept your request",
+  "authRegister": "Sign up",
+  "authLogin": "Log in",
+  "authCancel": "Cancel",
+  "authServer": "Server",
+  "authServerHint": "example.org",
+  "authServerOrLinkHint": "example.org or an invite link",
+  "authServerApply": "Done",
+  "authServerSearching": "Looking for a server…",
+  "authServerLine": "Server: {domain}",
+  "@authServerLine": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "authServerChange": "Another server",
+  "authUsername": "Name",
+  "authUsernameHint": "Latin letters, digits, dot, _ and -",
+  "authAddressPreview": "Your address: {address}",
+  "@authAddressPreview": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "authInvite": "Invite code",
+  "authInviteHint": "The server owner gives it to you",
+  "authPassword": "Password",
+  "authPasswordWarning": "The password encrypts your key and never leaves this device. It cannot be recovered, so remember it.",
+  "authCreate": "Create account",
+  "authNameTaken": "This name is taken",
+  "authInviteWrong": "Wrong invite code",
+  "authBadInput": "Check the name and password",
+  "authLoginField": "Name or address",
+  "authLoginHint": "name or name@{server}",
+  "@authLoginHint": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "authWrongPassword": "Wrong name or password",
+  "accountsTitle": "Accounts",
+  "accountsCurrent": "{address} · current",
+  "@accountsCurrent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsSwitch": "Switch",
+  "accountsLogout": "Log out",
+  "accountsAdd": "Add account",
+  "errorInvalidUrl": "This does not look like a server address",
+  "errorNetwork": "The server is not responding. Check the address and your internet connection",
+  "errorNotKoksha": "There is no Koksha server at this address",
+  "errorApi": "The server returned an error: {code}",
+  "@errorApi": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorInvalidAddress": "Invalid name. Use Latin letters, digits, dot, _ and -",
+  "errorCrypto": "Could not decrypt the account key",
+  "errorRegistrationClosed": "Sign-up is closed on this server",
+  "errorNoServer": "No server is responding. Check your internet connection",
+  "errorIncompatible": "The server version does not match this version of the app",
+  "errorRateLimited": "Too many attempts. Wait a little",
+  "errorUnavailable": "The other server is not responding right now. Try again later",
+  "errorUnauthorized": "The session is no longer valid, log in again",
+  "errorGone": "This account has moved to another server",
+  "errorMovedTo": "This account has moved. New address: {address}",
+  "@errorMovedTo": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "errorStorage": "Could not open the data on this device",
+  "errorIo": "Could not read or write the file",
+  "errorSshAuth": "The VPS rejected the login, password or key. It must be root or a user with sudo",
+  "errorHostKeyChanged": "The VPS key has changed since the last login. If you did not reinstall the system, stop here: someone may be impersonating it",
+  "errorInstall": "Installation stopped: {details}",
+  "@errorInstall": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "errorUnknown": "Unknown error",
+  "settingsTitle": "Settings",
+  "settingsSectionAppearance": "Appearance",
+  "settingTheme": "Theme",
+  "settingThemeDescription": "Colours of the whole app",
+  "themeDark": "Dark",
+  "themeNight": "Night",
+  "themeLight": "Light",
+  "showcaseTitle": "Component showcase",
+  "showcaseIntro": "Every interface component in every theme. A new component appears here first.",
+  "showcaseSample": "Sample text",
+  "showcasePrimary": "Primary",
+  "showcaseSecondary": "Secondary",
+  "showcaseDanger": "Danger",
+  "showcaseGhost": "Ghost",
+  "showcaseBusy": "Loading",
+  "showcaseDisabled": "Disabled",
+  "showcaseFieldError": "Error text",
+  "settingsSectionNotifications": "Notifications",
+  "settingsSectionDesktop": "App",
+  "settingNotifications": "System notifications",
+  "settingNotificationsDescription": "When the app is minimised or you are in another window",
+  "settingNotificationPreview": "Text in notifications",
+  "settingNotificationPreviewDescription": "Turn off to show only “New message”",
+  "settingCloseToTray": "Close to tray",
+  "settingCloseToTrayDescription": "The close button hides the window, the app stays in the tray",
+  "settingAutostart": "Start with the system",
+  "settingAutostartDescription": "The app starts hidden in the tray",
+  "profileTitle": "Profile",
+  "profileRename": "Change name",
+  "profileName": "Name",
+  "profileSave": "Save",
+  "profileRenamed": "Name changed",
+  "profileDiscoverable": "Let people find me by name",
+  "profileDiscoverableDescription": "People on this and other servers will find you in search. Your full address always works",
+  "notificationNewMessage": "New message",
+  "trayOpen": "Open",
+  "trayQuit": "Quit",
+  "notificationChannel": "Messages",
+  "callStart": "Call",
+  "callJoin": "Join call",
+  "callIncoming": "Incoming call",
+  "callIncomingGroup": "{name} is calling",
+  "@callIncomingGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callAccept": "Accept",
+  "callDecline": "Decline",
+  "callHangUp": "Hang up",
+  "callMicOn": "Turn microphone on",
+  "callMicOff": "Turn microphone off",
+  "callCameraOn": "Turn camera on",
+  "callCameraOff": "Turn camera off",
+  "callConnecting": "Connecting…",
+  "callWaitingKey": "Getting the encryption key…",
+  "callWaiting": "Waiting for an answer",
+  "callEncrypted": "The call is encrypted",
+  "callYou": "You",
+  "callDeclinedBy": "{name} cannot answer",
+  "@callDeclinedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSectionCalls": "Voice and microphone",
+  "settingNoiseSuppression": "Noise suppression",
+  "settingNoiseSuppressionDescription": "Removes background noise: fans, keyboard, street",
+  "settingEchoCancellation": "Echo cancellation",
+  "settingEchoCancellationDescription": "Needed when others are heard through speakers",
+  "settingAutoGain": "Automatic gain",
+  "settingAutoGainDescription": "Adjusts voice volume; may change it mid-sentence",
+  "settingHighPass": "Rumble filter",
+  "settingHighPassDescription": "Removes low hum and desk knocks",
+  "callScreenShare": "Share screen",
+  "callScreenStop": "Stop sharing",
+  "callScreenPick": "What to share",
+  "callScreenScreens": "Screens",
+  "callScreenWindows": "Windows",
+  "callScreenNone": "Nothing to share",
+  "callScreenStart": "Share",
+  "commonCancel": "Cancel",
+  "callScreenOf": "Screen: {name}",
+  "@callScreenOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navServers": "Own server",
+  "authOwnServer": "Set up your own server",
+  "serversTitle": "Own server",
+  "serversIntro": "Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.",
+  "serversEmpty": "You have no servers yet.",
+  "serversInstall": "Set up a server",
+  "serversRegister": "Sign up on it",
+  "serversUpdate": "Update",
+  "serversStatus": "Check",
+  "serversBackup": "Back up",
+  "serversCopyInvite": "Copy invite code",
+  "serversInviteCopied": "Code copied",
+  "serversRemove": "Remove from the list",
+  "serversRemoveText": "The server keeps running on the VPS, the app will simply forget about it.",
+  "serversMore": "More",
+  "serversHost": "VPS address",
+  "serversHostHint": "IP or domain",
+  "serversPort": "SSH port",
+  "serversUser": "User",
+  "serversAuthPassword": "Password",
+  "serversAuthKey": "SSH key",
+  "serversPassword": "Password",
+  "serversSecretHelper": "Not saved, only needed for this task",
+  "serversKey": "Private key",
+  "serversKeyHint": "Contents of the key file, for example id_ed25519",
+  "serversKeyPick": "Load from file",
+  "serversKeyPassphrase": "Key passphrase, if any",
+  "serversNeedHost": "Enter the VPS address",
+  "serversNeedUser": "Enter the user",
+  "serversNeedPassword": "Enter the password",
+  "serversNeedKey": "Paste the key",
+  "serversNeedDomain": "Enter the domain",
+  "serversBadPort": "The port is a number from 1 to 65535",
+  "serversContinue": "Continue",
+  "serversNext": "Next",
+  "serversBack": "Back",
+  "serversClose": "Close",
+  "serversHide": "Hide",
+  "serversHideHint": "The installation continues, you can follow it in “Own server”.",
+  "serversConfirmKeyTitle": "Check the server key",
+  "serversConfirmKeyText": "This is the fingerprint of the VPS key. You can compare it in the hosting panel or by running ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the VPS. The app will remember it and warn you if it changes.",
+  "serversConfirmKey": "The key is right",
+  "serversDetailSimple": "Simple",
+  "serversDetailAdvanced": "Advanced",
+  "serversDomain": "Domain",
+  "serversDomainHelper": "For an IP address a free sslip.io domain is filled in. Your own domain must point to this VPS.",
+  "serversVoice": "Calls",
+  "serversVoiceDescription": "Installs LiveKit for voice and video on the same domain",
+  "serversGeneral": "Installation",
+  "serversName": "Server name",
+  "serversRegistration": "Sign-up",
+  "serversRegInvite": "By code",
+  "serversRegOpen": "Open",
+  "serversRegClosed": "Closed",
+  "serversRunMode": "How to run it",
+  "serversRunDocker": "Docker",
+  "serversRunSystemd": "Without Docker",
+  "serversCaddy": "Own web server with HTTPS",
+  "serversCaddyDescription": "Caddy with a Let's Encrypt certificate. Turn it off if the VPS already has a web server: the server will then listen on the port below.",
+  "serversAppPort": "Server port",
+  "serversMemLimit": "Memory limit",
+  "serversImage": "Own Docker image",
+  "serversBinaryUrl": "Link to the server binary",
+  "serversBinaryUrlHelper": "The koksha-server file for Linux. Leave empty for the latest release",
+  "serversSettings": "Server settings",
+  "serversSettingsHelper": "An empty field means the default value.",
+  "serversStart": "Install",
+  "serversRunning": "A task is already running on the server",
+  "serversStepCheck": "Checking the VPS",
+  "serversStepDeps": "Installing Docker and dependencies",
+  "serversStepFiles": "Settings and files",
+  "serversStepBinary": "Downloading the server",
+  "serversStepStart": "Starting",
+  "serversStepWait": "Waiting for the server to respond",
+  "serversStepBackup": "Backup",
+  "serversStepDone": "Done",
+  "serversJobInstall": "Installation",
+  "serversJobUpdate": "Update",
+  "serversJobStatus": "Check",
+  "serversJobBackup": "Backup",
+  "serversJobFailed": "The task has stopped",
+  "serversCallsOn": "Calls are on",
+  "serversCallsOff": "Calls are off",
+  "serversLogShow": "Show log",
+  "serversLogHide": "Hide log",
+  "serversLoginTitle": "Log in to {target}",
+  "@serversLoginTitle": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "serversRemoveTitle": "Remove {domain}?",
+  "@serversRemoveTitle": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "serversInstalled": "The server is running: {url}",
+  "@serversInstalled": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serversInvite": "Invite code: {code}",
+  "@serversInvite": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "serversBackupSaved": "Backup saved: {path}",
+  "@serversBackupSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "serversLine": "{url} · login {login}",
+  "@serversLine": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "login": {
+        "type": "String"
+      }
+    }
+  },
+  "authBack": "Back",
+  "authForgot": "Forgot password?",
+  "authRestore": "Home server gone? Restore on the backup one",
+  "authNewPassword": "New password",
+  "recoverTitle": "New password with the phrase",
+  "recoverHelp": "Enter the account address and the 12-word recovery phrase. Other devices will be logged out.",
+  "recoverSubmit": "Change password and log in",
+  "recoverWrongPhrase": "The phrase does not match this account",
+  "restoreTitle": "Restore on the backup server",
+  "restoreHelp": "If your server has stopped working, the account can be brought back on the backup server. Your contacts will get the new address.",
+  "restoreServer": "Backup server",
+  "restoreOldAddress": "Previous address",
+  "restoreOldAddressHint": "name@old.server",
+  "restoreByPassword": "Old password",
+  "restoreByPhrase": "Phrase",
+  "restoreOldPassword": "Password of the old account",
+  "restoreNameHelp": "Name on the backup server, may stay the same",
+  "restoreSubmit": "Restore",
+  "restoreWrongSecret": "The password or phrase does not match",
+  "restoreNoCopy": "This server has no copy of that account",
+  "securityTitle": "Security",
+  "securityContinue": "Continue",
+  "securityWrongPassword": "Wrong password",
+  "recoveryTitle": "Recovery phrase",
+  "recoveryOn": "On: you can set a new password with it",
+  "recoveryOff": "Off: without the password the account is lost",
+  "recoveryEnable": "Turn on",
+  "recoveryReplace": "New phrase",
+  "recoveryDisable": "Turn off",
+  "recoveryEnableNote": "A new phrase needs your current password. The previous phrase, if any, will stop working.",
+  "recoveryDisableNote": "Without the phrase a forgotten password cannot be recovered.",
+  "recoveryDisabled": "Recovery phrase turned off",
+  "recoveryPhrase": "Recovery phrase",
+  "recoveryPhraseHint": "12 words separated by spaces",
+  "recoveryPhraseOnce": "Write these words down and keep them away from the device. They exist nowhere else and cannot be shown again.",
+  "recoveryCopy": "Copy",
+  "recoveryCopied": "Phrase copied",
+  "recoverySaved": "I wrote it down",
+  "backupServerTitle": "Backup server",
+  "backupServerNone": "Not chosen, no copy is kept",
+  "backupServerSynced": "{server}, copy from {time}",
+  "@backupServerSynced": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "backupServerPending": "{server}, the copy has not arrived yet",
+  "@backupServerPending": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "backupServerChoose": "Choose",
+  "backupServerChange": "Change",
+  "backupServerHelp": "The backup server keeps an encrypted copy of your account. If your server disappears, you can restore it with your password or phrase.",
+  "backupServerRemove": "Stop using",
+  "backupServerRemoved": "Backup server removed",
+  "backupServerSet": "Copy sent to {server}",
+  "@backupServerSet": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "backupServerRefused": "This server does not accept copies",
+  "moveTitle": "Move to another server",
+  "moveDescription": "New address, contacts and groups move with you",
+  "moveOpen": "Move",
+  "moveHelp": "The account will appear on the new server with the same key. The old server and your contacts get a signed record of the move, group chats continue from the new address.",
+  "moveServer": "New server",
+  "moveInviteHint": "If the server asks for it",
+  "movePasswordHelp": "Your current password, it stays the same on the new server",
+  "moveSubmit": "Move",
+  "moveDone": "Done, your new address: {address}",
+  "@moveDone": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDoneOldOffline": "Done, your new address: {address}. The old server did not respond, the new one told your contacts",
+  "@moveDoneOldOffline": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "errorHost": "The server did not start: {reason}",
+  "@errorHost": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "hostTitle": "Server on this computer",
+  "hostIntro": "The server runs right inside the app while it is open. Friends connect over the internet with an invite link, no public IP or VPS needed.",
+  "hostCreate": "Create a server",
+  "hostCreateHelp": "The server address is chosen once: people's addresses depend on it (name@address).",
+  "hostName": "Name",
+  "hostNameHint": "For example, Home",
+  "hostDomainField": "Server address",
+  "hostDomainHelp": "Latin letters with a dot: home.lan",
+  "hostPort": "Port",
+  "hostCreateSubmit": "Create and start",
+  "hostBadDomain": "The address is Latin letters and digits with a dot, for example home.lan",
+  "hostBadPort": "The port is a number from 1024 to 65535",
+  "hostRunning": "Running",
+  "hostStopped": "Stopped",
+  "hostStart": "Start",
+  "hostStop": "Stop",
+  "hostCopyLink": "Copy invite",
+  "hostLinkCopied": "Invite link copied",
+  "hostLine": "{domain} · {url}",
+  "@hostLine": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDomain": "{domain}",
+  "@hostDomain": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLocalOnly": "Available only in your network, without connection to other servers.",
+  "hostAccessRelay": "Over the internet",
+  "hostAccessLocal": "My network only",
+  "hostRelayHelp": "The server will be reachable from anywhere through a relay, a public Koksha server that passes requests to your computer. No public IP or domain needed. The address looks like pc-….relay-domain and never changes.",
+  "hostRelay": "Relay",
+  "hostRelayFieldHelp": "Address of a public server with the relay turned on",
+  "hostViaRelay": "Reachable from the internet through {relay} while the app is open.",
+  "@hostViaRelay": {
+    "placeholders": {
+      "relay": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDirectOn": "Direct access through the router: {url}",
+  "@hostDirectOn": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDirectOff": "No direct access: the router did not open port 443, everything goes through the relay.",
+  "errorNotRelay": "This server does not work as a relay",
+  "presenceOnline": "online",
+  "presenceIdle": "sleeping",
+  "presenceBusy": "busy",
+  "presenceDnd": "do not disturb",
+  "presenceLastSeen": "last seen {when}",
+  "@presenceLastSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastSeenYesterday": "yesterday at {time}",
+  "@lastSeenYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lastSeenDate": "{date} at {time}",
+  "@lastSeenDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "statusTitle": "Status",
+  "statusOnline": "Online",
+  "statusBusy": "Busy",
+  "statusDnd": "Do not disturb",
+  "statusInvisible": "Invisible",
+  "statusDescription": "“Do not disturb” turns notifications off. When invisible, everyone sees you offline and read receipts are hidden.",
+  "privacyTitle": "Privacy",
+  "privacyShowOnline": "Who can see that I am online",
+  "privacyShowOnlineDescription": "And when you were last here. Exceptions are in the contact menu.",
+  "privacyShowAll": "Everyone I know",
+  "privacyShowContacts": "Contacts",
+  "privacyShowNobody": "Nobody",
+  "privacyReceipts": "Read receipts",
+  "privacyReceiptsDescription": "Others see that you have read their messages",
+  "personShowOnline": "Always show that I am online",
+  "personHideOnline": "Remove from the “online” exceptions",
+  "msgRead": "Read",
+  "msgDelivered": "Sent",
+  "galleryCounter": "{n} of {total}",
+  "@galleryCounter": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "fileOpen": "Open",
+  "audioPlay": "Play",
+  "audioPause": "Pause",
+  "attachTitle": "Send files",
+  "attachCaption": "Caption",
+  "attachSend": "Send",
+  "attachRemove": "Remove",
+  "sendSilent": "Send without sound",
+  "sendSchedule": "Schedule…",
+  "sendDisappearing": "Disappearing message…",
+  "scheduleInHour": "In an hour",
+  "scheduleTonight": "Today at 20:00",
+  "scheduleTomorrow": "Tomorrow at 9:00",
+  "schedulePick": "Pick date and time…",
+  "scheduleInPast": "This time has already passed",
+  "scheduleDone": "Will be sent {when}",
+  "@scheduleDone": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledTitle": "Scheduled messages",
+  "scheduledCount": "Scheduled: {count}",
+  "@scheduledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduledCancel": "Cancel sending",
+  "scheduledUnreadable": "Message",
+  "scheduleWhen": "{date} at {time}",
+  "@scheduleWhen": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "durSeconds": "{n} s",
+  "@durSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "durMinutes": "{n} min",
+  "@durMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "durHours": "{n} h",
+  "@durHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "msgDisappearing": "Disappearing message",
+  "msgDisappearsAfter": "Disappears {time} after being read",
+  "@msgDisappearsAfter": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "msgDisappearsIn": "Disappears in {time}",
+  "@msgDisappearsIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "msgDisappeared": "The message has disappeared",
+  "msgSilent": "Without sound",
+  "composerEmoji": "Emoji and stickers",
+  "emojiSearch": "Find emoji",
+  "panelEmoji": "Emoji",
+  "panelStickers": "Stickers",
+  "stickerNewPack": "New pack",
+  "stickerPackName": "Pack name",
+  "stickerPickImages": "Add pictures",
+  "stickerHint": "PNG, WebP or GIF up to 512 KB, up to 120 per pack",
+  "stickerCreate": "Create",
+  "stickerSave": "Save",
+  "stickerEditPack": "Edit pack",
+  "stickerRemovePack": "Remove pack",
+  "stickerRemove": "Remove sticker",
+  "stickerAddPack": "Add pack “{name}”",
+  "@stickerAddPack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stickerAdded": "Pack “{name}” added",
+  "@stickerAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stickerHave": "You already have this pack",
+  "stickerNoPacks": "No packs yet. Create your own or add one from a sticker you received.",
+  "stickerCount": "Stickers: {count}",
+  "@stickerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgSticker": "Sticker",
+  "youtubeOpen": "Open on YouTube",
+  "navSpaces": "Servers",
+  "spacesTitle": "Servers",
+  "spacesEmpty": "No servers yet. Create your own or join with an invite link.",
+  "spaceNew": "New server",
+  "spaceNewHint": "It starts with the channels “general” and “Voice”. Invite friends with a link.",
+  "spaceName": "Name",
+  "spaceCreate": "Create",
+  "spaceJoin": "Join by invite",
+  "spaceJoinLink": "Invite link",
+  "spaceJoinAction": "Join",
+  "spaceJoinAsk": "You were invited to the server {server}. Join?",
+  "@spaceJoinAsk": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "spaceJoinBadLink": "This is not an invite to a server with channels",
+  "spaceJoinBadCode": "The invite is outdated or wrong",
+  "spaceInvite": "Invite",
+  "spaceInviteText": "Send the link to friends: it lets them join the server even if you are not contacts.",
+  "spaceInviteCopy": "Copy",
+  "spaceInviteCopied": "Link copied",
+  "spaceInviteRenew": "New link",
+  "spaceInviteRenewed": "The previous link no longer works",
+  "spaceRename": "Rename server",
+  "spaceLeave": "Leave server",
+  "spaceLeaveAsk": "Leave the server “{name}”? You can return only with a new invite.",
+  "@spaceLeaveAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spaceMembers": "Server members",
+  "spaceAdminOnly": "Only a server admin can do this",
+  "spacePickChannel": "Pick a channel",
+  "channelNew": "New channel",
+  "channelName": "Channel name",
+  "channelVoice": "Voice channel",
+  "channelPrivate": "Private: only chosen members and admins",
+  "channelUp": "Move up",
+  "channelDown": "Move down",
+  "channelRename": "Rename channel",
+  "channelSave": "Save",
+  "channelVoiceHint": "Voice channel: press the call button to join",
+  "callWatch": "Watch",
+  "callUnwatch": "Stop watching",
+  "callVolume": "Volume",
+  "callVolumeOf": "Volume: {name}",
+  "@callVolumeOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callVolumePercent": "{value}%",
+  "@callVolumePercent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "callVolumeReset": "Reset",
+  "callBoard": "Whiteboard",
+  "callBoardOpen": "Open the whiteboard",
+  "callBoardClose": "Close the whiteboard",
+  "callDraw": "Draw",
+  "callDrawStop": "Stop drawing",
+  "callDrawUndo": "Undo my last action (Ctrl+Z)",
+  "callDrawClear": "Clear everything for everyone",
+  "drawPen": "Pen: the line stays",
+  "drawMarker": "Marker: a wide translucent line",
+  "drawLine": "Line",
+  "drawArrow": "Arrow",
+  "drawRect": "Rectangle",
+  "drawEllipse": "Ellipse",
+  "drawEraser": "Eraser: erases what you drag over (locked items stay)",
+  "callRecord": "Record",
+  "callRecordAsking": "Asking the participants…",
+  "callRecordForbidden": "Recording is forbidden by: {names}",
+  "@callRecordForbidden": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "callRecordUnsupported": "Call recording works only in the Windows app for now",
+  "callRecording": "Recording",
+  "callRecordingBy": "Recording: {names}",
+  "@callRecordingBy": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "callRecordAsk": "{name} wants to record the call",
+  "@callRecordAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callRecordAllow": "Allow",
+  "callRecordDeny": "Forbid",
+  "callRecordSaved": "Recording saved: Downloads → Koksha → Recordings",
+  "callRecordStoppedBy": "{name} forbids recording, so it was stopped and saved",
+  "@callRecordStoppedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callRecordDeclined": "Not everyone agreed to the recording",
+  "callRecordFailed": "Could not record the call",
+  "privacyNoRec": "Forbid recording calls with me",
+  "privacyNoRecDescription": "While you are in a call, others cannot record it",
+  "errorRecord": "Call recording failed",
+  "callControl": "Control",
+  "callControlStop": "Stop controlling",
+  "callControlWaiting": "Waiting for permission…",
+  "callControlAsk": "{name} wants to control your screen",
+  "@callControlAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callControlAllow": "Allow",
+  "callControlDeny": "Forbid",
+  "callControlledBy": "{name} is controlling your screen",
+  "@callControlledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callControllingHint": "You are controlling the screen: {name}",
+  "@callControllingHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callControlRevoke": "Stop",
+  "callControlDenied": "{name} did not allow control",
+  "@callControlDenied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callControlUnsupported": "Control is not available for {name} (only in the Windows app for now)",
+  "@callControlUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callControlTimeout": "{name} did not answer",
+  "@callControlTimeout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callControlEnded": "Control has ended",
+  "callMini": "Small window on top of everything",
+  "callMiniExit": "Restore the window",
+  "commonDone": "Done",
+  "themeEditor": "Theme editor",
+  "themeEditorDescription": "Every colour and corner separately",
+  "themeEditorChanged": "The theme is changed: your edits lie on top of the chosen theme",
+  "themeEditorOpen": "Open",
+  "themeGroupSurfaces": "Background and panels",
+  "themeGroupText": "Text",
+  "themeGroupAccent": "Buttons, links and selection",
+  "themeGroupStates": "Statuses and signals",
+  "themeColorBackground": "Window background",
+  "themeColorSurface": "Panels and cards",
+  "themeColorSurfaceRaised": "Fields, menus, buttons",
+  "themeColorHover": "Hover",
+  "themeColorActive": "Selected row",
+  "themeColorBorder": "Borders",
+  "themeColorBorderStrong": "Strong borders",
+  "themeColorText": "Text",
+  "themeColorTextStrong": "Headings",
+  "themeColorTextMuted": "Captions",
+  "themeColorTextFaint": "Hints",
+  "themeColorLink": "Links",
+  "themeColorAccent": "Accent",
+  "themeColorAccentHover": "Accent on hover",
+  "themeColorOnAccent": "Text on accent",
+  "themeColorSuccess": "Success",
+  "themeColorDanger": "Danger",
+  "themeColorWarning": "Warning",
+  "themeColorReset": "Restore the theme colour",
+  "themeRadius": "Corner radius",
+  "themeTextScale": "Text size",
+  "themeCopy": "Copy theme",
+  "themeCopied": "Theme copied. Paste it on another device or send it to a friend",
+  "themePaste": "Paste theme",
+  "themePasteInvalid": "There is no theme in the clipboard",
+  "themeResetAll": "Reset everything",
+  "colorHue": "Hue",
+  "colorSaturation": "Saturation",
+  "colorBrightness": "Brightness",
+  "settingsSectionStorage": "Storage and cache",
+  "settingCacheLimit": "File cache on this device",
+  "settingCacheLimitDescription": "Opened pictures, audio and files are kept decrypted so they are not downloaded again. Above the limit, those not opened for the longest time are erased",
+  "cacheLimitNone": "No limit",
+  "storageCache": "Cache on this device",
+  "storageCacheSize": "Used: {size}",
+  "@storageCacheSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageCounting": "Counting…",
+  "storageCacheClear": "Clear",
+  "storageCacheCleared": "Cache cleared",
+  "storageServer": "My files on the server",
+  "storageServerUsed": "Uploaded: {used}",
+  "@storageServerUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "storageServerUsedOf": "Uploaded: {used} of {quota}",
+  "@storageServerUsedOf": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "storageServerFailed": "Could not ask the server",
+  "storageServerFiles": "My files",
+  "storageServerEmpty": "You have not uploaded anything to this server yet",
+  "storageServerHint": "Everything you uploaded to your server is here. Nobody can open a deleted file any more, but the messages with it stay.",
+  "storageOrderNewest": "Newest first",
+  "storageOrderLargest": "Largest first",
+  "storageKindSticker": "Sticker {emoji}",
+  "@storageKindSticker": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "storageKindPack": "Sticker pack “{name}”",
+  "@storageKindPack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storageUnknownFile": "Unnamed file (the message was deleted or sent from another device)",
+  "storageFileLine": "{name} — {size}, {date}",
+  "@storageFileLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "storageDeleteSelected": "Delete selected",
+  "storageDeleteSelectedSize": "Delete selected ({count}, {size})",
+  "@storageDeleteSelectedSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageDeleteTitle": "Delete files from the server?",
+  "storageDeleteWarning": "Neither you nor anyone else will be able to open them. This cannot be undone.",
+  "monthsGenitive": "January,February,March,April,May,June,July,August,September,October,November,December",
+  "birthdayDate": "{day} {month}",
+  "@birthdayDate": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "birthdayToday": "{name} 🎂",
+  "@birthdayToday": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileBirthday": "Birthday",
+  "profileBirthdayDescription": "Without the year. Everyone who can see your profile sees it; on that day a cake appears next to your name.",
+  "profileBirthdayNone": "Not set",
+  "profileBirthdaySet": "Set",
+  "profileBirthdayChange": "Change",
+  "profileBirthdayRemove": "Remove",
+  "profileBirthdayInput": "Day and month",
+  "profileBirthdayHint": "17.04",
+  "profileBirthdayInvalid": "No such date: write the day and month, for example 17.04",
+  "personCardTitle": "Profile",
+  "personBirthday": "Birthday",
+  "personNoteLabel": "Note",
+  "personCommon": "Groups and servers in common",
+  "personCommonNone": "No groups or servers in common",
+  "personCommonFailed": "Could not find out",
+  "personCommonGroup": "Group",
+  "personCommonSpace": "Server",
+  "secretStart": "Secret chat",
+  "secretWith": "Secret: {name}",
+  "@secretWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "secretWaiting": "Waiting for consent",
+  "secretWaitingLong": "Invitation sent. The chat opens when {name} agrees.",
+  "@secretWaitingLong": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "secretInvites": "Invites you to a secret chat",
+  "secretInvite": "{name} invites you to a secret chat.",
+  "@secretInvite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "secretInviteShort": "Invites you to a secret chat",
+  "secretOpen": "End-to-end encryption, nothing is saved",
+  "secretHint": "Messages go directly between two devices and are not saved anywhere. The chat closes when one of you closes it or goes offline.",
+  "secretClosed": "Chat closed",
+  "secretClosedLong": "The secret chat is closed, messages are erased for both of you.",
+  "secretAccept": "Open chat",
+  "secretDecline": "Decline",
+  "secretCloseChat": "Close chat",
+  "secretCancel": "Withdraw",
+  "secretDismiss": "Remove",
+  "secretComposerHint": "Secret message",
+  "secretTtlOff": "Do not disappear",
+  "secretTtlAfter": "Disappears in {time}",
+  "@secretTtlAfter": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "errorP2p": "Could not transfer the file directly: {reason}",
+  "@errorP2p": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pAttachDirect": "Send directly, without uploading to the server",
+  "p2pAttachRow": "{size} · direct",
+  "@p2pAttachRow": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pAttachHint": "The file is downloaded right from your device: the app must be running and the file must stay in place. Others will see your IP address.",
+  "p2pFile": "{size} · direct",
+  "@p2pFile": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pSearching": "{size} · looking for a source",
+  "@p2pSearching": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pProgress": "{done} of {size} · sources: {peers}",
+  "@p2pProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "peers": {
+        "type": "int"
+      }
+    }
+  },
+  "p2pSeeding": "{size} · sharing",
+  "@p2pSeeding": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pUploading": "{size} · downloading: {peers}",
+  "@p2pUploading": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "peers": {
+        "type": "int"
+      }
+    }
+  },
+  "p2pFailed": "{size} · download failed",
+  "@p2pFailed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pLost": "{size} · file moved or deleted",
+  "@p2pLost": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pDownload": "Download",
+  "p2pCancel": "Stop download",
+  "p2pSeedStop": "Stop sharing",
+  "p2pSeedStart": "Share",
+  "windowOpenChat": "Open in a separate window",
+  "windowOpenStream": "Separate window",
+  "windowOnTop": "Always on top",
+  "windowOnTopOff": "Stop keeping on top",
+  "windowReturn": "Return to the main window",
+  "windowScreenAway": "The stream is in a separate window",
+  "windowCameraAway": "The camera is in a separate window",
+  "windowBack": "Bring back here",
+  "themeColorBubbleMine": "My messages",
+  "themeColorBubbleTheirs": "Other people's messages",
+  "themeColorBubbleText": "Message text",
+  "themeColorBubbleMeta": "Time in other people's messages",
+  "themeColorBubbleMetaMine": "Time in my messages",
+  "themeColorRead": "“Read” ticks",
+  "themeColorChatBackground": "Chat background",
+  "themeColorOnline": "“Online” label",
+  "themeColorSleeping": "“Sleeping” dot",
+  "themeColorScroll": "Scrollbar",
+  "themeGroupChat": "Chat window",
+  "sideMenu": "Menu",
+  "sideMenuClose": "Close menu",
+  "sideSearch": "Search",
+  "sideCompose": "New chat",
+  "sideNewDm": "New direct chat",
+  "sideNewGroup": "New group",
+  "sideFindPerson": "Find a person",
+  "sideCreateGroup": "Create a group",
+  "sideCreateSpace": "Create a server",
+  "sideJoinSpace": "Join by invite",
+  "sideInviteFriend": "Invite a friend",
+  "sideNight": "Night mode",
+  "sideSaved": "Saved messages",
+  "sideSearchChats": "Chats",
+  "sideSearchPeople": "People",
+  "sideSearchNothing": "Nothing found",
+  "inviteFriendText": "Send the link to a friend: they sign up with it and appear in your contacts right away. If they already have an account, the link simply adds you to each other.",
+  "inviteFriendMessage": "Write to me in Koksha: {link}",
+  "@inviteFriendMessage": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteFriendCopy": "Copy invite",
+  "inviteFriendCopied": "Invite copied",
+  "previewMine": "You: {text}",
+  "@previewMine": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dayToday": "Today",
+  "dayYesterday": "Yesterday",
+  "dayDate": "{day} {month}",
+  "@dayDate": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dayDateYear": "{day} {month} {year}",
+  "@dayDateYear": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineNew": "New messages",
+  "timelineToBottom": "To the latest message",
+  "channelWelcome": "Welcome to #{name}",
+  "@channelWelcome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelWelcomeText": "This is the start of the channel.",
+  "composerHintTo": "Write to {name}",
+  "@composerHintTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "composerHintChannel": "Write to #{name}",
+  "@composerHintChannel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "composerStickers": "Stickers",
+  "msgReact": "React",
+  "msgReactMore": "Other reactions",
+  "chatMore": "More",
+  "roomInfo": "About the group",
+  "personInfo": "Profile",
+  "channelsText": "Text channels",
+  "channelsVoice": "Voice channels",
+  "spacesBack": "All servers",
+  "userSettings": "Settings",
+  "spaceMenu": "Server menu",
+  "logoutAsk": "Log out of {address} on this device? Chats on it will be erased and you will need the password next time.",
+  "@logoutAsk": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLogout": "Log out",
+  "accountsLogoutConfirm": "Log out of {address} on this device? Chats stay on the server, you will need the password.",
+  "@accountsLogoutConfirm": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "authTagline": "A messenger for friends",
+  "authLoginSubmit": "Log in",
+  "contactsSearchLabel": "Find people",
+  "callSoundOff": "Mute the stream",
+  "callSoundOn": "Turn sound on",
+  "callFullscreen": "Full screen",
+  "callFullscreenExit": "Exit full screen",
+  "callNobody": "Nobody is here right now",
+  "callJoinAction": "Join",
+  "voiceConnected": "Voice connected",
+  "voiceIn": "Call: {name}",
+  "@voiceIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceChatShow": "Voice channel chat",
+  "voiceChatHide": "Hide chat",
+  "membersOnline": "Online — {count}",
+  "@membersOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "membersOffline": "Offline — {count}",
+  "@membersOffline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "membersExpand": "Show the list with names",
+  "membersCollapse": "Collapse to avatars",
+  "membersCountOnline": "{members}, {online} online",
+  "@membersCountOnline": {
+    "placeholders": {
+      "members": {
+        "type": "String"
+      },
+      "online": {
+        "type": "int"
+      }
+    }
+  },
+  "callYouNamed": "{name} (you)",
+  "@callYouNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "avatarBadFile": "Could not open the picture",
+  "avatarCrop": "Crop",
+  "avatarPreview": "How it will look:",
+  "avatarCropHint": "Drag the picture with the mouse, zoom with the wheel or the slider.",
+  "avatarDone": "Done",
+  "avatarPick": "Upload a picture",
+  "avatarChange": "Change picture",
+  "avatarRemove": "Remove",
+  "profilePhotoSet": "Upload photo",
+  "profilePhotoChange": "Change photo",
+  "msgRoomAvatar": "New picture",
+  "roomAvatarBy": "{who} changed the picture",
+  "@roomAvatarBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "groupEdit": "Edit group",
+  "roomPeek": "Read quietly",
+  "peekChip": "Quietly",
+  "peekHint": "They will not see that you read it. Press to mark as read",
+  "msgPin": "Pin",
+  "msgUnpin": "Unpin",
+  "msgPinned": "Pinned",
+  "pinDone": "Message pinned",
+  "pinRemoved": "Message unpinned",
+  "pinLimit": "Only an admin can pin here, up to 50 messages",
+  "pinTitle": "Pinned message",
+  "pinTitleOf": "Pinned {n} of {count}",
+  "@pinTitleOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pinsAll": "All pinned",
+  "pinsTitle": "Pinned messages",
+  "pinsEmpty": "No pinned messages.",
+  "jumpNotFound": "Message not found",
+  "accentTitle": "Accent colour",
+  "accentDefault": "Default",
+  "accentCustom": "Custom colour",
+  "backdropTitle": "Chat background",
+  "backdropGradient": "Gradient",
+  "backdropPlain": "Plain",
+  "backdropDots": "Dots",
+  "backdropWaves": "Stripes",
+  "backdropImage": "Picture",
+  "backdropPickOther": "Choose another picture",
+  "gradAccent": "Like the accent",
+  "gradSunset": "Sunset",
+  "gradSea": "Sea",
+  "gradFire": "Fire",
+  "gradNeon": "Neon",
+  "gradSummer": "Summer",
+  "gradGraphite": "Graphite",
+  "gradPeach": "Peach",
+  "gradFirst": "Colour 1",
+  "gradSecond": "Colour 2",
+  "gradStrength": "Gradient strength",
+  "fontTitle": "Font",
+  "fontSystem": "System",
+  "bubbleRadiusTitle": "Message corner radius",
+  "compactTitle": "Compact chat list",
+  "compactHint": "More chats fit on the screen",
+  "appearanceHint": "Drag the edge of the chat list to change its width. Appearance is stored on this device.",
+  "appearanceReset": "Reset appearance",
+  "pixels": "{n} px",
+  "@pixels": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "percent": "{n}%",
+  "@percent": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "secretAttach": "Attach a file",
+  "settingMicrophone": "Microphone",
+  "settingSpeaker": "Sound output",
+  "settingCamera": "Camera",
+  "deviceDefault": "Default",
+  "deviceMissing": "The chosen device is disconnected",
+  "stickersHint": "PNG, WebP or GIF pictures. You can edit your own packs; add other people's by pressing a sticker in a chat.",
+  "sharedMedia": "Media",
+  "sharedFiles": "Files",
+  "sharedAudio": "Audio",
+  "sharedLinks": "Links",
+  "sharedEmpty": "Nothing here yet",
+  "sharedMore": "Look further back",
+  "callSoundOnly": "Sound only",
+  "spaceInviteWho": "Who to invite",
+  "settingMicAuto": "Detect sensitivity automatically",
+  "settingMicAutoDescription": "The microphone is always open, noise suppression removes silence",
+  "settingMicThreshold": "Sensitivity threshold",
+  "settingMicThresholdDescription": "Below the mark on the bar the microphone is silent, above it opens",
+  "settingMicGain": "Microphone gain",
+  "decibels": "{value} dB",
+  "@decibels": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "micTestTitle": "Microphone level",
+  "micListen": "Hear myself",
+  "micListenStop": "Stop",
+  "micListenNote": "Better with headphones. While you listen to yourself, others in the call do not hear you. Noise suppression does not apply here, it works only in a call.",
+  "screenModeTitle": "What to share",
+  "screenModeBoth": "Video and sound",
+  "screenModeVideo": "Video only",
+  "screenModeSound": "Sound only",
+  "screenSoundScreen": "Sound: everything playing on the computer except the call.",
+  "screenSoundWindow": "Sound: only from this program.",
+  "screenSoundOnlyNote": "No picture is sent at all.",
+  "screenQualityTitle": "What matters more",
+  "screenQualitySharp": "Sharpness",
+  "screenQualitySmooth": "Smoothness",
+  "screenQualityEconomy": "Economy",
+  "screenQualitySharpNote": "Text, code, browser, drawing. Up to 1440p, up to 30 fps, letters stay crisp.",
+  "screenQualitySmoothNote": "Games and video. 1080p, 60 fps.",
+  "screenQualityEconomyNote": "Slow internet for you or your friends. 720p, 30 fps.",
+  "screenCodecTitle": "Codec",
+  "screenCodecMissing": "{name} (not supported)",
+  "@screenCodecMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenCodecVp9Note": "The best default: sharp at the same bandwidth.",
+  "screenCodecAv1Note": "The sharpest, but heavy on the processor. For powerful computers and RTX 40, RX 7000, Intel Arc cards.",
+  "screenCodecH264Note": "Encoded by the graphics card: lightest on the computer, good for games. The picture is slightly softer.",
+  "screenCodecVp8Note": "The most compatible but the softest. If nothing else works.",
+  "screenVideoPause": "Turn picture off",
+  "screenVideoResume": "Turn picture on",
+  "screenSoundPause": "Turn sound off",
+  "screenSoundResume": "Turn sound on",
+  "screenOptions": "Sharing controls",
+  "screenSoundOnlyOf": "Shares sound only",
+  "screenSoundOnlyMine": "You are sharing sound only",
+  "screenVideoOffByMe": "You turned the stream picture off",
+  "screenListen": "Listen to the stream",
+  "screenUnlisten": "Stop listening to the stream",
+  "screenVolume": "Stream volume",
+  "screenVolumeOf": "Stream: {name}",
+  "@screenVolumeOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callConfirm": "Call?",
+  "callConfirmGroup": "Start a group call?",
+  "callConfirmYes": "Call",
+  "cameraTitle": "Camera",
+  "cameraQualityTitle": "Quality",
+  "cameraQuality480": "480p: slow internet",
+  "cameraQuality720": "720p: normal",
+  "cameraQuality1080": "1080p: sharp",
+  "cameraMirror": "Mirror my view",
+  "cameraMirrorNote": "Others see you as you are.",
+  "cameraTurnOn": "Turn camera on",
+  "cameraFailed": "The camera did not open. Another program may be using it.",
+  "cameraOpening": "Opening the camera…",
+  "cameraOptions": "Camera settings",
+  "cameraPreviewAndOn": "Preview and turn on…",
+  "micOptions": "Microphone settings",
+  "micAllSettings": "All settings and microphone test",
+  "drawMove": "Select: move, resize and lock pictures and text",
+  "drawLaser": "Pointer: a glowing trail that fades at once",
+  "drawCurve": "Curve: drag a line, then move the mouse to bend it and click",
+  "drawPoly": "Polyline: click point by point; finish with the right button, Esc or a double click",
+  "drawText": "Text: click, type and press Enter",
+  "drawTextHint": "Text…",
+  "drawCurveHint": "Move the mouse to bend it and click",
+  "drawImage": "Picture from the computer (or Ctrl+V from the clipboard)",
+  "drawImageHint": "Drag to mark the place for the picture or just click. Esc to cancel",
+  "drawImageFailed": "Could not open the picture",
+  "drawImageNoClipboard": "There is no picture in the clipboard",
+  "drawLock": "Lock: cannot be moved or erased by accident",
+  "drawUnlock": "Unlock",
+  "drawResize": "Drag to resize",
+  "drawWidth": "Thickness",
+  "drawAlpha": "Opacity",
+  "drawTail": "Trail",
+  "drawTailSeconds": "{value} s",
+  "@drawTailSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "drawColor": "Colour",
+  "drawColorCustom": "Custom colour",
+  "drawTextEdit": "Edit text",
+  "drawFontSans": "Regular",
+  "drawFontRound": "Rounded",
+  "drawFontSerif": "Serif",
+  "drawFontMono": "Monospace",
+  "drawFontHand": "Handwritten",
+  "drawFontPoster": "Poster",
+  "drawTextBold": "Bold",
+  "drawTextSize": "Size",
+  "drawPlateNone": "No background",
+  "drawPlateDark": "Dark plate",
+  "drawPlateLight": "Light plate",
+  "drawPlateColor": "Plate in the text colour",
+  "drawBackground": "Board colour and pattern",
+  "drawPattern": "Pattern",
+  "drawPatternNone": "No pattern",
+  "drawPatternDots": "Dots",
+  "drawPatternGrid": "Grid",
+  "drawPatternLines": "Lines",
+  "drawCollapse": "Collapse the panel",
+  "drawExpand": "Show tools",
+  "drawSave": "Save drawing",
+  "drawSaveChat": "To the call chat",
+  "drawSaveFile": "To a file on the computer",
+  "drawSaved": "Drawing saved: {path}",
+  "@drawSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "drawSentToChat": "Drawing sent to the chat",
+  "drawNothingToUndo": "Nothing more to undo",
+  "drawCleared": "Clearing undone",
+  "drawPerm": "Who can draw on my screen",
+  "drawPermAll": "Everyone",
+  "drawPermNone": "Nobody",
+  "drawPermSome": "Only chosen people",
+  "drawForbidden": "The person sharing turned drawing off for you",
+  "callRecordCall": "Record the call, it will be sent to the chat",
+  "callRecordCallAsk": "Record the call, everyone will be asked for consent",
+  "callRecordCallStop": "Stop recording the call",
+  "callRecordStream": "Record the stream: {name}",
+  "@callRecordStream": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callRecordMine": "Record my screen",
+  "callRecordStreamStop": "Stop recording the stream",
+  "callRecordNoStreams": "Nobody is sharing a screen right now",
+  "callRecordingStream": "Recording the stream",
+  "callRecordingStreamBy": "Recording the stream: {names}",
+  "@callRecordingStreamBy": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "callRecordSent": "The call recording was sent to the chat",
+  "windowMinimize": "Minimise",
+  "windowMaximize": "Maximise",
+  "settingMicCompress": "Compressor",
+  "settingMicCompressDescription": "Makes quiet louder and loud quieter: the voice sounds even.",
+  "settingOff": "off",
+  "settingMicLimiter": "Limiter",
+  "settingMicLimiterDescription": "A shout or a desk hit will not deafen others.",
+  "settingCallSounds": "Call sounds",
+  "settingCallSoundsDescription": "Someone joined or left, a click when the microphone is turned on or off.",
+  "settingNotifyMode": "What to notify about",
+  "notifyAll": "All messages",
+  "notifyPersonal": "Direct messages only",
+  "notifyOff": "Nothing",
+  "settingMessageSound": "Message sound",
+  "settingMessageSoundDescription": "A soft signal when a new message arrives.",
+  "settingNoticeCards": "Message cards in the app",
+  "settingNoticeCardsDescription": "A message from another chat appears as a card in the top right.",
+  "penPanel": "Drawing on the screen",
+  "penStart": "Draw on the screen (Ctrl+Shift+D)",
+  "penStop": "Stop drawing on the screen",
+  "penDone": "Done",
+  "callControlPanel": "Screen control",
+  "controlMouse": "mouse",
+  "controlKeyboard": "keyboard",
+  "controlEmergency": "Emergency stop: Esc twice or Ctrl+Alt+Esc",
+  "settingsSectionConnection": "Connection",
+  "qualityExcellent": "excellent",
+  "qualityGood": "good",
+  "qualityPoor": "poor",
+  "qualityLost": "connection lost",
+  "qualityUnknown": "not known yet",
+  "statVoice": "Voice",
+  "statNoCall": "You are not in a call. Join a voice channel to see ping and losses here.",
+  "statPing": "Ping",
+  "statQuality": "Connection quality",
+  "statLoss": "Loss",
+  "statJitter": "Jitter",
+  "statCodec": "Codec",
+  "statTraffic": "Upload / download",
+  "statVideoOut": "Your video",
+  "statVideoIn": "Incoming video",
+  "statChat": "Chat",
+  "statState": "State",
+  "statConnected": "Connected",
+  "statReconnecting": "Reconnecting…",
+  "statServer": "Server address",
+  "statServerSection": "Server (only admins see this)",
+  "statLoading": "Asking the server…",
+  "statUptime": "Uptime",
+  "statCpu": "Processor load",
+  "statMemory": "Memory",
+  "statMemoryApp": "Used by the messenger",
+  "statDisk": "Free disk space",
+  "statFiles": "Files in chats",
+  "statOnline": "Online / in calls",
+  "statUsers": "Users / messages",
+  "statOpen": "Connection statistics",
+  "statMs": "{ms} ms",
+  "@statMs": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "statFps": "{n} fps",
+  "@statFps": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statPercent": "{v}%",
+  "@statPercent": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "statKbps": "{up} / {down} kbit/s",
+  "@statKbps": {
+    "placeholders": {
+      "up": {
+        "type": "int"
+      },
+      "down": {
+        "type": "int"
+      }
+    }
+  },
+  "statOf": "{a} of {b}",
+  "@statOf": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "statUptimeValue": "{d} d {h} h {m} min",
+  "@statUptimeValue": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      },
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "codeTitle": "Encryption code",
+  "codeHintCall": "Compare these emoji with the others by voice. If they match for everyone, only you can hear the conversation.",
+  "codeHintSecret": "Compare these emoji with the other person in some other way. If they match, only the two of you can read the chat.",
+  "volumeVoice": "Voice",
+  "volumeStream": "Stream sound",
+  "volumeHint": "Double-click the slider to return to 100%.",
+  "windowOpenMini": "Mini window on top of all programs",
+  "callMutedByAdmin": "Muted by an admin",
+  "callMuteForAll": "Mute for everyone",
+  "callUnmuteForAll": "Unmute",
+  "leaveCallTitle": "You are in a call",
+  "leaveCallText": "Switching the account will end the call.",
+  "leaveCallStay": "Stay",
+  "leaveCallGo": "Leave the call and switch",
+  "floatingSoundOnly": "{name}: sound only",
+  "@floatingSoundOnly": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "floatingShow": "Show the picture",
+  "floatingHide": "Hide the picture, sound only",
+  "floatingOpen": "Open the call",
+  "callLogTitle": "Call",
+  "callLogNoAnswer": "No answer",
+  "callLogMissed": "Missed call",
+  "callLogOutgoing": "Outgoing call",
+  "callLogIncoming": "Incoming call",
+  "callLogWithoutMe": "A call without you",
+  "callLogAgain": "Call again",
+  "durationHours": "{h} h {m} min",
+  "@durationHours": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{m} min {s} s",
+  "@durationMinutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      },
+      "s": {
+        "type": "int"
+      }
+    }
+  },
+  "durationSeconds": "{s} s",
+  "@durationSeconds": {
+    "placeholders": {
+      "s": {
+        "type": "int"
+      }
+    }
+  },
+  "spellNone": "No suggestions",
+  "spellLearn": "Add to dictionary",
+  "fieldCut": "Cut",
+  "fieldPaste": "Paste",
+  "fieldSelectAll": "Select all",
+  "sendSpoiler": "Send as spoiler",
+  "ttlCustom": "Custom time…",
+  "ttlTitle": "Disappearing message",
+  "ttlHours": "Hours",
+  "ttlMinutes": "Minutes",
+  "ttlSeconds": "Seconds",
+  "ttlHint": "Disappears {ttl} after opening",
+  "@ttlHint": {
+    "placeholders": {
+      "ttl": {
+        "type": "String"
+      }
+    }
+  },
+  "ttlRange": "From 1 second to 23:59:59",
+  "ttlDone": "Done",
+  "scheduledSendNow": "Send now",
+  "scheduledMore": "{count} more",
+  "@scheduledMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dropHint": "Drop the files to send them",
+  "attachSpoiler": "Hide under a spoiler",
+  "attachSpoilerHint": "The picture or video stays blurred until pressed",
+  "attachDisappearing": "Disappearing message",
+  "attachDisappearingHint": "The other person opens it with a press, then the countdown starts",
+  "imageCopied": "Picture copied",
+  "imageCopyFailed": "Could not copy the picture",
+  "imageCopy": "Copy picture",
+  "fileSaveAs": "Save to Downloads",
+  "spoilerHint": "Spoiler",
+  "videoSound": "Sound",
+  "videoExpand": "Full screen",
+  "stickerMake": "Make a sticker",
+  "stickerCopy": "Copy sticker to my pack",
+  "msgReaders": "Who has read it",
+  "readersNone": "Nobody has read it yet",
+  "msgOpenHidden": "Press to open · disappears in {ttl}",
+  "@msgOpenHidden": {
+    "placeholders": {
+      "ttl": {
+        "type": "String"
+      }
+    }
+  },
+  "msgForwardedHidden": "Forwarded message",
+  "draftLabel": "Draft:",
+  "msgForwardSearch": "Find a chat",
+  "msgForwardHide": "Hide the author",
+  "msgForwardSend": "Forward to {count}",
+  "@msgForwardSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stickerToPack": "Pack",
+  "stickerEmoji": "Emoji",
+  "stickerMakeTitle": "New sticker",
+  "stickerPickFirst": "Choose a picture",
+  "stickerBadImage": "The picture cannot be read",
+  "stickerPickImage": "Choose a picture",
+  "stickerOutline": "White outline",
+  "stickerOutlineHint": "Best for pictures with a transparent background",
+  "stickerNamePack": "Name the new pack",
+  "stickerTelegram": "Pack from Telegram",
+  "stickerTelegramTitle": "Stickers from Telegram",
+  "stickerTelegramHint": "Paste a link to a pack. All its stickers, animated ones too, become your pack.",
+  "stickerTelegramLink": "Pack link",
+  "stickerTelegramImport": "Import",
+  "stickerRecent": "Recent",
+  "stickerAdd": "Add stickers",
+  "statusBusyFeminine": "Busy",
+  "contactRequestTitle": "Contact request: {name}",
+  "@contactRequestTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactRequestNote": "Message with the request",
+  "contactRequestNoteHint": "For example: hi, it's Anna from work",
+  "contactRequestNoteLimit": "Optional, up to {max} characters",
+  "@contactRequestNoteLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "contactRequestSend": "Send request",
+  "contactAdded": "Added to contacts",
+  "contactWants": "Wants to add you to contacts",
+  "contactsBlockAsk": "{name} will not be able to write to you or call you. You can unblock them in contacts.",
+  "@contactsBlockAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendInviteTitle": "Contact invite",
+  "friendInviteAsk": "Add {address} to contacts?",
+  "@friendInviteAsk": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "memberMakeAdmin": "Make admin",
+  "memberRemoveAdmin": "Remove admin rights",
+  "memberAllowInvite": "Allow inviting",
+  "memberDenyInvite": "Forbid inviting",
+  "memberKickSpace": "Remove from the server",
+  "memberKickGroup": "Remove from the group",
+  "memberKickTitle": "Remove member",
+  "memberKickAsk": "Remove {name} from “{room}”?",
+  "@memberKickAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "memberKick": "Remove",
+  "roleInviter": "can invite",
+  "deletePasswordNeeded": "Enter your account password",
+  "deletePasswordWrong": "Wrong password",
+  "deletePassword": "Account password",
+  "deleteForbidden": "Only the owner can delete it",
+  "deleteGroup": "Delete group",
+  "deleteSpace": "Delete server",
+  "deleteChannel": "Delete channel",
+  "deleteChat": "Delete chat",
+  "deleteAction": "Delete",
+  "deleteGroupAsk": "The group “{name}” and all its messages will disappear for every member. This cannot be undone.",
+  "@deleteGroupAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteSpaceAsk": "The server “{name}”, all its channels and messages will disappear for every member. This cannot be undone.",
+  "@deleteSpaceAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteChannelAsk": "The channel “{name}” and its messages will disappear for everyone. This cannot be undone.",
+  "@deleteChannelAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteChatAsk": "Delete the chat with {name}? It will disappear from all your devices.",
+  "@deleteChatAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteForBoth": "Also delete for {name}",
+  "@deleteForBoth": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupLeaveAsk": "Leave the group “{name}”? You can return only if you are added again.",
+  "@groupLeaveAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomDeletedBy": "{who}: chat “{title}” deleted",
+  "@roomDeletedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "birthdayTodayHint": "{count, plural, one{🎂 It is {names}'s birthday today!} other{🎂 Birthdays today: {names}!}}",
+  "@birthdayTodayHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "proposeTitle": "Suggest a member",
+  "proposeText": "You have no right to invite to this server. Choose who to suggest, and the owner or an admin will decide.",
+  "proposeNobody": "All your contacts are already on the server",
+  "proposeAction": "Suggest",
+  "proposeDone": "Suggested",
+  "proposalsTitle": "Suggested members",
+  "proposalsCount": "Suggested members: {count}",
+  "@proposalsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalsNone": "No suggestions",
+  "proposalBy": "Suggested by {name}",
+  "@proposalBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalFailed": "Could not add: this person is not a contact of yours or of the one who suggested them ({name})",
+  "@proposalFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spaceMenuProposals": "Server menu · suggestions: {count}",
+  "@spaceMenuProposals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "channelAccess": "Who sees the channel",
+  "channelAccessOf": "Who sees the channel “{name}”",
+  "@channelAccessOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelAccessHint": "Only admins and the people you tick see the channel",
+  "channelAccessNobody": "The server has only admins so far, they see everything",
+  "personCommonHidden": "This person hides groups and servers in common",
+  "personMore": "About this person…",
+  "privacyHideCommon": "Hide groups and servers in common",
+  "privacyHideCommonDescription": "Others will not see in your profile which groups you share",
+  "profileRealName": "First and last name",
+  "profileRealNameHint": "People can find you by them in search. Chats always show only your display name.",
+  "profileFirstName": "First name",
+  "profileLastName": "Last name",
+  "profileColor": "Name colour",
+  "profileColorHint": "Your name has this colour in groups and on servers",
+  "profileColorPick": "Choose a colour",
+  "profileColorReset": "Restore the usual colour",
+  "profileGender": "Gender",
+  "profileGenderHint": "Only you see it. Some languages use it to choose word endings.",
+  "profileGenderNone": "Not set",
+  "profileGenderMale": "Male",
+  "profileGenderFemale": "Female",
+  "trayUnread": "{app} — unread: {count}",
+  "@trayUnread": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unreadCount": "Unread: {count}",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileReveal": "Show in folder",
+  "p2pDone": "File “{name}” downloaded",
+  "@p2pDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mutedTitle": "Muted chats",
+  "mutedEmpty": "Notifications are on in all chats.",
+  "mutedEnable": "Turn on",
+  "mutedChannel": "{space} — {channel}",
+  "@mutedChannel": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      },
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "storageDownloads": "Downloads",
+  "storageDownloadsHint": "Files and call recordings are saved here",
+  "storageDownloadsOpen": "Open downloads",
+  "storageFull": "You have run out of space on the server: new files will not be sent until you delete old ones.",
+  "storageAlmostFull": "Your space on the server is almost full. Delete what you do not need in “My files”.",
+  "storagePlaceAll": "Everywhere",
+  "storagePlaceOther": "Stickers, avatars and other",
+  "storagePlaceGone": "A chat that no longer exists",
+  "storagePlaceSize": "{name} — {size}",
+  "@storagePlaceSize": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageFilterAll": "All",
+  "storageFilterMedia": "Media",
+  "storageFilterFiles": "Files",
+  "storageOrderOldest": "Oldest first",
+  "storageNothing": "Nothing matches this filter.",
+  "storageSelectAll": "Select all ({count})",
+  "@storageSelectAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomStorage": "My files in this chat",
+  "logTitle": "App log",
+  "logHint": "Useful when something does not work: start-up, connection, calls, errors. It has no message text and is not sent anywhere.",
+  "logOpen": "Show log",
+  "storageAge": "{age, select, week{Older than a week} month{Older than a month} quarter{Older than three months} year{Older than a year} other{All time}}",
+  "@storageAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "themeGroupSidebar": "Chat list on the left",
+  "themeGroupPanel": "Bottom panel: profile and call",
+  "themeGroupBubbles": "Message bubbles",
+  "themeGroupComposer": "Message field",
+  "themeGroupMembers": "Members on the right",
+  "themeGroupMenu": "Menu",
+  "themeGroupWindow": "Windows and settings",
+  "themeGroupPalette": "Shared palette",
+  "themeGroupPaletteHint": "These colours change many places at once. To change just one thing, look for it in the groups above.",
+  "themeElSidebar": "Chat list background",
+  "themeElSearch": "Search field",
+  "themeElPanel": "Panel background",
+  "themeElComposer": "Message field background",
+  "themeElMembers": "Members panel background",
+  "themeElMenu": "Menu background",
+  "themeElWindow": "Window background",
+  "themeElRowHover": "Chat under the cursor",
+  "themeElRowActive": "Selected chat",
+  "themeEditorDone": "Done",
+  "themeEditorHint": "You can move and collapse this window. The app next to it changes at once, and the place coloured by a group gets an outline.",
+  "toolExpand": "Expand",
+  "toolCollapse": "Collapse",
+  "toolCancel": "Close without saving",
+  "previewButton": "Button",
+  "previewLink": "Link",
+  "previewChatSelected": "Selected chat",
+  "previewChatHover": "Chat under the cursor",
+  "previewChat": "Ordinary chat",
+  "previewHello": "Hi!",
+  "previewMyName": "My name",
+  "previewName": "Anna",
+  "previewMessage": "Ordinary message",
+  "previewTheirs": "Their message",
+  "previewTyped": "Typed text",
+  "previewHint": "Hint in an empty field",
+  "previewSend": "Send",
+  "previewMenuItem": "Reply",
+  "previewMenuHover": "Copy",
+  "previewWindowTitle": "Window title",
+  "previewWindowText": "Text inside a window",
+  "previewField": "Input field",
+  "previewMineBubble": "My message",
+  "msgUnselect": "Unselect",
+  "msgSelectCancel": "Cancel selection",
+  "penMouse": "Ordinary mouse, no drawing (Esc)",
+  "adminTitle": "Server management",
+  "adminOverview": "Load",
+  "adminSettings": "Settings",
+  "adminUsers": "People",
+  "adminServers": "Servers",
+  "adminSettingsHint": "After saving, the server restarts and the connection drops for a few seconds. Domain, HTTPS and calls are changed through the installer.",
+  "adminSave": "Save",
+  "adminSaved": "Settings saved",
+  "adminRejected": "The server rejected the setting: {reason}",
+  "@adminRejected": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSecretSet": "Set. Enter a new value to replace it",
+  "adminUserSearch": "Search by name",
+  "adminIsAdmin": "admin",
+  "adminBlocked": "login closed",
+  "adminRegistered": "since {date}",
+  "@adminRegistered": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminGiveRights": "Make server admin",
+  "adminRemoveRights": "Remove admin rights",
+  "adminBlock": "Close login",
+  "adminUnblock": "Open login",
+  "adminBlockTitle": "Close login for {name}?",
+  "@adminBlockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminBlockText": "This person will be logged out on all devices and cannot log in until you open login again. Their chats stay.",
+  "adminServersHint": "Servers learn about each other on their own. They give encrypted account copies to the trusted ones for safekeeping.",
+  "adminBackedUp": "People with a backup copy",
+  "adminMirrorsHere": "Copies kept here for others",
+  "adminServerDomain": "Domain of another server",
+  "adminServerAdd": "Introduce",
+  "adminServerAdded": "Server {domain} added",
+  "@adminServerAdded": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "adminServersEmpty": "No other servers known yet",
+  "adminServerUp": "online",
+  "adminServerDown": "silent since {time}",
+  "@adminServerDown": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "adminServerOpen": "open sign-up",
+  "adminServerMirrors": "keeps copies",
+  "adminServerTelegram": "helps with stickers",
+  "backupServerSearching": "No suitable server yet, no copy is kept",
+  "backupServerAuto": "Choose automatically",
+  "backupServerAutoOn": "The backup server will be chosen automatically",
+  "outageNoBackup": "The server has been silent since {since}. The account has no backup server. History is available, new messages will be sent when the server is back.",
+  "@outageNoBackup": {
+    "placeholders": {
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "outageReady": "The server has been silent since {since}. You can continue on the backup server {server}.",
+  "@outageReady": {
+    "placeholders": {
+      "since": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "outageBackupSilent": "The server has been silent since {since}, and so is the backup {server}. Check your network.",
+  "@outageBackupSilent": {
+    "placeholders": {
+      "since": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "outageMove": "Move to the backup",
+  "outageMoveTitle": "Moving to the backup server",
+  "outageMoveHelp": "The account will continue on {server}. Your contacts will learn the new address on their own, and the earlier chats stay on this device for reading. Enter your current password.",
+  "@outageMoveHelp": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "outageNoCopy": "This server has no copy of the account",
+  "chatArchived": "Chats from the previous server. They are read-only.",
+  "setName": "Server name",
+  "setNameHelp": "Users see it.",
+  "setRegistration": "Sign-up",
+  "setRegistrationHelp": "Who can create an account on the server.",
+  "setInvite": "Invite code",
+  "setInviteHelp": "Needed to sign up by code.",
+  "setFileMax": "Largest file, MB",
+  "setFileMaxHelp": "Larger files are sent directly between people.",
+  "setFileQuota": "Space per person, MB",
+  "setFileQuotaHelp": "How many files in total one person can upload. 0 means no limit.",
+  "setStun": "STUN servers",
+  "setStunHelp": "Help send files directly, host:port separated by commas. Empty: local network only.",
+  "setAdmins": "Server admins",
+  "setAdminsHelp": "Names separated by commas. Empty: the first registered user.",
+  "setTelegramToken": "Telegram bot token",
+  "setTelegramTokenHelp": "Allows importing sticker packs by link. Get the token from @BotFather.",
+  "setTelegramProxy": "Telegram proxy",
+  "setTelegramProxyHelp": "If Telegram is unreachable from the server: socks5h://host:port or http://host:port.",
+  "setTelegramShare": "Stickers for other servers",
+  "setTelegramShareHelp": "Fetch Telegram packs for servers that cannot reach it.",
+  "setSeeds": "First known servers",
+  "setSeedsHelp": "The server learns about the others through them. Domains separated by commas.",
+  "setFederation": "Connection with other servers",
+  "setFederationHelp": "Without it people can only chat inside this server.",
+  "setFederationDeny": "Forbidden servers",
+  "setFederationDenyHelp": "Domains separated by commas.",
+  "setFederationAllow": "Only these servers",
+  "setFederationAllowHelp": "If not empty, only they are connected. Domains separated by commas.",
+  "setFederationPeers": "Show known servers",
+  "setFederationPeersHelp": "Helps other servers and new people find the network.",
+  "setMirrors": "Keep copies of other accounts",
+  "setMirrorsHelp": "The server becomes a backup for people from other servers. Copies are encrypted.",
+  "setRelay": "Relay for home computers",
+  "setRelayHelp": "Opens servers running on home PCs to the internet.",
+  "setRelayDomain": "Relay domain",
+  "setRelayDomainHelp": "Empty: the server's domain.",
+  "setRelayMax": "Servers through the relay",
+  "setRelayMaxHelp": "How many home servers can work at the same time.",
+  "setDirectory": "List of open servers",
+  "setDirectoryHelp": "Publish a signed list of servers with open sign-up.",
+  "languageTitle": "Language",
+  "languageSystem": "As in the system",
+  "languagePick": "Choose your language",
+  "serversImageHelper": "Leave empty to run the released server",
+  "languageName": "English",
+  "languageContinue": "Continue",
+  "decimalPoint": ".",
+  "monthsShort": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+  "dateShort": "{day} {name}",
+  "dateShortYear": "{day} {name} {year}",
+  "quoted": "“{text}”",
+  "@quoted": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@dateShort": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "dd": {
+        "type": "String"
+      },
+      "mm": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@dateShortYear": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "dd": {
+        "type": "String"
+      },
+      "mm": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  }
+}

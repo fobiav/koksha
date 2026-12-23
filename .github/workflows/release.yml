@@ -1,0 +1,136 @@
+name: Release
+
+# Push a tag like v0.1.0, or Actions → Release → Run workflow (the tag is then made from the version
+# in pubspec.yaml). Builds the app for Windows, Android and Linux and publishes a release.
+# Without "publish" a manual run only builds: the files are on the run page, section Artifacts.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release
+        type: boolean
+        default: true
+      windows_check:
+        description: Check separate windows on Windows (tool/windows_smoke.dart)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.50.3
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: flutter build windows --release
+      - name: Pack
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath koksha-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: koksha-windows
+          path: koksha-windows-x64.zip
+
+      - name: "Separate windows: build the check"
+        if: inputs.windows_check
+        run: flutter build windows --release -t tool/windows_smoke.dart
+      - name: "Separate windows: check"
+        if: inputs.windows_check
+        shell: pwsh
+        run: |
+          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"
+          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Error "the program did not exit"; }
+          Get-Content smoke.txt -Encoding utf8
+          exit $p.ExitCode
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev libx11-dev libxi-dev pkg-config libsecret-1-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - run: flutter build linux --release
+      - run: tar -czf koksha-linux-x64.tar.gz -C build/linux/x64/release --transform 's/^bundle/koksha/' bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: koksha-linux
+          path: koksha-linux-x64.tar.gz
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      # The core with the embedded server is built for three ABIs, the usual ~14 GB are not enough.
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: flutter build apk --release --split-per-abi
+      - run: for f in build/app/outputs/flutter-apk/app-*-release.apk; do n=${f##*/app-}; mv "$f" "koksha-android-${n%-release.apk}.apk"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: koksha-android
+          path: koksha-android-*.apk
+
+  publish:
+    if: github.ref_type == 'tag' || inputs.publish
+    needs: [windows, linux, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            tag="v$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
+          fi
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Koksha $tag" --generate-notes

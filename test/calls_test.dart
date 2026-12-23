@@ -1,0 +1,1165 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/calls/call_stats.dart';
+import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/microphone.dart';
+import 'package:koksha/core/calls/screen_overlay.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/settings/settings_registry.dart';
+import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/sound/sounds.dart';
+import 'package:koksha/core/windows/windows.dart';
+import 'package:koksha/features/calls/ui/call_actions.dart';
+import 'package:koksha/features/calls/ui/call_panel.dart';
+import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
+import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
+import 'package:koksha/l10n/l10n.dart';
+import 'package:koksha/ui/kit/kit.dart' show AppDrawSurface, AppEqualizer, boardAspect, DrawStroke, DrawTool;
+import 'package:koksha/ui/theme/themes.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_client.dart';
+import 'support/fake_engine.dart';
+import 'support/fake_microphone.dart';
+import 'support/fake_windows.dart';
+
+class FakeInput implements RemoteInput {
+  final log = <String>[];
+  ScreenSource? source;
+
+  @override
+  bool get supported => true;
+
+  @override
+  (int, int)? begin(ScreenSource source) {
+    this.source = source;
+    return (1920, 1080);
+  }
+
+  @override
+  void end() => log.add('end');
+
+  @override
+  void move(double x, double y) => log.add('m $x $y');
+
+  @override
+  void button(CtlButton b, bool down) => log.add('b ${b.name} $down');
+
+  @override
+  void wheel(int notches) => log.add('w $notches');
+
+  @override
+  void key(int hid, bool down) => log.add('k $hid $down');
+
+  bool stopKey = false;
+
+  @override
+  bool stopPressed() => stopKey;
+}
+
+const me = 'me@example.org';
+const bob = 'bob@example.org';
+
+CallMemberInfo member(String user, String device, int at, {bool self = false}) =>
+    CallMemberInfo(muted: false, user: user, name: user.split('@').first, deviceId: device, joinedAt: at, me: self);
+
+CallInfo callOf(List<CallMemberInfo> members, {String startedBy = me}) =>
+    CallInfo(callId: 'c1', roomId: '!r', startedBy: startedBy, startedAt: 1, members: members);
+
+ClientUpdate callUpdate(CallInfo? call) =>
+    ClientUpdate(kind: UpdateKind.call, roomId: '!r', users: const [], call: call);
+
+void main() {
+  late FakeClient client;
+  late FakeEngine engine;
+  late FakeSounds sounds;
+  late FakeRecorder recorder;
+  late FakeInput input;
+  late List<bool> mini;
+  late FakeWindows windows;
+
+  ProviderContainer container({ScreenOverlay? overlay}) {
+    final c = ProviderContainer(
+      overrides: [
+        clientProvider.overrideWithValue(client),
+        callEngineFactoryProvider.overrideWithValue(() => engine),
+        cameraPreviewProvider.overrideWithValue(FakeCameraPreview.new),
+        mediaDevicesProvider.overrideWith((_) async => const []),
+        soundPlayerProvider.overrideWithValue(sounds),
+        callCipherProvider.overrideWithValue(FakeCipher()),
+        microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
+        callRecorderProvider.overrideWithValue(recorder),
+        remoteInputProvider.overrideWithValue(input),
+        miniWindowProvider.overrideWithValue(mini.add),
+        windowBackendProvider.overrideWithValue(windows),
+        screenOverlayProvider.overrideWithValue(overlay ?? FakeOverlay()),
+        recordingsDirProvider.overrideWithValue(() async => Directory.systemTemp.createTempSync('rec')),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(activeCallProvider, (_, _) {});
+    c.listen(incomingCallProvider, (_, _) {});
+    return c;
+  }
+
+  setUp(() {
+    client = FakeClient();
+    engine = FakeEngine();
+    sounds = FakeSounds();
+    recorder = FakeRecorder();
+    input = FakeInput();
+    mini = [];
+    windows = FakeWindows();
+  });
+
+  Future<void> flush() => Future<void>.delayed(Duration.zero);
+
+  test('the key keeper is the device that joined before all others', () {
+    final call = callOf([member(bob, 'B', 20), member(me, 'A', 10, self: true)]);
+    expect(keyHolder(call)?.user, me);
+  });
+
+  test('the first in the call makes the key and hands it to those who join, a new one after someone leaves', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    expect(engine.connectedKey, hasLength(32));
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+
+    // Bob joined: he gets the current key.
+    client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)])));
+    await flush();
+    expect(client.sentKeys.single.to, ['$bob|B']);
+    expect(client.sentKeys.single.key, engine.connectedKey);
+    expect(client.sentKeys.single.index, 0);
+
+    // Bob left: a new key number 1 for everyone who stays, then applied on this
+    // side.
+    client.push(callUpdate(alone));
+    await flush();
+    expect(client.sentKeys.last.index, 1);
+    expect(client.sentKeys.last.to, isEmpty);
+    await Future<void>.delayed(keySwitchDelay + const Duration(milliseconds: 100));
+    expect(engine.keys.single.$2, 1);
+    expect(engine.keys.single.$1, isNot(engine.connectedKey));
+  });
+
+  test('someone who joined later waits for the key; the call ended: hung up', () async {
+    final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) => JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    expect(engine.connectedKey, isNull);
+    expect(c.read(activeCallProvider)?.phase, CallPhase.waitingKey);
+
+    final key = Uint8List.fromList(List<int>.filled(32, 5));
+    client.push(
+      ClientUpdate(
+        kind: UpdateKind.callKey,
+        roomId: '!r',
+        users: const [],
+        callKey: CallKey(roomId: '!r', callId: 'c1', key: key, index: 3, sender: bob, senderDevice: 'B'),
+      ),
+    );
+    await flush();
+    expect(engine.keys.single, (key, 3));
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+
+    client.push(callUpdate(null));
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider), isNull);
+    expect(engine.connected, isFalse);
+    expect(client.calls, contains('leave !r'));
+  });
+
+  test('an incoming call is shown, declining hides it', () async {
+    final c = container();
+    client.push(callUpdate(callOf([member(bob, 'B', 10)], startedBy: bob)));
+    await flush();
+    final incoming = c.read(incomingCallProvider);
+    expect(incoming?.startedBy, bob);
+
+    await c.read(activeCallProvider.notifier).decline(incoming!);
+    expect(c.read(incomingCallProvider), isNull);
+    expect(client.calls, contains('decline c1'));
+  });
+
+  test('microphone processing from settings, sharing a window with sound', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    expect(engine.mic, const MicProcessing(autoGain: true));
+
+    c.read(settingsProvider.notifier).set(noiseSuppressionSetting, false);
+    await flush();
+    expect(engine.mic?.noiseSuppression, isFalse);
+
+    final ctl = c.read(activeCallProvider.notifier);
+    final window = (await ctl.screenSources()).firstWhere((s) => s.window);
+    // Only Windows captures system sound.
+    await ctl.startScreenShare(window);
+    expect(engine.sharing?.id, '42');
+    expect(engine.shareOptions?.mode, ScreenMode.video);
+    expect(engine.shareOptions?.quality, ScreenQuality.sharp);
+    expect(engine.shareOptions?.codec, ScreenCodec.vp9);
+
+    debugWindowsOverride = true;
+    addTearDown(() => debugWindowsOverride = null);
+    c.read(settingsProvider.notifier)
+      ..set(screenModeSetting, ScreenMode.sound)
+      ..set(screenQualitySetting, ScreenQuality.smooth);
+    await ctl.startScreenShare(window);
+    expect(engine.shareOptions?.mode, ScreenMode.sound);
+    expect(engine.shareOptions?.quality.fps, 60);
+    expect(c.read(activeCallProvider)?.sharing, isTrue);
+    expect(c.read(activeCallProvider)?.screenOn, isFalse, reason: 'no picture is sent');
+
+    c.read(settingsProvider.notifier).set(screenModeSetting, ScreenMode.both);
+    await ctl.startScreenShare(window);
+    expect(c.read(activeCallProvider)?.screenOn, isTrue);
+    await ctl.stopScreenShare();
+    expect(engine.sharing, isNull);
+  });
+
+  test('ringing until someone answers; volume and "Watch"', () async {
+    client.roomList = [
+      const RoomItem(
+        canInvite: true,
+        proposals: 0,
+        roomId: '!r',
+        kind: RoomKind.dm,
+        title: 'Bob',
+        peer: bob,
+        memberCount: 2,
+        unread: 0,
+        myRole: Role.member,
+        archived: false,
+        pinned: false,
+        muted: false,
+        markedUnread: false,
+      ),
+    ];
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    expect(sounds.looping, {LoopSound.ringback});
+
+    client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)])));
+    await flush();
+    expect(sounds.looping, isEmpty);
+    // Bob left: alone again, but no more ringing.
+    client.push(callUpdate(alone));
+    await flush();
+    expect(sounds.starts, 1);
+
+    await ctl.setVolume(bob, 0.4);
+    expect(engine.volumes[bob], 0.4);
+    expect(c.read(callVolumesProvider.notifier).of(bob), 0.4);
+    await ctl.watchScreen('$bob|B', ScreenWatch.full);
+    expect(engine.watched.keys, ['$bob|B']);
+
+    await ctl.leave();
+    expect(sounds.looping, isEmpty);
+    // The next call gets the saved volume at once.
+    engine = FakeEngine();
+    await ctl.join('!r');
+    expect(engine.volumes[bob], 0.4);
+  });
+
+  test('drawing right on the screen: the shortcut, a stroke on the stream board, the end', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true, screenOn: true)];
+    final overlay = FakeOverlay();
+    final c = container(overlay: overlay);
+    c.listen(screenPenProvider, (_, _) {});
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    await ctl.startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false));
+    engine.changesForTest();
+    await flush();
+    overlay.hotkeys.add(null);
+    await flush();
+    expect(c.read(screenPenProvider), isTrue);
+    for (final (kind, at) in [
+      (OverlayPointKind.down, const Offset(0.1, 0.1)),
+      (OverlayPointKind.move, const Offset(0.4, 0.4)),
+      (OverlayPointKind.up, const Offset(0.4, 0.4)),
+    ]) {
+      overlay.points.add(OverlayPoint(kind, at));
+    }
+    await flush();
+    expect(c.read(drawingProvider.notifier).board(screenBoard('$me|A')).strokes, hasLength(1));
+    // Esc over the screen closes the stream of points: the tool is dropped, the
+    // panel stays.
+    await overlay.points.close();
+    await flush();
+    expect(c.read(screenPenProvider), isTrue);
+    expect(c.read(drawingProvider).brush.tool, ScreenPen.mouse);
+    // A tool was chosen: the mouse draws again.
+    overlay.points = StreamController();
+    c.read(drawingProvider.notifier).setTool(DrawTool.arrow);
+    await flush();
+    expect(overlay.points.hasListener, isTrue);
+    // Dropped by hand: the mouse belongs to the programs under the panel.
+    c.read(drawingProvider.notifier).setTool(ScreenPen.mouse);
+    await flush();
+    expect(overlay.points.hasListener, isFalse);
+    overlay.hotkeys.add(null);
+    await flush();
+    expect(c.read(screenPenProvider), isFalse);
+  });
+
+  test('drawings on my stream are seen over my screen and disappear with it', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
+    final overlay = FakeOverlay();
+    final c = container(overlay: overlay);
+    c.listen(screenDrawingsProvider, (_, _) {});
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true, screenOn: true)];
+    engine.changesForTest();
+    await flush();
+    const source = ScreenSource(id: '42', name: 'Browser', window: true);
+    await ctl.startScreenShare(source);
+    const stroke = DrawStroke(
+      id: 'b1',
+      author: '$bob|B',
+      tool: DrawTool.line,
+      color: 0xFFE53935,
+      width: 4,
+      points: [Offset(0.1, 0.1), Offset(0.5, 0.5)],
+    );
+    c.read(drawingProvider.notifier).draw(sharedBoard, stroke);
+    expect(overlay.shown?.$2.strokes, isEmpty, reason: 'the common board is not over the screen');
+    c.read(drawingProvider.notifier).draw(screenBoard('$me|A'), stroke);
+    await flush();
+    expect(overlay.shown?.$1, source);
+    expect(overlay.shown?.$2.strokes.single.id, 'b1');
+
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
+    await ctl.stopScreenShare();
+    engine.changesForTest();
+    await flush();
+    expect(overlay.shown, isNull);
+    expect(c.read(drawingProvider).used, isNot(contains(screenBoard('$me|A'))));
+  });
+
+  test('drawings: a stroke goes to everyone, others\' arrive, a newcomer gets the own ones', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
+    final c = container();
+    c.listen(drawingProvider, (_, _) {});
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    engine.changesForTest();
+    await flush();
+    final key = engine.connectedKey!;
+    Map<String, Object?> decode(Uint8List d) =>
+        jsonDecode(utf8.decode(FakeCipher().open(key, d))) as Map<String, Object?>;
+    // After getting the key a participant says hello.
+    expect(decode(engine.sent.single.$2)['t'], 'hello');
+
+    final draw = c.read(drawingProvider.notifier);
+    const mine = DrawStroke(
+      id: 'm1',
+      author: '$me|A',
+      tool: DrawTool.arrow,
+      color: 0xFFE53935,
+      width: 4,
+      points: [Offset(0.1, 0.1), Offset(0.5, 0.5)],
+    );
+    draw.draw(sharedBoard, mine);
+    final out = decode(engine.sent.last.$2);
+    expect(out['t'], 'stroke');
+    expect(out['b'], sharedBoard);
+
+    // Someone's stroke arrives encrypted; with a foreign key it is not
+    // accepted.
+    Uint8List from(Map<String, Object?> j, {Uint8List? k}) =>
+        FakeCipher().seal(k ?? key, Uint8List.fromList(utf8.encode(jsonEncode(j))));
+    final theirs = {
+      't': 'stroke',
+      'b': sharedBoard,
+      's': {...mine.toJson(), 'id': 'b1'},
+    };
+    engine.receive('$bob|B', drawTopic, from(theirs));
+    engine.receive(
+      '$bob|B',
+      drawTopic,
+      from({
+        ...theirs,
+        's': {...mine.toJson(), 'id': 'x'},
+      }, k: Uint8List.fromList([key.first ^ 1])),
+    );
+    await flush();
+    final strokes = draw.board(sharedBoard).strokes;
+    expect(strokes.map((s) => s.id), ['m1', 'b1']);
+    expect(strokes.last.author, '$bob|B');
+
+    // A newcomer said hello: they get only my strokes, Bob sends his own.
+    engine.people = [...engine.people, const EngineParticipant(identity: '$bob|B')];
+    engine.changesForTest();
+    await flush();
+    final before = engine.sent.length;
+    engine.receive('carol|C', drawTopic, from({'t': 'hello'}));
+    await flush();
+    expect(engine.sent.length, before + 1);
+    expect((decode(engine.sent.last.$2)['s']! as Map)['id'], 'm1');
+
+    expect(draw.undo(sharedBoard), UndoResult.done);
+    expect(draw.board(sharedBoard).strokes.map((s) => s.id), ['b1']);
+    engine.receive('$bob|B', drawTopic, from({'t': 'clear', 'b': sharedBoard}));
+    await flush();
+    expect(draw.board(sharedBoard).strokes, isEmpty);
+
+    // The call ended: drawings are erased.
+    draw.draw(sharedBoard, mine);
+    await ctl.leave();
+    expect(c.read(drawingProvider).used, isEmpty);
+  });
+
+  RoomItem roomOf(RoomKind kind, Role role) => RoomItem(
+    canInvite: true,
+    proposals: 0,
+    roomId: '!r',
+    kind: kind,
+    title: 'Friends: "plan"',
+    memberCount: 3,
+    unread: 0,
+    myRole: role,
+    archived: false,
+    pinned: false,
+    muted: false,
+    markedUnread: false,
+  );
+
+  /// A call where Bob already is: the key is mine, the participants are Bob and
+  /// me.
+  Future<(ProviderContainer, Map<String, Object?> Function(Uint8List), Uint8List Function(Map<String, Object?>))>
+  recordingCall(RoomKind kind, Role role) async {
+    client.roomList = [roomOf(kind, role)];
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    final c = container();
+    final notices = <RecNoticeKind>[];
+    c.listen(recordingProvider, (_, next) {
+      final n = next.notice;
+      if (n != null && (notices.length < n.seq)) notices.add(n.kind);
+    });
+    await c.read(activeCallProvider.notifier).join('!r');
+    engine.changesForTest();
+    await flush();
+    final key = engine.connectedKey!;
+    return (
+      c,
+      (Uint8List d) => jsonDecode(utf8.decode(FakeCipher().open(key, d))) as Map<String, Object?>,
+      (Map<String, Object?> j) => FakeCipher().seal(key, Uint8List.fromList(utf8.encode(jsonEncode(j)))),
+    );
+  }
+
+  test('the stream window closes when sharing ends', () async {
+    final (c, _, _) = await recordingCall(RoomKind.dm, Role.member);
+    c.listen(appWindowsProvider, (_, _) {});
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+    ];
+    await c.read(activeCallProvider.notifier).watchScreen('$bob|B', ScreenWatch.full);
+    engine.changesForTest();
+    await flush();
+    const target = StreamWindowTarget('$bob|B', screen: true);
+    c.read(appWindowsProvider.notifier).open(target, 'Screen: Bob');
+    expect(windows.opened.single.options.frameless, isTrue);
+    engine.changesForTest();
+    await flush();
+    expect(c.read(appWindowsProvider), hasLength(1));
+
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    engine.changesForTest();
+    await flush();
+    expect(windows.opened.single.closed, isTrue);
+    expect(c.read(appWindowsProvider), isEmpty);
+  });
+
+  test('recording in a direct chat: at once, participants know; a ban stops it', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    List<Map<String, Object?>> recSent() => [
+      for (final (topic, data) in engine.sent)
+        if (topic == recTopic) decode(data),
+    ];
+    // Joined: said hello and told about myself.
+    expect(recSent().map((j) => j['t']), ['hello', 'state']);
+    expect(recSent().last['no_rec'], false);
+
+    final rec = c.read(recordingProvider.notifier);
+    await rec.start();
+    expect(c.read(recordingProvider).recording, isTrue);
+    expect(recorder.path, contains('Call — Friends plan — '));
+    expect(recorder.path, endsWith('.m4a'));
+    expect(recSent().last, {'t': 'state', 'no_rec': false, 'rec': true});
+
+    // Turned the microphone off: it is not in the recording either.
+    c.read(selfAudioProvider.notifier).toggleMic();
+    await flush();
+    expect(recorder.mic, isFalse);
+
+    // Bob forbade recording: it stops, the file is saved.
+    engine.receive('$bob|B', recTopic, seal({'t': 'state', 'no_rec': true, 'rec': false}));
+    await flush();
+    await flush();
+    final s = c.read(recordingProvider);
+    expect(s.recording, isFalse);
+    expect(recorder.stops, 1);
+    expect(s.notice?.kind, RecNoticeKind.stoppedForbidden);
+    expect(s.forbidding, ['$bob|B']);
+    expect(rec.blocked, RecBlock.forbidden);
+    await rec.start();
+    expect(c.read(recordingProvider).recording, isFalse);
+  });
+
+  test(
+    'recording a stream: someone\'s uses their tracks, the own one system sound; the stream ended: the file is saved',
+    () async {
+      final (c, _, _) = await recordingCall(RoomKind.dm, Role.member);
+      engine.people = [
+        const EngineParticipant(identity: '$me|A', local: true),
+        const EngineParticipant(identity: '$bob|B', screenOn: true, watching: true),
+      ];
+      engine.changesForTest();
+      await flush();
+      final rec = c.read(recordingProvider.notifier);
+      await rec.startStream('$bob|B');
+      expect(recorder.stream?.$1, contains('Stream — '));
+      expect(recorder.stream?.$2.video, 'v:$bob|B');
+      expect(recorder.stream?.$3, isNull);
+      expect(c.read(recordingProvider).stream, '$bob|B');
+
+      engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
+      engine.changesForTest();
+      await flush();
+      await flush();
+      expect(recorder.stream, isNull);
+      expect(c.read(recordingProvider).stream, isNull);
+      expect(c.read(recordingProvider).notice?.kind, RecNoticeKind.saved);
+    },
+  );
+
+  test('recording in a group with everyone\'s consent; an admin records without asking', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.group, Role.member);
+    final rec = c.read(recordingProvider.notifier);
+    final started = rec.start();
+    await flush();
+    final ask = decode(engine.sent.last.$2);
+    expect(ask['t'], 'ask');
+    expect(c.read(recordingProvider).asking, isTrue);
+    expect(recorder.path, isNull);
+    // Bob did not allow it.
+    engine.receive('$bob|B', recTopic, seal({'t': 'answer', 'id': ask['id'], 'ok': false}));
+    await started;
+    expect(c.read(recordingProvider).recording, isFalse);
+    expect(c.read(recordingProvider).notice?.kind, RecNoticeKind.declined);
+
+    // The second time he did: recording started.
+    final again = rec.start();
+    await flush();
+    final ask2 = decode(engine.sent.last.$2);
+    engine.receive('$bob|B', recTopic, seal({'t': 'answer', 'id': ask2['id'], 'ok': true}));
+    await again;
+    expect(c.read(recordingProvider).recording, isTrue);
+
+    // Bob asks to record: I see the request, the answer goes to everyone.
+    engine.receive('$bob|B', recTopic, seal({'t': 'ask', 'id': 'x1'}));
+    engine.receive('$bob|B', recTopic, seal({'t': 'state', 'no_rec': false, 'rec': true}));
+    await flush();
+    final req = c.read(recordingProvider).requests.single;
+    expect(c.read(recordingProvider).recorders, ['$bob|B']);
+    await rec.answer(req, true);
+    expect(decode(engine.sent.last.$2), {'t': 'answer', 'id': 'x1', 'ok': true});
+    expect(c.read(recordingProvider).requests, isEmpty);
+
+    // The call ended: the recording is saved.
+    await c.read(activeCallProvider.notifier).leave();
+    await flush();
+    expect(recorder.stops, 1);
+    expect(c.read(recordingProvider).recording, isFalse);
+    // …and sent to the chat (the file is really deleted from the disk, which is
+    // not instant).
+    for (var i = 0; i < 100 && c.read(recordingProvider).notice?.kind == RecNoticeKind.declined; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(c.read(recordingProvider).notice?.kind, RecNoticeKind.sent);
+  });
+
+  test('a group admin records without asking; whoever forbids recording refuses automatically', () async {
+    client.noRecValue = true;
+    final (c, decode, seal) = await recordingCall(RoomKind.group, Role.admin);
+    expect(decode(engine.sent.last.$2), {'t': 'state', 'no_rec': true, 'rec': false});
+    engine.receive('$bob|B', recTopic, seal({'t': 'ask', 'id': 'q'}));
+    await flush();
+    expect(decode(engine.sent.last.$2), {'t': 'answer', 'id': 'q', 'ok': false});
+    expect(c.read(recordingProvider).requests, isEmpty);
+    await c.read(recordingProvider.notifier).start();
+    expect(c.read(recordingProvider).recording, isTrue);
+  });
+
+  test('remote control: the sharer allows it, input comes only from the controller', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    final call = c.read(activeCallProvider.notifier);
+    const window = ScreenSource(id: '42', name: 'Notepad', window: true);
+    await call.startScreenShare(window);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+      const EngineParticipant(identity: 'carol@example.org|C'),
+    ];
+    engine.changesForTest();
+    await flush();
+    c.listen(controlPanelProvider, (_, _) {});
+    final remote = c.read(remoteControlProvider.notifier);
+
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'ask', 'to': '$me|A'}));
+    engine.receive('carol@example.org|C', ctlTopic, seal({'t': 'ask', 'to': 'someone|else'}));
+    await flush();
+    expect(c.read(remoteControlProvider).requests, ['$bob|B']);
+
+    await remote.allow('$bob|B');
+    expect(input.source?.id, '42');
+    expect(c.read(remoteControlProvider).controlledBy, '$bob|B');
+    expect(decode(engine.sent.last.$2), {'t': 'grant', 'to': '$bob|B', 'w': 1920, 'h': 1080});
+
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'm', 'x': 5000, 'y': 2500}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'b', 'n': 0, 'd': true}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'k', 'c': 0x00070004, 'd': true}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'w', 'n': -3}));
+    // Input from someone who was not allowed is ignored.
+    engine.receive('carol@example.org|C', ctlTopic, seal({'t': 'b', 'n': 1, 'd': true}));
+    await flush();
+    expect(input.log, ['m 0.5 0.25', 'b left true', 'k ${0x00070004} true', 'w -3']);
+    // The panel at the top of the screen is not in the stream; the keyboard can
+    // be taken away.
+    expect(windows.opened.single.options.hiddenFromShare, isTrue);
+    remote.permit(keyboard: false);
+    input.log.clear();
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'k', 'c': 0x00070004, 'd': true}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'w', 'n': 1}));
+    await flush();
+    expect(input.log, ['w 1']);
+
+    // Sharing stopped: control ended, everything is released.
+    await call.stopScreenShare();
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    engine.changesForTest();
+    await flush();
+    expect(c.read(remoteControlProvider).controlledBy, isNull);
+    expect(input.log.last, 'end');
+    expect(decode(engine.sent.last.$2), {'t': 'stop', 'to': '$bob|B'});
+  });
+
+  test('the owner presses Esc twice: control ends', () async {
+    final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
+    await c
+        .read(activeCallProvider.notifier)
+        .startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false));
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    engine.changesForTest();
+    await flush();
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'ask', 'to': '$me|A'}));
+    await flush();
+    await c.read(remoteControlProvider.notifier).allow('$bob|B');
+    expect(c.read(remoteControlProvider).controlledBy, '$bob|B');
+    input.stopKey = true;
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(c.read(remoteControlProvider).controlledBy, isNull);
+  });
+
+  test('remote control: request, permission, throttled mouse movement, the end', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+    ];
+    engine.changesForTest();
+    await flush();
+    final remote = c.read(remoteControlProvider.notifier);
+    await remote.ask('$bob|B');
+    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B'});
+    expect(c.read(remoteControlProvider).pending, '$bob|B');
+    // Until allowed, no input is sent.
+    remote.button(CtlButton.left, true);
+    expect(decode(engine.sent.last.$2)['t'], 'ask');
+
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'grant', 'to': '$me|A', 'w': 1000, 'h': 500}));
+    await flush();
+    final s = c.read(remoteControlProvider);
+    expect(s.controlling, '$bob|B');
+    expect(s.aspect, 2);
+
+    final before = engine.sent.length;
+    remote.move(0.1, 0.2);
+    remote.move(0.3, 0.4);
+    remote.move(0.5, 0.6);
+    await flush();
+    // The first movement goes at once, the rest as the last one after the
+    // interval.
+    expect(engine.sent.length, before + 1);
+    expect(decode(engine.sent.last.$2), {'t': 'm', 'x': 1000, 'y': 2000});
+    await Future<void>.delayed(ctlMoveInterval * 2);
+    expect(decode(engine.sent.last.$2), {'t': 'm', 'x': 5000, 'y': 6000});
+
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'stop', 'to': '$me|A'}));
+    await flush();
+    expect(c.read(remoteControlProvider).controlling, isNull);
+    expect(c.read(remoteControlProvider).notice?.kind, CtlNoticeKind.stopped);
+  });
+
+  test('the stream picture is fitted into the tile with margins', () {
+    expect(fitContain(const Size(400, 100), 2), const Rect.fromLTWH(100, 0, 200, 100));
+    expect(fitContain(const Size(100, 400), 2), const Rect.fromLTWH(0, 175, 100, 50));
+  });
+
+  test('small window: only during a call, the end of the call restores the window', () async {
+    final (c, _, _) = await recordingCall(RoomKind.dm, Role.member);
+    final ctl = c.read(miniCallProvider.notifier);
+    expect(ctl.available, isTrue);
+    ctl.set(true);
+    expect(c.read(miniCallProvider), isTrue);
+    expect(mini, [true]);
+    await c.read(activeCallProvider.notifier).leave();
+    await flush();
+    expect(c.read(miniCallProvider), isFalse);
+    expect(mini, [true, false]);
+    ctl.set(true);
+    expect(mini, [true, false], reason: 'without a call the window does not shrink');
+  });
+
+  test('the small window shows someone\'s stream, else the speaker, else the other person', () {
+    const meP = EngineParticipant(identity: '$me|A', local: true);
+    const bobP = EngineParticipant(identity: '$bob|B');
+    const carol = EngineParticipant(identity: 'carol@example.org|C', speaking: true);
+    const shown = EngineParticipant(identity: 'dan@example.org|D', screenOn: true, watching: true);
+    expect(miniFocus([meP])?.identity, '$me|A');
+    expect(miniFocus([meP, bobP])?.identity, '$bob|B');
+    expect(miniFocus([meP, bobP, carol])?.identity, carol.identity);
+    expect(miniFocus([meP, bobP, carol, shown])?.identity, shown.identity);
+  });
+
+  test('recording file name without forbidden characters', () {
+    expect(
+      recordingFileName('Call', 'a/b:c', DateTime(2026, 12, 20, 4, 5, 6), 'mp4'),
+      'Call — a b c — 2026-12-20 04-05-06.mp4',
+    );
+    expect(recordingLength(const Duration(seconds: 3900)), '1 h 5 min');
+    expect(recordingLength(const Duration(seconds: 65)), '1 min 5 s');
+    expect(recordingFileName('Call', '', DateTime(2026, 1, 2, 3, 4, 5), 'mp4'), 'Call — 2026-01-02 03-04-05.mp4');
+  });
+
+  test('a line is sent in parts while being drawn and assembled back', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
+    final c = container();
+    c.listen(drawingProvider, (_, _) {});
+    await c.read(activeCallProvider.notifier).join('!r');
+    engine.changesForTest();
+    await flush();
+    engine.sent.clear();
+    DrawStroke line(int n, {bool done = false}) => DrawStroke(
+      id: 'x',
+      author: '$me|A',
+      tool: DrawTool.pen,
+      color: 0,
+      width: 2,
+      points: [for (var i = 0; i < n; i++) Offset(i / 1000, 0)],
+      done: done,
+    );
+    final draw = c.read(drawingProvider.notifier)
+      ..draw(sharedBoard, line(10))
+      ..draw(sharedBoard, line(20));
+    expect(engine.sent, isEmpty, reason: 'points are collected before sending');
+    await Future<void>.delayed(drawFlush * 2);
+    expect(engine.sent, hasLength(1));
+    draw.draw(sharedBoard, line(800, done: true));
+    await flush();
+    DrawStroke? got;
+    for (final (_, data) in engine.sent) {
+      final j = jsonDecode(utf8.decode(FakeCipher().open(engine.connectedKey!, data))) as Map<String, Object?>;
+      final s = j['s']! as Map<String, Object?>;
+      expect((s['p']! as List).length, lessThanOrEqualTo(strokeChunk * 2));
+      got = DrawStroke.fromJson(s, 'a', before: got);
+    }
+    expect(got?.points, line(800).points);
+    expect(got?.done, isTrue);
+  });
+
+  test('the sharer decides who draws on their screen', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+    ];
+    final c = container();
+    c.listen(drawingProvider, (_, _) {});
+    await c.read(activeCallProvider.notifier).join('!r');
+    engine.changesForTest();
+    await flush();
+    void from(String who, Map<String, Object?> j) => engine.receive(
+      who,
+      drawTopic,
+      FakeCipher().seal(engine.connectedKey!, Uint8List.fromList(utf8.encode(jsonEncode(j)))),
+    );
+    final draw = c.read(drawingProvider.notifier);
+    final bobs = screenBoard('$bob|B');
+    expect(draw.toggleDrawing(bobs), isTrue);
+    // Only the sharer can forbid it.
+    from('carol|C', {'t': 'perm', 'b': bobs, 'm': 'none', 'who': <String>[]});
+    await flush();
+    expect(draw.canDraw(bobs), isTrue);
+    from('$bob|B', {'t': 'perm', 'b': bobs, 'm': 'none', 'who': <String>[]});
+    await flush();
+    expect(c.read(drawingProvider).drawingOn, isNull);
+    expect(draw.toggleDrawing(bobs), isFalse);
+
+    // On my screen, only the chosen.
+    draw.setPerm(const DrawPerm(mode: DrawPermMode.some, allowed: {bob}));
+    final mine = screenBoard('$me|A');
+    Map<String, Object?> stroke(String id) => {
+      't': 'stroke',
+      'b': mine,
+      's': DrawStroke(
+        id: id,
+        author: '',
+        tool: DrawTool.line,
+        color: 0,
+        width: 2,
+        points: const [Offset.zero, Offset(1, 1)],
+      ).toJson(),
+    };
+    from('carol|C', stroke('c1'));
+    from('$bob|B', stroke('b1'));
+    await flush();
+    expect(draw.board(mine).strokes.map((s) => s.id), ['b1']);
+  });
+
+  test('undo brings back what was cleared and moved', () {
+    final c = container();
+    final draw = c.read(drawingProvider.notifier);
+    const text = DrawStroke(
+      id: 't',
+      author: 'me',
+      tool: DrawTool.text,
+      color: 0,
+      width: 2,
+      text: 'hello',
+      points: [Offset(0.1, 0.1)],
+    );
+    draw
+      ..draw(sharedBoard, text)
+      ..change(sharedBoard, text, text.copyWith(points: const [Offset(0.5, 0.5)]))
+      ..clear(sharedBoard);
+    final strokes = draw.board(sharedBoard).strokes;
+    expect(strokes, isEmpty);
+    expect(draw.undo(sharedBoard), UndoResult.clearUndone);
+    expect(strokes.single.points.first, const Offset(0.5, 0.5));
+    expect(draw.undo(sharedBoard), UndoResult.done);
+    expect(strokes.single.points.first, const Offset(0.1, 0.1));
+    expect(draw.undo(sharedBoard), UndoResult.done);
+    expect(strokes, isEmpty);
+    expect(draw.undo(sharedBoard), UndoResult.nothing);
+  });
+
+  test('a microphone turned off in advance stays off, turning the sound off mutes the microphone too', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    final self = c.read(selfAudioProvider.notifier)..toggleMic();
+    await c.read(activeCallProvider.notifier).join('!r');
+    expect(engine.connectedMic, isFalse);
+    expect(c.read(activeCallProvider)?.micOn, isFalse);
+
+    self.toggleMic();
+    await flush();
+    expect(engine.mics, [true]);
+
+    self.toggleDeafen();
+    await flush();
+    expect(engine.deafened, isTrue);
+    expect(c.read(activeCallProvider)?.micOn, isFalse);
+    self.toggleDeafen();
+    await flush();
+    expect(engine.deafened, isFalse);
+    expect(c.read(activeCallProvider)?.micOn, isTrue);
+  });
+
+  test('sounds are valid WAV', () {
+    final wav = tonesWav(const [Tone(425, sec: 1)], period: 4);
+    expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+    expect(wav.length, 44 + 22050 * 4 * 2);
+  });
+
+  test('statistics: losses, codec, speed from the second measurement', () {
+    const entries = [
+      StatEntry('a', 'candidate-pair', {'state': 'succeeded', 'nominated': true, 'currentRoundTripTime': 0.042}),
+      StatEntry('c', 'codec', {'mimeType': 'audio/opus'}),
+      StatEntry('i', 'inbound-rtp', {
+        'kind': 'audio',
+        'packetsLost': 5,
+        'packetsReceived': '95',
+        'jitter': 0.01,
+        'bytesReceived': 1000,
+      }),
+      StatEntry('v', 'inbound-rtp', {
+        'kind': 'video',
+        'bytesReceived': 9000,
+        'frameWidth': 1280,
+        'frameHeight': 720,
+        'framesPerSecond': 30,
+      }),
+    ];
+    final s = readCallStats([(local: false, entries: entries)], LinkQuality.good);
+    expect((s.ping, s.loss, s.jitter, s.codec), (42, 5.0, 10, 'opus'));
+    expect((s.videoIn!.width, s.videoIn!.fps), (1280, 30));
+    expect(s.receiveKbps, isNull);
+    expect(s.since(const CallStats(), 2).receiveKbps, 40);
+    expect(
+      readAudioLevel(const [
+        StatEntry('m', 'media-source', {'audioLevel': 0.3}),
+      ], local: true),
+      0.3,
+    );
+  });
+
+  testWidgets('a question before a call, an ongoing call is joined at once', (tester) async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    const room = RoomItem(
+      canInvite: true,
+      proposals: 0,
+      roomId: '!r',
+      kind: RoomKind.dm,
+      title: 'Bob',
+      peer: bob,
+      unread: 0,
+      memberCount: 2,
+      myRole: Role.member,
+      archived: false,
+      pinned: false,
+      muted: false,
+      markedUnread: false,
+    );
+    final c = container();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          supportedLocales: L10n.supportedLocales,
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Consumer(
+            builder: (context, ref, _) =>
+                TextButton(onPressed: () => callRoom(context, ref, room), child: const Text('call')),
+          ),
+        ),
+      ),
+    );
+    Future<void> step() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await tester.tap(find.text('call'));
+    await step();
+    expect(find.text('Call?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Cancel'));
+    await step();
+    expect(engine.connected, isFalse);
+
+    await tester.tap(find.text('call'));
+    await step();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await step();
+    expect(engine.connected, isTrue, reason: 'Enter calls');
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).leave());
+    await step();
+
+    client.push(callUpdate(callOf([member(bob, 'B', 10)], startedBy: bob)));
+    await step();
+    await tester.tap(find.text('call'));
+    await step();
+    expect(find.text('Call?'), findsNothing);
+    expect(engine.connected, isTrue);
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).leave());
+    await step();
+  });
+
+  testWidgets('share button: choosing a window in the list and starting to share', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Material(
+            child: Consumer(builder: (context, ref, _) => CallPanel(call: ref.watch(activeCallProvider)!)),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Share screen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Screen 1'), findsOneWidget);
+    await tester.tap(find.text('Windows'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Browser'));
+    await tester.pump();
+    await tester.tap(find.text('Share'));
+    await tester.pumpAndSettle();
+    expect(engine.sharing?.id, '42');
+    expect(find.byTooltip('Stop sharing'), findsOneWidget);
+
+    // Someone's stream: the "Watch" button, after a press the video is loaded.
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, screenSound: true, micOn: true),
+    ];
+    engine.changesForTest();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Watch'));
+    await tester.pumpAndSettle();
+    expect(engine.watched.keys, ['$bob|B']);
+    expect(find.text('Watch'), findsNothing);
+
+    // Right button on Bob's stream: volume.
+    await tester.tap(find.text('Screen: bob').first, buttons: 2);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stream volume'));
+    await tester.pumpAndSettle();
+    expect(find.text('STREAM SOUND'), findsOneWidget);
+    // A double click on the slider returns 100 %.
+    final slider = find.byType(Slider).last;
+    await tester.tapAt(tester.getTopLeft(slider) + const Offset(40, 20));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(engine.volumes['screen:$bob'], lessThan(1));
+    await tester.tapAt(tester.getTopLeft(slider) + const Offset(40, 20));
+    await tester.pumpAndSettle();
+    expect(engine.volumes['screen:$bob'], 1);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    // "Sound only": video is not loaded, Bob's tile has an equalizer.
+    await tester.tap(find.text('Screen: bob').first, buttons: 2);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sound only'));
+    await tester.pumpAndSettle();
+    expect(engine.watched.values, [ScreenWatch.sound]);
+    expect(find.text('You turned the stream picture off'), findsOneWidget);
+    expect(find.byType(AppEqualizer), findsOneWidget);
+    await tester.tap(find.byTooltip('Watch'));
+    await tester.pumpAndSettle();
+    expect(engine.watched.values, [ScreenWatch.full]);
+
+    // Bob left only the sound: heard at once, no picture.
+    engine.watched.clear();
+    engine.levels['$bob|B'] = Stream.value([1, 0.5]);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenSound: true, micOn: true),
+    ];
+    engine.changesForTest();
+    await tester.pumpAndSettle();
+    expect(find.text('Shares sound only'), findsOneWidget);
+    expect(tester.widget<AppEqualizer>(find.byType(AppEqualizer)).levels, [1, 0.5]);
+    await tester.tap(find.byTooltip('Stop listening to the stream'));
+    await tester.pumpAndSettle();
+    expect(engine.watched.values, [ScreenWatch.off]);
+    expect(find.byType(AppEqualizer), findsNothing);
+
+    // Camera: a window with a preview, turning off at once.
+    await tester.tap(find.byTooltip('Turn camera on'));
+    await tester.pumpAndSettle();
+    expect(find.text('camera , mirror true'), findsOneWidget);
+    await tester.tap(find.text('Mirror my view'));
+    await tester.pumpAndSettle();
+    expect(find.text('camera , mirror false'), findsOneWidget);
+    await tester.tap(find.text('Turn camera on'));
+    await tester.pumpAndSettle();
+    expect(engine.camera, CameraQuality.p720);
+    await tester.tap(find.byTooltip('Turn camera off'));
+    await tester.pumpAndSettle();
+    expect(engine.camera, isNull);
+
+    // Microphone: settings right on the button.
+    await tester.tap(find.byTooltip('Microphone settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Noise suppression'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Noise suppression'), findsNothing);
+
+    // Board: opens expanded, with the tools at once, always 16:9.
+    await tester.tap(find.byTooltip('Open the whiteboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Whiteboard'), findsOneWidget);
+    expect(find.byTooltip('Arrow'), findsOneWidget);
+    double aspect() => tester.getSize(find.byType(AppDrawSurface)).aspectRatio;
+    expect(aspect(), closeTo(boardAspect, 0.01));
+    await tester.tap(find.byTooltip('Stop drawing').first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Arrow'), findsNothing);
+    expect(aspect(), closeTo(boardAspect, 0.01));
+    await tester.tap(find.byTooltip('Draw'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Arrow'));
+    await tester.pump();
+    expect(c.read(drawingProvider).brush.tool, DrawTool.arrow);
+  });
+}

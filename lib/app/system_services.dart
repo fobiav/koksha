@@ -1,0 +1,77 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/calls/calls.dart';
+import '../core/calls/microphone.dart';
+import '../core/calls/screen_overlay.dart';
+import '../core/desktop/desktop.dart';
+import '../core/messaging/presence.dart';
+import '../core/messaging/secret.dart';
+import '../core/notifications/notifications.dart';
+import '../core/platform.dart';
+import '../features/auth/state/invite_links.dart';
+import 'unread_badges.dart';
+
+/// Operating system services: tray and window, notifications, invite links.
+/// Connected only in `main`, so interface tests do without them.
+class SystemServices extends ConsumerStatefulWidget {
+  const SystemServices({super.key, required this.child, this.hidden = false});
+
+  final Widget child;
+
+  /// Started without a window (autostart): the app goes straight to the tray.
+  final bool hidden;
+
+  @override
+  ConsumerState<SystemServices> createState() => _SystemServicesState();
+}
+
+class _SystemServicesState extends ConsumerState<SystemServices> {
+  /// Any human action resets "sleeping" (see [IdleTracker]).
+  void _touch() => ref.read(idleTrackerProvider)?.touch();
+
+  bool _onKey(KeyEvent _) {
+    _touch();
+    return false;
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+    // On Windows the launcher itself does not show the window (windows/runner).
+    if (widget.hidden && !isWindows) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(desktopShellProvider)?.hide());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(desktopShellProvider);
+    ref.watch(messageNotificationsProvider);
+    ref.watch(unreadBadgesProvider);
+    ref.watch(inviteLinksProvider);
+    ref.watch(idleTrackerProvider);
+    ref.watch(secretProtectionProvider);
+    ref.watch(screenDrawingsProvider);
+    ref.watch(micEffectsProvider);
+    ref.watch(micMemoryProvider);
+    ref.watch(incomingRingProvider);
+    ref.watch(screenPenProvider);
+    ref.watch(controlPanelProvider);
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _touch(),
+      onPointerHover: (_) => _touch(),
+      onPointerSignal: (_) => _touch(),
+      child: widget.child,
+    );
+  }
+}

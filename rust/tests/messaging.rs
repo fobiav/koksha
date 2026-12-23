@@ -1,0 +1,1185 @@
+//! Two clients talking through a real server in the same process: contacts, direct chats, groups,
+//! encryption, edits, reactions, deletion, files and reading history on a new device from the
+//! backup of keys.
+
+use std::future::Future;
+use std::time::Duration;
+
+use koksha_core::account::{self, LoginInput, RegisterInput, Session};
+use koksha_core::client::{
+    Client, ItemKind, LinkState, P2pState, SecretState, SendState, ServerFileKind, TimelineItem,
+    UpdateKind,
+};
+use koksha_server::config::Config;
+use koksha_server::storage::Storage;
+use koksha_server::{AppState, api};
+
+async fn server() -> String {
+    server_with_state().await.0
+}
+
+async fn server_with_state() -> (String, AppState) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    let mut config = Config::for_tests(std::env::temp_dir());
+    config.public_url = base.clone();
+    let state = AppState::new(config, Storage::in_memory().expect("storage")).expect("state");
+    let app = api::router(state.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    (base, state)
+}
+
+const PASSWORD: &str = "a test password";
+
+async fn register(base: &str, name: &str) -> Session {
+    let server = account::resolve_server(base).await.expect("server");
+    account::register(RegisterInput {
+        server,
+        username: name.into(),
+        password: PASSWORD.into(),
+        invite: None,
+        device_name: "Test".into(),
+    })
+    .await
+    .expect("register")
+}
+
+/// Waits until `check` returns a value (up to 10 s).
+async fn eventually<T, F, Fut>(what: &str, mut check: F) -> T
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = Option<T>>,
+{
+    for _ in 0..200 {
+        if let Some(v) = check().await {
+            return v;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("timed out: {what}");
+}
+
+/// Starts a client and waits for the connection: device keys are already on the server.
+async fn go_online(c: &Client) {
+    let mut updates = c.subscribe();
+    c.start();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        while let Ok(u) = updates.recv().await {
+            if u.connection == Some(LinkState::Online) {
+                return;
+            }
+        }
+    })
+    .await
+    .expect("the client did not connect");
+}
+
+async fn find_item(
+    c: &Client,
+    room: &str,
+    pred: impl Fn(&TimelineItem) -> bool,
+) -> Option<TimelineItem> {
+    c.timeline(room, None)
+        .await
+        .ok()?
+        .items
+        .into_iter()
+        .find(|i| pred(i))
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn encrypted_chat_between_two_people() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+
+    // Contacts: a request and accepting it.
+    assert!(
+        !anna
+            .request_contact(&boris_s.address, None, None)
+            .await
+            .expect("request")
+    );
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    assert_eq!(req.person.address, anna_s.address);
+    boris.accept_request(&req.id).await.expect("accept");
+    let found = anna.search_people(&boris_s.address).await.expect("search");
+    assert_eq!(found[0].address, boris_s.address);
+
+    // Direct chat: a message arrives and is decrypted.
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+    let mut updates = boris.subscribe();
+    anna.send_message(&dm, "hello", None, None, vec![], Default::default())
+        .expect("send");
+    let hello = eventually("message at Boris", || {
+        find_item(&boris, &dm, |i| {
+            i.kind == ItemKind::Message && i.text == "hello"
+        })
+    })
+    .await;
+    assert_eq!(hello.sender, anna_s.address);
+    // Notification about a new message: who and the text.
+    let notice = eventually("notification", || {
+        let mut found = None;
+        while let Ok(u) = updates.try_recv() {
+            if u.kind == UpdateKind::Message {
+                found = Some(u);
+            }
+        }
+        async move { found }
+    })
+    .await;
+    assert_eq!(notice.room_id.as_deref(), Some(dm.as_str()));
+    assert_eq!(notice.body.as_deref(), Some("hello"));
+    let rooms = boris.rooms().expect("rooms");
+    let row = rooms
+        .iter()
+        .find(|r| r.room_id == dm)
+        .expect("dm in the list");
+    assert_eq!(
+        row.last.as_ref().and_then(|l| l.text.as_deref()),
+        Some("hello")
+    );
+
+    // A reply with a quote.
+    boris
+        .send_message(
+            &dm,
+            "hello to you",
+            Some(hello.id.clone()),
+            None,
+            vec![],
+            Default::default(),
+        )
+        .expect("reply");
+    let reply = eventually("reply at Anna", || {
+        find_item(&anna, &dm, |i| i.text == "hello to you")
+    })
+    .await;
+    assert_eq!(reply.reply.and_then(|r| r.text).as_deref(), Some("hello"));
+
+    // A reply quoting a part, markup and a spoiler.
+    boris
+        .send_message(
+            &dm,
+            "**yes** ||secret||",
+            Some(hello.id.clone()),
+            Some("hell".into()),
+            vec![],
+            Default::default(),
+        )
+        .expect("quote");
+    let quoted = eventually("quote at Anna", || {
+        find_item(&anna, &dm, |i| i.text == "**yes** ||secret||")
+    })
+    .await;
+    let r = quoted.reply.expect("reply");
+    assert!(r.quoted);
+    assert_eq!(r.text.as_deref(), Some("hell"));
+    assert!(quoted.spans[0].bold && quoted.spans[0].text == "yes");
+    assert!(quoted.spans.last().is_some_and(|s| s.spoiler));
+    let row = anna.rooms().expect("rooms");
+    let last = row
+        .iter()
+        .find(|r| r.room_id == dm)
+        .and_then(|r| r.last.clone());
+    assert_eq!(last.and_then(|l| l.text).as_deref(), Some("yes ▒▒▒"));
+
+    // Edit, reaction, deletion.
+    anna.edit_message(&dm, &hello.id, "hello!")
+        .await
+        .expect("edit");
+    eventually("edit at Boris", || {
+        find_item(&boris, &dm, |i| {
+            i.id == hello.id && i.text == "hello!" && i.edited
+        })
+    })
+    .await;
+    boris
+        .toggle_reaction(&dm, &hello.id, "👍")
+        .await
+        .expect("react");
+    // An edit and a reaction are not shown in the chat list by themselves.
+    eventually("last message in the list", || {
+        let last = boris
+            .rooms()
+            .ok()
+            .and_then(|all| all.into_iter().find(|r| r.room_id == dm)?.last)
+            .filter(|l| l.kind == ItemKind::Message && l.text.as_deref() == Some("yes ▒▒▒"));
+        std::future::ready(last)
+    })
+    .await;
+    eventually("reaction at Anna", || {
+        find_item(&anna, &dm, |i| {
+            i.id == hello.id
+                && i.reactions
+                    .first()
+                    .is_some_and(|r| r.key == "👍" && r.count == 1 && !r.mine)
+        })
+    })
+    .await;
+    anna.delete_message(&dm, &hello.id).await.expect("redact");
+    eventually("deletion at Boris", || {
+        find_item(&boris, &dm, |i| {
+            i.id == hello.id && i.kind == ItemKind::Redacted
+        })
+    })
+    .await;
+
+    // A file: encrypted, downloaded, checked.
+    let dir = std::env::temp_dir().join(format!("koksha-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let src = dir.join("höhle.png");
+    std::fs::write(&src, b"\x89PNG not really").expect("write");
+    let att = anna.upload_file(&src).await.expect("upload");
+    assert_eq!(att.mime, "image/png");
+    anna.send_message(&dm, "look", None, None, vec![att], Default::default())
+        .expect("send file");
+    let with_file = eventually("file at Boris", || {
+        find_item(&boris, &dm, |i| {
+            i.text == "look" && !i.attachments.is_empty()
+        })
+    })
+    .await;
+    let dest = dir.join("downloaded.png");
+    boris
+        .download_file(&with_file.attachments[0], &dest)
+        .await
+        .expect("download");
+    assert_eq!(std::fs::read(&dest).expect("read"), b"\x89PNG not really");
+
+    // A group.
+    let group = anna
+        .create_group("Friends", vec![boris_s.address.clone()])
+        .await
+        .expect("group");
+    anna.send_message(&group, "hi all", None, None, vec![], Default::default())
+        .expect("send");
+    eventually("message in the group", || {
+        find_item(&boris, &group, |i| i.text == "hi all")
+    })
+    .await;
+
+    // Forwarding from a direct chat to a group: the original author is kept.
+    let sent = boris
+        .forward_messages(&group, vec![quoted.id.clone(), "$no-such".into()], false)
+        .expect("forward");
+    assert_eq!(sent, 1);
+    let fwd = eventually("forwarded in the group", || {
+        find_item(&anna, &group, |i| i.forwarded.is_some())
+    })
+    .await;
+    let f = fwd.forwarded.expect("forwarded");
+    assert_eq!(f.from, boris_s.address);
+    assert_eq!(f.ts, quoted.ts);
+    assert_eq!(fwd.text, "**yes** ||secret||");
+    assert!(fwd.reply.is_none());
+    let members = boris.members(&group).await.expect("members");
+    assert_eq!(members.len(), 2);
+
+    // Boris's new device reads the history from the backup of keys.
+    boris.sync_key_backup().await.expect("backup");
+    let boris2_s = account::login(LoginInput {
+        login: "boris".into(),
+        password: PASSWORD.into(),
+        server: Some(base.clone()),
+        device_name: "Second".into(),
+    })
+    .await
+    .expect("login");
+    let boris2 = Client::in_memory(&boris2_s).expect("boris2");
+    go_online(&boris2).await;
+    eventually("history on the new device", || {
+        find_item(&boris2, &dm, |i| i.text == "look")
+    })
+    .await;
+    eventually("own message on the new device", || {
+        find_item(&boris2, &dm, |i| i.text == "hello to you" && i.mine)
+    })
+    .await;
+
+    anna.stop();
+    boris.stop();
+    boris2.stop();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn chat_prefs_sync_between_devices() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let laptop = Client::in_memory(&anna_s).expect("laptop");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&laptop).await;
+    go_online(&boris).await;
+    laptop
+        .request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    let dm = laptop.open_dm(&boris_s.address).await.expect("dm");
+    let saved = laptop.create_group("Work", vec![]).await.expect("group");
+    eventually("rooms", || async {
+        (laptop.rooms().ok()?.len() >= 2).then_some(())
+    })
+    .await;
+
+    laptop.set_pinned(&saved, true).await.expect("pin");
+    laptop.set_muted(&dm, Some(0)).await.expect("mute");
+    laptop
+        .set_alias(&boris_s.address, Some("  Bo ".into()))
+        .await
+        .expect("alias");
+    laptop
+        .set_note(&boris_s.address, Some("brother".into()))
+        .await
+        .expect("note");
+    laptop.set_marked_unread(&dm, true).await.expect("unread");
+    laptop.set_no_rec(true).await.expect("no_rec");
+
+    let rooms = laptop.rooms().expect("rooms");
+    assert_eq!(rooms[0].room_id, saved);
+    assert!(rooms[0].pinned);
+    let row = rooms.iter().find(|r| r.room_id == dm).expect("dm");
+    assert!(row.muted && row.marked_unread);
+    assert_eq!(row.title, "Bo");
+
+    // Search by name has not turned off: discoverable stayed next to enc.
+    assert!(
+        koksha_core::account::discoverable(&anna_s)
+            .await
+            .expect("discoverable")
+    );
+
+    // A second device of the same account gets everything from the server.
+    let phone = Client::in_memory(&anna_s).expect("phone");
+    go_online(&phone).await;
+    let note = eventually("note on the phone", || async {
+        let n = phone.person_note(&boris_s.address);
+        n.note.is_some().then_some(n)
+    })
+    .await;
+    assert_eq!(note.alias.as_deref(), Some("Bo"));
+    assert_eq!(note.note.as_deref(), Some("brother"));
+    assert!(phone.no_rec(), "the recording ban is shared by devices");
+
+    // Unpinned on the laptop: the phone learns from the stream (`prefs`).
+    laptop.set_pinned(&saved, false).await.expect("unpin");
+    eventually("unpinning on the phone", || async {
+        let rooms = phone.rooms().ok()?;
+        rooms
+            .iter()
+            .find(|r| r.room_id == saved)
+            .filter(|r| !r.pinned)
+            .map(|_| ())
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn presence_status_and_read_receipts() {
+    use koksha_core::client::{PresenceActivity, PrivacySettings, UserStatus};
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+
+    // Boris is online: Anna learns from the stream or from the request when connecting.
+    eventually("Boris online", || async {
+        (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Online).then_some(())
+    })
+    .await;
+    boris.set_idle(true);
+    eventually("Boris sleeping", || async {
+        (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Idle).then_some(())
+    })
+    .await;
+    boris
+        .set_privacy(PrivacySettings {
+            status: UserStatus::Busy,
+            ..boris.privacy()
+        })
+        .await
+        .expect("status");
+    assert_eq!(boris.privacy().status, UserStatus::Busy);
+    eventually("Boris busy", || async {
+        (anna.presence_of(&boris_s.address)?.status == Some(UserStatus::Busy)).then_some(())
+    })
+    .await;
+
+    // Read receipts: open ones are seen, hidden ones are not.
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+    anna.send_message(&dm, "one", None, None, vec![], Default::default())
+        .expect("send");
+    let first = eventually("at Boris", || async {
+        find_item(&boris, &dm, |i| i.text == "one").await
+    })
+    .await;
+    boris.mark_read(&dm, &first.id).await.expect("read");
+    eventually("two ticks", || async {
+        find_item(&anna, &dm, |i| i.text == "one" && i.read).await
+    })
+    .await;
+
+    boris
+        .set_privacy(PrivacySettings {
+            receipts: false,
+            ..boris.privacy()
+        })
+        .await
+        .expect("hide");
+    anna.send_message(&dm, "two", None, None, vec![], Default::default())
+        .expect("send");
+    let second = eventually("the second at Boris", || async {
+        find_item(&boris, &dm, |i| i.text == "two").await
+    })
+    .await;
+    boris.mark_read(&dm, &second.id).await.expect("read");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let item = find_item(&anna, &dm, |i| i.text == "two")
+        .await
+        .expect("the second");
+    assert!(!item.read, "a hidden receipt is not seen");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn scheduled_silent_and_disappearing_messages() {
+    use koksha_core::client::SendOptions;
+    let (base, state) = server_with_state().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+    let mut updates = boris.subscribe();
+
+    // Silent: arrives but without a notification.
+    let silent = SendOptions {
+        silent: true,
+        ttl: None,
+        ..SendOptions::default()
+    };
+    anna.send_message(&dm, "quiet", None, None, vec![], silent)
+        .expect("send");
+    let quiet = eventually("quiet at Boris", || {
+        find_item(&boris, &dm, |i| i.text == "quiet")
+    })
+    .await;
+    assert!(quiet.silent);
+    while let Ok(u) = updates.try_recv() {
+        assert_ne!(u.kind, UpdateKind::Message, "a silent one does not notify");
+    }
+
+    // Scheduled: seen in the list, decrypted, goes out in time.
+    let send_at = koksha_server::clock::now_ms() + 60_000;
+    let item = anna
+        .schedule_message(
+            &dm,
+            "later",
+            None,
+            None,
+            vec![],
+            SendOptions::default(),
+            send_at,
+        )
+        .await
+        .expect("schedule");
+    assert_eq!(item.text.as_deref(), Some("later"));
+    let list = anna.scheduled(Some(dm.clone())).await.expect("list");
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].send_at, send_at);
+    api::send_scheduled(&state, send_at).await;
+    eventually("scheduled at Boris", || {
+        find_item(&boris, &dm, |i| i.text == "later")
+    })
+    .await;
+    assert!(anna.scheduled(None).await.expect("list").is_empty());
+
+    // Cancelling a scheduled one.
+    let other = anna
+        .schedule_message(
+            &dm,
+            "not needed",
+            None,
+            None,
+            vec![],
+            SendOptions::default(),
+            send_at,
+        )
+        .await
+        .expect("schedule");
+    anna.cancel_scheduled(&other.id, &dm).await.expect("cancel");
+    assert!(anna.scheduled(None).await.expect("list").is_empty());
+
+    // Disappearing: not allowed in a group, in a direct chat a timer after reading.
+    let fire = SendOptions {
+        silent: false,
+        ttl: Some(10),
+        ..SendOptions::default()
+    };
+    anna.send_message(&dm, "burns", None, None, vec![], fire.clone())
+        .expect("send");
+    let msg = eventually("disappearing at Boris", || {
+        find_item(&boris, &dm, |i| i.text == "burns")
+    })
+    .await;
+    assert_eq!(msg.ttl, Some(10));
+    let rooms = boris.rooms().expect("rooms");
+    let last = rooms
+        .iter()
+        .find(|r| r.room_id == dm)
+        .and_then(|r| r.last.clone())
+        .expect("last");
+    assert!(last.disappearing);
+    assert_eq!(last.text, None);
+    assert_eq!(
+        anna.forward_messages(&dm, vec![msg.id.clone()], false)
+            .expect("fwd"),
+        0
+    );
+    let expires = boris.message_viewed(&dm, &msg.id).await.expect("viewed");
+    let again = find_item(&boris, &dm, |i| i.id == msg.id)
+        .await
+        .expect("item");
+    assert_eq!(again.expires_at, Some(expires));
+    api::expire_messages(&state, expires);
+    for c in [&anna, &boris] {
+        eventually("disappeared", || {
+            find_item(c, &dm, |i| i.id == msg.id && i.kind == ItemKind::Redacted)
+        })
+        .await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sticker_packs_and_stickers() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+
+    let dir = std::env::temp_dir().join(format!("koksha-stickers-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let paths: Vec<String> = ["cat.png", "dog.webp"]
+        .iter()
+        .map(|n| {
+            let p = dir.join(n);
+            std::fs::write(&p, n.as_bytes()).expect("write");
+            p.to_string_lossy().into_owned()
+        })
+        .collect();
+    let bad = dir.join("big.png");
+    std::fs::write(&bad, vec![0u8; 600 * 1024]).expect("write");
+    assert!(
+        anna.create_sticker_pack("Large", vec![bad.to_string_lossy().into_owned()])
+            .await
+            .is_err()
+    );
+
+    let pack = anna
+        .create_sticker_pack("Animals", paths.clone())
+        .await
+        .expect("create");
+    assert!(pack.own);
+    assert_eq!(anna.sticker_packs(), vec![pack.clone()]);
+    let full = anna.sticker_pack(&pack).await.expect("pack");
+    assert_eq!(full.stickers.len(), 2);
+    assert_eq!(full.pack.name, "Animals");
+
+    // A sticker arrives, its pack can be added.
+    anna.send_sticker(&dm, &pack, &full.stickers[0])
+        .expect("send");
+    let got = eventually("sticker at Boris", || {
+        find_item(&boris, &dm, |i| i.sticker.is_some())
+    })
+    .await;
+    let info = got.sticker.clone().expect("sticker");
+    assert!(!info.added);
+    assert!(!info.pack.own);
+    assert_eq!(got.attachments.len(), 1);
+    // The room list is updated by a separate event, slightly later than the timeline.
+    eventually("sticker in the room list", || async {
+        let rooms = boris.rooms().ok()?;
+        let last = rooms.into_iter().find(|r| r.room_id == dm)?.last?;
+        last.sticker.then_some(())
+    })
+    .await;
+    let added = boris.add_sticker_pack(&info.pack).await.expect("add");
+    assert!(!added.own);
+    assert_eq!(boris.sticker_packs().len(), 1);
+    let theirs = boris.sticker_pack(&added).await.expect("pack");
+    assert_eq!(theirs.stickers.len(), 2);
+    let again = find_item(&boris, &dm, |i| i.id == got.id)
+        .await
+        .expect("item");
+    assert!(again.sticker.expect("sticker").added);
+
+    // Editing an own pack: a new version in the same place.
+    let edited = anna
+        .edit_sticker_pack(&pack, "Animals 2", vec![full.stickers[1].clone()], vec![])
+        .await
+        .expect("edit");
+    assert_ne!(edited.uri, pack.uri);
+    assert_eq!(anna.sticker_packs(), vec![edited.clone()]);
+    assert_eq!(
+        anna.sticker_pack(&edited)
+            .await
+            .expect("pack")
+            .stickers
+            .len(),
+        1
+    );
+    anna.remove_sticker_pack(&edited.uri).await.expect("remove");
+    assert!(anna.sticker_packs().is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn spaces_with_channels() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+
+    // A server is created with two channels at once and is not in the chat list.
+    let space = anna.create_space(" Friends ").await.expect("space");
+    let spaces = anna.spaces().expect("spaces");
+    assert_eq!(spaces.len(), 1);
+    assert_eq!(spaces[0].space.title, "Friends");
+    assert_eq!(spaces[0].channels.len(), 2);
+    assert!(spaces[0].channels[1].channel.as_ref().expect("info").voice);
+    assert!(
+        anna.rooms()
+            .expect("rooms")
+            .iter()
+            .all(|r| r.room_id != space)
+    );
+
+    // Invite by link: Boris is not a contact but joins by the code.
+    let inv = anna.space_invite(&space, false).await.expect("invite");
+    let link = account::parse_invite(&inv.link).expect("link");
+    let code = link.space.expect("space code");
+    assert_eq!(code.space, space);
+    boris
+        .join_space(&code.space, &code.code)
+        .await
+        .expect("join");
+    let general = eventually("channels at Boris", || async {
+        let s = boris.spaces().ok()?;
+        let s = s.first()?;
+        (s.channels.len() == 2).then(|| s.channels[0].room_id.clone())
+    })
+    .await;
+
+    // A channel message is encrypted for all server members.
+    boris
+        .send_message(&general, "hi all", None, None, vec![], Default::default())
+        .expect("send");
+    eventually("channel message at Anna", || {
+        find_item(&anna, &general, |i| {
+            i.kind == ItemKind::Message && i.text == "hi all"
+        })
+    })
+    .await;
+
+    // A new channel appears for everyone; moving it changes the order.
+    let news = anna
+        .create_channel(&space, "news", false, false, vec![])
+        .await
+        .expect("channel");
+    eventually("new channel at Boris", || async {
+        let s = boris.spaces().ok()?;
+        (s.first()?.channels.len() == 3).then_some(())
+    })
+    .await;
+    anna.move_channel(&news, -1).await.expect("move");
+    eventually("news on top at Boris", || async {
+        let s = boris.spaces().ok()?;
+        (s.first()?.channels.first()?.room_id == news).then_some(())
+    })
+    .await;
+    // The move event is not seen in the timeline.
+    let page = boris.timeline(&news, None).await.expect("timeline");
+    assert!(page.items.iter().all(|i| i.kind != ItemKind::Unsupported));
+
+    // An ordinary member cannot create a channel; after leaving the server disappears.
+    assert!(
+        boris
+            .create_channel(&space, "mine", false, false, vec![])
+            .await
+            .is_err()
+    );
+    boris
+        .remove_member(&space, &boris_s.address)
+        .await
+        .expect("leave");
+    eventually("the server is gone at Boris", || async {
+        boris.refresh_rooms().await.ok()?;
+        boris.spaces().ok()?.is_empty().then_some(())
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn server_files_list_and_delete() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    go_online(&anna).await;
+    let saved = anna.saved_room().await.expect("saved");
+
+    let dir = std::env::temp_dir().join(format!("koksha-files-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let src = dir.join("report.pdf");
+    std::fs::write(&src, b"%PDF not really").expect("write");
+    let att = anna.upload_file(&src).await.expect("upload");
+    anna.send_message(
+        &saved,
+        "",
+        None,
+        None,
+        vec![att.clone()],
+        Default::default(),
+    )
+    .expect("send");
+    eventually("message sent", || {
+        find_item(&anna, &saved, |i| {
+            !i.attachments.is_empty() && i.state == SendState::Sent
+        })
+    })
+    .await;
+    // One more file the device knows nothing about.
+    let orphan = anna.upload_file(&src.with_extension("bin")).await;
+    assert!(orphan.is_err(), "no such file");
+    std::fs::write(dir.join("x.bin"), b"orphan").expect("write");
+    let orphan = anna.upload_file(&dir.join("x.bin")).await.expect("upload");
+
+    let files = anna.server_files().await.expect("files");
+    assert_eq!(files.files.len(), 2);
+    assert_eq!(files.quota, None);
+    assert_eq!(files.used, files.files.iter().map(|f| f.size).sum::<u64>());
+    let known = files
+        .files
+        .iter()
+        .find(|f| f.uri == att.uri)
+        .expect("known");
+    assert_eq!(known.name.as_deref(), Some("report.pdf"));
+    assert_eq!(known.kind, ServerFileKind::Message);
+    assert_eq!(known.room_id.as_deref(), Some(saved.as_str()));
+    let unknown = files
+        .files
+        .iter()
+        .find(|f| f.uri == orphan.uri)
+        .expect("orphan");
+    assert_eq!(unknown.kind, ServerFileKind::Unknown);
+    assert!(unknown.name.is_none());
+
+    anna.delete_server_files(&[orphan.uri.clone(), orphan.uri.clone()])
+        .await
+        .expect("delete");
+    let files = anna.server_files().await.expect("files");
+    assert_eq!(files.files.len(), 1);
+    assert!(anna.download_file(&orphan, &dir.join("y")).await.is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn birthday_and_common_groups() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+
+    assert_eq!(account::birthday(&anna_s).await.expect("read"), None);
+    assert!(
+        account::set_birthday(&anna_s, Some("02-30".into()))
+            .await
+            .is_err()
+    );
+    account::set_birthday(&anna_s, Some("04-17".into()))
+        .await
+        .expect("set");
+    assert_eq!(
+        account::birthday(&anna_s).await.expect("read").as_deref(),
+        Some("04-17")
+    );
+    let seen = boris.refresh_person(&anna_s.address).await.expect("person");
+    assert_eq!(seen.birthday.as_deref(), Some("04-17"));
+
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    assert!(
+        anna.common_rooms(&boris_s.address)
+            .await
+            .expect("common")
+            .is_empty()
+    );
+    let group = anna
+        .create_group("Friends", vec![boris_s.address.clone()])
+        .await
+        .expect("group");
+    let _ = anna.open_dm(&boris_s.address).await.expect("dm");
+    let common = anna.common_rooms(&boris_s.address).await.expect("common");
+    assert_eq!(common.len(), 1);
+    assert_eq!(common[0].room_id, group);
+    assert_eq!(common[0].title, "Friends");
+
+    account::set_birthday(&anna_s, None).await.expect("remove");
+    let seen = boris.refresh_person(&anna_s.address).await.expect("person");
+    assert_eq!(seen.birthday, None);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn secret_chat_between_devices() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    // Device keys are published after connecting.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    let chat = anna.secret_open(&boris_s.address).await.expect("open");
+    assert_eq!(anna.secret_chats()[0].state, SecretState::Outgoing);
+    let invite = eventually("invitation at Boris", || async {
+        boris.secret_chats().into_iter().find(|c| c.chat_id == chat)
+    })
+    .await;
+    assert_eq!(invite.state, SecretState::Incoming);
+    assert_eq!(invite.peer, anna_s.address);
+    assert!(anna.secret_send(&chat, "early", None, None).await.is_err());
+
+    boris.secret_accept(&chat).await.expect("accept");
+    eventually("chat open at Anna", || async {
+        (anna.secret_chats()[0].state == SecretState::Open).then_some(())
+    })
+    .await;
+
+    anna.secret_send(&chat, "secret", Some(1), None)
+        .await
+        .expect("send");
+    boris
+        .secret_send(&chat, "got it", None, None)
+        .await
+        .expect("send");
+    let got = eventually("message at Boris", || async {
+        boris.secret_messages(&chat).into_iter().find(|m| !m.mine)
+    })
+    .await;
+    assert_eq!(got.text, "secret");
+    assert_eq!(got.ttl, Some(1));
+    eventually("answer at Anna", || async {
+        anna.secret_messages(&chat)
+            .into_iter()
+            .find(|m| !m.mine && m.text == "got it")
+    })
+    .await;
+
+    // Disappearing: after viewing it is gone for both.
+    boris.secret_viewed(&chat, &got.id).await.expect("viewed");
+    eventually("disappeared at Anna", || async {
+        (!anna
+            .secret_messages(&chat)
+            .iter()
+            .any(|m| m.text == "secret"))
+        .then_some(())
+    })
+    .await;
+    assert!(
+        !boris
+            .secret_messages(&chat)
+            .iter()
+            .any(|m| m.text == "secret")
+    );
+
+    // Nothing is written to ordinary chats.
+    for c in [&anna, &boris] {
+        for room in c.rooms().expect("rooms") {
+            let page = c.timeline(&room.room_id, None).await.expect("timeline");
+            assert!(
+                page.items
+                    .iter()
+                    .all(|i| i.text != "secret" && i.text != "got it")
+            );
+        }
+    }
+
+    // A file: encrypted, the recipient reads it into memory, after closing the chat it is not on
+    // the server.
+    let path = std::env::temp_dir().join(format!("koksha-secret-{}.txt", std::process::id()));
+    std::fs::write(&path, "scheme").expect("write");
+    anna.secret_send(&chat, "", None, Some(&path))
+        .await
+        .expect("send file");
+    std::fs::remove_file(&path).ok();
+    let with_file = eventually("file at Boris", || async {
+        boris
+            .secret_messages(&chat)
+            .into_iter()
+            .find(|m| m.file.is_some())
+    })
+    .await;
+    let data = boris.secret_file(&chat, &with_file.id).await.expect("file");
+    assert_eq!(data, "scheme".as_bytes());
+    assert_eq!(anna.server_files().await.expect("files").files.len(), 1);
+
+    anna.secret_close(&chat).await.expect("close");
+    eventually("file erased from the server", || async {
+        let f = anna.server_files().await.ok()?;
+        f.files.is_empty().then_some(())
+    })
+    .await;
+    eventually("closed at Boris", || async {
+        (boris.secret_chats()[0].state == SecretState::Closed).then_some(())
+    })
+    .await;
+    assert!(boris.secret_messages(&chat).is_empty());
+    assert!(boris.secret_send(&chat, "more", None, None).await.is_err());
+    boris.secret_dismiss(&chat);
+    assert!(boris.secret_chats().is_empty());
+    let _ = UpdateKind::Secret;
+}
+
+/// Anna shares a file directly, Boris downloads it, then Vera downloads from Boris when Anna no
+/// longer shares.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn p2p_file_between_devices() {
+    let base = server().await;
+    let mut clients = Vec::new();
+    for name in ["anna", "boris", "vera"] {
+        let s = register(&base, name).await;
+        let c = Client::in_memory(&s).expect("client");
+        go_online(&c).await;
+        clients.push((c, s.address));
+    }
+    let [(anna, _), (boris, boris_at), (vera, vera_at)] =
+        clients.try_into().ok().expect("three of them");
+    for (c, at) in [(&boris, &boris_at), (&vera, &vera_at)] {
+        anna.request_contact(at, None, None).await.expect("request");
+        let req = eventually("request", || async {
+            c.contacts().await.ok()?.incoming.into_iter().next()
+        })
+        .await;
+        c.accept_request(&req.id).await.expect("accept");
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let room = anna
+        .create_group("Files", vec![boris_at, vera_at])
+        .await
+        .expect("group");
+
+    let dir = std::env::temp_dir().join(format!("koksha-p2p-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let src = dir.join("movie.bin");
+    let data: Vec<u8> = (0..5_500_000u32).flat_map(|i| [(i % 253) as u8]).collect();
+    std::fs::write(&src, &data).expect("write");
+    anna.send_p2p_file(&room, &src, "look").await.expect("send");
+
+    let find = |c: Client| {
+        let room = room.clone();
+        async move { find_item(&c, &room, |i| i.p2p.is_some()).await }
+    };
+    let got = eventually("file at Boris", || find(boris.clone())).await;
+    let file = got.p2p.clone().expect("p2p");
+    assert_eq!((file.name.as_str(), file.size), ("movie.bin", 5_500_000));
+    assert_eq!(got.text, "look");
+    assert_eq!(anna.p2p_transfer(&file.id).state, P2pState::Seeding);
+    assert_eq!(boris.p2p_transfer(&file.id).state, P2pState::Absent);
+
+    let ready = |c: Client| {
+        let id = file.id.clone();
+        async move {
+            let t = c.p2p_transfer(&id);
+            (t.state == P2pState::Seeding).then_some(t)
+        }
+    };
+    boris
+        .p2p_download(&room, &got.id, &dir.join("b"))
+        .expect("download");
+    let done = eventually("downloaded at Boris", || ready(boris.clone())).await;
+    let path = done.path.expect("path");
+    assert_eq!(std::fs::read(&path).expect("read"), data);
+
+    // Editing the caption does not lose the file.
+    let mine = eventually("file at Anna", || find(anna.clone())).await;
+    anna.edit_message(&room, &mine.id, "new caption")
+        .await
+        .expect("edit");
+    eventually("edit", || async {
+        find(boris.clone())
+            .await
+            .filter(|i| i.text == "new caption")
+    })
+    .await;
+
+    anna.p2p_set_seeding(&file.id, false).await.expect("stop");
+    assert_eq!(anna.p2p_transfer(&file.id).state, P2pState::Ready);
+    let got = eventually("file at Vera", || find(vera.clone())).await;
+    vera.p2p_download(&room, &got.id, &dir.join("v"))
+        .expect("download");
+    let done = eventually("downloaded at Vera", || ready(vera.clone())).await;
+    assert_eq!(std::fs::read(done.path.expect("path")).expect("read"), data);
+
+    // Nothing to forward, deletion stops sharing.
+    let other = anna.saved_room().await.expect("saved");
+    assert_eq!(
+        anna.forward_messages(&other, vec![mine.id.clone()], false)
+            .expect("forward"),
+        0
+    );
+    anna.delete_message(&room, &mine.id).await.expect("delete");
+    eventually("sharing stopped", || async {
+        (boris.p2p_transfer(&file.id).state == P2pState::Ready).then_some(())
+    })
+    .await;
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Avatars of people and groups: known people learn on their own, the picture is downloaded with a
+/// check.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn avatars_and_pins() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+
+    let png = [b"\x89PNG\r\n\x1a\n".as_slice(), &[7; 64]].concat();
+    assert!(
+        account::set_avatar(&anna_s, Some(b"<svg>".to_vec()))
+            .await
+            .is_err()
+    );
+    account::set_avatar(&anna_s, Some(png.clone()))
+        .await
+        .expect("avatar");
+    let uri = eventually("Anna's avatar at Boris", || async {
+        boris.avatar_of(&anna_s.address)
+    })
+    .await;
+    let dest = std::env::temp_dir().join(format!("koksha-avatar-{}", std::process::id()));
+    boris.download_avatar(&uri, &dest).await.expect("download");
+    assert_eq!(std::fs::read(&dest).expect("read"), png);
+    std::fs::remove_file(&dest).ok();
+
+    let group = anna
+        .create_group("Friends", vec![boris_s.address.clone()])
+        .await
+        .expect("group");
+    anna.set_room_avatar(&group, Some(png)).await.expect("set");
+    let group_avatar = |c: Client| {
+        let id = group.clone();
+        async move { c.room(&id).ok()??.avatar }
+    };
+    eventually("group picture", || group_avatar(boris.clone())).await;
+
+    let text = anna.saved_room().await.expect("saved");
+    assert!(anna.pins(&text).await.expect("pins").is_empty());
+    anna.send_message(
+        &group,
+        "we meet at seven",
+        None,
+        None,
+        vec![],
+        koksha_core::client::SendOptions::default(),
+    )
+    .expect("send");
+    let msg = eventually("message", || {
+        find_item(&boris, &group, |i| {
+            i.text == "we meet at seven" && i.state == SendState::Sent
+        })
+    })
+    .await;
+    boris.pin_message(&group, &msg.id, true).await.expect("pin");
+    let pins = eventually("pinned at Anna", || async {
+        let p = anna.pins(&group).await.ok()?;
+        (!p.is_empty()).then_some(p)
+    })
+    .await;
+    assert_eq!(pins[0].text, "we meet at seven");
+    boris
+        .pin_message(&group, &msg.id, false)
+        .await
+        .expect("unpin");
+    assert!(boris.pins(&group).await.expect("pins").is_empty());
+}

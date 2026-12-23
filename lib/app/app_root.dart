@@ -1,0 +1,56 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/language.dart';
+import '../core/settings/settings_registry.dart';
+import '../core/settings/settings_store.dart';
+import '../core/spell.dart';
+import '../core/windows/windows.dart';
+import '../l10n/l10n.dart';
+import '../ui/kit/kit.dart';
+import '../ui/theme/themes.dart';
+import 'window_frame.dart';
+
+/// The root of one window: the theme from settings and the localization. Every
+/// window (main, chat, stream) has its own, so menus, dialogs and hints appear
+/// where they were opened.
+class AppRoot extends ConsumerWidget {
+  const AppRoot({super.key, required this.home, this.frame, this.title});
+
+  final Widget home;
+
+  /// Own window frame; `null` means the system draws it.
+  final WindowFrame? frame;
+
+  /// Window title; `null` means the app name.
+  final String? title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+    onGenerateTitle: (context) => L10n.of(context).appName,
+    debugShowCheckedModeBanner: false,
+    // No smooth transition: while dragging sliders in the theme editor it would
+    // rebuild the whole window every frame.
+    themeAnimationDuration: Duration.zero,
+    theme: buildThemeData(ref.watch(customThemeProvider).applyTo(tokensFor(watchSetting(ref, themeSetting)))),
+    locale: ref.watch(localeProvider),
+    supportedLocales: L10n.supportedLocales,
+    localizationsDelegates: const [
+      L10n.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    builder: (context, child) => WindowFrameHost(
+      frame: frame,
+      title: title ?? L10n.of(context).appName,
+      child: switch (ref.watch(spellingProvider)) {
+        final s? => AppSpell(service: s.service, learn: s.learn, child: child ?? const SizedBox.shrink()),
+        _ => child ?? const SizedBox.shrink(),
+      },
+    ),
+    home: home,
+  );
+}

@@ -1,0 +1,46 @@
+//! The core of the Koksha client.
+//!
+//! All client logic not related to drawing lives here, in Rust, and is the same on all platforms.
+//! The interface (Flutter) sees only the module [`api`]: the bridge generates Dart wrappers for it.
+//!
+//! - [`api`]: functions and types available from Dart (a thin layer);
+//! - [`net`]: the whole network: HTTP, WebSocket, SSH, parsing server errors;
+//! - [`account`]: server discovery, sign-up, login, logout;
+//! - [`crypto`]: keys from the password, signing keys, the copy of the identity key;
+//! - [`deploy`]: installation, update and backup of an own server over SSH;
+//! - [`host`]: the server on this computer (the embedded `koksha-server`);
+//! - [`record`]: recording a call to a file (picture and sound);
+//! - [`input`]: remote control, foreign input into the shared screen;
+//! - [`mic`]: threshold, gain and microphone test;
+//! - [`overlay`]: participants' drawings over the shared screen;
+//! - [`p2p`]: direct file transfer between devices (WebRTC);
+//! - [`spell`]: spelling with the system dictionary;
+//! - [`web`]: a web page inside a window (YouTube clips);
+//! - [`video`]: frames of clips and video stickers;
+//! - [`error`]: the single error type of the core.
+
+pub mod account;
+pub mod api;
+pub mod client;
+pub mod clipboard;
+pub mod crypto;
+pub mod deploy;
+pub mod e2ee;
+pub mod error;
+pub mod host;
+pub mod input;
+// Bridge code, created by `flutter_rust_bridge_codegen generate`; do not edit by hand.
+#[allow(clippy::all, clippy::unwrap_used, clippy::pedantic)]
+mod frb_generated;
+pub mod mic;
+pub mod net;
+pub mod overlay;
+pub mod p2p;
+#[cfg(windows)]
+mod plugin;
+pub mod protect;
+pub mod record;
+pub mod spell;
+pub mod store;
+pub mod video;
+pub mod web;
