@@ -4446,6 +4446,13 @@ class L10nPt extends L10n {
       'Quantos arquivos no total uma pessoa pode enviar. 0 significa sem limite.';
 
   @override
+  String get setDiskReserve => 'Espaço livre a reservar, MB';
+
+  @override
+  String get setDiskReserveHelp =>
+      'Quando resta menos, novos arquivos são recusados, mas as mensagens continuam funcionando. 0 significa sem reserva.';
+
+  @override
   String get setStun => 'Servidores STUN';
 
   @override

@@ -1315,6 +1315,8 @@
   "setFileMaxHelp": "Los archivos mayores se envían directamente entre personas.",
   "setFileQuota": "Espacio por persona, MB",
   "setFileQuotaHelp": "Cuántos archivos en total puede subir una persona. 0 significa sin límite.",
+  "setDiskReserve": "Espacio libre a reservar, MB",
+  "setDiskReserveHelp": "Cuando queda menos, no se aceptan archivos nuevos, pero los mensajes siguen funcionando. 0 significa sin reserva.",
   "setStun": "Servidores STUN",
   "setStunHelp": "Ayudan a enviar archivos directamente, host:port separados por comas. Vacío: solo la red local.",
   "setAdmins": "Admins del servidor",

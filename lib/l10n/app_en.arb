@@ -2589,6 +2589,8 @@
   "setFileMaxHelp": "Larger files are sent directly between people.",
   "setFileQuota": "Space per person, MB",
   "setFileQuotaHelp": "How many files in total one person can upload. 0 means no limit.",
+  "setDiskReserve": "Free disk space to keep, MB",
+  "setDiskReserveHelp": "When less than this is left, new files are refused, and messages keep working. 0 means no reserve.",
   "setStun": "STUN servers",
   "setStunHelp": "Help send files directly, host:port separated by commas. Empty: local network only.",
   "setAdmins": "Server admins",

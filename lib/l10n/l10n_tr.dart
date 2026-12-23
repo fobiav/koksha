@@ -4431,6 +4431,13 @@ class L10nTr extends L10n {
       'Bir kişinin toplam ne kadar dosya yükleyebileceği. 0: sınırsız.';
 
   @override
+  String get setDiskReserve => 'Boş tutulacak disk alanı, MB';
+
+  @override
+  String get setDiskReserveHelp =>
+      'Bundan az yer kaldığında yeni dosyalar kabul edilmez, mesajlar çalışmaya devam eder. 0: ayrılan yer yok.';
+
+  @override
   String get setStun => 'STUN sunucuları';
 
   @override

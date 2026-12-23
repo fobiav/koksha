@@ -4436,6 +4436,13 @@ class L10nUk extends L10n {
       'Скільки файлів загалом може завантажити одна людина. 0 — без ліміту.';
 
   @override
+  String get setDiskReserve => 'Запас місця на диску, МБ';
+
+  @override
+  String get setDiskReserveHelp =>
+      'Коли вільного місця лишається менше, нові файли не приймаються, а повідомлення працюють далі. 0 — без запасу.';
+
+  @override
   String get setStun => 'Сервери STUN';
 
   @override

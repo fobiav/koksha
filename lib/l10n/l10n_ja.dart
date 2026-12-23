@@ -4344,6 +4344,13 @@ class L10nJa extends L10n {
   String get setFileQuotaHelp => '1人がアップロードできるファイルの合計。0 は無制限です。';
 
   @override
+  String get setDiskReserve => '確保する空き容量（MB）';
+
+  @override
+  String get setDiskReserveHelp =>
+      '空きがこれより少なくなると新しいファイルは受け付けませんが、メッセージは引き続き使えます。0 は確保なしです。';
+
+  @override
   String get setStun => 'STUN サーバー';
 
   @override

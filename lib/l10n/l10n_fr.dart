@@ -4470,6 +4470,13 @@ class L10nFr extends L10n {
       'Combien de fichiers au total une personne peut envoyer. 0 : sans limite.';
 
   @override
+  String get setDiskReserve => 'Espace disque à garder libre, Mo';
+
+  @override
+  String get setDiskReserveHelp =>
+      'S’il reste moins, les nouveaux fichiers sont refusés, mais les messages continuent de fonctionner. 0 : sans réserve.';
+
+  @override
   String get setStun => 'Serveurs STUN';
 
   @override

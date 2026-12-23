@@ -4462,6 +4462,13 @@ class L10nDe extends L10n {
       'Wie viele Dateien eine Person insgesamt hochladen darf. 0 bedeutet kein Limit.';
 
   @override
+  String get setDiskReserve => 'Freizuhaltender Speicherplatz, MB';
+
+  @override
+  String get setDiskReserveHelp =>
+      'Bleibt weniger frei, werden neue Dateien abgelehnt, Nachrichten funktionieren weiter. 0 bedeutet keine Reserve.';
+
+  @override
   String get setStun => 'STUN-Server';
 
   @override

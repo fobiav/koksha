@@ -8000,6 +8000,18 @@ abstract class L10n {
   /// **'How many files in total one person can upload. 0 means no limit.'**
   String get setFileQuotaHelp;
 
+  /// No description provided for @setDiskReserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Free disk space to keep, MB'**
+  String get setDiskReserve;
+
+  /// No description provided for @setDiskReserveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When less than this is left, new files are refused, and messages keep working. 0 means no reserve.'**
+  String get setDiskReserveHelp;
+
   /// No description provided for @setStun.
   ///
   /// In en, this message translates to:

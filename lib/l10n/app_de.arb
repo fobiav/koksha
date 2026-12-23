@@ -1315,6 +1315,8 @@
   "setFileMaxHelp": "Größere Dateien werden direkt zwischen Personen gesendet.",
   "setFileQuota": "Platz pro Person, MB",
   "setFileQuotaHelp": "Wie viele Dateien eine Person insgesamt hochladen darf. 0 bedeutet kein Limit.",
+  "setDiskReserve": "Freizuhaltender Speicherplatz, MB",
+  "setDiskReserveHelp": "Bleibt weniger frei, werden neue Dateien abgelehnt, Nachrichten funktionieren weiter. 0 bedeutet keine Reserve.",
   "setStun": "STUN-Server",
   "setStunHelp": "Helfen beim direkten Senden von Dateien, host:port durch Kommas getrennt. Leer: nur das lokale Netzwerk.",
   "setAdmins": "Server-Admins",
