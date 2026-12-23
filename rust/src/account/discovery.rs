@@ -16,7 +16,7 @@ use crate::net::{Http, normalize_server_url};
 use crate::store::now_ms;
 
 /// Seeds: choosing a sign-up server starts from them (spec 10 §10.6).
-pub const SEED_SERVERS: &[&str] = &["koksha.space", "two.koksha.space"];
+pub const SEED_SERVERS: &[&str] = &["main.koksha.space", "amster.koksha.space"];
 
 /// Parse an invite link: `koksha://join?server=…&invite=…` or `https://<server>/join#invite=…`.
 /// `None` if it is not a link.
