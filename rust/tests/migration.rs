@@ -75,6 +75,21 @@ impl Transport for Net {
                 .await
                 .unwrap_or_else(|never| match never {});
             let status = res.status().as_u16();
+            // Clients need `http://127.0.0.1:port`, while servers accept plain HTTP only at the
+            // domain itself.
+            if req.url.ends_with("/.well-known/koksha") {
+                let bytes = axum::body::to_bytes(res.into_body(), 1 << 20)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                let mut info: serde_json::Value =
+                    serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+                info["api"] = format!("http://{host}").into();
+                let body = Ok(axum::body::Bytes::from(info.to_string()));
+                return Ok(InStream {
+                    status,
+                    body: Box::pin(futures_util::stream::iter([body])),
+                });
+            }
             let body = res
                 .into_body()
                 .into_data_stream()
