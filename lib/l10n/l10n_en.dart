@@ -4433,6 +4433,13 @@ class L10nEn extends L10n {
       'How many files in total one person can upload. 0 means no limit.';
 
   @override
+  String get setDiskReserve => 'Free disk space to keep, MB';
+
+  @override
+  String get setDiskReserveHelp =>
+      'When less than this is left, new files are refused, and messages keep working. 0 means no reserve.';
+
+  @override
   String get setStun => 'STUN servers';
 
   @override

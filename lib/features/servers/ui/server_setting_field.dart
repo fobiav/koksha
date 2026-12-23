@@ -13,6 +13,7 @@ import '../../../ui/kit/kit.dart';
       'INVITE_CODE' => (title: l.setInvite, help: l.setInviteHelp),
       'FILE_MAX_MB' => (title: l.setFileMax, help: l.setFileMaxHelp),
       'FILE_QUOTA_MB' => (title: l.setFileQuota, help: l.setFileQuotaHelp),
+      'DISK_RESERVE_MB' => (title: l.setDiskReserve, help: l.setDiskReserveHelp),
       'STUN' => (title: l.setStun, help: l.setStunHelp),
       'ADMINS' => (title: l.setAdmins, help: l.setAdminsHelp),
       'TELEGRAM_TOKEN' => (title: l.setTelegramToken, help: l.setTelegramTokenHelp),

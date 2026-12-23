@@ -806,7 +806,7 @@ async fn server_files_list_and_delete() {
 
     let files = anna.server_files().await.expect("files");
     assert_eq!(files.files.len(), 2);
-    assert_eq!(files.quota, None);
+    assert_eq!(files.quota, Some(2 * 1024 * 1024 * 1024));
     assert_eq!(files.used, files.files.iter().map(|f| f.size).sum::<u64>());
     let known = files
         .files

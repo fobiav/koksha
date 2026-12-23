@@ -4434,6 +4434,13 @@ class L10nRu extends L10n {
       'Сколько всего файлов может загрузить один человек. 0 — без ограничения.';
 
   @override
+  String get setDiskReserve => 'Запас места на диске, МБ';
+
+  @override
+  String get setDiskReserveHelp =>
+      'Когда свободного места остаётся меньше, новые файлы не принимаются, а сообщения продолжают работать. 0 — без запаса.';
+
+  @override
   String get setStun => 'Серверы STUN';
 
   @override

@@ -4452,6 +4452,13 @@ class L10nEs extends L10n {
       'Cuántos archivos en total puede subir una persona. 0 significa sin límite.';
 
   @override
+  String get setDiskReserve => 'Espacio libre a reservar, MB';
+
+  @override
+  String get setDiskReserveHelp =>
+      'Cuando queda menos, no se aceptan archivos nuevos, pero los mensajes siguen funcionando. 0 significa sin reserva.';
+
+  @override
   String get setStun => 'Servidores STUN';
 
   @override

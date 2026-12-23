@@ -1315,6 +1315,8 @@
   "setFileMaxHelp": "更大的文件会在用户之间直接传输。",
   "setFileQuota": "每人空间，MB",
   "setFileQuotaHelp": "每人最多可上传的文件总量。0 表示不限制。",
+  "setDiskReserve": "保留的磁盘空间，MB",
+  "setDiskReserveHelp": "剩余空间低于此值时不再接收新文件，消息仍可正常使用。0 表示不保留。",
   "setStun": "STUN 服务器",
   "setStunHelp": "帮助直接传输文件，格式为 host:port，以逗号分隔。留空：仅限局域网。",
   "setAdmins": "服务器管理员",

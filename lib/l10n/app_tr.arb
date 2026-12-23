@@ -1315,6 +1315,8 @@
   "setFileMaxHelp": "Daha büyük dosyalar kişiler arasında doğrudan gider.",
   "setFileQuota": "Kişi başına yer, MB",
   "setFileQuotaHelp": "Bir kişinin toplam ne kadar dosya yükleyebileceği. 0: sınırsız.",
+  "setDiskReserve": "Boş tutulacak disk alanı, MB",
+  "setDiskReserveHelp": "Bundan az yer kaldığında yeni dosyalar kabul edilmez, mesajlar çalışmaya devam eder. 0: ayrılan yer yok.",
   "setStun": "STUN sunucuları",
   "setStunHelp": "Dosyaların doğrudan gönderilmesine yardım eder, virgülle ayrılmış host:port. Boş: yalnızca yerel ağ.",
   "setAdmins": "Sunucu yöneticileri",

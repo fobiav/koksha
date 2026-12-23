@@ -1315,6 +1315,8 @@
   "setFileMaxHelp": "これより大きいファイルは、人から人へ直接送られます。",
   "setFileQuota": "1人あたりの容量（MB）",
   "setFileQuotaHelp": "1人がアップロードできるファイルの合計。0 は無制限です。",
+  "setDiskReserve": "確保する空き容量（MB）",
+  "setDiskReserveHelp": "空きがこれより少なくなると新しいファイルは受け付けませんが、メッセージは引き続き使えます。0 は確保なしです。",
   "setStun": "STUN サーバー",
   "setStunHelp": "ファイルの直接転送を助けます。host:port をコンマで区切ります。空欄：ローカルネットワークのみ。",
   "setAdmins": "サーバー管理者",

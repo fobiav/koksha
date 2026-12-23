@@ -4315,6 +4315,12 @@ class L10nZh extends L10n {
   String get setFileQuotaHelp => '每人最多可上传的文件总量。0 表示不限制。';
 
   @override
+  String get setDiskReserve => '保留的磁盘空间，MB';
+
+  @override
+  String get setDiskReserveHelp => '剩余空间低于此值时不再接收新文件，消息仍可正常使用。0 表示不保留。';
+
+  @override
   String get setStun => 'STUN 服务器';
 
   @override
