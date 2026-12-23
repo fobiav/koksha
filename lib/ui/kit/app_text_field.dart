@@ -201,7 +201,10 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (w.label != null) ...[Text(capitals(context, w.label!), style: t.text.section), SizedBox(height: t.space.xs + 2)],
+        if (w.label != null) ...[
+          Text(capitals(context, w.label!), style: t.text.section),
+          SizedBox(height: t.space.xs + 2),
+        ],
         Focus(
           canRequestFocus: false,
           skipTraversal: true,

@@ -129,7 +129,8 @@ void main() {
 
   test('the first in the call makes the key and hands it to those who join, a new one after someone leaves', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     final c = container();
     await c.read(activeCallProvider.notifier).join('!r');
     expect(engine.connectedKey, hasLength(32));
@@ -155,7 +156,8 @@ void main() {
 
   test('someone who joined later waits for the key; the call ended: hung up', () async {
     final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
-    client.onJoin = (_) => JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     final c = container();
     await c.read(activeCallProvider.notifier).join('!r');
     expect(engine.connectedKey, isNull);
@@ -196,7 +198,8 @@ void main() {
 
   test('microphone processing from settings, sharing a window with sound', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     final c = container();
     await c.read(activeCallProvider.notifier).join('!r');
     expect(engine.mic, const MicProcessing(autoGain: true));
@@ -251,7 +254,8 @@ void main() {
       ),
     ];
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     final c = container();
     final ctl = c.read(activeCallProvider.notifier);
     await ctl.join('!r');
@@ -281,7 +285,8 @@ void main() {
 
   test('drawing right on the screen: the shortcut, a stroke on the stream board, the end', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     engine.people = [const EngineParticipant(identity: '$me|A', local: true, screenOn: true)];
     final overlay = FakeOverlay();
     final c = container(overlay: overlay);
@@ -325,7 +330,8 @@ void main() {
 
   test('drawings on my stream are seen over my screen and disappear with it', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
     final overlay = FakeOverlay();
     final c = container(overlay: overlay);
@@ -362,7 +368,8 @@ void main() {
 
   test('drawings: a stroke goes to everyone, others\' arrive, a newcomer gets the own ones', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
     final c = container();
     c.listen(drawingProvider, (_, _) {});
@@ -456,7 +463,8 @@ void main() {
   recordingCall(RoomKind kind, Role role) async {
     client.roomList = [roomOf(kind, role)];
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     engine.people = [
       const EngineParticipant(identity: '$me|A', local: true),
       const EngineParticipant(identity: '$bob|B'),
@@ -785,7 +793,8 @@ void main() {
 
   test('a line is sent in parts while being drawn and assembled back', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
     final c = container();
     c.listen(drawingProvider, (_, _) {});
@@ -823,7 +832,8 @@ void main() {
 
   test('the sharer decides who draws on their screen', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     engine.people = [
       const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
       const EngineParticipant(identity: '$bob|B', screenOn: true),
@@ -900,7 +910,8 @@ void main() {
 
   test('a microphone turned off in advance stays off, turning the sound off mutes the microphone too', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     final c = container();
     final self = c.read(selfAudioProvider.notifier)..toggleMic();
     await c.read(activeCallProvider.notifier).join('!r');
@@ -961,7 +972,8 @@ void main() {
 
   testWidgets('a question before a call, an ongoing call is joined at once', (tester) async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     const room = RoomItem(
       canInvite: true,
       proposals: 0,
@@ -1032,7 +1044,8 @@ void main() {
     debugDesktopOverride = true;
     addTearDown(() => debugDesktopOverride = null);
     final alone = callOf([member(me, 'A', 10, self: true)]);
-    client.onJoin = (_) => JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     final c = container();
     await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
     await tester.pumpWidget(
