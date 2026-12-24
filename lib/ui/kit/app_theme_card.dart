@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 
 /// A theme card: a miniature chat in its colours and the title.
 class AppThemeCard extends StatelessWidget {
@@ -43,7 +44,7 @@ class AppThemeCard extends StatelessWidget {
           borderRadius: radius,
           side: BorderSide(color: selected ? c.accent : c.accent.withValues(alpha: 0), width: 2),
         ),
-        child: InkWell(
+        child: AppInk(
           borderRadius: radius,
           onTap: onTap,
           child: Padding(

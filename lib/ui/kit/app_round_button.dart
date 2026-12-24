@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_badge.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// Colour of a round button.
@@ -28,10 +29,9 @@ class AppRoundButton extends StatelessWidget {
   final double size;
 
   /// A small gear in the corner (and the right mouse button): settings of what
-  /// the button turns on. Gets the place above the button where to open the
-  /// menu.
+  /// the button turns on. Gets the place of the button: the menu opens above it.
   final String? moreTooltip;
-  final void Function(Offset above)? onMore;
+  final void Function(Rect button)? onMore;
   final bool autofocus;
 
   @override
@@ -52,10 +52,10 @@ class AppRoundButton extends StatelessWidget {
           builder: (onHighlight) => Material(
             color: bg,
             shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
+            child: AppInk(
+              circle: true,
               autofocus: autofocus,
-              highlightColor: fg.withValues(alpha: 0.2),
+              tint: fg,
               onHighlightChanged: onHighlight,
               onTap: onPressed,
               child: SizedBox(
@@ -72,7 +72,7 @@ class AppRoundButton extends StatelessWidget {
     if (more == null) return button;
     void open() {
       final box = context.findRenderObject()! as RenderBox;
-      more(box.localToGlobal(Offset.zero));
+      more(box.localToGlobal(Offset.zero) & box.size);
     }
 
     return GestureDetector(
@@ -89,8 +89,8 @@ class AppRoundButton extends StatelessWidget {
               child: Material(
                 color: c.surfaceRaised,
                 shape: CircleBorder(side: BorderSide(color: c.borderStrong)),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
+                child: AppInk(
+                  circle: true,
                   onTap: open,
                   child: SizedBox.square(dimension: 22, child: Icon(AppIcons.settings, size: 13, color: c.textStrong)),
                 ),
@@ -153,8 +153,8 @@ class AppFloatingButton extends StatelessWidget {
             color: c.surfaceRaised,
             elevation: 4,
             shape: CircleBorder(side: BorderSide(color: c.border)),
-            child: InkWell(
-              customBorder: const CircleBorder(),
+            child: AppInk(
+              circle: true,
               onTap: onPressed,
               child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: c.textStrong)),
             ),

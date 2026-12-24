@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 
@@ -35,7 +36,7 @@ class AppPinBar extends StatelessWidget {
     final c = t.colors;
     return Material(
       color: c.surface,
-      child: InkWell(
+      child: AppInk(
         onTap: onTap,
         child: Container(
           height: 50,

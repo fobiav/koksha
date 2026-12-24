@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 
 /// An option in [AppSegmented].
 class AppSegment<T> {
@@ -30,8 +31,8 @@ class AppSegmented<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    Widget segment(AppSegment<T> s) => MouseRegion(
-      cursor: SystemMouseCursors.click,
+    Widget segment(AppSegment<T> s) => AppHover(
+      borderRadius: BorderRadius.circular(t.radii.s),
       child: GestureDetector(
         onTap: () => onChanged(s.value),
         child: AnimatedContainer(

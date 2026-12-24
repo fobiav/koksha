@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +54,39 @@ void main() {
     await mouse.moveTo(const Offset(400, 300));
     await tester.pump();
     await mouse.moveTo(const Offset(-10, -10));
+    await tester.pump();
+    expect(opacity(), 0);
+  });
+
+  testWidgets('controls stay while a menu is open over them', (tester) async {
+    late BuildContext inside;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            PageRouteBuilder<T>(settings: settings, pageBuilder: (context, _, _) => builder(context)),
+        home: AppIdle(
+          child: Builder(
+            builder: (context) {
+              inside = context;
+              return const AppIdleFade(child: SizedBox.expand());
+            },
+          ),
+        ),
+      ),
+    );
+    double opacity() => tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+    final menu = PageRouteBuilder<void>(opaque: false, pageBuilder: (_, _, _) => const SizedBox.expand());
+    unawaited(Navigator.of(inside).push(menu));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    expect(opacity(), 1);
+
+    Navigator.of(inside).pop();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(opacity(), 1);
+    await tester.pump(const Duration(seconds: 5));
     await tester.pump();
     expect(opacity(), 0);
   });

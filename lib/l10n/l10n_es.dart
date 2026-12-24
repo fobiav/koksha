@@ -1869,6 +1869,14 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Añadiendo stickers';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done de $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'Paquete «$name» añadido';
   }
@@ -3116,6 +3124,9 @@ class L10nEs extends L10n {
   @override
   String get settingMicThresholdDescription =>
       'Por debajo de la marca el micrófono calla, por encima se abre';
+
+  @override
+  String get settingCallVolume => 'Volumen de la llamada';
 
   @override
   String get settingMicGain => 'Ganancia del micrófono';

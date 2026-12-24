@@ -1845,6 +1845,10 @@ enum UpdateKind {
 
   /// Personal app settings changed (see `client_pref`).
   clientPrefs,
+
+  /// A pack is being imported from Telegram by the link `room_id`: `title` is its name, `body` is
+  /// how many stickers are done, `done/total`.
+  stickerImport,
 }
 
 /// A status the person chose.

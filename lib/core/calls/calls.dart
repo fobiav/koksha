@@ -334,6 +334,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         _devices = devices;
         unawaited(_engine?.setDevices(devices).catchError((Object _) {}));
       }
+      _applyMaster();
     });
     // One subscription to both: turning the sound off changes the microphone too.
     ref.listen(_selfProvider, (_, _) => unawaited(_applySelf(ref.read(selfAudioProvider))));
@@ -346,6 +347,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// Holds the system microphone volume while the call is on.
   Microphone? _held;
   CallDevices? _devices;
+
+  void _applyMaster() {
+    final volume = ref.read(settingsProvider.notifier).valueOf(callVolumeSetting) / 100;
+    unawaited(_engine?.setMasterVolume(volume).catchError((Object _) {}));
+  }
 
   CallDevices _callDevices() {
     final s = ref.read(settingsProvider.notifier);
@@ -438,6 +444,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _requestKey();
     _checkAlone();
     _applyMuted();
+    _applyMaster();
     // Volumes of people from previous calls.
     for (final MapEntry(:key, value: v) in ref.read(callVolumesProvider).entries) {
       final (user, screen) = CallVolumes.parse(key);

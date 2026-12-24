@@ -141,6 +141,9 @@ abstract interface class WindowFrame implements Listenable {
 
   /// The "maximise" button: the system shows window layouts at it.
   Widget maximizeArea(Widget child);
+
+  /// The mouse is over that button.
+  bool overMaximize();
 }
 
 /// Own frame of the main window; `null` means the system draws it.

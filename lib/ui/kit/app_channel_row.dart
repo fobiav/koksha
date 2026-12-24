@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_long_press.dart';
 
 /// A server channel row: icon and name, 32 points high.
@@ -99,9 +100,8 @@ class AppAddRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return InkWell(
+    return AppInk(
       borderRadius: BorderRadius.circular(t.radii.m * 1.25),
-      hoverColor: c.hover,
       onTap: onTap,
       child: SizedBox(
         height: 64,

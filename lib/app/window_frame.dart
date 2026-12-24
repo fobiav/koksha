@@ -9,10 +9,19 @@ import '../ui/kit/kit.dart';
 /// Window content under its own title bar. Without [frame] (phone, system
 /// frame) and in full screen there is no bar.
 class WindowFrameHost extends ConsumerWidget {
-  const WindowFrameHost({super.key, required this.frame, required this.title, required this.child});
+  const WindowFrameHost({
+    super.key,
+    required this.frame,
+    required this.title,
+    required this.closeMenus,
+    required this.child,
+  });
 
   final WindowFrame? frame;
   final String title;
+
+  /// Closes the menus open in the window.
+  final VoidCallback closeMenus;
   final Widget child;
 
   @override
@@ -26,15 +35,21 @@ class WindowFrameHost extends ConsumerWidget {
         if (bar)
           ListenableBuilder(
             listenable: f,
-            builder: (context, _) => AppTitleBar(
-              title: title,
-              labels: (minimize: l.windowMinimize, maximize: l.windowMaximize, close: l.close),
-              maximized: f.maximized,
-              onMinimize: f.minimize,
-              onMaximize: f.toggleMaximize,
-              onClose: f.close,
-              dragArea: f.dragArea,
-              maximizeArea: f.maximizeArea,
+            // The bar is above the screens, so a press on it does not reach the
+            // barrier of an open menu.
+            builder: (context, _) => Listener(
+              onPointerDown: (_) => closeMenus(),
+              child: AppTitleBar(
+                title: title,
+                labels: (minimize: l.windowMinimize, maximize: l.windowMaximize, close: l.close),
+                maximized: f.maximized,
+                onMinimize: f.minimize,
+                onMaximize: f.toggleMaximize,
+                onClose: f.close,
+                dragArea: f.dragArea,
+                maximizeArea: f.maximizeArea,
+                overMaximize: f.overMaximize,
+              ),
             ),
           ),
         Expanded(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_text_field.dart';
 import 'emoji_data.dart';
@@ -84,7 +85,7 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
                 for (final (i, tab) in tabs.indexed)
                   Tooltip(
                     message: tab.$2,
-                    child: InkWell(
+                    child: AppInk(
                       borderRadius: BorderRadius.circular(t.radii.s),
                       onTap: () => setState(() => _group = i),
                       child: Container(
@@ -111,7 +112,7 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
                   maxCrossAxisExtent: 40,
                   children: [
                     for (final e in items)
-                      InkWell(
+                      AppInk(
                         borderRadius: BorderRadius.circular(t.radii.s),
                         onTap: () => widget.onPicked(e),
                         child: Center(child: Text(e, style: t.text.body.copyWith(fontSize: 22))),
@@ -134,7 +135,7 @@ class AppEmojiButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return InkWell(
+    return AppInk(
       borderRadius: BorderRadius.circular(t.radii.s),
       onTap: onTap,
       child: SizedBox(

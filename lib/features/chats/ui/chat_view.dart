@@ -233,20 +233,25 @@ class _ChatViewState extends ConsumerState<ChatView> {
             const AppGap.s(),
           ],
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: peer != null && !room!.peerDeleted
-                  ? () => showPersonCard(context, ref, peer)
-                  : room?.kind == RoomKind.group
-                  ? () => showMembersDialog(context, ref, room!)
-                  : null,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
-                  if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
-                ],
+            child: AppHover(
+              enabled: peer != null && !room!.peerDeleted || room?.kind == RoomKind.group,
+              borderRadius: BorderRadius.circular(context.tokens.radii.s),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: peer != null && !room!.peerDeleted
+                    ? () => showPersonCard(context, ref, peer)
+                    : room?.kind == RoomKind.group
+                    ? () => showMembersDialog(context, ref, room!)
+                    : null,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
+                    if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
+                  ],
+                ),
               ),
             ),
           ),

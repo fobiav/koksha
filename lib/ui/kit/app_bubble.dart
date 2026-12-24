@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_drag_select.dart';
+import 'app_hover.dart';
 import 'app_theme_spot.dart';
 
 /// Message bubble. Own ones differ by colour, all stand on the left.
@@ -113,8 +114,9 @@ class AppHiddenMessage extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.click,
+  Widget build(BuildContext context) => AppHover(
+    borderRadius: BorderRadius.circular(context.tokens.radii.s),
+    padding: const EdgeInsets.symmetric(horizontal: 6),
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onOpen,
@@ -440,8 +442,8 @@ class AppBubbleQuote extends StatelessWidget {
       ),
     );
     if (onTap == null) return quote;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
+    return AppHover(
+      borderRadius: BorderRadius.circular(context.tokens.radii.s),
       child: GestureDetector(onTap: onTap, child: quote),
     );
   }

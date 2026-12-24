@@ -1,0 +1,77 @@
+name: tmp
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+jobs:
+  flash:
+    runs-on: windows-2022
+    steps:
+      - shell: pwsh
+        run: |
+          curl.exe -sLo k.zip https://github.com/fobiav/koksha/releases/download/v0.1.12/koksha-windows-x64-portable.zip
+          Expand-Archive k.zip k
+          $exe = (Get-ChildItem k -Recurse -Filter koksha.exe)[0].FullName
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -ReferencedAssemblies System.Drawing.Common,System.Drawing.Primitives,System.Collections,System.Console,System.Threading.Thread,System.Diagnostics.Process,System.Linq,System.Private.Windows.GdiPlus -TypeDefinition @"
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Threading; using System.Diagnostics;
+          public class F {
+          [StructLayout(LayoutKind.Sequential)] public struct R { public int l,t,r,b; }
+          [StructLayout(LayoutKind.Sequential)] struct BI { public int size,w,h; public short planes,bits; public int comp,img,x,y,used,imp,c; }
+          [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+          [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+          [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+          [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+          [DllImport("user32.dll")] static extern bool EnableWindow(IntPtr h, bool on);
+          [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+          [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int g, uint f);
+          [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+          [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr h);
+          [DllImport("gdi32.dll")] static extern IntPtr CreateDIBSection(IntPtr dc, ref BI bi, uint u, out IntPtr bits, IntPtr s, uint o);
+          [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+          [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint op);
+          const int N = 40;
+          static void Front(IntPtr h) { keybd_event(0x12,0,0,IntPtr.Zero); SetForegroundWindow(h); keybd_event(0x12,0,2,IntPtr.Zero); }
+          public static void Run(IntPtr w, IntPtr other) {
+            Console.OutputEncoding = Encoding.UTF8;
+            SetWindowPos(w, IntPtr.Zero, 80, 60, 800, 600, 4);
+            SetWindowPos(other, IntPtr.Zero, 700, 500, 300, 200, 4);
+            Thread.Sleep(1500);
+            R r; GetWindowRect(w, out r); Console.WriteLine("rect "+r.l+","+r.t+" "+r.r+","+r.b);
+            string now = "start"; bool stop = false;
+            var log = new List<string>();
+            var th = new Thread(() => {
+              IntPtr sdc = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(sdc);
+              var bi = new BI { size = 40, w = N, h = -N*4, planes = 1, bits = 32 }; IntPtr bits;
+              SelectObject(dc, CreateDIBSection(sdc, ref bi, 0, out bits, IntPtr.Zero, 0));
+              var px = new int[N*N*4]; string[] last = new string[4]; var sw = Stopwatch.StartNew(); int n = 0;
+              int mx=(r.l+r.r)/2-150, my=(r.t+r.b)/2-100;
+              while (!stop) {
+                BitBlt(dc,0,0,N,N,sdc,r.l-N/2,my,0x00CC0020); BitBlt(dc,0,N,N,N,sdc,r.r-N/2,my,0x00CC0020);
+                BitBlt(dc,0,2*N,N,N,sdc,mx,r.t-N/2,0x00CC0020); BitBlt(dc,0,3*N,N,N,sdc,mx,r.b-N/2,0x00CC0020);
+                Marshal.Copy(bits, px, 0, px.Length); n++;
+                for (int s = 0; s < 4; s++) { var sb = new StringBuilder();
+                  for (int i = 0; i < N; i++) { int v = s < 2 ? px[(s*N+20)*N+i] : px[(s*N+i)*N+20]; sb.Append(((v>>16&255)+(v>>8&255)+(v&255))/3).Append(' '); }
+                  var t = sb.ToString(); if (t != last[s]) { last[s] = t; lock(log) log.Add(sw.ElapsedMilliseconds+" ms ["+now+"] "+"LRTB"[s]+": "+t); } }
+              }
+              lock(log) log.Add("frames "+n+" in "+sw.ElapsedMilliseconds);
+            }); th.Start();
+            Thread.Sleep(500);
+            for (int k = 0; k < 2; k++) {
+              now = "app front"; Front(w); Thread.Sleep(1200); lock(log) log.Add("front ok "+(GetForegroundWindow()==w));
+              now = "other front"; Front(other); Thread.Sleep(1200); lock(log) log.Add("other ok "+(GetForegroundWindow()==other));
+            }
+            now = "app front"; Front(w); Thread.Sleep(1200);
+            now = "disable"; EnableWindow(w, false); Thread.Sleep(700); now = "enable"; EnableWindow(w, true); Thread.Sleep(700);
+            stop = true; th.Join(); foreach (var l in log) Console.WriteLine(l);
+          } }
+          "@
+          Start-Process $exe
+          $n = Start-Process notepad -PassThru
+          Start-Sleep 12
+          $w = [F]::FindWindow("FLUTTER_RUNNER_WIN32_WINDOW", [NullString]::Value)
+          [F]::Run($w, [F]::FindWindow("Notepad", [NullString]::Value))
+          $bmp = New-Object System.Drawing.Bitmap 1024, 768
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+          $s = New-Object System.Drawing.Bitmap $bmp, 512, 384
+          $m = New-Object IO.MemoryStream; $s.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          echo "IMG:$([Convert]::ToBase64String($m.ToArray()))"

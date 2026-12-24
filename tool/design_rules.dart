@@ -29,15 +29,25 @@ final rules = <(RegExp, String)>[
 /// A violation: file, line, explanation.
 typedef Violation = ({String file, int line, String rule, String code});
 
+/// What is forbidden everywhere but in the given component.
+final onlyIn = <(RegExp, String, String)>[
+  (RegExp(r'\bInk(Well|Response)\('), 'lib/ui/kit/app_hover.dart', 'pressable areas: only AppInk or AppHover'),
+];
+
 List<Violation> checkDesignRules(Directory root) {
   final lib = Directory('${root.path}/lib');
   final out = <Violation>[];
   for (final f in lib.listSync(recursive: true).whereType<File>()) {
     final rel = f.path.substring(root.path.length + 1).replaceAll(r'\', '/');
-    if (!rel.endsWith('.dart') || allowedDirs.any(rel.startsWith)) continue;
+    if (!rel.endsWith('.dart')) continue;
+    final free = allowedDirs.any(rel.startsWith);
     final lines = f.readAsLinesSync();
     for (var i = 0; i < lines.length; i++) {
       final code = lines[i].split('//').first;
+      for (final (re, home, why) in onlyIn) {
+        if (rel != home && re.hasMatch(code)) out.add((file: rel, line: i + 1, rule: why, code: lines[i].trim()));
+      }
+      if (free) continue;
       for (final (re, why) in rules) {
         if (re.hasMatch(code)) out.add((file: rel, line: i + 1, rule: why, code: lines[i].trim()));
       }

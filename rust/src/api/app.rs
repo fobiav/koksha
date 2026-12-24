@@ -20,3 +20,9 @@ pub fn set_capture_protection(on: bool) -> bool {
 pub fn flash_window() {
     crate::protect::flash_window();
 }
+
+/// The mouse is over the "maximise" button drawn by the app (Windows).
+#[frb(sync)]
+pub fn mouse_over_maximize_button() -> bool {
+    crate::protect::over_maximize_button()
+}

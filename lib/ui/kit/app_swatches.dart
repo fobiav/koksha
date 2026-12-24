@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// A coloured circle to choose; the chosen one has a ring.
@@ -37,7 +38,7 @@ class AppColorDot extends StatelessWidget {
         button: true,
         selected: selected,
         label: tooltip,
-        child: InkWell(
+        child: AppInk(
           borderRadius: radius,
           onTap: onTap,
           child: Container(
@@ -94,7 +95,7 @@ class AppBackdropCard extends StatelessWidget {
           borderRadius: radius,
           side: BorderSide(color: selected ? c.accent : c.border, width: 2),
         ),
-        child: InkWell(
+        child: AppInk(
           onTap: onTap,
           child: SizedBox(
             height: 64,

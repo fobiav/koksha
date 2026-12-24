@@ -978,6 +978,18 @@
       }
     }
   },
+  "stickerImporting": "Adding stickers",
+  "stickerImported": "{done} of {total}",
+  "@stickerImported": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "stickerAdded": "Pack “{name}” added",
   "@stickerAdded": {
     "placeholders": {
@@ -1778,6 +1790,7 @@
   "settingMicAutoDescription": "The microphone is always open, noise suppression removes silence",
   "settingMicThreshold": "Sensitivity threshold",
   "settingMicThresholdDescription": "Below the mark on the bar the microphone is silent, above it opens",
+  "settingCallVolume": "Call volume",
   "settingMicGain": "Microphone gain",
   "decibels": "{value} dB",
   "@decibels": {

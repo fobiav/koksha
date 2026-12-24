@@ -29,6 +29,7 @@ export 'app_equalizer.dart';
 export 'app_floating.dart';
 export 'app_frequency_graph.dart';
 export 'app_gap.dart';
+export 'app_hover.dart';
 export 'app_icon.dart';
 export 'app_icon_button.dart';
 export 'app_idle.dart';

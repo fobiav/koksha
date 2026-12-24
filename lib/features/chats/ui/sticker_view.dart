@@ -241,7 +241,7 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
             onMenu: (at) => _stickerMenu(context, r, at),
             child: GestureDetector(
               onSecondaryTapUp: (d) => _stickerMenu(context, r, d.globalPosition),
-              child: InkWell(
+              child: AppInk(
                 borderRadius: BorderRadius.circular(t.radii.m),
                 onTap: () => _send(r.pack, r.sticker),
                 child: Tooltip(

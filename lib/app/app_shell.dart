@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/calls/calls.dart';
+import '../core/errors.dart';
 import '../core/messaging/messaging.dart';
 import '../core/messaging/p2p.dart';
 import '../core/settings/setting.dart';
@@ -39,6 +40,13 @@ class AppShell extends ConsumerWidget {
     ref.watch(accountBackupProvider);
     // Packs from Telegram follow their originals.
     ref.watch(telegramPacksProvider);
+    // An imported pack is announced wherever one is.
+    ref.listen(stickerImportEndsProvider, (_, next) {
+      final end = next.value;
+      if (end == null) return;
+      if (end.error case final e?) return showError(context, e);
+      showAppToast(context, l.stickerAdded(end.added!.name), tone: AppStatusTone.success);
+    });
     // Call recording lives while the account is open: the saved file is
     // announced even if the call has already ended.
     ref.listen(recordingProvider.select((s) => s.notice), (_, n) {

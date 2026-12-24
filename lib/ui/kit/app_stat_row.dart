@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_status.dart';
 
 /// A metric row: name on the left, value on the right (a bad one in red).
@@ -55,7 +56,7 @@ class AppPingChip extends StatelessWidget {
     final c = t.colors;
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: AppInk(
         borderRadius: BorderRadius.circular(6),
         onTap: onTap,
         child: Padding(

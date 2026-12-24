@@ -2,6 +2,7 @@
 //! encrypted files, references to own and added packs are in `prefs.enc` (`stickers`). The server
 //! knows nothing about stickers.
 
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -15,6 +16,8 @@ use crate::error::{CoreError, CoreResult, ErrorCode};
 /// The largest sticker picture and the largest pack.
 pub const STICKER_MAX_BYTES: u64 = 512 * 1024;
 pub const PACK_MAX: usize = 120;
+/// How many stickers are downloaded or uploaded at the same time.
+pub(super) const AT_ONCE: usize = 4;
 const NAME_MAX: usize = 64;
 const PACK_FILE: &str = "stickers.json";
 
@@ -265,7 +268,7 @@ impl Client {
         serde_json::from_slice(&bytes).map_err(|_| bad("this is not a sticker pack"))
     }
 
-    async fn upload_sticker(&self, new: NewSticker) -> CoreResult<StickerFile> {
+    pub(super) async fn upload_sticker(&self, new: NewSticker) -> CoreResult<StickerFile> {
         let NewSticker {
             file_name,
             data,
@@ -306,9 +309,12 @@ impl Client {
             return Err(bad("more than 120 stickers in the pack"));
         }
         let mut stickers = keep;
-        for new in add {
-            stickers.push(self.upload_sticker(new).await?);
-        }
+        let new: Vec<StickerFile> = stream::iter(add)
+            .map(|new| self.upload_sticker(new))
+            .buffered(AT_ONCE)
+            .try_collect()
+            .await?;
+        stickers.extend(new);
         if stickers.is_empty() {
             return Err(bad("no stickers in the pack"));
         }
@@ -349,6 +355,23 @@ impl Client {
         telegram: Option<TelegramSource>,
     ) -> CoreResult<StickerPackRef> {
         let link = self.upload_pack(name, Vec::new(), add, telegram).await?;
+        self.add_own_pack(link).await
+    }
+
+    /// A new own pack of stickers that are already uploaded.
+    pub(super) async fn new_uploaded_pack(
+        &self,
+        name: &str,
+        stickers: Vec<StickerFile>,
+        telegram: TelegramSource,
+    ) -> CoreResult<StickerPackRef> {
+        let link = self
+            .upload_pack(name, stickers, Vec::new(), Some(telegram))
+            .await?;
+        self.add_own_pack(link).await
+    }
+
+    async fn add_own_pack(&self, link: PackLink) -> CoreResult<StickerPackRef> {
         let r = StickerPackRef::from(&link);
         self.save_links(|l| l.push(link)).await?;
         Ok(r)

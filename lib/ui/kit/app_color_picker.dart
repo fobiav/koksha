@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_gap.dart';
+import 'app_hover.dart';
 import 'app_slider.dart';
 import 'app_text.dart';
 import 'app_text_field.dart';
@@ -119,7 +120,7 @@ class _AppColorPickerState extends State<AppColorPicker> {
               Semantics(
                 button: true,
                 label: colorHex(Color(p)),
-                child: InkWell(
+                child: AppInk(
                   borderRadius: BorderRadius.circular(t.radii.s),
                   onTap: () => _set(HSVColor.fromColor(Color(p))),
                   child: Container(
@@ -157,7 +158,7 @@ class AppColorSwatch extends StatelessWidget {
     final t = context.tokens;
     return Tooltip(
       message: tooltip ?? colorHex(color),
-      child: InkWell(
+      child: AppInk(
         borderRadius: BorderRadius.circular(t.radii.s),
         onTap: onTap,
         child: Container(

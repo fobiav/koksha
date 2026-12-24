@@ -1,10 +1,11 @@
 //! A Telegram sticker pack by link: the server fetches it with its bot, here an own pack is made of
 //! it (spec 03 §3.4.3).
 
+use futures_util::{StreamExt, stream};
 use koksha_proto::telegram::{TelegramSticker, TelegramStickerKind, TelegramStickerSet};
 
-use super::stickers::{NewSticker, PackPart, StickerFile, TelegramSource};
-use super::{Client, StickerPackRef};
+use super::stickers::{AT_ONCE, NewSticker, PACK_MAX, PackPart, StickerFile, TelegramSource};
+use super::{Client, ClientUpdate, StickerPackRef, UpdateKind};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 
 /// Pack name from `t.me/addstickers/Name`, `tg://addstickers?set=Name` or the name itself.
@@ -127,14 +128,43 @@ impl Client {
     pub async fn import_telegram_pack(&self, link: &str) -> CoreResult<StickerPackRef> {
         let name = set_name(link).ok_or_else(|| bad("this is not a sticker pack link"))?;
         let set = self.telegram_set(&name).await?;
-        let mut add = Vec::new();
-        for (i, s) in set.stickers.iter().enumerate() {
-            add.extend(self.telegram_sticker(&name, i, s).await?);
+        let total = set.stickers.len();
+        if total > PACK_MAX {
+            return Err(bad("more than 120 stickers in the pack"));
         }
-        if add.is_empty() {
+        let tell = |done: usize| {
+            self.emit(ClientUpdate {
+                room_id: Some(link.to_owned()),
+                title: Some(set.title.clone()),
+                body: Some(format!("{done}/{total}")),
+                ..ClientUpdate::of(UpdateKind::StickerImport)
+            });
+        };
+        tell(0);
+        let (set_ref, name_ref) = (&set, &name);
+        let mut coming = stream::iter(0..total)
+            .map(|i| async move {
+                match self
+                    .telegram_sticker(name_ref, i, &set_ref.stickers[i])
+                    .await?
+                {
+                    Some(new) => self.upload_sticker(new).await.map(Some),
+                    None => Ok(None),
+                }
+            })
+            .buffered(AT_ONCE);
+        let mut files = Vec::new();
+        let mut done = 0;
+        while let Some(file) = coming.next().await {
+            files.extend(file?);
+            done += 1;
+            tell(done);
+        }
+        drop(coming);
+        if files.is_empty() {
             return Err(bad("the pack has no stickers that can be shown"));
         }
-        self.new_sticker_pack(&set.title, add, Some(source(&set)))
+        self.new_uploaded_pack(&set.title, files, source(&set))
             .await
     }
 

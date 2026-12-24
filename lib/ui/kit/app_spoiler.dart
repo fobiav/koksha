@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// A picture or video under a spoiler: heavily blurred until pressed.
@@ -23,8 +24,8 @@ class _AppSpoilerState extends State<AppSpoiler> {
   Widget build(BuildContext context) {
     if (_open) return widget.child;
     final t = context.tokens;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
+    return AppHover(
+      borderRadius: BorderRadius.circular(t.radii.m),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => _open = true),

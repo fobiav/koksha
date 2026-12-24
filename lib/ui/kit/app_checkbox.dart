@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 
 /// A checkbox with a caption; the whole row is pressable. With an explanation
 /// (`description`) the caption is bold: switches in settings look like this.
@@ -39,7 +40,7 @@ class AppCheckbox extends StatelessWidget {
       ),
     );
     final note = description;
-    return InkWell(
+    return AppInk(
       borderRadius: BorderRadius.circular(t.radii.m),
       onTap: onChanged == null ? null : () => onChanged!(!value),
       child: Padding(

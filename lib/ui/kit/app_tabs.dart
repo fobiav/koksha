@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_badge.dart';
+import 'app_hover.dart';
 
 /// A tab for [AppTabs]; `count` is the unread number.
 class AppTab<T> {
@@ -36,8 +37,8 @@ class AppTabs<T> extends StatelessWidget {
         children: [
           for (final tab in tabs)
             Expanded(
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
+              child: AppHover(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(t.radii.s)),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(tab.value),

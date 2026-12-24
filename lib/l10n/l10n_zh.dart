@@ -1795,6 +1795,14 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get stickerImporting => '正在添加贴纸';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return '贴纸包“$name”已添加';
   }
@@ -3014,6 +3022,9 @@ class L10nZh extends L10n {
 
   @override
   String get settingMicThresholdDescription => '音量条低于标记时麦克风静音，高于标记时开启';
+
+  @override
+  String get settingCallVolume => '通话音量';
 
   @override
   String get settingMicGain => '麦克风增益';

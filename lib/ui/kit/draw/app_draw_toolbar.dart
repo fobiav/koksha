@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../theme/tokens.dart';
 import '../app_color_picker.dart';
+import '../app_hover.dart';
 import '../app_icon.dart';
 import '../app_icon_button.dart';
 import '../app_popup.dart';
@@ -276,8 +277,8 @@ class _Swatch extends StatelessWidget {
     if (onTap == null) return dot;
     return Tooltip(
       message: tooltip ?? '',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
+      child: AppHover(
+        circle: true,
         child: GestureDetector(onTap: onTap, child: dot),
       ),
     );

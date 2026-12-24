@@ -326,13 +326,16 @@ class MessageTile extends ConsumerWidget {
               titleColor: item.mine && !flat ? null : t.colors.link,
             ),
           if (item.sticker case final st?)
-            GestureDetector(
-              onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
-              child: Tooltip(
-                message: st.emoji ?? st.pack.name,
-                child: item.attachments.isEmpty
-                    ? const AppIcon(AppIcons.sticker)
-                    : StickerImage(file: item.attachments.first, size: 160),
+            AppHover(
+              borderRadius: BorderRadius.circular(t.radii.m),
+              child: GestureDetector(
+                onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
+                child: Tooltip(
+                  message: st.emoji ?? st.pack.name,
+                  child: item.attachments.isEmpty
+                      ? const AppIcon(AppIcons.sticker)
+                      : StickerImage(file: item.attachments.first, size: 160),
+                ),
               ),
             )
           else
@@ -411,10 +414,14 @@ class MessageTile extends ConsumerWidget {
       selected: picked,
       selectable: item.state == SendState.sent,
       sideTime: formatTime(item.ts),
-      avatar: GestureDetector(
-        onTap: item.mine || selecting ? tapToSelect : () => showPersonCard(context, ref, item.sender),
-        onSecondaryTapUp: selecting ? null : (d) => personMenu(d.globalPosition),
-        child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
+      avatar: AppHover(
+        circle: true,
+        enabled: !item.mine || selecting,
+        child: GestureDetector(
+          onTap: item.mine || selecting ? tapToSelect : () => showPersonCard(context, ref, item.sender),
+          onSecondaryTapUp: selecting ? null : (d) => personMenu(d.globalPosition),
+          child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
+        ),
       ),
       hoverAction: reactable
           ? Builder(

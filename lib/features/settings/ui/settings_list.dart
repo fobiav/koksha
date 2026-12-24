@@ -22,11 +22,14 @@ List<Setting<Object>> visibleSettings(SettingsSection section) => [
 /// Settings of a section from the registry or ([only]) a few chosen ones, for
 /// example the microphone right in a call.
 class SettingsList extends ConsumerWidget {
-  const SettingsList(SettingsSection this.section, {super.key}) : only = const [];
-  const SettingsList.only(this.only, {super.key}) : section = null;
+  const SettingsList(SettingsSection this.section, {super.key}) : only = const [], brief = false;
+  const SettingsList.only(this.only, {super.key, this.brief = false}) : section = null;
 
   final SettingsSection? section;
   final List<Setting<Object>> only;
+
+  /// Without explanations: for a small panel.
+  final bool brief;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,11 +46,11 @@ class SettingsList extends ConsumerWidget {
             ToggleSetting() => AppCheckbox(
               value: store.valueOf(s),
               label: s.title(l),
-              description: s.description?.call(l) ?? '',
+              description: brief ? '' : s.description?.call(l) ?? '',
               onChanged: (v) => store.set(s, v),
             ),
             DeviceSetting() => _DeviceSelect(s),
-            RangeSetting() => _RangeRow(s),
+            RangeSetting() => _RangeRow(s, brief: brief),
             EqualizerSetting() => MicEqualizer(s),
             SoundSetting() => SoundRow(s),
             HotkeySetting() => HotkeyRow(s),
@@ -79,9 +82,10 @@ class SettingsList extends ConsumerWidget {
 
 /// A slider: title, value and explanation.
 class _RangeRow extends ConsumerWidget {
-  const _RangeRow(this.setting);
+  const _RangeRow(this.setting, {this.brief = false});
 
   final RangeSetting setting;
+  final bool brief;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,8 +93,9 @@ class _RangeRow extends ConsumerWidget {
     final value = watchSetting(ref, setting);
     final (off, on) = (setting.disabledBy, setting.enabledBy);
     final enabled = (off == null || !watchSetting(ref, off)) && (on == null || watchSetting(ref, on));
+    if (brief && !enabled) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.only(bottom: brief ? 4 : 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -107,7 +112,8 @@ class _RangeRow extends ConsumerWidget {
             divisions: (setting.max - setting.min).round(),
             onChanged: enabled ? (v) => ref.read(settingsProvider.notifier).set(setting, v) : null,
           ),
-          if (setting.description?.call(l) case final note?) AppText.caption(note),
+          if (!brief)
+            if (setting.description?.call(l) case final note?) AppText.caption(note),
         ],
       ),
     );

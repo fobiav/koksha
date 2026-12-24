@@ -1863,6 +1863,14 @@ class L10nUk extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Додаю стікери';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done з $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'Набір «$name» додано';
   }
@@ -3109,6 +3117,9 @@ class L10nUk extends L10n {
   @override
   String get settingMicThresholdDescription =>
       'Нижче позначки на смужці мікрофон мовчить, вище — відкривається';
+
+  @override
+  String get settingCallVolume => 'Гучність дзвінка';
 
   @override
   String get settingMicGain => 'Підсилення мікрофона';

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_menu.dart';
 
@@ -34,7 +35,7 @@ class AppSelect<T> extends StatelessWidget {
     return Material(
       color: c.surfaceRaised,
       borderRadius: radius,
-      child: InkWell(
+      child: AppInk(
         borderRadius: radius,
         onTap: onChanged == null ? null : () => _open(context),
         child: Padding(

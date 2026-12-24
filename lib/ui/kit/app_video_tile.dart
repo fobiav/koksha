@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_idle.dart';
 import 'app_long_press.dart';
@@ -259,9 +260,8 @@ class _AppVideoTileState extends State<AppVideoTile> {
     message: x.tooltip,
     child: Material(
       type: MaterialType.transparency,
-      child: InkWell(
+      child: AppInk(
         borderRadius: BorderRadius.circular(6),
-        hoverColor: _onStage.withValues(alpha: 0.15),
         onTap: switch (x.onMenu) {
           final menu? => () {
             final box = context.findRenderObject()! as RenderBox;

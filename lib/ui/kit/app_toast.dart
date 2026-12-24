@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_status.dart';
 
 /// A short message at the bottom of the window that disappears by itself.
@@ -32,7 +33,7 @@ void showAppToast(BuildContext context, String text, {AppStatusTone tone = AppSt
             ),
             child: onTap == null
                 ? AppStatus(tone: tone, text: text)
-                : InkWell(
+                : AppInk(
                     borderRadius: BorderRadius.circular(ctx.tokens.radii.m),
                     onTap: () {
                       close();

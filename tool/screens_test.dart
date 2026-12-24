@@ -445,6 +445,8 @@ void main() {
     await shoot(tester, 'sidebyside');
     await tap(find.text(_t('Chats')));
     await tap(find.byTooltip(_t('Hang up')).first);
+    // The end of a call takes real time.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tap(find.text('Anna').first);
     await tester.tap(find.byTooltip(_t('Call')));
     await tester.pump(const Duration(seconds: 1));
@@ -455,6 +457,11 @@ void main() {
     engine.changesForTest();
     await tester.pump(const Duration(seconds: 1));
     await shoot(tester, 'chatcall');
+    await tester.tap(find.byTooltip(_t('Microphone settings', key: 'micOptions')));
+    await tester.pump(const Duration(seconds: 1));
+    await shoot(tester, 'micpanel');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(seconds: 1));
     // The window at its smallest size, the call stretched to the limit.
     tester.view.physicalSize = const Size(800, 560);
     await tester.pump(const Duration(seconds: 1));

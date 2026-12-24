@@ -25,9 +25,19 @@ import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
+import 'package:koksha/features/settings/ui/settings_list.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart'
-    show AppDrawSurface, AppEqualizer, AppPreviewTile, AppVideoTile, boardAspect, DrawStroke, DrawTool;
+    show
+        AppDrawSurface,
+        AppEqualizer,
+        AppPreviewTile,
+        AppSelect,
+        AppSlider,
+        AppVideoTile,
+        DrawStroke,
+        DrawTool,
+        boardAspect;
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -1548,10 +1558,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.camera, isNull);
 
-    // Microphone: a short menu on the button.
+    // Microphone: a small panel above the button, applied at once, the devices
+    // in drop-down lists.
     await tester.tap(find.byTooltip('Microphone settings'));
     await tester.pumpAndSettle();
     expect(find.text('All settings and microphone test'), findsOneWidget);
+    final panel = find.ancestor(of: find.byType(SettingsList), matching: find.byType(SingleChildScrollView)).first;
+    final gear = tester.getRect(find.byTooltip('Microphone settings').first);
+    expect(tester.getRect(panel).overlaps(gear), isFalse, reason: 'the panel is beside the button');
+    expect(tester.getRect(panel).bottom, lessThanOrEqualTo(600));
+    expect(find.byType(AppSelect<String>), findsNWidgets(2));
+    tester.widget<AppSlider>(find.byType(AppSlider).first).onChanged!(50);
+    await tester.pumpAndSettle();
+    expect(engine.master, 0.5);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.text('All settings and microphone test'), findsNothing);

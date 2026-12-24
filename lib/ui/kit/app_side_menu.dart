@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// A menu sliding in from the left (the ☰ button). The rest of the window is
@@ -105,7 +106,7 @@ class AppStatusButton extends StatelessWidget {
     return Material(
       color: c.surfaceRaised,
       borderRadius: BorderRadius.circular(t.radii.m),
-      child: InkWell(
+      child: AppInk(
         borderRadius: BorderRadius.circular(t.radii.m),
         onTap: onTap,
         child: Padding(

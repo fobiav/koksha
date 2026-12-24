@@ -15,6 +15,7 @@ import 'package:window_manager/windowing.dart';
 
 import '../log.dart';
 import '../platform.dart';
+import '../rust/bridge/api/app.dart' show mouseOverMaximizeButton;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -233,6 +234,9 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
 
   @override
   Widget maximizeArea(Widget child) => wm.MaximizeButtonArea(window: _window, child: child);
+
+  @override
+  bool overMaximize() => mouseOverMaximizeButton();
 
   @override
   void dispose() {

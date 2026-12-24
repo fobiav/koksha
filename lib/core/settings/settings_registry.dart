@@ -136,6 +136,18 @@ final cameraSetting = DeviceSetting(
   kind: MediaKind.camera,
 );
 
+/// Everything heard in calls: people and streams together, on top of the volume
+/// of each.
+final callVolumeSetting = RangeSetting(
+  key: 'calls.volume',
+  section: SettingsSection.calls,
+  title: (l) => l.settingCallVolume,
+  defaultValue: 100,
+  min: 0,
+  max: 200,
+  format: (l, v) => l.callVolumePercent(v.round()),
+);
+
 /// The microphone is always open (off: it opens by the threshold).
 final micAutoSetting = ToggleSetting(
   key: 'calls.mic_auto',
@@ -518,6 +530,7 @@ final List<Setting<Object>> appSettings = [
   ...soundSettings.values,
   microphoneSetting,
   speakerSetting,
+  callVolumeSetting,
   cameraSetting,
   micAutoSetting,
   micThresholdSetting,

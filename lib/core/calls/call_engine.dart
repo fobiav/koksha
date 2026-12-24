@@ -249,6 +249,9 @@ abstract interface class CallEngine {
   /// devices: 0…2, 1 is as is.
   Future<void> setVolume(String user, double volume, {bool screen = false});
 
+  /// Volume of the whole call on top of those: 0…2.
+  Future<void> setMasterVolume(double volume);
+
   /// These people are not heard whatever they send (muted by an admin).
   Future<void> setSilenced(Set<String> users);
 

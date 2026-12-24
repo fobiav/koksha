@@ -1812,6 +1812,14 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get stickerImporting => 'ステッカーを追加中';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'セット「$name」を追加しました';
   }
@@ -3038,6 +3046,9 @@ class L10nJa extends L10n {
 
   @override
   String get settingMicThresholdDescription => 'バーの印より下ではマイクが閉じ、上では開きます';
+
+  @override
+  String get settingCallVolume => '通話の音量';
 
   @override
   String get settingMicGain => 'マイクの増幅';

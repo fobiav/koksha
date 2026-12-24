@@ -1860,6 +1860,14 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Добавляю стикеры';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done из $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'Набор «$name» добавлен';
   }
@@ -3107,6 +3115,9 @@ class L10nRu extends L10n {
   @override
   String get settingMicThresholdDescription =>
       'Тише метки на полоске микрофон молчит, громче — открывается';
+
+  @override
+  String get settingCallVolume => 'Громкость звонка';
 
   @override
   String get settingMicGain => 'Усиление микрофона';

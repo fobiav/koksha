@@ -16,7 +16,7 @@ import 'window_frame.dart';
 /// The root of one window: the theme from settings and the localization. Every
 /// window (main, chat, stream) has its own, so menus, dialogs and hints appear
 /// where they were opened.
-class AppRoot extends ConsumerWidget {
+class AppRoot extends ConsumerStatefulWidget {
   const AppRoot({super.key, required this.home, this.frame, this.title});
 
   final Widget home;
@@ -28,7 +28,20 @@ class AppRoot extends ConsumerWidget {
   final String? title;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+  ConsumerState<AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends ConsumerState<AppRoot> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  void _closeMenus() {
+    ContextMenuController.removeAny();
+    if (_navigator.currentState case final n?) closeAppMenus(n);
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: _navigator,
     onGenerateTitle: (context) => L10n.of(context).appName,
     debugShowCheckedModeBanner: false,
     // No smooth transition: while dragging sliders in the theme editor it would
@@ -44,13 +57,14 @@ class AppRoot extends ConsumerWidget {
       GlobalCupertinoLocalizations.delegate,
     ],
     builder: (context, child) => WindowFrameHost(
-      frame: frame,
-      title: title ?? L10n.of(context).appName,
+      frame: widget.frame,
+      closeMenus: _closeMenus,
+      title: widget.title ?? L10n.of(context).appName,
       child: switch (ref.watch(spellingProvider)) {
         final s? => AppSpell(service: s.service, learn: s.learn, child: child ?? const SizedBox.shrink()),
         _ => child ?? const SizedBox.shrink(),
       },
     ),
-    home: home,
+    home: widget.home,
   );
 }

@@ -1860,6 +1860,14 @@ class L10nTr extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Çıkartmalar ekleniyor';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return '“$name” paketi eklendi';
   }
@@ -3106,6 +3114,9 @@ class L10nTr extends L10n {
   @override
   String get settingMicThresholdDescription =>
       'Çubuktaki işaretin altında mikrofon susar, üstünde açılır';
+
+  @override
+  String get settingCallVolume => 'Arama ses düzeyi';
 
   @override
   String get settingMicGain => 'Mikrofon kazancı';

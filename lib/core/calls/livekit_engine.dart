@@ -216,12 +216,13 @@ class LiveKitEngine implements CallEngine {
       final track = pub.track;
       final screen = pub.source == lk.TrackSource.screenShareAudio;
       final silent = _deafened || (!screen && _silenced.contains(user));
-      final v = silent ? 0.0 : (_volumes[(user, screen)] ?? 1.0);
+      final v = silent ? 0.0 : (_volumes[(user, screen)] ?? 1.0) * _master;
       if (track != null) await rtc.Helper.setVolume(v, track.mediaStreamTrack);
     }
   }
 
   bool _deafened = false;
+  double _master = 1;
   Set<String> _silenced = const {};
 
   @override
@@ -327,6 +328,15 @@ class LiveKitEngine implements CallEngine {
   Future<void> setDeafened(bool on) async {
     if (on == _deafened) return;
     _deafened = on;
+    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
+      await _applyVolume(p);
+    }
+  }
+
+  @override
+  Future<void> setMasterVolume(double volume) async {
+    if (volume == _master) return;
+    _master = volume;
     for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
       await _applyVolume(p);
     }

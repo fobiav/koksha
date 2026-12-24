@@ -128,6 +128,11 @@ class FakeEngine implements CallEngine {
   final volumes = <String, double>{};
   final watched = <String, ScreenWatch>{};
 
+  double master = 1;
+
+  @override
+  Future<void> setMasterVolume(double volume) async => master = volume;
+
   @override
   Future<void> setVolume(String user, double volume, {bool screen = false}) async =>
       volumes[screen ? 'screen:$user' : user] = volume;

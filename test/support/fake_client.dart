@@ -369,6 +369,15 @@ class FakeClient extends Fake implements KokshaClient {
   Future<StickerPack> stickerPack({required StickerPackRef pack}) async =>
       StickerPack(pack: pack, stickers: packs[pack] ?? const [], telegram: telegramPacks[pack.uri]);
 
+  /// The import from Telegram ends when the test says so.
+  Completer<StickerPackRef>? telegramImport;
+
+  @override
+  Future<StickerPackRef> importTelegramPack({required String link}) {
+    calls.add('import $link');
+    return telegramImport!.future;
+  }
+
   /// Packs imported from Telegram: uri → the name of the set.
   Map<String, String> telegramPacks = {};
 

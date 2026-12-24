@@ -7,6 +7,12 @@ pub fn set_capture_protection(on: bool) -> bool {
     imp::apply(on)
 }
 
+/// The mouse is over the "maximise" button drawn by the app: the window under it answers so to
+/// the system.
+pub fn over_maximize_button() -> bool {
+    imp::over_maximize()
+}
+
 /// Flash the main window button until the window is looked at.
 pub fn flash_window() {
     imp::flash();
@@ -14,10 +20,12 @@ pub fn flash_window() {
 
 #[cfg(windows)]
 mod imp {
-    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO, FlashWindowEx, GetClassNameW,
-        GetWindowThreadProcessId, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
+        EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO, FlashWindowEx, GA_ROOT,
+        GetAncestor, GetClassNameW, GetCursorPos, GetWindowThreadProcessId, HTMAXBUTTON,
+        SMTO_ABORTIFHUNG, SendMessageTimeoutW, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
+        WDA_NONE, WM_NCHITTEST, WindowFromPoint,
     };
     use windows::core::BOOL;
 
@@ -42,6 +50,35 @@ mod imp {
             // SAFETY: `info` is filled in and lives until the end of the call.
             let _ = unsafe { FlashWindowEx(&info) };
         }
+    }
+
+    pub fn over_maximize() -> bool {
+        let mut at = POINT::default();
+        // SAFETY: `at` lives until the end of the call.
+        if unsafe { GetCursorPos(&mut at) }.is_err() {
+            return false;
+        }
+        // SAFETY: plain questions about a window; the handle may be empty or already closed.
+        let root = unsafe { GetAncestor(WindowFromPoint(at), GA_ROOT) };
+        if !own_windows().contains(&root) {
+            return false;
+        }
+        let point = ((at.y as u32 & 0xffff) << 16) | (at.x as u32 & 0xffff);
+        let mut hit = 0;
+        // SAFETY: the window is ours, `hit` lives until the end of the call; a busy window is
+        // not waited for.
+        let answered = unsafe {
+            SendMessageTimeoutW(
+                root,
+                WM_NCHITTEST,
+                WPARAM(0),
+                LPARAM(point as i32 as isize),
+                SMTO_ABORTIFHUNG,
+                30,
+                Some(&mut hit),
+            )
+        };
+        answered.0 != 0 && hit == HTMAXBUTTON as usize
     }
 
     fn own_windows() -> Vec<HWND> {
@@ -89,4 +126,8 @@ mod imp {
     }
 
     pub fn flash() {}
+
+    pub fn over_maximize() -> bool {
+        false
+    }
 }

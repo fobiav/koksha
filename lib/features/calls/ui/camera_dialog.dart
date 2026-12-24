@@ -42,7 +42,7 @@ Future<void> toggleCamera(BuildContext context, WidgetRef ref) async {
 }
 
 /// Camera menu: which one and "Preview and turn on".
-Future<void> showCameraMenu(BuildContext context, WidgetRef ref, Offset at) async {
+Future<void> showCameraMenu(BuildContext context, WidgetRef ref, Rect button) async {
   final l = L10n.of(context);
   final store = ref.read(settingsProvider.notifier);
   final on = ref.read(activeCallProvider)?.cameraOn == true;
@@ -50,7 +50,7 @@ Future<void> showCameraMenu(BuildContext context, WidgetRef ref, Offset at) asyn
   if (!context.mounted) return;
   final current = store.valueOf(cameraSetting);
   final cameras = devices.where((d) => d.kind == MediaKind.camera);
-  final picked = await showAppMenu<(String?,)>(context, at, [
+  final picked = await showAppMenuAbove<(String?,)>(context, button, [
     for (final (id, name) in [('', l.deviceDefault), for (final d in cameras) (d.id, d.name)])
       AppMenuItem((id,), name, icon: id == current ? AppIcons.sent : AppIcons.camera),
     const AppMenuItem.divider(),

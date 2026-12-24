@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_long_press.dart';
 
 /// A small plate button (reaction, label). `selected` means own/chosen.
@@ -22,7 +23,7 @@ class AppChip extends StatelessWidget {
       onMenu: onMenu,
       child: GestureDetector(
         onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
-        child: InkWell(
+        child: AppInk(
           borderRadius: BorderRadius.circular(t.radii.pill),
           onTap: onTap,
           child: Container(
@@ -59,7 +60,7 @@ class AppModeChip extends StatelessWidget {
       child: Material(
         color: c.accent.withValues(alpha: 0.18),
         borderRadius: radius,
-        child: InkWell(
+        child: AppInk(
           borderRadius: radius,
           onTap: onTap,
           child: Padding(

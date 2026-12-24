@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// The "online" dot on an avatar.
@@ -169,7 +170,7 @@ class AppImageSlot extends StatelessWidget {
       child: Material(
         color: c.surfaceRaised,
         borderRadius: radius,
-        child: InkWell(
+        child: AppInk(
           borderRadius: radius,
           onTap: onPressed,
           child: SizedBox.square(

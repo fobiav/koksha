@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// A narrow strip of member avatars to the right of a channel: an "invite"
@@ -29,8 +30,8 @@ class AppMembersRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    Widget member(Widget avatar, {bool faded = false}) => MouseRegion(
-      cursor: SystemMouseCursors.click,
+    Widget member(Widget avatar, {bool faded = false}) => AppHover(
+      circle: true,
       child: GestureDetector(
         onTap: onExpand,
         child: Opacity(opacity: faded ? 0.45 : 1, child: avatar),
@@ -43,8 +44,8 @@ class AppMembersRail extends StatelessWidget {
           child: Material(
             color: c.surfaceRaised,
             shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
+            child: AppInk(
+              circle: true,
               onTap: add,
               child: const SizedBox.square(dimension: 40, child: AppIcon(AppIcons.add, tone: AppIconTone.muted)),
             ),
@@ -52,8 +53,9 @@ class AppMembersRail extends StatelessWidget {
         ),
       Tooltip(
         message: countTooltip,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
+        child: AppHover(
+          borderRadius: BorderRadius.circular(t.radii.s),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           child: GestureDetector(
             onTap: onExpand,
             child: Text('${online.length}', style: t.text.section),
@@ -110,9 +112,8 @@ class AppMemberRow extends StatelessWidget {
       opacity: faded ? 0.45 : 1,
       child: Material(
         type: MaterialType.transparency,
-        child: InkWell(
+        child: AppInk(
           borderRadius: radius,
-          hoverColor: t.colors.hover,
           onTap: onTap,
           onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
           child: Padding(

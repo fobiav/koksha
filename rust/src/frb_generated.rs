@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1039784964;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1910288432;
 
 // Section: executor
 
@@ -10417,6 +10417,35 @@ fn wire__crate__api__mic__mic_test_stop_impl(
         },
     )
 }
+fn wire__crate__api__app__mouse_over_maximize_button_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "mouse_over_maximize_button",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::app::mouse_over_maximize_button())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__account__move_account_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -15209,6 +15238,7 @@ impl SseDecode for crate::client::types::UpdateKind {
             19 => crate::client::types::UpdateKind::MessageDeleted,
             20 => crate::client::types::UpdateKind::Proposals,
             21 => crate::client::types::UpdateKind::ClientPrefs,
+            22 => crate::client::types::UpdateKind::StickerImport,
             _ => unreachable!("Invalid variant for UpdateKind: {}", inner),
         };
     }
@@ -15861,36 +15891,36 @@ fn pde_ffi_dispatcher_primary_impl(
         196 => wire__crate__api__mic__mic_measure_voice_impl(port, ptr, rust_vec_len, data_len),
         204 => wire__crate__api__mic__mic_test_start_impl(port, ptr, rust_vec_len, data_len),
         205 => wire__crate__api__mic__mic_test_stop_impl(port, ptr, rust_vec_len, data_len),
-        206 => wire__crate__api__account__move_account_impl(port, ptr, rust_vec_len, data_len),
-        207 => wire__crate__api__account__my_profile_impl(port, ptr, rust_vec_len, data_len),
-        211 => wire__crate__api__overlay__overlay_hotkey_impl(port, ptr, rust_vec_len, data_len),
-        213 => wire__crate__api__overlay__overlay_pointer_impl(port, ptr, rust_vec_len, data_len),
-        218 => wire__crate__api__account__pick_server_impl(port, ptr, rust_vec_len, data_len),
-        219 => wire__crate__api__record__record_call_start_impl(port, ptr, rust_vec_len, data_len),
-        220 => wire__crate__api__record__record_call_stop_impl(port, ptr, rust_vec_len, data_len),
-        223 => wire__crate__api__record__record_stream_stop_impl(port, ptr, rust_vec_len, data_len),
-        226 => {
+        207 => wire__crate__api__account__move_account_impl(port, ptr, rust_vec_len, data_len),
+        208 => wire__crate__api__account__my_profile_impl(port, ptr, rust_vec_len, data_len),
+        212 => wire__crate__api__overlay__overlay_hotkey_impl(port, ptr, rust_vec_len, data_len),
+        214 => wire__crate__api__overlay__overlay_pointer_impl(port, ptr, rust_vec_len, data_len),
+        219 => wire__crate__api__account__pick_server_impl(port, ptr, rust_vec_len, data_len),
+        220 => wire__crate__api__record__record_call_start_impl(port, ptr, rust_vec_len, data_len),
+        221 => wire__crate__api__record__record_call_stop_impl(port, ptr, rust_vec_len, data_len),
+        224 => wire__crate__api__record__record_stream_stop_impl(port, ptr, rust_vec_len, data_len),
+        227 => {
             wire__crate__api__account__recover_with_phrase_impl(port, ptr, rust_vec_len, data_len)
         }
-        227 => wire__crate__api__account__register_impl(port, ptr, rust_vec_len, data_len),
-        228 => wire__crate__api__account__resolve_server_impl(port, ptr, rust_vec_len, data_len),
-        229 => wire__crate__api__account__restore_account_impl(port, ptr, rust_vec_len, data_len),
-        232 => wire__crate__api__account__set_avatar_impl(port, ptr, rust_vec_len, data_len),
-        233 => wire__crate__api__account__set_backup_server_impl(port, ptr, rust_vec_len, data_len),
-        234 => wire__crate__api__account__set_birthday_impl(port, ptr, rust_vec_len, data_len),
-        236 => wire__crate__api__account__set_discoverable_impl(port, ptr, rust_vec_len, data_len),
-        237 => wire__crate__api__account__set_hide_common_impl(port, ptr, rust_vec_len, data_len),
-        238 => wire__crate__api__account__set_name_color_impl(port, ptr, rust_vec_len, data_len),
-        239 => wire__crate__api__account__set_names_impl(port, ptr, rust_vec_len, data_len),
-        241 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
-        242 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
-        243 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
-        244 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
-        245 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
-        246 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        247 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        249 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
-        251 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
+        228 => wire__crate__api__account__register_impl(port, ptr, rust_vec_len, data_len),
+        229 => wire__crate__api__account__resolve_server_impl(port, ptr, rust_vec_len, data_len),
+        230 => wire__crate__api__account__restore_account_impl(port, ptr, rust_vec_len, data_len),
+        233 => wire__crate__api__account__set_avatar_impl(port, ptr, rust_vec_len, data_len),
+        234 => wire__crate__api__account__set_backup_server_impl(port, ptr, rust_vec_len, data_len),
+        235 => wire__crate__api__account__set_birthday_impl(port, ptr, rust_vec_len, data_len),
+        237 => wire__crate__api__account__set_discoverable_impl(port, ptr, rust_vec_len, data_len),
+        238 => wire__crate__api__account__set_hide_common_impl(port, ptr, rust_vec_len, data_len),
+        239 => wire__crate__api__account__set_name_color_impl(port, ptr, rust_vec_len, data_len),
+        240 => wire__crate__api__account__set_names_impl(port, ptr, rust_vec_len, data_len),
+        242 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
+        243 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
+        244 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
+        245 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
+        246 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
+        247 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        248 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        250 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
+        252 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -15993,24 +16023,25 @@ fn pde_ffi_dispatcher_sync_impl(
         201 => wire__crate__api__mic__mic_test_level_impl(ptr, rust_vec_len, data_len),
         202 => wire__crate__api__mic__mic_test_listen_impl(ptr, rust_vec_len, data_len),
         203 => wire__crate__api__mic__mic_test_spectrum_impl(ptr, rust_vec_len, data_len),
-        208 => wire__crate__api__client__open_call_data_impl(ptr, rust_vec_len, data_len),
-        209 => wire__crate__api__overlay__overlay_excluded_impl(ptr, rust_vec_len, data_len),
-        210 => wire__crate__api__overlay__overlay_hide_impl(ptr, rust_vec_len, data_len),
-        212 => wire__crate__api__overlay__overlay_hotkey_stop_impl(ptr, rust_vec_len, data_len),
-        214 => wire__crate__api__overlay__overlay_pointer_stop_impl(ptr, rust_vec_len, data_len),
-        215 => wire__crate__api__overlay__overlay_show_impl(ptr, rust_vec_len, data_len),
-        216 => wire__crate__api__overlay__overlay_supported_impl(ptr, rust_vec_len, data_len),
-        217 => wire__crate__api__account__parse_invite_link_impl(ptr, rust_vec_len, data_len),
-        221 => wire__crate__api__record__record_set_mic_impl(ptr, rust_vec_len, data_len),
-        222 => wire__crate__api__record__record_stream_start_impl(ptr, rust_vec_len, data_len),
-        224 => wire__crate__api__record__record_stream_voices_impl(ptr, rust_vec_len, data_len),
-        225 => wire__crate__api__record__record_supported_impl(ptr, rust_vec_len, data_len),
-        230 => wire__crate__api__client__seal_call_data_impl(ptr, rust_vec_len, data_len),
-        231 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
-        235 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
-        240 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
-        248 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
-        250 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
+        206 => wire__crate__api__app__mouse_over_maximize_button_impl(ptr, rust_vec_len, data_len),
+        209 => wire__crate__api__client__open_call_data_impl(ptr, rust_vec_len, data_len),
+        210 => wire__crate__api__overlay__overlay_excluded_impl(ptr, rust_vec_len, data_len),
+        211 => wire__crate__api__overlay__overlay_hide_impl(ptr, rust_vec_len, data_len),
+        213 => wire__crate__api__overlay__overlay_hotkey_stop_impl(ptr, rust_vec_len, data_len),
+        215 => wire__crate__api__overlay__overlay_pointer_stop_impl(ptr, rust_vec_len, data_len),
+        216 => wire__crate__api__overlay__overlay_show_impl(ptr, rust_vec_len, data_len),
+        217 => wire__crate__api__overlay__overlay_supported_impl(ptr, rust_vec_len, data_len),
+        218 => wire__crate__api__account__parse_invite_link_impl(ptr, rust_vec_len, data_len),
+        222 => wire__crate__api__record__record_set_mic_impl(ptr, rust_vec_len, data_len),
+        223 => wire__crate__api__record__record_stream_start_impl(ptr, rust_vec_len, data_len),
+        225 => wire__crate__api__record__record_stream_voices_impl(ptr, rust_vec_len, data_len),
+        226 => wire__crate__api__record__record_supported_impl(ptr, rust_vec_len, data_len),
+        231 => wire__crate__api__client__seal_call_data_impl(ptr, rust_vec_len, data_len),
+        232 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
+        236 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
+        241 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
+        249 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
+        251 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -18654,6 +18685,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::UpdateKind {
             Self::MessageDeleted => 19.into_dart(),
             Self::Proposals => 20.into_dart(),
             Self::ClientPrefs => 21.into_dart(),
+            Self::StickerImport => 22.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -21099,6 +21131,7 @@ impl SseEncode for crate::client::types::UpdateKind {
                 crate::client::types::UpdateKind::MessageDeleted => 19,
                 crate::client::types::UpdateKind::Proposals => 20,
                 crate::client::types::UpdateKind::ClientPrefs => 21,
+                crate::client::types::UpdateKind::StickerImport => 22,
                 _ => {
                     unimplemented!("");
                 }

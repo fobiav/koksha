@@ -3,21 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/desktop/desktop.dart';
 import '../core/notifications/notifications.dart';
+import '../features/chats/state/stickers_state.dart';
 import '../features/contacts/ui/person_avatar.dart';
+import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
 import '../ui/theme/tokens.dart';
 
-/// Cards of messages from other chats, top right, newest first.
+/// Top right: work going on in the background and cards of messages from other
+/// chats, newest first.
 class NoticeStack extends ConsumerWidget {
   const NoticeStack({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
     final list = ref.watch(noticesProvider);
     return Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
+        for (final i in ref.watch(stickerImportsProvider))
+          AppProgressCard(
+            key: ValueKey('import:${i.link}'),
+            icon: AppIcons.sticker,
+            title: i.title ?? l.stickerImporting,
+            text: i.total == 0 ? l.stickerTelegram : l.stickerImported(i.done, i.total),
+            value: i.total == 0 ? null : i.done / i.total,
+          ),
         for (final n in list)
           AppNoticeCard(
             key: ValueKey(n.id),

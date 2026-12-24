@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// A finished call in the chat: a handset, how it ended, its duration and "Call
@@ -36,8 +37,8 @@ class AppCallLog extends StatelessWidget {
           child: Material(
             color: missed ? c.danger : c.success,
             shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
+            child: AppInk(
+              circle: true,
               onTap: onAgain,
               child: SizedBox.square(
                 dimension: 38,
@@ -54,8 +55,9 @@ class AppCallLog extends StatelessWidget {
               Text(title, style: DefaultTextStyle.of(context).style.copyWith(fontWeight: FontWeight.w600)),
               Text(note, style: t.text.caption),
               if (onAgain != null)
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
+                AppHover(
+                  borderRadius: BorderRadius.circular(t.radii.s),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                   child: GestureDetector(
                     onTap: onAgain,
                     child: Text(again ?? '', style: t.text.caption.copyWith(color: c.link)),

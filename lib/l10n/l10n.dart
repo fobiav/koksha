@@ -3422,6 +3422,18 @@ abstract class L10n {
   /// **'Add pack “{name}”'**
   String stickerAddPack(String name);
 
+  /// No description provided for @stickerImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding stickers'**
+  String get stickerImporting;
+
+  /// No description provided for @stickerImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String stickerImported(int done, int total);
+
   /// No description provided for @stickerAdded.
   ///
   /// In en, this message translates to:
@@ -5635,6 +5647,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Below the mark on the bar the microphone is silent, above it opens'**
   String get settingMicThresholdDescription;
+
+  /// No description provided for @settingCallVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Call volume'**
+  String get settingCallVolume;
 
   /// No description provided for @settingMicGain.
   ///
