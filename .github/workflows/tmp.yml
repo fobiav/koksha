@@ -1,0 +1,101 @@
+name: tmp
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+jobs:
+  rude:
+    runs-on: windows-2022
+    steps:
+      - uses: dtolnay/rust-toolchain@stable
+      - shell: bash
+        run: |
+          mkdir -p r/src; cd r
+          cat > Cargo.toml <<'T'
+          [package]
+          name = "r"
+          version = "0.1.0"
+          edition = "2024"
+          [dependencies]
+          windows = { version = "0.62", features = ["Win32_Foundation","Win32_UI_Shell","Win32_UI_WindowsAndMessaging","Win32_Graphics_Gdi"] }
+          T
+          cat > src/main.rs <<'T'
+          use windows::{core::w, Win32::{Foundation::*, UI::{Shell::*, WindowsAndMessaging::*}}};
+          unsafe extern "system" fn p(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT { unsafe { DefWindowProcW(h, m, w, l) } }
+          fn states(what: &str) { unsafe {
+            let mut out = vec![];
+            for _ in 0..30 {
+              let mut m = MSG::default();
+              while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() { DispatchMessageW(&m); }
+              let s = SHQueryUserNotificationState().map(|s| s.0).unwrap_or(-1);
+              if out.last() != Some(&s) { out.push(s); }
+              std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            println!("{what}: {out:?} (5 = accepts, 2 = busy, a full-screen app)");
+          } }
+          fn main() { unsafe {
+            println!("taskbar {:?}", FindWindowW(w!("Shell_TrayWnd"), None).is_ok());
+            RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(p), lpszClassName: w!("T"), ..Default::default() });
+            let (cx, cy) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+            println!("{cx}x{cy}");
+            let normal = CreateWindowExW(WINDOW_EX_STYLE(0), w!("T"), w!("n"), WS_OVERLAPPEDWINDOW | WS_VISIBLE, 50, 50, 400, 300, None, None, None, None).unwrap();
+            let _ = SetForegroundWindow(normal);
+            states("nothing over the screen");
+            for (name, ex) in [
+              ("drawings", WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST),
+              ("catches the mouse", WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST),
+              ("a usual full-screen window", WS_EX_TOPMOST),
+            ] { for prop in [false, true] {
+              let h = CreateWindowExW(ex, w!("T"), w!(""), WS_POPUP, 0, 0, cx, cy, None, None, None, None).unwrap();
+              if ex.0 & WS_EX_LAYERED.0 != 0 { let _ = SetLayeredWindowAttributes(h, COLORREF(0), 200, LWA_ALPHA); }
+              if prop { let _ = SetPropW(h, w!("NonRudeHWND"), Some(HANDLE(std::ptr::without_provenance_mut(1)))); }
+              let _ = ShowWindow(h, if ex.0 & WS_EX_NOACTIVATE.0 != 0 { SW_SHOWNOACTIVATE } else { SW_SHOW });
+              if ex.0 & WS_EX_NOACTIVATE.0 == 0 { let _ = SetForegroundWindow(h); }
+              states(&format!("{name}, marked: {prop}"));
+              let _ = DestroyWindow(h);
+              let _ = SetForegroundWindow(normal);
+              states("  removed");
+            } }
+          } }
+          T
+          cargo run --release
+  sound:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Sound device
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/LABSN/sound-ci-helpers
+          powershell sound-ci-helpers/windows/setup_sound.ps1
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
+      - shell: bash
+        run: |
+          sed -i 's/if (SendAppLinkToInstance())/if (false)/' windows/runner/main.cpp
+          flutter build windows --release -t tool/calls_smoke.dart
+          curl -sSLo lk.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
+          unzip -oq lk.zip -d lk
+          python - <<'T'
+          import wave,struct,math
+          w=wave.open('tone.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
+          w.writeframes(b''.join(struct.pack('<hh',*([int(9000*math.sin(i*2*math.pi*(300+(i//4800%10)*200)/48000))]*2)) for i in range(48000*10)))
+          T
+      - shell: pwsh
+        run: |
+          Start-Process lk\livekit-server.exe -ArgumentList "--dev","--bind","127.0.0.1" -RedirectStandardError lk.log
+          $s = New-Object System.Media.SoundPlayer "$PWD\tone.wav"; $s.PlayLooping()
+          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"; $env:KOKSHA_SMOKE_SOUND = "1"
+          Start-Sleep 3
+          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+          if (-not $p.WaitForExit(150000)) { $p.Kill(); echo "did not exit"; }
+          Get-Content smoke.txt -Encoding utf8
+          foreach ($x in "a","b") { echo "== $x"; Get-ChildItem "$env:TEMP\koksha-smoke-$x" -Recurse -File | ForEach-Object { Get-Content $_.FullName -Encoding utf8 -Tail 80 } }
+          Get-Content lk.log -Tail 20
