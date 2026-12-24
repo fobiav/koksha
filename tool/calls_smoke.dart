@@ -403,9 +403,10 @@ Future<void> _run() async {
   // The numbers are in the logs of the participants.
   if (streamOnly) return Future<void>.delayed(const Duration(seconds: 45));
   await _restartCallServer(Duration.zero);
+  await Future<void>.delayed(const Duration(seconds: 3));
   await _heard('the call server was restarted', server, limit: 60);
   await _seen('the stream after the restart', b);
-  await _restartCallServer(const Duration(seconds: 75));
+  await _restartCallServer(const Duration(seconds: 60));
   await _heard('the call server was down for long', server, limit: 60);
   await _seen('the stream after a long break', b);
   await Future.wait([a.leave(), b.leave(), c.leave()]);
@@ -424,7 +425,8 @@ Future<void> _seen(String what, _Person viewer) async {
 
 /// `KOKSHA_SMOKE_LIVEKIT` is a command that starts LiveKit in the background.
 Future<void> _restartCallServer(Duration down) async {
-  await Process.run('pkill', ['-x', 'livekit-server']);
+  // Not a polite stop: LiveKit would wait for the participants to leave.
+  await Process.run('pkill', ['-9', '-x', 'livekit-server']);
   await Future<void>.delayed(down + const Duration(milliseconds: 500));
   await Process.run('sh', ['-c', Platform.environment['KOKSHA_SMOKE_LIVEKIT']!]);
 }

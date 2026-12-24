@@ -210,6 +210,7 @@ class LiveKitEngine implements CallEngine {
       ..on<lk.RoomReconnectedEvent>((_) {
         appLog.add('Call', 'the connection is restored');
         unawaited(_subscribeAll());
+        _changed();
         if (_publication(room.localParticipant!, lk.TrackSource.screenShareVideo) case final screen?) {
           unawaited(_fitScreen(screen.track));
         }
@@ -227,7 +228,11 @@ class LiveKitEngine implements CallEngine {
         final since = _goneSince.remove(e.participant.identity);
         if (since != null && DateTime.now().difference(since) > _remember) _watching.remove(e.participant.identity);
       })
-      ..on<lk.RoomEvent>((_) => _changed());
+      // While the connection is being lost or restored the room is taken apart piece by piece:
+      // that is not news about the people and the streams.
+      ..on<lk.RoomEvent>((e) {
+        if (room.connectionState == lk.ConnectionState.connected) _changed();
+      });
     // Streams are not loaded by themselves: only voices and cameras are, a
     // stream comes with "Watch".
     await room.connect(url, token, connectOptions: const lk.ConnectOptions(autoSubscribe: false));
