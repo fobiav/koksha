@@ -800,6 +800,18 @@ class L10nFr extends L10n {
   String get soundLeave => 'Quelqu\'un a quitté l\'appel';
 
   @override
+  String get soundStreamStart => 'Quelqu’un a lancé un stream';
+
+  @override
+  String get soundStreamStop => 'Un stream est terminé';
+
+  @override
+  String get soundViewerJoin => 'Quelqu’un a rejoint un stream';
+
+  @override
+  String get soundViewerLeave => 'Quelqu’un a quitté un stream';
+
+  @override
   String get soundSwitchOn => 'Micro ou son activé';
 
   @override
@@ -883,6 +895,16 @@ class L10nFr extends L10n {
   @override
   String get micCalNote =>
       'Enregistre le bruit de la pièce et règle le volume sur votre voix normale, votre chuchotement et votre cri.';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name : $level, gain automatique $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name : $level';
+  }
 
   @override
   String get micCalInCall => 'Indisponible pendant un appel.';
@@ -5104,9 +5126,6 @@ class L10nFr extends L10n {
       'Le temps que met le volume normal à revenir après un son fort.';
 
   @override
-  String get addressCopy => 'Copier l\'adresse';
-
-  @override
   String get addressCopied => 'Adresse copiée';
 
   @override
@@ -5293,4 +5312,64 @@ class L10nFr extends L10n {
   @override
   String get micCalOverload =>
       'Le micro est trop fort, le son sature. Baissez son niveau dans Windows ou sur la carte son, puis recommencez le calibrage.';
+
+  @override
+  String get chatSearch => 'Rechercher dans ce chat';
+
+  @override
+  String get chatSearchOlder => 'Résultat plus ancien';
+
+  @override
+  String get chatSearchNewer => 'Résultat plus récent';
+
+  @override
+  String get chatSearchList => 'Tous les résultats';
+
+  @override
+  String get chatSearchFromAnyone => 'De : tout le monde';
+
+  @override
+  String chatSearchFrom(String name) {
+    return 'De : $name';
+  }
+
+  @override
+  String get chatSearchSender => 'Messages de qui';
+
+  @override
+  String get chatSearchAnyone => 'Tout le monde';
+
+  @override
+  String get chatSearchAnyDate => 'Toutes les dates';
+
+  @override
+  String get chatSearchDates => 'Messages de quels jours';
+
+  @override
+  String get chatSearchDatesHint =>
+      'Choisissez un jour, ou le premier et le dernier.';
+
+  @override
+  String get chatSearchFailed =>
+      'Impossible de parcourir les messages plus anciens.';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index sur $count';
+  }
+
+  @override
+  String get chatMedia => 'Médias et fichiers';
+
+  @override
+  String get chatMediaTitle => 'Médias, fichiers et liens';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return 'Vous avez la $version. $size seront téléchargés, puis Android proposera l\'installation.';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      'Mise à jour impossible. Réessayez ou téléchargez la nouvelle version depuis le site.';
 }

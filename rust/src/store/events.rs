@@ -8,6 +8,7 @@ use koksha_proto::room::RoomEvent;
 use rusqlite::{OptionalExtension, Row, params};
 
 use super::Store;
+use crate::client::types::MessageQuery;
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
 
 /// An event waiting for decryption.
@@ -30,6 +31,13 @@ pub struct TimelineRow {
     pub edited: bool,
     /// Reactions: (emoji, who).
     pub reactions: Vec<(String, String)>,
+}
+
+/// A message being searched.
+pub struct SearchRow {
+    pub event_id: String,
+    pub seq: i64,
+    pub body: serde_json::Value,
 }
 
 /// An unsent message.
@@ -389,6 +397,61 @@ impl Store {
             .collect()
     }
 
+    /// Decrypted messages below `before` that suit the author and the time of `query`, the newest
+    /// first. The text is compared by the caller.
+    pub fn messages_before(
+        &self,
+        room_id: &str,
+        before: i64,
+        query: &MessageQuery,
+        limit: u32,
+    ) -> CoreResult<Vec<SearchRow>> {
+        let rows: Vec<(String, i64, Vec<u8>)> = {
+            let db = self.db();
+            let mut st = db.prepare(&format!(
+                "SELECT event_id, seq, body FROM events
+                 WHERE room_id = ?1 AND seq < ?2 AND kind = ?3 AND body IS NOT NULL AND {PRESENT}
+                   AND (?4 IS NULL OR sender = ?4)
+                   AND (?5 IS NULL OR origin_ts >= ?5) AND (?6 IS NULL OR origin_ts < ?6)
+                 ORDER BY seq DESC LIMIT ?7"
+            ))?;
+            st.query_map(
+                params![
+                    room_id,
+                    before,
+                    koksha_proto::room::event_type::MESSAGE,
+                    query.sender,
+                    query.from,
+                    query.until,
+                    limit
+                ],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?
+            .collect::<Result<_, _>>()?
+        };
+        rows.into_iter()
+            .map(|(event_id, seq, body)| {
+                Ok(SearchRow {
+                    event_id,
+                    seq,
+                    body: self.open_json(&body)?,
+                })
+            })
+            .collect()
+    }
+
+    /// `seq` and time of the oldest saved event of a room.
+    pub fn oldest_event(&self, room_id: &str) -> CoreResult<Option<(i64, i64)>> {
+        Ok(self
+            .db()
+            .query_row(
+                "SELECT seq, origin_ts FROM events WHERE room_id = ?1 ORDER BY seq LIMIT 1",
+                [room_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?)
+    }
+
     /// One event, if it is on the device.
     pub fn event_row(&self, event_id: &str) -> CoreResult<Option<TimelineRow>> {
         let row = self
@@ -485,7 +548,7 @@ impl Store {
             let db = self.db();
             let mut st = db.prepare(
                 "SELECT txn_id, room_id, body, created_at, failed FROM pending
-                 WHERE ?1 IS NULL OR room_id = ?1 ORDER BY created_at",
+                 WHERE ?1 IS NULL OR room_id = ?1 ORDER BY created_at, rowid",
             )?;
             st.query_map([room_id], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))

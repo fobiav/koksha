@@ -777,6 +777,18 @@ class L10nJa extends L10n {
   String get soundLeave => '誰かが通話から退出';
 
   @override
+  String get soundStreamStart => '誰かが配信を開始';
+
+  @override
+  String get soundStreamStop => '配信が終了';
+
+  @override
+  String get soundViewerJoin => '誰かが配信に参加';
+
+  @override
+  String get soundViewerLeave => '誰かが配信から退出';
+
+  @override
   String get soundSwitchOn => 'マイクまたは音声オン';
 
   @override
@@ -852,6 +864,16 @@ class L10nJa extends L10n {
 
   @override
   String get micCalNote => '部屋のノイズを録音し、普段の声、ささやき声、大声に合わせて音量を調整します。';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name：$level、自動ゲイン $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name：$level';
+  }
 
   @override
   String get micCalInCall => '通話中は使用できません。';
@@ -4948,9 +4970,6 @@ class L10nJa extends L10n {
   String get settingMicLimiterReleaseDescription => '大きな音のあと、普段の音量に戻るまでの速さです。';
 
   @override
-  String get addressCopy => 'アドレスをコピー';
-
-  @override
   String get addressCopied => 'アドレスをコピーしました';
 
   @override
@@ -5132,4 +5151,62 @@ class L10nJa extends L10n {
   @override
   String get micCalOverload =>
       'マイクの音が大きすぎて音が割れています。Windows またはオーディオ機器で入力レベルを下げてから、もう一度調整してください。';
+
+  @override
+  String get chatSearch => 'このチャットを検索';
+
+  @override
+  String get chatSearchOlder => '古い結果';
+
+  @override
+  String get chatSearchNewer => '新しい結果';
+
+  @override
+  String get chatSearchList => 'すべての結果';
+
+  @override
+  String get chatSearchFromAnyone => '送信者: 全員';
+
+  @override
+  String chatSearchFrom(String name) {
+    return '送信者: $name';
+  }
+
+  @override
+  String get chatSearchSender => '誰のメッセージ';
+
+  @override
+  String get chatSearchAnyone => '全員';
+
+  @override
+  String get chatSearchAnyDate => 'すべての日付';
+
+  @override
+  String get chatSearchDates => 'どの日のメッセージ';
+
+  @override
+  String get chatSearchDatesHint => '1日、または最初と最後の日を選んでください。';
+
+  @override
+  String get chatSearchFailed => '古いメッセージを検索できませんでした。';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index / $count';
+  }
+
+  @override
+  String get chatMedia => 'メディアとファイル';
+
+  @override
+  String get chatMediaTitle => 'メディア、ファイル、リンク';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return '現在のバージョンは $version です。$size をダウンロードした後、Android がインストールの確認を表示します。';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      '更新できませんでした。もう一度試すか、サイトから新しいバージョンをダウンロードしてください。';
 }

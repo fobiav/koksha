@@ -142,6 +142,9 @@ class FakeClient extends Fake implements KokshaClient {
     );
   }
 
+  @override
+  Future<Attachment> uploadBlob({required String name, required List<int> data}) => uploadFile(path: name);
+
   Map<String, List<ReaderItem>> readersOf = {};
 
   @override
@@ -346,6 +349,25 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   Future<TimelinePage> timeline({required String roomId, int? before}) async =>
       TimelinePage(items: before == null ? timelines[roomId] ?? const [] : const [], hasMore: false);
+
+  /// How many results a page of the search has.
+  int searchPage = 30;
+
+  @override
+  Future<MessageSearchPage> searchMessages({required String roomId, required MessageQuery query, int? before}) async {
+    calls.add('search ${query.text}|${query.sender ?? ''}|${query.from ?? ''}|${query.until ?? ''}');
+    final found = [
+      for (final i in (timelines[roomId] ?? const <TimelineItem>[]).reversed)
+        if ((before == null || i.seq < before) &&
+            (query.sender == null || i.sender == query.sender) &&
+            (query.from == null || i.ts >= query.from!) &&
+            (query.until == null || i.ts < query.until!) &&
+            i.spans.map((s) => s.text).join().toLowerCase().contains(query.text.toLowerCase()))
+          i,
+    ];
+    final page = found.take(searchPage).toList();
+    return MessageSearchPage(items: page, nextBefore: page.length < found.length ? page.last.seq : null);
+  }
 
   @override
   String sendMessage({
@@ -804,7 +826,7 @@ class FakeOverlay implements ScreenOverlay {
   bool get supported => true;
 
   @override
-  Stream<OverlayPoint> pen(ScreenSource source) => points.stream;
+  Stream<OverlayPoint> pen(ScreenSource source) => (points = StreamController()).stream;
 
   @override
   void penStop() {}

@@ -83,7 +83,42 @@ class MicCalibrationButton extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         AppText.caption(busy ? l.micCalInCall : l.micCalNote),
+        const MicVoicesView(),
         const SizedBox(height: 14),
+      ],
+    );
+  }
+}
+
+/// What calibration has found out about the chosen microphone: how loud every
+/// voice is and how the automatic gain changes it.
+class MicVoicesView extends ConsumerWidget {
+  const MicVoicesView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final voice = ref.watch(micVoicesProvider)[watchSetting(ref, microphoneSetting)];
+    if (voice == null) return const SizedBox.shrink();
+    final l = L10n.of(context);
+    // The automatic gain works after the manual one.
+    watchSetting(ref, micGainSetting);
+    final auto = watchSetting(ref, autoGainSetting);
+    final mic = ref.read(microphoneProvider);
+    String db(double v, {bool sign = false}) => l.decibels('${sign && v > 0 ? '+' : ''}${v.round()}');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (name, level) in [
+          (l.micCalNormal, voice.normal),
+          (l.micCalWhisper, voice.whisper),
+          (l.micCalShout, voice.shout),
+        ])
+          if (level != null)
+            AppText.caption(
+              auto
+                  ? l.micCalResult(name, db(level), db(mic.gainFor(level), sign: true))
+                  : l.micCalResultOff(name, db(level)),
+            ),
       ],
     );
   }

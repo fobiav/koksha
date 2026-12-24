@@ -8,7 +8,20 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../ui/kit/kit.dart' show BoardPatches, DrawBoard, DrawPen, DrawStroke, DrawTool, drawingAt;
+import '../../ui/kit/kit.dart'
+    show
+        BoardPatches,
+        DrawBoard,
+        DrawPen,
+        DrawStroke,
+        DrawTool,
+        drawObjectRect,
+        drawingAt,
+        movedDrawing,
+        pictureCorners,
+        resizedDrawing,
+        sameDrawingPlace,
+        storeDrawText;
 import '../language.dart';
 import '../log.dart';
 import '../rust/bridge/api/input.dart' as input;
@@ -242,6 +255,16 @@ class ScreenSelection extends Notifier<String?> {
 
 final screenSelectionProvider = NotifierProvider<ScreenSelection, String?>(ScreenSelection.new);
 
+/// The text being typed right on the screen (the keyboard is in the panel above it).
+class ScreenText extends Notifier<DrawStroke?> {
+  @override
+  DrawStroke? build() => null;
+
+  void set(DrawStroke? s) => state = s;
+}
+
+final screenTextProvider = NotifierProvider<ScreenText, DrawStroke?>(ScreenText.new);
+
 /// While drawing on the screen: the ordinary mouse is on, clicks go to the programs under the panel.
 class ScreenMouse extends Notifier<bool> {
   @override
@@ -259,17 +282,19 @@ class ScreenPen extends Notifier<bool> {
   StreamSubscription<OverlayPoint>? _points;
   StreamSubscription<void>? _hotkey;
   late DrawPen _pen;
+  late BoardActions _actions;
 
-  /// The drawing being moved and where it was taken.
-  (DrawStroke, ui.Offset)? _drag;
+  /// The drawing being moved or resized and where it was taken.
+  ({DrawStroke from, ui.Offset at, bool resize})? _drag;
+
+  /// The last press on a drawing, for a double one.
+  (String, DateTime)? _pressed;
+  static const _double = Duration(milliseconds: 400);
+
+  /// What the text was before it was opened for typing, `null`: a new one.
+  DrawStroke? _before;
 
   ScreenOverlay get _overlay => ref.read(screenOverlayProvider);
-
-  /// These tools need the keyboard or a picker, so they are not offered on the
-  /// screen.
-  static const _notHere = {DrawTool.text, DrawTool.image};
-
-  static bool offers(DrawTool t) => !_notHere.contains(t);
 
   @override
   bool build() {
@@ -278,6 +303,7 @@ class ScreenPen extends Notifier<bool> {
     ref.listen(activeCallProvider.select((c) => c?.sharedId), (_, _) => stop());
     // A tool was chosen: the mouse draws again.
     ref.listen(drawingProvider.select((d) => d.brush.tool), (_, tool) {
+      _endText();
       if (tool != DrawTool.move) _select(null);
       _mouse(false);
       _capture();
@@ -318,10 +344,14 @@ class ScreenPen extends Notifier<bool> {
     final drawing = ref.read(drawingProvider.notifier);
     final board = screenBoard(drawing.me);
     void nothing() {}
-    final actions = BoardActions(drawing, board, onPaste: nothing, onUndo: (_) {}, onImageError: nothing);
-    final tool = ref.read(drawingProvider).brush.tool;
-    if (_notHere.contains(tool) || tool == DrawTool.move) drawing.setTool(DrawTool.pen);
-    _pen = DrawPen(actions: () => actions, brush: () => ref.read(drawingProvider).brush);
+    _actions = BoardActions(drawing, board, onPaste: nothing, onUndo: (_) {}, onImageError: nothing);
+    // Someone has drawn already: most likely one wants to do something with it.
+    if (!drawing.board(board).isEmpty) {
+      drawing.setTool(DrawTool.move);
+    } else if (ref.read(drawingProvider).brush.tool == DrawTool.move) {
+      drawing.setTool(DrawTool.pen);
+    }
+    _pen = DrawPen(actions: () => _actions, brush: () => ref.read(drawingProvider).brush);
     state = true;
     _mouse(false);
     _capture();
@@ -339,12 +369,15 @@ class ScreenPen extends Notifier<bool> {
   void _capture() {
     final source = ref.read(activeCallProvider.notifier).sharedSource;
     if (!state || source == null) return;
-    if (ref.read(screenMouseProvider)) return _release();
+    // The keyboard is in the panel while a text is being typed.
+    if (ref.read(screenMouseProvider) || ref.read(screenTextProvider) != null) return _release();
     _points ??= _overlay
         .pen(source)
         .listen(
           (p) => switch (p.kind) {
             _ when ref.read(drawingProvider).brush.tool == DrawTool.move => _move(p),
+            OverlayPointKind.up when ref.read(drawingProvider).brush.tool == DrawTool.text => _write(p.at),
+            _ when ref.read(drawingProvider).brush.tool == DrawTool.text => null,
             OverlayPointKind.down => _pen.down(p.at),
             OverlayPointKind.move => _pen.move(p.at),
             OverlayPointKind.up => _pen.up(),
@@ -361,29 +394,128 @@ class ScreenPen extends Notifier<bool> {
 
   void _select(String? id) => ref.read(screenSelectionProvider.notifier).set(id);
 
-  /// Take a drawing right on the screen and move it.
-  void _move(OverlayPoint p) {
+  /// My board and its size in pixels of the screen; `null` if the screen is gone.
+  (DrawBoard, ui.Size)? _canvas() {
     final source = ref.read(activeCallProvider.notifier).sharedSource;
     final size = source == null ? null : _overlay.sizeOf(source);
-    if (size == null) return;
-    final drawing = ref.read(drawingProvider.notifier);
-    final name = screenBoard(drawing.me);
-    final board = drawing.board(name);
+    return size == null ? null : (ref.read(drawingProvider.notifier).board(_actions.name), size);
+  }
+
+  static DrawStroke? _hit(DrawBoard board, ui.Offset at, ui.Size size) =>
+      drawingAt(board, ui.Offset(at.dx * size.width, at.dy * size.height), size);
+
+  /// Take a drawing right on the screen: move it, resize it by the handle,
+  /// open a text with a double click.
+  void _move(OverlayPoint p) {
+    final canvas = _canvas();
+    if (canvas == null) return;
+    final (board, size) = canvas;
     switch (p.kind) {
       case OverlayPointKind.down:
-        final hit = drawingAt(board, ui.Offset(p.at.dx * size.width, p.at.dy * size.height), size);
-        _drag = hit == null || hit.locked ? null : (hit, p.at);
+        final id = ref.read(screenSelectionProvider);
+        final selected = id == null ? null : board.find(id);
+        if (selected != null && !selected.locked) {
+          final corner = drawObjectRect(selected, size).inflate(4).bottomRight;
+          final from = ui.Offset(p.at.dx * size.width, p.at.dy * size.height) - corner;
+          if (from.distance <= BoardPatches.knob + 6) {
+            _drag = (from: selected, at: p.at, resize: true);
+            return;
+          }
+        }
+        final hit = _hit(board, p.at, size);
+        final now = DateTime.now();
+        final twice = _pressed?.$1 == hit?.id && now.difference(_pressed?.$2 ?? DateTime(0)) < _double;
+        _pressed = hit == null ? null : (hit.id, now);
         _select(hit?.id);
+        if (hit == null || hit.locked) return;
+        if (twice && hit.tool == DrawTool.text) return _type(hit, before: hit);
+        _drag = (from: hit, at: p.at, resize: false);
       case OverlayPointKind.move:
-        if (_drag case (final s, final from)) {
-          drawing.preview(name, s.copyWith(points: [for (final o in s.points) o + p.at - from]));
+        if (_drag case final d?) {
+          _actions.preview(d.resize ? resizedDrawing(d.from, p.at, size) : movedDrawing(d.from, p.at - d.at));
         }
       case OverlayPointKind.up:
-        final from = _drag?.$1;
+        final from = _drag?.from;
         _drag = null;
         final now = from == null ? null : board.find(from.id);
-        if (from != null && now != null && now.points.first != from.points.first) drawing.change(name, from, now);
+        if (from != null && now != null && !sameDrawingPlace(now, from)) _actions.change(from, now);
     }
+  }
+
+  // ---------- Text ----------
+
+  /// The text tool: a press opens a text under the mouse or starts a new one.
+  void _write(ui.Offset at) {
+    final canvas = _canvas();
+    if (canvas == null) return;
+    final hit = _hit(canvas.$1, at, canvas.$2);
+    if (hit != null && hit.tool == DrawTool.text) {
+      if (!hit.locked) _type(hit, before: hit);
+      return;
+    }
+    _type(_pen.start(DrawTool.text, [at]).copyWith(style: ref.read(drawingProvider).brush.text, done: true));
+  }
+
+  /// Open the selected text for typing.
+  void edit(DrawStroke s) => _type(s, before: s);
+
+  void _type(DrawStroke s, {DrawStroke? before}) {
+    _before = before;
+    ref.read(screenTextProvider.notifier).set(s);
+    _capture();
+    ref
+        .read(appWindowsProvider)
+        .where((w) => w.target == const PanelWindowTarget(PanelKind.pen))
+        .firstOrNull
+        ?.window
+        .activate();
+  }
+
+  /// What is typed is seen on the screen at once, for the others when it is
+  /// done.
+  void typed(DrawStroke s) {
+    if (ref.read(screenTextProvider) == null) return;
+    ref.read(screenTextProvider.notifier).set(s);
+    if (s.text.isNotEmpty) _actions.preview(s);
+  }
+
+  void endText({bool keep = true}) {
+    if (!_endText(keep: keep)) return;
+    // Next it can be moved or its look changed.
+    ref.read(drawingProvider.notifier).setTool(DrawTool.move);
+    _capture();
+  }
+
+  bool _endText({bool keep = true}) {
+    final s = ref.read(screenTextProvider);
+    if (s == null) return false;
+    ref.read(screenTextProvider.notifier).set(null);
+    // From the preview back to what the others have.
+    final board = ref.read(drawingProvider.notifier).board(_actions.name);
+    if (_before case final before?) {
+      if (board.find(before.id) != null) _actions.preview(before);
+    } else {
+      board.remove(s.id);
+    }
+    if (keep && storeDrawText(s, _actions, board, s.text)) _select(s.id);
+    return true;
+  }
+
+  /// The chosen picture goes to the middle of the screen, ready to be moved.
+  void placeImage() {
+    final canvas = _canvas();
+    final image = ref.read(drawingProvider).placing?.image;
+    if (!state || canvas == null || image == null) return;
+    final (board, size) = canvas;
+    _actions.placeImage(pictureCorners(image, const ui.Offset(0.5, 0.5), size));
+    _mouse(false);
+    _capture();
+    _select(board.strokes.lastOrNull?.id);
+  }
+
+  void remove(DrawStroke s) {
+    _actions.remove(s);
+    _select(null);
   }
 
   void _release() {
@@ -396,6 +528,7 @@ class ScreenPen extends Notifier<bool> {
 
   void stop() {
     if (!state) return;
+    _endText();
     state = false;
     _release();
     _select(null);

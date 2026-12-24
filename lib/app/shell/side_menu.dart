@@ -78,7 +78,8 @@ class _SideMenu extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppPressable(
-                    tooltip: l.profilePhoto,
+                    label: l.profilePhoto,
+                    circle: true,
                     onPressed: me == null ? null : () => Navigator.of(context).pop(() => showMyPhotoDialog(host, me)),
                     child: PersonAvatar(
                       address: me?.address ?? '',
@@ -88,10 +89,12 @@ class _SideMenu extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  if (me != null) ...[
-                    AddressText(me.address, child: AppText.heading(me.displayName, maxLines: 1)),
-                    AddressText(me.address, child: AppText.caption(me.address, maxLines: 1)),
-                  ],
+                  if (me != null)
+                    AddressText(
+                      me.address,
+                      name: AppText.heading(me.displayName, maxLines: 1),
+                      style: AppTextStyle.caption,
+                    ),
                   if (privacy != null) ...[
                     const SizedBox(height: 10),
                     Builder(

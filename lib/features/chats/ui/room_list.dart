@@ -20,9 +20,25 @@ import '../state/chats_state.dart';
 import 'delete_room.dart';
 import 'dialogs.dart';
 import 'secret_chat.dart';
+import 'shared_media.dart';
 import 'texts.dart';
 
-enum _RoomAction { info, window, peek, edit, pin, unpin, mute, unmute, markUnread, markRead, storage, leave, delete }
+enum _RoomAction {
+  media,
+  info,
+  window,
+  peek,
+  edit,
+  pin,
+  unpin,
+  mute,
+  unmute,
+  markUnread,
+  markRead,
+  storage,
+  leave,
+  delete,
+}
 
 /// Chat menu: in a separate window, pin, mute, mark (un)read. `info` adds
 /// "Profile" or "About the group" (the "⋯" menu in the chat header). These
@@ -47,6 +63,7 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
     if (r.kind != RoomKind.saved) AppMenuItem(_RoomAction.peek, l.roomPeek, icon: AppIcons.hideOnline),
     if (ref.read(appWindowsProvider.notifier).available)
       AppMenuItem(_RoomAction.window, l.windowOpenChat, icon: AppIcons.newWindow),
+    if (r.kind == RoomKind.saved) AppMenuItem(_RoomAction.media, l.chatMedia, icon: AppIcons.image),
     AppMenuItem(_RoomAction.storage, l.roomStorage, icon: AppIcons.backup),
     if (info || r.kind == RoomKind.group) ...[
       const AppMenuItem.divider(),
@@ -77,6 +94,8 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
         } else if (r.peer != null) {
           await showPersonCard(context, ref, r.peer!);
         }
+      case _RoomAction.media:
+        await showRoomMediaDialog(context, ref, r);
       case _RoomAction.storage:
         await showServerFilesDialog(context, ref, roomId: r.roomId);
       case _RoomAction.peek:

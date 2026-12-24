@@ -1,7 +1,8 @@
 //! Room timeline: receiving and decrypting events, history, sending, edits, deletion, reactions,
 //! reading.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use koksha_proto::room::{
     CallLog, DISAPPEAR_MAX_SECS, EventsPage, ReadRequest, RoomEvent, SendEventRequest,
@@ -16,12 +17,15 @@ use super::{
 };
 use crate::crypto::random_id;
 use crate::e2ee::session_of;
-use crate::error::{CoreError, CoreResult, ErrorCode};
+use crate::error::{CoreError, CoreErrorKind, CoreResult, ErrorCode};
 use crate::net::Method;
 use crate::store::{PendingRow, TimelineRow, now_ms};
 
 const PAGE: u32 = 50;
 const UNDECRYPTABLE: &str = "undecryptable";
+
+/// How long the queue of a room waits when the server answers "too often".
+const SEND_PAUSE: Duration = Duration::from_secs(1);
 
 /// Result of decryption: the content or the id of the session whose key is awaited.
 struct Decoded {
@@ -276,6 +280,23 @@ impl Client {
         self.inner.api.get(&["rooms", room_id, "events"], &q).await
     }
 
+    /// Loads the page of history before the oldest saved event. `false`: there is nothing earlier.
+    pub(super) async fn load_older(&self, room_id: &str) -> CoreResult<bool> {
+        let s = &self.inner.store;
+        if s.kv_get(&start_key(room_id))?.is_some() || s.is_archived(room_id) {
+            return Ok(false);
+        }
+        let oldest = s.seq_range(room_id)?.map(|(min, _)| min);
+        let page = self.fetch_page(room_id, oldest).await?;
+        for ev in &page.events {
+            self.ingest(ev, false).await?;
+        }
+        if page.next_before.is_none() {
+            s.kv_set(&start_key(room_id), b"1")?;
+        }
+        Ok(!page.events.is_empty())
+    }
+
     /// A timeline page up to `before` (exclusive); without `before`, the latest events and unsent
     /// ones. What is missing is loaded from the server.
     pub async fn timeline(&self, room_id: &str, before: Option<i64>) -> CoreResult<TimelinePage> {
@@ -285,15 +306,8 @@ impl Client {
         let cached = s.timeline(room_id, before, limit)?.len() as u32;
         let mut at_start = s.kv_get(&start_key(room_id))?.is_some() || s.is_archived(room_id);
         if cached < limit && !at_start {
-            let oldest = s.seq_range(room_id)?.map(|(min, _)| min);
-            let page = self.fetch_page(room_id, oldest).await?;
-            for ev in &page.events {
-                self.ingest(ev, false).await?;
-            }
-            if page.next_before.is_none() {
-                s.kv_set(&start_key(room_id), b"1")?;
-                at_start = true;
-            }
+            self.load_older(room_id).await?;
+            at_start = s.kv_get(&start_key(room_id))?.is_some();
         }
         let (rows, queued) = {
             let _swap = self.delivered();
@@ -612,9 +626,7 @@ impl Client {
             .store
             .add_pending(&txn, room_id, &body, now_ms())?;
         self.emit(ClientUpdate::timeline(room_id));
-        let me = self.clone();
-        let t = txn.clone();
-        super::runtime().spawn(async move { me.send_queued(&t).await });
+        self.send_queued(room_id);
         Ok(txn)
     }
 
@@ -659,10 +671,11 @@ impl Client {
 
     /// Retry an unsent one.
     pub fn retry_send(&self, txn_id: &str) -> CoreResult<()> {
-        self.inner.store.set_pending_failed(txn_id, false)?;
-        let me = self.clone();
-        let t = txn_id.to_owned();
-        super::runtime().spawn(async move { me.send_queued(&t).await });
+        let s = &self.inner.store;
+        s.set_pending_failed(txn_id, false)?;
+        if let Some(p) = s.pending(None)?.iter().find(|p| p.txn_id == txn_id) {
+            self.send_queued(&p.room_id);
+        }
         Ok(())
     }
 
@@ -683,31 +696,60 @@ impl Client {
 
     /// Sends everything unsent (after connecting).
     pub(super) fn flush_pending(&self) {
+        let s = &self.inner.store;
+        let Ok(list) = s.pending(None) else {
+            return;
+        };
+        {
+            // Accepted, but the stream has not brought them: sent again, the server knows them by
+            // `txn_id` and answers with the same event.
+            let mut delivered = self.delivered();
+            delivered.retain(|_, txn| !list.iter().any(|p| p.txn_id == *txn));
+        }
+        let mut rooms = BTreeSet::new();
+        for p in list {
+            let _ = s.set_pending_failed(&p.txn_id, false);
+            rooms.insert(p.room_id);
+        }
+        for room_id in rooms {
+            self.send_queued(&room_id);
+        }
+    }
+
+    /// Sends the queue of a room, strictly one after another: messages written in a row arrive in
+    /// the same order.
+    fn send_queued(&self, room_id: &str) {
         let me = self.clone();
+        let room_id = room_id.to_owned();
         super::runtime().spawn(async move {
-            let Ok(list) = me.inner.store.pending(None) else {
-                return;
-            };
-            for p in list {
-                me.send_queued(&p.txn_id).await;
+            let turn = me
+                .inner
+                .sending
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .entry(room_id.clone())
+                .or_default()
+                .clone();
+            let _turn = turn.lock().await;
+            while let Some(p) = me.next_queued(&room_id) {
+                me.send_one(&p).await;
             }
         });
     }
 
-    async fn send_queued(&self, txn_id: &str) {
-        let Ok(Some(p)) = self
-            .inner
-            .store
-            .pending(None)
-            .map(|l| l.into_iter().find(|p| p.txn_id == txn_id))
-        else {
-            return;
-        };
+    fn next_queued(&self, room_id: &str) -> Option<PendingRow> {
+        let delivered = self.delivered();
+        let list = self.inner.store.pending(Some(room_id)).ok()?;
+        list.into_iter()
+            .find(|p| !p.failed && !delivered.values().any(|txn| *txn == p.txn_id))
+    }
+
+    async fn send_one(&self, p: &PendingRow) {
         let result = self
             .send_encrypted(&p.room_id, &p.txn_id, event_type::MESSAGE, &p.body)
             .await;
         let s = &self.inner.store;
-        let _ = match result {
+        let done = match result {
             Ok(event_id) => {
                 let mut delivered = self.delivered();
                 if s.has_event(&event_id).unwrap_or(true) {
@@ -718,9 +760,28 @@ impl Client {
                     return;
                 }
             }
+            // Many messages in a row: the queue goes on as soon as the server allows.
+            Err(e) if e.api_code == Some(ErrorCode::RateLimited) => {
+                tokio::time::sleep(SEND_PAUSE).await;
+                return;
+            }
+            // Without a connection the rest would wait for the same answer one by one.
+            Err(e) if e.kind == CoreErrorKind::Network => self.fail_queue(&p.room_id),
             Err(_) => s.set_pending_failed(&p.txn_id, true),
         };
+        if done.is_err() {
+            // The database is unavailable: the row would be taken again and again.
+            self.delivered()
+                .insert(format!("unsaved:{}", p.txn_id), p.txn_id.clone());
+        }
         self.emit(ClientUpdate::timeline(&p.room_id));
+    }
+
+    fn fail_queue(&self, room_id: &str) -> CoreResult<()> {
+        while let Some(p) = self.next_queued(room_id) {
+            self.inner.store.set_pending_failed(&p.txn_id, true)?;
+        }
+        Ok(())
     }
 
     pub(super) async fn send_raw(

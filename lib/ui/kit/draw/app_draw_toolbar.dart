@@ -1,9 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../theme/tokens.dart';
+import '../app_button.dart';
 import '../app_color_picker.dart';
 import '../app_hover.dart';
 import '../app_icon.dart';
@@ -13,6 +15,7 @@ import '../app_segmented.dart';
 import '../app_select.dart';
 import '../app_slider.dart';
 import '../app_text.dart';
+import '../app_text_field.dart';
 import 'draw_model.dart';
 import 'draw_pen.dart';
 
@@ -70,7 +73,8 @@ class AppDrawToolbar extends StatelessWidget {
     this.onScreen = false,
     this.mouse = false,
     this.onMouse,
-    this.onDelete,
+    this.selected,
+    this.onPaste,
   });
 
   final DrawBrush brush;
@@ -86,16 +90,18 @@ class AppDrawToolbar extends StatelessWidget {
   final ValueChanged<DrawBackground>? onBackground;
   final List<Widget> trailing;
 
-  /// In the narrow panel above the screen: without tools that need the
-  /// keyboard, a file picker or room for pop-ups.
+  /// In the narrow panel above the screen: there is no room for pop-ups.
   final bool onScreen;
 
   /// On the screen: the ordinary mouse is on, no tool is.
   final bool mouse;
   final ValueChanged<bool>? onMouse;
 
-  /// On the screen: delete the selected drawing (`null` if none is).
-  final VoidCallback? onDelete;
+  /// On the screen: properties of the selected drawing.
+  final AppDrawObjectControls? selected;
+
+  /// On the screen: a picture from the clipboard, the panel does not hear keys.
+  final VoidCallback? onPaste;
 
   /// Enough for the settings of any tool, so that choosing one does not change the size of the panel.
   static const _settingsWidth = 720.0;
@@ -138,7 +144,7 @@ class AppDrawToolbar extends StatelessWidget {
           AppIconButton(icon: AppIcons.prev, tooltip: l.drawCollapse, onPressed: () => onCollapsed(true)),
         for (final x in DrawTool.values)
           // A picture is chosen by a button, not drawn.
-          if (x != DrawTool.image && !(onScreen && x == DrawTool.text))
+          if (x != DrawTool.image)
             AppIconButton(
               icon: _iconOf(x),
               tooltip: _nameOf(x, l),
@@ -147,7 +153,8 @@ class AppDrawToolbar extends StatelessWidget {
             ),
         SizedBox(width: t.space.m),
         if (background case final bg?) _BackgroundButton(value: bg, onChanged: onBackground!),
-        if (!onScreen) AppIconButton(icon: AppIcons.image, tooltip: l.drawImage, onPressed: onImage),
+        AppIconButton(icon: AppIcons.image, tooltip: l.drawImage, onPressed: onImage),
+        if (onPaste case final paste?) AppIconButton(icon: AppIcons.paste, tooltip: l.fieldPaste, onPressed: paste),
         AppIconButton(icon: AppIcons.undo, tooltip: l.callDrawUndo, onPressed: onUndo),
         AppIconButton(icon: AppIcons.delete, tooltip: l.callDrawClear, onPressed: onClear),
         ...trailing,
@@ -178,8 +185,7 @@ class AppDrawToolbar extends StatelessWidget {
     final laser = tool == DrawTool.laser;
     final width = laser ? brush.laserWidth : brush.width;
     return [
-      if (tool == DrawTool.move && onDelete != null)
-        AppIconButton(icon: AppIcons.delete, tooltip: l.msgDelete, danger: true, onPressed: onDelete),
+      if (tool == DrawTool.move) ?selected,
       if (tool != DrawTool.move && tool != DrawTool.eraser)
         _Colors(
           color: brush.color,
@@ -191,6 +197,7 @@ class AppDrawToolbar extends StatelessWidget {
           style: brush.text,
           color: brush.color,
           onStyle: (s) => onBrush(brush.copyWith(text: s)),
+          popups: !onScreen,
         )
       else if (tool != DrawTool.move) ...[
         _Slider(
@@ -407,7 +414,10 @@ class _Slider extends StatelessWidget {
 enum _Plate { none, dark, light, color }
 
 class _TextControls extends StatelessWidget {
-  const _TextControls({required this.style, required this.color, required this.onStyle});
+  const _TextControls({required this.style, required this.color, required this.onStyle, this.popups = true});
+
+  /// Without room for a list a press takes the next value.
+  final bool popups;
 
   final DrawTextStyle style;
   final int color;
@@ -425,53 +435,52 @@ class _TextControls extends StatelessWidget {
       _light => _Plate.light,
       _ => _Plate.color,
     };
+    Widget select<T>(double width, T value, List<(T, String)> options, ValueChanged<T> onChanged) {
+      final at = options.indexWhere((o) => o.$1 == value);
+      return SizedBox(
+        width: width,
+        child: popups
+            ? AppSelect<T>(dense: true, value: value, options: options, onChanged: onChanged)
+            : AppButton(label: options[at].$2, onPressed: () => onChanged(options[(at + 1) % options.length].$1)),
+      );
+    }
+
     return Wrap(
       spacing: 6,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        SizedBox(
-          width: 130,
-          child: AppSelect<DrawFont>(
-            dense: true,
-            value: style.font,
-            options: [
-              (DrawFont.sans, l.drawFontSans),
-              (DrawFont.round, l.drawFontRound),
-              (DrawFont.serif, l.drawFontSerif),
-              (DrawFont.mono, l.drawFontMono),
-              (DrawFont.hand, l.drawFontHand),
-              (DrawFont.poster, l.drawFontPoster),
-            ],
-            onChanged: (f) => onStyle(style.copyWith(font: f)),
-          ),
-        ),
+        select<DrawFont>(130, style.font, [
+          (DrawFont.sans, l.drawFontSans),
+          (DrawFont.round, l.drawFontRound),
+          (DrawFont.serif, l.drawFontSerif),
+          (DrawFont.mono, l.drawFontMono),
+          (DrawFont.hand, l.drawFontHand),
+          (DrawFont.poster, l.drawFontPoster),
+        ], (f) => onStyle(style.copyWith(font: f))),
         AppIconButton(
           icon: AppIcons.bold,
           tooltip: l.drawTextBold,
           active: style.bold,
           onPressed: () => onStyle(style.copyWith(bold: !style.bold)),
         ),
-        SizedBox(
-          width: 140,
-          child: AppSelect<_Plate>(
-            dense: true,
-            value: plate,
-            options: [
-              (_Plate.none, l.drawPlateNone),
-              (_Plate.dark, l.drawPlateDark),
-              (_Plate.light, l.drawPlateLight),
-              (_Plate.color, l.drawPlateColor),
-            ],
-            onChanged: (p) => onStyle(
-              style.copyWith(
-                background: () => switch (p) {
-                  _Plate.none => null,
-                  _Plate.dark => _dark,
-                  _Plate.light => _light,
-                  _Plate.color => color,
-                },
-              ),
+        select<_Plate>(
+          140,
+          plate,
+          [
+            (_Plate.none, l.drawPlateNone),
+            (_Plate.dark, l.drawPlateDark),
+            (_Plate.light, l.drawPlateLight),
+            (_Plate.color, l.drawPlateColor),
+          ],
+          (p) => onStyle(
+            style.copyWith(
+              background: () => switch (p) {
+                _Plate.none => null,
+                _Plate.dark => _dark,
+                _Plate.light => _light,
+                _Plate.color => color,
+              },
             ),
           ),
         ),
@@ -562,24 +571,18 @@ class _BackgroundButtonState extends State<_BackgroundButton> {
   }
 }
 
-/// Properties of the selected drawing, also of a text while it is being typed.
+/// Properties of the selected drawing, also of a text while it is being typed, in a panel over the
+/// canvas.
 class AppDrawObjectPanel extends StatelessWidget {
-  const AppDrawObjectPanel({super.key, required this.stroke, required this.onChange, this.onEdit, this.onDelete});
+  const AppDrawObjectPanel({super.key, required this.controls});
 
-  final DrawStroke stroke;
-
-  final void Function(DrawStroke from, DrawStroke to) onChange;
-  final VoidCallback? onEdit;
-  final VoidCallback? onDelete;
+  final AppDrawObjectControls controls;
 
   static const maxWidth = 600.0;
 
   @override
   Widget build(BuildContext context) {
-    final l = L10n.of(context);
     final t = context.tokens;
-    final s = stroke;
-    final text = s.tool == DrawTool.text;
     return Material(
       color: t.colors.surface,
       elevation: 8,
@@ -587,51 +590,149 @@ class AppDrawObjectPanel extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxWidth: maxWidth),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: controls,
+      ),
+    );
+  }
+}
+
+class AppDrawObjectControls extends StatelessWidget {
+  const AppDrawObjectControls({
+    super.key,
+    required this.stroke,
+    required this.onChange,
+    this.onEdit,
+    this.onDelete,
+    this.onScreen = false,
+  });
+
+  final DrawStroke stroke;
+
+  final void Function(DrawStroke from, DrawStroke to) onChange;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+
+  /// In the panel above the screen: no room for pop-ups, and the lock is here, not at the drawing.
+  final bool onScreen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final s = stroke;
+    final text = s.tool == DrawTool.text;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (text && !s.locked)
+          _TextControls(
+            style: s.style,
+            color: s.color,
+            onStyle: (v) => onChange(s, s.copyWith(style: v)),
+            popups: !onScreen,
+          ),
+        Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (text && !s.locked)
-              _TextControls(
-                style: s.style,
+            if (s.tool != DrawTool.image && !s.locked)
+              _Colors(
                 color: s.color,
-                onStyle: (v) => onChange(s, s.copyWith(style: v)),
+                onColor: (c) => onChange(s, s.copyWith(color: c)),
+                custom: !onScreen,
               ),
-            Wrap(
-              spacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (s.tool != DrawTool.image && !s.locked)
-                  _Colors(
-                    color: s.color,
-                    onColor: (c) => onChange(s, s.copyWith(color: c)),
-                  ),
-                if (!s.isObject && !s.locked)
-                  _Slider(
-                    label: l.drawWidth,
-                    value: s.width.clamp(1, 40),
-                    min: 1,
-                    max: 40,
-                    text: '${s.width.round()}',
-                    onChanged: (v) => onChange(s, s.copyWith(width: v.roundToDouble())),
-                  ),
-                _Slider(
-                  label: l.drawAlpha,
-                  value: s.alpha * 100,
-                  min: 5,
-                  max: 100,
-                  text: '${(s.alpha * 100).round()}%',
-                  onChanged: (v) => onChange(s, s.copyWith(alpha: v.round() / 100)),
-                ),
-                if (onEdit case final edit?)
-                  AppIconButton(icon: AppIcons.edit, tooltip: l.drawTextEdit, onPressed: edit),
-                if (onDelete case final delete?)
-                  AppIconButton(icon: AppIcons.delete, tooltip: l.msgDelete, onPressed: delete),
-              ],
+            if (!s.isObject && !s.locked)
+              _Slider(
+                label: l.drawWidth,
+                value: s.width.clamp(1, 40),
+                min: 1,
+                max: 40,
+                text: '${s.width.round()}',
+                onChanged: (v) => onChange(s, s.copyWith(width: v.roundToDouble())),
+              ),
+            _Slider(
+              label: l.drawAlpha,
+              value: s.alpha * 100,
+              min: 5,
+              max: 100,
+              text: '${(s.alpha * 100).round()}%',
+              onChanged: (v) => onChange(s, s.copyWith(alpha: v.round() / 100)),
             ),
+            if (onEdit case final edit?) AppIconButton(icon: AppIcons.edit, tooltip: l.drawTextEdit, onPressed: edit),
+            if (onScreen)
+              AppIconButton(
+                icon: AppIcons.pin,
+                tooltip: s.locked ? l.drawUnlock : l.drawLock,
+                active: s.locked,
+                onPressed: () => onChange(s, s.copyWith(locked: !s.locked)),
+              ),
+            if (onDelete case final delete?)
+              AppIconButton(icon: AppIcons.delete, tooltip: l.msgDelete, danger: onScreen, onPressed: delete),
           ],
         ),
-      ),
+      ],
+    );
+  }
+}
+
+/// Typing a text for the screen in the panel above it: the screen itself does not hear the keyboard.
+class AppDrawTextEntry extends StatefulWidget {
+  const AppDrawTextEntry({
+    super.key,
+    required this.stroke,
+    required this.onChange,
+    required this.onDone,
+    required this.onCancel,
+  });
+
+  /// The text as it is seen on the screen now.
+  final DrawStroke stroke;
+  final ValueChanged<DrawStroke> onChange;
+  final VoidCallback onDone;
+  final VoidCallback onCancel;
+
+  @override
+  State<AppDrawTextEntry> createState() => _AppDrawTextEntryState();
+}
+
+class _AppDrawTextEntryState extends State<AppDrawTextEntry> {
+  late final _text = TextEditingController(text: widget.stroke.text);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.tokens.space.xs,
+      children: [
+        CallbackShortcuts(
+          bindings: {const SingleActivator(LogicalKeyboardKey.escape): widget.onCancel},
+          child: AppTextField(
+            controller: _text,
+            hint: l.drawTextHint,
+            autofocus: true,
+            maxLines: 2,
+            minLines: 1,
+            submitOnEnter: true,
+            maxLength: DrawStroke.textLimit,
+            onChanged: (v) => widget.onChange(widget.stroke.copyWith(text: v)),
+            onSubmitted: (_) => widget.onDone(),
+          ),
+        ),
+        AppDrawObjectControls(
+          stroke: widget.stroke,
+          onChange: (_, to) => widget.onChange(to),
+          onDelete: widget.onCancel,
+          onScreen: true,
+        ),
+      ],
     );
   }
 }

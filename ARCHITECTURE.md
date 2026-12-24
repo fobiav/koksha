@@ -31,7 +31,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `lib/core/notifications/` | notifications are shown and it is decided which message deserves one |
 | `lib/core/calls/` | calls live: known and incoming calls, the active call (`activeCallProvider`), handing out the call key, drawing, recording, remote control. Sound, video and screen sharing go only through `CallEngine` (LiveKit in `livekit_engine.dart`) |
 | `lib/core/desktop/` | the desktop window, tray, closing to tray and autostart (`--hidden`) live |
-| `lib/core/update/` | the app updates itself: a check at the start and every hour, a silent download, installing only after "Update" (`updateProvider`); windows and the bar are in `lib/features/update` |
+| `lib/core/update/` | the app updates itself: a check at the start and every hour, a silent download, installing only after "Update" (`updateProvider`); on Android the download waits for the person too, the system installer does the rest, and only builds with the permanent signing key update themselves (`KOKSHA_SIGNED`); windows and the bar are in `lib/features/update` |
 | `lib/core/windows/` | separate windows (a chat, a stream) live: the list `appWindowsProvider`, the focused window `activeWindowProvider`. Only `native_windows.dart` knows the experimental multi-window API of Flutter |
 | `lib/core/errors.dart` | core errors become texts for people (an action gives its own wording through the `api` parameter) |
 | `lib/core/secrets/` | tokens and keys are stored (`SecretStore`: the protected storage of the system, memory in tests) |

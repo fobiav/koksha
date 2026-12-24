@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_filex/open_filex.dart';
 
 import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/p2p.dart';
+import '../../../core/open_file.dart';
 import '../../../core/platform.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
@@ -94,7 +94,7 @@ class P2pFileView extends ConsumerWidget {
                     AppIconButton(
                       icon: AppIcons.openExternal,
                       tooltip: l.fileOpen,
-                      onPressed: () => run(() => OpenFilex.open(tr!.path!, type: file.mime)),
+                      onPressed: () => run(() => openFile(tr!.path!, mime: file.mime)),
                     ),
                     if (isDesktop)
                       AppIconButton(

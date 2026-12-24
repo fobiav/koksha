@@ -6,6 +6,7 @@ import '../../../core/messaging/avatars.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
+import 'remote_surface.dart';
 
 /// Whom to show in the small window: a stream I watch, else the one speaking,
 /// else the other person, else myself.
@@ -48,7 +49,9 @@ class MiniCallView extends ConsumerWidget {
                       icon: screen ? AppIcons.screenShare : null,
                       speaking: !screen && p.speaking,
                       muted: !screen && !p.micOn,
-                      video: screen ? engine?.screenOf(p.identity) : (p.cameraOn ? engine?.videoOf(p.identity) : null),
+                      video: screen
+                          ? engine?.screenOf(p.identity, over: StreamLayers(identity: p.identity))
+                          : (p.cameraOn ? engine?.videoOf(p.identity) : null),
                     ),
             ),
             const AppGap.xs(),

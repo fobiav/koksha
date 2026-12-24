@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/calls/calls.dart';
+import '../../../core/format.dart';
+import '../../../core/platform.dart';
 import '../../../core/sound/sounds.dart';
 import '../../../core/update/update.dart';
 import '../../../l10n/l10n.dart';
@@ -80,10 +82,20 @@ class _Offer extends ConsumerWidget {
       Navigator.of(context).pop();
       _showFailed(Navigator.of(context).context);
     });
+    // The installer of the phone is open: nothing to wait for here.
+    ref.listen(updateProvider.select((s) => s.agreed), (was, now) {
+      if (isAndroid && was == true && !now && ref.read(updateProvider).phase == UpdatePhase.ready) {
+        Navigator.of(context).pop();
+      }
+    });
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppText(l.updateText(ref.watch(updaterProvider).version)),
+        AppText(
+          isAndroid
+              ? l.updateTextPhone(ref.watch(updaterProvider).version, formatSize(s.release?.size.toInt() ?? 0, l))
+              : l.updateText(ref.watch(updaterProvider).version),
+        ),
         if (ref.watch(activeCallProvider.select((c) => c != null))) ...[
           const AppGap.m(),
           AppStatus(tone: AppStatusTone.warning, text: l.updateCall),
@@ -123,7 +135,7 @@ Future<void> _showFailed(BuildContext context) {
   return showAppDialog<void>(
     context,
     title: l.updateNow,
-    content: (_) => AppStatus(tone: AppStatusTone.warning, text: l.updateFailed),
+    content: (_) => AppStatus(tone: AppStatusTone.warning, text: isAndroid ? l.updateFailedPhone : l.updateFailed),
     actions: (ctx) => [
       AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
       AppButton(
@@ -146,7 +158,8 @@ class UpdateBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(updateProvider);
-    if (s.release == null || s.phase != UpdatePhase.ready && !s.agreed) return const SizedBox.shrink();
+    final waits = s.phase == UpdatePhase.ready || s.phase == UpdatePhase.available;
+    if (s.release == null || !waits && !s.agreed) return const SizedBox.shrink();
     final l = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
@@ -192,8 +205,8 @@ class UpdatePanel extends ConsumerWidget {
             UpdatePhase.idle || UpdatePhase.checking => l.updateChecking,
             UpdatePhase.latest => l.updateLatest,
             UpdatePhase.downloading => l.updateDownloading(s.percent),
-            UpdatePhase.ready => l.updateBar(s.release!.version),
-            UpdatePhase.failed => l.updateFailed,
+            UpdatePhase.available || UpdatePhase.ready => l.updateBar(s.release!.version),
+            UpdatePhase.failed => isAndroid ? l.updateFailedPhone : l.updateFailed,
           }),
           const AppGap.s(),
           Align(

@@ -796,6 +796,18 @@ class L10nEs extends L10n {
   String get soundLeave => 'Alguien salió de la llamada';
 
   @override
+  String get soundStreamStart => 'Alguien empezó una transmisión';
+
+  @override
+  String get soundStreamStop => 'Terminó una transmisión';
+
+  @override
+  String get soundViewerJoin => 'Alguien entró en una transmisión';
+
+  @override
+  String get soundViewerLeave => 'Alguien salió de una transmisión';
+
+  @override
   String get soundSwitchOn => 'Micrófono o sonido activado';
 
   @override
@@ -878,6 +890,16 @@ class L10nEs extends L10n {
   @override
   String get micCalNote =>
       'Graba el ruido de la habitación y ajusta el volumen a tu voz normal, tu susurro y tu grito.';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name: $level, ganancia automática $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name: $level';
+  }
 
   @override
   String get micCalInCall => 'No disponible durante una llamada.';
@@ -5085,9 +5107,6 @@ class L10nEs extends L10n {
       'Cuánto tarda en volver el volumen normal tras un sonido fuerte.';
 
   @override
-  String get addressCopy => 'Copiar la dirección';
-
-  @override
   String get addressCopied => 'Dirección copiada';
 
   @override
@@ -5274,4 +5293,63 @@ class L10nEs extends L10n {
   @override
   String get micCalOverload =>
       'El micrófono suena demasiado fuerte y el sonido se satura. Baja su nivel en Windows o en la tarjeta de sonido y calibra de nuevo.';
+
+  @override
+  String get chatSearch => 'Buscar en este chat';
+
+  @override
+  String get chatSearchOlder => 'Resultado anterior';
+
+  @override
+  String get chatSearchNewer => 'Resultado más reciente';
+
+  @override
+  String get chatSearchList => 'Todos los resultados';
+
+  @override
+  String get chatSearchFromAnyone => 'De: cualquiera';
+
+  @override
+  String chatSearchFrom(String name) {
+    return 'De: $name';
+  }
+
+  @override
+  String get chatSearchSender => 'Mensajes de quién';
+
+  @override
+  String get chatSearchAnyone => 'Cualquiera';
+
+  @override
+  String get chatSearchAnyDate => 'Cualquier fecha';
+
+  @override
+  String get chatSearchDates => 'Mensajes de qué días';
+
+  @override
+  String get chatSearchDatesHint => 'Pulsa un día, o el primero y el último.';
+
+  @override
+  String get chatSearchFailed =>
+      'No se pudieron revisar los mensajes anteriores.';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index de $count';
+  }
+
+  @override
+  String get chatMedia => 'Multimedia y archivos';
+
+  @override
+  String get chatMediaTitle => 'Multimedia, archivos y enlaces';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return 'Tienes la $version. Se descargarán $size y luego Android pedirá instalarla.';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      'No se pudo actualizar. Inténtalo de nuevo o descarga la nueva versión del sitio.';
 }

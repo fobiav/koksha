@@ -84,6 +84,39 @@ Rect drawObjectRect(DrawStroke s, Size size) {
 double _textPad(DrawStroke s, Size size) =>
     s.style.background == null ? 0 : max(6.0, s.style.size * size.width / 1000) * 0.4;
 
+/// A drawing resized so that its lower right corner goes to [to] (fractions of the canvas); along the
+/// diagonal, proportions are kept.
+DrawStroke resizedDrawing(DrawStroke s, Offset to, Size size) {
+  Offset norm(Offset p) => Offset(p.dx / size.width, p.dy / size.height);
+  final r = drawObjectRect(s, size);
+  final at = _at(to, size);
+  final k = max(0.1, max((at.dx - r.left) / max(1, r.width), (at.dy - r.top) / max(1, r.height)));
+  if (s.tool == DrawTool.text) {
+    return s.copyWith(style: s.style.copyWith(size: (s.style.size * k).clamp(6, 300).roundToDouble()));
+  }
+  final from = norm(r.topLeft);
+  if (!s.isObject) return s.copyWith(points: [for (final o in s.points) from + (o - from) * k]);
+  return s.copyWith(points: [from, norm(r.topLeft + (r.bottomRight - r.topLeft) * k)]);
+}
+
+DrawStroke movedDrawing(DrawStroke s, Offset by) => s.copyWith(points: [for (final o in s.points) o + by]);
+
+/// Whether a drawing is where it was and of the same size.
+bool sameDrawingPlace(DrawStroke a, DrawStroke b) =>
+    a.style.size == b.style.size && a.points.first == b.points.first && a.points.last == b.points.last;
+
+/// Corners of a picture of a third of the canvas with its centre at [center] (fractions).
+List<Offset> pictureCorners(ui.Image image, Offset center, Size size) {
+  // Height as a fraction for a width as a fraction.
+  double heightOf(double w) => w * size.width * image.height / image.width / size.height;
+  var w = 0.33;
+  if (heightOf(w) > 0.9) w *= 0.9 / heightOf(w);
+  final h = heightOf(w);
+  final c = Offset(center.dx.clamp(w / 2, 1 - w / 2), center.dy.clamp(h / 2, 1 - h / 2));
+  final r = Rect.fromCenter(center: c, width: w, height: h);
+  return [r.topLeft, r.bottomRight];
+}
+
 /// Draw a board: locked items at the bottom, the rest above them (the eraser
 /// erases only that), pointers on top.
 ///
@@ -410,8 +443,12 @@ class BoardPatches {
   final DrawBoard board;
   final Size size;
 
+  /// Radius of the handle that resizes the selected drawing, at its lower right corner.
+  static const knob = 9.0;
+
   final _known = <String, (DrawStroke, double, bool, Rect)>{};
   Rect? _frame;
+  bool _locked = false;
 
   /// Nothing is drawn now.
   bool get empty => board.strokes.isEmpty;
@@ -438,7 +475,7 @@ class BoardPatches {
   }
 
   /// Where the picture differs from the last time.
-  Rect? _changed(Rect? frame) {
+  Rect? _changed(Rect? frame, {bool again = false}) {
     Rect? dirty;
     void add(Rect? r) => dirty = r == null ? dirty : (dirty?.expandToInclude(r) ?? r);
     final seen = <String>{};
@@ -462,9 +499,9 @@ class BoardPatches {
     for (final id in _known.keys.where((id) => !seen.contains(id)).toList()) {
       add(_known.remove(id)!.$4);
     }
-    if (frame != _frame) {
-      add(_frame?.inflate(4));
-      add(frame?.inflate(4));
+    if (frame != _frame || again) {
+      add(_frame?.inflate(knob + 3));
+      add(frame?.inflate(knob + 3));
       _frame = frame;
     }
     return dirty;
@@ -474,22 +511,29 @@ class BoardPatches {
 
   /// The changed part and its top left corner, `null` if there is none. [selected]: the drawing in a
   /// frame.
-  Future<(ui.Image, Offset)?> next({DrawStroke? selected, Color frameColor = const Color(0xFF0A84FF)}) async {
+  Future<(ui.Image, Offset)?> next({DrawStroke? selected}) async {
     final frame = selected == null ? null : drawObjectRect(selected, size).inflate(4);
-    final part = _changed(frame)?.intersect(Offset.zero & size);
+    final locked = selected?.locked ?? false;
+    final relocked = locked != _locked;
+    _locked = locked;
+    final part = _changed(frame, again: relocked)?.intersect(Offset.zero & size);
     if (part == null || part.width < 1 || part.height < 1) return null;
     final at = Offset(part.left.floorToDouble(), part.top.floorToDouble());
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..translate(-at.dx, -at.dy);
     paintBoard(canvas, size, board);
     if (frame != null) {
-      canvas.drawRect(
-        frame,
-        Paint()
-          ..color = frameColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
+      final color = locked ? const Color(0xFFFF9F0A) : const Color(0xFF0A84FF);
+      Paint line(Color c) => Paint()
+        ..color = c
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2;
+      canvas.drawRect(frame, line(color));
+      if (!locked) {
+        canvas
+          ..drawCircle(frame.bottomRight, knob, Paint()..color = color)
+          ..drawCircle(frame.bottomRight, knob, line(const Color(0xFFFFFFFF)));
+      }
     }
     final picture = recorder.endRecording();
     try {

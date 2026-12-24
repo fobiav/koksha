@@ -112,6 +112,26 @@ Future<void> _paste(BuildContext context, WidgetRef ref) async {
   await _useImage(context, ref, bytes);
 }
 
+/// A picture for the own screen: the system window to choose it needs the
+/// ordinary mouse.
+Future<void> _imageToScreen(BuildContext context, WidgetRef ref, {bool paste = false}) async {
+  final pen = ref.read(screenPenProvider.notifier);
+  Uint8List? bytes;
+  if (paste) {
+    bytes = await ref.read(clipboardProvider).image();
+  } else {
+    ref.read(screenMouseProvider.notifier).set(true);
+    bytes = await (await FilePicker.pickFiles(type: FileType.image)).firstOrNull?.readAsBytes();
+    if (bytes == null) return;
+  }
+  if (!context.mounted) return;
+  final l = L10n.of(context);
+  if (bytes == null) return showAppToast(context, l.drawImageNoClipboard);
+  final ok = await ref.read(drawingProvider.notifier).pickImage(bytes);
+  if (ok) return pen.placeImage();
+  if (context.mounted) showAppToast(context, l.drawImageFailed, tone: AppStatusTone.danger);
+}
+
 /// The drawing panel of board [board].
 class CallDrawToolbar extends ConsumerWidget {
   const CallDrawToolbar({super.key, required this.board, this.onScreen = false});
@@ -129,25 +149,42 @@ class CallDrawToolbar extends ConsumerWidget {
     final shared = board == sharedBoard;
     final content = ctl.board(board);
     final selected = onScreen ? ref.watch(screenSelectionProvider) : null;
+    final pen = ref.read(screenPenProvider.notifier);
+    if (onScreen) {
+      if (ref.watch(screenTextProvider) case final typing?) {
+        return AppDrawTextEntry(
+          key: ValueKey(typing.id),
+          stroke: typing,
+          onChange: pen.typed,
+          onDone: pen.endText,
+          onCancel: () => pen.endText(keep: false),
+        );
+      }
+    }
     return ListenableBuilder(
-      // The background button shows the current board colour.
-      listenable: shared ? content : const AlwaysStoppedAnimation(0),
+      // The background button shows the current board colour, the properties
+      // what the others have done with the selected drawing.
+      listenable: shared || selected != null ? content : const AlwaysStoppedAnimation(0),
       builder: (context, _) => AppDrawToolbar(
         brush: drawing.brush,
         onBrush: ctl.setBrush,
         onScreen: onScreen,
         mouse: onScreen && ref.watch(screenMouseProvider),
         onMouse: ref.read(screenMouseProvider.notifier).set,
-        onDelete: selected == null
-            ? null
-            : () {
-                final s = content.find(selected);
-                if (s != null) ctl.remove(board, s);
-                ref.read(screenSelectionProvider.notifier).set(null);
-              },
+        selected: switch (selected == null ? null : content.find(selected)) {
+          null => null,
+          final s => AppDrawObjectControls(
+            stroke: s,
+            onChange: (from, to) => ctl.change(board, from, to),
+            onEdit: s.tool == DrawTool.text && !s.locked ? () => pen.edit(s) : null,
+            onDelete: s.locked ? null : () => pen.remove(s),
+            onScreen: true,
+          ),
+        },
+        onPaste: onScreen ? () => unawaited(_imageToScreen(context, ref, paste: true)) : null,
         onUndo: () => _undone(context, ctl.undo(board)),
         onClear: () => ctl.clear(board),
-        onImage: () => unawaited(_pickImage(context, ref)),
+        onImage: () => unawaited(onScreen ? _imageToScreen(context, ref) : _pickImage(context, ref)),
         collapsed: drawing.collapsed,
         onCollapsed: ctl.setCollapsed,
         background: shared ? content.background : null,

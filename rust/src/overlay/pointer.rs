@@ -126,6 +126,7 @@ fn run(
         )
     };
     let Ok(hwnd) = hwnd else { return finish() };
+    super::windows::not_full_screen(hwnd);
     // SAFETY: our own window; almost transparent but catches the mouse. Esc is ours while drawing.
     unsafe {
         let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 1, LWA_ALPHA);

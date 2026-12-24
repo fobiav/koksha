@@ -1520,6 +1520,30 @@ abstract class L10n {
   /// **'Someone left a call'**
   String get soundLeave;
 
+  /// No description provided for @soundStreamStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone started a stream'**
+  String get soundStreamStart;
+
+  /// No description provided for @soundStreamStop.
+  ///
+  /// In en, this message translates to:
+  /// **'A stream ended'**
+  String get soundStreamStop;
+
+  /// No description provided for @soundViewerJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone joined a stream'**
+  String get soundViewerJoin;
+
+  /// No description provided for @soundViewerLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone left a stream'**
+  String get soundViewerLeave;
+
   /// No description provided for @soundSwitchOn.
   ///
   /// In en, this message translates to:
@@ -1669,6 +1693,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Records the noise of the room and tunes the volume to your usual voice, whisper and shout.'**
   String get micCalNote;
+
+  /// No description provided for @micCalResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {level}, automatic gain {gain}'**
+  String micCalResult(String name, String level, String gain);
+
+  /// No description provided for @micCalResultOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {level}'**
+  String micCalResultOff(String name, String level);
 
   /// No description provided for @micCalInCall.
   ///
@@ -9087,12 +9123,6 @@ abstract class L10n {
   /// **'How soon the usual volume comes back after a loud sound.'**
   String get settingMicLimiterReleaseDescription;
 
-  /// No description provided for @addressCopy.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy the address'**
-  String get addressCopy;
-
   /// No description provided for @addressCopied.
   ///
   /// In en, this message translates to:
@@ -9434,6 +9464,108 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.'**
   String get micCalOverload;
+
+  /// No description provided for @chatSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in this chat'**
+  String get chatSearch;
+
+  /// No description provided for @chatSearchOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older result'**
+  String get chatSearchOlder;
+
+  /// No description provided for @chatSearchNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer result'**
+  String get chatSearchNewer;
+
+  /// No description provided for @chatSearchList.
+  ///
+  /// In en, this message translates to:
+  /// **'All results'**
+  String get chatSearchList;
+
+  /// No description provided for @chatSearchFromAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'From: anyone'**
+  String get chatSearchFromAnyone;
+
+  /// No description provided for @chatSearchFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From: {name}'**
+  String chatSearchFrom(String name);
+
+  /// No description provided for @chatSearchSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose messages'**
+  String get chatSearchSender;
+
+  /// No description provided for @chatSearchAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone'**
+  String get chatSearchAnyone;
+
+  /// No description provided for @chatSearchAnyDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Any date'**
+  String get chatSearchAnyDate;
+
+  /// No description provided for @chatSearchDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages of which days'**
+  String get chatSearchDates;
+
+  /// No description provided for @chatSearchDatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press one day, or the first and the last one.'**
+  String get chatSearchDatesHint;
+
+  /// No description provided for @chatSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Older messages could not be looked through.'**
+  String get chatSearchFailed;
+
+  /// No description provided for @chatSearchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {count}'**
+  String chatSearchCount(int index, String count);
+
+  /// No description provided for @chatMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media and files'**
+  String get chatMedia;
+
+  /// No description provided for @chatMediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Media, files and links'**
+  String get chatMediaTitle;
+
+  /// No description provided for @updateTextPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {version}. {size} will be downloaded, then Android will ask to install it.'**
+  String updateTextPhone(String version, String size);
+
+  /// No description provided for @updateFailedPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update. Try again or download the new version from the site.'**
+  String get updateFailedPhone;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

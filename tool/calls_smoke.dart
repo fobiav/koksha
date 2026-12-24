@@ -5,6 +5,8 @@
 //   livekit-server --dev --bind 127.0.0.1
 //   flutter build linux --release -t tool/calls_smoke.dart
 //
+// `KOKSHA_SMOKE_SOUND=1`: only a stream of the sound and its equalizer (Windows; something has to play).
+//
 // The microphone must give some sound (for example, a tone in a PulseAudio null sink). The result
 // goes to the file from KOKSHA_SMOKE_OUT; the exit code is 0 or 1.
 
@@ -18,6 +20,7 @@ import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_
 // Only to sign tokens of the local server; it comes with other packages.
 // ignore: depend_on_referenced_packages
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
@@ -107,7 +110,8 @@ class _Server {
       case 'sees':
         from
           ..fps = m['fps']! as int
-          ..height = m['height']! as int;
+          ..height = m['height']! as int
+          ..moves = m['moves']! as int;
       case 'done':
         from.done(m['command']! as int, m['error'] as String?);
       case 'ask':
@@ -155,7 +159,19 @@ class _Person {
   Future<void> join() => _command('join');
   Future<void> leave() => _command('leave');
   Future<void> share() => _command('share');
+
+  /// The cursor goes out of the picture of the own stream or back into it.
+  Future<void> cursor(bool shown) => _command(shown ? 'cursor' : 'no cursor');
+
   Future<void> watch(String user) => _command('watch', user);
+
+  /// Only the sound of the screen (Windows).
+  Future<void> shareSound() => _command('sound');
+
+  Future<void> listen(String user) => _command('listen', user);
+
+  /// How many times the equalizer of the stream has moved.
+  int moves = 0;
 
   /// Frames per second and height of the watched stream.
   int fps = 0, height = 0;
@@ -288,10 +304,19 @@ Future<void> _participant(String user, int port) async {
       ],
     });
   });
+  var moves = 0;
+  if (Platform.environment['KOKSHA_SMOKE_SOUND'] != null) {
+    var last = const <double>[];
+    box.listen(screenLevelsProvider('a@x|D'), (_, levels) {
+      final now = levels.value ?? const [];
+      if (now.any((v) => v > 0) && !listEquals(now, last)) moves++;
+      last = now;
+    });
+  }
   Timer.periodic(const Duration(seconds: 1), (_) async {
     final stats = await ctl.engine?.stats();
     final video = stats?.videoIn ?? stats?.videoOut;
-    socket.tell({'t': 'sees', 'fps': video?.fps ?? 0, 'height': video?.height ?? 0});
+    socket.tell({'t': 'sees', 'fps': video?.fps ?? 0, 'height': video?.height ?? 0, 'moves': moves});
   });
   await for (final m in socket.told) {
     Future<void> run(Future<void> f) {
@@ -306,8 +331,22 @@ Future<void> _participant(String user, int port) async {
         unawaited(run(ctl.leave()));
       case 'share':
         unawaited(run(ctl.screenSources().then((s) => ctl.startScreenShare(s.firstWhere((x) => !x.window)))));
+      case 'sound':
+        unawaited(
+          run(
+            ctl.screenSources().then(
+              (s) => ctl.startScreenShare(s.firstWhere((x) => !x.window), mode: ScreenMode.sound),
+            ),
+          ),
+        );
+      case 'cursor':
+        unawaited(run(ctl.setScreenCursor(true)));
+      case 'no cursor':
+        unawaited(run(ctl.setScreenCursor(false)));
       case 'watch':
         unawaited(run(ctl.watchScreen('${m['user']}|D', ScreenWatch.full)));
+      case 'listen':
+        unawaited(run(ctl.watchScreen('${m['user']}|D', ScreenWatch.sound)));
       default:
         client.handle(m);
     }
@@ -387,6 +426,17 @@ Future<void> _run() async {
     await _hurry(b, times);
     return _heard('after the quick leaves', server);
   }
+  if (Platform.environment['KOKSHA_SMOKE_SOUND'] != null) {
+    await a.shareSound();
+    await b.listen('a@x');
+    await _moves('the equalizer of my own stream', a);
+    await _moves('the equalizer of the stream I listen to', b);
+    // Another stream instead of this one: its sound is another track.
+    await a.share();
+    await a.shareSound();
+    await _moves('the equalizer after a change of the stream', b);
+    return;
+  }
   final streamOnly = Platform.environment['KOKSHA_SMOKE_STREAM'] != null;
   for (var i = 1; i <= 4 && !streamOnly; i++) {
     await b.leave();
@@ -420,6 +470,12 @@ Future<void> _run() async {
   await a.share();
   await b.watch('a@x');
   await _seen('the stream', b);
+  // The same as when someone starts and stops controlling the screen.
+  await a.cursor(false);
+  await _seen('the stream without the cursor', b);
+  await a.cursor(true);
+  await _seen('the stream with the cursor again', b);
+  await a.cursor(false);
   // The numbers are in the logs of the participants.
   if (streamOnly) return Future<void>.delayed(const Duration(seconds: 45));
   await _restartCallServer(Duration.zero);
@@ -450,6 +506,16 @@ Future<void> _hurry(_Person who, int times) async {
   // The very last join must win: nothing from the calls hung up before may get in its way.
   await who.leave();
   await who.join().timeout(const Duration(seconds: 3), onTimeout: () => throw StateError('the last join is stuck'));
+}
+
+Future<void> _moves(String what, _Person person) async {
+  final before = person.moves, clock = Stopwatch()..start();
+  while (clock.elapsed.inSeconds < 20) {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    if (person.moves > before + 20) return _say('ok   $what: moves');
+  }
+  _failed = true;
+  _say('FAIL $what: ${person.moves - before} moves in ${clock.elapsed.inSeconds} s');
 }
 
 Future<void> _seen(String what, _Person viewer) async {

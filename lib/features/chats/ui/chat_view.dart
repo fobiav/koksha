@@ -20,14 +20,17 @@ import '../../calls/ui/call_panel.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../spaces/state/members_panel.dart';
+import '../state/chat_search.dart';
 import '../state/chats_state.dart';
 import 'add_people.dart';
+import 'chat_search.dart';
 import 'composer.dart';
 import 'dialogs.dart';
 import 'message_tile.dart';
 import 'pins.dart';
 import 'room_list.dart';
 import 'selection_bar.dart';
+import 'shared_media.dart';
 import 'texts.dart';
 
 /// The open chat: header, timeline, message field.
@@ -45,7 +48,10 @@ class ChatView extends ConsumerStatefulWidget {
 }
 
 /// How many pages of history to go through looking for a message.
-const _jumpPages = 40;
+const _jumpPages = 400;
+
+/// How many screens to go at once towards a message far away.
+const _jumpScreens = 10;
 
 /// How much space stays for the chat under a call (rows and the message field),
 /// and the smallest height of a call.
@@ -93,6 +99,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
   ({String id, GlobalKey key})? _marked;
 
+  /// The row farthest from the bottom that has been built since the jump began.
+  int _reached = 0;
+
   /// Show a message: load the timeline up to it, scroll and highlight.
   Future<void> _jumpTo(String id) async {
     final l = L10n.of(context);
@@ -112,14 +121,24 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final key = GlobalKey();
     setState(() => _marked = (id: id, key: key));
     await WidgetsBinding.instance.endOfFrame;
-    // Row heights are unknown in advance: go screen by screen until the row
-    // appears. First to the bottom, so there is one direction.
+    // Row heights are unknown in advance. From the bottom, so there is one
+    // direction: by several screens until the row has been passed, then back
+    // screen by screen until it appears.
     if (key.currentContext == null && _scroll.hasClients) _scroll.jumpTo(0);
     await WidgetsBinding.instance.endOfFrame;
-    while (mounted && key.currentContext == null && _scroll.hasClients) {
+    // The way down built rows too.
+    _reached = 0;
+    bool lost() => mounted && key.currentContext == null && _scroll.hasClients;
+    int row() => (ref.read(timeline).value?.items.length ?? 0) - 1 - find();
+    while (lost() && _reached < row()) {
       final p = _scroll.position;
       if (p.pixels >= p.maxScrollExtent) break;
-      _scroll.jumpTo(math.min(p.maxScrollExtent, p.pixels + p.viewportDimension));
+      _scroll.jumpTo(math.min(p.maxScrollExtent, p.pixels + p.viewportDimension * _jumpScreens));
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    while (lost() && _scroll.position.pixels > 0) {
+      final p = _scroll.position;
+      _scroll.jumpTo(math.max(0, p.pixels - p.viewportDimension));
       await WidgetsBinding.instance.endOfFrame;
     }
     final at = key.currentContext;
@@ -207,6 +226,14 @@ class _ChatViewState extends ConsumerState<ChatView> {
     // A call above the messages: the bar goes under it, next to them.
     final underCall = !solo && (voice || inCall || ongoing != null);
     final chat = _chat(context, room, timeline, selectionBar: selecting && underCall);
+    final searching = ref.watch(chatSearchProvider(widget.roomId).select((s) => s != null));
+    ref.listen(chatSearchProvider(widget.roomId).select((s) => s?.asked), (_, asked) {
+      // The chat is hidden by the call: it must be seen.
+      if (asked != null && !solo && (voice || phoneCall) && !ref.read(voiceChatProvider)) {
+        ref.read(voiceChatProvider.notifier).toggle();
+      }
+    });
+    final hasMedia = room?.kind == RoomKind.saved || channel;
 
     Widget header({bool over = false}) => Container(
       height: chatHeaderHeight,
@@ -232,7 +259,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
           ],
           Expanded(
             child: AppHover(
-              enabled: peer != null && !room!.peerDeleted || room?.kind == RoomKind.group,
+              enabled: peer != null && !room!.peerDeleted || room?.kind == RoomKind.group || hasMedia,
               borderRadius: BorderRadius.circular(context.tokens.radii.s),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: GestureDetector(
@@ -241,6 +268,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
                     ? () => showPersonCard(context, ref, peer)
                     : room?.kind == RoomKind.group
                     ? () => showMembersDialog(context, ref, room!)
+                    : hasMedia
+                    ? () => showRoomMediaDialog(context, ref, room!)
                     : null,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -260,6 +289,18 @@ class _ChatViewState extends ConsumerState<ChatView> {
               label: l.peekChip,
               tooltip: l.peekHint,
               onTap: ref.read(peekRoomProvider.notifier).stop,
+            ),
+          ],
+          if (room != null) ...[
+            if (!t.touch) const AppGap.s(),
+            AppIconButton(
+              icon: searchAction.icon,
+              tooltip: searchAction.label(l),
+              active: searching,
+              onPressed: () {
+                final search = ref.read(chatSearchProvider(widget.roomId).notifier);
+                searching ? search.close() : search.open();
+              },
             ),
           ],
           if (solo) ...[const AppGap.s(), _OnTopButton(target: ChatWindowTarget(widget.roomId))],
@@ -352,16 +393,18 @@ class _ChatViewState extends ConsumerState<ChatView> {
         ),
       ],
     );
-    return _escape(view, on: selecting);
+    return _keys(view, selecting: selecting, searching: searching);
   }
 
-  /// Esc cancels message selection wherever the cursor is.
-  Widget _escape(Widget child, {required bool on}) => CallbackShortcuts(
+  /// Wherever the cursor is: the search opens here, Esc cancels message
+  /// selection, then closes the search.
+  Widget _keys(Widget child, {required bool selecting, required bool searching}) => CallbackShortcuts(
     bindings: {
-      if (on)
-        const SingleActivator(LogicalKeyboardKey.escape): ref
-            .read(messageSelectionProvider(widget.roomId).notifier)
-            .clear,
+      searchAction.shortcut!: () => ref.read(chatSearchProvider(widget.roomId).notifier).open(),
+      if (selecting || searching)
+        const SingleActivator(LogicalKeyboardKey.escape): selecting
+            ? ref.read(messageSelectionProvider(widget.roomId).notifier).clear
+            : ref.read(chatSearchProvider(widget.roomId).notifier).close,
     },
     child: child,
   );
@@ -376,6 +419,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (room != null) ChatSearchBar(room: room),
           if (room != null) PinBar(room: room),
           Expanded(
             child: Stack(
@@ -390,10 +434,12 @@ class _ChatViewState extends ConsumerState<ChatView> {
                     firstNew: _firstNew,
                     controller: _scroll,
                     marked: _marked,
+                    onRow: (i) => _reached = math.max(_reached, i),
                   ),
                   AsyncError() => Center(child: AppText.muted(l.timelineError)),
                   _ => const Center(child: AppSpinner()),
                 },
+                ChatSearchResults(roomId: widget.roomId),
                 if (room != null && selectionBar)
                   Positioned(left: 0, right: 0, top: 0, child: SelectionBar(room: room)),
                 if (_far)
@@ -493,6 +539,7 @@ class _Timeline extends ConsumerWidget {
     required this.firstNew,
     required this.controller,
     required this.marked,
+    required this.onRow,
   });
 
   final List<TimelineItem> items;
@@ -506,6 +553,9 @@ class _Timeline extends ConsumerWidget {
   final RoomItem? room;
   final String? firstNew;
   final ScrollController controller;
+
+  /// A row, counted from the bottom, is being built.
+  final ValueChanged<int> onRow;
 
   /// How many rows to place "from the top": a short chat starts at the top, a
   /// long one sits at the bottom by itself.
@@ -554,6 +604,7 @@ class _Timeline extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 10, bottom: 8),
       itemCount: items.length + (head ? 1 : 0),
       itemBuilder: (context, i) {
+        onRow(i);
         if (i == items.length) {
           return loadingMore
               ? Padding(

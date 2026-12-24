@@ -163,9 +163,6 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     bool canPopOut(_Tile x) => _canPopOut(ref, x);
     void popOut(_Tile x) => _popOut(ref, l, call, x);
 
-    Widget surface(String board) =>
-        CallDrawLayer(board: board, interactive: focus?.drawBoard == board && !controllingHere);
-
     void full(_Tile x) =>
         ref.read(fullscreenStreamProvider.notifier).set(StreamWindowTarget(x.participant.identity, screen: x.screen));
     VoidCallback? choose(_Tile x) => x.key != focus?.key && video(x)
@@ -254,7 +251,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           small: small,
           edge: edge,
           top: top,
-          video: surface(sharedBoard),
+          video: CallDrawLayer(board: sharedBoard, interactive: focus?.drawBoard == sharedBoard && !controllingHere),
           onTap: choose(x),
           tools: small
               ? const []
@@ -317,9 +314,15 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             ? Stack(
                 fit: StackFit.expand,
                 children: [
-                  ?engine?.screenOf(p.identity, over: surface(screenBoard(p.identity))),
+                  ?engine?.screenOf(
+                    p.identity,
+                    over: StreamLayers(
+                      identity: p.identity,
+                      drawing: focus?.drawBoard == screenBoard(p.identity) && !controllingHere,
+                    ),
+                  ),
                   if (ctlState.controlling == p.identity && focus?.key == x.key)
-                    RemoteControlSurface(aspect: ctlState.aspect),
+                    RemoteControlSurface(identity: p.identity, aspect: ctlState.aspect),
                 ],
               )
             : (p.cameraOn ? engine?.videoOf(p.identity) : null),

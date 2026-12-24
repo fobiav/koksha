@@ -796,6 +796,18 @@ class L10nRu extends L10n {
   String get soundLeave => 'Кто-то вышел из звонка';
 
   @override
+  String get soundStreamStart => 'Кто-то начал трансляцию';
+
+  @override
+  String get soundStreamStop => 'Трансляция закончилась';
+
+  @override
+  String get soundViewerJoin => 'Кто-то зашёл на трансляцию';
+
+  @override
+  String get soundViewerLeave => 'Кто-то вышел с трансляции';
+
+  @override
   String get soundSwitchOn => 'Микрофон или звук включён';
 
   @override
@@ -877,6 +889,16 @@ class L10nRu extends L10n {
   @override
   String get micCalNote =>
       'Запишет шум комнаты и подстроит громкость под ваш обычный голос, шёпот и крик.';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name: $level, автоусиление $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name: $level';
+  }
 
   @override
   String get micCalInCall => 'Во время звонка недоступно.';
@@ -5065,9 +5087,6 @@ class L10nRu extends L10n {
       'Как быстро после громкого звука возвращается обычная громкость.';
 
   @override
-  String get addressCopy => 'Скопировать адрес';
-
-  @override
   String get addressCopied => 'Адрес скопирован';
 
   @override
@@ -5254,4 +5273,63 @@ class L10nRu extends L10n {
   @override
   String get micCalOverload =>
       'Микрофон слишком громкий, звук перегружается. Убавьте уровень в Windows или на звуковой карте и пройдите калибровку ещё раз.';
+
+  @override
+  String get chatSearch => 'Поиск в этом чате';
+
+  @override
+  String get chatSearchOlder => 'Более старое';
+
+  @override
+  String get chatSearchNewer => 'Более новое';
+
+  @override
+  String get chatSearchList => 'Все результаты';
+
+  @override
+  String get chatSearchFromAnyone => 'От кого угодно';
+
+  @override
+  String chatSearchFrom(String name) {
+    return 'От: $name';
+  }
+
+  @override
+  String get chatSearchSender => 'Чьи сообщения искать';
+
+  @override
+  String get chatSearchAnyone => 'Кто угодно';
+
+  @override
+  String get chatSearchAnyDate => 'Любая дата';
+
+  @override
+  String get chatSearchDates => 'За какие дни искать';
+
+  @override
+  String get chatSearchDatesHint => 'Нажмите один день или первый и последний.';
+
+  @override
+  String get chatSearchFailed =>
+      'Не удалось просмотреть более старые сообщения.';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index из $count';
+  }
+
+  @override
+  String get chatMedia => 'Медиа и файлы';
+
+  @override
+  String get chatMediaTitle => 'Медиа, файлы и ссылки';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return 'Сейчас установлена $version. Скачается $size, потом Android предложит установить.';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      'Обновить не получилось. Попробуйте ещё раз или скачайте новую версию с сайта.';
 }

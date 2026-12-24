@@ -804,6 +804,18 @@ class L10nDe extends L10n {
   String get soundLeave => 'Jemand hat den Anruf verlassen';
 
   @override
+  String get soundStreamStart => 'Jemand hat einen Stream gestartet';
+
+  @override
+  String get soundStreamStop => 'Ein Stream ist zu Ende';
+
+  @override
+  String get soundViewerJoin => 'Jemand sieht einem Stream zu';
+
+  @override
+  String get soundViewerLeave => 'Jemand hat einen Stream verlassen';
+
+  @override
   String get soundSwitchOn => 'Mikrofon oder Ton an';
 
   @override
@@ -887,6 +899,16 @@ class L10nDe extends L10n {
   @override
   String get micCalNote =>
       'Nimmt das Raumgeräusch auf und passt die Lautstärke an deine normale Stimme, dein Flüstern und dein Rufen an.';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name: $level, automatische Verstärkung $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name: $level';
+  }
 
   @override
   String get micCalInCall => 'Während eines Anrufs nicht verfügbar.';
@@ -5098,9 +5120,6 @@ class L10nDe extends L10n {
       'Wie schnell nach einem lauten Geräusch die normale Lautstärke zurückkehrt.';
 
   @override
-  String get addressCopy => 'Adresse kopieren';
-
-  @override
   String get addressCopied => 'Adresse kopiert';
 
   @override
@@ -5287,4 +5306,64 @@ class L10nDe extends L10n {
   @override
   String get micCalOverload =>
       'Das Mikrofon ist zu laut, der Klang übersteuert. Senke den Pegel in Windows oder an der Soundkarte und kalibriere erneut.';
+
+  @override
+  String get chatSearch => 'In diesem Chat suchen';
+
+  @override
+  String get chatSearchOlder => 'Älteres Ergebnis';
+
+  @override
+  String get chatSearchNewer => 'Neueres Ergebnis';
+
+  @override
+  String get chatSearchList => 'Alle Ergebnisse';
+
+  @override
+  String get chatSearchFromAnyone => 'Von: allen';
+
+  @override
+  String chatSearchFrom(String name) {
+    return 'Von: $name';
+  }
+
+  @override
+  String get chatSearchSender => 'Wessen Nachrichten';
+
+  @override
+  String get chatSearchAnyone => 'Alle';
+
+  @override
+  String get chatSearchAnyDate => 'Beliebiges Datum';
+
+  @override
+  String get chatSearchDates => 'Nachrichten welcher Tage';
+
+  @override
+  String get chatSearchDatesHint =>
+      'Einen Tag wählen oder den ersten und den letzten.';
+
+  @override
+  String get chatSearchFailed =>
+      'Ältere Nachrichten konnten nicht durchsucht werden.';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index von $count';
+  }
+
+  @override
+  String get chatMedia => 'Medien und Dateien';
+
+  @override
+  String get chatMediaTitle => 'Medien, Dateien und Links';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return 'Installiert ist $version. $size werden geladen, dann fragt Android nach der Installation.';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      'Aktualisierung fehlgeschlagen. Versuche es erneut oder lade die neue Version von der Website.';
 }

@@ -5,6 +5,8 @@ use flutter_rust_bridge::frb;
 
 use crate::input::{self, Button};
 
+pub use crate::input::CursorShape;
+
 /// Size of the shared source in pixels.
 #[frb(non_opaque)]
 pub struct InputArea {
@@ -53,6 +55,46 @@ pub fn input_end() {
 #[frb(sync)]
 pub fn input_stop_pressed() -> bool {
     input::stop_pressed()
+}
+
+/// The system cursor over the shared source.
+#[frb(non_opaque)]
+pub struct InputCursor {
+    /// Fractions 0…1 of the source.
+    pub x: f64,
+    pub y: f64,
+    pub shape: CursorShape,
+    /// The person at the computer is moving it, not the controller.
+    pub own: bool,
+}
+
+#[frb(mirror(CursorShape))]
+pub enum _CursorShape {
+    None,
+    Arrow,
+    Hand,
+    Text,
+    Wait,
+    Progress,
+    Cross,
+    Move,
+    LeftRight,
+    UpDown,
+    Diagonal,
+    AntiDiagonal,
+    Forbidden,
+    Help,
+}
+
+/// Where the cursor is now; `None` when nobody controls.
+#[frb(sync)]
+pub fn input_cursor() -> Option<InputCursor> {
+    input::cursor().map(|c| InputCursor {
+        x: c.x,
+        y: c.y,
+        shape: c.shape,
+        own: c.own,
+    })
 }
 
 /// Cursor to a point: fractions 0…1 of the source.

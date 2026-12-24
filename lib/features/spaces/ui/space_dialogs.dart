@@ -14,6 +14,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../chats/ui/add_people.dart';
 import '../../chats/ui/delete_room.dart';
 import '../../chats/ui/dialogs.dart';
+import '../../chats/ui/shared_media.dart';
 import '../../contacts/ui/avatar_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../windows/ui/chat_window.dart';
@@ -424,7 +425,7 @@ Future<void> showSpaceMenu(BuildContext context, WidgetRef ref, SpaceItem s, Off
   }
 }
 
-enum _ChannelAction { window, up, down, rename, access, mute, unmute, delete }
+enum _ChannelAction { media, window, up, down, rename, access, mute, unmute, delete }
 
 /// New positions of channels after moving `index` by `delta` (−1 is up): only
 /// those whose position changed.
@@ -450,6 +451,7 @@ Future<void> showChannelMenu(BuildContext context, WidgetRef ref, SpaceItem s, R
   final action = await showAppMenu<_ChannelAction>(context, at, [
     if (ch.channel?.voice != true && ref.read(appWindowsProvider.notifier).available)
       AppMenuItem(_ChannelAction.window, l.windowOpenChat, icon: AppIcons.newWindow),
+    AppMenuItem(_ChannelAction.media, l.chatMedia, icon: AppIcons.image),
     if (admin && index > 0) AppMenuItem(_ChannelAction.up, l.channelUp, icon: AppIcons.up),
     if (admin && index < s.channels.length - 1) AppMenuItem(_ChannelAction.down, l.channelDown, icon: AppIcons.down),
     if (admin) AppMenuItem(_ChannelAction.rename, l.channelRename, icon: AppIcons.edit),
@@ -465,6 +467,8 @@ Future<void> showChannelMenu(BuildContext context, WidgetRef ref, SpaceItem s, R
   if (action == null || !context.mounted) return;
   try {
     switch (action) {
+      case _ChannelAction.media:
+        await showRoomMediaDialog(context, ref, ch);
       case _ChannelAction.window:
         openChatWindow(context, ref, ch);
       case _ChannelAction.up || _ChannelAction.down:

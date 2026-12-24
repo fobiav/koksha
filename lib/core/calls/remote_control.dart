@@ -5,6 +5,11 @@
 //
 // Messages go over the call data channel (topic `ctl`, spec 07 §7.8), encrypted
 // with the call key. Only one person controls at a time.
+//
+// The picture of a stream is late by its encoding and the network, so while
+// someone controls, the cursor is not in the picture: its place and shape go to
+// the viewers apart. The controller sees their own cursor in the shape of that
+// one, at once.
 
 import 'dart:async';
 import 'dart:math';
@@ -12,6 +17,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../language.dart';
+import '../log.dart';
 import '../rust/bridge/api/input.dart' as bridge;
 import '../windows/windows.dart';
 import 'calls.dart';
@@ -23,10 +29,39 @@ const ctlTopic = 'ctl';
 const ctlAskTimeout = Duration(seconds: 30);
 
 /// Mouse movement is sent no more often than this.
-const ctlMoveInterval = Duration(milliseconds: 33);
+const ctlMoveInterval = Duration(milliseconds: 10);
+
+/// How often the sharer looks at their cursor.
+const ctlCursorInterval = Duration(milliseconds: 33);
+
+/// Messages about the cursor may be lost: a still one is repeated this often.
+const ctlCursorRepeat = Duration(milliseconds: 500);
+
+/// A cursor nobody tells about any more disappears.
+const ctlCursorLifetime = Duration(seconds: 3);
 
 /// Mouse buttons in messages: 0 left, 1 right, 2 middle.
 enum CtlButton { left, right, middle }
+
+/// The cursor of someone's shared screen, apart from the picture.
+class RemoteCursor {
+  const RemoteCursor(this.x, this.y, this.shape, {this.own = false});
+
+  /// Fractions 0…1 of the stream.
+  final double x;
+  final double y;
+  final CursorShape shape;
+
+  /// The sharer moves the mouse, not the controller.
+  final bool own;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RemoteCursor && other.x == x && other.y == y && other.shape == shape && other.own == own;
+
+  @override
+  int get hashCode => Object.hash(x, y, shape, own);
+}
 
 /// Injecting someone's input on this computer (the core; a fake in tests).
 abstract interface class RemoteInput {
@@ -39,6 +74,9 @@ abstract interface class RemoteInput {
   void button(CtlButton b, bool down);
   void wheel(int notches);
   void key(int hid, bool down);
+
+  /// The cursor over the source now; `null` if it cannot be told.
+  RemoteCursor? cursor();
 
   /// The owner pressed Esc twice (or Ctrl+Alt+Esc) since the last question.
   bool stopPressed();
@@ -70,6 +108,12 @@ class RustRemoteInput implements RemoteInput {
 
   @override
   void key(int hid, bool down) => bridge.inputKey(hid: hid, down: down);
+
+  @override
+  RemoteCursor? cursor() {
+    final c = bridge.inputCursor();
+    return c == null ? null : RemoteCursor(c.x, c.y, c.shape, own: c.own);
+  }
 
   @override
   bool stopPressed() => bridge.inputStopPressed();
@@ -157,8 +201,23 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   Timer? _askTimer;
   Timer? _moveTimer;
   Timer? _stopKey;
+  Timer? _cursorTimer;
   (double, double)? _nextMove;
   int _seq = 0;
+
+  /// Number of the last sent mouse message and of the last obeyed one: fast
+  /// messages may overtake each other.
+  int _mouseSent = 0;
+  int _mouseDone = -1;
+
+  /// Who asked for control and draws the cursor themselves (older versions
+  /// need it in the picture).
+  final _drawCursor = <String>{};
+
+  /// Whether the cursor goes apart from the picture now, and the number of the
+  /// last message about it.
+  bool _split = false;
+  int _cursorSent = 0;
 
   /// The injector is remembered while I am being controlled: buttons also have
   /// to be released while the controller is being destroyed, when providers
@@ -175,6 +234,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       _askTimer?.cancel();
       _moveTimer?.cancel();
       _stopKey?.cancel();
+      _cursorTimer?.cancel();
       _input?.end();
     });
     ref.listen(activeCallProvider, (_, next) => _onCall(next));
@@ -226,6 +286,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     final prev = state.controlledBy;
     if (prev != null && prev != identity) unawaited(_send({'t': 'stop', 'to': prev}));
     _input = input;
+    _mouseDone = -1;
     // In one step: the panel on the screen stays the same window.
     state = state.copyWith(requests: requests, controlledBy: () => identity);
     _stopKey?.cancel();
@@ -233,6 +294,51 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       if (input.stopPressed()) _endControlled(notify: true);
     });
     await _send({'t': 'grant', 'to': identity, 'w': area.$1, 'h': area.$2});
+    _drawCursor.contains(identity) ? await _splitCursor(input) : _joinCursor();
+  }
+
+  /// The cursor goes to the viewers apart from the picture.
+  Future<void> _splitCursor(RemoteInput input) async {
+    _split = true;
+    try {
+      await _call.setScreenCursor(false);
+    } catch (e) {
+      // It stays in the picture.
+      appLog.error('Control, the cursor', e);
+      _split = false;
+      return;
+    }
+    // Control ended meanwhile.
+    if (!_split) return;
+    _cursorTimer?.cancel();
+    RemoteCursor? told;
+    final still = Stopwatch()..start();
+    _cursorTimer = Timer.periodic(ctlCursorInterval, (_) {
+      final now = input.cursor();
+      if (now == null || now == told && still.elapsed < ctlCursorRepeat) return;
+      told = now;
+      still.reset();
+      unawaited(
+        _send({
+          't': 'c',
+          'i': ++_cursorSent,
+          'x': (now.x * 10000).round(),
+          'y': (now.y * 10000).round(),
+          's': now.shape.name,
+          'own': now.own,
+        }, fast: true),
+      );
+    });
+  }
+
+  /// The cursor is a part of the picture again.
+  void _joinCursor() {
+    if (!_split) return;
+    _split = false;
+    _cursorTimer?.cancel();
+    _cursorTimer = null;
+    unawaited(_send({'t': 'c', 's': CursorShape.none.name}));
+    unawaited(_call.setScreenCursor(true).catchError((Object e) => appLog.error('Control, the cursor', e)));
   }
 
   Future<void> deny(String identity) async {
@@ -250,6 +356,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _stopKey = null;
     _input?.end();
     _input = null;
+    _joinCursor();
     state = state.copyWith(controlledBy: () => null);
     if (notify) unawaited(_send({'t': 'stop', 'to': by}));
   }
@@ -278,7 +385,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       state = state.copyWith(pending: () => null);
       _notify(CtlNoticeKind.timeout, identity);
     });
-    await _send({'t': 'ask', 'to': identity});
+    await _send({'t': 'ask', 'to': identity, 'cursor': true});
   }
 
   /// Stop controlling (or cancel the request).
@@ -313,23 +420,34 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     final m = _nextMove;
     if (m == null) return;
     _nextMove = null;
-    unawaited(_send({'t': 'm', 'x': (m.$1 * 10000).round(), 'y': (m.$2 * 10000).round()}));
+    _at = m;
+    unawaited(_send({'t': 'm', ..._place()}, fast: true, to: state.controlling));
   }
+
+  /// Where the cursor was last sent to.
+  (double, double)? _at;
+
+  /// A press carries its place too: the movement before it may get lost.
+  Map<String, Object?> _place() => {
+    'i': ++_mouseSent,
+    if (_at case (final x, final y)) ...{'x': (x * 10000).round(), 'y': (y * 10000).round()},
+  };
 
   void button(CtlButton b, bool down) {
     if (state.controlling == null) return;
     _flushMove();
-    unawaited(_send({'t': 'b', 'n': b.index, 'd': down}));
+    unawaited(_send({'t': 'b', 'n': b.index, 'd': down, ..._place()}, to: state.controlling));
   }
 
   void wheel(int notches) {
     if (state.controlling == null || notches == 0) return;
-    unawaited(_send({'t': 'w', 'n': notches}));
+    _flushMove();
+    unawaited(_send({'t': 'w', 'n': notches, ..._place()}, to: state.controlling));
   }
 
   void key(int hid, bool down) {
     if (state.controlling == null) return;
-    unawaited(_send({'t': 'k', 'c': hid, 'd': down}));
+    unawaited(_send({'t': 'k', 'c': hid, 'd': down}, to: state.controlling));
   }
 
   // --- common ---
@@ -337,7 +455,19 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   void _notify(CtlNoticeKind kind, String identity) =>
       state = state.copyWith(notice: CtlNotice(++_seq, kind, identity));
 
-  Future<void> _send(Map<String, Object?> json) => _call.sendCallData(ctlTopic, json);
+  Future<void> _send(Map<String, Object?> json, {bool fast = false, String? to}) =>
+      _call.sendCallData(ctlTopic, json, fast: fast, to: to);
+
+  /// Moves the cursor where the message says. A late movement is skipped, a
+  /// press is always made in its own place.
+  void _follow(Map<String, Object?> j, {bool press = false}) {
+    if (j['i'] case final int i) {
+      if (i <= _mouseDone && !press) return;
+      _mouseDone = max(_mouseDone, i);
+    }
+    final x = j['x'], y = j['y'];
+    if (x is num && y is num) _input?.move(x / 10000, y / 10000);
+  }
 
   void _onMessage(CallDataMessage m) {
     final j = m.json;
@@ -346,6 +476,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     final from = m.identity;
     switch (j['t']) {
       case 'ask' when toMe:
+        j['cursor'] == true ? _drawCursor.add(from) : _drawCursor.remove(from);
         if (_call.sharedSource == null || !ref.read(remoteInputProvider).supported) {
           unawaited(_send({'t': 'deny', 'to': from, 'why': 'unsupported'}));
         } else if (!state.requests.contains(from) && state.controlledBy != from) {
@@ -354,6 +485,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       case 'grant' when toMe && state.pending == from:
         _askTimer?.cancel();
         final w = j['w'], h = j['h'];
+        _at = _nextMove = null;
         final aspect = w is num && h is num && w > 0 && h > 0 ? w / h : 16 / 9;
         state = state.copyWith(pending: () => null, controlling: () => from, aspect: aspect);
       case 'deny' when toMe && state.pending == from:
@@ -373,14 +505,19 @@ class RemoteControlController extends Notifier<RemoteControlState> {
           state = state.copyWith(requests: state.requests.where((r) => r != from).toList());
         }
       case 'm' when state.controlledBy == from && state.mouse:
-        final x = j['x'], y = j['y'];
-        if (x is num && y is num) _input?.move(x / 10000, y / 10000);
+        _follow(j);
       case 'b' when state.controlledBy == from && state.mouse:
         final n = j['n'];
-        if (n is int && n >= 0 && n < CtlButton.values.length) _input?.button(CtlButton.values[n], j['d'] == true);
+        if (n is int && n >= 0 && n < CtlButton.values.length) {
+          _follow(j, press: true);
+          _input?.button(CtlButton.values[n], j['d'] == true);
+        }
       case 'w' when state.controlledBy == from && state.mouse:
         final n = j['n'];
-        if (n is int) _input?.wheel(max(-20, min(20, n)));
+        if (n is int) {
+          _follow(j);
+          _input?.wheel(max(-20, min(20, n)));
+        }
       case 'k' when state.controlledBy == from && state.keyboard:
         final c = j['c'];
         if (c is int) _input?.key(c, j['d'] == true);
@@ -391,6 +528,58 @@ class RemoteControlController extends Notifier<RemoteControlState> {
 final remoteControlProvider = NotifierProvider<RemoteControlController, RemoteControlState>(
   RemoteControlController.new,
 );
+
+/// Cursors of the streams that are being controlled now, by the sharer.
+class RemoteCursors extends Notifier<Map<String, RemoteCursor>> {
+  final _last = <String, (int, Timer)>{};
+
+  @override
+  Map<String, RemoteCursor> build() {
+    final sub = ref
+        .read(activeCallProvider.notifier)
+        .callData
+        .where((m) => m.topic == ctlTopic && m.json['t'] == 'c')
+        .listen(_onMessage);
+    ref.onDispose(() {
+      sub.cancel();
+      for (final (_, timer) in _last.values) {
+        timer.cancel();
+      }
+    });
+    return const {};
+  }
+
+  void _onMessage(CallDataMessage m) {
+    final CallDataMessage(:identity, json: j) = m;
+    final x = j['x'], y = j['y'], i = j['i'];
+    final shape = CursorShape.values.asNameMap()[j['s']] ?? CursorShape.arrow;
+    final (before, timer) = _last[identity] ?? (0, null);
+    if (x is! num || y is! num || i is! int) {
+      // Control is over.
+      return _forget(identity);
+    }
+    // A late one.
+    if (i <= before) return;
+    timer?.cancel();
+    _last[identity] = (i, Timer(ctlCursorLifetime, () => _forget(identity)));
+    state = {
+      ...state,
+      identity: RemoteCursor(
+        (x / 10000).clamp(0, 1).toDouble(),
+        (y / 10000).clamp(0, 1).toDouble(),
+        shape,
+        own: j['own'] == true,
+      ),
+    };
+  }
+
+  void _forget(String identity) {
+    _last.remove(identity)?.$2.cancel();
+    if (state.containsKey(identity)) state = {...state}..remove(identity);
+  }
+}
+
+final remoteCursorsProvider = NotifierProvider<RemoteCursors, Map<String, RemoteCursor>>(RemoteCursors.new);
 
 /// While someone asks to control my screen or controls it, a panel at the top of
 /// the screen shows who, with the answer or the way to stop it: the app itself is

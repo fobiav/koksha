@@ -208,14 +208,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     // Height as a fraction for a width as a fraction.
     double heightOf(double w) => w * _size.width / aspect / _size.height;
     final frame = Rect.fromPoints(a, b);
-    if (frame.width * _size.width < 12 && frame.height * _size.height < 12) {
-      var w = 0.33;
-      if (heightOf(w) > 0.9) w *= 0.9 / heightOf(w);
-      final h = heightOf(w);
-      final center = Offset(a.dx.clamp(w / 2, 1 - w / 2), a.dy.clamp(h / 2, 1 - h / 2));
-      final r = Rect.fromCenter(center: center, width: w, height: h);
-      return [r.topLeft, r.bottomRight];
-    }
+    if (frame.width * _size.width < 12 && frame.height * _size.height < 12) return pictureCorners(image, a, _size);
     var w = frame.width;
     if (heightOf(w) > frame.height) w *= frame.height / heightOf(w);
     return [frame.topLeft, frame.topLeft + Offset(w, heightOf(w))];
@@ -226,23 +219,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
   void _dragTo(Offset p) {
     final d = _drag!;
     final s = d.from;
-    if (!d.resize) {
-      return widget.actions!.preview(s.copyWith(points: [for (final o in s.points) o + p - d.at]));
-    }
-    final r = drawObjectRect(s, _size);
-    final to = Offset(p.dx * _size.width, p.dy * _size.height);
-    // Along the diagonal, proportions are kept.
-    final k = max(0.1, max((to.dx - r.left) / max(1, r.width), (to.dy - r.top) / max(1, r.height)));
-    if (s.tool == DrawTool.text) {
-      final size = (s.style.size * k).clamp(6, 300).roundToDouble();
-      widget.actions!.preview(s.copyWith(style: s.style.copyWith(size: size)));
-    } else if (!s.isObject) {
-      final from = _norm(r.topLeft, clamp: false);
-      widget.actions!.preview(s.copyWith(points: [for (final o in s.points) from + (o - from) * k]));
-    } else {
-      final end = r.topLeft + (r.bottomRight - r.topLeft) * k;
-      widget.actions!.preview(s.copyWith(points: [_norm(r.topLeft, clamp: false), _norm(end, clamp: false)]));
-    }
+    widget.actions!.preview(d.resize ? resizedDrawing(s, p, _size) : movedDrawing(s, p - d.at));
   }
 
   void _dragEnd() {
@@ -250,8 +227,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     _drag = null;
     final now = widget.board.find(from.id);
     if (now == null) return;
-    final same = now.style.size == from.style.size && (now.points.first - from.points.first).distance == 0;
-    if (!same || now.points.last != from.points.last) widget.actions!.change(from, now);
+    if (!sameDrawingPlace(now, from)) widget.actions!.change(from, now);
     setState(() => _placePanel(now));
   }
 
@@ -314,7 +290,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     if (cancel || widget.actions == null) return;
     // A new text is selected at once: its look can be changed or it can be
     // moved.
-    if (_storeText(s, widget.actions!, widget.board, _text.text)) setState(() => _selected = s.id);
+    if (storeDrawText(s, widget.actions!, widget.board, _text.text)) setState(() => _selected = s.id);
   }
 
   /// Drawing ends while a text is being typed: it stays.
@@ -325,20 +301,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     final text = _text.text;
     final board = widget.board;
     // The screen is being rebuilt now.
-    scheduleMicrotask(() => _storeText(s, a, board, text));
-  }
-
-  /// Whether there is something to keep.
-  static bool _storeText(DrawStroke s, DrawActions a, DrawBoard board, String typed) {
-    final text = typed.trimRight();
-    final old = board.find(s.id);
-    if (text.trim().isEmpty) {
-      if (old != null) a.remove(old);
-      return false;
-    }
-    final now = s.copyWith(text: text, done: true);
-    old == null ? a.draw(now) : a.change(old, now);
-    return true;
+    scheduleMicrotask(() => storeDrawText(s, a, board, text));
   }
 
   // ---------- Keys ----------
@@ -446,15 +409,17 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
         _panel(
           AppDrawObjectPanel(
             key: ValueKey(s.id),
-            stroke: s,
-            onChange: (_, to) {
-              setState(() => _editing = to);
-              _textFocus.requestFocus();
-            },
-            onDelete: () {
-              _text.clear();
-              _commitText();
-            },
+            controls: AppDrawObjectControls(
+              stroke: s,
+              onChange: (_, to) {
+                setState(() => _editing = to);
+                _textFocus.requestFocus();
+              },
+              onDelete: () {
+                _text.clear();
+                _commitText();
+              },
+            ),
           ),
         ),
       ];
@@ -634,10 +599,12 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
       _panel(
         AppDrawObjectPanel(
           key: ValueKey(s.id),
-          stroke: s,
-          onChange: a.change,
-          onEdit: s.tool == DrawTool.text && !s.locked ? () => _edit(s) : null,
-          onDelete: s.locked ? null : () => a.remove(s),
+          controls: AppDrawObjectControls(
+            stroke: s,
+            onChange: a.change,
+            onEdit: s.tool == DrawTool.text && !s.locked ? () => _edit(s) : null,
+            onDelete: s.locked ? null : () => a.remove(s),
+          ),
         ),
       ),
     ];

@@ -78,6 +78,11 @@ class FakeInput implements RemoteInput {
   @override
   void key(int hid, bool down) => log.add('k $hid $down');
 
+  RemoteCursor? pointer;
+
+  @override
+  RemoteCursor? cursor() => pointer;
+
   bool stopKey = false;
 
   @override
@@ -667,7 +672,6 @@ void main() {
     expect(c.read(screenPenProvider), isTrue);
     expect(c.read(screenMouseProvider), isTrue);
     // A tool was chosen: the mouse draws again.
-    overlay.points = StreamController();
     c.read(drawingProvider.notifier).setTool(DrawTool.arrow);
     await flush();
     expect(overlay.points.hasListener, isTrue);
@@ -678,6 +682,87 @@ void main() {
     overlay.hotkeys.add(null);
     await flush();
     expect(c.read(screenPenProvider), isFalse);
+  });
+
+  test('drawings right on the screen: moved, resized, texts typed in the panel, pictures', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true, screenOn: true)];
+    final overlay = FakeOverlay();
+    final c = container(overlay: overlay);
+    c.listen(screenPenProvider, (_, _) {});
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    await ctl.startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false));
+    engine.changesForTest();
+    await flush();
+    final drawing = c.read(drawingProvider.notifier);
+    final board = drawing.board(screenBoard('$me|A'));
+    // Drawn by a viewer: 192×108 pixels of a 1920×1080 screen.
+    board.put(
+      const DrawStroke(
+        id: 'theirs',
+        author: '$bob|B',
+        tool: DrawTool.image,
+        color: 0xFFFFFFFF,
+        width: 4,
+        points: [Offset(0.1, 0.1), Offset(0.2, 0.2)],
+      ),
+    );
+    final pen = c.read(screenPenProvider.notifier)..start();
+    await flush();
+    expect(c.read(drawingProvider).brush.tool, DrawTool.move, reason: 'there is something to take already');
+
+    Future<void> drag(Offset from, Offset to) async {
+      for (final (kind, at) in [
+        (OverlayPointKind.down, from),
+        (OverlayPointKind.move, to),
+        (OverlayPointKind.up, to),
+      ]) {
+        overlay.points.add(OverlayPoint(kind, at));
+      }
+      await flush();
+    }
+
+    List<Offset> place() => board.find('theirs')!.points;
+    await drag(const Offset(0.15, 0.15), const Offset(0.25, 0.15));
+    expect(place().first.dx, closeTo(0.2, 0.0001));
+    expect(c.read(screenSelectionProvider), 'theirs');
+    // By the handle at the lower right corner: twice as large.
+    await drag(const Offset(0.302, 0.203), const Offset(0.4, 0.3));
+    expect(place().first.dx, closeTo(0.2, 0.0001));
+    expect(place().last.dx, closeTo(0.4, 0.001));
+    // Locked: can be selected, not moved.
+    drawing.change(screenBoard('$me|A'), board.find('theirs')!, board.find('theirs')!.copyWith(locked: true));
+    await drag(const Offset(0.25, 0.15), const Offset(0.5, 0.5));
+    expect(place().first.dx, closeTo(0.2, 0.0001));
+
+    drawing.setTool(DrawTool.text);
+    await flush();
+    await drag(const Offset(0.6, 0.6), const Offset(0.6, 0.6));
+    final typing = c.read(screenTextProvider)!;
+    expect(overlay.points.hasListener, isFalse, reason: 'the panel has the keyboard, the screen its mouse');
+    pen.typed(typing.copyWith(text: 'Hi'));
+    expect(board.find(typing.id)?.text, 'Hi', reason: 'seen while typing');
+    pen.endText(keep: false);
+    expect(board.find(typing.id), isNull);
+    drawing.setTool(DrawTool.text);
+    await flush();
+    await drag(const Offset(0.6, 0.6), const Offset(0.6, 0.6));
+    pen
+      ..typed(c.read(screenTextProvider)!.copyWith(text: 'Hello'))
+      ..endText();
+    final text = board.strokes.last;
+    expect((text.text, text.done, text.author), ('Hello', true, '$me|A'));
+    expect(c.read(screenSelectionProvider), text.id);
+
+    expect(await drawing.pickImage(_png), isTrue);
+    pen.placeImage();
+    expect(board.strokes.last.tool, DrawTool.image);
+    expect(c.read(screenSelectionProvider), board.strokes.last.id);
+    pen.remove(board.strokes.last);
+    expect(board.strokes, hasLength(2));
   });
 
   test('drawings on my stream are seen over my screen and disappear with it', () async {
@@ -839,6 +924,65 @@ void main() {
       (Map<String, Object?> j) => FakeCipher().seal(key, Uint8List.fromList(utf8.encode(jsonEncode(j)))),
     );
   }
+
+  test('streams are heard: the start, the end, viewers; not at joining and not at a change', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    c.listen(streamSoundsProvider, (_, _) {});
+    void people({bool screen = false, bool sound = false, bool carol = false}) {
+      engine.people = [
+        const EngineParticipant(identity: '$me|A', local: true),
+        EngineParticipant(identity: '$bob|B', screenOn: screen, screenSound: sound),
+        if (carol) const EngineParticipant(identity: 'carol@example.org|C', screenOn: true),
+      ];
+      engine.changesForTest();
+    }
+
+    people();
+    await flush();
+    sounds.played.clear();
+    people(screen: true);
+    await flush();
+    expect(sounds.played, [AppSound.streamStart]);
+    // The picture was changed for the sound only: the stream goes on.
+    people();
+    await flush();
+    people(sound: true);
+    await Future<void>.delayed(streamGoneAfter * 1.2);
+    // Someone came with a stream: joining has its own sound.
+    people(screen: true, carol: true);
+    await flush();
+    expect(sounds.played, [AppSound.streamStart]);
+
+    // I watch: the others are told once.
+    sounds.played.clear();
+    final ctl = c.read(activeCallProvider.notifier);
+    engine.receive('carol@example.org|C', watchTopic, seal({'of': '$bob|B', 'on': true}));
+    await flush();
+    expect(sounds.played, isEmpty, reason: 'not my stream and I do not watch it');
+    await ctl.watchScreen('$bob|B', ScreenWatch.full);
+    await ctl.watchScreen('$bob|B', ScreenWatch.sound);
+    expect(sounds.played, [AppSound.viewerJoin]);
+    expect(
+      [
+        for (final (topic, m) in engine.sent)
+          if (topic == watchTopic) decode(m),
+      ],
+      [
+        {'of': '$bob|B', 'on': true},
+      ],
+    );
+    // I left only the sound of a stream that has none, then the picture again.
+    await ctl.watchScreen('$bob|B', ScreenWatch.full);
+    engine.receive('carol@example.org|C', watchTopic, seal({'of': '$bob|B', 'on': true}));
+    engine.receive('carol@example.org|C', watchTopic, seal({'of': '$bob|B', 'on': false}));
+    await flush();
+    expect(sounds.played, [AppSound.viewerJoin, AppSound.viewerJoin, AppSound.viewerLeave]);
+
+    sounds.played.clear();
+    people(carol: true);
+    await Future<void>.delayed(streamGoneAfter * 1.2);
+    expect(sounds.played, [AppSound.streamStop]);
+  });
 
   test('the stream window closes when sharing ends', () async {
     final (c, _, _) = await recordingCall(RoomKind.dm, Role.member);
@@ -1122,6 +1266,64 @@ void main() {
     expect(decode(engine.sent.last.$2), {'t': 'stop', 'to': '$bob|B'});
   });
 
+  test('remote control: the cursor goes apart from the picture, late movements are skipped', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    await c
+        .read(activeCallProvider.notifier)
+        .startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false));
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    engine.changesForTest();
+    await flush();
+    final remote = c.read(remoteControlProvider.notifier);
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'ask', 'to': '$me|A', 'cursor': true}));
+    await flush();
+    await remote.allow('$bob|B');
+    expect(engine.screenCursor, isFalse);
+
+    input.pointer = const RemoteCursor(0.25, 0.5, CursorShape.text, own: true);
+    await Future<void>.delayed(ctlCursorInterval * 4);
+    final told = [for (final m in engine.sentFast) decode(m)];
+    // A still cursor is not repeated at once.
+    expect(told, [
+      {'t': 'c', 'i': 1, 'x': 2500, 'y': 5000, 's': 'text', 'own': true},
+    ]);
+
+    input.log.clear();
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'm', 'i': 5, 'x': 5000, 'y': 5000}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'm', 'i': 4, 'x': 1000, 'y': 1000}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'b', 'i': 3, 'x': 2000, 'y': 2000, 'n': 0, 'd': true}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'm', 'i': 6, 'x': 6000, 'y': 6000}));
+    await flush();
+    expect(input.log, ['m 0.5 0.5', 'm 0.2 0.2', 'b left true', 'm 0.6 0.6']);
+
+    await remote.revoke();
+    await flush();
+    expect(engine.screenCursor, isTrue);
+    expect([for (final (_, m) in engine.sent) decode(m)], contains(equals({'t': 'c', 's': 'none'})));
+
+    // An older version needs the cursor in the picture.
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'ask', 'to': '$me|A'}));
+    await flush();
+    await remote.allow('$bob|B');
+    expect(engine.screenCursor, isTrue);
+  });
+
+  test('remote control: viewers see the cursor of the sharer until control ends', () async {
+    final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
+    c.listen(remoteCursorsProvider, (_, _) {});
+    RemoteCursor? cursor() => c.read(remoteCursorsProvider)['$bob|B'];
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'c', 'i': 2, 'x': 5000, 'y': 2500, 's': 'hand', 'own': false}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'c', 'i': 1, 'x': 0, 'y': 0, 's': 'arrow', 'own': false}));
+    await flush();
+    expect(cursor(), const RemoteCursor(0.5, 0.25, CursorShape.hand));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'c', 's': 'none'}));
+    await flush();
+    expect(cursor(), isNull);
+  });
+
   test('the owner presses Esc twice: control ends', () async {
     final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
     await c
@@ -1152,7 +1354,7 @@ void main() {
     await flush();
     final remote = c.read(remoteControlProvider.notifier);
     await remote.ask('$bob|B');
-    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B'});
+    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B', 'cursor': true});
     expect(c.read(remoteControlProvider).pending, '$bob|B');
     // Until allowed, no input is sent.
     remote.button(CtlButton.left, true);
@@ -1172,9 +1374,14 @@ void main() {
     // The first movement goes at once, the rest as the last one after the
     // interval.
     expect(engine.sent.length, before + 1);
-    expect(decode(engine.sent.last.$2), {'t': 'm', 'x': 1000, 'y': 2000});
+    expect(decode(engine.sent.last.$2), {'t': 'm', 'i': 1, 'x': 1000, 'y': 2000});
     await Future<void>.delayed(ctlMoveInterval * 2);
-    expect(decode(engine.sent.last.$2), {'t': 'm', 'x': 5000, 'y': 6000});
+    expect(decode(engine.sent.last.$2), {'t': 'm', 'i': 2, 'x': 5000, 'y': 6000});
+    expect(engine.sentFast.last, engine.sent.last.$2);
+    // A press is never lost and knows its place.
+    remote.button(CtlButton.left, true);
+    expect(decode(engine.sent.last.$2), {'t': 'b', 'n': 0, 'd': true, 'i': 3, 'x': 5000, 'y': 6000});
+    expect(engine.sentFast.last, isNot(engine.sent.last.$2));
 
     engine.receive('$bob|B', ctlTopic, seal({'t': 'stop', 'to': '$me|A'}));
     await flush();

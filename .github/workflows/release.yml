@@ -97,6 +97,8 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
     steps:
       # The core with the embedded server is built for three ABIs, the usual ~14 GB are not enough.
       - name: Free up disk space
@@ -122,13 +124,15 @@ jobs:
           workspaces: rust
       # An own signing key from the secrets, if there is one (android/app/build.gradle.kts).
       - name: Signing key
+        id: key
         run: |
           [ -n "$KEYSTORE" ] || exit 0
+          echo "signed=true" >> "$GITHUB_OUTPUT"
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      - run: flutter build apk --release --split-per-abi
+      - run: flutter build apk --release --split-per-abi --dart-define=KOKSHA_SIGNED=${{ steps.key.outputs.signed == 'true' }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -157,6 +161,7 @@ jobs:
             -DOUT="$PWD/dist/koksha-windows-x64-setup.exe" windows/installer/koksha.nsi
       - env:
           GH_TOKEN: ${{ github.token }}
+          ANDROID_SIGNED: ${{ needs.android.outputs.signed }}
         run: |
           tag="$GITHUB_REF_NAME"
           if [ "$GITHUB_REF_TYPE" != tag ]; then
@@ -168,5 +173,12 @@ jobs:
           jq -n --arg v "${tag#v}" --argjson w "$(entry koksha-windows-x64-portable.zip)" \
             --argjson l "$(entry koksha-linux-x64.tar.gz)" \
             '{version: $v, files: {"windows-x64": $w, "linux-x64": $l}}' > dist/latest.json
+          # Without the permanent key Android would not put this version over the old one.
+          if [ "$ANDROID_SIGNED" = true ]; then
+            for abi in arm64-v8a armeabi-v7a x86_64; do
+              jq --arg k "android-$abi" --argjson e "$(entry "koksha-android-$abi.apk")" '.files[$k] = $e' \
+                dist/latest.json > latest.tmp && mv latest.tmp dist/latest.json
+            done
+          fi
           cat dist/latest.json
           gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Koksha $tag" --generate-notes

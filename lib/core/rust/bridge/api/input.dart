@@ -35,6 +35,9 @@ void inputEnd() => RustLib.instance.api.crateApiInputInputEnd();
 /// Whether the emergency stop (Esc twice) was pressed since the last question.
 bool inputStopPressed() => RustLib.instance.api.crateApiInputInputStopPressed();
 
+/// Where the cursor is now; `None` when nobody controls.
+InputCursor? inputCursor() => RustLib.instance.api.crateApiInputInputCursor();
+
 /// Cursor to a point: fractions 0…1 of the source.
 void inputMove({required double x, required double y}) =>
     RustLib.instance.api.crateApiInputInputMove(x: x, y: y);
@@ -55,6 +58,23 @@ void inputKey({required int hid, required bool down}) =>
 List<bool> keysDown({required List<int> hids}) =>
     RustLib.instance.api.crateApiInputKeysDown(hids: hids);
 
+enum CursorShape {
+  none,
+  arrow,
+  hand,
+  text,
+  wait,
+  progress,
+  cross,
+  move,
+  leftRight,
+  upDown,
+  diagonal,
+  antiDiagonal,
+  forbidden,
+  help,
+}
+
 /// Size of the shared source in pixels.
 class InputArea {
   final int width;
@@ -72,4 +92,35 @@ class InputArea {
           runtimeType == other.runtimeType &&
           width == other.width &&
           height == other.height;
+}
+
+/// The system cursor over the shared source.
+class InputCursor {
+  /// Fractions 0…1 of the source.
+  final double x;
+  final double y;
+  final CursorShape shape;
+
+  /// The person at the computer is moving it, not the controller.
+  final bool own;
+
+  const InputCursor({
+    required this.x,
+    required this.y,
+    required this.shape,
+    required this.own,
+  });
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ shape.hashCode ^ own.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InputCursor &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          shape == other.shape &&
+          own == other.own;
 }

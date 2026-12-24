@@ -328,6 +328,13 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// Own scheduled messages (`room_id`: only of this room).
   Future<List<ScheduledItem>> scheduled({String? roomId});
 
+  /// Search in one chat, see [`Client::search_messages`].
+  Future<MessageSearchPage> searchMessages({
+    required String roomId,
+    required MessageQuery query,
+    PlatformInt64? before,
+  });
+
   Future<List<Person>> searchPeople({required String query});
 
   Future<void> secretAccept({required String chatId});

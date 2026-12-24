@@ -16,6 +16,8 @@ abstract final class AppIcons {
   static const IconData add = LucideIcons.plus;
   static const IconData close = LucideIcons.x;
   static const IconData search = LucideIcons.search;
+  static const IconData list = LucideIcons.list;
+  static const IconData calendar = LucideIcons.calendar;
   static const IconData home = LucideIcons.messageSquare;
   static const IconData person = LucideIcons.user;
   static const IconData logout = LucideIcons.logOut;

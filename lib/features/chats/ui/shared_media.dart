@@ -6,9 +6,51 @@ import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../contacts/ui/person_avatar.dart';
 import '../state/chats_state.dart';
 import 'attachment_view.dart';
 import 'texts.dart';
+
+/// Media, files, audio and links of a chat that has no card of a person or a
+/// group: "Saved messages" and channels.
+Future<void> showRoomMediaDialog(BuildContext context, WidgetRef ref, RoomItem room) {
+  final l = L10n.of(context);
+  final parent = room.channel?.parent;
+  final under = room.kind == RoomKind.saved
+      ? l.chatSavedHint
+      : (parent == null ? null : ref.read(clientProvider)?.room(roomId: parent)?.title);
+  return showAppDialog<void>(
+    context,
+    title: l.chatMediaTitle,
+    width: 560,
+    content: (_) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (room.kind == RoomKind.channel)
+              AppAvatar.icon(room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel, size: 56)
+            else
+              RoomAvatar(room: room, title: roomTitle(room, l), size: 56),
+            const AppGap.m(),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText.title(roomTitle(room, l), maxLines: 2),
+                  if (under != null) AppText.muted(under, maxLines: 1),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const AppGap.l(),
+        SharedMedia(roomId: room.roomId),
+      ],
+    ),
+    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
+  );
+}
 
 enum _Kind { media, files, audio, links }
 

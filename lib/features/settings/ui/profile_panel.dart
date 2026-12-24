@@ -40,8 +40,7 @@ class ProfilePanel extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText.title(s.displayName, maxLines: 1),
-                  AddressText(s.address),
+                  AddressText(s.address, name: AppText.title(s.displayName, maxLines: 1)),
                   const AppGap.s(),
                   _AvatarButtons(session: s),
                 ],

@@ -293,6 +293,13 @@ void main() {
     AppSlider slider(int i) => tester.widget(find.byType(AppSlider, skipOffstage: false).at(i));
     expect(slider(1).onChanged, isNull, reason: 'the threshold does not work while sensitivity is automatic');
 
+    // What calibration has found out, and what the automatic gain does about it.
+    expect(find.textContaining('automatic gain'), findsNothing);
+    c.read(micVoicesProvider.notifier).apply('', (normal: -35, whisper: null, shout: -15));
+    await tester.pump();
+    expect(find.text('Usual voice: -35 dB, automatic gain +15 dB'), findsOneWidget);
+    expect(find.textContaining('Whisper:'), findsNothing);
+
     final store = c.read(settingsProvider.notifier);
     store.set(micAutoSetting, false);
     await tester.pump();

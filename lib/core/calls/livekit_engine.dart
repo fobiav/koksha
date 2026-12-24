@@ -36,15 +36,19 @@ const _cameraParams = {
 
 class LiveKitCameraPreview implements CameraPreview {
   lk.LocalVideoTrack? _track;
+  Future<void> _work = Future.value();
+
+  /// The next one waits for the previous one, also for a failed one.
+  Future<void> _inTurn(Future<void> Function() work) => _work = _work.catchError((Object _) {}).then((_) => work());
 
   @override
-  Future<void> start(String device) async {
-    await stop();
+  Future<void> start(String device) => _inTurn(() async {
+    await _close();
     _track = await lk.LocalVideoTrack.createCameraTrack(
       lk.CameraCaptureOptions(deviceId: device.isEmpty ? null : device, params: lk.VideoParametersPresets.h720_169),
     );
     await _track!.start();
-  }
+  });
 
   @override
   Widget? view({required bool mirror}) => switch (_track) {
@@ -56,7 +60,9 @@ class LiveKitCameraPreview implements CameraPreview {
   };
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() => _inTurn(_close);
+
+  Future<void> _close() async {
     final t = _track;
     _track = null;
     await t?.stop();
@@ -78,8 +84,13 @@ class LiveKitEngine implements CallEngine {
   Stream<EngineData> get data => _data.stream;
 
   @override
-  Future<void> sendData(String topic, Uint8List data) async {
-    await _room?.localParticipant?.publishData(data, reliable: true, topic: topic);
+  Future<void> sendData(String topic, Uint8List data, {bool fast = false, String? to}) async {
+    await _room?.localParticipant?.publishData(
+      data,
+      reliable: !fast,
+      topic: topic,
+      destinationIdentities: to == null ? null : [to],
+    );
   }
 
   final _watching = <String, ScreenWatch>{};
@@ -231,7 +242,7 @@ class LiveKitEngine implements CallEngine {
         unawaited(_subscribeAll());
         _changed();
         if (_publication(room.localParticipant!, lk.TrackSource.screenShareVideo) case final screen?) {
-          unawaited(_fitScreen(screen.track));
+          unawaited(_fitScreen(screen.track).whenComplete(_reapplyCursor));
         }
       })
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
@@ -590,8 +601,85 @@ class LiveKitEngine implements CallEngine {
     return ScreenCodec.values.toSet();
   }
 
+  /// What the own stream shows now.
+  (ScreenSource, ScreenShareOptions)? _shared;
+
+  /// The same source captured without the mouse cursor. It goes to the viewers instead of the
+  /// published capture while the cursor is shown apart from the picture. The first capture goes on:
+  /// stopping any of them also stops the stream sound in the plugin.
+  lk.LocalVideoTrack? _bare;
+  bool _cursorShown = true;
+
+  /// Starting, changing and the cursor go one after another.
+  Future<void> _screenWork = Future.value();
+
+  Future<void> _screenInTurn(Future<void> Function() work) =>
+      _screenWork = _screenWork.catchError((Object _) {}).then((_) => work());
+
   @override
-  Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) async {
+  Future<void> setScreenCursor(bool shown) {
+    _cursorShown = shown;
+    return _screenInTurn(_applyCursor);
+  }
+
+  /// After a break in the connection the published capture is sent again.
+  void _reapplyCursor() {
+    if (!_cursorShown) unawaited(_screenInTurn(_applyCursor).catchError((Object _) {}));
+  }
+
+  Future<void> _applyCursor() async {
+    lk.LocalVideoTrack? published() {
+      final me = _closed ? null : _room?.localParticipant;
+      final track = me == null ? null : _publication(me, lk.TrackSource.screenShareVideo)?.track;
+      return track is lk.LocalVideoTrack && track.sender != null ? track : null;
+    }
+
+    final shared = _shared;
+    final track = published();
+    if (shared == null || track == null) return;
+    if (_cursorShown) {
+      final bare = _bare;
+      if (bare == null) return;
+      await track.sender!.replaceTrack(track.mediaStreamTrack);
+      if (shared.$2.mode == ScreenMode.video) {
+        _bare = null;
+        await bare.stop();
+      }
+      return;
+    }
+    var bare = _bare;
+    if (bare == null) {
+      rtc.Helper.setScreenCaptureCursor(false);
+      try {
+        bare = await lk.LocalVideoTrack.createScreenShareTrack(_capture(shared.$1, shared.$2.quality));
+      } finally {
+        rtc.Helper.setScreenCaptureCursor(true);
+      }
+      // The stream ended meanwhile.
+      if (published() != track) {
+        await bare.stop();
+        return;
+      }
+      _bare = bare;
+      if (bare.mediaStreamTrack.id case final id? when isWindows) bridge.markAsScreen(trackId: id);
+    }
+    // A paused picture stays paused.
+    bare.mediaStreamTrack.enabled = track.mediaStreamTrack.enabled;
+    await track.sender!.replaceTrack(bare.mediaStreamTrack);
+  }
+
+  @override
+  Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) => _screenInTurn(() async {
+    // Whoever controls the screen keeps control only if it is the same one.
+    final same = _shared?.$1.id == source.id;
+    await _startScreenShare(source, options);
+    if (!sharingScreen) return;
+    if (!same) _cursorShown = true;
+    _shared = (source, options);
+    if (!_cursorShown) await _applyCursor();
+  });
+
+  Future<void> _startScreenShare(ScreenSource source, ScreenShareOptions options) async {
     final me = _room?.localParticipant;
     if (me == null) return;
     if (sharingScreen) return _changeScreen(me, source, options);
@@ -643,6 +731,7 @@ class LiveKitEngine implements CallEngine {
     final oldVideo = _publications(me, lk.TrackSource.screenShareVideo).toList();
     final oldSound = _publications(me, lk.TrackSource.screenShareAudio).toList();
     final oldIdle = _idleScreen;
+    final oldBare = _bare;
     lk.LocalVideoTrack? video;
     if (options.mode != ScreenMode.sound) {
       video = await lk.LocalVideoTrack.createScreenShareTrack(_capture(source, options.quality));
@@ -668,6 +757,8 @@ class LiveKitEngine implements CallEngine {
     }
     await oldIdle?.stop();
     _idleScreen = null;
+    await oldBare?.stop();
+    _bare = null;
     if (options.mode != ScreenMode.video) {
       await Future<void>.delayed(_release);
       final tracks = await lk.LocalVideoTrack.createScreenShareTracksWithAudio(
@@ -768,6 +859,7 @@ class LiveKitEngine implements CallEngine {
       // The capture keeps running: it returns at once, without choosing the
       // screen again.
       on ? await pub.unmute(stopOnMute: false) : await pub.mute(stopOnMute: false);
+      if (source == lk.TrackSource.screenShareVideo) _bare?.mediaStreamTrack.enabled = on;
     }
 
     await part(lk.TrackSource.screenShareVideo, video);
@@ -775,13 +867,19 @@ class LiveKitEngine implements CallEngine {
     _changed();
   }
 
+  lk.AudioTrack? _screenSound(String identity) =>
+      _participant(identity)?.audioTrackPublications
+          .where((t) => t.source == lk.TrackSource.screenShareAudio && !t.muted)
+          .map((t) => t.track)
+          .whereType<lk.AudioTrack>()
+          .lastOrNull;
+
+  @override
+  String? screenSoundId(String identity) => _screenSound(identity)?.mediaStreamTrack.id;
+
   @override
   Stream<List<double>>? screenLevels(String identity) {
-    final track = _participant(identity)?.audioTrackPublications
-        .where((t) => t.source == lk.TrackSource.screenShareAudio && !t.muted)
-        .map((t) => t.track)
-        .whereType<lk.AudioTrack>()
-        .lastOrNull;
+    final track = _screenSound(identity);
     if (track == null) return null;
     late final StreamController<List<double>> out;
     lk.AudioVisualizer? meter;
@@ -823,15 +921,46 @@ class LiveKitEngine implements CallEngine {
         await me.removePublishedTrack(pub.sid);
       }
     }
-    await _idleScreen?.stop();
-    _idleScreen = null;
+    await _dropCaptures();
     _changed();
+  }
+
+  /// Captures that the call library does not know about.
+  Future<void> _dropCaptures() async {
+    final own = [_idleScreen, _bare];
+    _idleScreen = _bare = null;
+    _shared = null;
+    _cursorShown = true;
+    for (final track in own) {
+      await track?.stop();
+    }
   }
 
   @override
   Future<void> setMicrophone(bool on) async {
     if (_room?.localParticipant case final me? when !_closed) await _publish(me.setMicrophoneEnabled(on));
     _changed();
+  }
+
+  /// How long to wait before each attempt to open the camera.
+  static const _cameraWaits = [Duration.zero, Duration(milliseconds: 400), Duration(seconds: 1)];
+
+  /// Windows gives a camera to one owner at a time and frees it a moment after it was let go; some
+  /// cameras cannot give the chosen quality, so the last attempt asks for the ordinary one.
+  Future<lk.LocalVideoTrack> _openCamera(String? device, CameraQuality quality) async {
+    for (final (i, wait) in _cameraWaits.indexed) {
+      if (wait > Duration.zero) await Future<void>.delayed(wait);
+      final last = i == _cameraWaits.length - 1;
+      try {
+        return await lk.LocalVideoTrack.createCameraTrack(
+          lk.CameraCaptureOptions(deviceId: device, params: _cameraParams[last ? CameraQuality.p720 : quality]!),
+        );
+      } catch (e) {
+        appLog.error('Camera, attempt ${i + 1}', e);
+        if (last || _closed) throw CameraUnavailable(e);
+      }
+    }
+    throw StateError('unreachable');
   }
 
   @override
@@ -847,15 +976,19 @@ class LiveKitEngine implements CallEngine {
     if (on) {
       final present = device.isNotEmpty && (await systemMediaDevices()).any((d) => d.id == device);
       if (_closed) return;
-      await _publish(
-        me.setCameraEnabled(
-          true,
-          cameraCaptureOptions: lk.CameraCaptureOptions(
-            deviceId: present ? device : null,
-            params: _cameraParams[quality]!,
-          ),
-        ),
-      );
+      if (_publication(me, lk.TrackSource.camera) != null) return;
+      final track = await _openCamera(present ? device : null, quality);
+      try {
+        // Hung up while the camera was opening.
+        if (_closed) {
+          await track.stop();
+          return;
+        }
+        await _publish(me.publishVideoTrack(track));
+      } catch (_) {
+        await track.stop();
+        rethrow;
+      }
     } else if (_publication(me, lk.TrackSource.camera) case final pub?) {
       // Completely, not just "without the picture": next time the quality may
       // differ.
@@ -874,8 +1007,7 @@ class LiveKitEngine implements CallEngine {
     final unused = _microphone;
     _microphone = null;
     await unused?.stop();
-    await _idleScreen?.stop();
-    _idleScreen = null;
+    await _dropCaptures();
     try {
       await _publishing?.timeout(_publishingWait);
     } catch (_) {

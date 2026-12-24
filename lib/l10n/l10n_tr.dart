@@ -793,6 +793,18 @@ class L10nTr extends L10n {
   String get soundLeave => 'Biri aramadan ayrıldı';
 
   @override
+  String get soundStreamStart => 'Biri yayın başlattı';
+
+  @override
+  String get soundStreamStop => 'Yayın sona erdi';
+
+  @override
+  String get soundViewerJoin => 'Biri yayına katıldı';
+
+  @override
+  String get soundViewerLeave => 'Biri yayından ayrıldı';
+
+  @override
   String get soundSwitchOn => 'Mikrofon veya ses açık';
 
   @override
@@ -874,6 +886,16 @@ class L10nTr extends L10n {
   @override
   String get micCalNote =>
       'Odanın gürültüsünü kaydeder ve sesi normal konuşmanıza, fısıltınıza ve bağırmanıza göre ayarlar.';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name: $level, otomatik kazanç $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name: $level';
+  }
 
   @override
   String get micCalInCall => 'Arama sırasında kullanılamaz.';
@@ -5061,9 +5083,6 @@ class L10nTr extends L10n {
       'Yüksek bir sesten sonra normal düzeyin ne kadar çabuk döndüğü.';
 
   @override
-  String get addressCopy => 'Adresi kopyala';
-
-  @override
   String get addressCopied => 'Adres kopyalandı';
 
   @override
@@ -5249,4 +5268,62 @@ class L10nTr extends L10n {
   @override
   String get micCalOverload =>
       'Mikrofon çok yüksek, ses bozuluyor. Düzeyi Windows\'ta veya ses kartında azaltın ve yeniden kalibre edin.';
+
+  @override
+  String get chatSearch => 'Bu sohbette ara';
+
+  @override
+  String get chatSearchOlder => 'Daha eski sonuç';
+
+  @override
+  String get chatSearchNewer => 'Daha yeni sonuç';
+
+  @override
+  String get chatSearchList => 'Tüm sonuçlar';
+
+  @override
+  String get chatSearchFromAnyone => 'Kimden: herkes';
+
+  @override
+  String chatSearchFrom(String name) {
+    return 'Kimden: $name';
+  }
+
+  @override
+  String get chatSearchSender => 'Kimin mesajları';
+
+  @override
+  String get chatSearchAnyone => 'Herkes';
+
+  @override
+  String get chatSearchAnyDate => 'Herhangi bir tarih';
+
+  @override
+  String get chatSearchDates => 'Hangi günlerin mesajları';
+
+  @override
+  String get chatSearchDatesHint => 'Bir güne ya da ilk ve son güne basın.';
+
+  @override
+  String get chatSearchFailed => 'Eski mesajlara bakılamadı.';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index / $count';
+  }
+
+  @override
+  String get chatMedia => 'Medya ve dosyalar';
+
+  @override
+  String get chatMediaTitle => 'Medya, dosyalar ve bağlantılar';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return 'Yüklü sürüm $version. $size indirilecek, ardından Android yüklemeyi soracak.';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      'Güncellenemedi. Yeniden deneyin ya da yeni sürümü siteden indirin.';
 }

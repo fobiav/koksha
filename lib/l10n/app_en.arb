@@ -423,6 +423,10 @@
   "soundRingback": "Waiting for an answer",
   "soundJoin": "Someone joined a call",
   "soundLeave": "Someone left a call",
+  "soundStreamStart": "Someone started a stream",
+  "soundStreamStop": "A stream ended",
+  "soundViewerJoin": "Someone joined a stream",
+  "soundViewerLeave": "Someone left a stream",
   "soundSwitchOn": "Microphone or sound on",
   "soundSwitchOff": "Microphone or sound off",
   "soundUpdate": "An update is ready",
@@ -448,6 +452,31 @@
   "micCalTitle": "Microphone calibration",
   "micCalOpen": "Calibrate microphone",
   "micCalNote": "Records the noise of the room and tunes the volume to your usual voice, whisper and shout.",
+  "micCalResult": "{name}: {level}, automatic gain {gain}",
+  "@micCalResult": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      },
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
+  "micCalResultOff": "{name}: {level}",
+  "@micCalResultOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "micCalInCall": "Not available during a call.",
   "micCalIntro": "The app will learn how your microphone sounds: it will record the noise of the room, then you will read a short text in your usual voice, whisper and shout. It takes about a minute. You can do it again at any time in “Voice and microphone”.",
   "micCalStart": "Start",
@@ -2924,7 +2953,6 @@
   "settingMicLimiterLevelDescription": "Your voice will not get louder than this.",
   "settingMicLimiterRelease": "Limiter recovery",
   "settingMicLimiterReleaseDescription": "How soon the usual volume comes back after a loud sound.",
-  "addressCopy": "Copy the address",
   "addressCopied": "Address copied",
   "profilePhoto": "Profile photo",
   "profileNickname": "Nickname",
@@ -2995,5 +3023,49 @@
   "connectionChannel": "Connection",
   "ringChannel": "Incoming calls",
   "micCalWeak": "The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.",
-  "micCalOverload": "The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again."
+  "micCalOverload": "The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.",
+  "chatSearch": "Search in this chat",
+  "chatSearchOlder": "Older result",
+  "chatSearchNewer": "Newer result",
+  "chatSearchList": "All results",
+  "chatSearchFromAnyone": "From: anyone",
+  "chatSearchFrom": "From: {name}",
+  "@chatSearchFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchSender": "Whose messages",
+  "chatSearchAnyone": "Anyone",
+  "chatSearchAnyDate": "Any date",
+  "chatSearchDates": "Messages of which days",
+  "chatSearchDatesHint": "Press one day, or the first and the last one.",
+  "chatSearchFailed": "Older messages could not be looked through.",
+  "chatSearchCount": "{index} of {count}",
+  "@chatSearchCount": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMedia": "Media and files",
+  "chatMediaTitle": "Media, files and links",
+  "updateTextPhone": "You have {version}. {size} will be downloaded, then Android will ask to install it.",
+  "@updateTextPhone": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFailedPhone": "Could not update. Try again or download the new version from the site."
 }

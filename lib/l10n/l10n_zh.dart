@@ -773,6 +773,18 @@ class L10nZh extends L10n {
   String get soundLeave => '有人离开通话';
 
   @override
+  String get soundStreamStart => '有人开始直播';
+
+  @override
+  String get soundStreamStop => '直播已结束';
+
+  @override
+  String get soundViewerJoin => '有人进入直播';
+
+  @override
+  String get soundViewerLeave => '有人离开直播';
+
+  @override
   String get soundSwitchOn => '麦克风或声音已开启';
 
   @override
@@ -848,6 +860,16 @@ class L10nZh extends L10n {
 
   @override
   String get micCalNote => '录制房间噪音,并根据您的正常说话、耳语和大喊调整音量。';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name：$level，自动增益 $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name：$level';
+  }
 
   @override
   String get micCalInCall => '通话期间不可用。';
@@ -4906,9 +4928,6 @@ class L10nZh extends L10n {
   String get settingMicLimiterReleaseDescription => '大声之后恢复正常音量的快慢。';
 
   @override
-  String get addressCopy => '复制地址';
-
-  @override
   String get addressCopied => '地址已复制';
 
   @override
@@ -5085,4 +5104,61 @@ class L10nZh extends L10n {
 
   @override
   String get micCalOverload => '麦克风音量过大，声音失真。请在 Windows 或声卡上调低电平，然后重新校准。';
+
+  @override
+  String get chatSearch => '在此聊天中搜索';
+
+  @override
+  String get chatSearchOlder => '较早的结果';
+
+  @override
+  String get chatSearchNewer => '较新的结果';
+
+  @override
+  String get chatSearchList => '全部结果';
+
+  @override
+  String get chatSearchFromAnyone => '发送者：任何人';
+
+  @override
+  String chatSearchFrom(String name) {
+    return '发送者：$name';
+  }
+
+  @override
+  String get chatSearchSender => '谁的消息';
+
+  @override
+  String get chatSearchAnyone => '任何人';
+
+  @override
+  String get chatSearchAnyDate => '任何日期';
+
+  @override
+  String get chatSearchDates => '哪些日期的消息';
+
+  @override
+  String get chatSearchDatesHint => '点按一天，或第一天和最后一天。';
+
+  @override
+  String get chatSearchFailed => '无法查看更早的消息。';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index / $count';
+  }
+
+  @override
+  String get chatMedia => '媒体和文件';
+
+  @override
+  String get chatMediaTitle => '媒体、文件和链接';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return '当前版本为 $version。将下载 $size，然后 Android 会询问是否安装。';
+  }
+
+  @override
+  String get updateFailedPhone => '更新失败。请重试，或从网站下载新版本。';
 }

@@ -21,7 +21,7 @@ class AppAction {
   final String Function(L10n l10n) label;
 
   /// Hotkey, if any.
-  final SingleActivator? shortcut;
+  final ShortcutActivator? shortcut;
 
   /// Runs the action with access to the app state.
   final void Function(WidgetRef ref) run;

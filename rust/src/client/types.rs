@@ -514,6 +514,26 @@ pub struct TimelinePage {
     pub has_more: bool,
 }
 
+/// What to look for in a chat; an empty field does not limit.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MessageQuery {
+    pub text: String,
+    /// Address of the author.
+    pub sender: Option<String>,
+    /// Sent not earlier than this, ms.
+    pub from: Option<i64>,
+    /// Sent before this, ms.
+    pub until: Option<i64>,
+}
+
+/// Found messages, the newest first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MessageSearchPage {
+    pub items: Vec<TimelineItem>,
+    /// Where to go on from; `None`: the whole history has been looked through.
+    pub next_before: Option<i64>,
+}
+
 /// A room member.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MemberItem {
