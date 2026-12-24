@@ -22,6 +22,8 @@ pub struct MicSettings {
     pub eq: [Option<Band>; EQ_MAX],
     /// Keep the voice at one volume; the gain found is remembered.
     pub auto_gain: bool,
+    /// What the automatic gain knows about the voice.
+    pub voice: VoiceRange,
     /// Compressor strength 1…10; `None` for off.
     pub compress: Option<f32>,
     pub limiter: Option<Limiter>,
@@ -35,9 +37,35 @@ pub struct Limiter {
     pub release: f32,
 }
 
+/// How a person speaks into this microphone, measured once (see [`voice_level`]).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct VoiceRange {
+    /// The whisper and the shout, dB; `None` if not measured.
+    pub quiet_db: Option<f32>,
+    pub loud_db: Option<f32>,
+}
+
+/// Volume of the voice in a recording given as volumes of its 10 ms pieces, dB. Pauses do not
+/// count. `None`: nobody spoke.
+pub fn voice_level(pieces: &[f32]) -> Option<f32> {
+    let mut sorted = pieces.to_vec();
+    sorted.sort_unstable_by(f32::total_cmp);
+    let at = |share: f32| sorted.get((sorted.len() as f32 * share) as usize).copied();
+    let (background, top) = (at(0.05)?, at(0.95)?);
+    // Even noise has no words and pauses.
+    if top < -70.0 || top - background < 6.0 {
+        return None;
+    }
+    let from = (top - 20.0).max((top + background) / 2.0);
+    let voice = &sorted[sorted.partition_point(|v| *v < from)..];
+    Some(voice.iter().sum::<f32>() / voice.len() as f32)
+}
+
 /// Automatic gain: the target volume and the limits, dB.
 const AUTO_TARGET: f32 = -23.0;
 const AUTO_RANGE: (f32, f32) = (-24.0, 18.0);
+/// The most for a measured whisper.
+const AUTO_WHISPER: f32 = 26.0;
 /// Quieter than this is not speech.
 const SPEECH_FLOOR: f32 = -58.0;
 /// The background: the lowest it may be, dB, and how fast the guess of it grows, dB per second.
@@ -66,6 +94,17 @@ pub fn to_db(level: f32) -> f32 {
     20.0 * level.max(1e-6).log10()
 }
 
+/// The automatic gain for a voice of this volume, dB.
+pub fn gain_for(voice_db: f32) -> f32 {
+    (AUTO_TARGET - voice_db).clamp(AUTO_RANGE.0, AUTO_RANGE.1)
+}
+
+/// Average volume, dB.
+fn average_db(samples: &[f32]) -> f32 {
+    let power = samples.iter().map(|s| s * s).sum::<f32>() / samples.len().max(1) as f32;
+    10.0 * (power + 1e-12).log10()
+}
+
 /// Processing state of one sound stream.
 #[derive(Debug, Clone)]
 pub struct Chain {
@@ -74,6 +113,8 @@ pub struct Chain {
     filters: Filters,
     /// The loudest sample after the filters, before the threshold.
     peak: f32,
+    /// Average volume of the last chunk at the same place, dB.
+    level_db: f32,
     envelope: f32,
     open: f32,
     hold: f32,
@@ -97,12 +138,13 @@ impl Chain {
     /// `auto_db` is the gain found for this microphone earlier.
     pub fn new(rate: u32, auto_db: f32) -> Self {
         let rate = rate.max(8_000);
-        let auto_db = auto_db.clamp(AUTO_RANGE.0, AUTO_RANGE.1);
+        let auto_db = auto_db.clamp(AUTO_RANGE.0, AUTO_WHISPER);
         Self {
             rate: rate as f32,
             noise: Remover::new(rate as f32),
             filters: Filters::new(rate as f32),
             peak: 0.0,
+            level_db: -120.0,
             envelope: 0.0,
             open: 1.0,
             hold: 0.0,
@@ -129,6 +171,11 @@ impl Chain {
         self.peak
     }
 
+    /// Average volume of the last chunk after the filters, dB.
+    pub fn level_db(&self) -> f32 {
+        self.level_db
+    }
+
     /// Fraction of the way to the target per sample with the time constant `seconds`.
     fn step(&self, seconds: f32) -> f32 {
         1.0 - (-1.0 / (self.rate * seconds)).exp()
@@ -145,6 +192,7 @@ impl Chain {
         self.filters.set(settings.low_cut, &settings.eq);
         self.filters.process(samples);
         self.peak = samples.iter().fold(0.0, |m, s| m.max(s.abs()));
+        self.level_db = average_db(samples);
         self.gate(samples, settings.gate_db.map(from_db));
         if let Some(amount) = settings.compress {
             self.compress(samples, amount.clamp(1.0, 10.0));
@@ -154,7 +202,12 @@ impl Chain {
             *s *= gain;
         }
         if settings.auto_gain {
-            self.auto(samples, settings.gate_db);
+            // The voice was measured before the gain.
+            let voice = VoiceRange {
+                quiet_db: settings.voice.quiet_db.map(|v| v + settings.gain_db),
+                loud_db: settings.voice.loud_db.map(|v| v + settings.gain_db),
+            };
+            self.auto(samples, settings.gate_db, voice);
         }
         // Gain and raised frequencies must not crackle even without the limiter.
         let raised = gain > 1.0
@@ -240,15 +293,23 @@ impl Chain {
 
     /// Adjusts to speech once per chunk (10 ms): raises quiet people smoothly, lowers loud ones
     /// quickly. Between words the background is not raised.
-    fn auto(&mut self, samples: &mut [f32], gate_db: Option<f32>) {
+    fn auto(&mut self, samples: &mut [f32], gate_db: Option<f32>, range: VoiceRange) {
         if samples.is_empty() {
             return;
         }
         let seconds = samples.len() as f32 / self.rate;
-        let power = samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32;
-        let db = 10.0 * (power + 1e-12).log10();
+        let db = average_db(samples);
         let voice = self.voice(db, seconds);
-        let audible = db >= SPEECH_FLOOR.max(gate_db.map_or(SPEECH_FLOOR, |g| g - 6.0));
+        // Quieter than the whisper nobody speaks.
+        let floor = range.quiet_db.map_or(SPEECH_FLOOR, |q| q - 8.0);
+        let audible = db >= floor.max(gate_db.map_or(floor, |g| g - 6.0));
+        // Neither the whisper nor the shout needs more than this.
+        let lowest = range.loud_db.map_or(AUTO_RANGE.0, |v| {
+            (AUTO_TARGET - v - 3.0).clamp(AUTO_RANGE.0, 0.0)
+        });
+        let highest = range.quiet_db.map_or(AUTO_RANGE.1, |v| {
+            (AUTO_TARGET - v + 3.0).clamp(0.0, AUTO_WHISPER)
+        });
         if audible && voice >= VOICE_LEARN {
             // The numbers are for 100 ms, chunks here are shorter.
             let part = seconds / 0.1;
@@ -259,10 +320,13 @@ impl Chain {
             }
             self.speech_db = Some(level);
             self.heard = self.heard.saturating_add(1);
-            let want = (AUTO_TARGET - level).clamp(AUTO_RANGE.0, AUTO_RANGE.1);
+            let want = (AUTO_TARGET - level).clamp(lowest, highest);
             // A new microphone (the first 4 s of speech) adjusts faster.
             let up = if self.auto_db == 0.0 || self.heard < 400 {
                 1.5
+            } else if range.quiet_db.is_some() {
+                // The whisper is known, noise will not be taken for it.
+                0.6
             } else {
                 0.25
             };
@@ -458,6 +522,49 @@ mod tests {
             assert_eq!(chain.auto_db(), start);
             assert!((out - 0.008).abs() < 0.0005, "{out}");
         }
+    }
+
+    #[test]
+    fn measured_voice_sets_the_limits_of_the_gain() {
+        let run = |level: f32, voice: VoiceRange| {
+            let settings = MicSettings {
+                auto_gain: true,
+                voice,
+                ..MicSettings::default()
+            };
+            let mut chain = Chain::new(RATE, 0.0);
+            for i in 0..1_000 {
+                let mut s = tone(if i % 50 < 40 { level } else { 0.0 }, 0.01, 400.0);
+                chain.process(&mut s, 1.0, settings);
+            }
+            chain.auto_db()
+        };
+        let known = |quiet: f32| VoiceRange {
+            quiet_db: Some(quiet),
+            loud_db: None,
+        };
+        // A whisper of -48 dB: without the measurement the gain stops at 18.
+        assert!((run(0.0056, VoiceRange::default()) - 18.0).abs() < 0.1);
+        assert!((run(0.0056, known(-48.0)) - 25.0).abs() < 1.0);
+        // Quieter than the measured whisper is not a voice.
+        assert_eq!(run(0.0056, known(-35.0)), 0.0);
+    }
+
+    #[test]
+    fn voice_level_ignores_pauses_and_needs_words() {
+        let speech: Vec<f32> = (0..800)
+            .map(|i| {
+                if i % 50 < 35 {
+                    -30.0 + (i % 5) as f32
+                } else {
+                    -65.0
+                }
+            })
+            .collect();
+        assert!(voice_level(&speech).is_some_and(|v| (v + 28.0).abs() < 0.5));
+        assert!(voice_level(&[-50.0; 500]).is_none());
+        assert!(voice_level(&[-90.0; 500]).is_none());
+        assert!(voice_level(&[]).is_none());
     }
 
     #[test]

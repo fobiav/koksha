@@ -853,6 +853,107 @@ class L10nRu extends L10n {
       'Для этого микрофона шум ещё не записан. Нажмите кнопку и помолчите 4 секунды.';
 
   @override
+  String get micCalTitle => 'Калибровка микрофона';
+
+  @override
+  String get micCalOpen => 'Откалибровать микрофон';
+
+  @override
+  String get micCalNote =>
+      'Запишет шум комнаты и подстроит громкость под ваш обычный голос, шёпот и крик.';
+
+  @override
+  String get micCalInCall => 'Во время звонка недоступно.';
+
+  @override
+  String get micCalIntro =>
+      'Программа узнает, как звучит ваш микрофон: запишет шум комнаты, потом вы прочитаете короткий текст обычным голосом, шёпотом и громко. Это займёт около минуты. Пройти заново можно в любой момент в разделе «Голос и микрофон».';
+
+  @override
+  String get micCalStart => 'Начать';
+
+  @override
+  String get micCalLater => 'Не сейчас';
+
+  @override
+  String micCalStep(int step, int total) {
+    return 'Шаг $step из $total';
+  }
+
+  @override
+  String get micCalQuiet => 'Тишина';
+
+  @override
+  String get micCalQuietText =>
+      'Помолчите 4 секунды: шум комнаты запишется и будет убран из голоса.';
+
+  @override
+  String get micCalNormal => 'Обычный голос';
+
+  @override
+  String get micCalNormalText =>
+      'Нажмите «Записать» и прочитайте текст так, как обычно говорите с друзьями.';
+
+  @override
+  String get micCalReadNormal =>
+      'Утром в городе было тихо. Магазины только открывались, а по улице тянуло запахом свежего хлеба. Я взял кофе, сел у окна и подумал, что хороший день начинается с хорошего разговора.';
+
+  @override
+  String get micCalWhisper => 'Шёпот';
+
+  @override
+  String get micCalWhisperText =>
+      'Теперь прочитайте это шёпотом, как будто рядом кто-то спит.';
+
+  @override
+  String get micCalReadWhisper =>
+      'Тише, пожалуйста, дети уже спят. Давай говорить шёпотом и выключим свет в коридоре.';
+
+  @override
+  String get micCalShout => 'Крик';
+
+  @override
+  String get micCalShoutText => 'Скажите это громко, как в разгар игры.';
+
+  @override
+  String get micCalReadShout =>
+      'Скорее сюда! Мы победили! Не могу поверить, мы правда победили!';
+
+  @override
+  String get micCalDone => 'Готово';
+
+  @override
+  String get micCalDoneText =>
+      'Микрофон настроен, автоусиление включено. Послушайте себя, лучше в наушниках.';
+
+  @override
+  String get micCalFinish => 'Завершить';
+
+  @override
+  String get micCalSkip => 'Пропустить шаг';
+
+  @override
+  String get micCalRecord => 'Записать';
+
+  @override
+  String get micCalAgain => 'Попробовать ещё раз';
+
+  @override
+  String get micCalListening => 'Слушаю…';
+
+  @override
+  String get micCalNothing =>
+      'Голос не слышен. Говорите ближе к микрофону или проверьте, что выбран нужный.';
+
+  @override
+  String get micCalTooLoud =>
+      'Это почти так же громко, как обычный голос. Попробуйте шептать тише.';
+
+  @override
+  String get micCalTooQuiet =>
+      'Это почти так же тихо, как обычный голос. Попробуйте громче.';
+
+  @override
   String get settingEchoCancellation => 'Подавление эха';
 
   @override

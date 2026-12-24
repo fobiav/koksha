@@ -1,4 +1,4 @@
-// Unread count and "I am speaking" on the taskbar and in the tray.
+// Unread count, "I am speaking" and "my microphone is off" on the taskbar and in the tray.
 
 import 'dart:typed_data';
 
@@ -24,33 +24,46 @@ final iSpeakProvider = Provider<bool>(
   ),
 );
 
+/// Whether the call hears my microphone; `null` outside calls.
+final callMicProvider = Provider<bool?>((ref) => ref.watch(activeCallProvider.select((c) => c?.micOn)));
+
 /// Connected in `SystemServices`.
 final unreadBadgesProvider = Provider<void>((ref) {
   final shell = ref.watch(desktopShellProvider);
   if (shell == null) return;
   var turn = 0;
-  Future<void> badge(int n) async {
+  Future<void> badge() async {
     final mine = ++turn;
-    final png = n == 0 ? null : await unreadBadgePng(n);
+    final n = ref.read(totalUnreadProvider);
+    // The taskbar has room for one picture: in a call the microphone matters
+    // more than the number.
+    final png = switch (ref.read(callMicProvider)) {
+      final mic? => await callBadgePng(mic: mic, dot: n > 0),
+      null => n == 0 ? null : await unreadBadgePng(n),
+    };
     // The number could change while drawing.
     if (mine == turn) shell.setUnread(n, png);
   }
 
-  // There are four pictures, each is drawn once.
-  final icons = <(bool, bool), Future<Uint8List>>{};
+  // There are a few pictures, each is drawn once.
+  final icons = <(bool, bool, bool), Future<Uint8List>>{};
   var iconTurn = 0;
   Future<void> icon() async {
     final mine = ++iconTurn;
-    final key = (ref.read(iSpeakProvider), ref.read(totalUnreadProvider) > 0);
-    final png = key == (false, false)
+    final key = (ref.read(iSpeakProvider), ref.read(totalUnreadProvider) > 0, ref.read(callMicProvider) == false);
+    final png = key == (false, false, false)
         ? null
-        : await icons.putIfAbsent(key, () => trayPng(talking: key.$1, dot: key.$2));
+        : await icons.putIfAbsent(key, () => trayPng(talking: key.$1, dot: key.$2, muted: key.$3));
     if (mine == iconTurn) shell.setTrayIcon(png);
   }
 
   ref.listen(totalUnreadProvider, fireImmediately: true, (prev, n) {
-    badge(n);
+    badge();
     if ((prev ?? 0) > 0 != n > 0) icon();
   });
   ref.listen(iSpeakProvider, (_, _) => icon());
+  ref.listen(callMicProvider, (_, _) {
+    badge();
+    icon();
+  });
 });

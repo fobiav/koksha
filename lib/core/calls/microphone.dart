@@ -12,6 +12,7 @@ import '../platform.dart';
 import '../rust/bridge/api/mic.dart' as bridge;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
+import 'mic_calibration.dart' show micVoicesProvider;
 
 /// What to do with the microphone sound.
 class MicEffects {
@@ -22,6 +23,8 @@ class MicEffects {
     this.lowCut,
     this.eq = const [],
     this.autoGain = false,
+    this.whisper,
+    this.shout,
     this.compress,
     this.limiter,
   });
@@ -39,6 +42,11 @@ class MicEffects {
   /// Equalizer points.
   final List<EqPoint> eq;
   final bool autoGain;
+
+  /// Volume of the whisper and of the shout, dB: the limits of the automatic
+  /// gain (see `MicVoices`).
+  final double? whisper;
+  final double? shout;
 
   /// How strongly to compress the volume, 1…10; `null` means no compression.
   final double? compress;
@@ -58,6 +66,9 @@ abstract interface class Microphone {
   double autoGain();
   void setAutoGain(double db);
 
+  /// The gain a voice of this volume needs, dB.
+  double gainFor(double voice);
+
   /// Do not let the system and other programs move the microphone volume.
   void holdVolume(bool on);
 
@@ -70,6 +81,10 @@ abstract interface class Microphone {
   /// Record the noise of the running test for about 4 seconds; empty if nothing
   /// is heard.
   Future<List<double>> learnNoise();
+
+  /// Volume of the voice in the running test over [time], dB; `null` if nobody
+  /// spoke.
+  Future<double?> measureVoice(Duration time);
 
   /// Volume since the last call, dB (0 is the maximum).
   double testLevel();
@@ -103,6 +118,8 @@ class RustMicrophone implements Microphone {
       },
       eq: [for (final p in e.eq) bridge.MicBand(hz: p.hz, gainDb: p.gain, q: p.q)],
       autoGain: e.autoGain,
+      whisperDb: e.whisper,
+      shoutDb: e.shout,
       compress: e.compress,
       limiter: switch (e.limiter) {
         final l? => bridge.MicLimiter(ceilingDb: l.ceiling, releaseMs: l.release),
@@ -116,6 +133,9 @@ class RustMicrophone implements Microphone {
 
   @override
   void setAutoGain(double db) => bridge.micSetAutoGain(db: db);
+
+  @override
+  double gainFor(double voice) => bridge.micGainFor(voiceDb: voice);
 
   @override
   void holdVolume(bool on) => bridge.micHoldVolume(enabled: on);
@@ -132,6 +152,9 @@ class RustMicrophone implements Microphone {
 
   @override
   Future<List<double>> learnNoise() => bridge.micLearnNoise();
+
+  @override
+  Future<double?> measureVoice(Duration time) => bridge.micMeasureVoice(ms: time.inMilliseconds);
 
   @override
   double testLevel() => bridge.micTestLevel();
@@ -199,6 +222,7 @@ final micEffectsProvider = Provider<void>((ref) {
   final threshold = readSetting(ref, micThresholdSetting);
   final compress = readSetting(ref, micCompressSetting);
   final noise = ref.watch(activeNoiseProvider);
+  final voice = ref.watch(micVoicesProvider)[readSetting(ref, microphoneSetting)];
   final effects = MicEffects(
     noise: noise == null ? null : (sample: noise, reduce: readSetting(ref, micDenoiseAmountSetting)),
     gateDb: gate ? threshold : null,
@@ -208,6 +232,8 @@ final micEffectsProvider = Provider<void>((ref) {
         : null,
     eq: readSetting(ref, micEqSetting) ? readSetting(ref, micEqPointsSetting) : const [],
     autoGain: readSetting(ref, autoGainSetting),
+    whisper: voice?.whisper,
+    shout: voice?.shout,
     compress: compress < 1 ? null : compress,
     limiter: readSetting(ref, micLimiterSetting)
         ? (ceiling: readSetting(ref, micLimiterLevelSetting), release: readSetting(ref, micLimiterReleaseSetting))
@@ -217,29 +243,37 @@ final micEffectsProvider = Provider<void>((ref) {
   if (mic.supported) mic.setEffects(effects);
 });
 
+const _learnedKey = 'calls.mic_learned';
+
+Map<String, Object?> _learned(SettingsBackend store) {
+  try {
+    return jsonDecode(store.load()[_learnedKey] ?? '{}') as Map<String, Object?>;
+  } catch (_) {
+    return {};
+  }
+}
+
+/// The gain for a microphone is known without a call: use it now and later.
+void rememberAutoGain(Ref ref, String device, double db) {
+  ref.read(microphoneProvider).setAutoGain(db);
+  final store = ref.read(settingsBackendProvider);
+  unawaited(store.save(_learnedKey, jsonEncode({..._learned(store), device: db})));
+}
+
 /// Remembers what the automatic gain settled on for every microphone: a new
 /// call starts with the right volume. Lives as long as the app runs.
 final micMemoryProvider = Provider<void>((ref) {
-  const key = 'calls.mic_learned';
   final mic = ref.read(microphoneProvider);
   final device = readSetting(ref, microphoneSetting);
   if (!mic.supported || !readSetting(ref, autoGainSetting)) return;
   final store = ref.read(settingsBackendProvider);
-  Map<String, Object?> load() {
-    try {
-      return jsonDecode(store.load()[key] ?? '{}') as Map<String, Object?>;
-    } catch (_) {
-      return {};
-    }
-  }
-
-  var last = (load()[device] as num?)?.toDouble() ?? 0;
+  var last = (_learned(store)[device] as num?)?.toDouble() ?? 0;
   mic.setAutoGain(last);
   void save() {
     final now = mic.autoGain();
     if ((now - last).abs() < 0.5) return;
     last = now;
-    unawaited(store.save(key, jsonEncode({...load(), device: now})));
+    unawaited(store.save(_learnedKey, jsonEncode({..._learned(store), device: now})));
   }
 
   final timer = Timer.periodic(const Duration(seconds: 15), (_) => save());

@@ -829,6 +829,99 @@ class L10nJa extends L10n {
   String get micNoiseMissing => 'このマイクのノイズはまだ録音されていません。ボタンを押して4秒間静かにしてください。';
 
   @override
+  String get micCalTitle => 'マイクの調整';
+
+  @override
+  String get micCalOpen => 'マイクを調整';
+
+  @override
+  String get micCalNote => '部屋のノイズを録音し、普段の声、ささやき声、大声に合わせて音量を調整します。';
+
+  @override
+  String get micCalInCall => '通話中は使用できません。';
+
+  @override
+  String get micCalIntro =>
+      'マイクの音の特徴をアプリが覚えます。部屋のノイズを録音したあと、短い文章を普段の声、ささやき声、大声で読みます。1分ほどで終わります。「音声とマイク」からいつでもやり直せます。';
+
+  @override
+  String get micCalStart => '開始';
+
+  @override
+  String get micCalLater => '今はしない';
+
+  @override
+  String micCalStep(int step, int total) {
+    return 'ステップ $step/$total';
+  }
+
+  @override
+  String get micCalQuiet => '静かに';
+
+  @override
+  String get micCalQuietText => '4秒間静かにしてください。部屋のノイズを録音し、声から取り除きます。';
+
+  @override
+  String get micCalNormal => '普段の声';
+
+  @override
+  String get micCalNormalText => '「録音」を押し、友だちと話すときのように読んでください。';
+
+  @override
+  String get micCalReadNormal =>
+      'その朝、街はとても静かでした。店がちょうど開き始め、通りには焼きたてのパンの香りが漂っていました。私はコーヒーを手に窓辺に座り、良い一日は良い会話から始まるのだと思いました。';
+
+  @override
+  String get micCalWhisper => 'ささやき声';
+
+  @override
+  String get micCalWhisperText => '近くで誰かが眠っているつもりで、ささやき声で読んでください。';
+
+  @override
+  String get micCalReadWhisper =>
+      '静かにしてね、子どもたちはもう寝ています。小さな声で話して、廊下の明かりを消しましょう。';
+
+  @override
+  String get micCalShout => '大声';
+
+  @override
+  String get micCalShoutText => 'ゲームが盛り上がったときのように、大きな声で言ってください。';
+
+  @override
+  String get micCalReadShout => '早く来て!勝ったよ!信じられない、本当に勝ったんだ!';
+
+  @override
+  String get micCalDone => '完了';
+
+  @override
+  String get micCalDoneText =>
+      'マイクの調整が終わり、自動音量調整がオンになりました。ヘッドホンで自分の声を確認してみてください。';
+
+  @override
+  String get micCalFinish => '終了';
+
+  @override
+  String get micCalSkip => 'このステップを飛ばす';
+
+  @override
+  String get micCalRecord => '録音';
+
+  @override
+  String get micCalAgain => 'もう一度';
+
+  @override
+  String get micCalListening => '聞いています…';
+
+  @override
+  String get micCalNothing => '声が聞こえませんでした。マイクに近づいて話すか、正しいマイクが選ばれているか確認してください。';
+
+  @override
+  String get micCalTooLoud => '普段の声とほとんど同じ大きさでした。もっと小さくささやいてください。';
+
+  @override
+  String get micCalTooQuiet => '普段の声とほとんど同じ大きさでした。もっと大きな声でお試しください。';
+
+  @override
   String get settingEchoCancellation => 'エコー除去';
 
   @override

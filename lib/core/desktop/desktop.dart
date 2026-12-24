@@ -109,8 +109,8 @@ class DesktopShell {
 
   void hide() => _window?.hide();
 
-  /// Unread count on the taskbar button (`badge` is a PNG picture, `null`
-  /// removes it) and in the tray hint.
+  /// Unread count and the microphone in a call on the taskbar button (`badge` is a
+  /// PNG picture, `null` removes it) and in the tray hint.
   void setUnread(int count, Uint8List? badge) {
     final l = texts();
     _tray?.setTooltip(count == 0 ? l.appName : l.trayUnread(l.appName, count));

@@ -342,6 +342,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await shoot(tester, 'calibration');
+    await tap(find.text(_t('Start')));
+    await tap(find.text(_t('Skip step')));
+    await shoot(tester, 'calibration-voice');
+    await tap(find.byTooltip(_t('Close')).last);
     await tap(find.text('Anna'));
     await shoot(tester, 'chat');
     await tap(find.byTooltip(_t('More')));

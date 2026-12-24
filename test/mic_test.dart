@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/mic_calibration.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/features/settings/ui/mic_calibration.dart';
 import 'package:koksha/features/settings/ui/settings_screen.dart';
 import 'package:koksha/ui/kit/kit.dart';
 
@@ -159,6 +161,13 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(mic.listening, isTrue);
     expect(c.read(activeCallProvider)?.micOn, isFalse);
+    expect(c.read(micOpenProvider), isFalse, reason: 'the icon shows it too');
+    // The microphone button ends the listening.
+    c.read(selfAudioProvider.notifier).toggleMic();
+    await Future<void>.delayed(Duration.zero);
+    expect((mic.listening, c.read(activeCallProvider)?.micOn), (false, true));
+    c.read(micListeningProvider.notifier).set(true);
+    await Future<void>.delayed(Duration.zero);
     c.read(micListeningProvider.notifier).set(false);
     await Future<void>.delayed(Duration.zero);
     expect(c.read(activeCallProvider)?.micOn, isTrue);
@@ -208,6 +217,53 @@ void main() {
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
     expect(mic.stopped, 1);
+  });
+
+  testWidgets('calibration is offered once per microphone and tunes the gain', (tester) async {
+    mic.noise = [-80, -90];
+    mic.voices.addAll([-35, -33, null, -52, -15]);
+    final c = await pumpWithClient(
+      tester,
+      FakeClient(),
+      const MicCalibrationOffer(child: AppText('')),
+      session: fakeSession,
+      overrides: [microphoneProvider.overrideWithValue(mic)],
+    );
+    Future<void> tap(String text) async {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpAndSettle();
+    expect(find.text('Microphone calibration'), findsOneWidget);
+    expect(mic.started, isEmpty, reason: 'the microphone is not touched before "Start"');
+    await tap('Start');
+    expect(mic.started, isNotEmpty);
+    await tap('Record');
+    expect(c.read(activeNoiseProvider), [-80, -90]);
+    expect(find.textContaining('Shops were just opening'), findsOneWidget);
+    await tap('Record');
+    expect(find.textContaining('children are asleep'), findsOneWidget);
+    await tap('Record');
+    expect(find.textContaining('Try a quieter whisper'), findsOneWidget);
+    await tap('Try again');
+    expect(find.textContaining('No voice was heard'), findsOneWidget);
+    await tap('Try again');
+    expect(find.textContaining('We won!'), findsOneWidget);
+    await tap('Record');
+    await tap('Finish');
+    expect(c.read(micVoicesProvider)[''], (normal: -35.0, whisper: -52.0, shout: -15.0));
+    expect(mic.learned, 12);
+    expect(c.read(calibrationOfferProvider), isNull);
+    expect(mic.stopped, 1);
+
+    // Another microphone: offered again, "Not now" is remembered.
+    c.read(settingsProvider.notifier).set(microphoneSetting, 'usb');
+    await tester.pumpAndSettle();
+    await tap('Not now');
+    expect(find.text('Microphone calibration'), findsNothing);
+    expect(c.read(calibrationOfferProvider), isNull);
+    expect(c.read(micVoicesProvider)['usb'], (normal: null, whisper: null, shout: null));
   });
 
   testWidgets('calls page: the meter, the threshold mark, "Hear yourself"', (tester) async {

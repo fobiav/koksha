@@ -863,6 +863,108 @@ class L10nDe extends L10n {
       'Für dieses Mikrofon ist noch kein Rauschen aufgenommen. Drücke die Taste und sei 4 Sekunden still.';
 
   @override
+  String get micCalTitle => 'Mikrofonkalibrierung';
+
+  @override
+  String get micCalOpen => 'Mikrofon kalibrieren';
+
+  @override
+  String get micCalNote =>
+      'Nimmt das Raumgeräusch auf und passt die Lautstärke an deine normale Stimme, dein Flüstern und dein Rufen an.';
+
+  @override
+  String get micCalInCall => 'Während eines Anrufs nicht verfügbar.';
+
+  @override
+  String get micCalIntro =>
+      'Die App lernt, wie dein Mikrofon klingt: Sie nimmt das Raumgeräusch auf, danach liest du einen kurzen Text mit normaler Stimme, flüsternd und laut. Das dauert etwa eine Minute. Du kannst es jederzeit unter „Sprache und Mikrofon“ wiederholen.';
+
+  @override
+  String get micCalStart => 'Starten';
+
+  @override
+  String get micCalLater => 'Nicht jetzt';
+
+  @override
+  String micCalStep(int step, int total) {
+    return 'Schritt $step von $total';
+  }
+
+  @override
+  String get micCalQuiet => 'Stille';
+
+  @override
+  String get micCalQuietText =>
+      'Sei 4 Sekunden still: Das Raumgeräusch wird aufgenommen und aus deiner Stimme entfernt.';
+
+  @override
+  String get micCalNormal => 'Normale Stimme';
+
+  @override
+  String get micCalNormalText =>
+      'Drücke „Aufnehmen“ und lies den Text so, wie du sonst mit Freunden sprichst.';
+
+  @override
+  String get micCalReadNormal =>
+      'An diesem Morgen war es still in der Stadt. Die Läden öffneten gerade, und der Duft von frischem Brot zog durch die Straße. Ich nahm meinen Kaffee, setzte mich ans Fenster und dachte: Ein guter Tag beginnt mit einem guten Gespräch.';
+
+  @override
+  String get micCalWhisper => 'Flüstern';
+
+  @override
+  String get micCalWhisperText =>
+      'Lies das jetzt flüsternd, als würde nebenan jemand schlafen.';
+
+  @override
+  String get micCalReadWhisper =>
+      'Leise bitte, die Kinder schlafen schon. Lass uns flüstern und das Licht im Flur ausmachen.';
+
+  @override
+  String get micCalShout => 'Rufen';
+
+  @override
+  String get micCalShoutText =>
+      'Sag das laut, wie mitten in einem spannenden Spiel.';
+
+  @override
+  String get micCalReadShout =>
+      'Komm schnell her! Wir haben gewonnen! Ich fasse es nicht, wir haben wirklich gewonnen!';
+
+  @override
+  String get micCalDone => 'Fertig';
+
+  @override
+  String get micCalDoneText =>
+      'Das Mikrofon ist eingestellt, die automatische Verstärkung ist an. Hör dich selbst an, am besten mit Kopfhörern.';
+
+  @override
+  String get micCalFinish => 'Fertigstellen';
+
+  @override
+  String get micCalSkip => 'Schritt überspringen';
+
+  @override
+  String get micCalRecord => 'Aufnehmen';
+
+  @override
+  String get micCalAgain => 'Noch einmal';
+
+  @override
+  String get micCalListening => 'Ich höre zu…';
+
+  @override
+  String get micCalNothing =>
+      'Es war keine Stimme zu hören. Sprich näher am Mikrofon oder prüfe, ob das richtige gewählt ist.';
+
+  @override
+  String get micCalTooLoud =>
+      'Das war fast so laut wie deine normale Stimme. Flüstere leiser.';
+
+  @override
+  String get micCalTooQuiet =>
+      'Das war fast so leise wie deine normale Stimme. Versuche es lauter.';
+
+  @override
   String get settingEchoCancellation => 'Echounterdrückung';
 
   @override

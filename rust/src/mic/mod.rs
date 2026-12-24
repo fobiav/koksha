@@ -20,8 +20,9 @@ mod windows;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard};
+use std::time::Duration;
 
-pub use dsp::{EQ_MAX, Limiter, MicSettings};
+pub use dsp::{EQ_MAX, Limiter, MicSettings, VoiceRange};
 pub use filter::{Band, LowCut};
 pub use noise::{NOISE_POINTS, Noise};
 pub use spectrum::Spectrum;
@@ -33,6 +34,10 @@ static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
     low_cut: None,
     eq: [None; EQ_MAX],
     auto_gain: false,
+    voice: VoiceRange {
+        quiet_db: None,
+        loud_db: None,
+    },
     compress: None,
     limiter: None,
 });
@@ -50,6 +55,11 @@ pub fn set_auto_gain_db(db: f32) {
     AUTO_DB.store(db.to_bits(), Ordering::Relaxed);
     #[cfg(windows)]
     windows::reset_chain();
+}
+
+/// The automatic gain for a voice measured by [`measure_voice`], dB.
+pub fn gain_for(voice_db: f32) -> f32 {
+    dsp::gain_for(voice_db + settings().gain_db)
 }
 
 /// Hold the system microphone volume during a call: only a person can move it in the sound
@@ -112,6 +122,19 @@ pub fn learn_noise() -> Option<[f32; NOISE_POINTS]> {
     }
     #[cfg(not(windows))]
     {
+        None
+    }
+}
+
+/// Volume of the voice in the running test over `time`, dB. `None`: nobody spoke.
+pub fn measure_voice(time: Duration) -> Option<f32> {
+    #[cfg(windows)]
+    {
+        windows::measure_voice(time)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = time;
         None
     }
 }

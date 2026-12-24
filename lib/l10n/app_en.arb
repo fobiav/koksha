@@ -440,6 +440,45 @@
   "micNoiseFailed": "Nothing was heard. Check that the right microphone is chosen and try again.",
   "micNoiseReady": "The noise of this microphone is recorded. Record it again if the noise or the microphone volume has changed.",
   "micNoiseMissing": "No noise recorded for this microphone yet. Press the button and keep quiet for 4 seconds.",
+  "micCalTitle": "Microphone calibration",
+  "micCalOpen": "Calibrate microphone",
+  "micCalNote": "Records the noise of the room and tunes the volume to your usual voice, whisper and shout.",
+  "micCalInCall": "Not available during a call.",
+  "micCalIntro": "The app will learn how your microphone sounds: it will record the noise of the room, then you will read a short text in your usual voice, whisper and shout. It takes about a minute. You can do it again at any time in “Voice and microphone”.",
+  "micCalStart": "Start",
+  "micCalLater": "Not now",
+  "micCalStep": "Step {step} of {total}",
+  "@micCalStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "micCalQuiet": "Silence",
+  "micCalQuietText": "Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.",
+  "micCalNormal": "Usual voice",
+  "micCalNormalText": "Press “Record” and read the text the way you usually talk to friends.",
+  "micCalReadNormal": "It was quiet in the city that morning. Shops were just opening, and the smell of fresh bread drifted down the street. I took my coffee, sat by the window and thought that a good day starts with a good talk.",
+  "micCalWhisper": "Whisper",
+  "micCalWhisperText": "Now read this in a whisper, as if someone is asleep nearby.",
+  "micCalReadWhisper": "Quiet, please, the children are asleep. Let us talk softly and switch off the light in the hall.",
+  "micCalShout": "Shout",
+  "micCalShoutText": "Say this loudly, the way you do when a game gets heated.",
+  "micCalReadShout": "Come here, quick! We won! I can't believe it, we really won!",
+  "micCalDone": "Done",
+  "micCalDoneText": "The microphone is tuned, automatic gain is on. Listen to yourself, preferably in headphones.",
+  "micCalFinish": "Finish",
+  "micCalSkip": "Skip step",
+  "micCalRecord": "Record",
+  "micCalAgain": "Try again",
+  "micCalListening": "Listening…",
+  "micCalNothing": "No voice was heard. Speak closer to the microphone or check that the right one is chosen.",
+  "micCalTooLoud": "That was almost as loud as your usual voice. Try a quieter whisper.",
+  "micCalTooQuiet": "That was almost as quiet as your usual voice. Try louder.",
   "settingEchoCancellation": "Echo cancellation",
   "settingEchoCancellationDescription": "Needed when others are heard through speakers",
   "settingAutoGain": "Automatic gain",
