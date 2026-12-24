@@ -37,6 +37,14 @@ class FakeSecurity implements SecurityRepository {
   }
 
   @override
+  Future<void> deleteAccount(Session s, String password, {required bool eraseMessages}) async {
+    if (password != 'secret') {
+      throw const CoreError(kind: CoreErrorKind.api, apiCode: ErrorCode.forbidden, message: '');
+    }
+    calls.add('delete ${s.address} $eraseMessages');
+  }
+
+  @override
   Future<void> disableRecovery(Session s, String password) async {
     recovery = false;
     calls.add('disable');
@@ -193,6 +201,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(security.calls, ['restore anna@example.org -> anna@b.test', 'history anna@example.org -> anna@b.test']);
     expect(c.read(accountsProvider).value!.current, 'anna@b.test');
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('deleting the account: a wrong password, then it is gone here too', (tester) async {
+    final security = FakeSecurity();
+    final c = await pumpPanel(tester, security);
+    await tester.ensureVisible(find.text('Delete account').last);
+    await tester.tap(find.text('Delete account').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('nobody can take the name anna@example.org'), findsOneWidget);
+    await tester.tap(find.text('Also erase all my messages and files for everyone'));
+    await tester.enterText(find.byType(TextField).last, 'wrong');
+    await tester.tap(find.text('Delete account').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong password'), findsOneWidget);
+    expect(security.calls, isEmpty);
+    await tester.enterText(find.byType(TextField).last, 'secret');
+    await tester.tap(find.text('Delete account').last);
+    await tester.pumpAndSettle();
+    expect(security.calls, ['delete anna@example.org true']);
+    expect(c.read(accountsProvider).value!.accounts.map((s) => s.address), ['bob@example.org']);
     await tester.pump(const Duration(seconds: 5));
   });
 }

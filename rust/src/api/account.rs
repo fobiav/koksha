@@ -136,6 +136,15 @@ pub async fn disable_recovery(session: Session, password: String) -> Result<(), 
     core::disable_recovery(&session, &password).await
 }
 
+/// Delete the account for good, possibly with all its messages.
+pub async fn delete_account(
+    session: Session,
+    password: String,
+    erase_messages: bool,
+) -> Result<(), CoreError> {
+    core::delete_account(&session, &password, erase_messages).await
+}
+
 /// "Forgot password?": a new password by the phrase and login on this device.
 pub async fn recover_with_phrase(
     login: String,

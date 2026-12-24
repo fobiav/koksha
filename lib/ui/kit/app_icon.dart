@@ -100,12 +100,15 @@ abstract final class AppIcons {
   static const IconData windowMaximize = LucideIcons.square;
   static const IconData windowRestore = LucideIcons.copy;
   static const IconData brush = LucideIcons.brush;
-  static const IconData moveObject = LucideIcons.mousePointer2;
+  static const IconData moveObject = LucideIcons.move;
+  static const IconData mouse = LucideIcons.mousePointer2;
+  static const IconData vanish = LucideIcons.timer;
   static const IconData laser = LucideIcons.locateFixed;
   static const IconData curve = LucideIcons.spline;
   static const IconData poly = LucideIcons.waypoints;
   static const IconData textTool = LucideIcons.type;
   static const IconData image = LucideIcons.image;
+  static const IconData sideBySide = LucideIcons.columns2;
   static const IconData collapse = LucideIcons.chevronUp;
   static const IconData marker = LucideIcons.highlighter;
   static const IconData line = LucideIcons.slash;

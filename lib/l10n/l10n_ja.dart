@@ -579,6 +579,9 @@ class L10nJa extends L10n {
   String get themeDark => 'ダーク';
 
   @override
+  String get themeGray => 'グレー';
+
+  @override
   String get themeNight => 'ナイト';
 
   @override
@@ -802,6 +805,13 @@ class L10nJa extends L10n {
 
   @override
   String get settingNoiseSuppressionDescription => 'ファン、キーボード、街の音などの雑音を取り除きます';
+
+  @override
+  String get settingMicClicks => 'マウスとキーボードのクリック音を消す';
+
+  @override
+  String get settingMicClicksDescription =>
+      '声を認識し、それ以外を消音します。言葉の合間は何も聞こえず、話している間はクリック音が小さくなります。声が少し不自然に聞こえることがあります。';
 
   @override
   String get settingMicDenoise => '録音したノイズを除去';
@@ -1938,11 +1948,6 @@ class L10nJa extends L10n {
 
   @override
   String get callVolume => '音量';
-
-  @override
-  String callVolumeOf(String name) {
-    return '音量：$name';
-  }
 
   @override
   String callVolumePercent(int value) {
@@ -3219,7 +3224,7 @@ class L10nJa extends L10n {
   String get micAllSettings => 'すべての設定とマイクテスト';
 
   @override
-  String get drawMove => '選択：画像と文字の移動、サイズ変更、ロック';
+  String get drawMove => '選択: どの描画も移動・変更・削除';
 
   @override
   String get drawLaser => 'ポインター：すぐに消える光の跡';
@@ -3347,10 +3352,29 @@ class L10nJa extends L10n {
   String get drawSave => '絵を保存';
 
   @override
-  String get drawSaveChat => '通話のチャットへ';
+  String get drawFade => '自動的に消える';
 
   @override
-  String get drawSaveFile => 'コンピューターのファイルへ';
+  String get drawMoveHandle => '移動';
+
+  @override
+  String get drawSaveSnapshot => '描画を含むスナップショット';
+
+  @override
+  String get drawSaveBoard => '背景付きのボード';
+
+  @override
+  String get drawSaveOnly => '描画のみ';
+
+  @override
+  String drawSaveToChat(String what) {
+    return '$what：通話チャットへ';
+  }
+
+  @override
+  String drawSaveToFile(String what) {
+    return '$what：ファイルへ';
+  }
 
   @override
   String drawSaved(String path) {
@@ -3624,15 +3648,6 @@ class L10nJa extends L10n {
 
   @override
   String get codeHintSecret => 'この絵文字を別の手段で相手と照合してください。同じなら、チャットを読めるのは2人だけです。';
-
-  @override
-  String get volumeVoice => '音声';
-
-  @override
-  String get volumeStream => '共有の音';
-
-  @override
-  String get volumeHint => 'スライダーをダブルクリックすると 100% に戻ります。';
 
   @override
   String get windowOpenMini => 'すべてのプログラムの上に小さなウィンドウ';
@@ -4116,9 +4131,6 @@ class L10nJa extends L10n {
 
   @override
   String get personCommonHidden => 'この人は共通のグループとサーバーを隠しています';
-
-  @override
-  String get personMore => 'この人について…';
 
   @override
   String get privacyHideCommon => '共通のグループとサーバーを隠す';
@@ -4975,4 +4987,58 @@ class L10nJa extends L10n {
 
   @override
   String get stickerSend => '送信';
+
+  @override
+  String get peopleAdd => 'メンバーを追加';
+
+  @override
+  String get peopleAdded => '追加済み';
+
+  @override
+  String get peopleAllInside => '連絡先の全員がすでに参加しています';
+
+  @override
+  String get peopleNoContacts => '連絡先はまだありません';
+
+  @override
+  String get peopleFromContacts => '連絡先から';
+
+  @override
+  String get peopleByLink => 'リンクで招待';
+
+  @override
+  String get accountDeletedName => '削除されたアカウント';
+
+  @override
+  String get chatPeerDeleted => 'このアカウントは削除されました。チャットは閲覧のみです。';
+
+  @override
+  String get accountDelete => 'アカウントを削除';
+
+  @override
+  String get accountDeleteHint => 'すべてのデバイスで完全に削除されます。元に戻せません。';
+
+  @override
+  String accountDeleteText(String address) {
+    return 'プロフィール、連絡先、設定、鍵、「保存済み」は消去され、$address という名前は二度と使えなくなります。\n\n相手側にはあなたとのチャットが残りますが、書き込みはできません。あなたのグループとサーバーは上位の管理者、いなければ最も古いメンバーに引き継がれ、他に誰もいないものは削除されます。';
+  }
+
+  @override
+  String get accountDeleteErase => '自分のメッセージとファイルも全員から消去する';
+
+  @override
+  String get accountDeleteEraseHint =>
+      'そうしない場合は「削除されたアカウント」として残ります。停止中のサーバーは再開後に処理します。相手がパソコンに保存したものは残ります。';
+
+  @override
+  String get accountDeleteOld => 'サーバーが古いため対応していません。先に更新してください。';
+
+  @override
+  String get callSideBySide => '並べて表示';
+
+  @override
+  String get callStripHide => 'ほかを隠す';
+
+  @override
+  String get callStripShow => 'ほかを表示';
 }

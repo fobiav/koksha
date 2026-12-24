@@ -11,7 +11,7 @@ import 'texts.dart';
 /// Whether I can delete this room: a direct chat, any; a group or server, the
 /// owner; a channel, an admin.
 bool canDeleteRoom(RoomItem r) => switch (r.kind) {
-  _ when r.archived => true,
+  _ when !canWrite(r) => true,
   RoomKind.dm => true,
   RoomKind.group || RoomKind.space => r.myRole == Role.owner,
   RoomKind.channel => r.myRole != Role.member,
@@ -81,7 +81,7 @@ Future<void> showDeleteRoomDialog(BuildContext context, WidgetRef ref, RoomItem 
               RoomKind.channel => l.deleteChannelAsk(title),
               _ => l.deleteChatAsk(title),
             }),
-            if (dm && !r.archived) ...[
+            if (dm && canWrite(r)) ...[
               const AppGap.s(),
               AppCheckbox(value: forAll, label: l.deleteForBoth(title), onChanged: (v) => setState(() => forAll = v)),
             ],

@@ -24,7 +24,7 @@ pub enum Button {
 }
 
 /// What is shared: a screen by its WebRTC number or a window by HWND.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Target {
     Screen(i64),
     Window(isize),
@@ -138,7 +138,7 @@ pub fn move_to(x: f64, y: f64) {
     let mut guard = state();
     let Some(s) = guard.as_mut() else { return };
     #[cfg(windows)]
-    if let Some(t) = s.target.clone() {
+    if let Some(t) = s.target {
         s.injector.move_to(&t, x, y);
     }
     #[cfg(not(windows))]

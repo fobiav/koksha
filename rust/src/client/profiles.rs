@@ -4,7 +4,7 @@
 use koksha_proto::user::SignedProfile;
 
 use super::{Client, ClientUpdate, Person, UpdateKind};
-use crate::error::CoreResult;
+use crate::error::{CoreError, CoreResult, ErrorCode};
 
 fn key(address: &str) -> String {
     format!("profile.{address}")
@@ -21,10 +21,58 @@ pub(crate) fn fallback_name(address: &str, me: &str) -> String {
     }
 }
 
+fn deleted_key(address: &str) -> String {
+    format!("deleted.{address}")
+}
+
+/// The server says that there is no such account any more.
+fn says_deleted(e: &CoreError) -> bool {
+    e.api_code == Some(ErrorCode::Gone) && e.moved_to.is_none()
+}
+
 impl Client {
-    /// Display name: the own nickname, else the name from the cached profile, else
+    /// The account of this person is deleted.
+    pub(super) fn is_deleted(&self, address: &str) -> bool {
+        matches!(self.inner.store.kv_get(&deleted_key(address)), Ok(Some(_)))
+    }
+
+    /// Remembers that the account is deleted: its name and picture are not shown any more.
+    pub(super) fn mark_deleted(&self, address: &str) -> CoreResult<()> {
+        if self.is_deleted(address) {
+            return Ok(());
+        }
+        self.inner.store.kv_set(&deleted_key(address), b"1")?;
+        self.inner.store.kv_delete(&key(address))?;
+        self.emit(ClientUpdate {
+            users: vec![address.to_owned()],
+            ..ClientUpdate::of(UpdateKind::Profile)
+        });
+        self.emit(ClientUpdate::of(UpdateKind::Rooms));
+        self.emit(ClientUpdate::of(UpdateKind::Contacts));
+        Ok(())
+    }
+
+    /// What to call people whose accounts are deleted, in the language of the interface.
+    pub fn set_deleted_name(&self, name: String) {
+        *self
+            .inner
+            .deleted_name
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = name;
+        self.emit(ClientUpdate::of(UpdateKind::Rooms));
+    }
+
+    /// Display name: of a deleted account the common one, the own nickname, else the name from the cached profile, else
     /// [`fallback_name`].
     pub(super) fn display_name(&self, address: &str) -> String {
+        if self.is_deleted(address) {
+            return self
+                .inner
+                .deleted_name
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
+        }
         if let Some(alias) = self.alias_of(address) {
             return alias;
         }
@@ -76,14 +124,15 @@ impl Client {
     /// A person with a fresh profile from the server (person card: name and birthday could have
     /// changed). From the cache if the server is unavailable.
     pub async fn refresh_person(&self, address: &str) -> CoreResult<Person> {
-        if let Ok(p) = self
+        match self
             .inner
             .api
             .get::<SignedProfile>(&["users", address], &[])
             .await
-            && p.user == address
         {
-            self.remember_profile(&p)?;
+            Ok(p) if p.user == address => self.remember_profile(&p)?,
+            Err(e) if says_deleted(&e) => self.mark_deleted(address)?,
+            _ => {}
         }
         Ok(self.person(address))
     }
@@ -134,7 +183,7 @@ impl Client {
     pub(super) fn fetch_missing_profiles(&self, addresses: Vec<String>) {
         let missing: Vec<String> = addresses
             .into_iter()
-            .filter(|a| self.cached_profile(a).is_none())
+            .filter(|a| self.cached_profile(a).is_none() && !self.is_deleted(a))
             .collect();
         if missing.is_empty() {
             return;
@@ -143,10 +192,12 @@ impl Client {
         super::runtime().spawn(async move {
             let mut any = false;
             for a in missing {
-                if let Ok(p) = me.inner.api.get::<SignedProfile>(&["users", &a], &[]).await
-                    && p.user == a
-                {
-                    any |= me.remember_profile(&p).is_ok();
+                match me.inner.api.get::<SignedProfile>(&["users", &a], &[]).await {
+                    Ok(p) if p.user == a => any |= me.remember_profile(&p).is_ok(),
+                    Err(e) if says_deleted(&e) => {
+                        me.mark_deleted(&a).ok();
+                    }
+                    _ => {}
                 }
             }
             if any {

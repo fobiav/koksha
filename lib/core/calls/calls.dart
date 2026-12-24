@@ -33,7 +33,7 @@ export 'fullscreen.dart';
 export 'mini_call.dart';
 export 'recording.dart';
 export 'remote_control.dart';
-export 'screen_overlay.dart' show ScreenPen, screenPenProvider;
+export 'screen_overlay.dart' show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider;
 export 'self_audio.dart';
 
 /// System devices to choose from in settings (replaced in tests).
@@ -283,6 +283,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   CallEngine? _engine;
   StreamSubscription<void>? _engineSub;
   StreamSubscription<EngineData>? _dataSub;
+
+  /// Never closed: a change of the account builds only the state anew, this
+  /// object and those who listen to it stay.
   final _callData = StreamController<CallDataMessage>.broadcast();
 
   /// The previous call key: messages sent before the change are still arriving.
@@ -318,7 +321,6 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     // One subscription to both: turning the sound off changes the microphone too.
     ref.listen(_selfProvider, (_, _) => unawaited(_applySelf(ref.read(selfAudioProvider))));
     ref.onDispose(_teardown);
-    ref.onDispose(_callData.close);
     return null;
   }
 
@@ -444,7 +446,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       if (key == null) continue;
       try {
         final json = jsonDecode(utf8.decode(cipher.open(key, d.data)));
-        if (json is Map<String, Object?> && !_callData.isClosed) {
+        if (json is Map<String, Object?>) {
           _callData.add(CallDataMessage(identity: d.identity, topic: d.topic, json: json));
         }
         return;

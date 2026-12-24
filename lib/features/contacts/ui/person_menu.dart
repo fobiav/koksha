@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/calls/calls.dart';
 import '../../../core/errors.dart';
 import '../../../core/messaging/members.dart';
 import '../../../core/messaging/messaging.dart';
@@ -21,7 +20,6 @@ enum _Do {
   call,
   secret,
   profile,
-  volume,
   note,
   showOnline,
   hideOnline,
@@ -75,14 +73,13 @@ Future<void> showPersonMenu(
   final isContact = contacts?.contacts.any((p) => p.address == address) ?? false;
   final isBlocked = contacts?.blocked.any((p) => p.address == address) ?? false;
   final asked = contacts?.outgoing.any((r) => r.person.address == address) ?? false;
-  final inCall = ref.read(activeCallProvider)?.participants.any((p) => !p.local && p.user == address) ?? false;
   final privacy = ref.read(privacyProvider);
   final shown = privacy?.showOnlineAllow.contains(address.toLowerCase()) ?? false;
 
   final action = await showAppMenu<_Do>(context, at, [
+    ...volumeItems(ref, l, address),
     AppMenuItem(_Do.write, l.contactsWrite, icon: AppIcons.chat),
     AppMenuItem(_Do.call, l.callStart, icon: AppIcons.call),
-    if (inCall) AppMenuItem(_Do.volume, l.callVolume, icon: AppIcons.volume),
     AppMenuItem(_Do.profile, l.personCardTitle, icon: AppIcons.person),
     AppMenuItem(_Do.note, l.personAliasNote, icon: AppIcons.note),
     AppMenuItem(_Do.secret, l.secretStart, icon: AppIcons.lock),
@@ -140,8 +137,6 @@ Future<void> showPersonMenu(
       await startSecretChat(context, ref, address);
     case _Do.profile:
       await showPersonCard(context, ref, address);
-    case _Do.volume:
-      await showVolumeDialog(context, ref, address, name);
     case _Do.note:
       final list = ref.read(contactsProvider.notifier);
       await showPersonNoteDialog(context, ref, address);

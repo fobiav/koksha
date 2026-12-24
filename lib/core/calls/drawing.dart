@@ -5,7 +5,7 @@
 // - `hello`: a new participant got the key; the others send them the drawings;
 // - `stroke {s, a?}`: a drawing or its continuation (points starting at number
 //   `from`); `a` is the real author if someone else sends it;
-// - `mod {s}`: a text or picture was moved, changed or locked;
+// - `mod {s}`: something drawn was moved, changed or locked;
 // - `del {id}`, `clear`, `bg {c, p}`: erase, clear, board background;
 // - `perm {m, who}`: who the sharer allows to draw on their screen. A picture
 //   is an encrypted file on the server, its attachment is in the message. When
@@ -221,7 +221,15 @@ class DrawingController extends Notifier<DrawingState> {
   }
 
   /// Drawings of a board: the canvas listens to it directly.
-  DrawBoard board(String name) => _boards.putIfAbsent(name, DrawBoard.new);
+  DrawBoard board(String name) => _boards.putIfAbsent(
+    name,
+    () => DrawBoard()
+      ..onGone = (s) {
+        _used(name, !board(name).isEmpty);
+        // Older apps know nothing about disappearing.
+        if (s.author == me) unawaited(_send({'t': 'del', 'b': name, 'id': s.id}));
+      },
+  );
 
   void _onCall(ActiveCall? prev, ActiveCall? next) {
     if (next == null) {
@@ -252,16 +260,12 @@ class DrawingController extends Notifier<DrawingState> {
 
   static bool _sharing(ActiveCall c) => c.participants.any((p) => p.local && p.screenOn);
 
-  /// The board disappeared together with the stream or the call.
+  /// The board disappeared together with the stream or the call. The object stays: those who draw it
+  /// listen to it.
   void _drop(String name) {
     _history.remove(name);
-    final b = _boards.remove(name);
+    _boards[name]?.reset();
     _used(name, false);
-    // The canvas may still draw it in this frame.
-    if (b != null) {
-      b.clear();
-      Timer.run(b.dispose);
-    }
   }
 
   void _used(String name, bool on) {
@@ -369,12 +373,12 @@ class DrawingController extends Notifier<DrawingState> {
     }
   }
 
-  void _sendStroke(String name, DrawStroke s, {int from = 0, String? author}) {
+  void _sendStroke(String name, DrawStroke s, {int from = 0, String? author, String type = 'stroke'}) {
     // The last part is sent even if empty: it carries the "finished" mark.
     var at = min(from, s.points.length);
     do {
       final to = min(at + strokeChunk, s.points.length);
-      unawaited(_send({'t': 'stroke', 'b': name, 's': s.toJson(from: at, to: to), 'a': ?author}));
+      unawaited(_send({'t': type, 'b': name, 's': s.toJson(from: at, to: to), 'a': ?author}));
       at = to;
     } while (at < s.points.length);
   }
@@ -394,7 +398,7 @@ class DrawingController extends Notifier<DrawingState> {
 
   void _modify(String name, DrawStroke s) {
     board(name).put(s);
-    unawaited(_send({'t': 'mod', 'b': name, 's': s.toJson()}));
+    _sendStroke(name, s, type: 'mod');
   }
 
   void remove(String name, DrawStroke s) => _remember(name, _Removed(s, _remove(name, s.id)));
@@ -582,7 +586,7 @@ class DrawingController extends Notifier<DrawingState> {
         final mine = s.author == my;
         if (s.tool == DrawTool.laser || !(mine || (first && !here.contains(s.author)))) continue;
         if (s.tool == DrawTool.image && s.file == null) continue;
-        _sendStroke(name, s, author: mine ? null : s.author);
+        _sendStroke(name, s.copyWith(fade: b.left(s.id)), author: mine ? null : s.author);
       }
       if (b.backgroundChosen && first) _sendBackground(name, b.background);
     }

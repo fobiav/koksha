@@ -27,7 +27,7 @@ class AppRoundButton extends StatelessWidget {
   final AppRoundTone tone;
   final double size;
 
-  /// A small arrow in the corner (and the right mouse button): settings of what
+  /// A small gear in the corner (and the right mouse button): settings of what
   /// the button turns on. Gets the place above the button where to open the
   /// menu.
   final String? moreTooltip;
@@ -88,7 +88,7 @@ class AppRoundButton extends StatelessWidget {
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: open,
-                  child: SizedBox.square(dimension: 22, child: Icon(AppIcons.up, size: 14, color: c.textStrong)),
+                  child: SizedBox.square(dimension: 22, child: Icon(AppIcons.settings, size: 13, color: c.textStrong)),
                 ),
               ),
             ),

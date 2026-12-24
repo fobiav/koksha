@@ -4,21 +4,33 @@ import '../theme/tokens.dart';
 
 /// A context menu item.
 class AppMenuItem<T> {
-  const AppMenuItem(T this.value, this.label, {this.icon, this.danger = false}) : divider = false;
+  const AppMenuItem(T this.value, this.label, {this.icon, this.danger = false}) : divider = false, child = null;
+
+  /// Something to use right in the menu, without closing it (a slider).
+  const AppMenuItem.child(Widget this.child) : value = null, label = '', icon = null, danger = false, divider = false;
 
   /// A line between groups of items.
-  const AppMenuItem.divider() : value = null, label = '', icon = null, danger = false, divider = true;
+  const AppMenuItem.divider() : value = null, label = '', icon = null, danger = false, divider = true, child = null;
 
   final T? value;
   final String label;
   final IconData? icon;
   final bool danger;
   final bool divider;
+  final Widget? child;
 }
 
 /// A context menu at [position]. Returns the chosen value. The item under the
 /// mouse is filled with the accent (a dangerous one with red).
-Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuItem<T>> items, {Widget? header}) {
+///
+/// [width]: exactly this wide (options of a field).
+Future<T?> showAppMenu<T>(
+  BuildContext context,
+  Offset position,
+  List<AppMenuItem<T>> items, {
+  Widget? header,
+  double? width,
+}) {
   final t = context.tokens;
   final c = t.colors;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
@@ -29,7 +41,9 @@ Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuIte
     color: c.menu,
     elevation: 12,
     menuPadding: const EdgeInsets.all(6),
-    constraints: const BoxConstraints(minWidth: 200, maxWidth: 320),
+    constraints: BoxConstraints(minWidth: width ?? 200, maxWidth: width ?? 320),
+    // The usual animation is the longer the more items there are.
+    popUpAnimationStyle: AnimationStyle.noAnimation,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(t.radii.m),
       side: BorderSide(color: c.border),
@@ -45,6 +59,8 @@ Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuIte
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Container(height: 1, color: c.border),
           )
+        else if (i.child case final child?)
+          _MenuChild<T>(child)
         else
           PopupMenuItem<T>(value: i.value, height: 34, padding: EdgeInsets.zero, child: _MenuRow(i)),
     ],
@@ -86,6 +102,8 @@ class AppMenuPanel<T> extends StatelessWidget {
                 for (final i in items)
                   if (i.divider)
                     Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: t.colors.border)
+                  else if (i.child case final child?)
+                    child
                   else
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -99,6 +117,30 @@ class AppMenuPanel<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A menu entry that presses do not close.
+class _MenuChild<T> extends PopupMenuEntry<T> {
+  const _MenuChild(this.child);
+
+  final Widget child;
+
+  @override
+  double get height => 52;
+
+  @override
+  bool represents(T? value) => false;
+
+  @override
+  State<_MenuChild<T>> createState() => _MenuChildState<T>();
+}
+
+class _MenuChildState<T> extends State<_MenuChild<T>> {
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 260,
+    child: Padding(padding: const EdgeInsets.fromLTRB(10, 6, 0, 2), child: widget.child),
+  );
 }
 
 class _MenuRow extends StatefulWidget {

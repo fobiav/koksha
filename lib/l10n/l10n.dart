@@ -1136,6 +1136,12 @@ abstract class L10n {
   /// **'Dark'**
   String get themeDark;
 
+  /// No description provided for @themeGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray'**
+  String get themeGray;
+
   /// No description provided for @themeNight.
   ///
   /// In en, this message translates to:
@@ -1573,6 +1579,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Removes background noise: fans, keyboard, street'**
   String get settingNoiseSuppressionDescription;
+
+  /// No description provided for @settingMicClicks.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove mouse and keyboard clicks'**
+  String get settingMicClicks;
+
+  /// No description provided for @settingMicClicksDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizes a voice and mutes everything else. Between words nothing is heard, during speech clicks get quieter. The voice may sound a little less natural.'**
+  String get settingMicClicksDescription;
 
   /// No description provided for @settingMicDenoise.
   ///
@@ -3661,12 +3679,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Volume'**
   String get callVolume;
-
-  /// No description provided for @callVolumeOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Volume: {name}'**
-  String callVolumeOf(String name);
 
   /// No description provided for @callVolumePercent.
   ///
@@ -5975,7 +5987,7 @@ abstract class L10n {
   /// No description provided for @drawMove.
   ///
   /// In en, this message translates to:
-  /// **'Select: move, resize and lock pictures and text'**
+  /// **'Select: move, resize, change or delete any drawing'**
   String get drawMove;
 
   /// No description provided for @drawLaser.
@@ -6224,17 +6236,47 @@ abstract class L10n {
   /// **'Save drawing'**
   String get drawSave;
 
-  /// No description provided for @drawSaveChat.
+  /// No description provided for @drawFade.
   ///
   /// In en, this message translates to:
-  /// **'To the call chat'**
-  String get drawSaveChat;
+  /// **'Disappears by itself'**
+  String get drawFade;
 
-  /// No description provided for @drawSaveFile.
+  /// No description provided for @drawMoveHandle.
   ///
   /// In en, this message translates to:
-  /// **'To a file on the computer'**
-  String get drawSaveFile;
+  /// **'Move'**
+  String get drawMoveHandle;
+
+  /// No description provided for @drawSaveSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Snapshot with the drawing'**
+  String get drawSaveSnapshot;
+
+  /// No description provided for @drawSaveBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Board with the background'**
+  String get drawSaveBoard;
+
+  /// No description provided for @drawSaveOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the drawing'**
+  String get drawSaveOnly;
+
+  /// No description provided for @drawSaveToChat.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}: to the call chat'**
+  String drawSaveToChat(String what);
+
+  /// No description provided for @drawSaveToFile.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}: to a file'**
+  String drawSaveToFile(String what);
 
   /// No description provided for @drawSaved.
   ///
@@ -6745,24 +6787,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Compare these emoji with the other person in some other way. If they match, only the two of you can read the chat.'**
   String get codeHintSecret;
-
-  /// No description provided for @volumeVoice.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice'**
-  String get volumeVoice;
-
-  /// No description provided for @volumeStream.
-  ///
-  /// In en, this message translates to:
-  /// **'Stream sound'**
-  String get volumeStream;
-
-  /// No description provided for @volumeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Double-click the slider to return to 100%.'**
-  String get volumeHint;
 
   /// No description provided for @windowOpenMini.
   ///
@@ -7609,12 +7633,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'This person hides groups and servers in common'**
   String get personCommonHidden;
-
-  /// No description provided for @personMore.
-  ///
-  /// In en, this message translates to:
-  /// **'About this person…'**
-  String get personMore;
 
   /// No description provided for @privacyHideCommon.
   ///
@@ -9152,6 +9170,108 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Send'**
   String get stickerSend;
+
+  /// No description provided for @peopleAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get peopleAdd;
+
+  /// No description provided for @peopleAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get peopleAdded;
+
+  /// No description provided for @peopleAllInside.
+  ///
+  /// In en, this message translates to:
+  /// **'All your contacts are already here'**
+  String get peopleAllInside;
+
+  /// No description provided for @peopleNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no contacts yet'**
+  String get peopleNoContacts;
+
+  /// No description provided for @peopleFromContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'From contacts'**
+  String get peopleFromContacts;
+
+  /// No description provided for @peopleByLink.
+  ///
+  /// In en, this message translates to:
+  /// **'By link'**
+  String get peopleByLink;
+
+  /// No description provided for @accountDeletedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted account'**
+  String get accountDeletedName;
+
+  /// No description provided for @chatPeerDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is deleted. The chat is read-only.'**
+  String get chatPeerDeleted;
+
+  /// No description provided for @accountDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accountDelete;
+
+  /// No description provided for @accountDeleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For good, on all devices. It cannot be restored.'**
+  String get accountDeleteHint;
+
+  /// No description provided for @accountDeleteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, contacts, settings, keys and Saved messages are erased, and nobody can take the name {address} again.\n\nPeople keep the chats with you but cannot write there. Your groups and servers go to the senior administrator, or else to the longest-standing member; the ones without other people are deleted.'**
+  String accountDeleteText(String address);
+
+  /// No description provided for @accountDeleteErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Also erase all my messages and files for everyone'**
+  String get accountDeleteErase;
+
+  /// No description provided for @accountDeleteEraseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Otherwise they stay, signed “Deleted account”. Servers that are off now do it when they are back. What people saved to their computers stays.'**
+  String get accountDeleteEraseHint;
+
+  /// No description provided for @accountDeleteOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is too old for this. Update it first.'**
+  String get accountDeleteOld;
+
+  /// No description provided for @callSideBySide.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side'**
+  String get callSideBySide;
+
+  /// No description provided for @callStripHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the others'**
+  String get callStripHide;
+
+  /// No description provided for @callStripShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the others'**
+  String get callStripShow;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -259,6 +259,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Outage dco_decode_box_autoadd_outage(dynamic raw);
 
   @protected
+  OverlayPart dco_decode_box_autoadd_overlay_part(dynamic raw);
+
+  @protected
   P2pFile dco_decode_box_autoadd_p_2_p_file(dynamic raw);
 
   @protected
@@ -715,6 +718,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Outage dco_decode_outage(dynamic raw);
 
   @protected
+  OverlayPart dco_decode_overlay_part(dynamic raw);
+
+  @protected
   P2pFile dco_decode_p_2_p_file(dynamic raw);
 
   @protected
@@ -1132,6 +1138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Outage sse_decode_box_autoadd_outage(SseDeserializer deserializer);
+
+  @protected
+  OverlayPart sse_decode_box_autoadd_overlay_part(SseDeserializer deserializer);
 
   @protected
   P2pFile sse_decode_box_autoadd_p_2_p_file(SseDeserializer deserializer);
@@ -1686,6 +1695,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Outage sse_decode_outage(SseDeserializer deserializer);
 
   @protected
+  OverlayPart sse_decode_overlay_part(SseDeserializer deserializer);
+
+  @protected
   P2pFile sse_decode_p_2_p_file(SseDeserializer deserializer);
 
   @protected
@@ -2199,6 +2211,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_outage(Outage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_overlay_part(
+    OverlayPart self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_p_2_p_file(
@@ -2924,6 +2942,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_outage(Outage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_overlay_part(OverlayPart self, SseSerializer serializer);
 
   @protected
   void sse_encode_p_2_p_file(P2pFile self, SseSerializer serializer);

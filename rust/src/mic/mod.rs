@@ -6,6 +6,8 @@
 
 // Outside Windows there is nothing to attach the processing to, but tests check it.
 #[cfg_attr(not(windows), allow(dead_code))]
+mod clicks;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod dsp;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod filter;
@@ -32,6 +34,7 @@ pub use spectrum::Spectrum;
 
 static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
     noise: None,
+    clicks: false,
     gate_db: None,
     gain_db: 0.0,
     low_cut: None,

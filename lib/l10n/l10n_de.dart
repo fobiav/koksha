@@ -601,6 +601,9 @@ class L10nDe extends L10n {
   String get themeDark => 'Dunkel';
 
   @override
+  String get themeGray => 'Grau';
+
+  @override
   String get themeNight => 'Nacht';
 
   @override
@@ -831,6 +834,13 @@ class L10nDe extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Entfernt Hintergrundgeräusche: Lüfter, Tastatur, Straße';
+
+  @override
+  String get settingMicClicks => 'Maus- und Tastaturklicks entfernen';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Erkennt die Stimme und dämpft alles andere. Zwischen Wörtern ist nichts zu hören, beim Sprechen werden Klicks leiser. Die Stimme kann etwas weniger natürlich klingen.';
 
   @override
   String get settingMicDenoise => 'Aufgenommenes Rauschen entfernen';
@@ -2008,11 +2018,6 @@ class L10nDe extends L10n {
 
   @override
   String get callVolume => 'Lautstärke';
-
-  @override
-  String callVolumeOf(String name) {
-    return 'Lautstärke: $name';
-  }
 
   @override
   String callVolumePercent(int value) {
@@ -3314,7 +3319,7 @@ class L10nDe extends L10n {
 
   @override
   String get drawMove =>
-      'Auswahl: Bilder und Text verschieben, skalieren und sperren';
+      'Auswählen: jede Zeichnung verschieben, ändern oder löschen';
 
   @override
   String get drawLaser => 'Zeiger: eine leuchtende Spur, die sofort verblasst';
@@ -3447,10 +3452,29 @@ class L10nDe extends L10n {
   String get drawSave => 'Zeichnung speichern';
 
   @override
-  String get drawSaveChat => 'In den Chat des Anrufs';
+  String get drawFade => 'Verschwindet von selbst';
 
   @override
-  String get drawSaveFile => 'In eine Datei auf dem Computer';
+  String get drawMoveHandle => 'Verschieben';
+
+  @override
+  String get drawSaveSnapshot => 'Bild mit der Zeichnung';
+
+  @override
+  String get drawSaveBoard => 'Tafel mit Hintergrund';
+
+  @override
+  String get drawSaveOnly => 'Nur die Zeichnung';
+
+  @override
+  String drawSaveToChat(String what) {
+    return '$what: in den Anruf-Chat';
+  }
+
+  @override
+  String drawSaveToFile(String what) {
+    return '$what: in eine Datei';
+  }
 
   @override
   String drawSaved(String path) {
@@ -3734,16 +3758,6 @@ class L10nDe extends L10n {
   @override
   String get codeHintSecret =>
       'Vergleiche diese Emojis mit der anderen Person auf anderem Weg. Sind sie gleich, könnt nur ihr beide den Chat lesen.';
-
-  @override
-  String get volumeVoice => 'Sprache';
-
-  @override
-  String get volumeStream => 'Ton der Übertragung';
-
-  @override
-  String get volumeHint =>
-      'Doppelklicke auf den Regler, um zu 100 % zurückzukehren.';
 
   @override
   String get windowOpenMini => 'Minifenster über allen Programmen';
@@ -4238,9 +4252,6 @@ class L10nDe extends L10n {
   @override
   String get personCommonHidden =>
       'Diese Person verbirgt gemeinsame Gruppen und Server';
-
-  @override
-  String get personMore => 'Über diese Person…';
 
   @override
   String get privacyHideCommon => 'Gemeinsame Gruppen und Server verbergen';
@@ -5128,4 +5139,62 @@ class L10nDe extends L10n {
 
   @override
   String get stickerSend => 'Senden';
+
+  @override
+  String get peopleAdd => 'Personen hinzufügen';
+
+  @override
+  String get peopleAdded => 'Hinzugefügt';
+
+  @override
+  String get peopleAllInside => 'Alle deine Kontakte sind bereits hier';
+
+  @override
+  String get peopleNoContacts => 'Du hast noch keine Kontakte';
+
+  @override
+  String get peopleFromContacts => 'Aus Kontakten';
+
+  @override
+  String get peopleByLink => 'Per Link';
+
+  @override
+  String get accountDeletedName => 'Gelöschtes Konto';
+
+  @override
+  String get chatPeerDeleted =>
+      'Dieses Konto wurde gelöscht. Der Chat ist schreibgeschützt.';
+
+  @override
+  String get accountDelete => 'Konto löschen';
+
+  @override
+  String get accountDeleteHint =>
+      'Endgültig und auf allen Geräten. Es kann nicht wiederhergestellt werden.';
+
+  @override
+  String accountDeleteText(String address) {
+    return 'Profil, Kontakte, Einstellungen, Schlüssel und „Gespeichertes“ werden gelöscht, und niemand kann den Namen $address wieder verwenden.\n\nAndere behalten die Chats mit dir, können dort aber nicht mehr schreiben. Deine Gruppen und Server gehen an den ranghöchsten Admin oder sonst an das dienstälteste Mitglied; solche ohne andere Personen werden gelöscht.';
+  }
+
+  @override
+  String get accountDeleteErase =>
+      'Auch alle meine Nachrichten und Dateien bei allen löschen';
+
+  @override
+  String get accountDeleteEraseHint =>
+      'Sonst bleiben sie mit „Gelöschtes Konto“ gekennzeichnet. Gerade ausgeschaltete Server holen es nach. Was andere auf ihrem Computer gespeichert haben, bleibt.';
+
+  @override
+  String get accountDeleteOld =>
+      'Der Server ist dafür zu alt. Aktualisiere ihn zuerst.';
+
+  @override
+  String get callSideBySide => 'Nebeneinander';
+
+  @override
+  String get callStripHide => 'Andere ausblenden';
+
+  @override
+  String get callStripShow => 'Andere anzeigen';
 }

@@ -3,15 +3,23 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_icon.dart';
+import 'app_idle.dart';
 import 'app_quality_bars.dart';
 
 /// A button on a call tile (seen on hover).
 class AppTileTool {
-  const AppTileTool({required this.icon, required this.tooltip, required this.onPressed, this.active = false});
+  const AppTileTool({required this.icon, required this.tooltip, required this.onPressed, this.active = false})
+    : onMenu = null;
+
+  /// Opens a menu under itself.
+  const AppTileTool.menu({required this.icon, required this.tooltip, required this.onMenu})
+    : onPressed = null,
+      active = false;
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+  final void Function(Offset at)? onMenu;
   final bool active;
 }
 
@@ -33,6 +41,8 @@ class AppVideoTile extends StatefulWidget {
     this.action,
     this.tools = const [],
     this.small = false,
+    this.edge = false,
+    this.top = 0,
     this.around,
     this.note,
     this.quality,
@@ -54,7 +64,7 @@ class AppVideoTile extends StatefulWidget {
   /// An icon before the name (for example, "screen sharing").
   final IconData? icon;
 
-  /// A press on the tile (expand).
+  /// A press on the tile (expand); without it a press opens [onMenu].
   final VoidCallback? onTap;
 
   /// A double press (full screen).
@@ -85,6 +95,13 @@ class AppVideoTile extends StatefulWidget {
   /// A tile in the strip under the expanded one.
   final bool small;
 
+  /// Fills the stage up to its edges: no rounded corners, everything over the
+  /// picture hides together with the controls of the stage.
+  final bool edge;
+
+  /// What covers the top of the tile (the title over the stage).
+  final double top;
+
   @override
   State<AppVideoTile> createState() => _AppVideoTileState();
 }
@@ -101,7 +118,9 @@ class _AppVideoTileState extends State<AppVideoTile> {
     final t = context.tokens;
     final c = t.colors;
     final w = widget;
-    final radius = BorderRadius.circular(t.radii.m + 2);
+    final radius = w.edge ? BorderRadius.zero : BorderRadius.circular(t.radii.m + 2);
+    final shown = AppIdle.shownOf(context);
+    final hover = _hover && shown;
     final gap = w.small ? 4.0 : 8.0;
     final tile = Container(
       decoration: BoxDecoration(color: w.video == null ? c.surface : const Color(0xFF000000), borderRadius: radius),
@@ -133,30 +152,38 @@ class _AppVideoTileState extends State<AppVideoTile> {
           Positioned(
             left: gap,
             right: gap,
+            top: 0,
             bottom: gap,
             child: IgnorePointer(
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: w.small ? 6 : 8, vertical: w.small ? 2 : 3),
-                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      if (w.icon != null) Icon(w.icon, size: 14, color: _onStage),
-                      Flexible(
-                        child: Text(
-                          w.name,
-                          style: t.text.caption.copyWith(color: _onStage),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+              child: LayoutBuilder(
+                // In a narrow stage the buttons lie here: the name is above them.
+                builder: (context, box) => Container(
+                  alignment: Alignment.bottomLeft,
+                  padding: EdgeInsets.only(bottom: w.edge && w.bottom == null && box.maxWidth < 760 ? 64 : 0),
+                  child: _fading(
+                    shown || !w.edge,
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: w.small ? 6 : 8, vertical: w.small ? 2 : 3),
+                      decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 6,
+                        children: [
+                          if (w.icon != null) Icon(w.icon, size: 14, color: _onStage),
+                          Flexible(
+                            child: Text(
+                              w.name,
+                              style: t.text.caption.copyWith(color: _onStage),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (w.muted) Icon(AppIcons.micOff, size: 14, color: c.danger),
+                          if (w.quality case final q?)
+                            AppQualityBars(level: q, tooltip: w.qualityHint, idle: _onStage.withValues(alpha: 0.35)),
+                        ],
                       ),
-                      if (w.muted) Icon(AppIcons.micOff, size: 14, color: c.danger),
-                      if (w.quality case final q?)
-                        AppQualityBars(level: q, tooltip: w.qualityHint, idle: _onStage.withValues(alpha: 0.35)),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -165,7 +192,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
           if (w.note != null && !w.small)
             Positioned(
               left: gap,
-              top: gap,
+              top: gap + w.top,
               child: IgnorePointer(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -180,22 +207,17 @@ class _AppVideoTileState extends State<AppVideoTile> {
               right: 0,
               bottom: 16,
               child: IgnorePointer(
-                ignoring: !_hover,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 150),
-                  opacity: _hover ? 1 : 0,
-                  child: Center(child: w.bottom),
-                ),
+                ignoring: !hover,
+                child: _fading(hover, Center(child: w.bottom)),
               ),
             ),
           if (w.tools.isNotEmpty)
             Positioned(
               right: 8,
-              top: 8,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 150),
-                opacity: _hover ? 1 : 0,
-                child: Container(
+              top: 8 + w.top,
+              child: _fading(
+                hover,
+                Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(8)),
                   child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [for (final x in w.tools) _tool(x)]),
@@ -206,11 +228,14 @@ class _AppVideoTileState extends State<AppVideoTile> {
       ),
     );
     return MouseRegion(
-      cursor: w.onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      cursor: w.onTap != null || w.onMenu != null ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
         onTap: w.onTap,
+        onTapUp: w.onTap != null || w.onMenu == null || w.video != null || w.action != null
+            ? null
+            : (d) => w.onMenu!(d.globalPosition),
         onDoubleTap: w.onDoubleTap,
         onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
         onLongPressStart: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
@@ -219,20 +244,33 @@ class _AppVideoTileState extends State<AppVideoTile> {
     );
   }
 
-  Widget _tool(AppTileTool x) => Tooltip(
+  Widget _fading(bool on, Widget child) =>
+      AnimatedOpacity(duration: const Duration(milliseconds: 150), opacity: on ? 1 : 0, child: child);
+
+  Widget _tool(AppTileTool x) => Builder(builder: (context) => _toolButton(context, x));
+
+  Widget _toolButton(BuildContext context, AppTileTool x) => Tooltip(
     message: x.tooltip,
     child: Material(
       type: MaterialType.transparency,
       child: InkWell(
         borderRadius: BorderRadius.circular(6),
         hoverColor: _onStage.withValues(alpha: 0.15),
-        onTap: x.onPressed,
+        onTap: switch (x.onMenu) {
+          final menu? => () {
+            final box = context.findRenderObject()! as RenderBox;
+            menu(box.localToGlobal(Offset(0, box.size.height + 4)));
+          },
+          null => x.onPressed,
+        },
         child: SizedBox.square(
           dimension: 30,
           child: Icon(
             x.icon,
             size: 18,
-            color: x.active ? context.tokens.colors.accent : _onStage.withValues(alpha: x.onPressed == null ? 0.5 : 1),
+            color: x.active
+                ? context.tokens.colors.accent
+                : _onStage.withValues(alpha: x.onPressed == null && x.onMenu == null ? 0.5 : 1),
           ),
         ),
       ),

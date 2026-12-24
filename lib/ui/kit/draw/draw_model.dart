@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 import 'dart:ui' show Offset;
@@ -77,6 +78,17 @@ class DrawTextStyle {
     background: background != null ? background() : this.background,
   );
 
+  @override
+  bool operator ==(Object other) =>
+      other is DrawTextStyle &&
+      other.font == font &&
+      other.size == size &&
+      other.bold == bold &&
+      other.background == background;
+
+  @override
+  int get hashCode => Object.hash(font, size, bold, background);
+
   Map<String, Object?> toJson() => {'f': font.name, 'z': size, 'b': bold, 'bg': background};
 
   static DrawTextStyle fromJson(Map<String, Object?> j) => DrawTextStyle(
@@ -106,6 +118,7 @@ class DrawStroke {
     this.text = '',
     this.style = const DrawTextStyle(),
     this.file,
+    this.fade = 0,
   });
 
   final String id;
@@ -133,11 +146,15 @@ class DrawStroke {
   /// A picture: an attachment the others download (an opaque string).
   final String? file;
 
-  /// Text and pictures can be selected, moved and locked.
+  /// How long it stays after it is finished, ms; 0: until erased.
+  final int fade;
+
+  /// Text and pictures: a box, not a line.
   bool get isObject => tool == DrawTool.text || tool == DrawTool.image;
 
   DrawStroke copyWith({
     int? color,
+    double? width,
     List<Offset>? points,
     double? alpha,
     bool? done,
@@ -145,11 +162,12 @@ class DrawStroke {
     String? text,
     DrawTextStyle? style,
     String? file,
+    int? fade,
   }) => DrawStroke(
     id: id,
     author: author,
     tool: tool,
-    width: width,
+    width: width ?? this.width,
     tail: tail,
     color: color ?? this.color,
     points: points ?? this.points,
@@ -159,6 +177,7 @@ class DrawStroke {
     text: text ?? this.text,
     style: style ?? this.style,
     file: file ?? this.file,
+    fade: fade ?? this.fade,
   );
 
   /// A message to the others: points from [from] up to [to].
@@ -175,6 +194,7 @@ class DrawStroke {
     if (tool == DrawTool.laser) 'tl': tail,
     if (tool == DrawTool.text) ...{'x': text, 's': style.toJson()},
     'u': ?file,
+    if (fade > 0) 'fd': fade,
   };
 
   /// [before] is what already came under this `id`: new points go after it.
@@ -203,6 +223,7 @@ class DrawStroke {
       text: text.length > textLimit ? text.substring(0, textLimit) : text,
       style: style is Map<String, Object?> ? DrawTextStyle.fromJson(style) : const DrawTextStyle(),
       file: j['u'] as String?,
+      fade: ((j['fd'] as num?)?.toInt() ?? 0).clamp(0, 600000),
     );
   }
 
@@ -246,6 +267,16 @@ class DrawBoard extends ChangeNotifier {
   final Map<String, List<int>> laserTimes = {};
   final Map<String, int> touched = {};
 
+  /// When disappearing drawings are gone.
+  final Map<String, int> _until = {};
+  Timer? _fade;
+
+  /// How long the disappearing itself takes, ms.
+  static const _vanish = 500;
+
+  /// A drawing has disappeared by itself.
+  void Function(DrawStroke s)? onGone;
+
   /// Grows with any change of finished items: the canvas knows by it that the
   /// remembered picture must be redrawn.
   int revision = 0;
@@ -276,6 +307,10 @@ class DrawBoard extends ChangeNotifier {
         times.add(now() - (fresh == 1 ? 0 : 40 * (fresh - 1 - k) ~/ fresh));
       }
     }
+    if (s.done && s.fade > 0 && !_until.containsKey(s.id)) {
+      _until[s.id] = now() + s.fade;
+      _scheduleFade();
+    }
     if (s.done || (before?.done ?? false)) revision++;
     notifyListeners();
   }
@@ -295,6 +330,8 @@ class DrawBoard extends ChangeNotifier {
     _strokes.clear();
     laserTimes.clear();
     touched.clear();
+    _until.clear();
+    _fade?.cancel();
     revision++;
     notifyListeners();
   }
@@ -308,6 +345,50 @@ class DrawBoard extends ChangeNotifier {
   void _forget(DrawStroke s) {
     laserTimes.remove(s.id);
     touched.remove(s.id);
+    _until.remove(s.id);
+  }
+
+  /// Everything is over with this board: unlike [clear], nothing can be returned.
+  void reset() {
+    _background = null;
+    final old = [...images.values];
+    images.clear();
+    clear();
+    // The canvas may still draw them in this frame.
+    Timer.run(() {
+      for (final i in old) {
+        i.dispose();
+      }
+    });
+  }
+
+  /// How long a disappearing drawing still has, ms; `null` if it stays.
+  int? left(String id) => _until[id] == null ? null : max(1, _until[id]! - now());
+
+  /// Visibility of a drawing: less than 1 while it disappears.
+  double opacity(DrawStroke s) {
+    final until = _until[s.id];
+    return until == null ? 1 : ((until - now()) / _vanish).clamp(0, 1).toDouble();
+  }
+
+  void _scheduleFade() {
+    _fade?.cancel();
+    if (_until.isEmpty) return;
+    final first = _until.values.reduce(min) - _vanish - now();
+    _fade = Timer(Duration(milliseconds: max(33, first)), () {
+      final gone = [
+        for (final s in _strokes)
+          if ((_until[s.id] ?? now() + 1) <= now()) s,
+      ];
+      for (final s in gone) {
+        _strokes.remove(s);
+        _forget(s);
+      }
+      revision++;
+      notifyListeners();
+      gone.forEach(onGone ?? (_) {});
+      _scheduleFade();
+    });
   }
 
   /// Whether the pointer trail has faded.
@@ -327,6 +408,7 @@ class DrawBoard extends ChangeNotifier {
 
   @override
   void dispose() {
+    _fade?.cancel();
     for (final i in images.values) {
       i.dispose();
     }

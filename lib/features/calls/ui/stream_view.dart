@@ -7,7 +7,9 @@ import '../../../core/windows/windows.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../contacts/ui/person_avatar.dart';
+import 'call_volume.dart';
 import 'draw_layer.dart';
+import 'remote_surface.dart';
 
 /// The picture of a stream or camera without buttons: video with participants'
 /// drawings on top. The same in a separate window and in full screen.
@@ -68,10 +70,67 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
     final canDraw = target.screen && !(ownPen?.available ?? false);
     offerDrawTarget(canDraw ? board : null);
     final drawing = canDraw && ref.watch(drawingProvider.select((d) => d.drawingOn == board));
+    final p = call.participants.where((p) => p.identity == target.identity).firstOrNull;
+    final mine = p?.local ?? false;
+    final control = ref.watch(remoteControlProvider);
+    final remote = ref.read(remoteControlProvider.notifier);
+    final controlling = target.screen && control.controlling == target.identity;
+    final asked = control.pending == target.identity;
+    final windows = ref.read(appWindowsProvider.notifier);
+    void popOut({bool mini = false}) {
+      close();
+      windows.open(target, target.screen ? l.callScreenOf(name) : name, mini: mini);
+    }
+
+    final tools = [
+      if (canDraw && !controlling)
+        AppTileTool(
+          icon: AppIcons.draw,
+          tooltip: drawing ? l.callDrawStop : l.callDraw,
+          active: drawing,
+          onPressed: () => toggleDrawingOn(context, ref, board),
+        ),
+      if (target.screen && !mine)
+        AppTileTool(
+          icon: AppIcons.remoteControl,
+          tooltip: controlling
+              ? l.callControlStop
+              : asked
+              ? l.callControlWaiting
+              : l.callControl,
+          active: controlling || asked,
+          onPressed: controlling || asked
+              ? remote.release
+              : control.controlling == null && control.pending == null
+              ? () => remote.ask(target.identity)
+              : null,
+        ),
+      if (p != null && !mine)
+        AppTileTool.menu(
+          icon: AppIcons.voiceChannel,
+          tooltip: target.screen ? l.screenVolume : l.callVolume,
+          onMenu: (at) => showVolumeMenu(context, ref, p.user, at),
+        ),
+      if (windows.available && !mine) ...[
+        AppTileTool(icon: AppIcons.newWindow, tooltip: l.windowOpenStream, onPressed: popOut),
+        AppTileTool(icon: AppIcons.miniWindow, tooltip: l.windowOpenMini, onPressed: () => popOut(mini: true)),
+      ],
+      AppTileTool(icon: AppIcons.close, tooltip: l.callFullscreenExit, onPressed: close),
+    ];
+    Future<void> menu(Offset at) async {
+      final chosen = await showAppMenu<AppTileTool>(context, at, [
+        if (p != null && !mine) ...volumeItems(ref, l, p.user),
+        for (final t in tools)
+          if (t.onPressed != null) AppMenuItem(t, t.tooltip, icon: t.icon),
+      ]);
+      chosen?.onPressed?.call();
+    }
+
     final deafened = ref.watch(selfAudioProvider.select((s) => s.deafened));
     final self = ref.read(selfAudioProvider.notifier);
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
+      // While controlling, Esc goes to the other computer.
+      bindings: {if (!controlling) const SingleActivator(LogicalKeyboardKey.escape): close},
       child: Focus(
         autofocus: true,
         child: Column(
@@ -83,47 +142,58 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
                 child: CallDrawToolbar(board: board),
               ),
             Expanded(
-              child: AppVideoTile(
-                name: target.screen ? l.callScreenOf(name) : name,
-                seed: target.identity.split('|').first,
-                icon: target.screen ? AppIcons.screenShare : null,
-                video: StreamPicture(target: target, drawing: drawing),
-                onDoubleTap: drawing ? null : close,
-                tools: [AppTileTool(icon: AppIcons.close, tooltip: l.callFullscreenExit, onPressed: close)],
-                bottom: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 10,
-                  children: [
-                    AppRoundButton(
-                      icon: call.micOn ? AppIcons.mic : AppIcons.micOff,
-                      tooltip: call.micOn ? l.callMicOff : l.callMicOn,
-                      tone: call.micOn ? AppRoundTone.normal : AppRoundTone.active,
-                      size: 44,
-                      onPressed: self.toggleMic,
-                    ),
-                    AppRoundButton(
-                      icon: deafened ? AppIcons.headphonesOff : AppIcons.headphones,
-                      tooltip: deafened ? l.callSoundOn : l.callSoundOff,
-                      tone: deafened ? AppRoundTone.active : AppRoundTone.normal,
-                      size: 44,
-                      onPressed: self.toggleDeafen,
-                    ),
-                    if (canDraw)
+              child: AppIdle(
+                enabled: !drawing && !controlling,
+                child: AppVideoTile(
+                  edge: true,
+                  name: target.screen ? l.callScreenOf(name) : name,
+                  seed: target.identity.split('|').first,
+                  icon: target.screen ? AppIcons.screenShare : null,
+                  video: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      StreamPicture(target: target, drawing: drawing),
+                      if (controlling) RemoteControlSurface(aspect: control.aspect),
+                    ],
+                  ),
+                  onDoubleTap: drawing || controlling ? null : close,
+                  onMenu: controlling || drawing ? null : menu,
+                  tools: tools,
+                  bottom: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 10,
+                    children: [
                       AppRoundButton(
-                        icon: AppIcons.draw,
-                        tooltip: drawing ? l.callDrawStop : l.callDraw,
-                        tone: drawing ? AppRoundTone.active : AppRoundTone.normal,
+                        icon: call.micOn ? AppIcons.mic : AppIcons.micOff,
+                        tooltip: call.micOn ? l.callMicOff : l.callMicOn,
+                        tone: call.micOn ? AppRoundTone.normal : AppRoundTone.active,
                         size: 44,
-                        onPressed: () => toggleDrawingOn(context, ref, board),
+                        onPressed: self.toggleMic,
                       ),
-                    AppRoundButton(
-                      icon: AppIcons.callEnd,
-                      tooltip: l.callHangUp,
-                      tone: AppRoundTone.danger,
-                      size: 44,
-                      onPressed: ref.read(activeCallProvider.notifier).leave,
-                    ),
-                  ],
+                      AppRoundButton(
+                        icon: deafened ? AppIcons.headphonesOff : AppIcons.headphones,
+                        tooltip: deafened ? l.callSoundOn : l.callSoundOff,
+                        tone: deafened ? AppRoundTone.active : AppRoundTone.normal,
+                        size: 44,
+                        onPressed: self.toggleDeafen,
+                      ),
+                      if (canDraw)
+                        AppRoundButton(
+                          icon: AppIcons.draw,
+                          tooltip: drawing ? l.callDrawStop : l.callDraw,
+                          tone: drawing ? AppRoundTone.active : AppRoundTone.normal,
+                          size: 44,
+                          onPressed: () => toggleDrawingOn(context, ref, board),
+                        ),
+                      AppRoundButton(
+                        icon: AppIcons.callEnd,
+                        tooltip: l.callHangUp,
+                        tone: AppRoundTone.danger,
+                        size: 44,
+                        onPressed: ref.read(activeCallProvider.notifier).leave,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

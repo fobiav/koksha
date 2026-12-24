@@ -995,6 +995,9 @@ class RoomItem {
   /// Kept from the previous address after a move: read only.
   final bool archived;
 
+  /// The other person's account is deleted: read only.
+  final bool peerDeleted;
+
   /// Notifications are off (now).
   final bool muted;
 
@@ -1027,6 +1030,7 @@ class RoomItem {
     this.last,
     required this.pinned,
     required this.archived,
+    required this.peerDeleted,
     required this.muted,
     required this.markedUnread,
     this.avatar,
@@ -1048,6 +1052,7 @@ class RoomItem {
       last.hashCode ^
       pinned.hashCode ^
       archived.hashCode ^
+      peerDeleted.hashCode ^
       muted.hashCode ^
       markedUnread.hashCode ^
       avatar.hashCode ^
@@ -1071,6 +1076,7 @@ class RoomItem {
           last == other.last &&
           pinned == other.pinned &&
           archived == other.archived &&
+          peerDeleted == other.peerDeleted &&
           muted == other.muted &&
           markedUnread == other.markedUnread &&
           avatar == other.avatar &&

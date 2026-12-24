@@ -22,6 +22,7 @@ RoomItem _dm(String id, String name) => RoomItem(
   myRole: Role.member,
   memberCount: 2,
   unread: 0,
+  peerDeleted: false,
   archived: false,
   pinned: false,
   muted: false,

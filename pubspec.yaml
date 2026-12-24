@@ -2,7 +2,7 @@ name: koksha
 description: "Koksha, a federated messenger"
 publish_to: 'none'
 
-version: 0.1.11+11
+version: 0.1.12+12
 
 environment:
   sdk: ^3.14.3
@@ -50,6 +50,8 @@ flutter:
   assets:
     - assets/tray/
     - assets/emoji/
+  shaders:
+    - shaders/spots.frag
   fonts:
     - family: Inter
       fonts:

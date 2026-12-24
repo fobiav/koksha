@@ -12,6 +12,7 @@ import '../../core/platform.dart';
 import '../../core/settings/setting.dart';
 import '../../core/settings/settings_request.dart';
 import '../../features/calls/ui/camera_dialog.dart';
+import '../../features/calls/ui/code_dialog.dart';
 import '../../features/calls/ui/screen_picker.dart';
 import '../../features/chats/state/chats_state.dart';
 import '../../features/chats/ui/dialogs.dart';
@@ -247,14 +248,29 @@ class _CallStatus extends ConsumerWidget {
       connected: live,
       place: room?.kind == RoomKind.channel ? title : l.voiceIn(title),
       onOpen: () => ref.read(selectedRoomProvider.notifier).select(call.roomId),
-      trailing: ping == null
-          ? null
-          : AppPingChip(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // The call is encrypted: the code to compare.
+          if (ctl.code case final code?)
+            AppIconButton(
+              icon: AppIcons.lock,
+              tooltip: '${l.callEncrypted}. ${l.codeTitle}',
+              size: 24,
+              iconSize: 14,
+              onPressed: () => showCodeDialog(context, code),
+            ),
+          if (ping != null) ...[
+            const AppGap.xs(),
+            AppPingChip(
               ms: ping,
               label: l.statMs(ping),
               tooltip: l.statOpen,
               onTap: () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.connection),
             ),
+          ],
+        ],
+      ),
       leaveTooltip: l.callHangUp,
       onLeave: ctl.leave,
       actions: [

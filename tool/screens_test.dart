@@ -103,6 +103,7 @@ RoomItem _room(
   memberCount: members,
   unread: unread,
   myRole: role,
+  peerDeleted: false,
   archived: false,
   pinned: false,
   muted: false,
@@ -433,6 +434,15 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.byTooltip(_t('Voice channel chat')).last);
     await shoot(tester, 'voicescreen');
+    engine.people = const [
+      EngineParticipant(identity: '$_me|A', local: true, micOn: true, screenOn: true),
+      EngineParticipant(identity: 'Anna@example.org|A', micOn: true, screenOn: true, watching: true),
+    ];
+    engine.changesForTest();
+    await tester.pumpAndSettle();
+    await shoot(tester, 'twostreams');
+    await tap(find.byTooltip(_t('Side by side')));
+    await shoot(tester, 'sidebyside');
     await tap(find.text(_t('Chats')));
     await tap(find.byTooltip(_t('Hang up')).first);
     await tap(find.text('Anna').first);

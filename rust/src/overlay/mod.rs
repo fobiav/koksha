@@ -15,8 +15,8 @@ use crate::input::Target;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Patch {
     /// Offset from the top left corner of the source, pixels.
-    pub x: i32,
-    pub y: i32,
+    pub x: u32,
+    pub y: u32,
     pub width: u32,
     pub height: u32,
     /// Rows from top to bottom, opacity already multiplied.
@@ -29,6 +29,26 @@ impl Patch {
         self.width > 0
             && self.height > 0
             && self.rgba.len() == self.width as usize * self.height as usize * 4
+    }
+}
+
+/// A change of the picture over the source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Layer {
+    /// Size of the whole picture, that is, of the source.
+    pub size: (u32, u32),
+    /// What is now in this part of it; the rest stays.
+    pub patch: Patch,
+    /// Nothing is left on the picture.
+    pub empty: bool,
+}
+
+impl Layer {
+    /// The part is inside the picture.
+    pub fn is_valid(&self) -> bool {
+        let p = &self.patch;
+        let inside = |at: u32, len: u32, all: u32| at.checked_add(len).is_some_and(|e| e <= all);
+        p.is_valid() && inside(p.x, p.width, self.size.0) && inside(p.y, p.height, self.size.1)
     }
 }
 
@@ -90,17 +110,25 @@ pub fn supported() -> bool {
     cfg!(windows)
 }
 
-/// Show a picture over the shared source (`id` as in remote control). `false` if it failed.
+/// Change the picture over the shared source (`id` as in remote control). `false` if it failed.
 #[cfg(windows)]
-pub fn show(source_id: &str, window: bool, patch: Patch) -> bool {
+pub fn show(source_id: &str, window: bool, layer: Layer) -> bool {
     match Target::parse(source_id, window) {
-        Some(target) if patch.is_valid() => windows::show(target, patch),
+        Some(target) if layer.is_valid() => windows::show(target, layer),
         _ => false,
     }
 }
 
 #[cfg(not(windows))]
-pub fn show(_source_id: &str, _window: bool, _patch: Patch) -> bool {
+pub fn show(_source_id: &str, _window: bool, _layer: Layer) -> bool {
+    false
+}
+
+/// Whether the system keeps the drawings out of the stream.
+pub fn excluded() -> bool {
+    #[cfg(windows)]
+    return windows::excluded();
+    #[cfg(not(windows))]
     false
 }
 
@@ -112,7 +140,7 @@ pub fn hide() {
 
 #[cfg(test)]
 mod tests {
-    use super::Patch;
+    use super::{Layer, Patch};
 
     #[test]
     fn patch_size_must_match_pixels() {
@@ -124,6 +152,19 @@ mod tests {
             rgba: vec![0; 8],
         };
         assert!(p.is_valid());
-        assert!(!Patch { height: 2, ..p }.is_valid());
+        assert!(
+            !Patch {
+                height: 2,
+                ..p.clone()
+            }
+            .is_valid()
+        );
+        let layer = |size| Layer {
+            size,
+            patch: p.clone(),
+            empty: false,
+        };
+        assert!(layer((2, 1)).is_valid());
+        assert!(!layer((1, 1)).is_valid());
     }
 }

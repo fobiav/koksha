@@ -117,6 +117,17 @@ Future<void> disableRecovery({
   password: password,
 );
 
+/// Delete the account for good, possibly with all its messages.
+Future<void> deleteAccount({
+  required Session session,
+  required String password,
+  required bool eraseMessages,
+}) => RustLib.instance.api.crateApiAccountDeleteAccount(
+  session: session,
+  password: password,
+  eraseMessages: eraseMessages,
+);
+
 /// "Forgot password?": a new password by the phrase and login on this device.
 Future<Session> recoverWithPhrase({
   required String login,

@@ -38,31 +38,37 @@ class CallVolumeSlider extends ConsumerWidget {
   }
 }
 
-/// A person's volume; while they share a screen with sound, the stream volume
-/// too.
-Future<void> showVolumeDialog(
-  BuildContext context,
-  WidgetRef ref,
-  String user,
-  String name, {
-  bool screen = false,
-}) async {
-  final l = L10n.of(context);
-  final both =
-      screen || (ref.read(activeCallProvider)?.participants.any((p) => p.user == user && p.screenSound) ?? false);
-  await showAppDialog<void>(
-    context,
-    title: l.callVolumeOf(name),
-    content: (ctx) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (both) AppText.section(l.volumeVoice),
-        CallVolumeSlider(user: user),
-        if (both) ...[const AppGap.s(), AppText.section(l.volumeStream), CallVolumeSlider(user: user, screen: true)],
-        const AppGap.xs(),
-        AppText.caption(l.volumeHint),
-      ],
-    ),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
+/// Volume sliders right in a menu: of the person and, while their stream is heard, of the stream.
+List<AppMenuItem<T>> volumeItems<T>(WidgetRef ref, L10n l, String user) {
+  final people = ref.read(activeCallProvider)?.participants.where((p) => !p.local && p.user == user) ?? const [];
+  if (people.isEmpty) return const [];
+  return [
+    AppMenuItem.child(_VolumeRow(label: l.callVolume, user: user)),
+    if (people.any((p) => p.screenSound))
+      AppMenuItem.child(_VolumeRow(label: l.screenVolume, user: user, screen: true)),
+  ];
+}
+
+/// The same sliders on their own, under a button.
+Future<void> showVolumeMenu(BuildContext context, WidgetRef ref, String user, Offset at) async {
+  final items = volumeItems<void>(ref, L10n.of(context), user);
+  if (items.isNotEmpty) await showAppMenu<void>(context, at, items);
+}
+
+class _VolumeRow extends StatelessWidget {
+  const _VolumeRow({required this.label, required this.user, this.screen = false});
+
+  final String label;
+  final String user;
+  final bool screen;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AppText.caption(label, maxLines: 1),
+      CallVolumeSlider(user: user, screen: screen),
+    ],
   );
 }

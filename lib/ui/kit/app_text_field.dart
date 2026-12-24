@@ -231,6 +231,8 @@ class _AppTextFieldState extends State<AppTextField> {
               cursorColor: c.accent,
               decoration: InputDecoration(
                 isDense: true,
+                // As tall as the buttons beside it on a computer too, where fields are lower.
+                visualDensity: w.bare ? VisualDensity.standard : null,
                 hintText: w.hint,
                 suffixIcon: w.password
                     ? Tooltip(
@@ -250,7 +252,8 @@ class _AppTextFieldState extends State<AppTextField> {
                 filled: !w.bare,
                 fillColor: w.fill ?? c.surfaceRaised,
                 contentPadding: w.bare
-                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 10)
+                    ? // Letters sit in the lower part of a line: a little higher looks centred.
+                      const EdgeInsets.fromLTRB(6, 8, 6, 11)
                     : w.round
                     ? const EdgeInsets.symmetric(horizontal: 14, vertical: 7)
                     : EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s + 2),

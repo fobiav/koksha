@@ -67,10 +67,10 @@ class _FloatingStreamState extends ConsumerState<FloatingStream> {
               video: StreamPicture(target: StreamWindowTarget(p.identity, screen: true)),
               tools: [
                 if (p.screenSound)
-                  AppTileTool(
+                  AppTileTool.menu(
                     icon: AppIcons.voiceChannel,
                     tooltip: l.callVolume,
-                    onPressed: () => showVolumeDialog(context, ref, p.user, name, screen: true),
+                    onMenu: (at) => showVolumeMenu(context, ref, p.user, at),
                   ),
                 AppTileTool(
                   icon: AppIcons.hideOnline,

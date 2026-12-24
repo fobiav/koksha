@@ -11,6 +11,7 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/web/web_page.dart';
 import 'package:koksha/features/chats/state/chats_state.dart';
 import 'package:koksha/features/chats/state/stickers_state.dart';
+import 'package:koksha/features/chats/ui/composer.dart';
 import 'package:koksha/features/chats/ui/sticker_maker.dart';
 import 'package:koksha/features/chats/ui/texts.dart';
 import 'package:koksha/features/chats/ui/youtube_card.dart';
@@ -35,6 +36,7 @@ RoomItem _room(String id, RoomKind kind, String title) => RoomItem(
   memberCount: 2,
   unread: 0,
   myRole: Role.member,
+  peerDeleted: false,
   archived: false,
   pinned: false,
   muted: false,
@@ -185,6 +187,30 @@ void main() {
     expect(find.text('Editing message'), findsNothing);
     expect(tester.widget<EditableText>(_field).controller.text, '');
   });
+
+  testWidgets('after "Reply" one can type at once, and one click returns to the field', (tester) async {
+    final client = _client()..timelines[_dm] = [message(r'$1', _peer, 'Hello there', seq: 1)];
+    await _open(tester, client, 'Anna');
+    bool typing() => tester.testTextInput.hasAnyClients;
+    EditableTextState field() =>
+        tester.state(find.descendant(of: find.byType(Composer), matching: find.byType(EditableText)));
+    Future<void> press(Finder f, {int buttons = 1}) async {
+      await tester.tap(f, buttons: buttons, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+    }
+
+    final text = find.descendant(of: find.byType(AppMessageRow), matching: find.byType(EditableText));
+    await press(text);
+    expect(field().widget.focusNode.hasFocus, isFalse);
+    await press(text, buttons: 2);
+    await press(find.text('Reply'));
+    expect(field().widget.focusNode.hasFocus, isTrue);
+    expect(typing(), isTrue);
+    await press(text);
+    await press(find.byWidget(field().widget));
+    expect(field().widget.focusNode.hasFocus, isTrue);
+    expect(typing(), isTrue);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('paste: text into the field, files into the send window, under a spoiler', (tester) async {
     final client = _client();

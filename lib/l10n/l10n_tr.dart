@@ -590,6 +590,9 @@ class L10nTr extends L10n {
   String get themeDark => 'Koyu';
 
   @override
+  String get themeGray => 'Gri';
+
+  @override
   String get themeNight => 'Gece';
 
   @override
@@ -819,6 +822,13 @@ class L10nTr extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Arka plan gürültüsünü giderir: fan, klavye, sokak';
+
+  @override
+  String get settingMicClicks => 'Fare ve klavye tıklamalarını kaldır';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Sesi tanır ve geri kalan her şeyi kısar. Kelimeler arasında hiçbir şey duyulmaz, konuşurken tıklamalar azalır. Ses biraz daha az doğal gelebilir.';
 
   @override
   String get settingMicDenoise => 'Kaydedilen gürültüyü kaldır';
@@ -1990,11 +2000,6 @@ class L10nTr extends L10n {
 
   @override
   String get callVolume => 'Ses düzeyi';
-
-  @override
-  String callVolumeOf(String name) {
-    return 'Ses düzeyi: $name';
-  }
 
   @override
   String callVolumePercent(int value) {
@@ -3291,7 +3296,7 @@ class L10nTr extends L10n {
   String get micAllSettings => 'Tüm ayarlar ve mikrofon testi';
 
   @override
-  String get drawMove => 'Seçim: resimleri ve metni taşı, boyutlandır, kilitle';
+  String get drawMove => 'Seçim: herhangi bir çizimi taşı, değiştir veya sil';
 
   @override
   String get drawLaser => 'İşaretçi: hemen solan parlak iz';
@@ -3421,10 +3426,29 @@ class L10nTr extends L10n {
   String get drawSave => 'Çizimi kaydet';
 
   @override
-  String get drawSaveChat => 'Aramanın sohbetine';
+  String get drawFade => 'Kendiliğinden kaybolur';
 
   @override
-  String get drawSaveFile => 'Bilgisayarda bir dosyaya';
+  String get drawMoveHandle => 'Taşı';
+
+  @override
+  String get drawSaveSnapshot => 'Çizimle birlikte görüntü';
+
+  @override
+  String get drawSaveBoard => 'Arka planlı tahta';
+
+  @override
+  String get drawSaveOnly => 'Yalnızca çizim';
+
+  @override
+  String drawSaveToChat(String what) {
+    return '$what: arama sohbetine';
+  }
+
+  @override
+  String drawSaveToFile(String what) {
+    return '$what: dosyaya';
+  }
 
   @override
   String drawSaved(String path) {
@@ -3707,15 +3731,6 @@ class L10nTr extends L10n {
   @override
   String get codeHintSecret =>
       'Bu emojileri karşıdaki kişiyle başka bir yoldan karşılaştır. Aynıysa sohbeti yalnızca ikiniz okuyabilirsiniz.';
-
-  @override
-  String get volumeVoice => 'Ses';
-
-  @override
-  String get volumeStream => 'Paylaşımın sesi';
-
-  @override
-  String get volumeHint => '%100\'e dönmek için kaydırıcıya çift tıkla.';
 
   @override
   String get windowOpenMini => 'Tüm programların üstünde mini pencere';
@@ -4208,9 +4223,6 @@ class L10nTr extends L10n {
   @override
   String get personCommonHidden =>
       'Bu kişi ortak grupları ve sunucuları gizliyor';
-
-  @override
-  String get personMore => 'Bu kişi hakkında…';
 
   @override
   String get privacyHideCommon => 'Ortak grupları ve sunucuları gizle';
@@ -5090,4 +5102,61 @@ class L10nTr extends L10n {
 
   @override
   String get stickerSend => 'Gönder';
+
+  @override
+  String get peopleAdd => 'Kişi ekle';
+
+  @override
+  String get peopleAdded => 'Eklendi';
+
+  @override
+  String get peopleAllInside => 'Tüm kişilerin zaten burada';
+
+  @override
+  String get peopleNoContacts => 'Henüz kişin yok';
+
+  @override
+  String get peopleFromContacts => 'Kişilerden';
+
+  @override
+  String get peopleByLink => 'Bağlantıyla';
+
+  @override
+  String get accountDeletedName => 'Silinmiş hesap';
+
+  @override
+  String get chatPeerDeleted => 'Bu hesap silindi. Sohbet salt okunur.';
+
+  @override
+  String get accountDelete => 'Hesabı sil';
+
+  @override
+  String get accountDeleteHint =>
+      'Kalıcı olarak ve tüm cihazlarda. Geri getirilemez.';
+
+  @override
+  String accountDeleteText(String address) {
+    return 'Profilin, kişilerin, ayarların, anahtarların ve Kayıtlı mesajların silinir; $address adını bir daha kimse alamaz.\n\nİnsanlarda seninle olan sohbetler kalır ama oraya yazılamaz. Grupların ve sunucuların kıdemli yöneticiye, yoksa en eski üyeye geçer; başka kimsenin olmadıkları silinir.';
+  }
+
+  @override
+  String get accountDeleteErase =>
+      'Tüm mesajlarımı ve dosyalarımı herkesten sil';
+
+  @override
+  String get accountDeleteEraseHint =>
+      'Aksi halde “Silinmiş hesap” imzasıyla kalırlar. Şu an kapalı sunucular açılınca bunu yapar. İnsanların bilgisayarına kaydettikleri kalır.';
+
+  @override
+  String get accountDeleteOld =>
+      'Sunucu bunun için çok eski. Önce onu güncelle.';
+
+  @override
+  String get callSideBySide => 'Yan yana';
+
+  @override
+  String get callStripHide => 'Diğerlerini gizle';
+
+  @override
+  String get callStripShow => 'Diğerlerini göster';
 }

@@ -2,29 +2,31 @@
 //! passes through. Lives in its own thread and follows the place of the shared window.
 
 use std::ptr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
-    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HGDIOBJ,
-    SelectObject,
+    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, HDC,
+    HGDIOBJ, SelectObject,
 };
 use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GW_HWNDNEXT, GW_HWNDPREV,
-    GWL_EXSTYLE, GetClassNameW, GetTopWindow, GetWindow, GetWindowLongPtrW,
-    GetWindowThreadProcessId, HWND_TOP, HWND_TOPMOST, IsIconic, IsWindowVisible, MSG, PM_REMOVE,
-    PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, SetWindowDisplayAffinity, SetWindowPos, ShowWindow, TranslateMessage, ULW_ALPHA,
-    UpdateLayeredWindow, WDA_EXCLUDEFROMCAPTURE, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetTopWindow, GetWindow, GetWindowLongPtrW,
+    GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, IsIconic, IsWindowVisible,
+    MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SetWindowDisplayAffinity, SetWindowPos, ShowWindow, TranslateMessage,
+    ULW_ALPHA, UPDATELAYEREDWINDOWINFO, UpdateLayeredWindowIndirect, WDA_EXCLUDEFROMCAPTURE,
+    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
+    WS_POPUP,
 };
 use windows::core::w;
 
-use super::Patch;
+use super::{Layer, Patch};
 use crate::input::{self, Target};
 
 /// How often to check whether the shared window has moved.
@@ -32,7 +34,14 @@ const FOLLOW: Duration = Duration::from_millis(60);
 
 struct Scene {
     target: Target,
-    patch: Patch,
+    layer: Layer,
+}
+
+/// Whether the system agreed to keep the drawings out of the stream.
+static EXCLUDED: AtomicBool = AtomicBool::new(true);
+
+pub fn excluded() -> bool {
+    EXCLUDED.load(Ordering::Relaxed)
 }
 
 static SENDER: Mutex<Option<Sender<Scene>>> = Mutex::new(None);
@@ -41,9 +50,9 @@ fn sender() -> MutexGuard<'static, Option<Sender<Scene>>> {
     SENDER.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-pub fn show(target: Target, patch: Patch) -> bool {
+pub fn show(target: Target, layer: Layer) -> bool {
     let mut guard = sender();
-    let scene = Scene { target, patch };
+    let scene = Scene { target, layer };
     let scene = match guard.as_ref() {
         Some(tx) => match tx.send(scene) {
             Ok(()) => return true,
@@ -66,40 +75,75 @@ pub fn hide() {
     *sender() = None;
 }
 
-fn run(mut scene: Scene, rx: &mpsc::Receiver<Scene>) {
-    let Some(hwnd) = create(matches!(scene.target, Target::Screen(_))) else {
+fn run(first: Scene, rx: &mpsc::Receiver<Scene>) {
+    let target = first.target;
+    let Some(hwnd) = create(matches!(target, Target::Screen(_))) else {
         return;
     };
-    let mut drawn: Option<RECT> = None;
-    let mut dirty = true;
+    let mut canvas: Option<Canvas> = None;
+    let mut next = vec![first];
+    let mut empty = true;
+    let mut drawn: Option<POINT> = None;
+    let mut looked: Option<Instant> = None;
     loop {
         pump();
+        // Every patch is only a part of the picture, none may be skipped.
+        let mut dirty: Option<RECT> = None;
+        for scene in next.drain(..) {
+            let l = scene.layer;
+            if canvas.as_ref().is_none_or(|c| c.size != l.size) {
+                canvas = Canvas::new(l.size);
+                drawn = None;
+            }
+            if let Some(c) = &mut canvas {
+                let part = c.put(&l.patch);
+                dirty = Some(dirty.map_or(part, |d| union(&d, &part)));
+            }
+            empty = l.empty;
+        }
         // The window was closed or the screen disconnected.
-        let Some(rect) = input::windows::rect(&scene.target) else {
+        let Some(rect) = input::windows::rect(&target) else {
             break;
         };
-        let visible = target_visible(&scene.target);
-        if visible && (dirty || drawn != Some(rect)) {
-            if dirty {
-                paint(hwnd, &scene.patch, &rect);
-            } else {
-                place(hwnd, &scene.patch, &rect);
+        let at = POINT {
+            x: rect.left,
+            y: rect.top,
+        };
+        let visible = !empty && target_visible(&target);
+        if let Some(c) = &canvas {
+            if drawn.is_none() {
+                c.show(hwnd, at, None);
+            } else if dirty.is_some() || drawn != Some(at) {
+                c.show(hwnd, at, dirty.as_ref());
             }
-            drawn = Some(rect);
-            dirty = false;
+            drawn = Some(at);
         }
-        // SAFETY: our own window created in this thread.
-        unsafe {
-            let _ = ShowWindow(hwnd, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
-        }
-        if visible {
-            raise(hwnd, &scene.target);
+        if looked.is_none_or(|t| t.elapsed() >= FOLLOW) {
+            looked = Some(Instant::now());
+            // SAFETY: our own window created in this thread. It does not get into the stream:
+            // viewers draw these strokes themselves. Repeated, because secret chat protection
+            // changes this for all windows.
+            unsafe {
+                let ok = SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE).is_ok();
+                EXCLUDED.store(ok, Ordering::Relaxed);
+                let _ = ShowWindow(hwnd, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
+            }
+            if visible {
+                raise(hwnd, &target);
+            }
         }
         match rx.recv_timeout(FOLLOW) {
-            Ok(next) => {
-                // Several could arrive while drawing: the last one is needed.
-                scene = rx.try_iter().last().unwrap_or(next);
-                dirty = true;
+            Ok(scene) => {
+                // Becomes visible or hidden at once.
+                if scene.layer.empty != empty {
+                    looked = None;
+                }
+                // Another source: its own window.
+                if scene.target != target {
+                    break;
+                }
+                next.push(scene);
+                next.extend(rx.try_iter());
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
@@ -111,11 +155,124 @@ fn run(mut scene: Scene, rx: &mpsc::Receiver<Scene>) {
     }
 }
 
-/// Place of the picture on the desktop.
-fn corner(p: &Patch, rect: &RECT) -> POINT {
-    POINT {
-        x: rect.left + p.x,
-        y: rect.top + p.y,
+fn union(a: &RECT, b: &RECT) -> RECT {
+    RECT {
+        left: a.left.min(b.left),
+        top: a.top.min(b.top),
+        right: a.right.max(b.right),
+        bottom: a.bottom.max(b.bottom),
+    }
+}
+
+/// The whole picture over the source; only its changed parts are replaced.
+struct Canvas {
+    size: (u32, u32),
+    dc: HDC,
+    bitmap: HBITMAP,
+    old: HGDIOBJ,
+    bits: *mut u8,
+}
+
+impl Canvas {
+    fn new(size: (u32, u32)) -> Option<Self> {
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: size.0 as i32,
+                // Negative height: rows from top to bottom.
+                biHeight: -(size.1 as i32),
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        // SAFETY: the objects are released in `drop`; the memory of a new DIB is zeroed, that is,
+        // transparent.
+        unsafe {
+            let dc = CreateCompatibleDC(None);
+            let mut bits = ptr::null_mut();
+            match CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0) {
+                Ok(bitmap) if !bits.is_null() => Some(Self {
+                    size,
+                    dc,
+                    bitmap,
+                    old: SelectObject(dc, HGDIOBJ(bitmap.0)),
+                    bits: bits.cast(),
+                }),
+                _ => {
+                    let _ = DeleteDC(dc);
+                    None
+                }
+            }
+        }
+    }
+
+    /// Replace a part (`Layer::is_valid` has checked that it is inside); returns its place.
+    fn put(&mut self, p: &Patch) -> RECT {
+        let stride = self.size.0 as usize * 4;
+        // SAFETY: the DIB memory is exactly width × height × 4 bytes and belongs to this canvas.
+        let out =
+            unsafe { std::slice::from_raw_parts_mut(self.bits, stride * self.size.1 as usize) };
+        let row = p.width as usize * 4;
+        for (y, src) in p.rgba.chunks_exact(row).enumerate() {
+            let at = (p.y as usize + y) * stride + p.x as usize * 4;
+            // RGBA → BGRA, opacity already multiplied.
+            for (dst, src) in out[at..at + row]
+                .chunks_exact_mut(4)
+                .zip(src.chunks_exact(4))
+            {
+                dst.copy_from_slice(&[src[2], src[1], src[0], src[3]]);
+            }
+        }
+        RECT {
+            left: p.x as i32,
+            top: p.y as i32,
+            right: (p.x + p.width) as i32,
+            bottom: (p.y + p.height) as i32,
+        }
+    }
+
+    /// Give the picture to the window; `dirty`: only this part has changed.
+    fn show(&self, hwnd: HWND, at: POINT, dirty: Option<&RECT>) {
+        let size = SIZE {
+            cx: self.size.0 as i32,
+            cy: self.size.1 as i32,
+        };
+        let from = POINT::default();
+        let blend = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
+        let info = UPDATELAYEREDWINDOWINFO {
+            cbSize: size_of::<UPDATELAYEREDWINDOWINFO>() as u32,
+            pptDst: &at,
+            psize: &size,
+            hdcSrc: self.dc,
+            pptSrc: &from,
+            pblend: &blend,
+            dwFlags: ULW_ALPHA,
+            prcDirty: dirty.map_or(ptr::null(), ptr::from_ref),
+            ..Default::default()
+        };
+        // SAFETY: everything `info` points to lives until the end of the call; the window is ours.
+        unsafe {
+            let _ = UpdateLayeredWindowIndirect(hwnd, &info);
+        }
+    }
+}
+
+impl Drop for Canvas {
+    fn drop(&mut self) {
+        // SAFETY: objects created in `new`, nobody else uses them.
+        unsafe {
+            SelectObject(self.dc, self.old);
+            let _ = DeleteObject(HGDIOBJ(self.bitmap.0));
+            let _ = DeleteDC(self.dc);
+        }
     }
 }
 
@@ -185,7 +342,13 @@ fn raise(hwnd: HWND, target: &Target) {
     unsafe {
         let after = match target {
             Target::Screen(_) => under_own(hwnd),
+            // The system does not let anyone lift a window over the active one, except always-on-top
+            // windows; nothing ordinary is above the active window anyway.
+            Target::Window(h) if GetForegroundWindow() == HWND(*h as *mut _) => under_own(hwnd),
             Target::Window(h) => {
+                if GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 {
+                    let _ = SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, flags);
+                }
                 let prev = GetWindow(HWND(*h as *mut _), GW_HWNDPREV).unwrap_or_default();
                 if prev == hwnd {
                     return;
@@ -232,81 +395,121 @@ pub fn under_own(hwnd: HWND) -> HWND {
     place
 }
 
-fn place(hwnd: HWND, patch: &Patch, rect: &RECT) {
-    let at = corner(patch, rect);
-    // SAFETY: only the place of our own layered window, the picture stays.
-    unsafe {
-        let _ = UpdateLayeredWindow(
-            hwnd,
-            None,
-            Some(&at),
-            None,
-            None,
-            None,
-            COLORREF(0),
-            None,
-            ULW_ALPHA,
-        );
-    }
-}
-
-fn paint(hwnd: HWND, patch: &Patch, rect: &RECT) {
-    let (width, height) = (patch.width as i32, patch.height as i32);
-    let info = BITMAPINFO {
-        bmiHeader: BITMAPINFOHEADER {
-            biSize: size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: width,
-            // Negative height: rows from top to bottom.
-            biHeight: -height,
-            biPlanes: 1,
-            biBitCount: 32,
-            biCompression: BI_RGB.0,
-            ..Default::default()
-        },
-        ..Default::default()
+#[cfg(test)]
+mod tests {
+    use windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, SetForegroundWindow, WDA_NONE, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
     };
-    // SAFETY: the DIB memory is exactly width × height × 4 bytes, like the picture; all GDI objects
-    // are released right here.
-    unsafe {
-        let dc = CreateCompatibleDC(None);
-        let mut bits = ptr::null_mut();
-        if let Ok(bitmap) = CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0)
-            && !bits.is_null()
-        {
-            let out = std::slice::from_raw_parts_mut(bits.cast::<u8>(), patch.rgba.len());
-            // RGBA → BGRA, opacity already multiplied.
-            for (dst, src) in out.chunks_exact_mut(4).zip(patch.rgba.chunks_exact(4)) {
-                dst.copy_from_slice(&[src[2], src[1], src[0], src[3]]);
-            }
-            let old = SelectObject(dc, HGDIOBJ(bitmap.0));
-            let at = corner(patch, rect);
-            let size = SIZE {
-                cx: width,
-                cy: height,
-            };
-            let blend = BLENDFUNCTION {
-                BlendOp: AC_SRC_OVER as u8,
-                BlendFlags: 0,
-                SourceConstantAlpha: 255,
-                AlphaFormat: AC_SRC_ALPHA as u8,
-            };
-            let _ = UpdateLayeredWindow(
-                hwnd,
-                None,
-                Some(&at),
-                Some(&size),
-                Some(dc),
-                Some(&POINT::default()),
-                COLORREF(0),
-                Some(&blend),
-                ULW_ALPHA,
-            );
-            SelectObject(dc, old);
-            let _ = DeleteObject(HGDIOBJ(bitmap.0));
+
+    use super::*;
+
+    const RED: u32 = 0x0000ff;
+
+    fn wait(ms: u64) {
+        for _ in 0..ms / 10 {
+            pump();
+            std::thread::sleep(Duration::from_millis(10));
         }
-        let _ = DeleteDC(dc);
-        // The window does not get into the stream: viewers draw these strokes themselves. Repeated
-        // every time: secret chat protection changes this for all windows.
-        let _ = SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE);
+    }
+
+    /// The colour of a screen pixel as a screen recorder sees it.
+    fn pixel(x: i32, y: i32) -> u32 {
+        // SAFETY: the DC of the whole screen, released right here.
+        unsafe {
+            let dc = GetDC(None);
+            let c = GetPixel(dc, x, y);
+            ReleaseDC(None, dc);
+            c.0
+        }
+    }
+
+    fn layer(size: (u32, u32), x: u32, y: u32, color: [u8; 4], empty: bool) -> Layer {
+        Layer {
+            size,
+            empty,
+            patch: Patch {
+                x,
+                y,
+                width: 40,
+                height: 40,
+                rgba: color.repeat(40 * 40),
+            },
+        }
+    }
+
+    fn overlay() -> HWND {
+        // SAFETY: only looks for our own window.
+        unsafe { FindWindowW(w!("KokshaOverlay"), None) }.unwrap_or_default()
+    }
+
+    /// What is really on the screen: the protection is lifted for a moment.
+    fn seen(x: i32, y: i32) -> u32 {
+        let mut got = 0;
+        // The drawings window returns the protection by itself.
+        for _ in 0..20 {
+            // SAFETY: our own window.
+            unsafe {
+                let _ = SetWindowDisplayAffinity(overlay(), WDA_NONE);
+            }
+            std::thread::sleep(Duration::from_millis(20));
+            got = pixel(x, y);
+            if got == RED {
+                break;
+            }
+        }
+        got
+    }
+
+    /// Needs a real desktop, so it is run by hand: `cargo test overlay -- --ignored`.
+    #[test]
+    #[ignore = "draws on the screen"]
+    fn drawings_are_over_the_active_window_and_not_captured() {
+        const RED_PIXEL: [u8; 4] = [255, 0, 0, 255];
+        // SAFETY: our own window with a system class.
+        let hwnd = unsafe {
+            let h = CreateWindowExW(
+                Default::default(),
+                w!("STATIC"),
+                w!("shared"),
+                WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                100,
+                100,
+                500,
+                400,
+                None,
+                None,
+                None,
+                None,
+            );
+            let h = h.unwrap_or_default();
+            let _ = SetForegroundWindow(h);
+            h
+        };
+        wait(300);
+        let target = Target::Window(hwnd.0 as isize);
+        let r = input::windows::rect(&target).unwrap_or_default();
+        let size = ((r.right - r.left) as u32, (r.bottom - r.top) as u32);
+        assert!(show(target, layer(size, 100, 100, RED_PIXEL, false)));
+        assert!(show(target, layer(size, 200, 200, RED_PIXEL, false)));
+        wait(500);
+        assert!(excluded());
+        let (a, b) = ((r.left + 120, r.top + 120), (r.left + 220, r.top + 220));
+        assert_ne!(pixel(a.0, a.1), RED, "got into the capture");
+        assert_eq!(seen(a.0, a.1), RED, "the first part is not over the window");
+        assert_eq!(
+            seen(b.0, b.1),
+            RED,
+            "the second part is not over the window"
+        );
+        assert!(show(target, layer(size, 100, 100, [0; 4], false)));
+        wait(200);
+        assert_ne!(seen(a.0, a.1), RED, "erased");
+        assert_eq!(seen(b.0, b.1), RED);
+        assert!(show(target, layer(size, 200, 200, [0; 4], true)));
+        wait(200);
+        // SAFETY: only asks about our own window.
+        assert!(!unsafe { IsWindowVisible(overlay()) }.as_bool());
+        hide();
     }
 }

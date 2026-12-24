@@ -191,22 +191,27 @@ class _GenderRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    return AppSettingRow(
-      title: l.profileGender,
-      description: l.profileGenderHint,
-      control: SizedBox(
-        width: 160,
-        child: AppSelect<String>(
-          value: ref.watch(clientPrefProvider(genderPref)) ?? '',
-          options: [('', l.profileGenderNone), ('m', l.profileGenderMale), ('f', l.profileGenderFemale)],
-          onChanged: (v) async {
-            try {
-              await ref.read(clientPrefProvider(genderPref).notifier).set(v.isEmpty ? null : v);
-            } catch (e) {
-              if (context.mounted) showError(context, e);
-            }
-          },
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppText.section(l.profileGender),
+          const SizedBox(height: 6),
+          AppSelect<String>(
+            value: ref.watch(clientPrefProvider(genderPref)) ?? '',
+            options: [('', l.profileGenderNone), ('m', l.profileGenderMale), ('f', l.profileGenderFemale)],
+            onChanged: (v) async {
+              try {
+                await ref.read(clientPrefProvider(genderPref).notifier).set(v.isEmpty ? null : v);
+              } catch (e) {
+                if (context.mounted) showError(context, e);
+              }
+            },
+          ),
+          const SizedBox(height: 6),
+          AppText.caption(l.profileGenderHint),
+        ],
       ),
     );
   }

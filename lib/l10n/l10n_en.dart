@@ -591,6 +591,9 @@ class L10nEn extends L10n {
   String get themeDark => 'Dark';
 
   @override
+  String get themeGray => 'Gray';
+
+  @override
   String get themeNight => 'Night';
 
   @override
@@ -819,6 +822,13 @@ class L10nEn extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Removes background noise: fans, keyboard, street';
+
+  @override
+  String get settingMicClicks => 'Remove mouse and keyboard clicks';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Recognizes a voice and mutes everything else. Between words nothing is heard, during speech clicks get quieter. The voice may sound a little less natural.';
 
   @override
   String get settingMicDenoise => 'Remove recorded noise';
@@ -1988,11 +1998,6 @@ class L10nEn extends L10n {
 
   @override
   String get callVolume => 'Volume';
-
-  @override
-  String callVolumeOf(String name) {
-    return 'Volume: $name';
-  }
 
   @override
   String callVolumePercent(int value) {
@@ -3291,7 +3296,7 @@ class L10nEn extends L10n {
   String get micAllSettings => 'All settings and microphone test';
 
   @override
-  String get drawMove => 'Select: move, resize and lock pictures and text';
+  String get drawMove => 'Select: move, resize, change or delete any drawing';
 
   @override
   String get drawLaser => 'Pointer: a glowing trail that fades at once';
@@ -3423,10 +3428,29 @@ class L10nEn extends L10n {
   String get drawSave => 'Save drawing';
 
   @override
-  String get drawSaveChat => 'To the call chat';
+  String get drawFade => 'Disappears by itself';
 
   @override
-  String get drawSaveFile => 'To a file on the computer';
+  String get drawMoveHandle => 'Move';
+
+  @override
+  String get drawSaveSnapshot => 'Snapshot with the drawing';
+
+  @override
+  String get drawSaveBoard => 'Board with the background';
+
+  @override
+  String get drawSaveOnly => 'Only the drawing';
+
+  @override
+  String drawSaveToChat(String what) {
+    return '$what: to the call chat';
+  }
+
+  @override
+  String drawSaveToFile(String what) {
+    return '$what: to a file';
+  }
 
   @override
   String drawSaved(String path) {
@@ -3709,15 +3733,6 @@ class L10nEn extends L10n {
   @override
   String get codeHintSecret =>
       'Compare these emoji with the other person in some other way. If they match, only the two of you can read the chat.';
-
-  @override
-  String get volumeVoice => 'Voice';
-
-  @override
-  String get volumeStream => 'Stream sound';
-
-  @override
-  String get volumeHint => 'Double-click the slider to return to 100%.';
 
   @override
   String get windowOpenMini => 'Mini window on top of all programs';
@@ -4210,9 +4225,6 @@ class L10nEn extends L10n {
   @override
   String get personCommonHidden =>
       'This person hides groups and servers in common';
-
-  @override
-  String get personMore => 'About this person…';
 
   @override
   String get privacyHideCommon => 'Hide groups and servers in common';
@@ -5093,4 +5105,62 @@ class L10nEn extends L10n {
 
   @override
   String get stickerSend => 'Send';
+
+  @override
+  String get peopleAdd => 'Add people';
+
+  @override
+  String get peopleAdded => 'Added';
+
+  @override
+  String get peopleAllInside => 'All your contacts are already here';
+
+  @override
+  String get peopleNoContacts => 'You have no contacts yet';
+
+  @override
+  String get peopleFromContacts => 'From contacts';
+
+  @override
+  String get peopleByLink => 'By link';
+
+  @override
+  String get accountDeletedName => 'Deleted account';
+
+  @override
+  String get chatPeerDeleted =>
+      'This account is deleted. The chat is read-only.';
+
+  @override
+  String get accountDelete => 'Delete account';
+
+  @override
+  String get accountDeleteHint =>
+      'For good, on all devices. It cannot be restored.';
+
+  @override
+  String accountDeleteText(String address) {
+    return 'Your profile, contacts, settings, keys and Saved messages are erased, and nobody can take the name $address again.\n\nPeople keep the chats with you but cannot write there. Your groups and servers go to the senior administrator, or else to the longest-standing member; the ones without other people are deleted.';
+  }
+
+  @override
+  String get accountDeleteErase =>
+      'Also erase all my messages and files for everyone';
+
+  @override
+  String get accountDeleteEraseHint =>
+      'Otherwise they stay, signed “Deleted account”. Servers that are off now do it when they are back. What people saved to their computers stays.';
+
+  @override
+  String get accountDeleteOld =>
+      'The server is too old for this. Update it first.';
+
+  @override
+  String get callSideBySide => 'Side by side';
+
+  @override
+  String get callStripHide => 'Hide the others';
+
+  @override
+  String get callStripShow => 'Show the others';
 }

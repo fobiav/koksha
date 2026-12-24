@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -6,17 +8,20 @@ import 'app_menu.dart';
 
 /// A choice field: the current value and an arrow, options in a menu.
 class AppSelect<T> extends StatelessWidget {
-  const AppSelect({super.key, required this.value, required this.options, required this.onChanged});
+  const AppSelect({super.key, required this.value, required this.options, required this.onChanged, this.dense = false});
 
   final T value;
   final List<(T, String)> options;
   final ValueChanged<T>? onChanged;
 
+  /// As tall as a button, for a row of tools.
+  final bool dense;
+
   Future<void> _open(BuildContext context) async {
     final box = context.findRenderObject()! as RenderBox;
     final picked = await showAppMenu<(T,)>(context, box.localToGlobal(box.size.bottomLeft(const Offset(0, 4))), [
       for (final (v, label) in options) AppMenuItem((v,), label, icon: v == value ? AppIcons.sent : null),
-    ]);
+    ], width: dense ? max(200, box.size.width) : box.size.width);
     if (picked != null && picked.$1 != value) onChanged?.call(picked.$1);
   }
 
@@ -33,13 +38,20 @@ class AppSelect<T> extends StatelessWidget {
         borderRadius: radius,
         onTap: onChanged == null ? null : () => _open(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: dense
+              ? const EdgeInsets.symmetric(horizontal: 8, vertical: 5)
+              : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
               Expanded(
-                child: Text(label, style: t.text.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  label,
+                  style: dense ? t.text.muted : t.text.body,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: dense ? 4 : 8),
               const AppIcon(AppIcons.chevronDown, tone: AppIconTone.muted, size: 16),
             ],
           ),

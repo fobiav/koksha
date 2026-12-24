@@ -203,6 +203,8 @@ pub struct RoomItem {
     pub pinned: bool,
     /// Kept from the previous address after a move: read only.
     pub archived: bool,
+    /// The other person's account is deleted: read only.
+    pub peer_deleted: bool,
     /// Notifications are off (now).
     pub muted: bool,
     /// Marked "unread" by hand.

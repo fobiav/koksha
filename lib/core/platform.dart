@@ -19,6 +19,16 @@ bool? _windowsOverride;
 
 bool get isWindows => _windowsOverride ?? (!kIsWeb && Platform.isWindows);
 
+/// Windows 10: before the rounded windows of 11.
+final bool isWindows10 = !kIsWeb && Platform.isWindows && isWindows10Version(Platform.operatingSystemVersion);
+
+/// [version] is like `"Windows 10 Pro" 10.0 (Build 19045)`.
+@visibleForTesting
+bool isWindows10Version(String version) {
+  final build = int.tryParse(RegExp(r'Build (\d+)').firstMatch(version)?.group(1) ?? '');
+  return build != null && build < 22000;
+}
+
 @visibleForTesting
 set debugWindowsOverride(bool? v) => _windowsOverride = v;
 

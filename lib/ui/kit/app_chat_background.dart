@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show PointMode;
+import 'dart:ui' show FragmentProgram, FragmentShader, PointMode;
 
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -12,6 +13,10 @@ class AppChatBackground extends StatelessWidget {
   const AppChatBackground({super.key, required this.child});
 
   final Widget child;
+
+  /// A gray accent keeps the whole background gray.
+  static Color _second(Color accent) =>
+      HSVColor.fromColor(accent).saturation == 0 ? accent : ChatBackdrop.defaultSecond;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,7 @@ class AppChatBackground extends StatelessWidget {
         ChatBackdropKind.gradient => _SpotsPainter(
           c.chatBackground,
           (b.first ?? c.accent).withValues(alpha: b.strength),
-          (b.second ?? ChatBackdrop.defaultSecond).withValues(alpha: b.strength * 0.85),
+          (b.second ?? _second(c.accent)).withValues(alpha: b.strength * 0.85),
         ),
         ChatBackdropKind.dots => _DotsPainter(c.chatBackground, c.text.withValues(alpha: 0.1)),
         ChatBackdropKind.waves => _StripesPainter(c.chatBackground, c.accent.withValues(alpha: 0.07)),
@@ -83,6 +88,14 @@ class AppWelcomeBackground extends StatelessWidget {
   );
 }
 
+/// The smooth gradient (`shaders/spots.frag`): loaded once, `null` until then or
+/// if the system cannot run it.
+final ValueListenable<FragmentProgram?> _spots = () {
+  final loaded = ValueNotifier<FragmentProgram?>(null);
+  FragmentProgram.fromAsset('shaders/spots.frag').then((p) => loaded.value = p, onError: (Object _) {});
+  return loaded;
+}();
+
 class _SpotsPainter extends CustomPainter {
   _SpotsPainter(
     this.base,
@@ -91,7 +104,7 @@ class _SpotsPainter extends CustomPainter {
     this.firstAt = const Offset(0.15, 0.10),
     this.secondAt = const Offset(0.85, 0.85),
     this.reach = 0.5,
-  });
+  }) : super(repaint: _spots);
 
   final Color base;
   final Color first;
@@ -105,26 +118,54 @@ class _SpotsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    if (_spots.value case final program?) {
+      final shader = _shader ??= program.fragmentShader();
+      var i = 0;
+      void put(List<double> values) {
+        for (final v in values) {
+          shader.setFloat(i++, v);
+        }
+      }
+
+      put([size.width, size.height, base.r, base.g, base.b]);
+      put([first.r, first.g, first.b, first.a, second.r, second.g, second.b, second.a]);
+      put([
+        firstAt.dx,
+        firstAt.dy,
+        _far(rect, firstAt) * reach,
+        secondAt.dx,
+        secondAt.dy,
+        _far(rect, secondAt) * reach,
+      ]);
+      canvas.drawRect(rect, Paint()..shader = shader);
+      return;
+    }
     canvas.drawRect(rect, Paint()..color = base);
     _spot(canvas, rect, firstAt, first);
     _spot(canvas, rect, secondAt, second);
   }
 
-  void _spot(Canvas canvas, Rect rect, Offset at, Color color) {
+  FragmentShader? _shader;
+
+  /// The distance to the far corner: like `radial-gradient(circle …,
+  /// transparent N%)`, the reach is a fraction of it.
+  static double _far(Rect rect, Offset at) {
     final center = Offset(rect.width * at.dx, rect.height * at.dy);
-    // Like `radial-gradient(circle …, transparent N%)`: a fraction of the way
-    // to the far corner.
-    final far = [
+    return [
       rect.topLeft,
       rect.topRight,
       rect.bottomLeft,
       rect.bottomRight,
-    ].map((p) => (p - center).distance).reduce((a, b) => a > b ? a : b);
+    ].map((p) => (p - center).distance).reduce(math.max);
+  }
+
+  void _spot(Canvas canvas, Rect rect, Offset at, Color color) {
+    final center = Offset(rect.width * at.dx, rect.height * at.dy);
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
-            .createShader(Rect.fromCircle(center: center, radius: far * reach)),
+            .createShader(Rect.fromCircle(center: center, radius: _far(rect, at) * reach)),
     );
   }
 

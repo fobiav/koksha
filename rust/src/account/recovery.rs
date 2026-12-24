@@ -2,7 +2,9 @@
 //! The password and phrase never go to the server.
 
 use koksha_proto::ErrorCode;
-use koksha_proto::account::{AccountBackup, MeResponse, SetBackupServerRequest};
+use koksha_proto::account::{
+    AccountBackup, DeleteAccountRequest, MeResponse, SetBackupServerRequest,
+};
 use koksha_proto::auth::{
     KdfParams, LoginResponse, NewDevice, PreloginRequest, PreloginResponse, RecoverBeginRequest,
     RecoverBeginResponse, RecoverRequest, RecoverySetup, SetRecoveryRequest,
@@ -138,6 +140,26 @@ pub async fn disable_recovery(session: &Session, password: &str) -> CoreResult<(
             Some(&SetRecoveryRequest {
                 auth_secret: b64_encode(&auth),
                 recovery: None,
+            }),
+        )
+        .await
+}
+
+/// Delete the account for good (spec 09 §9.5); `erase_messages`: with everything the person wrote.
+pub async fn delete_account(
+    session: &Session,
+    password: &str,
+    erase_messages: bool,
+) -> CoreResult<()> {
+    let auth = current_auth_secret(session, password).await?;
+    Http::shared()
+        .call(
+            Method::POST,
+            endpoint(&session.api_url, "account/delete")?,
+            token(session),
+            Some(&DeleteAccountRequest {
+                auth_secret: b64_encode(&auth),
+                erase_messages,
             }),
         )
         .await

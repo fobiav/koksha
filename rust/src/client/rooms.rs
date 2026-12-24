@@ -61,6 +61,7 @@ impl Client {
         RoomItem {
             kind: r.kind,
             title,
+            peer_deleted: r.peer.as_deref().is_some_and(|p| self.is_deleted(p)),
             peer: r.peer,
             member_count: r.member_count,
             unread: r.unread,

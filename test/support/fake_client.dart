@@ -278,6 +278,11 @@ class FakeClient extends Fake implements KokshaClient {
   }
 
   @override
+  void setDeletedName({required String name}) => deletedName = name;
+
+  String? deletedName;
+
+  @override
   void setIdle({required bool idle}) => idleCalls.add(idle);
 
   bool noRecValue = false;
@@ -740,6 +745,12 @@ class FakeOverlay implements ScreenOverlay {
 
   @override
   void hide() => shown = null;
+
+  @override
+  void select(String? id) {}
+
+  @override
+  Size? sizeOf(ScreenSource source) => const Size(1920, 1080);
 
   StreamController<OverlayPoint> points = StreamController();
   final hotkeys = StreamController<void>.broadcast();

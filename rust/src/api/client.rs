@@ -107,6 +107,12 @@ impl KokshaClient {
         self.0.me().to_owned()
     }
 
+    /// What to call people whose accounts are deleted.
+    #[frb(sync)]
+    pub fn set_deleted_name(&self, name: String) {
+        self.0.set_deleted_name(name);
+    }
+
     /// Starts the event stream.
     #[frb(sync)]
     pub fn start(&self) {

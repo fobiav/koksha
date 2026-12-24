@@ -426,6 +426,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> setClientPref({required String key, String? value});
 
+  /// What to call people whose accounts are deleted.
+  void setDeletedName({required String name});
+
   /// The device has been idle for long ("sleeping") or the person is back.
   void setIdle({required bool idle});
 

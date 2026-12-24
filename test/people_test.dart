@@ -35,6 +35,7 @@ RoomItem _room(
   memberCount: 2,
   unread: 0,
   myRole: role,
+  peerDeleted: false,
   archived: false,
   pinned: false,
   muted: false,

@@ -196,6 +196,28 @@ impl Store {
         Ok(())
     }
 
+    /// Erase everything a person wrote (their account is deleted). Returns the erased messages with
+    /// their rooms.
+    pub fn erase_sender(&self, sender: &str) -> CoreResult<Vec<(String, String)>> {
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        let erased = tx
+            .prepare(
+                "SELECT room_id, event_id FROM events
+                 WHERE sender = ?1 AND redacted = 0 AND kind = 'message'",
+            )?
+            .query_map([sender], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        tx.execute(
+            "UPDATE events SET redacted = 1, body = NULL
+             WHERE sender = ?1 AND kind IN ('message', 'edit', 'reaction')",
+            [sender],
+        )?;
+        tx.execute("DELETE FROM reactions WHERE sender = ?1", [sender])?;
+        tx.commit()?;
+        Ok(erased)
+    }
+
     /// Hide messages for me only. Returns the new ones with their rooms (a message this device has
     /// not received yet has none).
     pub fn dismiss(&self, event_ids: &[String]) -> CoreResult<Vec<(String, String)>> {
