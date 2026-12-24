@@ -3,80 +3,6 @@ on:
   push:
     branches: [claude/project-thread-q66qki]
 jobs:
-  app:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.3
-          channel: stable
-          cache: true
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-      - shell: bash
-        run: |
-          flutter build windows --release
-          mkdir www && cd www
-          7z a -tzip koksha-windows-x64-portable.zip ../build/windows/x64/runner/Release/* | tail -2
-          python - <<'T'
-          import hashlib,json,os
-          n='koksha-windows-x64-portable.zip'; d=open(n,'rb').read()
-          j=json.dumps({'version':'0.1.18','files':{'windows-x64':{'name':n,'size':len(d),'sha256':hashlib.sha256(d).hexdigest()}}})
-          for p in ('latest/download','download/v0.1.18'):
-              os.makedirs(p); open(p+'/latest.json','w').write(j); open(p+'/'+n,'wb').write(d)
-          T
-      - shell: pwsh
-        run: |
-          curl.exe -sSLo old.exe "https://github.com/fobiav/koksha/releases/download/v0.1.16/koksha-windows-x64-setup.exe"
-          Start-Process python -ArgumentList "-m","http.server","8099","-d","www" -WindowStyle Hidden
-          $env:KOKSHA_UPDATE_URL = "http://localhost:8099"
-          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-          Add-Type 'using System;using System.Runtime.InteropServices;public class M{[DllImport("ntdll.dll")]public static extern int NtSuspendProcess(IntPtr h);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);public static void Click(int x,int y){SetCursorPos(x,y);System.Threading.Thread.Sleep(300);mouse_event(2,0,0,0,UIntPtr.Zero);System.Threading.Thread.Sleep(60);mouse_event(4,0,0,0,UIntPtr.Zero);}}'
-          function Shot($name) {
-            $b = New-Object System.Drawing.Bitmap 1024,768
-            $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size)
-            $s = New-Object System.Drawing.Bitmap $b,512,384
-            $m = New-Object IO.MemoryStream; $s.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg)
-            echo "SHOT $name $([Convert]::ToBase64String($m.ToArray()))"
-          }
-          $dir = "$env:LOCALAPPDATA\Programs\space.koksha"
-          $data = "$env:APPDATA\space.koksha\koksha"
-          function State($name) {
-            $c = (Get-FileHash "$dir\koksha_core.dll").Hash -eq (Get-FileHash build\windows\x64\runner\Release\koksha_core.dll).Hash
-            echo "== $name; new files: $c; processes: $((Get-Process koksha -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) resp=$($_.Responding)" }) -join '; ')"; Shot $name
-          }
-          function Stop { Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
-          Start-Process .\old.exe -ArgumentList "/S" -Wait
-          Start-Process "$dir\koksha.exe"; Start-Sleep 14; Shot "ask"
-          [M]::Click(690, 440); Start-Sleep 15; State "button"
-          Stop; Start-Process .\old.exe -ArgumentList "/S" -Wait
-          $p = Start-Process "$dir\koksha.exe" -PassThru; Start-Sleep 14
-          [M]::NtSuspendProcess($p.Handle) | Out-Null
-          Start-Process "$data\update\0.1.18\koksha.exe" -WorkingDirectory "$data\update\0.1.18" -ArgumentList "--apply-update","`"$dir`"","$($p.Id)"
-          Start-Sleep 32; State "hung-update"
-          $q = Get-Process koksha | Select-Object -First 1; [M]::NtSuspendProcess($q.Handle) | Out-Null
-          echo "suspended $($q.Id)"; Start-Process "$dir\koksha.exe"; Start-Sleep 14; State "hung-start"
-          Start-Process "$dir\koksha.exe"; Start-Sleep 4; State "second-start"
-          Stop; Set-Content "$data\settings.json" '{"a":"b' -NoNewline; Set-Content "$data\settings.json.old" '' -NoNewline
-          Start-Process "$dir\koksha.exe"; Start-Sleep 10; State "broken-settings"
-          Get-ChildItem $data; Get-Content "$data\koksha.log" -Tail 40
-          Stop
-      - if: always()
-        shell: pwsh
-        run: tool/check_windows_start.ps1 build/windows/x64/runner/Release
-  stack:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-      - working-directory: rust
-        run: cargo test --lib crash
   close:
     runs-on: windows-2022
     steps:
@@ -103,6 +29,7 @@ jobs:
           w=wave.open('tone.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
           w.writeframes(b''.join(struct.pack('<hh',*([int(9000*math.sin(i*2*math.pi*(300+(i//4800%10)*200)/48000))]*2)) for i in range(48000*10)))
           T
+          sed -i 's/^  EndHungInstance();//; s/if (SendAppLinkToInstance())/if (false)/' windows/runner/main.cpp
           flutter build windows --release -t tool/calls_smoke.dart
       - shell: pwsh
         run: |
