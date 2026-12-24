@@ -3,40 +3,25 @@ on:
   push:
     branches: [claude/project-thread-q66qki]
 jobs:
-  start:
+  scan:
     runs-on: windows-2022
+    strategy:
+      matrix:
+        version: ["0.1.16", "0.1.17"]
     steps:
       - shell: pwsh
         run: |
-          $ErrorActionPreference = "Continue"
-          $base = "https://github.com/fobiav/koksha/releases/download"
-          curl.exe -sSLo old.exe "$base/v0.1.16/koksha-windows-x64-setup.exe"
-          curl.exe -sSLo new.zip "$base/v0.1.17/koksha-windows-x64-portable.zip"
-          Expand-Archive new.zip new
-          $new = (Get-ChildItem new -Recurse -Filter koksha.exe).DirectoryName
-          function Shot($name) {
-            Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-            $b = New-Object System.Drawing.Bitmap 1024,768
-            $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size)
-            $s = New-Object System.Drawing.Bitmap $b,512,384
-            $m = New-Object IO.MemoryStream; $s.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg)
-            echo "SHOT $name $([Convert]::ToBase64String($m.ToArray()))"
+          $base = "https://github.com/fobiav/koksha/releases/download/v${{ matrix.version }}"
+          curl.exe -sSLo p.zip "$base/koksha-windows-x64-portable.zip"
+          curl.exe -sSLo s.exe "$base/koksha-windows-x64-setup.exe"
+          Get-MpPreference | Format-List DisableRealtimeMonitoring, ExclusionPath, MAPSReporting
+          Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -CloudBlockLevel High
+          Get-MpPreference | ForEach-Object { $_.ExclusionPath } | ForEach-Object { Remove-MpPreference -ExclusionPath $_ }
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | Select-Object -Last 3
+          Get-MpComputerStatus | Format-List AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion
+          Expand-Archive p.zip app
+          foreach ($f in "app", "p.zip", "s.exe") {
+            echo "== $f"
+            & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\$f" -DisableRemediation
           }
-          function State($name) {
-            echo "== $name"
-            Get-Process koksha -ErrorAction SilentlyContinue | Format-Table Id, Path, Responding, StartTime, MainWindowTitle
-            Get-ChildItem $env:APPDATA -Recurse -Include koksha.log,update.log -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName; Get-Content $_.FullName -Tail 15 }
-            Get-ChildItem $env:LOCALAPPDATA -Recurse -Include update.log -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName; Get-Content $_.FullName -Tail 15 }
-            Shot $name
-          }
-          Start-Process .\old.exe -ArgumentList "/S" -Wait
-          $dir = "$env:LOCALAPPDATA\Programs\space.koksha"
-          Get-ChildItem $dir | Format-Table Name, Length
-          $p = Start-Process "$dir\koksha.exe" -PassThru; Start-Sleep 15; State "old"
-          $a = Start-Process "$new\koksha.exe" -WorkingDirectory $new -PassThru -ArgumentList "--apply-update","`"$dir`"","$($p.Id)"
-          Start-Sleep 2; Stop-Process -Id $p.Id -Force
-          Start-Sleep 30; echo "apply exited: $($a.HasExited) $($a.ExitCode)"; State "updated"
-          Get-ChildItem $dir -Force | Format-Table Name, Length
-          Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep 2; Start-Process "$dir\koksha.exe"; Start-Sleep 20; State "again"
-          Get-WinEvent -FilterHashtable @{LogName="Application"; Level=2} -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+          Get-MpThreatDetection | Format-List
