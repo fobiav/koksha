@@ -807,7 +807,7 @@ async fn spaces_with_channels() {
 
     // An invite to a person is a message with a card.
     let dm = anna
-        .send_space_invite(&space, &boris.me())
+        .send_space_invite(&space, boris.me())
         .await
         .expect("send the invite");
     eventually("invite at Boris", || {

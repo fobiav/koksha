@@ -126,8 +126,6 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
       chosen?.onPressed?.call();
     }
 
-    final deafened = ref.watch(selfAudioProvider.select((s) => s.deafened));
-    final self = ref.read(selfAudioProvider.notifier);
     return CallbackShortcuts(
       // While controlling, Esc goes to the other computer.
       bindings: {if (!controlling) const SingleActivator(LogicalKeyboardKey.escape): close},
@@ -159,47 +157,122 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
                   onDoubleTap: drawing || controlling ? null : close,
                   onMenu: controlling || drawing ? null : menu,
                   tools: tools,
-                  bottom: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 10,
-                    children: [
-                      AppRoundButton(
-                        icon: call.micOn ? AppIcons.mic : AppIcons.micOff,
-                        tooltip: call.micOn ? l.callMicOff : l.callMicOn,
-                        tone: call.micOn ? AppRoundTone.normal : AppRoundTone.active,
-                        size: 44,
-                        onPressed: self.toggleMic,
-                      ),
-                      AppRoundButton(
-                        icon: deafened ? AppIcons.headphonesOff : AppIcons.headphones,
-                        tooltip: deafened ? l.callSoundOn : l.callSoundOff,
-                        tone: deafened ? AppRoundTone.active : AppRoundTone.normal,
-                        size: 44,
-                        onPressed: self.toggleDeafen,
-                      ),
-                      if (canDraw)
-                        AppRoundButton(
-                          icon: AppIcons.draw,
-                          tooltip: drawing ? l.callDrawStop : l.callDraw,
-                          tone: drawing ? AppRoundTone.active : AppRoundTone.normal,
-                          size: 44,
-                          onPressed: () => toggleDrawingOn(context, ref, board),
-                        ),
-                      AppRoundButton(
-                        icon: AppIcons.callEnd,
-                        tooltip: l.callHangUp,
-                        tone: AppRoundTone.danger,
-                        size: 44,
-                        onPressed: ref.read(activeCallProvider.notifier).leave,
-                      ),
-                    ],
-                  ),
+                  bottom: _CallButtons(board: canDraw ? board : null),
                 ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The shared board on the whole screen, with the same tools as in the call.
+class FullscreenBoardView extends ConsumerStatefulWidget {
+  const FullscreenBoardView({super.key});
+
+  @override
+  ConsumerState<FullscreenBoardView> createState() => _FullscreenBoardViewState();
+}
+
+class _FullscreenBoardViewState extends ConsumerState<FullscreenBoardView> with DrawTargetOwner {
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    void close() => ref.read(fullscreenStreamProvider.notifier).set(null);
+    offerDrawTarget(sharedBoard);
+    final drawing = ref.watch(drawingProvider.select((d) => d.drawingOn == sharedBoard));
+    const buttons = _CallButtons(board: sharedBoard);
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
+      child: Focus(
+        autofocus: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (drawing)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: CallDrawToolbar(board: sharedBoard),
+              ),
+            Expanded(
+              child: AppIdle(
+                enabled: !drawing,
+                child: AppVideoTile(
+                  edge: true,
+                  name: l.callBoard,
+                  seed: sharedBoard,
+                  icon: AppIcons.board,
+                  video: CallDrawLayer(board: sharedBoard, interactive: drawing),
+                  onDoubleTap: drawing ? null : close,
+                  tools: [AppTileTool(icon: AppIcons.close, tooltip: l.callFullscreenExit, onPressed: close)],
+                  bottom: drawing ? null : buttons,
+                ),
+              ),
+            ),
+            // While drawing nothing may lie over the board.
+            if (drawing)
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: Center(child: buttons),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The main call buttons of a full-screen view.
+class _CallButtons extends ConsumerWidget {
+  const _CallButtons({required this.board});
+
+  /// What can be drawn on here (`null`: nothing).
+  final String? board;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final micOn = ref.watch(activeCallProvider.select((c) => c?.micOn ?? false));
+    final deafened = ref.watch(selfAudioProvider.select((s) => s.deafened));
+    final self = ref.read(selfAudioProvider.notifier);
+    final board = this.board;
+    final drawing = board != null && ref.watch(drawingProvider.select((d) => d.drawingOn == board));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 10,
+      children: [
+        AppRoundButton(
+          icon: micOn ? AppIcons.mic : AppIcons.micOff,
+          tooltip: micOn ? l.callMicOff : l.callMicOn,
+          tone: micOn ? AppRoundTone.normal : AppRoundTone.active,
+          size: 44,
+          onPressed: self.toggleMic,
+        ),
+        AppRoundButton(
+          icon: deafened ? AppIcons.headphonesOff : AppIcons.headphones,
+          tooltip: deafened ? l.callSoundOn : l.callSoundOff,
+          tone: deafened ? AppRoundTone.active : AppRoundTone.normal,
+          size: 44,
+          onPressed: self.toggleDeafen,
+        ),
+        if (board != null)
+          AppRoundButton(
+            icon: AppIcons.draw,
+            tooltip: drawing ? l.callDrawStop : l.callDraw,
+            tone: drawing ? AppRoundTone.active : AppRoundTone.normal,
+            size: 44,
+            onPressed: () => toggleDrawingOn(context, ref, board),
+          ),
+        AppRoundButton(
+          icon: AppIcons.callEnd,
+          tooltip: l.callHangUp,
+          tone: AppRoundTone.danger,
+          size: 44,
+          onPressed: ref.read(activeCallProvider.notifier).leave,
+        ),
+      ],
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:koksha/core/calls/call_stats.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
+import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
@@ -19,6 +20,7 @@ import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/calls/ui/call_actions.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
+import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
@@ -106,6 +108,7 @@ void main() {
         callRecorderProvider.overrideWithValue(recorder),
         remoteInputProvider.overrideWithValue(input),
         miniWindowProvider.overrideWithValue(mini.add),
+        desktopShellProvider.overrideWithValue(null),
         windowBackendProvider.overrideWithValue(windows),
         screenOverlayProvider.overrideWithValue(overlay ?? FakeOverlay()),
         recordingsDirProvider.overrideWithValue(() async => Directory.systemTemp.createTempSync('rec')),
@@ -1350,6 +1353,65 @@ void main() {
     expect(find.byType(Slider), findsNWidgets(2));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the shared board in full screen: the drawing tools, Esc and the closed board', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
+    final c = container();
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.changesForTest();
+    c.read(drawingProvider.notifier).openBoard(true);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Material(
+            child: Consumer(
+              builder: (_, ref, _) => ref.watch(fullscreenStreamProvider) == boardTarget
+                  ? const FullscreenBoardView()
+                  : CallPanel(call: ref.watch(activeCallProvider)!),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Full screen').first);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FullscreenBoardView), findsOneWidget);
+    expect(find.byType(CallDrawToolbar), findsOneWidget);
+    // Nothing lies over the board while drawing.
+    final board = tester.getRect(find.byType(AppDrawSurface));
+    expect(board.overlaps(tester.getRect(find.byTooltip('Hang up'))), isFalse);
+    expect(board.overlaps(tester.getRect(find.byType(CallDrawToolbar))), isFalse);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FullscreenBoardView), findsNothing);
+
+    // The closed board returns the window by itself.
+    c.read(fullscreenStreamProvider.notifier).set(boardTarget);
+    c.read(drawingProvider.notifier).openBoard(false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.read(fullscreenStreamProvider), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 

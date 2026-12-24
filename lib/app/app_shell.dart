@@ -111,9 +111,12 @@ class AppShell extends ConsumerWidget {
 
     return Stack(
       children: [
-        // Full-screen stream: the rest is hidden but not closed.
+        // Full-screen stream or board: the rest is hidden but not closed.
         Offstage(offstage: full != null, child: const HomeScreen()),
-        if (full != null) Positioned.fill(child: FullscreenStreamView(target: full)),
+        if (full != null)
+          Positioned.fill(
+            child: full == boardTarget ? const FullscreenBoardView() : FullscreenStreamView(target: full),
+          ),
         // Contacts, settings and the rest open as a window above the chat.
         if (!SidebarTab.isTab(current))
           Positioned.fill(
