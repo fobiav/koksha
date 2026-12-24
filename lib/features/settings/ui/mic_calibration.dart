@@ -89,6 +89,17 @@ class MicCalibrationButton extends ConsumerWidget {
   }
 }
 
+extension on MicVoice {
+  /// The app evens out the volume, but it cannot bring back what the sound card
+  /// has lost.
+  String? advice(L10n l) => switch (this) {
+    MicVoice(:final normal?) when normal < -45 => l.micCalWeak,
+    MicVoice(:final normal?) when normal > -12 => l.micCalOverload,
+    MicVoice(:final shout?) when shout > -7 => l.micCalOverload,
+    _ => null,
+  };
+}
+
 enum _Step {
   intro(Duration.zero),
   quiet(Duration(seconds: 4)),
@@ -143,9 +154,9 @@ class _CalibrationState extends ConsumerState<_Calibration> {
   }
 
   Future<String?> _recordNoise(L10n l) async {
-    if (!await ref.read(noiseSamplesProvider.notifier).record()) return l.micNoiseFailed;
-    if (mounted) ref.read(settingsProvider.notifier).set(micDenoiseSetting, true);
-    return null;
+    // Only a sample: removing it changes the voice too, that is for the person to
+    // turn on.
+    return await ref.read(noiseSamplesProvider.notifier).record() ? null : l.micNoiseFailed;
   }
 
   Future<String?> _measure(L10n l) async {
@@ -200,6 +211,11 @@ class _CalibrationState extends ConsumerState<_Calibration> {
           const SizedBox(height: 6),
         ],
         AppText(text),
+        if (_step == _Step.done)
+          if (_voice.advice(l) case final advice?) ...[
+            const AppGap.s(),
+            AppText(advice, style: AppTextStyle.bodyStrong),
+          ],
         if (read != null) ...[const AppGap.m(), AppCard(child: AppText.title(read))],
         // The microphone is not touched until the person agrees.
         if (_step != _Step.intro) ...[const AppGap.m(), const MicLevelBar()],

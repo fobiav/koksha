@@ -7,6 +7,7 @@
 #include "app_links/app_links_plugin_c_api.h"
 #include "flutter_window.h"
 #include "utils.h"
+#include "webrtc_audio.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
@@ -33,6 +34,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
+  UseFullQualityMicrophone();
 
   flutter::DartProject project(L"data");
 

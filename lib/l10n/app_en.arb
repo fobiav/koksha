@@ -464,7 +464,7 @@
     }
   },
   "micCalQuiet": "Silence",
-  "micCalQuietText": "Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.",
+  "micCalQuietText": "Keep quiet for 4 seconds: the noise of the room will be recorded. You can remove it from your voice later in the microphone settings.",
   "micCalNormal": "Usual voice",
   "micCalNormalText": "Press “Record” and read the text the way you usually talk to friends.",
   "micCalReadNormal": "It was quiet in the city that morning. Shops were just opening, and the smell of fresh bread drifted down the street. I took my coffee, sat by the window and thought that a good day starts with a good talk.",
@@ -2980,5 +2980,7 @@
   "settingStayConnectedDescription": "Messages and calls come even when Koksha is closed. The system shows a quiet line about it and the battery drains a little faster.",
   "connectionActive": "Koksha is connected",
   "connectionChannel": "Connection",
-  "ringChannel": "Incoming calls"
+  "ringChannel": "Incoming calls",
+  "micCalWeak": "The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.",
+  "micCalOverload": "The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again."
 }

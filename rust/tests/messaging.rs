@@ -364,6 +364,65 @@ async fn encrypted_chat_between_two_people() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_device_without_the_key_asks_the_sender() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+    let send = |room: &str, text: &str| {
+        anna.send_message(room, text, None, None, vec![], Default::default())
+            .expect("send")
+    };
+    send(&dm, "first");
+    eventually("first at Boris", || {
+        find_item(&boris, &dm, |i| i.text == "first")
+    })
+    .await;
+
+    // Anna has just read the list of Boris's devices and does not know about the new one.
+    let second_s = account::login(LoginInput {
+        login: "boris".into(),
+        password: PASSWORD.into(),
+        server: Some(base.clone()),
+        device_name: "Second".into(),
+    })
+    .await
+    .expect("login");
+    let second = Client::in_memory(&second_s).expect("second");
+    go_online(&second).await;
+    // A new room has a new session: its key is not in the backup the new device has read.
+    let group = anna
+        .create_group("Work", vec![boris_s.address.clone()])
+        .await
+        .expect("group");
+    send(&group, "next");
+    eventually("the message comes without a key", || {
+        find_item(&second, &group, |i| i.kind == ItemKind::Waiting)
+    })
+    .await;
+    eventually("the key is asked for and comes", || {
+        find_item(&second, &group, |i| i.text == "next")
+    })
+    .await;
+
+    anna.stop();
+    boris.stop();
+    second.stop();
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn chat_prefs_sync_between_devices() {
     let base = server().await;
     let anna_s = register(&base, "anna").await;

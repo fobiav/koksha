@@ -194,16 +194,19 @@ class ScreenTracks {
 }
 
 abstract interface class CallEngine {
-  /// Connect. [key] is the call key (it may come later through [setKey]).
-  Future<void> connect({
-    required String url,
-    required String token,
-    Uint8List? key,
-    int keyIndex = 0,
+  /// Choose the devices and open the microphone (when [micOn]): this takes time and does not need
+  /// the server's answer. Called before [connect].
+  Future<void> prepare({
     MicProcessing mic = const MicProcessing(),
     bool micOn = true,
     CallDevices devices = const CallDevices(),
   });
+
+  /// Connect and hear the others. [key] is the call key (it may come later through [setKey]).
+  Future<void> connect({required String url, required String token, Uint8List? key, int keyIndex = 0});
+
+  /// Let the others hear the microphone opened by [prepare].
+  Future<void> openMicrophone();
 
   /// Change the microphone, speakers or camera during the call.
   Future<void> setDevices(CallDevices devices);

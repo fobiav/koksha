@@ -292,6 +292,15 @@ const _keyAsks = 5;
 /// nothing in them.
 const _keyTopic = 'key';
 
+/// "This is the key I have": encrypted with it, so whoever cannot read it has another one. The
+/// keeper then gives its key again.
+const _checkTopic = 'key_check';
+const keyCheckPeriod = Duration(seconds: 5);
+
+/// After someone joins or leaves and after a change of the key the check does not wait for the
+/// period.
+const keyCheckSoon = Duration(milliseconds: 500);
+
 /// How long to wait for someone in a direct chat or group before hanging up.
 const aloneLimit = Duration(minutes: 5);
 
@@ -313,6 +322,13 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   Uint8List? _prevKey;
   Timer? _ping;
   Timer? _askKey;
+  Timer? _checkKey;
+  Timer? _checkSoon;
+  Timer? _retryKey;
+  Set<String> _present = const {};
+
+  /// When the key was last given again because of a check, by device.
+  final _givenAgain = <String, DateTime>{};
 
   /// Changes of participants are handled one by one: a device that joins while
   /// the key is being changed gets the new key.
@@ -325,6 +341,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   int _keyIndex = 0;
   final _random = Random.secure();
   bool _ringing = false;
+  bool _joining = false;
 
   /// Someone besides me has been in the call: ringing is no longer needed.
   bool _met = false;
@@ -349,7 +366,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       _applyMaster();
     });
     // One subscription to both: turning the sound off changes the microphone too.
-    ref.listen(_selfProvider, (_, _) => unawaited(_applySelf(ref.read(selfAudioProvider))));
+    ref.listen(_selfProvider, (_, _) => unawaited(_applySelf()));
     ref.onDispose(_teardown);
     return null;
   }
@@ -394,19 +411,45 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// Join the call of a room (or start it).
   Future<void> join(String roomId) async {
+    if (state != null || _joining) return;
+    _joining = true;
+    try {
+      await _join(roomId);
+    } finally {
+      _joining = false;
+    }
+  }
+
+  Future<void> _join(String roomId) async {
     final c = _client;
-    if (c == null || state != null) return;
+    if (c == null) return;
     appLog.add('Call', 'joining');
     await _leaving;
     if (state != null) return;
-    final joined = await c.joinCall(roomId: roomId);
-    ref.read(silentCallsProvider.notifier).add(joined.call.callId);
+    final clock = Stopwatch()..start();
     final engine = ref.read(callEngineFactoryProvider)();
+    final mic = ref.read(microphoneProvider);
+    final self = ref.read(selfAudioProvider);
+    final processing = _mic = _micProcessing();
+    final devices = _devices = _callDevices();
+    // The microphone opens while the server answers. Without it the call goes on in silence.
+    final prepared = () async {
+      if (mic.supported) await mic.prepare();
+      await engine.prepare(mic: processing, micOn: self.mic, devices: devices);
+    }().catchError((Object e) => appLog.error('Call (microphone)', e));
+    final JoinedCall joined;
+    try {
+      joined = await c.joinCall(roomId: roomId);
+    } catch (_) {
+      unawaited(prepared.then((_) => engine.disconnect()));
+      rethrow;
+    }
+    final answered = clock.elapsedMilliseconds;
+    ref.read(silentCallsProvider.notifier).add(joined.call.callId);
     _engine = engine;
     final alone = joined.call.members.length == 1;
     _key = alone ? _newKey() : null;
     _keyIndex = 0;
-    final self = ref.read(selfAudioProvider);
     state = ActiveCall(
       roomId: roomId,
       micOn: self.mic,
@@ -420,39 +463,24 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       if (state != null) unawaited(c.pingCall(roomId: roomId).catchError((Object _) {}));
     });
     try {
-      _mic = _micProcessing();
-      _devices = _callDevices();
       if (self.deafened) await engine.setDeafened(true);
-      await engine.connect(
-        url: joined.url,
-        token: joined.token,
-        key: _key,
-        keyIndex: _keyIndex,
-        mic: _mic!,
-        micOn: self.mic,
-        devices: _devices!,
-      );
-      // Threshold and gain; if they cannot be attached, the sound goes as is.
-      final mic = ref.read(microphoneProvider);
-      if (mic.supported) {
-        mic
-          ..attach()
-          // Windows and headset programs like to move the microphone volume.
-          ..holdVolume(true);
-        _held = mic;
-      }
-      _sound(AppSound.join);
-      // Switched while connecting.
-      await _applySelf(ref.read(selfAudioProvider));
+      await prepared;
+      if (_engine != engine) return;
+      await engine.connect(url: joined.url, token: joined.token, key: _key, keyIndex: _keyIndex);
     } catch (e) {
       appLog.error('Call', e);
       await leave();
       rethrow;
     }
+    if (_engine != engine) return;
+    _sound(AppSound.join);
     appLog.add(
       'Call',
-      'connected, participants: ${joined.call.members.length}, key: ${_key == null ? 'waiting' : 'ready'}',
+      'connected in ${clock.elapsedMilliseconds} ms (server $answered ms), '
+          'participants: ${joined.call.members.length}, key: ${_key == null ? 'waiting' : 'ready'}',
     );
+    unawaited(_openMicrophone(engine, mic, clock));
+    _checkKey = Timer.periodic(keyCheckPeriod, (_) => _tellKey());
     if (_key != null && state != null) state = state!.copyWith(phase: CallPhase.live);
     _requestKey();
     _checkAlone();
@@ -463,6 +491,33 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       final (user, screen) = CallVolumes.parse(key);
       unawaited(engine.setVolume(user, v, screen: screen).catchError((Object _) {}));
     }
+  }
+
+  /// The others are already heard; the own microphone joins them.
+  Future<void> _openMicrophone(CallEngine engine, Microphone mic, Stopwatch clock) async {
+    // Turned off while connecting: it opens when it is turned on.
+    if (state?.micOn == true && !mutedByAdmin) {
+      try {
+        await engine.openMicrophone();
+        appLog.add('Call', 'microphone in ${clock.elapsedMilliseconds} ms');
+      } catch (e) {
+        // No microphone or no access to it: stay in the call without it.
+        appLog.error('Call (microphone)', e);
+        if (_engine == engine) state = state?.copyWith(micOn: false);
+        return;
+      }
+    }
+    if (_engine != engine) return;
+    // Threshold and gain; if they cannot be attached, the sound goes as is.
+    if (mic.supported) {
+      mic
+        ..attach()
+        // Windows and headset programs like to move the microphone volume.
+        ..holdVolume(true);
+      _held = mic;
+    }
+    // Switched while connecting.
+    await _applySelf();
   }
 
   /// Data from other participants (drawings and so on).
@@ -480,7 +535,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   void _onData(EngineData d) {
     if (d.topic == _keyTopic) {
-      unawaited(_answerKey(d.identity));
+      _answerKey(d.identity);
+      return;
+    }
+    if (d.topic == _checkTopic) {
+      _compareKey(d);
       return;
     }
     final cipher = ref.read(callCipherProvider);
@@ -507,11 +566,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     void ask() {
       final call = state?.call;
       if (call == null || _key != null) return _askKey?.cancel();
-      if (asked++ < _keyAsks) {
-        unawaited(_engine?.sendData(_keyTopic, Uint8List(1)).catchError((Object _) {}));
-      } else if (_firstPresent()?.me ?? false) {
+      if (asked++ >= _keyAsks && (_firstPresent()?.me ?? false)) {
         appLog.add('Call', 'nobody has the key, making a new one');
         _distributeLater(call, call, keeperGone: true);
+      } else {
+        unawaited(_engine?.sendData(_keyTopic, Uint8List(1)).catchError((Object _) {}));
       }
     }
 
@@ -528,24 +587,58 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     return keyHolder(call.members.where((m) => _id(m) != except && (m.me || present.contains(_id(m)))));
   }
 
-  /// Someone in the call has no key. The core gives it only to devices of the
-  /// call, over an encrypted channel.
-  Future<void> _answerKey(String identity) async {
+  /// Someone in the call has no key or another one. The core gives it only to devices of the
+  /// call, over an encrypted channel. In turn with the changes of the key, so that an older one
+  /// never comes after a newer one.
+  void _answerKey(String identity) => unawaited(
+    _keyWork = _keyWork.then((_) async {
+      final s = state;
+      final key = _key;
+      if (s == null || key == null || !(_firstPresent(except: identity)?.me ?? false)) return;
+      try {
+        await _client?.sendCallKey(roomId: s.roomId, callId: s.call.callId, key: key, index: _keyIndex, to: [identity]);
+      } catch (_) {
+        // They will ask again.
+      }
+    }),
+  );
+
+  void _tellKeySoon() {
+    _checkSoon?.cancel();
+    if (_engine != null) _checkSoon = Timer(keyCheckSoon, _tellKey);
+  }
+
+  /// A key given out can be lost on the way: everyone tells which one they have.
+  void _tellKey() {
+    if ((state?.participants.length ?? 0) < 2) return;
+    unawaited(sendCallData(_checkTopic, {'index': _keyIndex}).catchError((Object _) {}));
+  }
+
+  Future<void> _compareKey(EngineData d) async {
+    // While the key is being changed, others already have the new one.
     await _keyWork;
-    final s = state;
     final key = _key;
-    if (s == null || key == null || !(_firstPresent(except: identity)?.me ?? false)) return;
+    if (key == null) return;
     try {
-      await _client?.sendCallKey(roomId: s.roomId, callId: s.call.callId, key: key, index: _keyIndex, to: [identity]);
+      final json = jsonDecode(utf8.decode(ref.read(callCipherProvider).open(key, d.data)));
+      if (json is Map && json['index'] == _keyIndex) return;
     } catch (_) {
-      // They will ask again.
+      // Another key.
     }
+    final now = DateTime.now();
+    final last = _givenAgain[d.identity];
+    if (last != null && now.difference(last) < keyCheckSoon) return;
+    if (!(_firstPresent(except: d.identity)?.me ?? false)) return;
+    _givenAgain[d.identity] = now;
+    appLog.add('Call', 'a participant has another key, giving it again');
+    _answerKey(d.identity);
   }
 
   void _useKey(Uint8List key, int index) {
     if (_key != null && !_sameKey(_key!, key)) _prevKey = _key;
     _key = key;
     _keyIndex = index;
+    _tellKeySoon();
   }
 
   static bool _sameKey(Uint8List a, Uint8List b) {
@@ -596,20 +689,26 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   }
 
   /// Own microphone and sound in the call media.
-  Future<void> _applySelf(SelfAudio self) async {
+  /// One at a time: the last call sees what the previous ones have done.
+  Future<void> _applySelf() => _selfWork = _selfWork.then((_) => _applySelfNow());
+  Future<void> _selfWork = Future.value();
+
+  Future<void> _applySelfNow() async {
     final e = _engine;
     if (e == null || state == null) return;
+    bool gone() => _engine != e;
     try {
-      await e.setDeafened(self.deafened);
+      await e.setDeafened(ref.read(selfAudioProvider).deafened);
+      if (gone()) return;
       // While I listen to myself in the microphone test, the call does not hear
       // me. When a voice channel admin has muted me, I stay silent until they
       // unmute.
       final on = ref.read(micOpenProvider) && !mutedByAdmin;
       if (state?.micOn != on) await e.setMicrophone(on);
-      state = state?.copyWith(micOn: on);
+      if (!gone()) state = state?.copyWith(micOn: on);
     } catch (_) {
       // No microphone or no access to it: stay in the call without it.
-      state = state?.copyWith(micOn: false);
+      if (!gone()) state = state?.copyWith(micOn: false);
     }
   }
 
@@ -699,21 +798,28 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   ScreenSource? get sharedSource => state?.screenOn == true ? _shared : null;
 
   Future<void> _teardown() async {
+    // First of all: what is still going on sees that the call is over.
+    final e = _engine;
+    _engine = null;
+    _key = null;
     _setRinging(false);
     _held?.holdVolume(false);
     _held = null;
     _ping?.cancel();
     _alone?.cancel();
     _askKey?.cancel();
-    _ping = _alone = _askKey = null;
+    _checkKey?.cancel();
+    _ping = _alone = _askKey = _checkKey = null;
+    _checkSoon?.cancel();
+    _retryKey?.cancel();
+    _checkSoon = _retryKey = null;
+    _present = const {};
+    _givenAgain.clear();
     await _engineSub?.cancel();
     await _dataSub?.cancel();
     _engineSub = null;
     _dataSub = null;
     _prevKey = null;
-    final e = _engine;
-    _engine = null;
-    _key = null;
     await e?.disconnect();
   }
 
@@ -725,6 +831,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       return;
     }
     final people = e.participants;
+    final present = {for (final p in people) p.identity};
+    if (present.length != _present.length || !present.containsAll(_present)) {
+      _present = present;
+      _tellKeySoon();
+    }
     final me = people.where((p) => p.local).firstOrNull;
     // The stream could have been stopped from outside (window closed, system
     // button): ask the engine for the truth.
@@ -779,7 +890,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       _sound(AppSound.leave);
     }
     _applyMuted();
-    unawaited(_applySelf(ref.read(selfAudioProvider)));
+    unawaited(_applySelf());
   }
 
   void _applyMuted() {
@@ -791,11 +902,21 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   }
 
   /// The call ended or the server removed this device. Or it is late news of the
-  /// hang-up before this call: the server knows.
+  /// hang-up before this call: the server knows. A device that was silent for long (sleep, a break
+  /// in the network) is removed too: if the call goes on, it comes back by itself.
   Future<void> _checkRemoved(ActiveCall s) async {
     try {
       final now = await _client?.call(roomId: s.roomId);
-      if (now != null && now.callId == s.call.callId && now.members.any((m) => m.me)) return;
+      if (now != null && now.callId == s.call.callId) {
+        if (now.members.any((m) => m.me)) return;
+        if (state?.call.callId != now.callId || _engine?.disconnected != false) return;
+        final again = await _client?.joinCall(roomId: s.roomId);
+        if (again != null && again.call.callId == state?.call.callId) {
+          appLog.add('Call', 'the server had lost this device, back in the call');
+          state = state!.copyWith(call: again.call);
+          return;
+        }
+      }
     } catch (_) {
       // No answer: trust the news.
     }
@@ -834,7 +955,13 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         await c.sendCallKey(roomId: now.roomId, callId: now.callId, key: _key!, index: _keyIndex, to: joined);
       }
     } catch (_) {
-      // Not delivered: repeated at the next change of participants.
+      // Whoever joined asks by themselves. The one who left must not hear the rest: again soon.
+      if (left.isEmpty) return;
+      _retryKey?.cancel();
+      _retryKey = Timer(keyCheckPeriod, () {
+        final call = state?.call;
+        if (call != null) _distributeLater(old, call, keeperGone: keeperGone);
+      });
     }
   }
 

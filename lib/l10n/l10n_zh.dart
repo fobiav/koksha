@@ -871,7 +871,7 @@ class L10nZh extends L10n {
   String get micCalQuiet => '安静';
 
   @override
-  String get micCalQuietText => '请保持安静 4 秒:将录制房间噪音并从语音中去除。';
+  String get micCalQuietText => '请保持安静 4 秒：将录制房间的噪声。之后可在麦克风设置中将其从声音中去除。';
 
   @override
   String get micCalNormal => '正常声音';
@@ -5067,4 +5067,10 @@ class L10nZh extends L10n {
 
   @override
   String get ringChannel => '来电';
+
+  @override
+  String get micCalWeak => '麦克风音量很小。Koksha 会将其放大，但在 Windows 或声卡上调高电平，声音会更干净。';
+
+  @override
+  String get micCalOverload => '麦克风音量过大，声音失真。请在 Windows 或声卡上调低电平，然后重新校准。';
 }

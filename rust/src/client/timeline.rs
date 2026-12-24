@@ -96,6 +96,8 @@ impl Client {
             d = self.decode(ev);
             if let Some(body) = &d.body {
                 s.set_body(&ev.event_id, body)?;
+            } else {
+                self.ask_key_later(ev);
             }
         }
         self.apply_effects(ev, d.body.as_ref())?;

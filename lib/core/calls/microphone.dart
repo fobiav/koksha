@@ -76,6 +76,10 @@ abstract interface class Microphone {
   /// Do not let the system and other programs move the microphone volume.
   void holdVolume(bool on);
 
+  /// Make sure that calls can open the sound cards of this computer (before
+  /// connecting).
+  Future<void> prepare();
+
   /// Attach processing to the call microphone (after connecting to it).
   bool attach();
 
@@ -144,6 +148,9 @@ class RustMicrophone implements Microphone {
 
   @override
   void holdVolume(bool on) => bridge.micHoldVolume(enabled: on);
+
+  @override
+  Future<void> prepare() => bridge.micPrepare();
 
   @override
   bool attach() => bridge.micAttach();

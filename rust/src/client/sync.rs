@@ -216,6 +216,7 @@ impl Client {
                                         me.refresh_calls().await.ok();
                                         me.refresh_presence().await.ok();
                                         me.refresh_profiles().await.ok();
+                                        me.ask_missing_keys().ok();
                                     });
                                 }
                                 continue;
@@ -320,21 +321,38 @@ impl Client {
                 if device_id != self.inner.crypto.device_id() {
                     return Ok(());
                 }
-                match self
-                    .inner
-                    .crypto
-                    .handle_to_device(&sender, &sender_device, &content)
-                    .await?
-                {
+                let received = again_after_a_break(|| {
+                    self.inner
+                        .crypto
+                        .handle_to_device(&sender, &sender_device, &content)
+                });
+                match received.await? {
                     ToDevice::RoomKey(session) => {
                         self.retry_decrypt(&[session])?;
                         self.backup_soon();
+                    }
+                    ToDevice::RoomKeyRequest {
+                        sender,
+                        sender_device,
+                        content,
+                    } => {
+                        let me = self.clone();
+                        tokio::spawn(async move {
+                            me.answer_key_request(&sender, &sender_device, &content)
+                                .await
+                                .ok()
+                        });
                     }
                     ToDevice::CallKey {
                         sender,
                         sender_device,
                         key,
-                    } => self.accept_call_key(sender, sender_device, key).await?,
+                    } => {
+                        again_after_a_break(|| {
+                            self.accept_call_key(sender.clone(), sender_device.clone(), key.clone())
+                        })
+                        .await?;
+                    }
                     ToDevice::Secret {
                         sender,
                         sender_device,
@@ -410,6 +428,26 @@ impl Client {
             on,
         });
     }
+}
+
+/// A key comes once: if the server could not be asked about its sender, the key would be lost.
+/// Repeats the request after a short wait.
+async fn again_after_a_break<T, F: Future<Output = CoreResult<T>>>(
+    mut f: impl FnMut() -> F,
+) -> CoreResult<T> {
+    use koksha_proto::ErrorCode::{RateLimited, Unavailable};
+    for wait in [500, 1500, 3000] {
+        match f().await {
+            Err(e)
+                if e.kind == CoreErrorKind::Network
+                    || matches!(e.api_code, Some(RateLimited | Unavailable)) =>
+            {
+                tokio::time::sleep(Duration::from_millis(wait)).await;
+            }
+            done => return done,
+        }
+    }
+    f().await
 }
 
 fn unauthorized(e: &CoreError) -> bool {

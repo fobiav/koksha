@@ -907,7 +907,7 @@ class L10nFr extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Gardez le silence 4 secondes : le bruit de la pièce sera enregistré et retiré de votre voix.';
+      'Restez silencieux 4 secondes : le bruit de la pièce sera enregistré. Vous pourrez ensuite le retirer de votre voix dans les réglages du micro.';
 
   @override
   String get micCalNormal => 'Voix normale';
@@ -5273,4 +5273,12 @@ class L10nFr extends L10n {
 
   @override
   String get ringChannel => 'Appels entrants';
+
+  @override
+  String get micCalWeak =>
+      'Le micro est très faible. Koksha l\'amplifie, mais le son sera plus propre si vous augmentez son niveau dans Windows ou sur la carte son.';
+
+  @override
+  String get micCalOverload =>
+      'Le micro est trop fort, le son sature. Baissez son niveau dans Windows ou sur la carte son, puis recommencez le calibrage.';
 }

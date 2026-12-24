@@ -9,6 +9,8 @@ import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:material_ui/material_ui.dart';
 
+import '../log.dart';
+import '../platform.dart';
 import '../rust/bridge/api/input.dart' as bridge;
 import '../settings/setting.dart' show MediaKind;
 import 'call_engine.dart';
@@ -99,28 +101,77 @@ class LiveKitEngine implements CallEngine {
     highPassFilter: m.highPass,
   );
 
+  /// What [prepare] has made for [connect].
+  lk.AudioCaptureOptions _micCapture = const lk.AudioCaptureOptions();
+  CallDevices _chosen = const CallDevices();
+  lk.LocalAudioTrack? _microphone;
+  bool _closed = false;
+
   @override
-  Future<void> connect({
-    required String url,
-    required String token,
-    Uint8List? key,
-    int keyIndex = 0,
+  Future<void> prepare({
     MicProcessing mic = const MicProcessing(),
     bool micOn = true,
     CallDevices devices = const CallDevices(),
   }) async {
-    // A disconnected device is skipped, the default one is used.
-    final present = devices == const CallDevices() ? const <String>{} : await _presentDevices();
-    String? id(String chosen) => present.contains(chosen) ? chosen : null;
-    final keys = await lk.BaseKeyProvider.create(sharedKey: true);
+    _micCapture = _micOptions(mic);
+    if (devices != const CallDevices()) {
+      // A disconnected device is skipped, the default one is used.
+      final list = await lk.Hardware.instance.enumerateDevices();
+      lk.MediaDevice? find(String id) => id.isEmpty ? null : list.where((d) => d.deviceId == id).firstOrNull;
+      final microphone = find(devices.microphone), speaker = find(devices.speaker);
+      _chosen = CallDevices(
+        microphone: microphone?.deviceId ?? '',
+        speaker: speaker?.deviceId ?? '',
+        camera: find(devices.camera)?.deviceId ?? '',
+      );
+      _micCapture = _micCapture.copyWith(deviceId: microphone?.deviceId);
+      if (isDesktop) {
+        if (microphone != null) await lk.Hardware.instance.selectAudioInput(microphone);
+        if (speaker != null) await lk.Hardware.instance.selectAudioOutput(speaker);
+      }
+    }
+    if (!micOn) return;
+    final track = await lk.LocalAudioTrack.create(_micCapture);
+    _closed ? await track.stop() : _microphone = track;
+  }
+
+  @override
+  Future<void> openMicrophone() async {
+    final track = _microphone;
+    _microphone = null;
+    if (track == null) {
+      // It did not open in advance: try once more.
+      await _room?.localParticipant?.setMicrophoneEnabled(true);
+      return;
+    }
+    try {
+      await _room?.localParticipant?.publishAudioTrack(track);
+    } catch (_) {
+      await track.stop();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> connect({required String url, required String token, Uint8List? key, int keyIndex = 0}) async {
+    String? id(String chosen) => chosen.isEmpty ? null : chosen;
+    final devices = _chosen;
+    final keys = await lk.BaseKeyProvider.create(
+      sharedKey: true,
+      // A frame that came before the decryption is ready is noise, not sound.
+      discardFrameWhenCryptorNotReady: true,
+    );
     _keys = keys;
     if (key != null) await keys.setRawKey(key, keyIndex: keyIndex);
     final room = lk.Room(
       roomOptions: lk.RoomOptions(
         adaptiveStream: true,
         dynacast: true,
-        encryption: lk.E2EEOptions(keyProvider: keys),
-        defaultAudioCaptureOptions: _micOptions(mic).copyWith(deviceId: id(devices.microphone)),
+        // Not `encryption`: it would encrypt the data channel with the call key as well, and a
+        // participant without the key could never ask for it. Call data is encrypted by the core.
+        // ignore: deprecated_member_use
+        e2eeOptions: lk.E2EEOptions(keyProvider: keys),
+        defaultAudioCaptureOptions: _micCapture,
         defaultAudioOutputOptions: lk.AudioOutputOptions(deviceId: id(devices.speaker)),
         defaultCameraCaptureOptions: lk.CameraCaptureOptions(deviceId: id(devices.camera)),
       ),
@@ -143,6 +194,7 @@ class LiveKitEngine implements CallEngine {
         if (topic == null || e.participantIdentity.isEmpty || _data.isClosed) return;
         _data.add(EngineData(identity: e.participantIdentity, topic: topic, data: Uint8List.fromList(e.data)));
       })
+      ..on<lk.TrackE2EEStateEvent>(_onCryptoState)
       ..on<lk.ParticipantDisconnectedEvent>((e) => _watching.remove(e.participant.identity))
       ..on<lk.RoomEvent>((_) => _changed());
     // Streams are not loaded by themselves: only voices and cameras are, a
@@ -150,18 +202,51 @@ class LiveKitEngine implements CallEngine {
     await room.connect(url, token, connectOptions: const lk.ConnectOptions(autoSubscribe: false));
     await _subscribeAll();
     _startMeter();
-    // Not every platform picks devices up from the room settings.
-    if (devices != const CallDevices()) await setDevices(devices);
-    if (micOn) await room.localParticipant?.setMicrophoneEnabled(true);
+    _watchdog = Timer.periodic(_healPeriod, (_) => unawaited(_heal()));
+    // A phone picks devices up only in a running call.
+    if (!isDesktop && devices != const CallDevices()) await setDevices(devices);
     _changed();
   }
 
-  Future<Set<String>> _presentDevices() async {
-    try {
-      return {for (final d in await lk.Hardware.instance.enumerateDevices()) d.deviceId};
-    } catch (_) {
-      return const {};
+  // --- repairs ---
+
+  static const _healPeriod = Duration(seconds: 3);
+  Timer? _watchdog;
+
+  /// How many checks in a row a wanted track has not been coming, by its sid.
+  final _missing = <String, int>{};
+
+  /// Someone's track is wanted but does not come: the news of it or the answer to the subscription
+  /// was lost. Subscribe again; if that does not help, start the subscription anew.
+  Future<void> _heal() async {
+    final room = _room;
+    if (room == null || room.connectionState != lk.ConnectionState.connected) return;
+    final missing = <String, int>{};
+    for (final p in [...room.remoteParticipants.values]) {
+      for (final pub in [...p.trackPublications.values]) {
+        if (!_wanted(p, pub.source) || pub.subscribed || !pub.subscriptionAllowed) continue;
+        final times = missing[pub.sid] = (_missing[pub.sid] ?? 0) + 1;
+        // One check may fall between the subscription and its answer.
+        if (times < 2) continue;
+        if (times == 2) appLog.add('Call', 'a ${pub.source.name} track does not come, subscribing again');
+        if (times.isOdd) await pub.unsubscribe();
+        await pub.subscribe();
+      }
     }
+    _missing
+      ..clear()
+      ..addAll(missing);
+  }
+
+  final _cryptoStates = <String, lk.E2EEState>{};
+
+  /// For the log: whose sound cannot be decrypted is the first question when someone is not heard.
+  void _onCryptoState(lk.TrackE2EEStateEvent e) {
+    final sid = e.publication.sid;
+    if (_cryptoStates[sid] == e.state) return;
+    _cryptoStates[sid] = e.state;
+    final whose = e.participant is lk.LocalParticipant ? 'own' : 'incoming';
+    appLog.add('Call', 'encryption of an $whose ${e.publication.source.name} track: ${e.state.name}');
   }
 
   @override
@@ -687,7 +772,7 @@ class LiveKitEngine implements CallEngine {
     if (me == null) return;
     _mirror = mirror;
     if (on) {
-      final present = device.isNotEmpty && (await _presentDevices()).contains(device);
+      final present = device.isNotEmpty && (await systemMediaDevices()).any((d) => d.id == device);
       await me.setCameraEnabled(
         true,
         cameraCaptureOptions: lk.CameraCaptureOptions(
@@ -705,8 +790,13 @@ class LiveKitEngine implements CallEngine {
 
   @override
   Future<void> disconnect() async {
+    _closed = true;
     _meter?.cancel();
-    _meter = null;
+    _watchdog?.cancel();
+    _meter = _watchdog = null;
+    final unused = _microphone;
+    _microphone = null;
+    await unused?.stop();
     await _idleScreen?.stop();
     _idleScreen = null;
     await _listener?.dispose();

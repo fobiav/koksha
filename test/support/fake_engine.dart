@@ -37,20 +37,28 @@ class FakeEngine implements CallEngine {
   Stream<List<double>>? screenLevels(String identity) => levels[identity];
 
   @override
-  Future<void> connect({
-    required String url,
-    required String token,
-    Uint8List? key,
-    int keyIndex = 0,
+  Future<void> prepare({
     MicProcessing mic = const MicProcessing(),
     bool micOn = true,
     CallDevices devices = const CallDevices(),
   }) async {
     this.devices = devices;
-    connected = true;
-    connectedMic = micOn;
-    connectedKey = key;
     this.mic = mic;
+    connectedMic = micOn;
+  }
+
+  @override
+  Future<void> connect({required String url, required String token, Uint8List? key, int keyIndex = 0}) async {
+    connected = true;
+    connectedKey = key;
+  }
+
+  /// The microphone does not open.
+  Object? micError;
+
+  @override
+  Future<void> openMicrophone() async {
+    if (micError case final e?) throw e;
   }
 
   @override

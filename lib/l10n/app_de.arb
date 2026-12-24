@@ -266,7 +266,7 @@
   "micCalLater": "Nicht jetzt",
   "micCalStep": "Schritt {step} von {total}",
   "micCalQuiet": "Stille",
-  "micCalQuietText": "Sei 4 Sekunden still: Das Raumgeräusch wird aufgenommen und aus deiner Stimme entfernt.",
+  "micCalQuietText": "Sei 4 Sekunden still: Das Geräusch des Raums wird aufgenommen. In den Mikrofoneinstellungen kannst du es später aus der Stimme entfernen.",
   "micCalNormal": "Normale Stimme",
   "micCalNormalText": "Drücke „Aufnehmen“ und lies den Text so, wie du sonst mit Freunden sprichst.",
   "micCalReadNormal": "An diesem Morgen war es still in der Stadt. Die Läden öffneten gerade, und der Duft von frischem Brot zog durch die Straße. Ich nahm meinen Kaffee, setzte mich ans Fenster und dachte: Ein guter Tag beginnt mit einem guten Gespräch.",
@@ -1547,5 +1547,7 @@
   "settingStayConnectedDescription": "Nachrichten und Anrufe kommen auch an, wenn Koksha geschlossen ist. Das System zeigt dazu eine stille Zeile, der Akku hält etwas kürzer.",
   "connectionActive": "Koksha ist verbunden",
   "connectionChannel": "Verbindung",
-  "ringChannel": "Eingehende Anrufe"
+  "ringChannel": "Eingehende Anrufe",
+  "micCalWeak": "Das Mikrofon ist sehr leise. Koksha verstärkt es, aber der Klang wird sauberer, wenn du den Pegel in Windows oder an der Soundkarte erhöhst.",
+  "micCalOverload": "Das Mikrofon ist zu laut, der Klang übersteuert. Senke den Pegel in Windows oder an der Soundkarte und kalibriere erneut."
 }

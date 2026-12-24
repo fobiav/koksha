@@ -898,7 +898,7 @@ class L10nTr extends L10n {
 
   @override
   String get micCalQuietText =>
-      '4 saniye sessiz olun: odanın gürültüsü kaydedilip sesinizden çıkarılacak.';
+      '4 saniye sessiz kalın: odanın gürültüsü kaydedilecek. Daha sonra mikrofon ayarlarından sesinizden kaldırabilirsiniz.';
 
   @override
   String get micCalNormal => 'Normal ses';
@@ -5229,4 +5229,12 @@ class L10nTr extends L10n {
 
   @override
   String get ringChannel => 'Gelen aramalar';
+
+  @override
+  String get micCalWeak =>
+      'Mikrofon çok sessiz. Koksha sesi yükseltir, ancak düzeyi Windows\'ta veya ses kartında artırırsanız ses daha temiz olur.';
+
+  @override
+  String get micCalOverload =>
+      'Mikrofon çok yüksek, ses bozuluyor. Düzeyi Windows\'ta veya ses kartında azaltın ve yeniden kalibre edin.';
 }

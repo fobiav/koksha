@@ -215,7 +215,8 @@ final micClicksSetting = ToggleSetting(
 
 /// Remove the noise recorded as a sample (see `NoiseSamples`).
 final micDenoiseSetting = ToggleSetting(
-  key: 'calls.mic_denoise',
+  // Another name on purpose: calibration used to turn it on by itself.
+  key: 'calls.mic_noise_removal',
   section: SettingsSection.calls,
   title: (l) => l.settingMicDenoise,
   description: (l) => l.settingMicDenoiseDescription,
@@ -339,7 +340,7 @@ final micLimiterLevelSetting = RangeSetting(
   section: SettingsSection.calls,
   title: (l) => l.settingMicLimiterLevel,
   description: (l) => l.settingMicLimiterLevelDescription,
-  defaultValue: -6,
+  defaultValue: -3,
   min: -24,
   max: -1,
   format: (l, v) => l.decibels(v.round().toString()),

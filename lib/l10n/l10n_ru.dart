@@ -901,7 +901,7 @@ class L10nRu extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Помолчите 4 секунды: шум комнаты запишется и будет убран из голоса.';
+      'Помолчите 4 секунды: запишется шум комнаты. Убирать его из голоса можно потом включить в настройках микрофона.';
 
   @override
   String get micCalNormal => 'Обычный голос';
@@ -5234,4 +5234,12 @@ class L10nRu extends L10n {
 
   @override
   String get ringChannel => 'Входящие звонки';
+
+  @override
+  String get micCalWeak =>
+      'Микрофон очень тихий. Koksha сделает его громче, но звук будет чище, если прибавить уровень в Windows или на звуковой карте.';
+
+  @override
+  String get micCalOverload =>
+      'Микрофон слишком громкий, звук перегружается. Убавьте уровень в Windows или на звуковой карте и пройдите калибровку ещё раз.';
 }

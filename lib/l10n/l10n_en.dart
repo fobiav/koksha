@@ -898,7 +898,7 @@ class L10nEn extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.';
+      'Keep quiet for 4 seconds: the noise of the room will be recorded. You can remove it from your voice later in the microphone settings.';
 
   @override
   String get micCalNormal => 'Usual voice';
@@ -5233,4 +5233,12 @@ class L10nEn extends L10n {
 
   @override
   String get ringChannel => 'Incoming calls';
+
+  @override
+  String get micCalWeak =>
+      'The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.';
+
+  @override
+  String get micCalOverload =>
+      'The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.';
 }

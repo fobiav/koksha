@@ -875,7 +875,8 @@ class L10nJa extends L10n {
   String get micCalQuiet => '静かに';
 
   @override
-  String get micCalQuietText => '4秒間静かにしてください。部屋のノイズを録音し、声から取り除きます。';
+  String get micCalQuietText =>
+      '4 秒間静かにしてください。部屋の雑音を録音します。あとでマイクの設定から声の雑音を取り除けます。';
 
   @override
   String get micCalNormal => '普段の声';
@@ -5111,4 +5112,12 @@ class L10nJa extends L10n {
 
   @override
   String get ringChannel => '着信';
+
+  @override
+  String get micCalWeak =>
+      'マイクの音がとても小さいです。Koksha が大きくしますが、Windows またはオーディオ機器で入力レベルを上げると音がよりきれいになります。';
+
+  @override
+  String get micCalOverload =>
+      'マイクの音が大きすぎて音が割れています。Windows またはオーディオ機器で入力レベルを下げてから、もう一度調整してください。';
 }

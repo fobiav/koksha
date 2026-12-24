@@ -1709,7 +1709,7 @@ abstract class L10n {
   /// No description provided for @micCalQuietText.
   ///
   /// In en, this message translates to:
-  /// **'Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.'**
+  /// **'Keep quiet for 4 seconds: the noise of the room will be recorded. You can remove it from your voice later in the microphone settings.'**
   String get micCalQuietText;
 
   /// No description provided for @micCalNormal.
@@ -9404,6 +9404,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Incoming calls'**
   String get ringChannel;
+
+  /// No description provided for @micCalWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.'**
+  String get micCalWeak;
+
+  /// No description provided for @micCalOverload.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.'**
+  String get micCalOverload;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

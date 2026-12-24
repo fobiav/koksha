@@ -147,10 +147,12 @@ impl Machine {
         let device = match self.store.device_by_curve(sender, sender_key)? {
             Some(d) => d,
             None => {
-                self.refresh_devices(&[sender.to_owned()]).await?;
+                let missed = self.refresh_devices(&[sender.to_owned()]).await?;
                 self.store
                     .device_by_curve(sender, sender_key)?
-                    .ok_or_else(|| crypto_err("to_device: unknown sender device"))?
+                    .ok_or_else(|| {
+                        missed.unwrap_or_else(|| crypto_err("to_device: unknown sender device"))
+                    })?
             }
         };
         if device.device_id != sender_device {

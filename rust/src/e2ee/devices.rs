@@ -6,7 +6,7 @@ use koksha_proto::keys::{KeysQueryRequest, KeysQueryResponse};
 use koksha_proto::user::SignedProfile;
 
 use super::Machine;
-use crate::error::CoreResult;
+use crate::error::{CoreError, CoreResult};
 use crate::net::Method;
 use crate::store::{DeviceRow, now_ms};
 
@@ -62,8 +62,10 @@ impl Machine {
         crate::crypto::emoji_code("koksha secret chat", keys.concat().as_bytes())
     }
 
-    /// Reads and checks the devices of users again.
-    pub async fn refresh_devices(&self, users: &[String]) -> CoreResult<()> {
+    /// Reads and checks the devices of users again. Those whose profile could not be read keep the
+    /// previous list; the last such error is returned.
+    pub async fn refresh_devices(&self, users: &[String]) -> CoreResult<Option<CoreError>> {
+        let mut missed = None;
         let resp: KeysQueryResponse = self
             .api
             .send(
@@ -75,9 +77,12 @@ impl Machine {
             )
             .await?;
         for user in users {
-            // The profile was not received: keep the previous list.
-            let Ok(profile) = self.api.get::<SignedProfile>(&["users", user], &[]).await else {
-                continue;
+            let profile = match self.api.get::<SignedProfile>(&["users", user], &[]).await {
+                Ok(p) => p,
+                Err(e) => {
+                    missed = Some(e);
+                    continue;
+                }
             };
             if profile.user != *user || profile.verify().is_err() {
                 continue;
@@ -116,6 +121,6 @@ impl Machine {
                 self.store.kv_set_i64(&fresh_key(user), now_ms())?;
             }
         }
-        Ok(())
+        Ok(missed)
     }
 }

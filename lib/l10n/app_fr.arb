@@ -266,7 +266,7 @@
   "micCalLater": "Pas maintenant",
   "micCalStep": "Étape {step} sur {total}",
   "micCalQuiet": "Silence",
-  "micCalQuietText": "Gardez le silence 4 secondes : le bruit de la pièce sera enregistré et retiré de votre voix.",
+  "micCalQuietText": "Restez silencieux 4 secondes : le bruit de la pièce sera enregistré. Vous pourrez ensuite le retirer de votre voix dans les réglages du micro.",
   "micCalNormal": "Voix normale",
   "micCalNormalText": "Appuyez sur « Enregistrer » et lisez le texte comme vous parlez à vos amis.",
   "micCalReadNormal": "Ce matin-là, la ville était calme. Les magasins ouvraient à peine et une odeur de pain frais flottait dans la rue. J’ai pris mon café, je me suis assis près de la fenêtre et j’ai pensé qu’une bonne journée commence par une bonne conversation.",
@@ -1547,5 +1547,7 @@
   "settingStayConnectedDescription": "Les messages et les appels arrivent même quand Koksha est fermé. Le système affiche une ligne discrète et la batterie se vide un peu plus vite.",
   "connectionActive": "Koksha est connecté",
   "connectionChannel": "Connexion",
-  "ringChannel": "Appels entrants"
+  "ringChannel": "Appels entrants",
+  "micCalWeak": "Le micro est très faible. Koksha l'amplifie, mais le son sera plus propre si vous augmentez son niveau dans Windows ou sur la carte son.",
+  "micCalOverload": "Le micro est trop fort, le son sature. Baissez son niveau dans Windows ou sur la carte son, puis recommencez le calibrage."
 }

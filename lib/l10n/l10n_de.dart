@@ -911,7 +911,7 @@ class L10nDe extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Sei 4 Sekunden still: Das Raumgeräusch wird aufgenommen und aus deiner Stimme entfernt.';
+      'Sei 4 Sekunden still: Das Geräusch des Raums wird aufgenommen. In den Mikrofoneinstellungen kannst du es später aus der Stimme entfernen.';
 
   @override
   String get micCalNormal => 'Normale Stimme';
@@ -5267,4 +5267,12 @@ class L10nDe extends L10n {
 
   @override
   String get ringChannel => 'Eingehende Anrufe';
+
+  @override
+  String get micCalWeak =>
+      'Das Mikrofon ist sehr leise. Koksha verstärkt es, aber der Klang wird sauberer, wenn du den Pegel in Windows oder an der Soundkarte erhöhst.';
+
+  @override
+  String get micCalOverload =>
+      'Das Mikrofon ist zu laut, der Klang übersteuert. Senke den Pegel in Windows oder an der Soundkarte und kalibriere erneut.';
 }
