@@ -1861,6 +1861,18 @@ class L10nEs extends L10n {
   String get stickerRemovePack => 'Quitar paquete';
 
   @override
+  String get stickerDeletePack => 'Eliminar por completo';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return '¿Eliminar por completo el paquete «$name»?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'El paquete y sus archivos se borran del servidor. Los stickers ya enviados dejarán de mostrarse en los chats, también a quienes añadieron el paquete.';
+
+  @override
   String get stickerRemove => 'Quitar sticker';
 
   @override

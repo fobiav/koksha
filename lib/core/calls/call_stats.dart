@@ -6,12 +6,34 @@ enum LinkQuality { unknown, lost, poor, good, excellent }
 
 /// Outgoing or incoming video.
 class VideoStats {
-  const VideoStats({required this.width, required this.height, required this.fps, this.codec = ''});
+  const VideoStats({
+    required this.width,
+    required this.height,
+    required this.fps,
+    this.codec = '',
+    this.limitedBy = '',
+    this.freezes = 0,
+  });
 
   final int width;
   final int height;
   final int fps;
   final String codec;
+
+  /// Why the own picture is worse than chosen: `cpu`, `bandwidth` or nothing.
+  final String limitedBy;
+
+  /// How many times the picture of someone's stream has frozen.
+  final int freezes;
+
+  @override
+  String toString() => [
+    '${width}x$height',
+    '$fps fps',
+    codec,
+    if (limitedBy.isNotEmpty) 'limited by $limitedBy',
+    if (freezes > 0) 'freezes: $freezes',
+  ].join(', ');
 }
 
 class CallStats {
@@ -99,6 +121,11 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
       height: h.round(),
       fps: (e.number('framesPerSecond') ?? 0).round(),
       codec: all[e.text('codecId')]?.text('mimeType')?.split('/').last ?? '',
+      limitedBy: switch (e.text('qualityLimitationReason')) {
+        null || 'none' => '',
+        final reason => reason,
+      },
+      freezes: (e.number('freezeCount') ?? 0).round(),
     );
   }
 

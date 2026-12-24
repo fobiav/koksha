@@ -3410,6 +3410,24 @@ abstract class L10n {
   /// **'Remove pack'**
   String get stickerRemovePack;
 
+  /// Menu of an own sticker pack: erase it with its files from the server
+  ///
+  /// In en, this message translates to:
+  /// **'Delete completely'**
+  String get stickerDeletePack;
+
+  /// No description provided for @stickerDeletePackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the pack “{name}” completely?'**
+  String stickerDeletePackTitle(String name);
+
+  /// No description provided for @stickerDeletePackText.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack and its files are erased from the server. Stickers from it already sent to chats will no longer be shown, also for people who added the pack.'**
+  String get stickerDeletePackText;
+
   /// No description provided for @stickerRemove.
   ///
   /// In en, this message translates to:

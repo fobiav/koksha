@@ -1805,6 +1805,18 @@ class L10nJa extends L10n {
   String get stickerRemovePack => 'セットを外す';
 
   @override
+  String get stickerDeletePack => '完全に削除';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'セット「$name」を完全に削除しますか？';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'セットとそのファイルがサーバーから消去されます。送信済みのステッカーは、セットを追加した人も含めてチャットに表示されなくなります。';
+
+  @override
   String get stickerRemove => 'スタンプを外す';
 
   @override

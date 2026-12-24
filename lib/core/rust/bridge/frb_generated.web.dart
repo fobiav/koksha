@@ -45,95 +45,67 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     required super.portManager,
   });
 
-  CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_KokshaClientPtr => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_KokshaClientPtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient;
 
-  CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_VideoReaderPtr => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_VideoReaderPtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader;
 
-  CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_WebPagePtr => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_WebPagePtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
-  KokshaClient
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  KokshaClient dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     dynamic raw,
   );
 
   @protected
-  VideoReader
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  VideoReader dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     dynamic raw,
   );
 
   @protected
-  WebPage
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(dynamic raw);
+
+  @protected
+  KokshaClient dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     dynamic raw,
   );
 
   @protected
-  KokshaClient
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  VideoReader dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     dynamic raw,
   );
 
   @protected
-  VideoReader
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-    dynamic raw,
-  );
+  WebPage dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(dynamic raw);
 
   @protected
-  WebPage
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
-    dynamic raw,
-  );
+  KokshaClient dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(dynamic raw);
 
   @protected
-  KokshaClient
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
-    dynamic raw,
-  );
+  VideoReader dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(dynamic raw);
 
   @protected
-  VideoReader
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-    dynamic raw,
-  );
-
-  @protected
-  WebPage
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
-    dynamic raw,
-  );
+  WebPage dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(dynamic raw);
 
   @protected
   RustStreamSink<bool> dco_decode_StreamSink_bool_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<ClientUpdate> dco_decode_StreamSink_client_update_Sse(
-    dynamic raw,
-  );
+  RustStreamSink<ClientUpdate> dco_decode_StreamSink_client_update_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<DeployEvent> dco_decode_StreamSink_deploy_event_Sse(
-    dynamic raw,
-  );
+  RustStreamSink<DeployEvent> dco_decode_StreamSink_deploy_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<Pointer> dco_decode_StreamSink_pointer_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<UpdateDownload> dco_decode_StreamSink_update_download_Sse(
-    dynamic raw,
-  );
+  RustStreamSink<UpdateDownload> dco_decode_StreamSink_update_download_Sse(dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -163,8 +135,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  WebPage
-  dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     dynamic raw,
   );
 
@@ -592,8 +563,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  WebPage?
-  dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage? dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     dynamic raw,
   );
 
@@ -937,83 +907,64 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
-  KokshaClient
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  KokshaClient sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     SseDeserializer deserializer,
   );
 
   @protected
-  VideoReader
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  VideoReader sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     SseDeserializer deserializer,
   );
 
   @protected
-  WebPage
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     SseDeserializer deserializer,
   );
 
   @protected
-  KokshaClient
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  KokshaClient sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     SseDeserializer deserializer,
   );
 
   @protected
-  VideoReader
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  VideoReader sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     SseDeserializer deserializer,
   );
 
   @protected
-  WebPage
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     SseDeserializer deserializer,
   );
 
   @protected
-  KokshaClient
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  KokshaClient sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     SseDeserializer deserializer,
   );
 
   @protected
-  VideoReader
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  VideoReader sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     SseDeserializer deserializer,
   );
 
   @protected
-  WebPage
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     SseDeserializer deserializer,
   );
 
   @protected
-  RustStreamSink<bool> sse_decode_StreamSink_bool_Sse(
-    SseDeserializer deserializer,
-  );
+  RustStreamSink<bool> sse_decode_StreamSink_bool_Sse(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<ClientUpdate> sse_decode_StreamSink_client_update_Sse(
-    SseDeserializer deserializer,
-  );
+  RustStreamSink<ClientUpdate> sse_decode_StreamSink_client_update_Sse(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<DeployEvent> sse_decode_StreamSink_deploy_event_Sse(
-    SseDeserializer deserializer,
-  );
+  RustStreamSink<DeployEvent> sse_decode_StreamSink_deploy_event_Sse(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<Pointer> sse_decode_StreamSink_pointer_Sse(
-    SseDeserializer deserializer,
-  );
+  RustStreamSink<Pointer> sse_decode_StreamSink_pointer_Sse(SseDeserializer deserializer);
 
   @protected
-  RustStreamSink<UpdateDownload> sse_decode_StreamSink_update_download_Sse(
-    SseDeserializer deserializer,
-  );
+  RustStreamSink<UpdateDownload> sse_decode_StreamSink_update_download_Sse(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -1043,8 +994,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  WebPage
-  sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     SseDeserializer deserializer,
   );
 
@@ -1067,25 +1017,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallKey sse_decode_box_autoadd_call_key(SseDeserializer deserializer);
 
   @protected
-  CallLogItem sse_decode_box_autoadd_call_log_item(
-    SseDeserializer deserializer,
-  );
+  CallLogItem sse_decode_box_autoadd_call_log_item(SseDeserializer deserializer);
 
   @protected
   ChannelInfo sse_decode_box_autoadd_channel_info(SseDeserializer deserializer);
 
   @protected
-  ClipboardImage sse_decode_box_autoadd_clipboard_image(
-    SseDeserializer deserializer,
-  );
+  ClipboardImage sse_decode_box_autoadd_clipboard_image(SseDeserializer deserializer);
 
   @protected
   CoreError sse_decode_box_autoadd_core_error(SseDeserializer deserializer);
 
   @protected
-  DeployOutcome sse_decode_box_autoadd_deploy_outcome(
-    SseDeserializer deserializer,
-  );
+  DeployOutcome sse_decode_box_autoadd_deploy_outcome(SseDeserializer deserializer);
 
   @protected
   ErrorCode sse_decode_box_autoadd_error_code(SseDeserializer deserializer);
@@ -1100,9 +1044,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HostInfo sse_decode_box_autoadd_host_info(SseDeserializer deserializer);
 
   @protected
-  HostSettings sse_decode_box_autoadd_host_settings(
-    SseDeserializer deserializer,
-  );
+  HostSettings sse_decode_box_autoadd_host_settings(SseDeserializer deserializer);
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
@@ -1111,9 +1053,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InputArea sse_decode_box_autoadd_input_area(SseDeserializer deserializer);
 
   @protected
-  InstallOptions sse_decode_box_autoadd_install_options(
-    SseDeserializer deserializer,
-  );
+  InstallOptions sse_decode_box_autoadd_install_options(SseDeserializer deserializer);
 
   @protected
   Installed sse_decode_box_autoadd_installed(SseDeserializer deserializer);
@@ -1155,32 +1095,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   P2pFile sse_decode_box_autoadd_p_2_p_file(SseDeserializer deserializer);
 
   @protected
-  PresenceInfo sse_decode_box_autoadd_presence_info(
-    SseDeserializer deserializer,
-  );
+  PresenceInfo sse_decode_box_autoadd_presence_info(SseDeserializer deserializer);
 
   @protected
-  PrivacySettings sse_decode_box_autoadd_privacy_settings(
-    SseDeserializer deserializer,
-  );
+  PrivacySettings sse_decode_box_autoadd_privacy_settings(SseDeserializer deserializer);
 
   @protected
-  RegisterInput sse_decode_box_autoadd_register_input(
-    SseDeserializer deserializer,
-  );
+  RegisterInput sse_decode_box_autoadd_register_input(SseDeserializer deserializer);
 
   @protected
   RelayInfo sse_decode_box_autoadd_relay_info(SseDeserializer deserializer);
 
   @protected
-  ReplyPreview sse_decode_box_autoadd_reply_preview(
-    SseDeserializer deserializer,
-  );
+  ReplyPreview sse_decode_box_autoadd_reply_preview(SseDeserializer deserializer);
 
   @protected
-  RestoreSecret sse_decode_box_autoadd_restore_secret(
-    SseDeserializer deserializer,
-  );
+  RestoreSecret sse_decode_box_autoadd_restore_secret(SseDeserializer deserializer);
 
   @protected
   RoomItem sse_decode_box_autoadd_room_item(SseDeserializer deserializer);
@@ -1189,9 +1119,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SendOptions sse_decode_box_autoadd_send_options(SseDeserializer deserializer);
 
   @protected
-  ServerChoice sse_decode_box_autoadd_server_choice(
-    SseDeserializer deserializer,
-  );
+  ServerChoice sse_decode_box_autoadd_server_choice(SseDeserializer deserializer);
 
   @protected
   Session sse_decode_box_autoadd_session(SseDeserializer deserializer);
@@ -1200,9 +1128,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpaceCode sse_decode_box_autoadd_space_code(SseDeserializer deserializer);
 
   @protected
-  SpaceInviteCard sse_decode_box_autoadd_space_invite_card(
-    SseDeserializer deserializer,
-  );
+  SpaceInviteCard sse_decode_box_autoadd_space_invite_card(SseDeserializer deserializer);
 
   @protected
   SshLogin sse_decode_box_autoadd_ssh_login(SseDeserializer deserializer);
@@ -1214,14 +1140,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StickerInfo sse_decode_box_autoadd_sticker_info(SseDeserializer deserializer);
 
   @protected
-  StickerPackRef sse_decode_box_autoadd_sticker_pack_ref(
-    SseDeserializer deserializer,
-  );
+  StickerPackRef sse_decode_box_autoadd_sticker_pack_ref(SseDeserializer deserializer);
 
   @protected
-  TimelineItem sse_decode_box_autoadd_timeline_item(
-    SseDeserializer deserializer,
-  );
+  TimelineItem sse_decode_box_autoadd_timeline_item(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -1347,17 +1269,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CallInfo> sse_decode_list_call_info(SseDeserializer deserializer);
 
   @protected
-  List<CallMemberInfo> sse_decode_list_call_member_info(
-    SseDeserializer deserializer,
-  );
+  List<CallMemberInfo> sse_decode_list_call_member_info(SseDeserializer deserializer);
 
   @protected
   List<CommonRoom> sse_decode_list_common_room(SseDeserializer deserializer);
 
   @protected
-  List<KnownServerItem> sse_decode_list_known_server_item(
-    SseDeserializer deserializer,
-  );
+  List<KnownServerItem> sse_decode_list_known_server_item(SseDeserializer deserializer);
 
   @protected
   List<MarkupSpan> sse_decode_list_markup_span(SseDeserializer deserializer);
@@ -1369,9 +1287,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MicBand> sse_decode_list_mic_band(SseDeserializer deserializer);
 
   @protected
-  List<OneTimeInviteLink> sse_decode_list_one_time_invite_link(
-    SseDeserializer deserializer,
-  );
+  List<OneTimeInviteLink> sse_decode_list_one_time_invite_link(SseDeserializer deserializer);
 
   @protected
   List<Person> sse_decode_list_person(SseDeserializer deserializer);
@@ -1392,27 +1308,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
-  List<ProposalItem> sse_decode_list_proposal_item(
-    SseDeserializer deserializer,
-  );
+  List<ProposalItem> sse_decode_list_proposal_item(SseDeserializer deserializer);
 
   @protected
-  List<ReactionGroup> sse_decode_list_reaction_group(
-    SseDeserializer deserializer,
-  );
+  List<ReactionGroup> sse_decode_list_reaction_group(SseDeserializer deserializer);
 
   @protected
-  List<ReactionUser> sse_decode_list_reaction_user(
-    SseDeserializer deserializer,
-  );
+  List<ReactionUser> sse_decode_list_reaction_user(SseDeserializer deserializer);
 
   @protected
   List<ReaderItem> sse_decode_list_reader_item(SseDeserializer deserializer);
 
   @protected
-  List<(String, String)> sse_decode_list_record_string_string(
-    SseDeserializer deserializer,
-  );
+  List<(String, String)> sse_decode_list_record_string_string(SseDeserializer deserializer);
 
   @protected
   List<RequestItem> sse_decode_list_request_item(SseDeserializer deserializer);
@@ -1421,19 +1329,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RoomItem> sse_decode_list_room_item(SseDeserializer deserializer);
 
   @protected
-  List<ScheduledItem> sse_decode_list_scheduled_item(
-    SseDeserializer deserializer,
-  );
+  List<ScheduledItem> sse_decode_list_scheduled_item(SseDeserializer deserializer);
 
   @protected
-  List<SecretChatItem> sse_decode_list_secret_chat_item(
-    SseDeserializer deserializer,
-  );
+  List<SecretChatItem> sse_decode_list_secret_chat_item(SseDeserializer deserializer);
 
   @protected
-  List<SecretMessage> sse_decode_list_secret_message(
-    SseDeserializer deserializer,
-  );
+  List<SecretMessage> sse_decode_list_secret_message(SseDeserializer deserializer);
 
   @protected
   List<ServerFile> sse_decode_list_server_file(SseDeserializer deserializer);
@@ -1442,19 +1344,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ServerParam> sse_decode_list_server_param(SseDeserializer deserializer);
 
   @protected
-  List<ServerSettingChange> sse_decode_list_server_setting_change(
-    SseDeserializer deserializer,
-  );
+  List<ServerSettingChange> sse_decode_list_server_setting_change(SseDeserializer deserializer);
 
   @protected
-  List<ServerSettingItem> sse_decode_list_server_setting_item(
-    SseDeserializer deserializer,
-  );
+  List<ServerSettingItem> sse_decode_list_server_setting_item(SseDeserializer deserializer);
 
   @protected
-  List<ServerUserItem> sse_decode_list_server_user_item(
-    SseDeserializer deserializer,
-  );
+  List<ServerUserItem> sse_decode_list_server_user_item(SseDeserializer deserializer);
 
   @protected
   List<SpaceItem> sse_decode_list_space_item(SseDeserializer deserializer);
@@ -1466,14 +1362,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Sticker> sse_decode_list_sticker(SseDeserializer deserializer);
 
   @protected
-  List<StickerPackRef> sse_decode_list_sticker_pack_ref(
-    SseDeserializer deserializer,
-  );
+  List<StickerPackRef> sse_decode_list_sticker_pack_ref(SseDeserializer deserializer);
 
   @protected
-  List<TimelineItem> sse_decode_list_timeline_item(
-    SseDeserializer deserializer,
-  );
+  List<TimelineItem> sse_decode_list_timeline_item(SseDeserializer deserializer);
 
   @protected
   LoginInput sse_decode_login_input(SseDeserializer deserializer);
@@ -1518,9 +1410,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Names sse_decode_names(SseDeserializer deserializer);
 
   @protected
-  OneTimeInviteLink sse_decode_one_time_invite_link(
-    SseDeserializer deserializer,
-  );
+  OneTimeInviteLink sse_decode_one_time_invite_link(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -1532,20 +1422,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  WebPage?
-  sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  WebPage? sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     SseDeserializer deserializer,
   );
 
   @protected
-  AppRelease? sse_decode_opt_box_autoadd_app_release(
-    SseDeserializer deserializer,
-  );
+  AppRelease? sse_decode_opt_box_autoadd_app_release(SseDeserializer deserializer);
 
   @protected
-  Attachment? sse_decode_opt_box_autoadd_attachment(
-    SseDeserializer deserializer,
-  );
+  Attachment? sse_decode_opt_box_autoadd_attachment(SseDeserializer deserializer);
 
   @protected
   BackedUp? sse_decode_opt_box_autoadd_backed_up(SseDeserializer deserializer);
@@ -1560,34 +1445,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallKey? sse_decode_opt_box_autoadd_call_key(SseDeserializer deserializer);
 
   @protected
-  CallLogItem? sse_decode_opt_box_autoadd_call_log_item(
-    SseDeserializer deserializer,
-  );
+  CallLogItem? sse_decode_opt_box_autoadd_call_log_item(SseDeserializer deserializer);
 
   @protected
-  ChannelInfo? sse_decode_opt_box_autoadd_channel_info(
-    SseDeserializer deserializer,
-  );
+  ChannelInfo? sse_decode_opt_box_autoadd_channel_info(SseDeserializer deserializer);
 
   @protected
-  ClipboardImage? sse_decode_opt_box_autoadd_clipboard_image(
-    SseDeserializer deserializer,
-  );
+  ClipboardImage? sse_decode_opt_box_autoadd_clipboard_image(SseDeserializer deserializer);
 
   @protected
-  CoreError? sse_decode_opt_box_autoadd_core_error(
-    SseDeserializer deserializer,
-  );
+  CoreError? sse_decode_opt_box_autoadd_core_error(SseDeserializer deserializer);
 
   @protected
-  DeployOutcome? sse_decode_opt_box_autoadd_deploy_outcome(
-    SseDeserializer deserializer,
-  );
+  DeployOutcome? sse_decode_opt_box_autoadd_deploy_outcome(SseDeserializer deserializer);
 
   @protected
-  ErrorCode? sse_decode_opt_box_autoadd_error_code(
-    SseDeserializer deserializer,
-  );
+  ErrorCode? sse_decode_opt_box_autoadd_error_code(SseDeserializer deserializer);
 
   @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
@@ -1602,42 +1475,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
-  InputArea? sse_decode_opt_box_autoadd_input_area(
-    SseDeserializer deserializer,
-  );
+  InputArea? sse_decode_opt_box_autoadd_input_area(SseDeserializer deserializer);
 
   @protected
-  InstallOptions? sse_decode_opt_box_autoadd_install_options(
-    SseDeserializer deserializer,
-  );
+  InstallOptions? sse_decode_opt_box_autoadd_install_options(SseDeserializer deserializer);
 
   @protected
   Installed? sse_decode_opt_box_autoadd_installed(SseDeserializer deserializer);
 
   @protected
-  InviteLink? sse_decode_opt_box_autoadd_invite_link(
-    SseDeserializer deserializer,
-  );
+  InviteLink? sse_decode_opt_box_autoadd_invite_link(SseDeserializer deserializer);
 
   @protected
-  LastMessage? sse_decode_opt_box_autoadd_last_message(
-    SseDeserializer deserializer,
-  );
+  LastMessage? sse_decode_opt_box_autoadd_last_message(SseDeserializer deserializer);
 
   @protected
-  LinkState? sse_decode_opt_box_autoadd_link_state(
-    SseDeserializer deserializer,
-  );
+  LinkState? sse_decode_opt_box_autoadd_link_state(SseDeserializer deserializer);
 
   @protected
-  MicLimiter? sse_decode_opt_box_autoadd_mic_limiter(
-    SseDeserializer deserializer,
-  );
+  MicLimiter? sse_decode_opt_box_autoadd_mic_limiter(SseDeserializer deserializer);
 
   @protected
-  MicLowCut? sse_decode_opt_box_autoadd_mic_low_cut(
-    SseDeserializer deserializer,
-  );
+  MicLowCut? sse_decode_opt_box_autoadd_mic_low_cut(SseDeserializer deserializer);
 
   @protected
   MicNoise? sse_decode_opt_box_autoadd_mic_noise(SseDeserializer deserializer);
@@ -1649,47 +1508,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   P2pFile? sse_decode_opt_box_autoadd_p_2_p_file(SseDeserializer deserializer);
 
   @protected
-  PresenceInfo? sse_decode_opt_box_autoadd_presence_info(
-    SseDeserializer deserializer,
-  );
+  PresenceInfo? sse_decode_opt_box_autoadd_presence_info(SseDeserializer deserializer);
 
   @protected
-  RelayInfo? sse_decode_opt_box_autoadd_relay_info(
-    SseDeserializer deserializer,
-  );
+  RelayInfo? sse_decode_opt_box_autoadd_relay_info(SseDeserializer deserializer);
 
   @protected
-  ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(
-    SseDeserializer deserializer,
-  );
+  ReplyPreview? sse_decode_opt_box_autoadd_reply_preview(SseDeserializer deserializer);
 
   @protected
   RoomItem? sse_decode_opt_box_autoadd_room_item(SseDeserializer deserializer);
 
   @protected
-  SpaceCode? sse_decode_opt_box_autoadd_space_code(
-    SseDeserializer deserializer,
-  );
+  SpaceCode? sse_decode_opt_box_autoadd_space_code(SseDeserializer deserializer);
 
   @protected
-  SpaceInviteCard? sse_decode_opt_box_autoadd_space_invite_card(
-    SseDeserializer deserializer,
-  );
+  SpaceInviteCard? sse_decode_opt_box_autoadd_space_invite_card(SseDeserializer deserializer);
 
   @protected
-  StickerInfo? sse_decode_opt_box_autoadd_sticker_info(
-    SseDeserializer deserializer,
-  );
+  StickerInfo? sse_decode_opt_box_autoadd_sticker_info(SseDeserializer deserializer);
 
   @protected
-  StickerPackRef? sse_decode_opt_box_autoadd_sticker_pack_ref(
-    SseDeserializer deserializer,
-  );
+  StickerPackRef? sse_decode_opt_box_autoadd_sticker_pack_ref(SseDeserializer deserializer);
 
   @protected
-  TimelineItem? sse_decode_opt_box_autoadd_timeline_item(
-    SseDeserializer deserializer,
-  );
+  TimelineItem? sse_decode_opt_box_autoadd_timeline_item(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -1698,14 +1541,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
-  UserStatus? sse_decode_opt_box_autoadd_user_status(
-    SseDeserializer deserializer,
-  );
+  UserStatus? sse_decode_opt_box_autoadd_user_status(SseDeserializer deserializer);
 
   @protected
-  VideoFrame? sse_decode_opt_box_autoadd_video_frame(
-    SseDeserializer deserializer,
-  );
+  VideoFrame? sse_decode_opt_box_autoadd_video_frame(SseDeserializer deserializer);
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -1732,9 +1571,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PersonNote sse_decode_person_note(SseDeserializer deserializer);
 
   @protected
-  PersonalInviteLink sse_decode_personal_invite_link(
-    SseDeserializer deserializer,
-  );
+  PersonalInviteLink sse_decode_personal_invite_link(SseDeserializer deserializer);
 
   @protected
   Pointer sse_decode_pointer(SseDeserializer deserializer);
@@ -1767,9 +1604,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecordSoundKind sse_decode_record_sound_kind(SseDeserializer deserializer);
 
   @protected
-  (String, String) sse_decode_record_string_string(
-    SseDeserializer deserializer,
-  );
+  (String, String) sse_decode_record_string_string(SseDeserializer deserializer);
 
   @protected
   RegisterInput sse_decode_register_input(SseDeserializer deserializer);
@@ -1790,9 +1625,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RestoreSecret sse_decode_restore_secret(SseDeserializer deserializer);
 
   @protected
-  RestoreSecretKind sse_decode_restore_secret_kind(
-    SseDeserializer deserializer,
-  );
+  RestoreSecretKind sse_decode_restore_secret_kind(SseDeserializer deserializer);
 
   @protected
   Role sse_decode_role(SseDeserializer deserializer);
@@ -1846,19 +1679,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ServerParam sse_decode_server_param(SseDeserializer deserializer);
 
   @protected
-  ServerSettingChange sse_decode_server_setting_change(
-    SseDeserializer deserializer,
-  );
+  ServerSettingChange sse_decode_server_setting_change(SseDeserializer deserializer);
 
   @protected
-  ServerSettingItem sse_decode_server_setting_item(
-    SseDeserializer deserializer,
-  );
+  ServerSettingItem sse_decode_server_setting_item(SseDeserializer deserializer);
 
   @protected
-  ServerSettingKind sse_decode_server_setting_kind(
-    SseDeserializer deserializer,
-  );
+  ServerSettingKind sse_decode_server_setting_kind(SseDeserializer deserializer);
 
   @protected
   ServerUserItem sse_decode_server_user_item(SseDeserializer deserializer);
@@ -1936,103 +1763,76 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoFrame sse_decode_video_frame(SseDeserializer deserializer);
 
   @protected
-  void sse_encode_AnyhowException(
-    AnyhowException self,
-    SseSerializer serializer,
-  );
+  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     KokshaClient self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     VideoReader self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     WebPage self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     KokshaClient self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     VideoReader self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     WebPage self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     KokshaClient self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     VideoReader self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     WebPage self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_StreamSink_bool_Sse(
-    RustStreamSink<bool> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_StreamSink_bool_Sse(RustStreamSink<bool> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_StreamSink_client_update_Sse(
-    RustStreamSink<ClientUpdate> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_StreamSink_client_update_Sse(RustStreamSink<ClientUpdate> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_StreamSink_deploy_event_Sse(
-    RustStreamSink<DeployEvent> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_StreamSink_deploy_event_Sse(RustStreamSink<DeployEvent> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_StreamSink_pointer_Sse(
-    RustStreamSink<Pointer> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_StreamSink_pointer_Sse(RustStreamSink<Pointer> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_StreamSink_update_download_Sse(
-    RustStreamSink<UpdateDownload> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_StreamSink_update_download_Sse(RustStreamSink<UpdateDownload> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -2056,177 +1856,100 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
-  void
-  sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  void sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     VideoReader self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  void sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     WebPage self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_box_autoadd_app_release(
-    AppRelease self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_app_release(AppRelease self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_attachment(
-    Attachment self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_attachment(Attachment self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_backed_up(
-    BackedUp self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_backed_up(BackedUp self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_call_info(
-    CallInfo self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_call_info(CallInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_call_key(CallKey self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_call_log_item(
-    CallLogItem self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_call_log_item(CallLogItem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_channel_info(
-    ChannelInfo self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_channel_info(ChannelInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_clipboard_image(
-    ClipboardImage self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_clipboard_image(ClipboardImage self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_core_error(
-    CoreError self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_core_error(CoreError self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_deploy_outcome(
-    DeployOutcome self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_deploy_outcome(DeployOutcome self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_error_code(
-    ErrorCode self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_error_code(ErrorCode self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_forwarded(
-    Forwarded self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_forwarded(Forwarded self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_host_info(
-    HostInfo self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_host_info(HostInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_host_settings(
-    HostSettings self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_host_settings(HostSettings self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_i_64(
-    PlatformInt64 self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_input_area(
-    InputArea self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_input_area(InputArea self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_install_options(
-    InstallOptions self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_install_options(InstallOptions self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_installed(
-    Installed self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_installed(Installed self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_invite_link(
-    InviteLink self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_invite_link(InviteLink self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_last_message(
-    LastMessage self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_last_message(LastMessage self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_link_state(
-    LinkState self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_link_state(LinkState self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_login_input(
-    LoginInput self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_login_input(LoginInput self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_mic_limiter(
-    MicLimiter self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_mic_limiter(MicLimiter self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_mic_low_cut(
-    MicLowCut self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_mic_low_cut(MicLowCut self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_mic_noise(
-    MicNoise self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_mic_noise(MicNoise self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_mic_options(
-    MicOptions self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_mic_options(MicOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_names(Names self, SseSerializer serializer);
@@ -2235,112 +1958,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_outage(Outage self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_overlay_part(
-    OverlayPart self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_overlay_part(OverlayPart self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_p_2_p_file(
-    P2pFile self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_p_2_p_file(P2pFile self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_presence_info(
-    PresenceInfo self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_presence_info(PresenceInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_privacy_settings(
-    PrivacySettings self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_privacy_settings(PrivacySettings self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_register_input(
-    RegisterInput self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_register_input(RegisterInput self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_relay_info(
-    RelayInfo self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_relay_info(RelayInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_reply_preview(
-    ReplyPreview self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_reply_preview(ReplyPreview self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_restore_secret(
-    RestoreSecret self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_restore_secret(RestoreSecret self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_room_item(
-    RoomItem self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_room_item(RoomItem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_send_options(
-    SendOptions self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_send_options(SendOptions self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_server_choice(
-    ServerChoice self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_server_choice(ServerChoice self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_session(Session self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_space_code(
-    SpaceCode self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_space_code(SpaceCode self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_space_invite_card(
-    SpaceInviteCard self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_space_invite_card(SpaceInviteCard self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_ssh_login(
-    SshLogin self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_ssh_login(SshLogin self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sticker(Sticker self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_sticker_info(
-    StickerInfo self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_sticker_info(StickerInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_sticker_pack_ref(
-    StickerPackRef self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_sticker_pack_ref(StickerPackRef self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_timeline_item(
-    TimelineItem self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_timeline_item(TimelineItem self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -2349,16 +2021,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_user_status(
-    UserStatus self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_user_status(UserStatus self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_video_frame(
-    VideoFrame self,
-    SseSerializer serializer,
-  );
+  void sse_encode_box_autoadd_video_frame(VideoFrame self, SseSerializer serializer);
 
   @protected
   void sse_encode_call_info(CallInfo self, SseSerializer serializer);
@@ -2370,10 +2036,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_call_log_item(CallLogItem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_call_member_info(
-    CallMemberInfo self,
-    SseSerializer serializer,
-  );
+  void sse_encode_call_member_info(CallMemberInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_channel_info(ChannelInfo self, SseSerializer serializer);
@@ -2382,10 +2045,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_client_update(ClientUpdate self, SseSerializer serializer);
 
   @protected
-  void sse_encode_clipboard_image(
-    ClipboardImage self,
-    SseSerializer serializer,
-  );
+  void sse_encode_clipboard_image(ClipboardImage self, SseSerializer serializer);
 
   @protected
   void sse_encode_common_room(CommonRoom self, SseSerializer serializer);
@@ -2403,10 +2063,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_deploy_event(DeployEvent self, SseSerializer serializer);
 
   @protected
-  void sse_encode_deploy_event_kind(
-    DeployEventKind self,
-    SseSerializer serializer,
-  );
+  void sse_encode_deploy_event_kind(DeployEventKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_deploy_outcome(DeployOutcome self, SseSerializer serializer);
@@ -2439,10 +2096,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_input_area(InputArea self, SseSerializer serializer);
 
   @protected
-  void sse_encode_install_options(
-    InstallOptions self,
-    SseSerializer serializer,
-  );
+  void sse_encode_install_options(InstallOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_installed(Installed self, SseSerializer serializer);
@@ -2460,16 +2114,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_joined_call(JoinedCall self, SseSerializer serializer);
 
   @protected
-  void sse_encode_known_server_item(
-    KnownServerItem self,
-    SseSerializer serializer,
-  );
+  void sse_encode_known_server_item(KnownServerItem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_known_server_list(
-    KnownServerList self,
-    SseSerializer serializer,
-  );
+  void sse_encode_known_server_list(KnownServerList self, SseSerializer serializer);
 
   @protected
   void sse_encode_last_message(LastMessage self, SseSerializer serializer);
@@ -2481,10 +2129,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_attachment(
-    List<Attachment> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_attachment(List<Attachment> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
@@ -2493,187 +2138,103 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_call_info(List<CallInfo> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_call_member_info(
-    List<CallMemberInfo> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_call_member_info(List<CallMemberInfo> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_common_room(
-    List<CommonRoom> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_common_room(List<CommonRoom> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_known_server_item(
-    List<KnownServerItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_known_server_item(List<KnownServerItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_markup_span(
-    List<MarkupSpan> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_markup_span(List<MarkupSpan> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_member_item(
-    List<MemberItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_member_item(List<MemberItem> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_mic_band(List<MicBand> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_one_time_invite_link(
-    List<OneTimeInviteLink> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_one_time_invite_link(List<OneTimeInviteLink> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_person(List<Person> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_f_32_strict(
-    Float32List self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_32_loose(
-    List<int> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_prim_u_32_loose(List<int> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_32_strict(
-    Uint32List self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_prim_u_32_strict(Uint32List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_proposal_item(
-    List<ProposalItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_proposal_item(List<ProposalItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_reaction_group(
-    List<ReactionGroup> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_reaction_group(List<ReactionGroup> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_reaction_user(
-    List<ReactionUser> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_reaction_user(List<ReactionUser> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_reader_item(
-    List<ReaderItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_reader_item(List<ReaderItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_record_string_string(
-    List<(String, String)> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_record_string_string(List<(String, String)> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_request_item(
-    List<RequestItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_request_item(List<RequestItem> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_room_item(List<RoomItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_scheduled_item(
-    List<ScheduledItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_scheduled_item(List<ScheduledItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_secret_chat_item(
-    List<SecretChatItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_secret_chat_item(List<SecretChatItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_secret_message(
-    List<SecretMessage> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_secret_message(List<SecretMessage> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_server_file(
-    List<ServerFile> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_server_file(List<ServerFile> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_server_param(
-    List<ServerParam> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_server_param(List<ServerParam> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_server_setting_change(
-    List<ServerSettingChange> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_server_setting_change(List<ServerSettingChange> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_server_setting_item(
-    List<ServerSettingItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_server_setting_item(List<ServerSettingItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_server_user_item(
-    List<ServerUserItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_server_user_item(List<ServerUserItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_space_item(
-    List<SpaceItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_space_item(List<SpaceItem> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_spell_error(
-    List<SpellError> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_spell_error(List<SpellError> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_sticker(List<Sticker> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_sticker_pack_ref(
-    List<StickerPackRef> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_sticker_pack_ref(List<StickerPackRef> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_timeline_item(
-    List<TimelineItem> self,
-    SseSerializer serializer,
-  );
+  void sse_encode_list_timeline_item(List<TimelineItem> self, SseSerializer serializer);
 
   @protected
   void sse_encode_login_input(LoginInput self, SseSerializer serializer);
@@ -2718,237 +2279,130 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_names(Names self, SseSerializer serializer);
 
   @protected
-  void sse_encode_one_time_invite_link(
-    OneTimeInviteLink self,
-    SseSerializer serializer,
-  );
+  void sse_encode_one_time_invite_link(OneTimeInviteLink self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
-  void
-  sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+  void sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
     VideoReader? self,
     SseSerializer serializer,
   );
 
   @protected
-  void
-  sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  void sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     WebPage? self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_app_release(
-    AppRelease? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_app_release(AppRelease? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_attachment(
-    Attachment? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_attachment(Attachment? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_backed_up(
-    BackedUp? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_backed_up(BackedUp? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_call_info(
-    CallInfo? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_call_info(CallInfo? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_call_key(
-    CallKey? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_call_key(CallKey? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_call_log_item(
-    CallLogItem? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_call_log_item(CallLogItem? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_channel_info(
-    ChannelInfo? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_channel_info(ChannelInfo? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_clipboard_image(
-    ClipboardImage? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_clipboard_image(ClipboardImage? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_core_error(
-    CoreError? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_core_error(CoreError? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_deploy_outcome(
-    DeployOutcome? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_deploy_outcome(DeployOutcome? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_error_code(
-    ErrorCode? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_error_code(ErrorCode? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_forwarded(
-    Forwarded? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_forwarded(Forwarded? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_host_info(
-    HostInfo? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_host_info(HostInfo? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_i_64(
-    PlatformInt64? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_input_area(
-    InputArea? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_input_area(InputArea? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_install_options(
-    InstallOptions? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_install_options(InstallOptions? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_installed(
-    Installed? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_installed(Installed? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_invite_link(
-    InviteLink? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_invite_link(InviteLink? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_last_message(
-    LastMessage? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_last_message(LastMessage? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_link_state(
-    LinkState? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_link_state(LinkState? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_mic_limiter(
-    MicLimiter? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_mic_limiter(MicLimiter? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_mic_low_cut(
-    MicLowCut? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_mic_low_cut(MicLowCut? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_mic_noise(
-    MicNoise? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_mic_noise(MicNoise? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_outage(
-    Outage? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_outage(Outage? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_p_2_p_file(
-    P2pFile? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_p_2_p_file(P2pFile? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_presence_info(
-    PresenceInfo? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_presence_info(PresenceInfo? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_relay_info(
-    RelayInfo? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_relay_info(RelayInfo? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_reply_preview(
-    ReplyPreview? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_reply_preview(ReplyPreview? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_room_item(
-    RoomItem? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_room_item(RoomItem? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_space_code(
-    SpaceCode? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_space_code(SpaceCode? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_space_invite_card(
-    SpaceInviteCard? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_space_invite_card(SpaceInviteCard? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_sticker_info(
-    StickerInfo? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_sticker_info(StickerInfo? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_sticker_pack_ref(
-    StickerPackRef? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_sticker_pack_ref(StickerPackRef? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_timeline_item(
-    TimelineItem? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_timeline_item(TimelineItem? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -2957,22 +2411,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_user_status(
-    UserStatus? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_user_status(UserStatus? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_video_frame(
-    VideoFrame? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_box_autoadd_video_frame(VideoFrame? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_list_prim_u_8_strict(
-    Uint8List? self,
-    SseSerializer serializer,
-  );
+  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
 
   @protected
   void sse_encode_outage(Outage self, SseSerializer serializer);
@@ -2996,10 +2441,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_person_note(PersonNote self, SseSerializer serializer);
 
   @protected
-  void sse_encode_personal_invite_link(
-    PersonalInviteLink self,
-    SseSerializer serializer,
-  );
+  void sse_encode_personal_invite_link(PersonalInviteLink self, SseSerializer serializer);
 
   @protected
   void sse_encode_pointer(Pointer self, SseSerializer serializer);
@@ -3008,19 +2450,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_pointer_kind(PointerKind self, SseSerializer serializer);
 
   @protected
-  void sse_encode_presence_activity(
-    PresenceActivity self,
-    SseSerializer serializer,
-  );
+  void sse_encode_presence_activity(PresenceActivity self, SseSerializer serializer);
 
   @protected
   void sse_encode_presence_info(PresenceInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_privacy_settings(
-    PrivacySettings self,
-    SseSerializer serializer,
-  );
+  void sse_encode_privacy_settings(PrivacySettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_proposal_item(ProposalItem self, SseSerializer serializer);
@@ -3035,25 +2471,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_reader_item(ReaderItem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_record_sound_kind(
-    RecordSoundKind self,
-    SseSerializer serializer,
-  );
+  void sse_encode_record_sound_kind(RecordSoundKind self, SseSerializer serializer);
 
   @protected
-  void sse_encode_record_string_string(
-    (String, String) self,
-    SseSerializer serializer,
-  );
+  void sse_encode_record_string_string((String, String) self, SseSerializer serializer);
 
   @protected
   void sse_encode_register_input(RegisterInput self, SseSerializer serializer);
 
   @protected
-  void sse_encode_registration_mode(
-    RegistrationMode self,
-    SseSerializer serializer,
-  );
+  void sse_encode_registration_mode(RegistrationMode self, SseSerializer serializer);
 
   @protected
   void sse_encode_relay_info(RelayInfo self, SseSerializer serializer);
@@ -3068,10 +2495,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_restore_secret(RestoreSecret self, SseSerializer serializer);
 
   @protected
-  void sse_encode_restore_secret_kind(
-    RestoreSecretKind self,
-    SseSerializer serializer,
-  );
+  void sse_encode_restore_secret_kind(RestoreSecretKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_role(Role self, SseSerializer serializer);
@@ -3086,10 +2510,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_scheduled_item(ScheduledItem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_secret_chat_item(
-    SecretChatItem self,
-    SseSerializer serializer,
-  );
+  void sse_encode_secret_chat_item(SecretChatItem self, SseSerializer serializer);
 
   @protected
   void sse_encode_secret_message(SecretMessage self, SseSerializer serializer);
@@ -3113,10 +2534,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_server_file(ServerFile self, SseSerializer serializer);
 
   @protected
-  void sse_encode_server_file_kind(
-    ServerFileKind self,
-    SseSerializer serializer,
-  );
+  void sse_encode_server_file_kind(ServerFileKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_server_files(ServerFiles self, SseSerializer serializer);
@@ -3131,28 +2549,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_server_param(ServerParam self, SseSerializer serializer);
 
   @protected
-  void sse_encode_server_setting_change(
-    ServerSettingChange self,
-    SseSerializer serializer,
-  );
+  void sse_encode_server_setting_change(ServerSettingChange self, SseSerializer serializer);
 
   @protected
-  void sse_encode_server_setting_item(
-    ServerSettingItem self,
-    SseSerializer serializer,
-  );
+  void sse_encode_server_setting_item(ServerSettingItem self, SseSerializer serializer);
 
   @protected
-  void sse_encode_server_setting_kind(
-    ServerSettingKind self,
-    SseSerializer serializer,
-  );
+  void sse_encode_server_setting_kind(ServerSettingKind self, SseSerializer serializer);
 
   @protected
-  void sse_encode_server_user_item(
-    ServerUserItem self,
-    SseSerializer serializer,
-  );
+  void sse_encode_server_user_item(ServerUserItem self, SseSerializer serializer);
 
   @protected
   void sse_encode_session(Session self, SseSerializer serializer);
@@ -3164,16 +2570,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_space_code(SpaceCode self, SseSerializer serializer);
 
   @protected
-  void sse_encode_space_invite_card(
-    SpaceInviteCard self,
-    SseSerializer serializer,
-  );
+  void sse_encode_space_invite_card(SpaceInviteCard self, SseSerializer serializer);
 
   @protected
-  void sse_encode_space_invite_link(
-    SpaceInviteLink self,
-    SseSerializer serializer,
-  );
+  void sse_encode_space_invite_link(SpaceInviteLink self, SseSerializer serializer);
 
   @protected
   void sse_encode_space_item(SpaceItem self, SseSerializer serializer);
@@ -3194,10 +2594,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sticker_pack(StickerPack self, SseSerializer serializer);
 
   @protected
-  void sse_encode_sticker_pack_ref(
-    StickerPackRef self,
-    SseSerializer serializer,
-  );
+  void sse_encode_sticker_pack_ref(StickerPackRef self, SseSerializer serializer);
 
   @protected
   void sse_encode_timeline_item(TimelineItem self, SseSerializer serializer);
@@ -3221,10 +2618,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
-  void sse_encode_update_download(
-    UpdateDownload self,
-    SseSerializer serializer,
-  );
+  void sse_encode_update_download(UpdateDownload self, SseSerializer serializer);
 
   @protected
   void sse_encode_update_kind(UpdateKind self, SseSerializer serializer);
@@ -3244,51 +2638,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 class RustLibWire implements BaseWire {
   RustLibWire.fromExternalLibrary(ExternalLibrary lib);
 
-  void
-  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
     int ptr,
   ) => wasmModule
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(ptr);
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(ptr);
+
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(ptr);
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(ptr);
+
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(int ptr) =>
+      wasmModule.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
         ptr,
       );
 
-  void
-  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
-    int ptr,
-  ) => wasmModule
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
-        ptr,
-      );
-
-  void
-  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-    int ptr,
-  ) => wasmModule
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-        ptr,
-      );
-
-  void
-  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-    int ptr,
-  ) => wasmModule
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-        ptr,
-      );
-
-  void
-  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
-    int ptr,
-  ) => wasmModule
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
-        ptr,
-      );
-
-  void
-  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
-    int ptr,
-  ) => wasmModule
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(int ptr) =>
+      wasmModule.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
         ptr,
       );
 }
@@ -3300,32 +2676,22 @@ external RustLibWasmModule get wasmModule;
 @anonymous
 extension type RustLibWasmModule._(JSObject _) implements JSObject {
   external void
-  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(int ptr);
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(int ptr);
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(int ptr);
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(int ptr);
+
+  external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     int ptr,
   );
 
-  external void
-  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerKokshaClient(
-    int ptr,
-  );
-
-  external void
-  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-    int ptr,
-  );
-
-  external void
-  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerVideoReader(
-    int ptr,
-  );
-
-  external void
-  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
-    int ptr,
-  );
-
-  external void
-  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
+  external void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebPage(
     int ptr,
   );
 }

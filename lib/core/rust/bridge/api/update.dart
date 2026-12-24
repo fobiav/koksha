@@ -15,21 +15,14 @@ String appVersion() => RustLib.instance.api.crateApiUpdateAppVersion();
 bool updateSupported() => RustLib.instance.api.crateApiUpdateUpdateSupported();
 
 /// Looks for a newer version on GitHub; `dir` is the folder for updates.
-Future<AppRelease?> updateCheck({required String dir}) =>
-    RustLib.instance.api.crateApiUpdateUpdateCheck(dir: dir);
+Future<AppRelease?> updateCheck({required String dir}) => RustLib.instance.api.crateApiUpdateUpdateCheck(dir: dir);
 
 /// Downloads and unpacks a version into `dir` (a folder only for updates).
-Stream<UpdateDownload> updateDownload({
-  required AppRelease release,
-  required String dir,
-}) => RustLib.instance.api.crateApiUpdateUpdateDownload(
-  release: release,
-  dir: dir,
-);
+Stream<UpdateDownload> updateDownload({required AppRelease release, required String dir}) =>
+    RustLib.instance.api.crateApiUpdateUpdateDownload(release: release, dir: dir);
 
 /// Starts putting the unpacked version in place of this one. After that the app must exit.
-Future<void> updateInstall({required String path}) =>
-    RustLib.instance.api.crateApiUpdateUpdateInstall(path: path);
+Future<void> updateInstall({required String path}) => RustLib.instance.api.crateApiUpdateUpdateInstall(path: path);
 
 /// A newer version of the app.
 class AppRelease {
@@ -38,16 +31,10 @@ class AppRelease {
   final BigInt size;
   final String sha256;
 
-  const AppRelease({
-    required this.version,
-    required this.url,
-    required this.size,
-    required this.sha256,
-  });
+  const AppRelease({required this.version, required this.url, required this.size, required this.sha256});
 
   @override
-  int get hashCode =>
-      version.hashCode ^ url.hashCode ^ size.hashCode ^ sha256.hashCode;
+  int get hashCode => version.hashCode ^ url.hashCode ^ size.hashCode ^ sha256.hashCode;
 
   @override
   bool operator ==(Object other) =>

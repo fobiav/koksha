@@ -13,6 +13,7 @@ import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
 import 'package:koksha/core/desktop/desktop.dart';
+import 'package:koksha/core/errors.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/call_service.dart';
 import 'package:koksha/core/notifications/notifications.dart';
@@ -361,6 +362,50 @@ void main() {
     expect(client.calls.where((x) => x == 'join !r'), hasLength(2));
     expect(c.read(activeCallProvider)?.call.members, hasLength(2));
     expect(engine.connected, isTrue);
+  });
+
+  test('the call server was restarted: the call, the microphone and the stream return', () async {
+    final both = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) =>
+        JoinedCall(call: both, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final first = engine;
+    final c = container();
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    final key = Uint8List.fromList(List.filled(32, 7));
+    client.push(keyUpdate(key, 3));
+    await flush();
+    await ctl.watchScreen('$bob|B', ScreenWatch.full);
+    await ctl.startScreenShare(const ScreenSource(id: '42', name: 'Browser', window: true));
+
+    // The server is not up yet at the first attempt.
+    final failed = FakeEngine()..connectError = StateError('no connection');
+    engine = failed;
+    first
+      ..lost = true
+      ..changesForTest();
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider)?.phase, CallPhase.connecting);
+    final second = engine = FakeEngine();
+    await Future<void>.delayed(comeBackPause + const Duration(milliseconds: 100));
+    expect(second.connected, isTrue);
+    expect(second.connectedKey, key);
+    expect(second.watched, {'$bob|B': ScreenWatch.full});
+    expect(second.sharing?.id, '42');
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+    expect(c.read(activeCallProvider)?.sharing, isTrue);
+    expect(client.calls, isNot(contains('leave !r')));
+
+    // The room was deleted meanwhile: there is nowhere to return.
+    client.onJoin = (_) =>
+        throw const CoreError(kind: CoreErrorKind.api, apiCode: ErrorCode.notFound, message: 'no room');
+    second
+      ..lost = true
+      ..changesForTest();
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider), isNull);
   });
 
   test('no microphone: the call goes on without it', () async {

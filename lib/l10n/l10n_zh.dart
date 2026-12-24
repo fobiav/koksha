@@ -1787,6 +1787,18 @@ class L10nZh extends L10n {
   String get stickerRemovePack => '移除贴纸包';
 
   @override
+  String get stickerDeletePack => '彻底删除';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return '彻底删除贴纸包“$name”？';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      '贴纸包及其文件将从服务器删除。已发送的贴纸将不再显示，添加了该贴纸包的人也一样。';
+
+  @override
   String get stickerRemove => '移除贴纸';
 
   @override

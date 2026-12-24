@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_active.dart';
+import '../errors.dart';
 import '../log.dart';
 import '../messaging/messaging.dart';
 import '../messaging/presence.dart';
@@ -301,6 +302,11 @@ const keyCheckPeriod = Duration(seconds: 5);
 /// period.
 const keyCheckSoon = Duration(milliseconds: 500);
 
+/// The connection to the call server is lost for good (the server is being restarted): how long to
+/// try to come back and the pause between attempts.
+const comeBackLimit = Duration(minutes: 3);
+const comeBackPause = Duration(seconds: 2);
+
 /// How long to wait for someone in a direct chat or group before hanging up.
 const aloneLimit = Duration(minutes: 5);
 
@@ -308,6 +314,18 @@ const aloneLimit = Duration(minutes: 5);
 final _selfProvider = Provider<(bool, bool)>(
   (ref) => (ref.watch(micOpenProvider), ref.watch(selfAudioProvider.select((x) => x.deafened))),
 );
+
+/// One attempt to get into the call: the engine, the answer of the server and the microphone being
+/// opened.
+class _Attempt {
+  _Attempt(this.engine, this.joined, this.prepared);
+
+  final CallEngine engine;
+  final Future<JoinedCall> joined;
+  final Future<void> prepared;
+
+  void cancel() => unawaited(prepared.then((_) => engine.disconnect()));
+}
 
 class ActiveCallController extends Notifier<ActiveCall?> {
   CallEngine? _engine;
@@ -427,63 +445,76 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     await _leaving;
     if (state != null) return;
     final clock = Stopwatch()..start();
-    final engine = ref.read(callEngineFactoryProvider)();
-    final mic = ref.read(microphoneProvider);
-    final self = ref.read(selfAudioProvider);
-    final processing = _mic = _micProcessing();
-    final devices = _devices = _callDevices();
-    // The microphone opens while the server answers. Without it the call goes on in silence.
-    final prepared = () async {
-      if (mic.supported) await mic.prepare();
-      await engine.prepare(mic: processing, micOn: self.mic, devices: devices);
-    }().catchError((Object e) => appLog.error('Call (microphone)', e));
+    final attempt = _open(roomId);
     final JoinedCall joined;
     try {
-      joined = await c.joinCall(roomId: roomId);
+      joined = await attempt.joined;
     } catch (_) {
-      unawaited(prepared.then((_) => engine.disconnect()));
+      attempt.cancel();
       rethrow;
     }
     final answered = clock.elapsedMilliseconds;
     ref.read(silentCallsProvider.notifier).add(joined.call.callId);
-    _engine = engine;
     final alone = joined.call.members.length == 1;
     _key = alone ? _newKey() : null;
     _keyIndex = 0;
     state = ActiveCall(
       roomId: roomId,
-      micOn: self.mic,
+      micOn: ref.read(selfAudioProvider).mic,
       call: joined.call,
       phase: alone ? CallPhase.connecting : CallPhase.waitingKey,
     );
-    _engineSub = engine.changes.listen((_) => _onEngine());
-    _dataSub = engine.data.listen(_onData);
     _met = !alone;
     _ping = Timer.periodic(const Duration(seconds: 30), (_) {
       if (state != null) unawaited(c.pingCall(roomId: roomId).catchError((Object _) {}));
     });
+    final engine = attempt.engine;
     try {
-      if (self.deafened) await engine.setDeafened(true);
-      await prepared;
-      if (_engine != engine) return;
-      await engine.connect(url: joined.url, token: joined.token, key: _key, keyIndex: _keyIndex);
+      if (!await _connect(attempt, joined)) return;
     } catch (e) {
       appLog.error('Call', e);
       await leave();
       rethrow;
     }
-    if (_engine != engine) return;
     _sound(AppSound.join);
     appLog.add(
       'Call',
       'connected in ${clock.elapsedMilliseconds} ms (server $answered ms), '
           'participants: ${joined.call.members.length}, key: ${_key == null ? 'waiting' : 'ready'}',
     );
-    unawaited(_openMicrophone(engine, mic, clock));
+    unawaited(_openMicrophone(engine, clock));
     _checkKey = Timer.periodic(keyCheckPeriod, (_) => _tellKey());
+    _streamLog = Timer.periodic(_streamLogPeriod, (_) => unawaited(_logStream()));
     if (_key != null && state != null) state = state!.copyWith(phase: CallPhase.live);
     _requestKey();
     _checkAlone();
+  }
+
+  /// Asks the server to join and opens the microphone meanwhile. Without a microphone the call
+  /// goes on in silence.
+  _Attempt _open(String roomId) {
+    final engine = ref.read(callEngineFactoryProvider)();
+    final mic = ref.read(microphoneProvider);
+    final self = ref.read(selfAudioProvider);
+    final processing = _mic = _micProcessing();
+    final devices = _devices = _callDevices();
+    final prepared = () async {
+      if (mic.supported) await mic.prepare();
+      await engine.prepare(mic: processing, micOn: self.mic, devices: devices);
+    }().catchError((Object e) => appLog.error('Call (microphone)', e));
+    return _Attempt(engine, _client!.joinCall(roomId: roomId), prepared);
+  }
+
+  /// Connects the engine and gives it everything the call has. `false`: the call ended meanwhile.
+  Future<bool> _connect(_Attempt attempt, JoinedCall joined) async {
+    final engine = _engine = attempt.engine;
+    _engineSub = engine.changes.listen((_) => _onEngine());
+    _dataSub = engine.data.listen(_onData);
+    if (ref.read(selfAudioProvider).deafened) await engine.setDeafened(true);
+    await attempt.prepared;
+    if (_engine != engine) return false;
+    await engine.connect(url: joined.url, token: joined.token, key: _key, keyIndex: _keyIndex);
+    if (_engine != engine) return false;
     _applyMuted();
     _applyMaster();
     // Volumes of people from previous calls.
@@ -491,10 +522,118 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       final (user, screen) = CallVolumes.parse(key);
       unawaited(engine.setVolume(user, v, screen: screen).catchError((Object _) {}));
     }
+    return true;
+  }
+
+  static const _streamLogPeriod = Duration(seconds: 10);
+  Timer? _streamLog;
+  CallStats? _lastStats;
+
+  /// What the streams really look like: the first question when the picture is bad.
+  Future<void> _logStream() async {
+    final people = state?.participants ?? const <EngineParticipant>[];
+    if (!people.any((p) => p.local ? p.screenOn : p.watching)) {
+      _lastStats = null;
+      return;
+    }
+    final CallStats? now;
+    try {
+      now = await _engine?.stats();
+    } catch (_) {
+      return;
+    }
+    final last = _lastStats;
+    _lastStats = now;
+    if (now == null || last == null) return;
+    final s = now.since(last, _streamLogPeriod.inMilliseconds / 1000);
+    if (s.videoOut case final v?) appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s');
+    if (s.videoIn case final v?) appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s');
+  }
+
+  bool _comingBack = false;
+
+  /// The connection is lost and LiveKit has given up: the call server or the whole machine is being
+  /// restarted. The call stays on the screen; as soon as the server answers, everything returns as
+  /// it was: the key, the microphone, the camera, the own stream and the watched ones.
+  Future<void> _comeBack() async {
+    final before = state;
+    if (before == null || _comingBack) return;
+    _comingBack = true;
+    appLog.add('Call', 'the connection is lost, coming back');
+    final clock = Stopwatch()..start();
+    bool over() => state?.call.callId != before.call.callId;
+    final shared = _shared;
+    final watched = {...?_engine?.watched};
+    try {
+      state = before.copyWith(phase: CallPhase.connecting, participants: const []);
+      while (!over()) {
+        await _dropEngine();
+        if (clock.elapsed > comeBackLimit) return await leave();
+        final attempt = _open(before.roomId);
+        try {
+          final joined = await attempt.joined;
+          if (over()) {
+            // Hung up while the server was answering.
+            attempt.cancel();
+            if (state == null) await _client?.leaveCall(roomId: before.roomId);
+            return;
+          }
+          for (final MapEntry(key: identity, value: mode) in watched.entries) {
+            await attempt.engine.watchScreen(identity, mode);
+          }
+          state = state!.copyWith(call: joined.call);
+          if (await _connect(attempt, joined)) break;
+          return;
+        } catch (e) {
+          appLog.error('Call (coming back)', e);
+          if (_engine != attempt.engine) attempt.cancel();
+          // The room or the right to be in it is gone.
+          if (e is CoreError && const {ErrorCode.notFound, ErrorCode.forbidden}.contains(e.apiCode)) {
+            return over() ? null : await leave();
+          }
+          await Future<void>.delayed(comeBackPause);
+        }
+      }
+      if (over()) return;
+      appLog.add('Call', 'back in ${clock.elapsedMilliseconds} ms');
+      state = state!.copyWith(phase: _key == null ? CallPhase.waitingKey : CallPhase.live);
+      // Lost again already: the next attempt restores the rest.
+    } finally {
+      _comingBack = false;
+    }
+    final engine = _engine;
+    if (engine == null) return;
+    _onEngine();
+    unawaited(_openMicrophone(engine, clock));
+    _tellKeySoon();
+    _checkAlone();
+    try {
+      if (before.cameraOn) await setCamera(true);
+      if (before.sharing && shared != null && _engine == engine) {
+        await startScreenShare(shared, mode: _sharedMode);
+        final video = _sharedMode != ScreenMode.sound && !before.screenOn;
+        final sound = _sharedMode != ScreenMode.video && !before.screenSound;
+        if (video || sound) await setScreenPart(video: video ? false : null, sound: sound ? false : null);
+      }
+    } catch (_) {
+      // Already in the log: the window may be closed by now.
+    }
+  }
+
+  Future<void> _dropEngine() async {
+    final e = _engine;
+    _engine = null;
+    _present = const {};
+    await _engineSub?.cancel();
+    await _dataSub?.cancel();
+    _engineSub = null;
+    _dataSub = null;
+    await e?.disconnect();
   }
 
   /// The others are already heard; the own microphone joins them.
-  Future<void> _openMicrophone(CallEngine engine, Microphone mic, Stopwatch clock) async {
+  Future<void> _openMicrophone(CallEngine engine, Stopwatch clock) async {
+    final mic = ref.read(microphoneProvider);
     // Turned off while connecting: it opens when it is turned on.
     if (state?.micOn == true && !mutedByAdmin) {
       try {
@@ -746,13 +885,13 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// Share a screen or window the way it was chosen last time (the picker
   /// writes the choice to settings). While sharing it changes the stream: those
   /// who watch it stay.
-  Future<void> startScreenShare(ScreenSource source) async {
+  Future<void> startScreenShare(ScreenSource source, {ScreenMode? mode}) async {
     final e = _engine;
     if (e == null || state == null) return;
     final s = ref.read(settingsProvider.notifier);
     final options = ScreenShareOptions(
       // Only Windows can capture system sound.
-      mode: isWindows ? s.valueOf(screenModeSetting) : ScreenMode.video,
+      mode: isWindows ? mode ?? s.valueOf(screenModeSetting) : ScreenMode.video,
       quality: s.valueOf(screenQualitySetting),
       codec: s.valueOf(screenCodecSetting),
     );
@@ -809,25 +948,24 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _alone?.cancel();
     _askKey?.cancel();
     _checkKey?.cancel();
-    _ping = _alone = _askKey = _checkKey = null;
+    _streamLog?.cancel();
+    _ping = _alone = _askKey = _checkKey = _streamLog = null;
+    _lastStats = null;
     _checkSoon?.cancel();
     _retryKey?.cancel();
     _checkSoon = _retryKey = null;
-    _present = const {};
     _givenAgain.clear();
-    await _engineSub?.cancel();
-    await _dataSub?.cancel();
-    _engineSub = null;
-    _dataSub = null;
     _prevKey = null;
-    await e?.disconnect();
+    _engine = e;
+    await _dropEngine();
   }
 
   void _onEngine() {
     final e = _engine;
     if (e == null || state == null) return;
+    if (_comingBack && !e.disconnected) return;
     if (e.disconnected) {
-      unawaited(leave());
+      unawaited(e.lost ? _comeBack() : leave());
       return;
     }
     final people = e.participants;
@@ -905,6 +1043,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// hang-up before this call: the server knows. A device that was silent for long (sleep, a break
   /// in the network) is removed too: if the call goes on, it comes back by itself.
   Future<void> _checkRemoved(ActiveCall s) async {
+    if (_comingBack) return;
     try {
       final now = await _client?.call(roomId: s.roomId);
       if (now != null && now.callId == s.call.callId) {

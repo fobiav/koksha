@@ -410,6 +410,12 @@ class FakeClient extends Fake implements KokshaClient {
   Future<void> removeStickerPack({required String uri}) async => calls.add('remove pack $uri');
 
   @override
+  Future<void> deleteStickerPack({required StickerPackRef pack}) async {
+    calls.add('delete pack ${pack.uri}');
+    packs.remove(pack);
+  }
+
+  @override
   String sendSticker({required String roomId, required StickerPackRef pack, required Sticker sticker}) {
     calls.add('sticker $roomId ${sticker.id}');
     return 'txn';

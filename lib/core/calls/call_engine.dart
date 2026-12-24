@@ -265,6 +265,9 @@ abstract interface class CallEngine {
   /// loaded until asked for).
   Future<void> watchScreen(String identity, ScreenWatch mode);
 
+  /// What was chosen with [watchScreen], by identity.
+  Map<String, ScreenWatch> get watched;
+
   /// Send to all participants over the reliable data channel (already
   /// encrypted).
   Future<void> sendData(String topic, Uint8List data);
@@ -289,6 +292,10 @@ abstract interface class CallEngine {
 
   /// The connection to LiveKit is lost for good.
   bool get disconnected;
+
+  /// [disconnected] because the connection was lost, not because the server let this device go: it
+  /// makes sense to connect again.
+  bool get lost;
 
   /// A participant's video or `null` if the camera is off.
   Widget? videoOf(String identity);

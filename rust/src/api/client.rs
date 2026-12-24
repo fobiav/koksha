@@ -351,6 +351,12 @@ impl KokshaClient {
         on_core(async move { c.remove_sticker_pack(&uri).await }).await
     }
 
+    /// Delete an own pack with its files from the server.
+    pub async fn delete_sticker_pack(&self, pack: StickerPackRef) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.delete_sticker_pack(&pack).await }).await
+    }
+
     /// Send a sticker; returns `txn_id`.
     #[frb(sync)]
     pub fn send_sticker(

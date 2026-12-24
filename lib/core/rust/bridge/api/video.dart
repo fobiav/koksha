@@ -15,27 +15,13 @@ Future<bool> videoSound({required String path, required String to}) =>
     RustLib.instance.api.crateApiVideoVideoSound(path: path, to: to);
 
 /// A picture (RGBA) → WebP for a sticker, within the server limit.
-Future<Uint8List?> stickerPicture({
-  required int width,
-  required int height,
-  required List<int> rgba,
-}) => RustLib.instance.api.crateApiVideoStickerPicture(
-  width: width,
-  height: height,
-  rgba: rgba,
-);
+Future<Uint8List?> stickerPicture({required int width, required int height, required List<int> rgba}) =>
+    RustLib.instance.api.crateApiVideoStickerPicture(width: width, height: height, rgba: rgba);
 
 /// A sticker (WebM or WebP) prepared for showing at `size` pixels: WebP into the file `to`. `false`
 /// if it cannot be read, then the original is shown.
-Future<bool> stickerView({
-  required String path,
-  required int size,
-  required String to,
-}) => RustLib.instance.api.crateApiVideoStickerView(
-  path: path,
-  size: size,
-  to: to,
-);
+Future<bool> stickerView({required String path, required int size, required String to}) =>
+    RustLib.instance.api.crateApiVideoStickerView(path: path, size: size, to: to);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VideoReader>>
 abstract class VideoReader implements RustOpaqueInterface {
@@ -47,15 +33,8 @@ abstract class VideoReader implements RustOpaqueInterface {
   Future<VideoFrame?> next({required PlatformInt64 fromMs});
 
   /// Open a file; `None` if the system cannot read it.
-  static Future<VideoReader?> open({
-    required String path,
-    required int maxWidth,
-    required int maxHeight,
-  }) => RustLib.instance.api.crateApiVideoVideoReaderOpen(
-    path: path,
-    maxWidth: maxWidth,
-    maxHeight: maxHeight,
-  );
+  static Future<VideoReader?> open({required String path, required int maxWidth, required int maxHeight}) =>
+      RustLib.instance.api.crateApiVideoVideoReaderOpen(path: path, maxWidth: maxWidth, maxHeight: maxHeight);
 
   Future<void> seek({required PlatformInt64 ms});
 
@@ -71,16 +50,10 @@ class VideoFrame {
   final PlatformInt64 ts;
   final Uint8List bgra;
 
-  const VideoFrame({
-    required this.width,
-    required this.height,
-    required this.ts,
-    required this.bgra,
-  });
+  const VideoFrame({required this.width, required this.height, required this.ts, required this.bgra});
 
   @override
-  int get hashCode =>
-      width.hashCode ^ height.hashCode ^ ts.hashCode ^ bgra.hashCode;
+  int get hashCode => width.hashCode ^ height.hashCode ^ ts.hashCode ^ bgra.hashCode;
 
   @override
   bool operator ==(Object other) =>

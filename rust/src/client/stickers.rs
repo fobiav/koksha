@@ -173,6 +173,11 @@ fn bad(msg: &str) -> CoreError {
     CoreError::api(ErrorCode::BadRequest, msg)
 }
 
+/// Where the local copy of a pack is.
+fn pack_cache(sha256: &str) -> String {
+    format!("sticker.pack.{sha256}")
+}
+
 fn link_attachment(l: &PackLink) -> Attachment {
     Attachment {
         uri: l.uri.clone(),
@@ -256,7 +261,7 @@ impl Client {
 
     pub(super) async fn pack_file(&self, pack: &StickerPackRef) -> CoreResult<PackFile> {
         let link = PackLink::from(pack);
-        let cache = format!("sticker.pack.{}", link.sha256);
+        let cache = pack_cache(&link.sha256);
         let bytes = match self.inner.store.kv_get(&cache)? {
             Some(b) => b,
             None => {
@@ -328,7 +333,7 @@ impl Client {
         let att = self.upload_bytes(PACK_FILE.into(), bytes.clone()).await?;
         self.inner
             .store
-            .kv_set(&format!("sticker.pack.{}", att.sha256), &bytes)?;
+            .kv_set(&pack_cache(&att.sha256), &bytes)?;
         Ok(PackLink {
             uri: att.uri,
             key: att.key,
@@ -491,8 +496,10 @@ impl Client {
     /// Add someone's pack (for example, from a received sticker).
     pub async fn add_sticker_pack(&self, pack: &StickerPackRef) -> CoreResult<StickerPackRef> {
         let full = self.sticker_pack(pack).await?;
+        // An own pack that was removed from the panel comes back as an own one.
+        let own = self.own_uploads().await.is_ok_and(|f| f.contains(&pack.uri));
         let link = PackLink {
-            own: false,
+            own,
             ..PackLink::from(&full.pack)
         };
         let r = StickerPackRef::from(&link);
@@ -508,6 +515,50 @@ impl Client {
     /// Remove a pack from the own panel.
     pub async fn remove_sticker_pack(&self, uri: &str) -> CoreResult<()> {
         self.save_links(|l| l.retain(|x| x.uri != uri)).await
+    }
+
+    /// Delete an own pack with its files from the server: nobody sees its stickers any more, also
+    /// the ones already sent. Files that other own packs use stay.
+    pub async fn delete_sticker_pack(&self, pack: &StickerPackRef) -> CoreResult<()> {
+        let mut files = match self.pack_file(pack).await {
+            Ok(f) => f.stickers.into_iter().map(|s| s.file.uri).collect(),
+            // The pack itself is gone already, only the link is left.
+            Err(e) if e.api_code == Some(ErrorCode::NotFound) => Vec::new(),
+            Err(e) => return Err(e),
+        };
+        for other in self.sticker_packs() {
+            if other.own && other.uri != pack.uri {
+                let used = self.pack_file(&other).await?.stickers;
+                files.retain(|uri| !used.iter().any(|s| s.file.uri == *uri));
+            }
+        }
+        // The pack goes last: if the connection breaks, the deletion can be repeated.
+        files.push(pack.uri.clone());
+        self.delete_server_files(&files).await?;
+        self.inner.store.kv_delete(&pack_cache(&pack.sha256))?;
+        self.remove_sticker_pack(&pack.uri).await
+    }
+
+    /// Older versions added an own pack from a sent sticker as someone else's one, and it was no
+    /// longer edited or updated.
+    pub(super) async fn recognize_own_packs(&self) -> CoreResult<()> {
+        if self.sticker_packs().iter().all(|p| p.own) {
+            return Ok(());
+        }
+        let mine = self.own_uploads().await?;
+        if self
+            .sticker_packs()
+            .iter()
+            .any(|p| !p.own && mine.contains(&p.uri))
+        {
+            self.save_links(|l| {
+                for x in l {
+                    x.own |= mine.contains(&x.uri);
+                }
+            })
+            .await?;
+        }
+        Ok(())
     }
 
     /// Send a sticker; returns `txn_id`.

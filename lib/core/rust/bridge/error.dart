@@ -22,16 +22,10 @@ class CoreError implements FrbException {
   /// The new address if the account has moved (`api_code == Gone`).
   final String? movedTo;
 
-  const CoreError({
-    required this.kind,
-    this.apiCode,
-    required this.message,
-    this.movedTo,
-  });
+  const CoreError({required this.kind, this.apiCode, required this.message, this.movedTo});
 
   @override
-  int get hashCode =>
-      kind.hashCode ^ apiCode.hashCode ^ message.hashCode ^ movedTo.hashCode;
+  int get hashCode => kind.hashCode ^ apiCode.hashCode ^ message.hashCode ^ movedTo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -102,14 +96,4 @@ enum CoreErrorKind {
   p2P,
 }
 
-enum ErrorCode {
-  badRequest,
-  unauthorized,
-  forbidden,
-  notFound,
-  conflict,
-  rateLimited,
-  internal,
-  unavailable,
-  gone,
-}
+enum ErrorCode { badRequest, unauthorized, forbidden, notFound, conflict, rateLimited, internal, unavailable, gone }

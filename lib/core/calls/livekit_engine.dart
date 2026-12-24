@@ -84,11 +84,29 @@ class LiveKitEngine implements CallEngine {
 
   final _watching = <String, ScreenWatch>{};
 
+  /// Whoever comes back after a break in the connection is watched as before; after a longer
+  /// absence it is another stream.
+  static const _remember = Duration(minutes: 2);
+  final _goneSince = <String, DateTime>{};
+
   @override
   Stream<void> get changes => _changes.stream;
 
   @override
   bool get disconnected => _disconnected;
+
+  bool _lost = false;
+
+  @override
+  bool get lost => _lost;
+
+  /// The server does not want this device in the call; everything else is a broken connection.
+  static const _letGo = {
+    lk.DisconnectReason.clientInitiated,
+    lk.DisconnectReason.duplicateIdentity,
+    lk.DisconnectReason.participantRemoved,
+    lk.DisconnectReason.roomDeleted,
+  };
 
   void _changed() {
     if (!_changes.isClosed) _changes.add(null);
@@ -180,13 +198,22 @@ class LiveKitEngine implements CallEngine {
     final listener = room.createListener();
     _listener = listener;
     listener
-      ..on<lk.RoomDisconnectedEvent>((_) {
+      ..on<lk.RoomDisconnectedEvent>((e) {
         _disconnected = true;
+        _lost = !_letGo.contains(e.reason);
+        appLog.add('Call', 'disconnected: ${e.reason?.name}');
         _changed();
       })
       // After a break in the network the room is built anew, and what others were
       // publishing meanwhile comes without an event.
-      ..on<lk.RoomReconnectedEvent>((_) => unawaited(_subscribeAll()))
+      ..on<lk.RoomReconnectingEvent>((_) => appLog.add('Call', 'the connection is lost, restoring'))
+      ..on<lk.RoomReconnectedEvent>((_) {
+        appLog.add('Call', 'the connection is restored');
+        unawaited(_subscribeAll());
+        if (_publication(room.localParticipant!, lk.TrackSource.screenShareVideo) case final screen?) {
+          unawaited(_fitScreen(screen.track));
+        }
+      })
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
       ..on<lk.TrackSubscribedEvent>((e) => unawaited(_applyVolume(e.participant)))
       ..on<lk.DataReceivedEvent>((e) {
@@ -195,7 +222,11 @@ class LiveKitEngine implements CallEngine {
         _data.add(EngineData(identity: e.participantIdentity, topic: topic, data: Uint8List.fromList(e.data)));
       })
       ..on<lk.TrackE2EEStateEvent>(_onCryptoState)
-      ..on<lk.ParticipantDisconnectedEvent>((e) => _watching.remove(e.participant.identity))
+      ..on<lk.ParticipantDisconnectedEvent>((e) => _goneSince[e.participant.identity] = DateTime.now())
+      ..on<lk.ParticipantConnectedEvent>((e) {
+        final since = _goneSince.remove(e.participant.identity);
+        if (since != null && DateTime.now().difference(since) > _remember) _watching.remove(e.participant.identity);
+      })
       ..on<lk.RoomEvent>((_) => _changed());
     // Streams are not loaded by themselves: only voices and cameras are, a
     // stream comes with "Watch".
@@ -436,6 +467,9 @@ class LiveKitEngine implements CallEngine {
   }
 
   @override
+  Map<String, ScreenWatch> get watched => _watching;
+
+  @override
   Future<void> watchScreen(String identity, ScreenWatch mode) async {
     _watching[identity] = mode;
     final p = _room?.remoteParticipants.values.where((r) => r.identity == identity).firstOrNull;
@@ -674,15 +708,21 @@ class LiveKitEngine implements CallEngine {
     // The capture gives the screen in its native size; scale it down to the
     // chosen one.
     final area = bridge.sourceSize(sourceId: source.id, window: source.window);
-    final scale = area == null ? 1.0 : math.max(1.0, math.max(area.width / q.width, area.height / q.height));
-    final sender = video.sender;
-    if (scale > 1 && sender != null) {
-      final params = sender.parameters;
-      for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
-        e.scaleResolutionDownBy = scale;
-      }
-      await sender.setParameters(params);
+    _screenScale = area == null ? 1.0 : math.max(1.0, math.max(area.width / q.width, area.height / q.height));
+    await _fitScreen(video);
+  }
+
+  double _screenScale = 1;
+
+  /// LiveKit does not know the scale and loses it when it publishes the stream anew after a break.
+  Future<void> _fitScreen(lk.Track? video) async {
+    final sender = video?.sender;
+    if (_screenScale <= 1 || sender == null) return;
+    final params = sender.parameters;
+    for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
+      e.scaleResolutionDownBy = _screenScale;
     }
+    await sender.setParameters(params);
   }
 
   @override

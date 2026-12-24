@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use koksha_core::account::{self, LoginInput, RegisterInput, Session};
 use koksha_core::client::{
-    Client, ItemKind, LinkState, P2pState, SecretState, SendState, ServerFileKind, TimelineItem,
-    UpdateKind,
+    Client, ItemKind, LinkState, P2pState, SecretState, SendState, ServerFileKind, StickerPackRef,
+    TimelineItem, UpdateKind,
 };
 use koksha_server::config::Config;
 use koksha_server::storage::Storage;
@@ -832,6 +832,29 @@ async fn sticker_packs_and_stickers() {
     );
     anna.remove_sticker_pack(&edited.uri).await.expect("remove");
     assert!(anna.sticker_packs().is_empty());
+
+    // An own pack added back from a sent sticker is an own one again.
+    let back = anna
+        .add_sticker_pack(&StickerPackRef {
+            own: false,
+            ..edited.clone()
+        })
+        .await
+        .expect("add back");
+    assert!(back.own);
+
+    // Deleted completely: the files are gone from the server, for others too.
+    let other = anna
+        .create_sticker_pack("Others", paths)
+        .await
+        .expect("another pack");
+    anna.delete_sticker_pack(&back).await.expect("delete");
+    assert_eq!(anna.sticker_packs(), vec![other.clone()]);
+    assert!(anna.sticker_pack(&back).await.is_err());
+    let left = anna.server_files().await.expect("files").files;
+    let gone = &full.stickers[1].file.uri;
+    assert!(left.iter().all(|f| f.uri != back.uri && f.uri != *gone));
+    assert!(left.iter().any(|f| f.uri == other.uri));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -1855,6 +1855,18 @@ class L10nUk extends L10n {
   String get stickerRemovePack => 'Прибрати набір';
 
   @override
+  String get stickerDeletePack => 'Видалити повністю';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'Видалити набір «$name» повністю?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'Набір і його файли зітруться із сервера. Уже надіслані з нього стікери перестануть показуватися в чатах, і в тих, хто додав набір собі, також.';
+
+  @override
   String get stickerRemove => 'Прибрати стікер';
 
   @override

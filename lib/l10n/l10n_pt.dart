@@ -1857,6 +1857,18 @@ class L10nPt extends L10n {
   String get stickerRemovePack => 'Remover pacote';
 
   @override
+  String get stickerDeletePack => 'Excluir completamente';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'Excluir completamente o pacote “$name”?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'O pacote e seus arquivos são apagados do servidor. As figurinhas já enviadas deixarão de aparecer nas conversas, também para quem adicionou o pacote.';
+
+  @override
   String get stickerRemove => 'Remover figurinha';
 
   @override

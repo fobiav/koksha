@@ -1852,6 +1852,18 @@ class L10nTr extends L10n {
   String get stickerRemovePack => 'Paketi çıkar';
 
   @override
+  String get stickerDeletePack => 'Tamamen sil';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return '“$name” paketi tamamen silinsin mi?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'Paket ve dosyaları sunucudan silinir. Daha önce gönderilen çıkartmalar, paketi ekleyenler dahil artık sohbetlerde görünmez.';
+
+  @override
   String get stickerRemove => 'Çıkartmayı çıkar';
 
   @override

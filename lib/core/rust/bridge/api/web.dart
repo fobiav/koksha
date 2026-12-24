@@ -16,15 +16,8 @@ abstract class WebPage implements RustOpaqueInterface {
   bool failed();
 
   /// `referer` is the address on whose behalf the page is opened.
-  static WebPage? open({
-    required String url,
-    required String referer,
-    required String dataDir,
-  }) => RustLib.instance.api.crateApiWebWebPageOpen(
-    url: url,
-    referer: referer,
-    dataDir: dataDir,
-  );
+  static WebPage? open({required String url, required String referer, required String dataDir}) =>
+      RustLib.instance.api.crateApiWebWebPageOpen(url: url, referer: referer, dataDir: dataDir);
 
   /// Where to show: pixels from the corner of the window content; `clip_*` is the visible
   /// vertical part.

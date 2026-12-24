@@ -78,7 +78,7 @@ class _Pack extends ConsumerWidget {
                 onPressed: () => showStickerPackEditor(context, ref, pack: pack),
               ),
             AppIconButton(
-              icon: AppIcons.delete,
+              icon: AppIcons.close,
               tooltip: l.stickerRemovePack,
               onPressed: () async {
                 try {
@@ -88,6 +88,12 @@ class _Pack extends ConsumerWidget {
                 }
               },
             ),
+            if (pack.own)
+              AppIconButton(
+                icon: AppIcons.delete,
+                tooltip: l.stickerDeletePack,
+                onPressed: () => confirmDeletePack(context, ref, pack),
+              ),
           ],
         ),
         const AppGap.s(),

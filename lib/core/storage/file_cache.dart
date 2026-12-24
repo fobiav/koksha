@@ -128,6 +128,18 @@ final class CachedFiles {
     unawaited(cache.trim(cacheLimitBytes(_ref)));
     return f;
   }
+
+  /// Erase the copies of deleted files.
+  Future<void> forget(Iterable<String> sha256s) async {
+    final cache = await _ref.read(fileCacheProvider.future);
+    for (final sha256 in sha256s) {
+      try {
+        cache.file(sha256).deleteSync();
+      } on FileSystemException {
+        // It is not in the cache or is open right now: the limit will remove it.
+      }
+    }
+  }
 }
 
 final cachedFilesProvider = Provider<CachedFiles>(CachedFiles.new);

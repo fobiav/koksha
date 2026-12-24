@@ -280,7 +280,8 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
     final action = await showAppMenu<String>(context, at, [
       if (p.own) AppMenuItem('edit', l.stickerEditPack, icon: AppIcons.edit),
       if (telegram) AppMenuItem('telegram', l.stickerTelegramUpdate, icon: AppIcons.retry),
-      AppMenuItem('remove', l.stickerRemovePack, icon: AppIcons.delete, danger: true),
+      AppMenuItem('remove', l.stickerRemovePack, icon: AppIcons.close),
+      if (p.own) AppMenuItem('delete', l.stickerDeletePack, icon: AppIcons.delete, danger: true),
     ]);
     if (!context.mounted) return;
     try {
@@ -291,6 +292,8 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
           await updateFromTelegram(context, ref, p);
         case 'remove':
           await ref.read(clientProvider)?.removeStickerPack(uri: p.uri);
+        case 'delete':
+          await confirmDeletePack(context, ref, p);
       }
     } catch (e) {
       if (context.mounted) showError(context, e);
@@ -308,6 +311,26 @@ Future<void> toggleFavoriteSticker(BuildContext context, WidgetRef ref, StickerP
     } else if (!await favorites.add(pack, sticker) && context.mounted) {
       showAppToast(context, l.stickerFavoritesFull(FavoriteStickers.max), tone: AppStatusTone.warning);
     }
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Erases an own pack with its files after a question.
+Future<void> confirmDeletePack(BuildContext context, WidgetRef ref, StickerPackRef pack) async {
+  final l = L10n.of(context);
+  final ok = await showAppDialog<bool>(
+    context,
+    title: l.stickerDeletePackTitle(pack.name),
+    content: (_) => AppText(l.stickerDeletePackText),
+    actions: (ctx) => [
+      AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
+      AppButton(label: l.msgDelete, variant: AppButtonVariant.danger, onPressed: () => Navigator.of(ctx).pop(true)),
+    ],
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await deletePackCompletely(ref, pack);
   } catch (e) {
     if (context.mounted) showError(context, e);
   }

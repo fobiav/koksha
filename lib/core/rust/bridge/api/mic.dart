@@ -11,8 +11,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
 
 /// Takes effect at once.
-void micSet({required MicOptions options}) =>
-    RustLib.instance.api.crateApiMicMicSet(options: options);
+void micSet({required MicOptions options}) => RustLib.instance.api.crateApiMicMicSet(options: options);
 
 /// How the low cut and the equalizer change every frequency of [`MicSpectrum`], dB.
 Float32List micResponse() => RustLib.instance.api.crateApiMicMicResponse();
@@ -21,16 +20,13 @@ Float32List micResponse() => RustLib.instance.api.crateApiMicMicResponse();
 double micAutoGain() => RustLib.instance.api.crateApiMicMicAutoGain();
 
 /// Start with a gain found earlier.
-void micSetAutoGain({required double db}) =>
-    RustLib.instance.api.crateApiMicMicSetAutoGain(db: db);
+void micSetAutoGain({required double db}) => RustLib.instance.api.crateApiMicMicSetAutoGain(db: db);
 
 /// The gain that brings a voice of this volume to the usual one, dB.
-double micGainFor({required double voiceDb}) =>
-    RustLib.instance.api.crateApiMicMicGainFor(voiceDb: voiceDb);
+double micGainFor({required double voiceDb}) => RustLib.instance.api.crateApiMicMicGainFor(voiceDb: voiceDb);
 
 /// Hold the system volume of microphones (during a call).
-void micHoldVolume({required bool enabled}) =>
-    RustLib.instance.api.crateApiMicMicHoldVolume(enabled: enabled);
+void micHoldVolume({required bool enabled}) => RustLib.instance.api.crateApiMicMicHoldVolume(enabled: enabled);
 
 /// Make sure that WebRTC can open the sound cards of this computer (before connecting to a call).
 Future<void> micPrepare() => RustLib.instance.api.crateApiMicMicPrepare();
@@ -39,34 +35,25 @@ Future<void> micPrepare() => RustLib.instance.api.crateApiMicMicPrepare();
 bool micAttach() => RustLib.instance.api.crateApiMicMicAttach();
 
 /// Start the microphone test; devices are given by `id`, empty means default.
-Future<void> micTestStart({
-  required String microphone,
-  required String speaker,
-}) => RustLib.instance.api.crateApiMicMicTestStart(
-  microphone: microphone,
-  speaker: speaker,
-);
+Future<void> micTestStart({required String microphone, required String speaker}) =>
+    RustLib.instance.api.crateApiMicMicTestStart(microphone: microphone, speaker: speaker);
 
 /// Record the noise of the room from the running test (about 4 seconds, nobody speaks): loudness by
 /// frequency, dB. Empty: the test is not running or nothing is heard.
-Future<Float32List> micLearnNoise() =>
-    RustLib.instance.api.crateApiMicMicLearnNoise();
+Future<Float32List> micLearnNoise() => RustLib.instance.api.crateApiMicMicLearnNoise();
 
 /// Volume of the voice in the running test over the next `ms` milliseconds, dB. `None`: nobody
 /// spoke.
-Future<double?> micMeasureVoice({required int ms}) =>
-    RustLib.instance.api.crateApiMicMicMeasureVoice(ms: ms);
+Future<double?> micMeasureVoice({required int ms}) => RustLib.instance.api.crateApiMicMicMeasureVoice(ms: ms);
 
 /// "Hear myself".
-void micTestListen({required bool enabled}) =>
-    RustLib.instance.api.crateApiMicMicTestListen(enabled: enabled);
+void micTestListen({required bool enabled}) => RustLib.instance.api.crateApiMicMicTestListen(enabled: enabled);
 
 /// Microphone volume since the last call, dB (0 is the maximum).
 double micTestLevel() => RustLib.instance.api.crateApiMicMicTestLevel();
 
 /// The sound of the test by frequency, right now (empty: no sound yet).
-MicSpectrum micTestSpectrum() =>
-    RustLib.instance.api.crateApiMicMicTestSpectrum();
+MicSpectrum micTestSpectrum() => RustLib.instance.api.crateApiMicMicTestSpectrum();
 
 Future<void> micTestStop() => RustLib.instance.api.crateApiMicMicTestStop();
 
@@ -84,11 +71,7 @@ class MicBand {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MicBand &&
-          runtimeType == other.runtimeType &&
-          hz == other.hz &&
-          gainDb == other.gainDb &&
-          q == other.q;
+      other is MicBand && runtimeType == other.runtimeType && hz == other.hz && gainDb == other.gainDb && q == other.q;
 }
 
 /// Limiter: never louder than `ceiling_db`, recovers in about `release_ms`.
@@ -123,10 +106,7 @@ class MicLowCut {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MicLowCut &&
-          runtimeType == other.runtimeType &&
-          hz == other.hz &&
-          slope == other.slope;
+      other is MicLowCut && runtimeType == other.runtimeType && hz == other.hz && slope == other.slope;
 }
 
 /// Noise to remove: a sample from [`mic_learn_noise`] and by how many dB to lower it.
@@ -142,10 +122,7 @@ class MicNoise {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MicNoise &&
-          runtimeType == other.runtimeType &&
-          sample == other.sample &&
-          reduceDb == other.reduceDb;
+      other is MicNoise && runtimeType == other.runtimeType && sample == other.sample && reduceDb == other.reduceDb;
 }
 
 /// Microphone processing (see [`MicSettings`]).
@@ -226,8 +203,5 @@ class MicSpectrum {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MicSpectrum &&
-          runtimeType == other.runtimeType &&
-          before == other.before &&
-          after == other.after;
+      other is MicSpectrum && runtimeType == other.runtimeType && before == other.before && after == other.after;
 }

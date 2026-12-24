@@ -1867,6 +1867,18 @@ class L10nFr extends L10n {
   String get stickerRemovePack => 'Retirer le pack';
 
   @override
+  String get stickerDeletePack => 'Supprimer complètement';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'Supprimer complètement le pack « $name » ?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'Le pack et ses fichiers sont effacés du serveur. Les stickers déjà envoyés ne s’afficheront plus dans les discussions, y compris chez ceux qui ont ajouté le pack.';
+
+  @override
   String get stickerRemove => 'Retirer le sticker';
 
   @override

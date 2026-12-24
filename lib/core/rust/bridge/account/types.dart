@@ -21,19 +21,10 @@ class AccountStatus {
   /// `false` — the user picked it or gave it up.
   final bool backupAuto;
 
-  const AccountStatus({
-    required this.recovery,
-    this.backupServer,
-    this.backupSyncedAt,
-    required this.backupAuto,
-  });
+  const AccountStatus({required this.recovery, this.backupServer, this.backupSyncedAt, required this.backupAuto});
 
   @override
-  int get hashCode =>
-      recovery.hashCode ^
-      backupServer.hashCode ^
-      backupSyncedAt.hashCode ^
-      backupAuto.hashCode;
+  int get hashCode => recovery.hashCode ^ backupServer.hashCode ^ backupSyncedAt.hashCode ^ backupAuto.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -58,16 +49,10 @@ class InviteLink {
   /// Whose personal invite it is (address), if the link has it.
   final String? from;
 
-  const InviteLink({
-    required this.server,
-    required this.invite,
-    this.space,
-    this.from,
-  });
+  const InviteLink({required this.server, required this.invite, this.space, this.from});
 
   @override
-  int get hashCode =>
-      server.hashCode ^ invite.hashCode ^ space.hashCode ^ from.hashCode;
+  int get hashCode => server.hashCode ^ invite.hashCode ^ space.hashCode ^ from.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -90,19 +75,10 @@ class LoginInput {
   final String? server;
   final String deviceName;
 
-  const LoginInput({
-    required this.login,
-    required this.password,
-    this.server,
-    required this.deviceName,
-  });
+  const LoginInput({required this.login, required this.password, this.server, required this.deviceName});
 
   @override
-  int get hashCode =>
-      login.hashCode ^
-      password.hashCode ^
-      server.hashCode ^
-      deviceName.hashCode;
+  int get hashCode => login.hashCode ^ password.hashCode ^ server.hashCode ^ deviceName.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -149,21 +125,10 @@ class MyProfile {
   /// Admin of the home server.
   final bool admin;
 
-  const MyProfile({
-    this.avatar,
-    this.color,
-    required this.hideCommon,
-    required this.names,
-    required this.admin,
-  });
+  const MyProfile({this.avatar, this.color, required this.hideCommon, required this.names, required this.admin});
 
   @override
-  int get hashCode =>
-      avatar.hashCode ^
-      color.hashCode ^
-      hideCommon.hashCode ^
-      names.hashCode ^
-      admin.hashCode;
+  int get hashCode => avatar.hashCode ^ color.hashCode ^ hideCommon.hashCode ^ names.hashCode ^ admin.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -202,16 +167,10 @@ class Names {
   final String last;
   final NameStyle style;
 
-  const Names({
-    required this.nickname,
-    required this.first,
-    required this.last,
-    required this.style,
-  });
+  const Names({required this.nickname, required this.first, required this.last, required this.style});
 
   @override
-  int get hashCode =>
-      nickname.hashCode ^ first.hashCode ^ last.hashCode ^ style.hashCode;
+  int get hashCode => nickname.hashCode ^ first.hashCode ^ last.hashCode ^ style.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -241,12 +200,7 @@ class RegisterInput {
   });
 
   @override
-  int get hashCode =>
-      server.hashCode ^
-      username.hashCode ^
-      password.hashCode ^
-      invite.hashCode ^
-      deviceName.hashCode;
+  int get hashCode => server.hashCode ^ username.hashCode ^ password.hashCode ^ invite.hashCode ^ deviceName.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -272,10 +226,7 @@ class RestoreSecret {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RestoreSecret &&
-          runtimeType == other.runtimeType &&
-          kind == other.kind &&
-          secret == other.secret;
+      other is RestoreSecret && runtimeType == other.runtimeType && kind == other.kind && secret == other.secret;
 }
 
 /// How to prove that the account is yours when restoring on the backup server.
@@ -296,11 +247,7 @@ class ServerChoice {
   final String domain;
   final RegistrationMode registration;
 
-  const ServerChoice({
-    required this.apiUrl,
-    required this.domain,
-    required this.registration,
-  });
+  const ServerChoice({required this.apiUrl, required this.domain, required this.registration});
 
   @override
   int get hashCode => apiUrl.hashCode ^ domain.hashCode ^ registration.hashCode;

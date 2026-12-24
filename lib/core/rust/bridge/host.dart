@@ -91,12 +91,7 @@ class HostSettings {
 
   @override
   int get hashCode =>
-      dataDir.hashCode ^
-      name.hashCode ^
-      domain.hashCode ^
-      port.hashCode ^
-      invite.hashCode ^
-      relay.hashCode;
+      dataDir.hashCode ^ name.hashCode ^ domain.hashCode ^ port.hashCode ^ invite.hashCode ^ relay.hashCode;
 
   @override
   bool operator ==(Object other) =>

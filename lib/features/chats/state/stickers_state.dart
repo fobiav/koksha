@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/prefs.dart';
+import '../../../core/storage/file_cache.dart';
 
 /// Own and added packs (from `prefs.enc`, updated by events).
 class StickerPacksController extends Notifier<List<StickerPackRef>> {
@@ -68,6 +69,13 @@ class RecentStickers extends Notifier<List<PackSticker>> {
       ...state.where((r) => r.sticker.file.sha256 != sticker.file.sha256),
     ].take(_recentMax).toList();
     ref.read(clientPrefProvider(_key).notifier).set(jsonEncode([for (final r in next) _toJson(r)])).ignore();
+  }
+
+  /// Take out the stickers of a deleted pack.
+  Future<void> removeFiles(Set<String> sha256s) async {
+    final next = state.where((r) => !sha256s.contains(r.sticker.file.sha256)).toList();
+    if (next.length == state.length) return;
+    await ref.read(clientPrefProvider(_key).notifier).set(jsonEncode([for (final r in next) _toJson(r)]));
   }
 
   static List<PackSticker> _parse(String? json) {
@@ -151,10 +159,12 @@ class FavoriteStickers extends Notifier<List<PackSticker>> {
     return true;
   }
 
-  Future<void> remove(String sha256) => _set([
-    for (final r in state)
-      if (r.sticker.file.sha256 != sha256) r,
-  ]);
+  Future<void> remove(String sha256) => removeFiles({sha256});
+
+  Future<void> removeFiles(Set<String> sha256s) async {
+    final next = state.where((r) => !sha256s.contains(r.sticker.file.sha256)).toList();
+    if (next.length != state.length) await _set(next);
+  }
 
   Future<void> _set(List<PackSticker> next) =>
       ref.read(clientPrefProvider(_key).notifier).set(next.isEmpty ? null : _encode(next));
@@ -223,6 +233,22 @@ class FavoriteStickers extends Notifier<List<PackSticker>> {
 }
 
 final favoriteStickersProvider = NotifierProvider<FavoriteStickers, List<PackSticker>>(FavoriteStickers.new);
+
+/// Delete an own pack so that nothing of it is left: on the server, on this device, among the
+/// recent and favorite stickers.
+Future<void> deletePackCompletely(WidgetRef ref, StickerPackRef pack) async {
+  final client = ref.read(clientProvider);
+  if (client == null) return;
+  final recent = ref.read(recentStickersProvider.notifier), favorites = ref.read(favoriteStickersProvider.notifier);
+  final cached = ref.read(cachedFilesProvider);
+  // The pack itself may be gone from the server already.
+  final content = await ref.read(stickerPackProvider(pack).future).then<StickerPack?>((p) => p).catchError((_) => null);
+  await client.deleteStickerPack(pack: pack);
+  final files = {for (final s in content?.stickers ?? const <Sticker>[]) s.file.sha256};
+  await recent.removeFiles(files);
+  await favorites.removeFiles(files);
+  await cached.forget(files);
+}
 
 /// How long after startup packs from Telegram are checked.
 const telegramCheckDelay = Duration(minutes: 1);

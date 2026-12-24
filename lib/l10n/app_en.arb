@@ -969,6 +969,19 @@
   "stickerSave": "Save",
   "stickerEditPack": "Edit pack",
   "stickerRemovePack": "Remove pack",
+  "stickerDeletePack": "Delete completely",
+  "@stickerDeletePack": {
+    "description": "Menu of an own sticker pack: erase it with its files from the server"
+  },
+  "stickerDeletePackTitle": "Delete the pack “{name}” completely?",
+  "@stickerDeletePackTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stickerDeletePackText": "The pack and its files are erased from the server. Stickers from it already sent to chats will no longer be shown, also for people who added the pack.",
   "stickerRemove": "Remove sticker",
   "stickerAddPack": "Add pack “{name}”",
   "@stickerAddPack": {
