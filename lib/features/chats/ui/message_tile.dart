@@ -49,6 +49,7 @@ enum _Action {
   favorite,
   readers,
   delete,
+  deleteForMe,
   retry,
   discard,
 }
@@ -72,11 +73,7 @@ class MessageTile extends ConsumerWidget {
   /// A chat kept from the previous address can only be read.
   bool get _live => !(room?.archived ?? false);
 
-  bool get _canDelete =>
-      _live &&
-      item.state == SendState.sent &&
-      item.kind != ItemKind.redacted &&
-      (item.mine || ((room?.kind.shared ?? false) && room!.myRole != Role.member));
+  bool get _canDelete => _live && item.state == SendState.sent && canDeleteForAll(room, item);
 
   /// [file] is the attachment that was pressed.
   Future<void> _menu(BuildContext context, WidgetRef ref, Offset at, {Attachment? file}) async {
@@ -121,9 +118,11 @@ class MessageTile extends ConsumerWidget {
       if (item.sticker case final st? when !st.added)
         AppMenuItem(_Action.addPack, l.stickerAddPack(st.pack.name), icon: AppIcons.sticker),
       if (item.state == SendState.failed) AppMenuItem(_Action.retry, l.msgRetry, icon: AppIcons.retry),
-      if (!sent || _canDelete) const AppMenuItem.divider(),
+      if (!sent || _canDelete || !item.mine) const AppMenuItem.divider(),
       if (!sent) AppMenuItem(_Action.discard, l.msgDiscard, icon: AppIcons.delete, danger: true),
-      if (_canDelete) AppMenuItem(_Action.delete, l.msgDelete, icon: AppIcons.delete, danger: true),
+      if (sent && !item.mine) AppMenuItem(_Action.deleteForMe, l.msgDeleteForMe, icon: AppIcons.delete, danger: true),
+      if (_canDelete)
+        AppMenuItem(_Action.delete, item.mine ? l.msgDelete : l.msgDeleteForAll, icon: AppIcons.delete, danger: true),
     ], header: sent && isMessage ? _QuickReactions(onPicked: (r) => Navigator.of(context).pop(r)) : null);
     if (!context.mounted || choice == null) return;
     try {
@@ -160,11 +159,13 @@ class MessageTile extends ConsumerWidget {
         case _Action.readers:
           await showReadersDialog(context, ref, roomId, item);
         case _Action.addPack:
-          await showStickerPackPreview(context, ref, item.sticker!);
+          await showStickerPackPreview(context, ref, item.sticker!, roomId: _live ? roomId : null);
         case _Action.copy:
           await Clipboard.setData(ClipboardData(text: messagePlain(item)));
         case _Action.delete:
-          await c.deleteMessage(roomId: roomId, eventId: item.id);
+          await ref.read(timelineProvider(roomId).notifier).delete([item.id]);
+        case _Action.deleteForMe:
+          await ref.read(timelineProvider(roomId).notifier).delete([item.id], forMe: true);
         case _Action.retry:
           c.retrySend(txnId: item.id);
         case _Action.discard:
@@ -321,7 +322,7 @@ class MessageTile extends ConsumerWidget {
             ),
           if (item.sticker case final st?)
             GestureDetector(
-              onTap: () => showStickerPackPreview(context, ref, st),
+              onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
               child: Tooltip(
                 message: st.emoji ?? st.pack.name,
                 child: item.attachments.isEmpty

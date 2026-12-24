@@ -12,6 +12,7 @@ import '../../update/ui/update_views.dart';
 import 'accounts_panel.dart';
 import 'appearance_panel.dart';
 import 'connection_panel.dart';
+import 'hotkey_row.dart';
 import 'mic_test_panel.dart';
 import 'muted_panel.dart';
 import 'privacy_panel.dart';
@@ -54,6 +55,8 @@ class SettingsScreen extends ConsumerWidget {
       pages: [
         AppNavPage(icon: AppIcons.contacts, label: l.profileTitle, builder: (_) => const ProfilePanel()),
         section(SettingsSection.calls, AppIcons.mic, above: const MicTestPanel()),
+        if (visibleSettings(SettingsSection.hotkeys).isNotEmpty)
+          section(SettingsSection.hotkeys, AppIcons.keyboard, above: const HotkeysNote()),
         section(SettingsSection.notifications, AppIcons.unmuted, below: const MutedPanel()),
         section(SettingsSection.sounds, AppIcons.volume),
         AppNavPage(icon: AppIcons.palette, label: l.settingsSectionAppearance, builder: (_) => const AppearancePanel()),

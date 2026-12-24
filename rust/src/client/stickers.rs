@@ -78,7 +78,7 @@ impl StickerFile {
     pub fn imported_from(&self) -> Option<&str> {
         let (stem, ext) = self.file.name.rsplit_once('.')?;
         let (set, number) = stem.rsplit_once('-')?;
-        (matches!(ext, "webp" | "tgs")
+        (matches!(ext, "webp" | "tgs" | "webm")
             && !number.is_empty()
             && number.bytes().all(|b| b.is_ascii_digit())
             && super::telegram::set_name(set).as_deref() == Some(set))
@@ -94,6 +94,12 @@ pub(super) struct FileJson {
     size: u64,
     key: String,
     sha256: String,
+}
+
+impl FileJson {
+    pub fn is_webp(&self) -> bool {
+        self.mime == "image/webp"
+    }
 }
 
 impl From<&Attachment> for FileJson {
@@ -268,7 +274,7 @@ impl Client {
         } = new;
         if !matches!(
             guess_mime(&file_name),
-            "image/png" | "image/webp" | "image/gif" | "application/x-tgsticker"
+            "image/png" | "image/webp" | "image/gif" | "video/webm" | "application/x-tgsticker"
         ) {
             return Err(bad("a sticker must be PNG, WebP or GIF"));
         }
@@ -511,6 +517,7 @@ fn image_ext(data: &[u8]) -> &'static str {
         [0x89, b'P', b'N', b'G', ..] => "png",
         [b'G', b'I', b'F', ..] => "gif",
         [0x1f, 0x8b, ..] => "tgs",
+        [0x1a, 0x45, 0xdf, 0xa3, ..] => "webm",
         _ => "webp",
     }
 }

@@ -221,6 +221,12 @@ class L10nTr extends L10n {
   String get msgDelete => 'Sil';
 
   @override
+  String get msgDeleteForMe => 'Benden sil';
+
+  @override
+  String get msgDeleteForAll => 'Herkesten sil';
+
+  @override
   String get msgRetry => 'Yeniden gönder';
 
   @override
@@ -5051,4 +5057,37 @@ class L10nTr extends L10n {
 
   @override
   String get profileNamePreview => 'Diğerleri şunu görür';
+
+  @override
+  String get settingsSectionHotkeys => 'Kısayol tuşları';
+
+  @override
+  String get hotkeysNote =>
+      'Arama sırasında, Koksha penceresi etkinken çalışır. Tek başına harf ya da rakam, siz yazarken yok sayılır.';
+
+  @override
+  String get hotkeysShareNote =>
+      'Ekranınızı paylaşırken Ctrl veya Alt\'lı birleşimler ve F1–F12 diğer programların üzerinde de çalışır.';
+
+  @override
+  String get hotkeyNone => 'Atanmadı';
+
+  @override
+  String get hotkeyPress => 'Bir tuşa basın…';
+
+  @override
+  String get hotkeyRemove => 'Tuşu kaldır';
+
+  @override
+  String get hotkeyHold => 'Basılı tutarken';
+
+  @override
+  String get hotkeyToggle => 'Aç ve kapat';
+
+  @override
+  String get hotkeysModeNote =>
+      'Tuş ya basılı tuttuğunuz sürece çalışır ya da bir basış aracı açar, sonraki basış önceki duruma döner.';
+
+  @override
+  String get stickerSend => 'Gönder';
 }

@@ -52,7 +52,8 @@ pub enum UpdateKind {
     Pins,
     /// The room `title` was deleted completely by `users[0]`.
     RoomDeleted,
-    /// The message `body` (its id) of the room `room_id` was deleted.
+    /// Messages of the room `room_id` were deleted: `body` holds their ids, one per line. Several
+    /// deletions in a row come together.
     MessageDeleted,
     /// Suggestions to add a person to `room_id` changed (see `proposals`).
     Proposals,

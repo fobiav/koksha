@@ -1,9 +1,10 @@
 //! Video inside the app: frames of a clip for viewing ([`Player`], Windows only so far, Media
-//! Foundation) and Telegram video stickers, re-encoded once into animated WebP ([`sticker_webp`],
-//! everywhere).
+//! Foundation) and stickers prepared for showing at the size they are seen ([`sticker_view`],
+//! everywhere): Telegram video stickers become animated WebP, large pictures are scaled down.
 
 #[cfg(any(windows, test))]
 mod ahead;
+mod scale;
 mod webm;
 #[cfg(windows)]
 mod windows;
@@ -87,13 +88,14 @@ fn rgba(color: &DecodedFrame, alpha: Option<&DecodedFrame>) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// A video sticker (WebM, VP9 with opacity) → animated WebP up to 512 KB. `None` if the file cannot
-/// be read.
-pub fn sticker_webp(webm: &[u8]) -> Option<Vec<u8>> {
-    let packets = webm::packets(webm);
+/// A frame of a sticker: time, width, height, RGBA.
+type StickerFrame = (i64, usize, usize, Vec<u8>);
+
+/// Frames of a video sticker (WebM, VP9 with opacity).
+fn webm_frames(webm: &[u8], max: usize) -> Option<Vec<StickerFrame>> {
     let (mut color, mut alpha) = (Vp9Decoder::new(), Vp9Decoder::new());
-    let mut frames: Vec<(i64, usize, usize, Vec<u8>)> = Vec::new();
-    for p in packets.iter().take(FRAMES_MAX) {
+    let mut frames = Vec::new();
+    for p in webm::packets(webm).iter().take(max) {
         let c = decode(&mut color, &p.data)?;
         let a = p.alpha.as_ref().and_then(|a| decode(&mut alpha, a));
         frames.push((
@@ -103,14 +105,55 @@ pub fn sticker_webp(webm: &[u8]) -> Option<Vec<u8>> {
             rgba(&c, a.as_ref())?,
         ));
     }
-    // Did not fit: lower quality, then half the frames.
-    for (quality, step) in [(75.0, 1), (45.0, 1), (45.0, 2), (20.0, 3)] {
-        let webp = encode(&frames, quality, step)?;
-        if webp.len() as u64 <= crate::client::stickers::STICKER_MAX_BYTES {
-            return Some(webp);
-        }
-    }
-    None
+    Some(frames)
+}
+
+/// Frames of a WebP, animated or not. The library gives the time a frame ends.
+fn webp_frames(webp: &[u8]) -> Option<Vec<StickerFrame>> {
+    let d = webp_animation::Decoder::new(webp).ok()?;
+    let (w, h) = d.dimensions();
+    let mut start = 0;
+    let frames = d
+        .into_iter()
+        .take(FRAMES_MAX)
+        .map(|f| {
+            let at = std::mem::replace(&mut start, i64::from(f.timestamp()));
+            (at, w as usize, h as usize, f.data().to_vec())
+        })
+        .collect();
+    Some(frames)
+}
+
+/// Whether a file is a video sticker that can be shown.
+pub fn is_video_sticker(webm: &[u8]) -> bool {
+    webm_frames(webm, 1).is_some_and(|f| !f.is_empty())
+}
+
+/// A sticker (WebM or WebP) scaled down to fit `size`×`size` pixels, without losses: WebP. `None` if
+/// the file cannot be read.
+pub fn sticker_view(file: &[u8], size: u32) -> Option<Vec<u8>> {
+    let frames = if file.starts_with(b"RIFF") {
+        webp_frames(file)?
+    } else {
+        webm_frames(file, FRAMES_MAX)?
+    };
+    let (_, w, h, _) = *frames.first()?;
+    let k = (size.max(1) as f32 / w.max(h) as f32).min(1.0);
+    let side = |v: usize| ((v as f32 * k).round() as usize).max(1);
+    let (tw, th) = (side(w), side(h));
+    let frames: Vec<StickerFrame> = frames
+        .into_iter()
+        .filter(|f| (f.1, f.2) == (w, h))
+        .map(|(ts, _, _, px)| {
+            let px = if (tw, th) == (w, h) {
+                px
+            } else {
+                scale::down(&px, w, h, tw, th)
+            };
+            (ts, tw, th, px)
+        })
+        .collect();
+    encode(&frames, None)
 }
 
 /// A picture for a sticker (RGBA) → WebP with opacity up to 512 KB.
@@ -122,19 +165,24 @@ pub fn picture_webp(width: u32, height: u32, rgba: Vec<u8>) -> Option<Vec<u8>> {
     let frames = [(0, w, h, rgba)];
     [92.0, 75.0, 50.0, 20.0]
         .into_iter()
-        .filter_map(|quality| encode(&frames, quality, 1))
+        .filter_map(|quality| encode(&frames, Some(quality)))
         .find(|webp| webp.len() as u64 <= crate::client::stickers::STICKER_MAX_BYTES)
 }
 
-fn encode(frames: &[(i64, usize, usize, Vec<u8>)], quality: f32, step: usize) -> Option<Vec<u8>> {
+/// Frames → WebP; without `quality`, no losses.
+fn encode(frames: &[StickerFrame], quality: Option<f32>) -> Option<Vec<u8>> {
     use webp_animation::{
         Encoder, EncoderOptions, EncodingConfig, EncodingType, LossyEncodingConfig,
     };
     let (first, w, h, _) = frames.first()?;
     let config = EncodingConfig {
-        encoding_type: EncodingType::Lossy(LossyEncodingConfig::default()),
-        quality,
-        method: 3,
+        encoding_type: match quality {
+            Some(_) => EncodingType::Lossy(LossyEncodingConfig::default()),
+            None => EncodingType::Lossless,
+        },
+        // For a lossless one it is how hard to compress.
+        quality: quality.unwrap_or(20.0),
+        method: if quality.is_some() { 3 } else { 0 },
     };
     let mut enc = Encoder::new_with_options(
         (*w as u32, *h as u32),
@@ -145,7 +193,7 @@ fn encode(frames: &[(i64, usize, usize, Vec<u8>)], quality: f32, step: usize) ->
     )
     .ok()?;
     let mut last = -1;
-    for (ts, fw, fh, rgba) in frames.iter().step_by(step) {
+    for (ts, fw, fh, rgba) in frames {
         if (fw, fh) != (w, h) {
             continue;
         }
@@ -284,14 +332,39 @@ mod tests {
                 ts: i as i64 * 33,
             })
             .collect();
-        let webp = sticker_webp(&webm::tests::file(&list)).expect("webp");
+        let webp = sticker_view(&webm::tests::file(&list), 512).expect("webp");
         let d = webp_animation::Decoder::new(&webp).expect("decoder");
         assert_eq!(d.dimensions(), (64, 64));
         let first = d.into_iter().next().expect("frame");
         let px = |x: usize| &first.data()[(32 * 64 + x) * 4..][..4];
         assert!(px(8)[3] < 10, "transparent on the left: {:?}", px(8));
         assert!(px(56)[3] > 245 && px(56)[0] > 240, "{:?}", px(56));
-        assert!(sticker_webp(b"garbage").is_none());
+        assert!(is_video_sticker(&webm::tests::file(&list)));
+        assert!(sticker_view(b"garbage", 512).is_none() && !is_video_sticker(b"garbage"));
+
+        // Smaller, from WebP: the same number of frames and their time.
+        let changing: Vec<webm::Packet> = [40, 120, 235]
+            .iter()
+            .enumerate()
+            .map(|(i, l)| webm::Packet {
+                data: stream(*l, 90, 1).remove(0),
+                alpha: None,
+                ts: i as i64 * 33,
+            })
+            .collect();
+        let webp = sticker_view(&webm::tests::file(&changing), 512).expect("webp");
+        let small = sticker_view(&webp, 16).expect("small");
+        let ends = |webp: &[u8]| -> Vec<i32> {
+            webp_animation::Decoder::new(webp)
+                .expect("decoder")
+                .into_iter()
+                .map(|f| f.timestamp())
+                .collect()
+        };
+        let d = webp_animation::Decoder::new(&small).expect("decoder");
+        assert_eq!(d.dimensions(), (16, 16));
+        assert_eq!(ends(&webp), [33, 66, 99]);
+        assert_eq!(ends(&small), ends(&webp));
     }
 
     #[test]

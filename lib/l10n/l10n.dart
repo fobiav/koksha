@@ -494,6 +494,18 @@ abstract class L10n {
   /// **'Delete'**
   String get msgDelete;
 
+  /// No description provided for @msgDeleteForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for me'**
+  String get msgDeleteForMe;
+
+  /// No description provided for @msgDeleteForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for everyone'**
+  String get msgDeleteForAll;
+
   /// No description provided for @msgRetry.
   ///
   /// In en, this message translates to:
@@ -9080,6 +9092,66 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Others see'**
   String get profileNamePreview;
+
+  /// No description provided for @settingsSectionHotkeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotkeys'**
+  String get settingsSectionHotkeys;
+
+  /// No description provided for @hotkeysNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Work during a call, while the Koksha window is active. A plain letter or digit is ignored while you are typing.'**
+  String get hotkeysNote;
+
+  /// No description provided for @hotkeysShareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'While you share your screen, combinations with Ctrl or Alt and F1–F12 also work above other programs.'**
+  String get hotkeysShareNote;
+
+  /// No description provided for @hotkeyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get hotkeyNone;
+
+  /// No description provided for @hotkeyPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Press a key…'**
+  String get hotkeyPress;
+
+  /// No description provided for @hotkeyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the key'**
+  String get hotkeyRemove;
+
+  /// No description provided for @hotkeyHold.
+  ///
+  /// In en, this message translates to:
+  /// **'While held'**
+  String get hotkeyHold;
+
+  /// No description provided for @hotkeyToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'On and off'**
+  String get hotkeyToggle;
+
+  /// No description provided for @hotkeysModeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each key either works while you hold it, or a press turns the tool on and the next one brings back what was before.'**
+  String get hotkeysModeNote;
+
+  /// No description provided for @stickerSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get stickerSend;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

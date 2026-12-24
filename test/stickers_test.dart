@@ -172,6 +172,16 @@ void main() {
     await _pump(tester);
     expect(find.byType(YoutubeCard), findsOneWidget);
 
+    // A press opens the pack; a sticker from it goes to the chat at once,
+    // without adding the pack.
+    await tester.tap(find.byTooltip('😺'));
+    await _pump(tester);
+    await tester.tap(find.byTooltip('Send').last);
+    await _pump(tester);
+    expect(client.calls, contains('sticker $_dm cat'));
+    expect(client.calls, isNot(contains('add pack Animals')));
+    expect(find.widgetWithText(AppButton, 'Add pack “Animals”'), findsNothing);
+
     await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Add pack “Animals”'));

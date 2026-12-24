@@ -193,7 +193,10 @@ class VideoPlayback extends ChangeNotifier {
   bool _playing = false;
   bool get playing => _playing;
 
-  double _volume = 1;
+  /// The next clip starts with the volume chosen last.
+  static double _lastVolume = 1;
+
+  double _volume = _lastVolume;
   double get volume => _volume;
 
   /// Time runs by the clock from [_from]; the sound corrects it.
@@ -267,7 +270,7 @@ class VideoPlayback extends ChangeNotifier {
   }
 
   void setVolume(double v) {
-    _volume = v;
+    _volume = _lastVolume = v;
     _sound?.setVolume(v).ignore();
     notifyListeners();
   }

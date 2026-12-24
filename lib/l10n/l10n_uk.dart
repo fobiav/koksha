@@ -223,6 +223,12 @@ class L10nUk extends L10n {
   String get msgDelete => 'Видалити';
 
   @override
+  String get msgDeleteForMe => 'Видалити в себе';
+
+  @override
+  String get msgDeleteForAll => 'Видалити в усіх';
+
+  @override
   String get msgRetry => 'Надіслати ще раз';
 
   @override
@@ -5058,4 +5064,37 @@ class L10nUk extends L10n {
 
   @override
   String get profileNamePreview => 'Інші бачать';
+
+  @override
+  String get settingsSectionHotkeys => 'Гарячі клавіші';
+
+  @override
+  String get hotkeysNote =>
+      'Працюють під час дзвінка, поки вікно Koksha активне. Звичайна літера чи цифра не спрацьовує, поки ви друкуєте.';
+
+  @override
+  String get hotkeysShareNote =>
+      'Коли ви показуєте екран, сполучення з Ctrl або Alt і клавіші F1–F12 працюють і поверх інших програм.';
+
+  @override
+  String get hotkeyNone => 'Не призначено';
+
+  @override
+  String get hotkeyPress => 'Натисніть клавішу…';
+
+  @override
+  String get hotkeyRemove => 'Прибрати клавішу';
+
+  @override
+  String get hotkeyHold => 'Поки затиснута';
+
+  @override
+  String get hotkeyToggle => 'Перемикання';
+
+  @override
+  String get hotkeysModeNote =>
+      'Клавіша або працює, поки ви її тримаєте, або одне натискання вмикає інструмент, а наступне повертає те, що було.';
+
+  @override
+  String get stickerSend => 'Надіслати';
 }

@@ -53,7 +53,7 @@ class CallPanel extends ConsumerStatefulWidget {
   ConsumerState<CallPanel> createState() => _CallPanelState();
 }
 
-class _CallPanelState extends ConsumerState<CallPanel> {
+class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
   /// The chosen large tile; `null` means it is chosen automatically.
   String? _focus;
 
@@ -112,6 +112,9 @@ class _CallPanelState extends ConsumerState<CallPanel> {
         focus != null && !ownScreen && (focus.board || (focus.screen && focusHere && focus.participant.watching))
         ? focus.drawBoard
         : null;
+    offerDrawTarget(drawTarget);
+    // Opened or closed by a hotkey.
+    ref.listen(drawingProvider.select((d) => d.boardOpen), (_, open) => setState(() => _focus = open ? 'board' : null));
     final ctlState = ref.watch(remoteControlProvider);
     final remote = ref.read(remoteControlProvider.notifier);
     // An expanded stream of someone else that I watch can be controlled.

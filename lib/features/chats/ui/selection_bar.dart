@@ -40,9 +40,9 @@ class SelectedMessages {
 
   bool get canCopy => _messages.isNotEmpty;
   bool get canForward => _forwardable.isNotEmpty;
-  bool get canDelete =>
-      items.isNotEmpty &&
-      items.every((i) => i.kind != ItemKind.redacted && (i.mine || (room.kind.shared && room.myRole != Role.member)));
+  bool get canDelete => items.isNotEmpty;
+
+  bool get _forAll => !room.archived && items.every((i) => canDeleteForAll(room, i));
 
   void cancel() => _selection.clear();
 
@@ -60,23 +60,32 @@ class SelectedMessages {
 
   Future<void> delete(BuildContext context) async {
     final l = L10n.of(context);
-    final c = ref.read(clientProvider);
+    final timeline = ref.read(timelineProvider(room.roomId).notifier);
     final selection = _selection;
-    final ok = await showAppDialog<bool>(
+    // Who loses the messages: everyone or only me.
+    final forMe = await showAppDialog<bool>(
       context,
       title: l.msgDeleteSelected,
       content: (_) => AppText(l.msgSelectedCount(items.length)),
       actions: (ctx) => [
         AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-        AppButton(label: l.msgDelete, variant: AppButtonVariant.danger, onPressed: () => Navigator.of(ctx).pop(true)),
+        AppButton(
+          label: l.msgDeleteForMe,
+          variant: _forAll ? AppButtonVariant.secondary : AppButtonVariant.danger,
+          onPressed: () => Navigator.of(ctx).pop(true),
+        ),
+        if (_forAll)
+          AppButton(
+            label: l.msgDeleteForAll,
+            variant: AppButtonVariant.danger,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
       ],
     );
-    if (ok != true) return;
+    if (forMe == null) return;
     selection.clear();
     try {
-      for (final i in items) {
-        await c?.deleteMessage(roomId: room.roomId, eventId: i.id);
-      }
+      await timeline.delete([for (final i in items) i.id], forMe: forMe);
     } catch (e) {
       if (context.mounted) showError(context, e);
     }

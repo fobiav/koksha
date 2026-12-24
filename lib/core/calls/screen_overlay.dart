@@ -32,6 +32,9 @@ abstract interface class ScreenOverlay {
   /// Ctrl+Shift+D in any program.
   Stream<void> hotkey();
   void hotkeyStop();
+
+  /// Which keys (USB HID codes) are held now, in any program.
+  List<bool> keysDown(List<int> keys);
 }
 
 enum OverlayPointKind { down, move, up }
@@ -102,6 +105,9 @@ class RustScreenOverlay implements ScreenOverlay {
 
   @override
   void hotkeyStop() => bridge.overlayHotkeyStop();
+
+  @override
+  List<bool> keysDown(List<int> keys) => input.keysDown(hids: keys);
 
   void _detach() {
     _board?.removeListener(_changed);
@@ -205,6 +211,8 @@ class ScreenPen extends Notifier<bool> {
   /// These tools need the keyboard or a picker, so they are not offered on the
   /// screen.
   static const _notHere = {mouse, DrawTool.text, DrawTool.image};
+
+  static bool offers(DrawTool t) => !_notHere.contains(t);
 
   @override
   bool build() {

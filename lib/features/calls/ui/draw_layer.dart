@@ -55,6 +55,23 @@ class CallDrawLayer extends ConsumerWidget {
   }
 }
 
+/// A place that shows a board tells the hotkeys what to draw on.
+mixin DrawTargetOwner<W extends ConsumerStatefulWidget> on ConsumerState<W> {
+  late final _targets = ref.read(drawTargetsProvider.notifier);
+
+  /// From `build`; `null`: nothing to draw on here.
+  void offerDrawTarget(String? board) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _targets.offer(this, board);
+  });
+
+  @override
+  void dispose() {
+    final targets = _targets;
+    Future.microtask(() => targets.remove(this));
+    super.dispose();
+  }
+}
+
 void _undone(BuildContext context, UndoResult r) {
   final l = L10n.of(context);
   switch (r) {

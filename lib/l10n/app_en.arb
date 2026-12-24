@@ -99,6 +99,8 @@
   "msgEdit": "Edit",
   "msgCopy": "Copy",
   "msgDelete": "Delete",
+  "msgDeleteForMe": "Delete for me",
+  "msgDeleteForAll": "Delete for everyone",
   "msgRetry": "Send again",
   "msgDiscard": "Delete draft",
   "memberJoined": "{name} joined the group",
@@ -2902,5 +2904,15 @@
   "profileShowRealName": "Show first and last name",
   "profileShowRealNameHint": "Everyone sees them: in chats, in groups and in search.",
   "profileNameLook": "How the name looks",
-  "profileNamePreview": "Others see"
+  "profileNamePreview": "Others see",
+  "settingsSectionHotkeys": "Hotkeys",
+  "hotkeysNote": "Work during a call, while the Koksha window is active. A plain letter or digit is ignored while you are typing.",
+  "hotkeysShareNote": "While you share your screen, combinations with Ctrl or Alt and F1–F12 also work above other programs.",
+  "hotkeyNone": "Not set",
+  "hotkeyPress": "Press a key…",
+  "hotkeyRemove": "Remove the key",
+  "hotkeyHold": "While held",
+  "hotkeyToggle": "On and off",
+  "hotkeysModeNote": "Each key either works while you hold it, or a press turns the tool on and the next one brings back what was before.",
+  "stickerSend": "Send"
 }

@@ -27,6 +27,7 @@ import 'self_audio.dart';
 
 export 'call_cipher.dart' show CallCipher, callCipherProvider;
 export 'call_engine.dart';
+export 'draw_hotkeys.dart' show drawHotkeysProvider, drawTargetsProvider, hotkeyRecordingProvider;
 export 'drawing.dart';
 export 'fullscreen.dart';
 export 'mini_call.dart';

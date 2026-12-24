@@ -17,6 +17,12 @@ import '../state/stickers_state.dart';
 import 'attachment_view.dart';
 import 'sticker_maker.dart';
 
+void _sendSticker(WidgetRef ref, String roomId, StickerPackRef saved, Sticker s) {
+  final pack = currentPack(ref.read(stickerPacksProvider), saved);
+  ref.read(clientProvider)?.sendSticker(roomId: roomId, pack: pack, sticker: s);
+  ref.read(recentStickersProvider.notifier).use(pack, s);
+}
+
 /// A sticker picture (the file is decrypted to the cache when first shown).
 class StickerImage extends ConsumerStatefulWidget {
   const StickerImage({super.key, required this.file, this.size = 72});
@@ -29,12 +35,29 @@ class StickerImage extends ConsumerStatefulWidget {
 }
 
 class _StickerImageState extends ConsumerState<StickerImage> {
-  late Future<File> _file = cachedAttachment(ref, widget.file);
+  late Future<File> _file;
+
+  /// The size in pixels of the screen for which the file is prepared.
+  int _pixels = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final pixels = (widget.size * MediaQuery.devicePixelRatioOf(context)).round();
+    if (pixels != _pixels) _load(pixels);
+  }
 
   @override
   void didUpdateWidget(StickerImage old) {
     super.didUpdateWidget(old);
-    if (old.file.uri != widget.file.uri) _file = cachedAttachment(ref, widget.file);
+    if (old.file.uri != widget.file.uri || old.size != widget.size) {
+      _load((widget.size * MediaQuery.devicePixelRatioOf(context)).round());
+    }
+  }
+
+  void _load(int pixels) {
+    _pixels = pixels;
+    _file = stickerFile(ref, widget.file, pixels);
   }
 
   @override
@@ -242,9 +265,7 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
 
   void _send(StickerPackRef saved, Sticker s) {
     try {
-      final pack = currentPack(ref.read(stickerPacksProvider), saved);
-      ref.read(clientProvider)?.sendSticker(roomId: widget.roomId, pack: pack, sticker: s);
-      ref.read(recentStickersProvider.notifier).use(pack, s);
+      _sendSticker(ref, widget.roomId, saved, s);
       widget.onSticker();
     } catch (e) {
       showError(context, e);
@@ -437,8 +458,10 @@ class _EditTile extends StatelessWidget {
   );
 }
 
-/// The window of a pack from a received sticker: all stickers and "Add".
-Future<void> showStickerPackPreview(BuildContext context, WidgetRef ref, StickerInfo info) {
+/// The window of a pack from a received sticker: all stickers and "Add". A
+/// press on a sticker sends it to [roomId], even if the pack is not added
+/// (`null`: nothing can be sent there).
+Future<void> showStickerPackPreview(BuildContext context, WidgetRef ref, StickerInfo info, {String? roomId}) {
   final l = L10n.of(context);
   return showAppDialog<void>(
     context,
@@ -449,7 +472,24 @@ Future<void> showStickerPackPreview(BuildContext context, WidgetRef ref, Sticker
         AsyncData(:final value) => Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: [for (final s in value.stickers) StickerImage(file: s.file)],
+          children: [
+            for (final s in value.stickers)
+              if (roomId == null)
+                StickerImage(file: s.file)
+              else
+                AppPressable(
+                  tooltip: l.stickerSend,
+                  onPressed: () {
+                    try {
+                      _sendSticker(ref, roomId, info.pack, s);
+                      Navigator.of(ctx).pop();
+                    } catch (e) {
+                      showError(ctx, e);
+                    }
+                  },
+                  child: StickerImage(file: s.file),
+                ),
+          ],
         ),
         AsyncError(:final error) => AppText.muted(describeError(error, l)),
         _ => const Center(child: AppSpinner()),

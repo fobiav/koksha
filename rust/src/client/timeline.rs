@@ -87,7 +87,7 @@ impl Client {
     pub(super) async fn ingest(&self, ev: &RoomEvent, live: bool) -> CoreResult<()> {
         let d = self.decode(ev);
         let s = &self.inner.store;
-        if !s.insert_event(ev, d.body.as_ref(), d.session.as_deref())? {
+        if !self.store_event(ev, &d)? {
             return Ok(());
         }
         self.apply_effects(ev, d.body.as_ref())?;
@@ -101,6 +101,40 @@ impl Client {
             self.notify(ev, d.body.as_ref());
         }
         Ok(())
+    }
+
+    /// Stores an event; an own message takes the place of its queued copy. The stream may bring
+    /// it before the server's answer to the sending, then the copy is found by its content.
+    fn store_event(&self, ev: &RoomEvent, d: &Decoded) -> CoreResult<bool> {
+        let s = &self.inner.store;
+        let mut delivered = self.delivered();
+        if !s.insert_event(ev, d.body.as_ref(), d.session.as_deref())? {
+            return Ok(false);
+        }
+        if ev.kind != event_type::MESSAGE || ev.sender != self.inner.me {
+            return Ok(true);
+        }
+        let txn = match delivered.remove(&ev.event_id) {
+            Some(txn) => Some(txn),
+            None => s
+                .pending(Some(&ev.room_id))?
+                .into_iter()
+                .find(|p| {
+                    !delivered.values().any(|t| *t == p.txn_id) && d.body.as_ref() == Some(&p.body)
+                })
+                .map(|p| p.txn_id),
+        };
+        if let Some(txn) = txn {
+            s.remove_pending(&txn)?;
+        }
+        Ok(true)
+    }
+
+    fn delivered(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, String>> {
+        self.inner
+            .delivered
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
     }
 
     /// Notification about a new message: who (and where) and the text if already decrypted.
@@ -138,17 +172,17 @@ impl Client {
             }
             event_type::REDACT => {
                 if let Some(t) = target {
-                    if let Some((_, b)) = s.event_body(t)? {
-                        self.p2p_forget(&b);
+                    let old = s.event_body(t)?;
+                    if let Some((_, b)) = &old {
+                        self.p2p_forget(b);
                     }
                     s.apply_redact(t)?;
-                    // The server unpins a deleted message itself.
-                    self.emit(ClientUpdate::pins(&ev.room_id));
-                    self.emit(ClientUpdate {
-                        room_id: Some(ev.room_id.clone()),
-                        body: Some(t.to_owned()),
-                        ..ClientUpdate::of(UpdateKind::MessageDeleted)
-                    });
+                    // Removing a reaction is a deletion too, the messages stay in place.
+                    let reaction = old
+                        .is_some_and(|(_, b)| str_field(&b, "type") == Some(event_type::REACTION));
+                    if !reaction {
+                        self.message_deleted(&ev.room_id, t);
+                    }
                 }
             }
             event_type::REACTION => {
@@ -236,9 +270,11 @@ impl Client {
     /// ones. What is missing is loaded from the server.
     pub async fn timeline(&self, room_id: &str, before: Option<i64>) -> CoreResult<TimelinePage> {
         let s = &self.inner.store;
-        let mut rows = s.timeline(room_id, before, PAGE)?;
+        let hidden = self.hidden_messages();
+        let limit = PAGE + hidden.len() as u32;
+        let cached = s.timeline(room_id, before, limit)?.len() as u32;
         let mut at_start = s.kv_get(&start_key(room_id))?.is_some() || s.is_archived(room_id);
-        if (rows.len() as u32) < PAGE && !at_start {
+        if cached < limit && !at_start {
             let oldest = s.seq_range(room_id)?.map(|(min, _)| min);
             let page = self.fetch_page(room_id, oldest).await?;
             for ev in &page.events {
@@ -248,30 +284,31 @@ impl Client {
                 s.kv_set(&start_key(room_id), b"1")?;
                 at_start = true;
             }
-            rows = s.timeline(room_id, before, PAGE)?;
         }
+        let (rows, queued) = {
+            let _swap = self.delivered();
+            let queued = match before {
+                None => s.pending(Some(room_id))?,
+                Some(_) => Vec::new(),
+            };
+            (s.timeline(room_id, before, limit)?, queued)
+        };
         let senders: Vec<String> = rows.iter().map(|r| r.sender.clone()).collect();
         self.fetch_missing_profiles(senders);
         let others_read = s.room(room_id)?.map_or(0, |r| r.others_read_seq);
         // Channel events (place in the list) are not shown in the timeline.
         let mut items: Vec<TimelineItem> = rows
             .iter()
-            .filter(|r| r.kind != event_type::CHANNEL)
+            .filter(|r| r.kind != event_type::CHANNEL && !hidden.contains(&r.event_id))
             .map(|r| {
                 let mut item = self.item(r);
                 item.read = item.mine && item.seq <= others_read;
                 item
             })
             .collect();
-        if before.is_none() {
-            items.extend(
-                s.pending(Some(room_id))?
-                    .iter()
-                    .map(|p| self.pending_item(p)),
-            );
-        }
+        items.extend(queued.iter().map(|p| self.pending_item(p)));
         Ok(TimelinePage {
-            has_more: rows.len() as u32 == PAGE || !at_start,
+            has_more: rows.len() as u32 == limit || !at_start,
             items,
         })
     }
@@ -659,7 +696,16 @@ impl Client {
             .await;
         let s = &self.inner.store;
         let _ = match result {
-            Ok(_) => s.remove_pending(&p.txn_id),
+            Ok(event_id) => {
+                let mut delivered = self.delivered();
+                if s.has_event(&event_id).unwrap_or(true) {
+                    s.remove_pending(&p.txn_id)
+                } else {
+                    // Stays in the timeline until the stream brings the event.
+                    delivered.insert(event_id, p.txn_id.clone());
+                    return;
+                }
+            }
             Err(_) => s.set_pending_failed(&p.txn_id, true),
         };
         self.emit(ClientUpdate::timeline(&p.room_id));

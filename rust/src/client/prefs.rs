@@ -19,6 +19,9 @@ const LOCAL: &str = "prefs.client";
 /// The longest nickname and note (characters).
 const ALIAS_MAX: usize = 64;
 const NOTE_MAX: usize = 1000;
+const DISMISSED_MAX: u32 = 1500;
+/// Set while messages deleted for me are not on the server yet.
+const DISMISSED_UNSENT: &str = "prefs.dismissed.unsent";
 
 /// Content of `prefs.enc`. Unknown fields are kept as they are.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -38,6 +41,10 @@ pub(super) struct ChatPrefs {
     /// spec 07 §7.8).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_rec: bool,
+    /// Messages deleted only for me, the latest [`DISMISSED_MAX`] by the order of deletion. Each
+    /// device remembers all it has ever learned (`dismissed` in the local database).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dismissed: Vec<String>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
@@ -91,6 +98,9 @@ impl Client {
     }
 
     fn keep(&self, p: ChatPrefs) -> CoreResult<()> {
+        for (room, id) in self.inner.store.dismiss(&p.dismissed)? {
+            self.message_deleted(&room, &id);
+        }
         let bytes = serde_json::to_vec(&p).map_err(crypto_err)?;
         self.inner.store.kv_set(LOCAL, &bytes)?;
         *self.inner.prefs.lock().unwrap_or_else(|e| e.into_inner()) = p;
@@ -110,15 +120,33 @@ impl Client {
     pub async fn refresh_prefs(&self) -> CoreResult<()> {
         let me: MeResponse = self.inner.api.get(&["me"], &[]).await?;
         self.keep_privacy(&me.prefs);
-        match self.open_enc(&me.prefs) {
-            Some(p) => {
-                self.keep(p)?;
-                self.emit(ClientUpdate::of(UpdateKind::ClientPrefs));
-                Ok(())
-            }
-            // Not saved yet (or not decrypted): the local copy stays.
-            None => Ok(()),
+        // Not saved yet (or not decrypted): the local copy stays.
+        if let Some(p) = self.open_enc(&me.prefs) {
+            self.keep(p)?;
+            self.emit(ClientUpdate::of(UpdateKind::ClientPrefs));
         }
+        if self.inner.store.kv_get(DISMISSED_UNSENT)?.is_some() {
+            self.send_dismissed().await?;
+        }
+        Ok(())
+    }
+
+    /// Delete messages only for me: they disappear on all own devices, others keep them. Works
+    /// without a network, the server learns at the next connection.
+    pub async fn dismiss_messages(&self, event_ids: Vec<String>) -> CoreResult<()> {
+        let store = &self.inner.store;
+        for (room, id) in store.dismiss(&event_ids)? {
+            self.message_deleted(&room, &id);
+        }
+        store.kv_set(DISMISSED_UNSENT, b"1")?;
+        // Without a network the mark stays, and `refresh_prefs` sends them later.
+        let _ = self.send_dismissed().await;
+        Ok(())
+    }
+
+    async fn send_dismissed(&self) -> CoreResult<()> {
+        self.update_prefs(|_| {}).await?;
+        self.inner.store.kv_delete(DISMISSED_UNSENT)
     }
 
     /// Change settings and save them on the server. Other `prefs` fields (for example
@@ -130,6 +158,8 @@ impl Client {
             .open_enc(&me.prefs)
             .unwrap_or_else(|| self.chat_prefs());
         change(&mut p);
+        self.inner.store.dismiss(&p.dismissed)?;
+        p.dismissed = self.inner.store.dismissed(DISMISSED_MAX)?;
         let plain = serde_json::to_vec(&p).map_err(crypto_err)?;
         let mut all = match me.prefs {
             Value::Object(m) => m,

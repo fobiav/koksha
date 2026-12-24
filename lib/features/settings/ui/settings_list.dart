@@ -8,6 +8,7 @@ import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/themes.dart';
+import 'hotkey_row.dart';
 import 'mic_equalizer.dart';
 import 'mic_noise.dart';
 import 'sound_settings.dart';
@@ -49,6 +50,7 @@ class SettingsList extends ConsumerWidget {
             RangeSetting() => _RangeRow(s),
             EqualizerSetting() => MicEqualizer(s),
             SoundSetting() => SoundRow(s),
+            HotkeySetting() => HotkeyRow(s),
             ChoiceSetting() when identical(s, soundThemeSetting) => const SoundThemeRow(),
             ChoiceSetting() => Padding(
               padding: const EdgeInsets.only(bottom: 14),

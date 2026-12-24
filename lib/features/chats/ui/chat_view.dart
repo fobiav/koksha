@@ -522,8 +522,12 @@ class _Timeline extends ConsumerWidget {
       );
     }
     final head = loadingMore || intro != null;
+    final rows = {for (final (i, item) in items.indexed) item.id: items.length - 1 - i};
     final list = ListView.builder(
       controller: controller,
+      // A new message shifts the numbers of all rows: they are found by key and
+      // moved, otherwise every row would be built anew.
+      findChildIndexCallback: (key) => rows[(key as ValueKey<String>).value],
       reverse: true,
       shrinkWrap: items.length < _short,
       padding: const EdgeInsets.only(top: 10, bottom: 8),
@@ -542,15 +546,16 @@ class _Timeline extends ConsumerWidget {
         final prev = idx > 0 ? items[idx - 1] : null;
         final next = idx + 1 < items.length ? items[idx + 1] : null;
         final tile = AppDragItem(
-          key: ValueKey(item.id),
           id: item.id,
           child: MessageTile(item: item, room: room, first: !_joined(prev, item), last: !_joined(item, next)),
         );
         final at = marked?.id == item.id ? marked : null;
         final shown = at == null ? tile : AppFlash(key: at.key, child: tile);
         final newDay = prev == null ? atStart : !sameDay(prev.ts, item.ts);
-        if (!newDay && item.id != firstNew) return shown;
+        final row = ValueKey(item.id);
+        if (!newDay && item.id != firstNew) return KeyedSubtree(key: row, child: shown);
         return Column(
+          key: row,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (newDay) AppSeparator(formatDay(item.ts, l)),

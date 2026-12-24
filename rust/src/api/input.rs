@@ -70,3 +70,9 @@ pub fn input_wheel(notches: i32) {
 pub fn input_key(hid: u32, down: bool) {
     input::key(hid, down);
 }
+
+/// Which keys (USB HID codes) are held now, in any program: hotkeys above other programs.
+#[frb(sync)]
+pub fn keys_down(hids: Vec<u32>) -> Vec<bool> {
+    input::keys_down(&hids)
+}

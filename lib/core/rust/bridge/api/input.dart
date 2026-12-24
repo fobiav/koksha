@@ -46,6 +46,10 @@ void inputWheel({required int notches}) =>
 void inputKey({required int hid, required bool down}) =>
     RustLib.instance.api.crateApiInputInputKey(hid: hid, down: down);
 
+/// Which keys (USB HID codes) are held now, in any program: hotkeys above other programs.
+List<bool> keysDown({required List<int> hids}) =>
+    RustLib.instance.api.crateApiInputKeysDown(hids: hids);
+
 /// Size of the shared source in pixels.
 class InputArea {
   final int width;

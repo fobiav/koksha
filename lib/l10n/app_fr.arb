@@ -64,6 +64,8 @@
   "msgEdit": "Modifier",
   "msgCopy": "Copier",
   "msgDelete": "Supprimer",
+  "msgDeleteForMe": "Supprimer pour moi",
+  "msgDeleteForAll": "Supprimer pour tous",
   "msgRetry": "Renvoyer",
   "msgDiscard": "Supprimer le brouillon",
   "memberJoined": "{name} a rejoint le groupe",
@@ -1493,5 +1495,15 @@
   "profileShowRealName": "Afficher le prénom et le nom",
   "profileShowRealNameHint": "Tout le monde les voit : dans les discussions, les groupes et la recherche.",
   "profileNameLook": "Apparence du nom",
-  "profileNamePreview": "Les autres voient"
+  "profileNamePreview": "Les autres voient",
+  "settingsSectionHotkeys": "Raccourcis clavier",
+  "hotkeysNote": "Fonctionnent pendant un appel, quand la fenêtre Koksha est active. Une lettre ou un chiffre seul est ignoré pendant la saisie.",
+  "hotkeysShareNote": "Pendant le partage d'écran, les combinaisons avec Ctrl ou Alt et F1–F12 fonctionnent aussi par-dessus les autres programmes.",
+  "hotkeyNone": "Non défini",
+  "hotkeyPress": "Appuyez sur une touche…",
+  "hotkeyRemove": "Retirer la touche",
+  "hotkeyHold": "Tant qu'elle est tenue",
+  "hotkeyToggle": "Activer et désactiver",
+  "hotkeysModeNote": "Une touche agit tant que vous la maintenez, ou bien un appui active l'outil et le suivant rétablit ce qu'il y avait avant.",
+  "stickerSend": "Envoyer"
 }

@@ -64,6 +64,8 @@
   "msgEdit": "Düzenle",
   "msgCopy": "Kopyala",
   "msgDelete": "Sil",
+  "msgDeleteForMe": "Benden sil",
+  "msgDeleteForAll": "Herkesten sil",
   "msgRetry": "Yeniden gönder",
   "msgDiscard": "Taslağı sil",
   "memberJoined": "{name} gruba katıldı",
@@ -1493,5 +1495,15 @@
   "profileShowRealName": "Adı ve soyadı göster",
   "profileShowRealNameHint": "Herkes görür: sohbetlerde, gruplarda ve aramada.",
   "profileNameLook": "Adın görünümü",
-  "profileNamePreview": "Diğerleri şunu görür"
+  "profileNamePreview": "Diğerleri şunu görür",
+  "settingsSectionHotkeys": "Kısayol tuşları",
+  "hotkeysNote": "Arama sırasında, Koksha penceresi etkinken çalışır. Tek başına harf ya da rakam, siz yazarken yok sayılır.",
+  "hotkeysShareNote": "Ekranınızı paylaşırken Ctrl veya Alt'lı birleşimler ve F1–F12 diğer programların üzerinde de çalışır.",
+  "hotkeyNone": "Atanmadı",
+  "hotkeyPress": "Bir tuşa basın…",
+  "hotkeyRemove": "Tuşu kaldır",
+  "hotkeyHold": "Basılı tutarken",
+  "hotkeyToggle": "Aç ve kapat",
+  "hotkeysModeNote": "Tuş ya basılı tuttuğunuz sürece çalışır ya da bir basış aracı açar, sonraki basış önceki duruma döner.",
+  "stickerSend": "Gönder"
 }

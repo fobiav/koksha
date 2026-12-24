@@ -1,0 +1,177 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/screen_overlay.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/settings/hotkey.dart';
+import 'package:koksha/core/settings/setting.dart';
+import 'package:koksha/core/settings/settings_registry.dart';
+import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/sound/sounds.dart';
+import 'package:koksha/core/windows/windows.dart';
+import 'package:koksha/features/settings/ui/settings_list.dart';
+import 'package:koksha/ui/kit/kit.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_client.dart';
+import 'support/fake_engine.dart';
+import 'support/fake_windows.dart';
+
+const _me = 'me@example.org';
+const _bob = 'bob@example.org';
+final _bobs = screenBoard('$_bob|B');
+
+HotkeySetting _tool(DrawTool t) => drawHotkeySettings['hotkeys.draw.${t.name}']!;
+
+Hotkey _key(PhysicalKeyboardKey k, HotkeyMode mode, {bool ctrl = false}) =>
+    Hotkey(key: k.usbHidUsage, label: 'x', ctrl: ctrl, mode: mode);
+
+/// A call where Bob shares his screen; [sharing]: so do I.
+Future<(ProviderContainer, FakeOverlay)> _call(WidgetTester tester, {bool sharing = false}) async {
+  final call = CallInfo(
+    roomId: '!r',
+    callId: 'c1',
+    startedAt: 1,
+    startedBy: _me,
+    members: const [CallMemberInfo(muted: false, user: _me, name: 'me', deviceId: 'A', joinedAt: 10, me: true)],
+  );
+  final client = FakeClient()
+    ..onJoin = (_) => JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'k', token: 't', identity: '$_me|A');
+  final engine = FakeEngine()
+    ..people = [
+      EngineParticipant(identity: '$_me|A', local: true, screenOn: sharing),
+      const EngineParticipant(identity: '$_bob|B', screenOn: true, watching: true),
+    ];
+  final overlay = FakeOverlay();
+  final c = await pumpWithClient(
+    tester,
+    client,
+    Consumer(
+      builder: (_, ref, _) {
+        ref
+          ..watch(drawHotkeysProvider)
+          ..watch(activeCallProvider)
+          ..watch(screenPenProvider);
+        return AppTextField(controller: TextEditingController(), label: 'field');
+      },
+    ),
+    overrides: [
+      callEngineFactoryProvider.overrideWithValue(() => engine),
+      callCipherProvider.overrideWithValue(FakeCipher()),
+      soundPlayerProvider.overrideWithValue(FakeSounds()),
+      windowBackendProvider.overrideWithValue(FakeWindows()),
+      screenOverlayProvider.overrideWithValue(overlay),
+    ],
+  );
+  final ctl = c.read(activeCallProvider.notifier);
+  unawaited(ctl.join('!r'));
+  await tester.pump(const Duration(seconds: 1));
+  if (sharing) unawaited(ctl.startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false)));
+  await tester.pump(const Duration(milliseconds: 100));
+  engine.changesForTest();
+  await tester.pump();
+  return (c, overlay);
+}
+
+void main() {
+  test('a hotkey is stored and read back', () {
+    const k = Hotkey(key: 0x00070013, label: ':', ctrl: true, shift: true, mode: HotkeyMode.hold);
+    final back = Hotkey.decode(k.encode())!;
+    expect(back.sameKeys(k), isTrue);
+    expect((back.label, back.mode, back.text), (':', HotkeyMode.hold, 'Ctrl + Shift + :'));
+    expect(Hotkey.decode(const Hotkey(mode: HotkeyMode.hold).encode())!.assigned, isFalse);
+  });
+
+  testWidgets('a held tool works until the key is released, a switched one until the next press', (tester) async {
+    final (c, _) = await _call(tester);
+    c.read(drawTargetsProvider.notifier).offer(tester, _bobs);
+    c.read(settingsProvider.notifier)
+      ..set(_tool(DrawTool.arrow), _key(PhysicalKeyboardKey.keyA, HotkeyMode.hold))
+      ..set(_tool(DrawTool.laser), _key(PhysicalKeyboardKey.keyL, HotkeyMode.toggle));
+    DrawingState now() => c.read(drawingProvider);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+    expect((now().drawingOn, now().brush.tool), (_bobs, DrawTool.arrow));
+    // The line in progress is finished before everything returns.
+    final mouse = await tester.startGesture(const Offset(600, 600));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+    await tester.pump();
+    expect((now().drawingOn, now().brush.tool), (_bobs, DrawTool.arrow));
+    await mouse.up();
+    await tester.pump();
+    await tester.pump();
+    expect((now().drawingOn, now().brush.tool), (null, DrawTool.pen));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    expect((now().drawingOn, now().brush.tool), (_bobs, DrawTool.laser));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.pump();
+    await tester.pump();
+    expect((now().drawingOn, now().brush.tool), (null, DrawTool.pen));
+  });
+
+  testWidgets('a plain letter does not work while typing, a combination does', (tester) async {
+    final (c, _) = await _call(tester);
+    c.read(drawTargetsProvider.notifier).offer(tester, _bobs);
+    c.read(settingsProvider.notifier)
+      ..set(_tool(DrawTool.arrow), _key(PhysicalKeyboardKey.keyA, HotkeyMode.toggle))
+      ..set(drawHotkeySettings['hotkeys.draw']!, _key(PhysicalKeyboardKey.keyD, HotkeyMode.toggle, ctrl: true));
+    await tester.tap(find.byType(EditableText));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    expect(c.read(drawingProvider).drawingOn, isNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+    expect(c.read(drawingProvider).drawingOn, _bobs);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+    expect(c.read(drawingProvider).drawingOn, isNull);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  });
+
+  testWidgets('above other programs: drawing on my screen while the key is held', (tester) async {
+    final (c, overlay) = await _call(tester, sharing: true);
+    c.read(settingsProvider.notifier).set(_tool(DrawTool.arrow), _key(PhysicalKeyboardKey.f8, HotkeyMode.hold));
+    overlay.held.add(PhysicalKeyboardKey.f8.usbHidUsage);
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(c.read(screenPenProvider), isTrue);
+    expect(c.read(drawingProvider).brush.tool, DrawTool.arrow);
+    overlay.held.clear();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(c.read(screenPenProvider), isFalse);
+    expect(c.read(drawingProvider).brush.tool, DrawTool.pen);
+    unawaited(c.read(activeCallProvider.notifier).leave());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('settings: a key is assigned by pressing it and taken from another action', (tester) async {
+    final draw = drawHotkeySettings['hotkeys.draw']!;
+    final board = drawHotkeySettings['hotkeys.board']!;
+    final c = await pumpWithClient(tester, FakeClient(), SettingsList.only([draw, board]));
+    final store = c.read(settingsProvider.notifier);
+    Future<void> assign(int row) async {
+      await tester.tap(find.byType(AppButton).at(row));
+      await tester.pump();
+      expect(find.text('Press a key…'), findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+    }
+
+    await assign(0);
+    expect(store.valueOf(draw).text, 'Ctrl + B');
+    await tester.tap(find.text('While held'));
+    await tester.pump();
+    expect(store.valueOf(draw).mode, HotkeyMode.hold);
+    await assign(1);
+    expect(store.valueOf(board).text, 'Ctrl + B');
+    expect(store.valueOf(draw).assigned, isFalse);
+    await tester.tap(find.byTooltip('Remove the key'));
+    await tester.pump();
+    expect(find.text('Not set'), findsNWidgets(2));
+    expect(c.read(hotkeyRecordingProvider), isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+}

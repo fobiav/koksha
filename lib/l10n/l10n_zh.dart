@@ -217,6 +217,12 @@ class L10nZh extends L10n {
   String get msgDelete => '删除';
 
   @override
+  String get msgDeleteForMe => '仅为我删除';
+
+  @override
+  String get msgDeleteForAll => '为所有人删除';
+
+  @override
   String get msgRetry => '重新发送';
 
   @override
@@ -4895,4 +4901,34 @@ class L10nZh extends L10n {
 
   @override
   String get profileNamePreview => '其他人看到';
+
+  @override
+  String get settingsSectionHotkeys => '快捷键';
+
+  @override
+  String get hotkeysNote => '在通话中且 Koksha 窗口处于活动状态时有效。输入文字时，单独的字母或数字键不起作用。';
+
+  @override
+  String get hotkeysShareNote => '共享屏幕时，带 Ctrl 或 Alt 的组合键以及 F1–F12 在其他程序上方也有效。';
+
+  @override
+  String get hotkeyNone => '未设置';
+
+  @override
+  String get hotkeyPress => '请按一个键…';
+
+  @override
+  String get hotkeyRemove => '移除按键';
+
+  @override
+  String get hotkeyHold => '按住时';
+
+  @override
+  String get hotkeyToggle => '开关切换';
+
+  @override
+  String get hotkeysModeNote => '按键可以在按住时生效，也可以按一下开启工具，再按一下恢复之前的状态。';
+
+  @override
+  String get stickerSend => '发送';
 }

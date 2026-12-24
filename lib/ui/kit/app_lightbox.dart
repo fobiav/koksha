@@ -6,7 +6,7 @@ import 'app_icon.dart';
 import 'app_icon_button.dart';
 
 /// Full-screen picture viewer: paging with arrows, the ← → keys and swipes, a
-/// counter, Esc closes. `itemBuilder` decides what to show.
+/// counter; Esc and a click past the picture close it. `itemBuilder` decides what to show.
 Future<void> showAppLightbox(
   BuildContext context, {
   required int count,
@@ -108,54 +108,68 @@ class _AppLightboxState extends State<AppLightbox> {
         color: Colors.black.withValues(alpha: 0.92),
         child: IconTheme(
           data: IconThemeData(color: fg),
-          child: Stack(
-            children: [
-              PageView.builder(
-                controller: _pages,
-                itemCount: widget.count,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (context, i) => Padding(
-                  padding: EdgeInsets.fromLTRB(t.space.xl, 64, t.space.xl, t.space.xl),
-                  child: InteractiveViewer(maxScale: 5, child: Center(child: widget.itemBuilder(context, i))),
-                ),
-              ),
-              Positioned(
-                top: t.space.s,
-                left: t.space.m,
-                right: t.space.s,
-                child: Row(
-                  children: [
-                    Text(widget.counter(_index), style: t.text.body.copyWith(color: fg)),
-                    const Spacer(),
-                    for (final a in widget.actions?.call(_index) ?? const <AppLightboxAction>[])
-                      AppIconButton(icon: a.icon, tooltip: a.tooltip, onPressed: a.onPressed),
-                    AppIconButton(
-                      icon: AppIcons.close,
-                      tooltip: widget.closeTooltip,
-                      onPressed: () => Navigator.of(context).maybePop(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).maybePop(),
+            child: Stack(
+              children: [
+                PageView.builder(
+                  controller: _pages,
+                  itemCount: widget.count,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  itemBuilder: (context, i) => Padding(
+                    padding: EdgeInsets.fromLTRB(t.space.xl, 64, t.space.xl, t.space.xl),
+                    child: InteractiveViewer(
+                      maxScale: 5,
+                      child: Center(
+                        // A click on the picture itself does not close it.
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {},
+                          child: widget.itemBuilder(context, i),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-              ),
-              if (_index > 0)
-                Positioned(
-                  left: t.space.s,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: AppIconButton(icon: AppIcons.prev, tooltip: '←', onPressed: () => _go(-1)),
                   ),
                 ),
-              if (_index < widget.count - 1)
                 Positioned(
+                  top: t.space.s,
+                  left: t.space.m,
                   right: t.space.s,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: AppIconButton(icon: AppIcons.next, tooltip: '→', onPressed: () => _go(1)),
+                  child: Row(
+                    children: [
+                      Text(widget.counter(_index), style: t.text.body.copyWith(color: fg)),
+                      const Spacer(),
+                      for (final a in widget.actions?.call(_index) ?? const <AppLightboxAction>[])
+                        AppIconButton(icon: a.icon, tooltip: a.tooltip, onPressed: a.onPressed),
+                      AppIconButton(
+                        icon: AppIcons.close,
+                        tooltip: widget.closeTooltip,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                    ],
                   ),
                 ),
-            ],
+                if (_index > 0)
+                  Positioned(
+                    left: t.space.s,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: AppIconButton(icon: AppIcons.prev, tooltip: '←', onPressed: () => _go(-1)),
+                    ),
+                  ),
+                if (_index < widget.count - 1)
+                  Positioned(
+                    right: t.space.s,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: AppIconButton(icon: AppIcons.next, tooltip: '→', onPressed: () => _go(1)),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

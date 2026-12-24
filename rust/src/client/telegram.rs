@@ -93,8 +93,7 @@ impl Client {
             .await
     }
 
-    /// Download sticker number `i` of a set. Video stickers are re-encoded if the system can;
-    /// `None` if that fails.
+    /// Download sticker number `i` of a set as it is; `None` if it cannot be shown.
     async fn telegram_sticker(
         &self,
         set: &str,
@@ -110,14 +109,10 @@ impl Client {
             TelegramStickerKind::Image => ("webp", data),
             TelegramStickerKind::Animated => ("tgs", data),
             TelegramStickerKind::Video => {
-                let made = tokio::task::spawn_blocking(move || crate::video::sticker_webp(&data))
-                    .await
-                    .ok()
-                    .flatten();
-                match made {
-                    Some(webp) => ("webp", webp),
-                    None => return Ok(None),
+                if !crate::video::is_video_sticker(&data) {
+                    return Ok(None);
                 }
+                ("webm", data)
             }
         };
         Ok(Some(NewSticker {
@@ -150,13 +145,28 @@ impl Client {
             .telegram_set()
             .ok_or_else(|| bad("the pack is not from Telegram"))?;
         let set = self.telegram_set(&name).await?;
+        // Versions before 0.1.12 compressed video stickers a lot: they are taken anew.
+        let video: Vec<&str> = set
+            .stickers
+            .iter()
+            .filter(|s| s.kind == TelegramStickerKind::Video)
+            .map(identity)
+            .collect();
+        let compressed: Vec<String> = file
+            .stickers
+            .iter()
+            .filter(|s| s.file.is_webp())
+            .filter_map(|s| s.telegram.clone())
+            .filter(|t| video.contains(&t.as_str()))
+            .collect();
         let have: Vec<_> = file
             .stickers
             .iter()
             // Packs of older versions know only the name of the picture.
             .map(|s| {
                 let own = s.telegram.is_none() && s.imported_from() != Some(&name);
-                (s.telegram.as_deref(), own)
+                let id = s.telegram.as_deref();
+                (id.filter(|t| !compressed.iter().any(|c| c == t)), own)
             })
             .collect();
         let emoji: Vec<_> = file.stickers.iter().map(|s| s.emoji.as_deref()).collect();
@@ -166,8 +176,13 @@ impl Client {
             .map(|s| (identity(s), s.emoji.as_str()))
             .collect();
         let before = file.telegram.clone();
-        let seen = before.as_ref().map_or(&[][..], |t| &t.seen);
-        let plan = plan(&have, seen, &now, &emoji);
+        let seen: Vec<String> = before
+            .iter()
+            .flat_map(|t| &t.seen)
+            .filter(|s| !compressed.contains(s))
+            .cloned()
+            .collect();
+        let plan = plan(&have, &seen, &now, &emoji);
         let renamed = before.as_ref().is_some_and(|t| t.title != set.title);
         if plan.is_none() && !renamed {
             return Ok(false);
@@ -205,7 +220,7 @@ impl Client {
     /// Update every pack from Telegram, at most once a day. One that fails does not stop the
     /// others.
     pub async fn update_telegram_packs(&self) -> CoreResult<()> {
-        const KEY: &str = "sticker.telegram.checked";
+        const KEY: &str = "sticker.telegram.checked.2";
         const DAY: u64 = 24 * 3600;
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

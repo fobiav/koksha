@@ -64,6 +64,8 @@
   "msgEdit": "Editar",
   "msgCopy": "Copiar",
   "msgDelete": "Eliminar",
+  "msgDeleteForMe": "Eliminar para mí",
+  "msgDeleteForAll": "Eliminar para todos",
   "msgRetry": "Enviar de nuevo",
   "msgDiscard": "Eliminar borrador",
   "memberJoined": "{name} se unió al grupo",
@@ -1493,5 +1495,15 @@
   "profileShowRealName": "Mostrar nombre y apellido",
   "profileShowRealNameHint": "Los ven todos: en chats, grupos y búsqueda.",
   "profileNameLook": "Aspecto del nombre",
-  "profileNamePreview": "Los demás ven"
+  "profileNamePreview": "Los demás ven",
+  "settingsSectionHotkeys": "Atajos de teclado",
+  "hotkeysNote": "Funcionan durante una llamada, con la ventana de Koksha activa. Una letra o cifra sola se ignora mientras escribes.",
+  "hotkeysShareNote": "Mientras compartes la pantalla, las combinaciones con Ctrl o Alt y F1–F12 también funcionan sobre otros programas.",
+  "hotkeyNone": "Sin asignar",
+  "hotkeyPress": "Pulsa una tecla…",
+  "hotkeyRemove": "Quitar la tecla",
+  "hotkeyHold": "Mientras se mantiene",
+  "hotkeyToggle": "Activar y desactivar",
+  "hotkeysModeNote": "Cada tecla funciona mientras la mantienes o bien una pulsación activa la herramienta y la siguiente recupera lo anterior.",
+  "stickerSend": "Enviar"
 }

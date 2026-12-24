@@ -8,6 +8,7 @@ pub mod admin;
 mod avatars;
 mod calls;
 mod contacts;
+mod deletion;
 mod files;
 pub mod links;
 mod manage;
@@ -96,6 +97,11 @@ struct Inner {
     privacy: Mutex<PrivacySettings>,
     /// When the disappearing messages I opened will disappear (`event_id` → ms).
     expiry: Mutex<HashMap<String, i64>>,
+    /// Queued messages the server has accepted but the stream has not brought yet (`event_id` →
+    /// `txn_id`). The lock also covers replacing a queued message with its event, so the timeline
+    /// never shows both or neither.
+    delivered: Mutex<HashMap<String, String>>,
+    deletions: Mutex<deletion::Deletions>,
     /// Secret chats, in memory only.
     secrets: Mutex<secret::SecretChats>,
     secret_pinger: Mutex<bool>,
@@ -193,6 +199,8 @@ impl Client {
                 idle: Mutex::new(false),
                 privacy: Mutex::new(PrivacySettings::default()),
                 expiry: Mutex::new(HashMap::new()),
+                delivered: Mutex::new(HashMap::new()),
+                deletions: Mutex::default(),
                 secrets: Mutex::new(HashMap::new()),
                 secret_pinger: Mutex::new(false),
                 p2p: Mutex::default(),
