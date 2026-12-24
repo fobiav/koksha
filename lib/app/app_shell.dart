@@ -9,6 +9,7 @@ import '../core/settings/settings_request.dart';
 import '../features/calls/ui/incoming_call_banner.dart';
 import '../features/calls/ui/mini_call_view.dart';
 import '../features/calls/ui/stream_view.dart';
+import '../features/chats/state/stickers_state.dart';
 import '../features/chats/ui/saved_toast.dart';
 import '../features/contacts/ui/contacts_screen.dart';
 import '../features/security/state/security_state.dart';
@@ -36,6 +37,8 @@ class AppShell extends ConsumerWidget {
     // The copy of the account data is refreshed in the background while the
     // account is open.
     ref.watch(accountBackupProvider);
+    // Packs from Telegram follow their originals.
+    ref.watch(telegramPacksProvider);
     // Call recording lives while the account is open: the saved file is
     // announced even if the call has already ended.
     ref.listen(recordingProvider.select((s) => s.notice), (_, n) {

@@ -8,7 +8,7 @@
 
 use std::collections::VecDeque;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -18,6 +18,7 @@ use super::noise::{Learner, NOISE_POINTS};
 use super::spectrum::{Analyzer, Spectrum};
 use super::{AUTO_DB, TestOptions, auto_gain_db, settings};
 use crate::plugin;
+use crate::record::mix::Queue;
 use wasapi::{
     AudioClient, Device, DeviceEnumerator, Direction, Role, SampleType, StreamMode, WaveFormat,
 };
@@ -88,7 +89,37 @@ unsafe extern "system" fn on_process(
     let chain = guard.get_or_insert_with(|| Chain::new(samples.len() as u32 * 100, auto_gain_db()));
     chain.process(samples, WEBRTC_FULL, now);
     AUTO_DB.store(chain.auto_db().to_bits(), Ordering::Relaxed);
+    drop(guard);
+    for (_, queue) in lock(&TAPS).iter() {
+        lock(queue).push_mono(samples, WEBRTC_FULL, samples.len() as u32 * 100);
+    }
 }
+
+/// Recordings that take the microphone of the call as the others hear it.
+static TAPS: Mutex<Vec<(u64, Arc<Mutex<Queue>>)>> = Mutex::new(Vec::new());
+static NEXT_TAP: AtomicU64 = AtomicU64::new(0);
+
+/// The microphone goes to a queue until this is dropped.
+pub struct Tap(u64);
+
+impl Drop for Tap {
+    fn drop(&mut self) {
+        lock(&TAPS).retain(|(id, _)| *id != self.0);
+    }
+}
+
+/// Send the microphone of the call to `queue`. `None`: processing is not attached.
+pub fn tap(queue: Arc<Mutex<Queue>>) -> Option<Tap> {
+    if !ATTACHED.load(Ordering::Relaxed) {
+        return None;
+    }
+    let id = NEXT_TAP.fetch_add(1, Ordering::Relaxed);
+    lock(&TAPS).push((id, queue));
+    Some(Tap(id))
+}
+
+/// Whether WebRTC calls [`PROCESSING`].
+static ATTACHED: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "system" fn on_reset(_: *mut Processing, rate: i32) {
     *lock(&CHAIN) = Some(Chain::new(rate.unsigned_abs(), auto_gain_db()));
@@ -118,6 +149,7 @@ pub fn attach() -> bool {
             (&raw const PROCESSING).cast_mut(),
         );
     }
+    ATTACHED.store(true, Ordering::Relaxed);
     true
 }
 

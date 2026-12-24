@@ -9,12 +9,16 @@ use std::sync::{Mutex, MutexGuard};
 
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
 
-mod mix;
+pub(crate) mod mix;
 #[cfg(windows)]
 mod windows;
 
 #[cfg(windows)]
+pub(crate) use mix::RATE;
+#[cfg(windows)]
 use windows::Recorder;
+#[cfg(windows)]
+pub(crate) use windows::SoundFile;
 
 #[cfg(not(windows))]
 struct Recorder;
@@ -24,10 +28,16 @@ impl Recorder {
     fn call(_path: &str, _mic_on: bool) -> Result<Self, String> {
         Err("recording is not supported on this system yet".into())
     }
-    fn stream(_path: &str, _video: &str, _sound: StreamSound) -> Result<Self, String> {
+    fn stream(
+        _path: &str,
+        _video: &str,
+        _sound: StreamSound,
+        _mic_on: bool,
+    ) -> Result<Self, String> {
         Err("recording is not supported on this system yet".into())
     }
     fn set_mic(&self, _on: bool) {}
+    fn set_voices(&mut self, _ids: &[String]) {}
     fn stop(self) -> Result<(), String> {
         Ok(())
     }
@@ -91,14 +101,26 @@ pub fn start_call(path: &str, mic_on: bool) -> CoreResult<()> {
 
 /// Start recording a stream to `path` (`.mp4`); `video` is the `id` of the video track. Call from
 /// the interface thread.
-pub fn start_stream(path: &str, video: &str, sound: StreamSound) -> CoreResult<()> {
-    start(Kind::Stream, || Recorder::stream(path, video, sound))
+pub fn start_stream(path: &str, video: &str, sound: StreamSound, mic_on: bool) -> CoreResult<()> {
+    start(Kind::Stream, || {
+        Recorder::stream(path, video, sound, mic_on)
+    })
 }
 
 /// Whether to record the own microphone (if it is off in the call, it is not in the recording).
 pub fn set_mic(on: bool) {
-    if let Some(r) = slot(Kind::Call).as_ref() {
-        r.set_mic(on);
+    for kind in [Kind::Call, Kind::Stream] {
+        if let Some(r) = slot(kind).as_ref() {
+            r.set_mic(on);
+        }
+    }
+}
+
+/// Whose voices are in the recording of a stream: `id` of their sound tracks. Call from the
+/// interface thread.
+pub fn set_voices(ids: &[String]) {
+    if let Some(r) = slot(Kind::Stream).as_mut() {
+        r.set_voices(ids);
     }
 }
 

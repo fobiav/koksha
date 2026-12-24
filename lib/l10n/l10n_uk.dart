@@ -2073,6 +2073,11 @@ class L10nUk extends L10n {
   }
 
   @override
+  String callRecordAskVoice(String name) {
+    return '$name записує трансляцію. Дозволити записати й ваш голос?';
+  }
+
+  @override
   String get callRecordAllow => 'Дозволити';
 
   @override
@@ -3954,6 +3959,33 @@ class L10nUk extends L10n {
 
   @override
   String get stickerRecent => 'Недавні';
+
+  @override
+  String get stickerFavorites => 'Вибране';
+
+  @override
+  String get stickerFavoriteAdd => 'Додати до вибраного';
+
+  @override
+  String get stickerFavoriteRemove => 'Прибрати з вибраного';
+
+  @override
+  String get stickerFavoritesEmpty =>
+      'Натисніть на стікер правою кнопкою тут або в чаті, щоб додати його до вибраного.';
+
+  @override
+  String stickerFavoritesFull(int max) {
+    return 'У вибране вміщається $max стікерів. Приберіть зайві, щоб додати нові.';
+  }
+
+  @override
+  String get stickerTelegramUpdate => 'Оновити з Telegram';
+
+  @override
+  String get stickerTelegramUpdated => 'Набір оновлено';
+
+  @override
+  String get stickerTelegramSame => 'У Telegram набір не змінювався';
 
   @override
   String get stickerAdd => 'Додати стікери';

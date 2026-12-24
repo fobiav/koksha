@@ -18,6 +18,7 @@ import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
 import '../state/chats_state.dart';
+import '../state/stickers_state.dart';
 import 'attachment_view.dart';
 import 'dialogs.dart';
 import 'p2p_file_view.dart';
@@ -45,6 +46,7 @@ enum _Action {
   makeSticker,
   addPack,
   copySticker,
+  favorite,
   readers,
   delete,
   retry,
@@ -104,6 +106,14 @@ class MessageTile extends ConsumerWidget {
       if (keep && isImage(file)) AppMenuItem(_Action.copyImage, l.imageCopy, icon: AppIcons.image),
       if (keep) AppMenuItem(_Action.saveFile, l.fileSaveAs, icon: AppIcons.download),
       if (keep && isImage(file)) AppMenuItem(_Action.makeSticker, l.stickerMake, icon: AppIcons.sticker),
+      if (_sticker case (_, final s)?)
+        AppMenuItem(
+          _Action.favorite,
+          ref.read(favoriteStickersProvider.notifier).contains(s.file.sha256)
+              ? l.stickerFavoriteRemove
+              : l.stickerFavoriteAdd,
+          icon: AppIcons.favorite,
+        ),
       if (item.sticker != null && item.attachments.isNotEmpty)
         AppMenuItem(_Action.copySticker, l.stickerCopy, icon: AppIcons.stickerAdd),
       if (sent && isMessage && _live && (room!.kind == RoomKind.group || room!.kind == RoomKind.channel))
@@ -144,6 +154,9 @@ class MessageTile extends ConsumerWidget {
           if (context.mounted) await showStickerMaker(context, ref, image: bytes);
         case _Action.copySticker:
           await showStickerCopy(context, ref, item.attachments.first, item.sticker!.emoji);
+        case _Action.favorite:
+          final (pack, sticker) = _sticker!;
+          await toggleFavoriteSticker(context, ref, pack, sticker);
         case _Action.readers:
           await showReadersDialog(context, ref, roomId, item);
         case _Action.addPack:
@@ -161,6 +174,11 @@ class MessageTile extends ConsumerWidget {
       if (context.mounted) showError(context, e);
     }
   }
+
+  (StickerPackRef, Sticker)? get _sticker => switch ((item.sticker, item.attachments.firstOrNull)) {
+    (final st?, final file?) => (st.pack, Sticker(id: st.id, emoji: st.emoji, file: file)),
+    _ => null,
+  };
 
   /// Any reaction from the full emoji set.
   Future<void> _pickReaction(BuildContext context, KokshaClient c) async {

@@ -2087,6 +2087,11 @@ class L10nFr extends L10n {
   }
 
   @override
+  String callRecordAskVoice(String name) {
+    return '$name enregistre une diffusion. Votre voix peut-elle y figurer ?';
+  }
+
+  @override
   String get callRecordAllow => 'Autoriser';
 
   @override
@@ -3984,6 +3989,33 @@ class L10nFr extends L10n {
 
   @override
   String get stickerRecent => 'Récents';
+
+  @override
+  String get stickerFavorites => 'Favoris';
+
+  @override
+  String get stickerFavoriteAdd => 'Ajouter aux favoris';
+
+  @override
+  String get stickerFavoriteRemove => 'Retirer des favoris';
+
+  @override
+  String get stickerFavoritesEmpty =>
+      'Faites un clic droit sur un sticker ici ou dans une discussion pour l’ajouter aux favoris.';
+
+  @override
+  String stickerFavoritesFull(int max) {
+    return 'Il y a de la place pour $max stickers favoris. Retirez-en pour en ajouter d’autres.';
+  }
+
+  @override
+  String get stickerTelegramUpdate => 'Mettre à jour depuis Telegram';
+
+  @override
+  String get stickerTelegramUpdated => 'Pack mis à jour';
+
+  @override
+  String get stickerTelegramSame => 'Le pack n’a pas changé dans Telegram';
 
   @override
   String get stickerAdd => 'Ajouter des stickers';

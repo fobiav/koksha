@@ -130,11 +130,23 @@ class LayoutSize extends Notifier<double> {
   @override
   double build() => double.tryParse(ref.watch(settingsBackendProvider).load()[key] ?? '')?.clamp(min, max) ?? initial;
 
-  /// [from] is the current size when there is less space than remembered.
-  void drag(double delta, {double? from}) => state = ((from ?? state) + delta).clamp(min, max);
+  /// Where the mouse has dragged to, also past the limits; `null` while nobody
+  /// drags.
+  double? _dragged;
+
+  /// [from] is the current size when there is less space than remembered. It
+  /// counts only at the start: the mouse moves several times per frame, and the
+  /// size on screen is behind it.
+  void drag(double delta, {double? from}) {
+    final next = _dragged = (_dragged ?? from ?? state) + delta;
+    state = next.clamp(min, max);
+  }
 
   /// The mouse was released: remember.
-  void save() => unawaited(ref.read(settingsBackendProvider).save(key, state.round().toString()));
+  void save() {
+    _dragged = null;
+    unawaited(ref.read(settingsBackendProvider).save(key, state.round().toString()));
+  }
 }
 
 /// Smallest width of the side panel.

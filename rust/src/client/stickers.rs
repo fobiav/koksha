@@ -31,22 +31,63 @@ pub(super) struct PackLink {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct PackFile {
+pub(super) struct PackFile {
     v: u32,
-    name: String,
-    stickers: Vec<StickerFile>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct StickerFile {
-    id: String,
+    pub name: String,
+    pub stickers: Vec<StickerFile>,
+    /// Where the pack was imported from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    emoji: Option<String>,
-    file: FileJson,
+    pub telegram: Option<TelegramSource>,
+}
+
+/// The Telegram set of a pack as of the last import or update.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub(super) struct TelegramSource {
+    pub set: String,
+    pub title: String,
+    /// Which stickers there were: those the person removed do not come back.
+    pub seen: Vec<String>,
+}
+
+impl PackFile {
+    /// The Telegram set. Packs imported before 0.1.10 do not say it, but their pictures are named
+    /// `<set>-<number>`.
+    pub fn telegram_set(&self) -> Option<String> {
+        if let Some(t) = &self.telegram {
+            return Some(t.set.clone());
+        }
+        let mut sets = self.stickers.iter().filter_map(StickerFile::imported_from);
+        let first = sets.next()?.to_owned();
+        sets.all(|s| s == first).then_some(first)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct FileJson {
+pub(super) struct StickerFile {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emoji: Option<String>,
+    /// Which sticker of the Telegram set it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub telegram: Option<String>,
+    pub file: FileJson,
+}
+
+impl StickerFile {
+    /// The set in the picture name `<set>-<number>.webp`.
+    pub fn imported_from(&self) -> Option<&str> {
+        let (stem, ext) = self.file.name.rsplit_once('.')?;
+        let (set, number) = stem.rsplit_once('-')?;
+        (matches!(ext, "webp" | "tgs")
+            && !number.is_empty()
+            && number.bytes().all(|b| b.is_ascii_digit())
+            && super::telegram::set_name(set).as_deref() == Some(set))
+        .then_some(set)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(super) struct FileJson {
     uri: String,
     name: String,
     mime: String,
@@ -110,6 +151,13 @@ pub(super) struct NewSticker {
     pub file_name: String,
     pub data: Vec<u8>,
     pub emoji: Option<String>,
+    pub telegram: Option<String>,
+}
+
+/// A sticker of an updated pack: one that was there or a new one.
+pub(super) enum PackPart {
+    Ready(StickerFile),
+    New(NewSticker),
 }
 
 fn bad(msg: &str) -> CoreError {
@@ -178,19 +226,9 @@ impl Client {
 
     /// A whole pack (from the local copy or the server).
     pub async fn sticker_pack(&self, pack: &StickerPackRef) -> CoreResult<StickerPack> {
-        let link = PackLink::from(pack);
-        let cache = format!("sticker.pack.{}", link.sha256);
-        let bytes = match self.inner.store.kv_get(&cache)? {
-            Some(b) => b,
-            None => {
-                let b = self.download_bytes(&link_attachment(&link)).await?;
-                self.inner.store.kv_set(&cache, &b)?;
-                b
-            }
-        };
-        let file: PackFile =
-            serde_json::from_slice(&bytes).map_err(|_| bad("this is not a sticker pack"))?;
+        let file = self.pack_file(pack).await?;
         Ok(StickerPack {
+            telegram: file.telegram_set(),
             pack: StickerPackRef {
                 name: file.name,
                 ..pack.clone()
@@ -207,12 +245,52 @@ impl Client {
         })
     }
 
+    pub(super) async fn pack_file(&self, pack: &StickerPackRef) -> CoreResult<PackFile> {
+        let link = PackLink::from(pack);
+        let cache = format!("sticker.pack.{}", link.sha256);
+        let bytes = match self.inner.store.kv_get(&cache)? {
+            Some(b) => b,
+            None => {
+                let b = self.download_bytes(&link_attachment(&link)).await?;
+                self.inner.store.kv_set(&cache, &b)?;
+                b
+            }
+        };
+        serde_json::from_slice(&bytes).map_err(|_| bad("this is not a sticker pack"))
+    }
+
+    async fn upload_sticker(&self, new: NewSticker) -> CoreResult<StickerFile> {
+        let NewSticker {
+            file_name,
+            data,
+            emoji,
+            telegram,
+        } = new;
+        if !matches!(
+            guess_mime(&file_name),
+            "image/png" | "image/webp" | "image/gif" | "application/x-tgsticker"
+        ) {
+            return Err(bad("a sticker must be PNG, WebP or GIF"));
+        }
+        if data.len() as u64 > STICKER_MAX_BYTES {
+            return Err(bad("the sticker is larger than 512 KB"));
+        }
+        let att = self.upload_bytes(file_name, data).await?;
+        Ok(StickerFile {
+            id: random_id(),
+            emoji,
+            telegram,
+            file: FileJson::from(&att),
+        })
+    }
+
     /// Uploads pictures and the pack; returns a reference to the new pack.
     async fn upload_pack(
         &self,
         name: &str,
-        keep: Vec<Sticker>,
+        keep: Vec<StickerFile>,
         add: Vec<NewSticker>,
+        telegram: Option<TelegramSource>,
     ) -> CoreResult<PackLink> {
         let name: String = name.trim().chars().take(NAME_MAX).collect();
         if name.is_empty() {
@@ -221,35 +299,9 @@ impl Client {
         if keep.len() + add.len() > PACK_MAX {
             return Err(bad("more than 120 stickers in the pack"));
         }
-        let mut stickers: Vec<StickerFile> = keep
-            .iter()
-            .map(|s| StickerFile {
-                id: s.id.clone(),
-                emoji: s.emoji.clone(),
-                file: FileJson::from(&s.file),
-            })
-            .collect();
-        for NewSticker {
-            file_name,
-            data,
-            emoji,
-        } in add
-        {
-            if !matches!(
-                guess_mime(&file_name),
-                "image/png" | "image/webp" | "image/gif" | "application/x-tgsticker"
-            ) {
-                return Err(bad("a sticker must be PNG, WebP or GIF"));
-            }
-            if data.len() as u64 > STICKER_MAX_BYTES {
-                return Err(bad("the sticker is larger than 512 KB"));
-            }
-            let att = self.upload_bytes(file_name, data).await?;
-            stickers.push(StickerFile {
-                id: random_id(),
-                emoji,
-                file: FileJson::from(&att),
-            });
+        let mut stickers = keep;
+        for new in add {
+            stickers.push(self.upload_sticker(new).await?);
         }
         if stickers.is_empty() {
             return Err(bad("no stickers in the pack"));
@@ -258,6 +310,7 @@ impl Client {
             v: 1,
             name: name.clone(),
             stickers,
+            telegram,
         };
         let bytes = serde_json::to_vec(&file).map_err(|_| bad("pack"))?;
         let att = self.upload_bytes(PACK_FILE.into(), bytes.clone()).await?;
@@ -279,15 +332,17 @@ impl Client {
         name: &str,
         paths: Vec<String>,
     ) -> CoreResult<StickerPackRef> {
-        self.new_sticker_pack(name, read_all(paths).await?).await
+        self.new_sticker_pack(name, read_all(paths).await?, None)
+            .await
     }
 
     pub(super) async fn new_sticker_pack(
         &self,
         name: &str,
         add: Vec<NewSticker>,
+        telegram: Option<TelegramSource>,
     ) -> CoreResult<StickerPackRef> {
-        let link = self.upload_pack(name, Vec::new(), add).await?;
+        let link = self.upload_pack(name, Vec::new(), add, telegram).await?;
         let r = StickerPackRef::from(&link);
         self.save_links(|l| l.push(link)).await?;
         Ok(r)
@@ -318,6 +373,7 @@ impl Client {
             file_name: format!("sticker.{}", image_ext(&data)),
             data,
             emoji,
+            telegram: None,
         }];
         match pack {
             Some(p) => {
@@ -325,7 +381,7 @@ impl Client {
                 self.replace_pack(&p, &full.pack.name, full.stickers, add)
                     .await
             }
-            None => self.new_sticker_pack(name, add).await,
+            None => self.new_sticker_pack(name, add, None).await,
         }
     }
 
@@ -349,7 +405,22 @@ impl Client {
         keep: Vec<Sticker>,
         add: Vec<NewSticker>,
     ) -> CoreResult<StickerPackRef> {
-        let link = self.upload_pack(name, keep, add).await?;
+        // A pack from Telegram stays one after editing.
+        let before = self.pack_file(pack).await?;
+        let keep = keep
+            .iter()
+            .map(|s| StickerFile {
+                id: s.id.clone(),
+                emoji: s.emoji.clone(),
+                telegram: before
+                    .stickers
+                    .iter()
+                    .find(|b| b.id == s.id)
+                    .and_then(|b| b.telegram.clone()),
+                file: FileJson::from(&s.file),
+            })
+            .collect();
+        let link = self.upload_pack(name, keep, add, before.telegram).await?;
         let r = StickerPackRef::from(&link);
         let old = pack.uri.clone();
         self.save_links(|l| match l.iter().position(|x| x.uri == old) {
@@ -358,6 +429,34 @@ impl Client {
         })
         .await?;
         Ok(r)
+    }
+
+    /// The pack as it should be now, in place of `pack`; if another device has already replaced or
+    /// removed it, nothing changes.
+    pub(super) async fn update_pack(
+        &self,
+        pack: &StickerPackRef,
+        name: &str,
+        stickers: Vec<PackPart>,
+        telegram: TelegramSource,
+    ) -> CoreResult<()> {
+        let mut files = Vec::new();
+        for part in stickers {
+            files.push(match part {
+                PackPart::Ready(s) => s,
+                PackPart::New(s) => self.upload_sticker(s).await?,
+            });
+        }
+        let link = self
+            .upload_pack(name, files, Vec::new(), Some(telegram))
+            .await?;
+        let old = pack.uri.clone();
+        self.save_links(|l| {
+            if let Some(x) = l.iter_mut().find(|x| x.uri == old) {
+                *x = link;
+            }
+        })
+        .await
     }
 
     /// Add someone's pack (for example, from a received sticker).
@@ -431,6 +530,7 @@ async fn read_all(paths: Vec<String>) -> CoreResult<Vec<NewSticker>> {
             file_name: name,
             data,
             emoji: None,
+            telegram: None,
         });
     }
     Ok(out)

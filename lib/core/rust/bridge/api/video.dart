@@ -10,6 +10,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Whether this system can show video inside the app.
 bool videoSupported() => RustLib.instance.api.crateApiVideoVideoSupported();
 
+/// Writes the sound of a clip to its own file `to` (`.m4a`); `false` if there is none.
+Future<bool> videoSound({required String path, required String to}) =>
+    RustLib.instance.api.crateApiVideoVideoSound(path: path, to: to);
+
 /// A picture (RGBA) → WebP for a sticker, within the server limit.
 Future<Uint8List?> stickerPicture({
   required int width,

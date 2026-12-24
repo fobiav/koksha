@@ -856,6 +856,18 @@ impl KokshaClient {
         on_core(async move { c.import_telegram_pack(&link).await }).await
     }
 
+    /// Bring a pack from Telegram up to date; `false` if nothing has changed there.
+    pub async fn update_telegram_pack(&self, pack: StickerPackRef) -> R<bool> {
+        let c = self.0.clone();
+        on_core(async move { c.update_telegram_pack(&pack).await }).await
+    }
+
+    /// Update all packs from Telegram, at most once a day.
+    pub async fn update_telegram_packs(&self) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.update_telegram_packs().await }).await
+    }
+
     /// A picture as a sticker in an own pack (without a pack, in a new one called `name`).
     pub async fn add_sticker_image(
         &self,

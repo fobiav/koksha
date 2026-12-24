@@ -349,7 +349,19 @@ class FakeClient extends Fake implements KokshaClient {
 
   @override
   Future<StickerPack> stickerPack({required StickerPackRef pack}) async =>
-      StickerPack(pack: pack, stickers: packs[pack] ?? const []);
+      StickerPack(pack: pack, stickers: packs[pack] ?? const [], telegram: telegramPacks[pack.uri]);
+
+  /// Packs imported from Telegram: uri → the name of the set.
+  Map<String, String> telegramPacks = {};
+
+  @override
+  Future<bool> updateTelegramPack({required StickerPackRef pack}) async {
+    calls.add('update pack ${pack.name}');
+    return true;
+  }
+
+  @override
+  Future<void> updateTelegramPacks() async => calls.add('update packs');
 
   @override
   Future<StickerPackRef> addStickerPack({required StickerPackRef pack}) async {

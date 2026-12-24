@@ -1998,6 +1998,11 @@ class L10nZh extends L10n {
   }
 
   @override
+  String callRecordAskVoice(String name) {
+    return '$name 正在录制直播。可以录下你的声音吗？';
+  }
+
+  @override
   String get callRecordAllow => '允许';
 
   @override
@@ -3836,6 +3841,32 @@ class L10nZh extends L10n {
 
   @override
   String get stickerRecent => '最近使用';
+
+  @override
+  String get stickerFavorites => '收藏';
+
+  @override
+  String get stickerFavoriteAdd => '添加到收藏';
+
+  @override
+  String get stickerFavoriteRemove => '从收藏中移除';
+
+  @override
+  String get stickerFavoritesEmpty => '在此处或聊天中右键点击贴纸即可添加到收藏。';
+
+  @override
+  String stickerFavoritesFull(int max) {
+    return '最多可收藏 $max 张贴纸。请先移除一些再添加。';
+  }
+
+  @override
+  String get stickerTelegramUpdate => '从 Telegram 更新';
+
+  @override
+  String get stickerTelegramUpdated => '贴纸包已更新';
+
+  @override
+  String get stickerTelegramSame => 'Telegram 中的贴纸包没有变化';
 
   @override
   String get stickerAdd => '添加贴纸';

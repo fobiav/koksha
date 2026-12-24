@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,12 +23,14 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
   // The last choice could have been made with another graphics card.
   final store = ref.read(settingsProvider.notifier);
   if (!codecs.contains(store.valueOf(screenCodecSetting))) store.set(screenCodecSetting, codecs.first);
+  final engine = ctl.engine;
+  if (engine == null) return;
   final now = ref.read(activeCallProvider)?.sharedId;
   final picked = await showAppDialog<ScreenSource>(
     context,
     title: now == null ? L10n.of(context).callScreenPick : L10n.of(context).screenChangeTitle,
     width: 640,
-    content: (_) => _ScreenPicker(sources: sources, codecs: codecs, now: now),
+    content: (_) => _ScreenPicker(engine: engine, sources: sources, codecs: codecs, now: now),
   );
   if (picked == null) return;
   try {
@@ -35,8 +41,9 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
 }
 
 class _ScreenPicker extends ConsumerStatefulWidget {
-  const _ScreenPicker({required this.sources, required this.codecs, this.now});
+  const _ScreenPicker({required this.engine, required this.sources, required this.codecs, this.now});
 
+  final CallEngine engine;
   final List<ScreenSource> sources;
   final Set<ScreenCodec> codecs;
 
@@ -50,6 +57,29 @@ class _ScreenPicker extends ConsumerStatefulWidget {
 class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
   late ScreenSource? _picked = widget.sources.where((s) => s.id == widget.now).firstOrNull;
   late bool _windows = _picked?.window ?? false;
+
+  /// Keeps the picture of the chosen source fresh and asks again for those that
+  /// did not come (a minimized window has none until it is opened).
+  Timer? _refresh;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh = Timer.periodic(const Duration(seconds: 2), (_) {
+      final have = widget.engine.screenPreviews.value;
+      for (final s in widget.sources) {
+        if (s.window == _windows && (s.id == _picked?.id || !have.containsKey(s.id))) {
+          unawaited(widget.engine.refreshScreenPreview(s.id));
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    super.dispose();
+  }
 
   Widget _field(String title, Widget field, String note) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,23 +120,26 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
             child: Center(child: AppText.muted(l.callScreenNone)),
           )
         else
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: t.space.s,
-            crossAxisSpacing: t.space.s,
-            childAspectRatio: 1.35,
-            children: [
-              for (final s in shown)
-                AppPreviewTile(
-                  label: s.name,
-                  image: s.thumbnail,
-                  icon: s.window ? AppIcons.window : AppIcons.monitor,
-                  selected: _picked?.id == s.id,
-                  onTap: () => setState(() => _picked = s),
-                ),
-            ],
+          ValueListenableBuilder<Map<String, Uint8List>>(
+            valueListenable: widget.engine.screenPreviews,
+            builder: (_, previews, _) => GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: t.space.s,
+              crossAxisSpacing: t.space.s,
+              childAspectRatio: 1.35,
+              children: [
+                for (final s in shown)
+                  AppPreviewTile(
+                    label: s.name,
+                    image: previews[s.id],
+                    icon: s.window ? AppIcons.window : AppIcons.monitor,
+                    selected: _picked?.id == s.id,
+                    onTap: () => setState(() => _picked = s),
+                  ),
+              ],
+            ),
           ),
         if (isWindows) ...[
           const AppGap.l(),

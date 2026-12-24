@@ -3794,6 +3794,12 @@ abstract class L10n {
   /// **'{name} wants to record the call'**
   String callRecordAsk(String name);
 
+  /// No description provided for @callRecordAskVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is recording a stream. May your voice be in it?'**
+  String callRecordAskVoice(String name);
+
   /// No description provided for @callRecordAllow.
   ///
   /// In en, this message translates to:
@@ -7195,6 +7201,54 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Recent'**
   String get stickerRecent;
+
+  /// No description provided for @stickerFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get stickerFavorites;
+
+  /// No description provided for @stickerFavoriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get stickerFavoriteAdd;
+
+  /// No description provided for @stickerFavoriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get stickerFavoriteRemove;
+
+  /// No description provided for @stickerFavoritesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click a sticker here or in a chat to add it to favorites.'**
+  String get stickerFavoritesEmpty;
+
+  /// No description provided for @stickerFavoritesFull.
+  ///
+  /// In en, this message translates to:
+  /// **'There is room for {max} favorite stickers. Remove some to add new ones.'**
+  String stickerFavoritesFull(int max);
+
+  /// No description provided for @stickerTelegramUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update from Telegram'**
+  String get stickerTelegramUpdate;
+
+  /// No description provided for @stickerTelegramUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack is updated'**
+  String get stickerTelegramUpdated;
+
+  /// No description provided for @stickerTelegramSame.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack has not changed in Telegram'**
+  String get stickerTelegramSame;
 
   /// No description provided for @stickerAdd.
   ///

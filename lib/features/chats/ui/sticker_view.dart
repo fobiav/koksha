@@ -85,9 +85,11 @@ class ComposerPanel extends ConsumerStatefulWidget {
 class _ComposerPanelState extends ConsumerState<ComposerPanel> {
   late _Tab _tab = widget.stickers ? _Tab.stickers : _Tab.emoji;
 
-  /// The open pack (address); `null` for recent ones or, if there are none, the
-  /// first pack.
+  /// The open pack (address), [_favorites], or `null` for recent ones or, if
+  /// there are none, the first pack.
   String? _pack;
+
+  static const _favorites = 'favorites';
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +128,11 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
     final t = context.tokens;
     final packs = ref.watch(stickerPacksProvider);
     final recent = ref.watch(recentStickersProvider);
-    final current = packs.where((p) => p.uri == _pack).firstOrNull ?? (recent.isEmpty ? packs.firstOrNull : null);
+    final favorite = ref.watch(favoriteStickersProvider);
+    final favorites = _pack == _favorites;
+    final current = favorites
+        ? null
+        : packs.where((p) => p.uri == _pack).firstOrNull ?? (recent.isEmpty ? packs.firstOrNull : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -137,12 +143,20 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
+                    Padding(
+                      padding: EdgeInsets.only(right: t.space.xs),
+                      child: AppChip(
+                        label: l.stickerFavorites,
+                        selected: favorites,
+                        onTap: () => setState(() => _pack = _favorites),
+                      ),
+                    ),
                     if (recent.isNotEmpty)
                       Padding(
                         padding: EdgeInsets.only(right: t.space.xs),
                         child: AppChip(
                           label: l.stickerRecent,
-                          selected: current == null,
+                          selected: current == null && !favorites,
                           onTap: () => setState(() => _pack = null),
                         ),
                       ),
@@ -174,7 +188,11 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
         ),
         SizedBox(height: t.space.s),
         Expanded(
-          child: current == null
+          child: favorites
+              ? favorite.isEmpty
+                    ? Center(child: AppText.muted(l.stickerFavoritesEmpty, align: TextAlign.center))
+                    : _grid(favorite)
+              : current == null
               ? recent.isEmpty
                     ? Center(child: AppText.muted(l.stickerNoPacks, align: TextAlign.center))
                     : _grid(recent)
@@ -188,7 +206,7 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
     );
   }
 
-  Widget _grid(List<RecentSticker> items) {
+  Widget _grid(List<PackSticker> items) {
     final t = context.tokens;
     return GridView.extent(
       maxCrossAxisExtent: 84,
@@ -196,20 +214,35 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
       crossAxisSpacing: t.space.xs,
       children: [
         for (final r in items)
-          InkWell(
-            borderRadius: BorderRadius.circular(t.radii.m),
-            onTap: () => _send(r.pack, r.sticker),
-            child: Tooltip(
-              message: r.sticker.emoji ?? '',
-              child: StickerImage(file: r.sticker.file),
+          GestureDetector(
+            onLongPressStart: (d) => _stickerMenu(context, r, d.globalPosition),
+            onSecondaryTapUp: (d) => _stickerMenu(context, r, d.globalPosition),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(t.radii.m),
+              onTap: () => _send(r.pack, r.sticker),
+              child: Tooltip(
+                message: r.sticker.emoji ?? '',
+                triggerMode: TooltipTriggerMode.manual,
+                child: StickerImage(file: r.sticker.file),
+              ),
             ),
           ),
       ],
     );
   }
 
-  void _send(StickerPackRef pack, Sticker s) {
+  Future<void> _stickerMenu(BuildContext context, PackSticker r, Offset at) async {
+    final l = L10n.of(context);
+    final added = ref.read(favoriteStickersProvider.notifier).contains(r.sticker.file.sha256);
+    final ok = await showAppMenu<bool>(context, at, [
+      AppMenuItem(true, added ? l.stickerFavoriteRemove : l.stickerFavoriteAdd, icon: AppIcons.favorite),
+    ]);
+    if (ok == true && context.mounted) await toggleFavoriteSticker(context, ref, r.pack, r.sticker);
+  }
+
+  void _send(StickerPackRef saved, Sticker s) {
     try {
+      final pack = currentPack(ref.read(stickerPacksProvider), saved);
       ref.read(clientProvider)?.sendSticker(roomId: widget.roomId, pack: pack, sticker: s);
       ref.read(recentStickersProvider.notifier).use(pack, s);
       widget.onSticker();
@@ -220,8 +253,10 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
 
   Future<void> _packMenu(BuildContext context, StickerPackRef p, Offset at) async {
     final l = L10n.of(context);
+    final telegram = p.own && ref.read(stickerPackProvider(p)).value?.telegram != null;
     final action = await showAppMenu<String>(context, at, [
       if (p.own) AppMenuItem('edit', l.stickerEditPack, icon: AppIcons.edit),
+      if (telegram) AppMenuItem('telegram', l.stickerTelegramUpdate, icon: AppIcons.retry),
       AppMenuItem('remove', l.stickerRemovePack, icon: AppIcons.delete, danger: true),
     ]);
     if (!context.mounted) return;
@@ -229,12 +264,45 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
       switch (action) {
         case 'edit':
           await showStickerPackEditor(context, ref, pack: p);
+        case 'telegram':
+          await updateFromTelegram(context, ref, p);
         case 'remove':
           await ref.read(clientProvider)?.removeStickerPack(uri: p.uri);
       }
     } catch (e) {
       if (context.mounted) showError(context, e);
     }
+  }
+}
+
+/// Adds a sticker to the favorites or takes it out.
+Future<void> toggleFavoriteSticker(BuildContext context, WidgetRef ref, StickerPackRef pack, Sticker sticker) async {
+  final l = L10n.of(context);
+  final favorites = ref.read(favoriteStickersProvider.notifier);
+  try {
+    if (favorites.contains(sticker.file.sha256)) {
+      await favorites.remove(sticker.file.sha256);
+    } else if (!await favorites.add(pack, sticker) && context.mounted) {
+      showAppToast(context, l.stickerFavoritesFull(FavoriteStickers.max), tone: AppStatusTone.warning);
+    }
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Brings an imported pack in line with the original in Telegram.
+Future<void> updateFromTelegram(BuildContext context, WidgetRef ref, StickerPackRef pack) async {
+  final l = L10n.of(context);
+  try {
+    final changed = await ref.read(clientProvider)?.updateTelegramPack(pack: pack) ?? false;
+    if (!context.mounted) return;
+    showAppToast(
+      context,
+      changed ? l.stickerTelegramUpdated : l.stickerTelegramSame,
+      tone: changed ? AppStatusTone.success : AppStatusTone.info,
+    );
+  } catch (e) {
+    if (context.mounted) showError(context, e);
   }
 }
 

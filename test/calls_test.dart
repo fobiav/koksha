@@ -22,7 +22,8 @@ import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
 import 'package:koksha/l10n/l10n.dart';
-import 'package:koksha/ui/kit/kit.dart' show AppDrawSurface, AppEqualizer, boardAspect, DrawStroke, DrawTool;
+import 'package:koksha/ui/kit/kit.dart'
+    show AppDrawSurface, AppEqualizer, AppPreviewTile, boardAspect, DrawStroke, DrawTool;
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,6 +77,11 @@ CallInfo callOf(List<CallMemberInfo> members, {String startedBy = me}) =>
 
 ClientUpdate callUpdate(CallInfo? call) =>
     ClientUpdate(kind: UpdateKind.call, roomId: '!r', users: const [], call: call);
+
+/// A picture of one pixel.
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
 
 void main() {
   late FakeClient client;
@@ -560,7 +566,7 @@ void main() {
   test(
     'recording a stream: someone\'s uses their tracks, the own one system sound; the stream ended: the file is saved',
     () async {
-      final (c, _, _) = await recordingCall(RoomKind.dm, Role.member);
+      final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
       engine.people = [
         const EngineParticipant(identity: '$me|A', local: true),
         const EngineParticipant(identity: '$bob|B', screenOn: true, watching: true),
@@ -573,6 +579,25 @@ void main() {
       expect(recorder.stream?.$2.video, 'v:$bob|B');
       expect(recorder.stream?.$3, isNull);
       expect(c.read(recordingProvider).stream, '$bob|B');
+      // The own microphone is in the recording only while it is on.
+      expect(recorder.mic, isTrue);
+      c.read(selfAudioProvider.notifier).toggleMic();
+      await flush();
+      expect(recorder.mic, isFalse);
+      c.read(selfAudioProvider.notifier).toggleMic();
+      await flush();
+      expect(recorder.mic, isTrue);
+      // Bob is asked about his voice; it is in the recording only if he agrees.
+      final ask = engine.sent.where((s) => s.$1 == recTopic).map((s) => decode(s.$2)).lastWhere((j) => j['t'] == 'ask');
+      expect(ask['what'], 'voice');
+      expect(ask['to'], ['$bob|B']);
+      expect(recorder.voices, isEmpty);
+      engine.receive('$bob|B', recTopic, seal({'t': 'answer', 'id': ask['id'], 'ok': true}));
+      await flush();
+      expect(recorder.voices, {'mic:$bob|B'});
+      engine.receive('$bob|B', recTopic, seal({'t': 'answer', 'id': ask['id'], 'ok': false}));
+      await flush();
+      expect(recorder.voices, isEmpty);
 
       engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
       engine.changesForTest();
@@ -616,6 +641,33 @@ void main() {
     await rec.answer(req, true);
     expect(decode(engine.sent.last.$2), {'t': 'answer', 'id': 'x1', 'ok': true});
     expect(c.read(recordingProvider).requests, isEmpty);
+
+    // The question about my voice in a stream; one for somebody else is not shown.
+    engine.receive(
+      '$bob|B',
+      recTopic,
+      seal({
+        't': 'ask',
+        'id': 'x2',
+        'what': 'voice',
+        'to': ['other|C'],
+      }),
+    );
+    await flush();
+    expect(c.read(recordingProvider).requests, isEmpty);
+    engine.receive(
+      '$bob|B',
+      recTopic,
+      seal({
+        't': 'ask',
+        'id': 'x3',
+        'what': 'voice',
+        'to': ['$me|A'],
+      }),
+    );
+    await flush();
+    expect(c.read(recordingProvider).requests.single.voice, isTrue);
+    await rec.answer(c.read(recordingProvider).requests.single, false);
 
     // The call ended: the recording is saved.
     await c.read(activeCallProvider.notifier).leave();
@@ -1081,6 +1133,14 @@ void main() {
     expect(find.text('Screen 1'), findsOneWidget);
     await tester.tap(find.text('Windows'));
     await tester.pumpAndSettle();
+    // Pictures come after the list; the ones still missing are asked for again.
+    Uint8List? picture() => tester.widget<AppPreviewTile>(find.widgetWithText(AppPreviewTile, 'Browser')).image;
+    expect(picture(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+    expect(engine.askedPreviews, contains('42'));
+    engine.screenPreviews.value = {'42': _png};
+    await tester.pump();
+    expect(picture(), _png);
     await tester.tap(find.text('Browser'));
     await tester.pump();
     await tester.tap(find.text('Share'));

@@ -1,6 +1,8 @@
 //! Recording on Windows. A conversation: everything the app itself plays (process loopback of our
 //! process) and the microphone, to M4A. A stream: frames of the video track straight from WebRTC
-//! ([`crate::plugin`]) and its sound, to MP4 (H.264 + AAC, Media Foundation).
+//! ([`crate::plugin`]), its sound and the microphone, to MP4 (H.264 + AAC, Media Foundation).
+//!
+//! The microphone is the one of the call, after all processing ([`crate::mic::tap`]).
 
 use std::collections::VecDeque;
 use std::ffi::c_void;
@@ -40,6 +42,7 @@ const FRAME: Duration = Duration::from_millis(30);
 const FRAMES_WAITING: usize = 4;
 
 type Shared = Arc<Mutex<Queue>>;
+type Voices = Arc<Mutex<Vec<(String, Shared)>>>;
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -56,6 +59,10 @@ pub struct Recorder {
     sources: Vec<JoinHandle<()>>,
     writer: Option<JoinHandle<Result<(), String>>>,
     taps: Vec<Tap>,
+    /// Voices of the others in the recording of a stream, by the `id` of their track.
+    voices: Voices,
+    /// Where the microphone goes; removed together with the recording.
+    _mic: Option<crate::mic::Tap>,
 }
 
 impl Recorder {
@@ -67,10 +74,12 @@ impl Recorder {
         let pid = std::process::id();
         // The file is opened here, to report an error at once.
         let mut file = SoundFile::create(path)?;
-        let sources = vec![
-            spawn_source(Source::Process { pid, only: true }, &app, &stop),
-            spawn_source(Source::Mic, &mic, &stop),
-        ];
+        let mut sources = vec![spawn_source(
+            Source::Process { pid, only: true },
+            &app,
+            &stop,
+        )];
+        let mic_tap = record_mic(&mic, &stop, &mut sources);
         let writer = std::thread::spawn({
             let (stop, mic_on) = (stop.clone(), mic_on.clone());
             move || {
@@ -92,13 +101,22 @@ impl Recorder {
             sources,
             writer: Some(writer),
             taps: Vec::new(),
+            voices: Voices::default(),
+            _mic: mic_tap,
         })
     }
 
-    pub fn stream(path: &str, video: &str, sound: StreamSound) -> Result<Self, String> {
+    pub fn stream(
+        path: &str,
+        video: &str,
+        sound: StreamSound,
+        mic_on: bool,
+    ) -> Result<Self, String> {
         let track = plugin::track(video).ok_or("stream not found")?;
         let stop = Arc::new(AtomicBool::new(false));
+        let mic_on = Arc::new(AtomicBool::new(mic_on));
         let queue = Shared::default();
+        let mic = Shared::default();
         let mut sources = Vec::new();
         let mut taps = Vec::new();
         match &sound {
@@ -129,22 +147,45 @@ impl Recorder {
         }
         let (tx, rx) = std::sync::mpsc::sync_channel::<Picture>(FRAMES_WAITING);
         taps.push(Tap::video(track, tx));
+        let mic_tap = record_mic(&mic, &stop, &mut sources);
+        let voices = Voices::default();
         let writer = std::thread::spawn({
-            let stop = stop.clone();
+            let (stop, mic_on, voices) = (stop.clone(), mic_on.clone(), voices.clone());
             let path = path.to_owned();
-            move || write_stream(&path, &rx, &queue, &stop)
+            move || write_stream(&path, &rx, &queue, &mic, &mic_on, &voices, &stop)
         });
         Ok(Self {
             stop,
-            mic_on: Arc::default(),
+            mic_on,
             sources,
             writer: Some(writer),
             taps,
+            voices,
+            _mic: mic_tap,
         })
     }
 
     pub fn set_mic(&self, on: bool) {
         self.mic_on.store(on, Ordering::Relaxed);
+    }
+
+    /// Whose voices are in the recording: `id` of their tracks.
+    pub fn set_voices(&mut self, ids: &[String]) {
+        lock(&self.voices).retain(|(id, _)| ids.contains(id));
+        self.taps
+            .retain(|t| t.voice.as_ref().is_none_or(|id| ids.contains(id)));
+        for id in ids {
+            if self.taps.iter().any(|t| t.voice.as_ref() == Some(id)) {
+                continue;
+            }
+            if let Some(track) = plugin::track(id) {
+                let queue = Shared::default();
+                let mut tap = Tap::sound(track, queue.clone());
+                tap.voice = Some(id.clone());
+                self.taps.push(tap);
+                lock(&self.voices).push((id.clone(), queue));
+            }
+        }
     }
 
     pub fn stop(mut self) -> Result<(), String> {
@@ -195,7 +236,7 @@ impl Clock {
 // --- Sound file ---
 
 /// M4A: AAC 128 kbit/s, 48 kHz, stereo.
-struct SoundFile {
+pub(crate) struct SoundFile {
     writer: IMFSinkWriter,
     stream: u32,
     sent: u64,
@@ -206,7 +247,7 @@ struct SoundFile {
 unsafe impl Send for SoundFile {}
 
 impl SoundFile {
-    fn create(path: &str) -> Result<Self, String> {
+    pub fn create(path: &str) -> Result<Self, String> {
         let _ = wasapi::initialize_mta();
         let audio = |subtype: &GUID, extra: &[(&GUID, u32)]| {
             // SAFETY: ordinary Media Foundation calls, all objects are ours.
@@ -252,7 +293,7 @@ impl SoundFile {
         }
     }
 
-    fn write(&mut self, pcm: &[u8]) -> Result<(), String> {
+    pub fn write(&mut self, pcm: &[u8]) -> Result<(), String> {
         /// The Media Foundation time unit is 100 ns.
         const SECOND: u64 = 10_000_000;
         if pcm.is_empty() {
@@ -281,7 +322,7 @@ impl SoundFile {
         Ok(())
     }
 
-    fn finish(self) -> Result<(), String> {
+    pub fn finish(self) -> Result<(), String> {
         // SAFETY: writing has begun, nothing more is written.
         unsafe { self.writer.Finalize().map_err(text) }
     }
@@ -302,6 +343,9 @@ fn write_stream(
     path: &str,
     frames: &std::sync::mpsc::Receiver<Picture>,
     queue: &Shared,
+    mic: &Shared,
+    mic_on: &AtomicBool,
+    voices: &Voices,
     stop: &AtomicBool,
 ) -> Result<(), String> {
     let _ = wasapi::initialize_mta();
@@ -341,6 +385,10 @@ fn write_stream(
         let mut samples = clock.due();
         if !samples.is_empty() {
             lock(queue).mix_into(&mut samples, true);
+            lock(mic).mix_into(&mut samples, mic_on.load(Ordering::Relaxed));
+            for (_, voice) in lock(voices).iter() {
+                lock(voice).mix_into(&mut samples, true);
+            }
             encoder
                 .send_audio_buffer(&to_pcm16(&samples), 0)
                 .map_err(text)?;
@@ -481,6 +529,8 @@ unsafe extern "system" fn on_data(
 struct Tap {
     track: Ref,
     sink: Sink,
+    /// `id` of the track if it is somebody's voice.
+    voice: Option<String>,
 }
 
 enum Sink {
@@ -513,6 +563,7 @@ impl Tap {
         Self {
             track,
             sink: Sink::Video(sink),
+            voice: None,
         }
     }
 
@@ -528,6 +579,7 @@ impl Tap {
         Self {
             track,
             sink: Sink::Sound(sink),
+            voice: None,
         }
     }
 }
@@ -561,6 +613,19 @@ enum Source {
         only: bool,
     },
     Mic,
+}
+
+/// The microphone of the call into `queue`; if WebRTC does not give it, the system one.
+fn record_mic(
+    queue: &Shared,
+    stop: &Arc<AtomicBool>,
+    sources: &mut Vec<JoinHandle<()>>,
+) -> Option<crate::mic::Tap> {
+    let tap = crate::mic::tap(queue.clone());
+    if tap.is_none() {
+        sources.push(spawn_source(Source::Mic, queue, stop));
+    }
+    tap
 }
 
 fn spawn_source(source: Source, queue: &Shared, stop: &Arc<AtomicBool>) -> JoinHandle<()> {

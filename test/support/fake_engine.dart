@@ -57,6 +57,15 @@ class FakeEngine implements CallEngine {
   Future<void> setMicProcessing(MicProcessing mic) async => this.mic = mic;
 
   @override
+  final ValueNotifier<Map<String, Uint8List>> screenPreviews = ValueNotifier(const {});
+
+  /// Sources whose picture was asked for.
+  final askedPreviews = <String>[];
+
+  @override
+  Future<void> refreshScreenPreview(String id) async => askedPreviews.add(id);
+
+  @override
   Future<List<ScreenSource>> screenSources() async => const [
     ScreenSource(id: '1', name: 'Screen 1', window: false),
     ScreenSource(id: '42', name: 'Browser', window: true),
@@ -76,6 +85,9 @@ class FakeEngine implements CallEngine {
 
   @override
   ScreenTracks? screenTracks(String identity) => ScreenTracks('v:$identity', sound: 'a:$identity');
+
+  @override
+  String? voiceTrack(String identity) => 'mic:$identity';
 
   @override
   Future<Uint8List?> captureScreen(String identity) async => null;
@@ -213,8 +225,10 @@ class FakeRecorder implements CallRecorder {
   bool get supported => true;
 
   @override
-  Future<void> startStream(String path, ScreenTracks tracks, {ScreenSource? source}) async =>
-      stream = (path, tracks, source);
+  Future<void> startStream(String path, ScreenTracks tracks, {ScreenSource? source, required bool mic}) async {
+    stream = (path, tracks, source);
+    this.mic = mic;
+  }
 
   @override
   Future<void> stopStream() async => stream = null;
@@ -224,6 +238,12 @@ class FakeRecorder implements CallRecorder {
     this.path = path;
     this.mic = mic;
   }
+
+  /// Voices in the recording of a stream.
+  Set<String> voices = {};
+
+  @override
+  void setVoices(Set<String> tracks) => voices = tracks;
 
   @override
   void setMic(bool on) => mic = on;

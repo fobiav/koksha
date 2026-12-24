@@ -2,7 +2,8 @@
 // - a conversation is sound only; when finished it goes to the call chat (if it
 //   cannot be sent, the file stays);
 // - a shared screen, someone's or the own one, is video with sound saved to a
-//   file on this computer ("Downloads/KokshaDownloads/Recordings").
+//   file on this computer ("Downloads/KokshaDownloads/Recordings"), with the
+//   own microphone while it is on in the call.
 //
 // Who may be recorded is agreed by the participants over the call data channel
 // (topic `rec`, spec 07 §7.8):
@@ -14,13 +15,15 @@
 // - in a group or on a server everyone must agree, except for an admin, who
 //   records without asking while the others see "Recording";
 // - a stream is recorded without asking unless the sharer forbids it; everyone
-//   sees that it is being recorded. This is an agreement between clients: a
+//   sees that it is being recorded. Each participant is asked whether their
+//   voice may be in it; whoever refuses or does not answer is not heard there. This is an agreement between clients: a
 //   modified program may ignore it.
 
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../messaging/messaging.dart';
@@ -42,9 +45,12 @@ abstract interface class CallRecorder {
   Future<void> stopCall();
 
   /// [source] is the own stream: sound is taken from the system, not from the
-  /// call.
-  Future<void> startStream(String path, ScreenTracks tracks, {ScreenSource? source});
+  /// call. [mic]: the own microphone is recorded too.
+  Future<void> startStream(String path, ScreenTracks tracks, {ScreenSource? source, required bool mic});
   Future<void> stopStream();
+
+  /// Whose voices are in the recording of a stream, by their sound tracks.
+  void setVoices(Set<String> tracks);
 }
 
 class RustCallRecorder implements CallRecorder {
@@ -63,17 +69,20 @@ class RustCallRecorder implements CallRecorder {
   Future<void> stopCall() => bridge.recordCallStop();
 
   @override
-  Future<void> startStream(String path, ScreenTracks tracks, {ScreenSource? source}) async {
+  Future<void> startStream(String path, ScreenTracks tracks, {ScreenSource? source, required bool mic}) async {
     final (kind, id) = source != null
         ? (source.window ? (bridge.RecordSoundKind.window, source.id) : (bridge.RecordSoundKind.system, ''))
         : tracks.sound != null
         ? (bridge.RecordSoundKind.track, tracks.sound!)
         : (bridge.RecordSoundKind.none, '');
-    bridge.recordStreamStart(path: path, video: tracks.video, sound: kind, soundId: id);
+    bridge.recordStreamStart(path: path, video: tracks.video, sound: kind, soundId: id, micOn: mic);
   }
 
   @override
   Future<void> stopStream() => bridge.recordStreamStop();
+
+  @override
+  void setVoices(Set<String> tracks) => bridge.recordStreamVoices(ids: tracks.toList());
 }
 
 final callRecorderProvider = Provider<CallRecorder>((ref) => const RustCallRecorder());
@@ -123,10 +132,14 @@ class PeerRec {
 
 /// A participant asks for permission to record the call.
 class RecRequest {
-  const RecRequest(this.id, this.identity);
+  const RecRequest(this.id, this.identity, {this.voice = false});
 
   final String id;
   final String identity;
+
+  /// They record a stream and ask for my voice in it (otherwise for the whole
+  /// conversation).
+  final bool voice;
 }
 
 enum RecNoticeKind {
@@ -255,6 +268,13 @@ class RecordingController extends Notifier<RecordingState> {
   bool _active = false;
   String? _streamPath;
 
+  /// The question about voices in the recorded stream: its id, who has been
+  /// asked and who agreed.
+  String? _voiceAsk;
+  final _voiceAsked = <String>{};
+  final _voices = <String>{};
+  Set<String> _voiceTracks = {};
+
   ActiveCallController get _call => ref.read(activeCallProvider.notifier);
 
   @override
@@ -308,9 +328,46 @@ class RecordingController extends Notifier<RecordingState> {
         ],
       );
     }
-    if (state.recording && prev != null && prev.micOn != next.micOn) _recorder?.setMic(next.micOn);
+    // What the others do not hear is not recorded either.
+    if ((state.recording || state.stream != null) && prev != null && prev.micOn != next.micOn) {
+      _recorder?.setMic(next.micOn);
+    }
     final stream = state.stream;
-    if (stream != null && !next.participants.any((p) => p.identity == stream && p.screenOn)) unawaited(stopStream());
+    if (stream != null && !next.participants.any((p) => p.identity == stream && p.screenOn)) {
+      unawaited(stopStream());
+    } else if (stream != null) {
+      _applyVoices();
+      _askVoices();
+    }
+  }
+
+  /// Ask those not asked yet whether their voice may be in the recorded stream.
+  void _askVoices() {
+    final call = ref.read(activeCallProvider);
+    final id = _voiceAsk;
+    if (call == null || id == null) return;
+    final fresh = [
+      for (final p in call.participants)
+        if (!p.local && !_voiceAsked.contains(p.identity)) p.identity,
+    ];
+    if (fresh.isEmpty) return;
+    _voiceAsked.addAll(fresh);
+    unawaited(_send({'t': 'ask', 'id': id, 'what': 'voice', 'to': fresh}));
+  }
+
+  /// Someone's track changes when they reconnect.
+  void _applyVoices() {
+    if (_streamPath == null) return;
+    final present = {
+      for (final p in ref.read(activeCallProvider)?.participants ?? const <EngineParticipant>[]) p.identity,
+    };
+    // Whoever left and came back is asked again.
+    _voiceAsked.retainAll(present);
+    _voices.retainAll(present);
+    final tracks = {for (final id in _voices) ?_call.engine?.voiceTrack(id)};
+    if (setEquals(tracks, _voiceTracks)) return;
+    _voiceTracks = tracks;
+    _recorder?.setVoices(tracks);
   }
 
   bool get supported => ref.read(callRecorderProvider).supported;
@@ -389,11 +446,21 @@ class RecordingController extends Notifier<RecordingState> {
       final tracks = _call.engine?.screenTracks(identity);
       if (tracks == null) return _notify(RecNoticeKind.failed);
       final path = await _newFile(recordingFileName('Stream', call.nameOf(identity), DateTime.now(), 'mp4'));
-      await recorder.startStream(path, tracks, source: person.local && person.screenSound ? _call.sharedSource : null);
+      await recorder.startStream(
+        path,
+        tracks,
+        source: person.local && person.screenSound ? _call.sharedSource : null,
+        mic: ref.read(activeCallProvider)?.micOn ?? call.micOn,
+      );
       _recorder = recorder;
       _streamPath = path;
+      _voiceAsk = _newId();
+      _voiceAsked.clear();
+      _voices.clear();
+      _voiceTracks = {};
       state = state.copyWith(stream: () => identity);
       _sendState();
+      _askVoices();
     } catch (_) {
       _notify(RecNoticeKind.failed);
     }
@@ -404,6 +471,7 @@ class RecordingController extends Notifier<RecordingState> {
     final path = _streamPath;
     if (path == null) return;
     _streamPath = null;
+    _voiceAsk = null;
     state = state.copyWith(stream: () => null);
     _sendState();
     try {
@@ -464,8 +532,10 @@ class RecordingController extends Notifier<RecordingState> {
     await _send({'t': 'answer', 'id': r.id, 'ok': ok});
   }
 
+  String _newId() => List.generate(8, (_) => _random.nextInt(16).toRadixString(16)).join();
+
   Future<bool> _ask(Set<String> others) async {
-    final id = List.generate(8, (_) => _random.nextInt(16).toRadixString(16)).join();
+    final id = _newId();
     final round = _AskRound(id, {...others});
     _round = round;
     await _send({'t': 'ask', 'id': id});
@@ -507,14 +577,26 @@ class RecordingController extends Notifier<RecordingState> {
             unawaited(_finish(forbiddenBy: m.identity, room: ref.read(activeCallProvider)?.roomId));
           }
           if (state.stream == m.identity) unawaited(stopStream(forbiddenBy: m.identity));
+          _voices.remove(m.identity);
+          _applyVoices();
         }
       case 'ask' when j['id'] is String:
-        final r = RecRequest(j['id']! as String, m.identity);
+        // Only those named in the question are asked.
+        final me = ref.read(activeCallProvider)?.participants.where((p) => p.local).firstOrNull?.identity;
+        if (j['to'] case final List<Object?> to when !to.contains(me)) return;
+        final r = RecRequest(j['id']! as String, m.identity, voice: j['what'] == 'voice');
         if (ref.read(noRecProvider)) {
           unawaited(answer(r, false));
         } else {
           state = state.copyWith(requests: [...state.requests.where((x) => x.identity != m.identity), r]);
         }
+      case 'answer' when j['id'] is String && j['id'] == _voiceAsk:
+        if (j['ok'] == true) {
+          _voices.add(m.identity);
+        } else {
+          _voices.remove(m.identity);
+        }
+        _applyVoices();
       case 'answer' when j['id'] == _round?.id:
         final round = _round!;
         if (j['ok'] == true) {

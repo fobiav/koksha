@@ -365,15 +365,37 @@ class LiveKitEngine implements CallEngine {
   }
 
   @override
+  final ValueNotifier<Map<String, Uint8List>> screenPreviews = ValueNotifier(const {});
+
+  StreamSubscription<rtc.DesktopCapturerSource>? _previews;
+
+  @override
+  Future<void> refreshScreenPreview(String id) async {
+    try {
+      // The plugin answers before the picture is ready: it comes as an event.
+      await rtc.WebRTC.invokeMethod('getDesktopSourceThumbnail', <String, dynamic>{
+        'sourceId': id,
+        'thumbnailSize': {'width': 320, 'height': 180},
+      });
+    } catch (_) {
+      // The window is already closed.
+    }
+  }
+
+  @override
   Future<List<ScreenSource>> screenSources() async {
+    // Subscribed before the request: the first pictures come together with the
+    // list.
+    screenPreviews.value = const {};
+    _previews ??= rtc.desktopCapturer.onThumbnailChanged.stream.listen((s) {
+      final image = s.thumbnail;
+      if (image != null && image.isNotEmpty) screenPreviews.value = {...screenPreviews.value, s.id: image};
+    });
     final list = await rtc.desktopCapturer.getSources(
       types: [rtc.SourceType.Screen, rtc.SourceType.Window],
       thumbnailSize: rtc.ThumbnailSize(320, 180),
     );
-    return [
-      for (final s in list)
-        ScreenSource(id: s.id, name: s.name, window: s.type == rtc.SourceType.Window, thumbnail: s.thumbnail),
-    ];
+    return [for (final s in list) ScreenSource(id: s.id, name: s.name, window: s.type == rtc.SourceType.Window)];
   }
 
   /// Screen capture without sending: a "sound only" stream needs it for the
@@ -668,6 +690,9 @@ class LiveKitEngine implements CallEngine {
     await _idleScreen?.stop();
     _idleScreen = null;
     await _listener?.dispose();
+    await _previews?.cancel();
+    _previews = null;
+    screenPreviews.value = const {};
     await _room?.disconnect();
     await _room?.dispose();
     _room = null;
@@ -753,6 +778,14 @@ class LiveKitEngine implements CallEngine {
         .lastOrNull;
     return ScreenTracks(video, sound: sound);
   }
+
+  @override
+  String? voiceTrack(String identity) =>
+      _participant(identity)?.audioTrackPublications
+          .where((t) => t.source == lk.TrackSource.microphone)
+          .map((t) => t.track?.mediaStreamTrack.id)
+          .nonNulls
+          .lastOrNull;
 
   @override
   Future<Uint8List?> captureScreen(String identity) async {

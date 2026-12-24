@@ -629,6 +629,8 @@ pub struct Sticker {
 pub struct StickerPack {
     pub pack: StickerPackRef,
     pub stickers: Vec<Sticker>,
+    /// The Telegram set it was imported from.
+    pub telegram: Option<String>,
 }
 
 /// A sticker in a message: which pack it is from (`added`: I already have the pack).

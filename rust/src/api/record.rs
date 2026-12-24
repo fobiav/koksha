@@ -35,6 +35,7 @@ pub fn record_stream_start(
     video: String,
     sound: RecordSoundKind,
     sound_id: String,
+    mic_on: bool,
 ) -> Result<(), CoreError> {
     let sound = match sound {
         RecordSoundKind::None => record::StreamSound::None,
@@ -42,13 +43,20 @@ pub fn record_stream_start(
         RecordSoundKind::System => record::StreamSound::System,
         RecordSoundKind::Window => record::StreamSound::Window(sound_id),
     };
-    record::start_stream(&path, &video, sound)
+    record::start_stream(&path, &video, sound, mic_on)
 }
 
 /// Whether to record the own microphone.
 #[frb(sync)]
 pub fn record_set_mic(enabled: bool) {
     record::set_mic(enabled);
+}
+
+/// Whose voices are in the recording of a stream (`id` of their sound tracks): only of those who
+/// agreed.
+#[frb(sync)]
+pub fn record_stream_voices(ids: Vec<String>) {
+    record::set_voices(&ids);
 }
 
 /// Stop recording; `false` if there was none.

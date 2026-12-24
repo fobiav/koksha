@@ -486,6 +486,9 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
           p.onPlayerStateChanged.listen((s) => mounted ? setState(() => _isPlaying = s == PlayerState.playing) : null),
         )
         ..add(p.onPlayerComplete.listen((_) => mounted ? setState(() => _pos = Duration.zero) : null));
+      // By default the file is let go at the end, and it could not be played
+      // again.
+      await p.setReleaseMode(ReleaseMode.stop);
       await p.setSourceDeviceFile(file.path);
       _player = p;
       return p;
