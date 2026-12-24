@@ -5230,4 +5230,13 @@ class L10nFr extends L10n {
   String proposalForward(String name) {
     return 'Vous ne connaissez pas cette personne : l’invitation est allée à $name, qui peut la transférer';
   }
+
+  @override
+  String get msgSelectText => 'Sélectionner le texte';
+
+  @override
+  String get attachMedia => 'Photo ou vidéo';
+
+  @override
+  String get attachFile => 'Fichier';
 }

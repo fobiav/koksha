@@ -60,7 +60,7 @@ class _AppSideMenuItemState extends State<AppSideMenuItem> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: Container(
-          height: 42,
+          height: t.tapHeight(42, 50),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           color: _hover ? c.hover : c.hover.withValues(alpha: 0),
           child: Row(

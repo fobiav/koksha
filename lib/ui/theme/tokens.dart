@@ -462,6 +462,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     this.font,
     this.backdrop = const ChatBackdrop(),
     this.compact = false,
+    this.touch = false,
   });
 
   final AppColors colors;
@@ -479,7 +480,17 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// Lower rows in the chat list: more of them fit on the screen.
   final bool compact;
 
-  AppTypography get text => AppTypography(colors, scale: textScale);
+  /// A phone: larger rows, buttons and text, gestures instead of a mouse.
+  final bool touch;
+
+  /// Text on a phone is larger: it is held farther than its size suggests.
+  static const _touchText = 1.12;
+
+  /// Height of something to press: [mouse] on a computer, no less than a finger
+  /// needs on a phone.
+  double tapHeight(double mouse, [double finger = 48]) => touch && mouse < finger ? finger : mouse;
+
+  AppTypography get text => AppTypography(colors, scale: touch ? textScale * _touchText : textScale);
 
   @override
   AppTokens copyWith({
@@ -490,6 +501,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     String? font,
     ChatBackdrop? backdrop,
     bool? compact,
+    bool? touch,
   }) => AppTokens(
     colors: colors ?? this.colors,
     radii: radii ?? this.radii,
@@ -499,6 +511,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     font: font ?? this.font,
     backdrop: backdrop ?? this.backdrop,
     compact: compact ?? this.compact,
+    touch: touch ?? this.touch,
   );
 
   @override
@@ -516,6 +529,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       font: t < 0.5 ? font : other.font,
       backdrop: t < 0.5 ? backdrop : other.backdrop,
       compact: t < 0.5 ? compact : other.compact,
+      touch: t < 0.5 ? touch : other.touch,
     );
   }
 }

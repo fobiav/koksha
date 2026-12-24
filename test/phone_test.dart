@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/navigation.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/platform.dart';
+import 'package:koksha/features/chats/state/chats_state.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +30,90 @@ const _room = RoomItem(
   markedUnread: false,
 );
 
+/// The phone layout: larger, with gestures instead of a mouse.
+Future<ProviderContainer> _phone(WidgetTester tester, FakeClient client) async {
+  // ignore: invalid_use_of_visible_for_testing_member
+  debugPhoneOverride = true;
+  // ignore: invalid_use_of_visible_for_testing_member
+  addTearDown(() => debugPhoneOverride = null);
+  final c = await pumpWithClient(tester, client, const AppBackHost(child: AppShell()), session: fakeSession);
+  tester.view.physicalSize = const Size(400, 850);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Anna'));
+  await tester.pumpAndSettle();
+  return c;
+}
+
 void main() {
+  testWidgets('phone: own messages on the right, a tap opens the menu, a long press selects', (tester) async {
+    final c = await _phone(
+      tester,
+      FakeClient()
+        ..roomList = [_room]
+        ..timelines['!a'] = [
+          message('1', 'Anna@example.org', 'Hi there'),
+          message('2', fakeSession.address, 'My answer', mine: true),
+        ],
+    );
+    Rect bubble(String text) =>
+        tester.getRect(find.ancestor(of: find.text(text, findRichText: true), matching: find.byType(AppBubble)).first);
+    expect(bubble('Hi there').left, lessThan(20));
+    expect(bubble('My answer').right, greaterThan(380));
+
+    await tester.tapAt(bubble('Hi there').center);
+    await tester.pumpAndSettle();
+    expect(find.text('Select text'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Select text'), findsNothing);
+
+    await tester.longPressAt(bubble('Hi there').center);
+    await tester.pumpAndSettle();
+    expect(c.read(messageSelectionProvider('!a')), {'1'});
+    await tester.tapAt(bubble('My answer').center);
+    await tester.pumpAndSettle();
+    expect(c.read(messageSelectionProvider('!a')), {'1', '2'});
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(c.read(messageSelectionProvider('!a')), isEmpty);
+    expect(c.read(selectedRoomProvider), '!a');
+  });
+
+  testWidgets('phone: a pull to the left replies', (tester) async {
+    final c = await _phone(
+      tester,
+      FakeClient()
+        ..roomList = [_room]
+        ..timelines['!a'] = [message('1', 'Anna@example.org', 'Hi there')],
+    );
+    final text = find.text('Hi there', findRichText: true).last;
+    await tester.drag(text, const Offset(-40, 0));
+    await tester.pumpAndSettle();
+    expect(c.read(composerProvider('!a')).replyTo, isNull, reason: 'not far enough');
+    await tester.drag(text, const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(c.read(composerProvider('!a')).replyTo?.id, '1');
+  });
+
+  testWidgets('phone: emoji take the place of the keyboard, "Send" comes with the text', (tester) async {
+    await _phone(tester, FakeClient()..roomList = [_room]);
+    final field = find.byType(EditableText).last;
+    bool typing() => tester.widget<EditableText>(field).focusNode.hasFocus;
+    expect(typing(), isFalse, reason: 'the keyboard is not opened by itself');
+    expect(find.byTooltip('Send'), findsNothing);
+    await tester.enterText(field, 'Hello');
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Send'), findsOneWidget);
+    await tester.tap(find.byTooltip('Emoji and stickers'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppEmojiPicker), findsOneWidget);
+    expect(typing(), isFalse);
+    await tester.tap(find.byTooltip('Emoji and stickers'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppEmojiPicker), findsNothing);
+    expect(typing(), isTrue);
+  });
+
   testWidgets('"Back" of a phone closes what was opened last, then hides the app', (tester) async {
     final c = await pumpWithClient(
       tester,

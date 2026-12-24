@@ -174,15 +174,15 @@ class _NavRow extends StatelessWidget {
         borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10, vertical: t.touch ? 14 : 8),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 10),
+              Icon(icon, size: t.touch ? 23 : 18, color: color),
+              SizedBox(width: t.touch ? 20 : 10),
               Expanded(
                 child: Text(
                   label,
-                  style: t.text.muted.copyWith(color: color, fontWeight: FontWeight.w500),
+                  style: (t.touch ? t.text.body : t.text.muted).copyWith(color: color, fontWeight: FontWeight.w500),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

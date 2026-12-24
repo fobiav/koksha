@@ -5068,4 +5068,13 @@ class L10nJa extends L10n {
   String proposalForward(String name) {
     return 'この人とは知り合いではないため、招待は $name に送信されました。転送してもらってください';
   }
+
+  @override
+  String get msgSelectText => 'テキストを選択';
+
+  @override
+  String get attachMedia => '写真または動画';
+
+  @override
+  String get attachFile => 'ファイル';
 }

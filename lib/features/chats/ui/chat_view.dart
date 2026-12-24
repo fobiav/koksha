@@ -201,6 +201,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final voice = channel && room?.channel?.voice == true;
     final chatOpen = ref.watch(voiceChatProvider);
     final inCall = active != null && active.roomId == widget.roomId;
+    // On a phone a call takes the whole screen until the chat is opened.
+    final phoneCall = t.touch && inCall && !voice;
     final selecting = ref.watch(messageSelectionProvider(widget.roomId).select((s) => s.isNotEmpty));
     // A call above the messages: the bar goes under it, next to them.
     final underCall = !solo && (voice || inCall || ongoing != null);
@@ -208,7 +210,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
     Widget header({bool over = false}) => Container(
       height: chatHeaderHeight,
-      padding: EdgeInsets.symmetric(horizontal: t.space.l),
+      padding: EdgeInsets.symmetric(horizontal: t.touch ? 4 : t.space.l),
       decoration: over
           ? null
           : BoxDecoration(
@@ -219,13 +221,13 @@ class _ChatViewState extends ConsumerState<ChatView> {
         children: [
           if (narrow) ...[
             AppBackButton(tooltip: l.back, onPressed: () => ref.read(selectedRoomProvider.notifier).select(null)),
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
           ],
           if (room != null) ...[
             if (channel)
               AppIcon(room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel, tone: AppIconTone.muted)
             else
-              RoomAvatar(room: room, title: title, size: 32),
+              RoomAvatar(room: room, title: title, size: t.touch ? 40 : 32),
             const AppGap.s(),
           ],
           Expanded(
@@ -262,7 +264,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
           ],
           if (solo) ...[const AppGap.s(), _OnTopButton(target: ChatWindowTarget(widget.roomId))],
           if (!solo && !channel && room != null && room.kind != RoomKind.saved && canWrite(room) && !inCall) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.call,
               tooltip: ongoing != null ? l.callJoin : l.callStart,
@@ -271,7 +273,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ),
           ],
           if (!solo && room != null && canAddPeople(room)) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.personAdd,
               tooltip: l.peopleAdd,
@@ -279,7 +281,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ),
           ],
           if (room != null && !channel && room.kind != RoomKind.saved) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             Builder(
               builder: (bctx) => AppIconButton(
                 icon: AppIcons.more,
@@ -291,8 +293,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
               ),
             ),
           ],
-          if (voice && !solo) ...[
-            const AppGap.s(),
+          if ((voice || phoneCall) && !solo) ...[
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.chat,
               tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
@@ -301,7 +303,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ),
           ],
           if (channel && !solo) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.group,
               tooltip: l.membersTitle,
@@ -320,7 +322,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
       children: [
         if (room != null && selecting && !underCall) SelectionBar(room: room) else if (!onStage) header(),
         Expanded(
-          child: voice && !solo
+          child: (voice || phoneCall && !chatOpen) && !solo
               ? _VoiceSplit(
                   stage: inCall
                       ? CallPanel(call: active, compact: false, title: header)

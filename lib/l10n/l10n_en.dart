@@ -5190,4 +5190,13 @@ class L10nEn extends L10n {
   String proposalForward(String name) {
     return 'You are not acquainted with this person, so the invite went to $name: let them forward it';
   }
+
+  @override
+  String get msgSelectText => 'Select text';
+
+  @override
+  String get attachMedia => 'Photo or video';
+
+  @override
+  String get attachFile => 'File';
 }

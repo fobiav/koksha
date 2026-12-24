@@ -1533,5 +1533,8 @@
   "spaceInviteTitle": "Invitación a un servidor",
   "spaceInviteOpen": "Abrir servidor",
   "spaceInviteSent": "Invitación enviada",
-  "proposalForward": "No conoces a esta persona: la invitación se envió a {name}, que puede reenviarla"
+  "proposalForward": "No conoces a esta persona: la invitación se envió a {name}, que puede reenviarla",
+  "msgSelectText": "Seleccionar texto",
+  "attachMedia": "Foto o vídeo",
+  "attachFile": "Archivo"
 }

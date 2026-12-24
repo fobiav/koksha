@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -36,33 +37,45 @@ class AppHover extends StatefulWidget {
 class _AppHoverState extends State<AppHover> {
   bool _on = false;
 
+  /// Under a finger.
+  bool _pressed = false;
+
+  void _press(bool on) {
+    if (_pressed != on) setState(() => _pressed = on);
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    final on = _on && w.enabled;
+    final on = (_on || _pressed) && w.enabled;
     return MouseRegion(
       cursor: w.enabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _on = true),
       onExit: (_) => setState(() => _on = false),
-      child: Stack(
-        clipBehavior: Clip.none,
-        fit: StackFit.passthrough,
-        children: [
-          w.child,
-          Positioned(
-            left: -w.padding.left,
-            top: -w.padding.top,
-            right: -w.padding.right,
-            bottom: -w.padding.bottom,
-            child: IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: on ? 1 : 0,
-                duration: const Duration(milliseconds: 100),
-                child: _Light(borderRadius: w.borderRadius, circle: w.circle, tint: w.tint),
+      child: Listener(
+        onPointerDown: (e) => _press(e.kind == PointerDeviceKind.touch),
+        onPointerUp: (_) => _press(false),
+        onPointerCancel: (_) => _press(false),
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.passthrough,
+          children: [
+            w.child,
+            Positioned(
+              left: -w.padding.left,
+              top: -w.padding.top,
+              right: -w.padding.right,
+              bottom: -w.padding.bottom,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: on ? 1 : 0,
+                  duration: const Duration(milliseconds: 100),
+                  child: _Light(borderRadius: w.borderRadius, circle: w.circle, tint: w.tint),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

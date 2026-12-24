@@ -5211,4 +5211,13 @@ class L10nEs extends L10n {
   String proposalForward(String name) {
     return 'No conoces a esta persona: la invitación se envió a $name, que puede reenviarla';
   }
+
+  @override
+  String get msgSelectText => 'Seleccionar texto';
+
+  @override
+  String get attachMedia => 'Foto o vídeo';
+
+  @override
+  String get attachFile => 'Archivo';
 }

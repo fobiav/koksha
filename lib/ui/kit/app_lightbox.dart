@@ -71,6 +71,9 @@ class _AppLightboxState extends State<AppLightbox> {
   late int _index = widget.initial;
   final _focus = FocusNode();
 
+  /// A zoomed picture is moved by the finger, the pages stay.
+  bool _zoomed = false;
+
   @override
   void dispose() {
     _pages.dispose();
@@ -125,12 +128,14 @@ class _AppLightboxState extends State<AppLightbox> {
               children: [
                 PageView.builder(
                   controller: _pages,
+                  physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
                   itemCount: widget.count,
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (context, i) => Padding(
-                    padding: EdgeInsets.fromLTRB(t.space.xl, 64, t.space.xl, t.space.xl),
-                    child: InteractiveViewer(
-                      maxScale: 5,
+                    padding: t.touch ? EdgeInsets.zero : EdgeInsets.fromLTRB(t.space.xl, 64, t.space.xl, t.space.xl),
+                    child: _Zoom(
+                      onZoom: (on) => setState(() => _zoomed = on),
+                      onPulled: () => Navigator.of(context).maybePop(),
                       child: Center(
                         // A click on the picture itself does not close it.
                         child: AppLongPress(
@@ -164,7 +169,7 @@ class _AppLightboxState extends State<AppLightbox> {
                     ],
                   ),
                 ),
-                if (_index > 0)
+                if (_index > 0 && !t.touch)
                   Positioned(
                     left: t.space.s,
                     top: 0,
@@ -173,7 +178,7 @@ class _AppLightboxState extends State<AppLightbox> {
                       child: AppIconButton(icon: AppIcons.prev, tooltip: '←', onPressed: () => _go(-1)),
                     ),
                   ),
-                if (_index < widget.count - 1)
+                if (_index < widget.count - 1 && !t.touch)
                   Positioned(
                     right: t.space.s,
                     top: 0,
@@ -188,5 +193,64 @@ class _AppLightboxState extends State<AppLightbox> {
         ),
       ),
     );
+  }
+}
+
+/// Zoom with two fingers, the wheel or (on a phone) a double tap; a picture that
+/// is not zoomed closes when pulled up or down by a finger.
+class _Zoom extends StatefulWidget {
+  const _Zoom({required this.onZoom, required this.onPulled, required this.child});
+
+  final ValueChanged<bool> onZoom;
+  final VoidCallback onPulled;
+  final Widget child;
+
+  @override
+  State<_Zoom> createState() => _ZoomState();
+}
+
+class _ZoomState extends State<_Zoom> {
+  final _at = TransformationController();
+  Offset _tap = Offset.zero;
+  bool _was = false;
+  static const _double = 2.5;
+
+  bool get _zoomed => _at.value.getMaxScaleOnAxis() > 1.01;
+
+  @override
+  void initState() {
+    super.initState();
+    _at.addListener(() {
+      if (_was == _zoomed) return;
+      _was = _zoomed;
+      widget.onZoom(_was);
+    });
+  }
+
+  @override
+  void dispose() {
+    _at.dispose();
+    super.dispose();
+  }
+
+  void _toggle() => _at.value = _zoomed
+      ? Matrix4.identity()
+      : (Matrix4.identity()
+          ..translateByDouble(-_tap.dx * (_double - 1), -_tap.dy * (_double - 1), 0, 1)
+          ..scaleByDouble(_double, _double, 1, 1));
+
+  @override
+  Widget build(BuildContext context) {
+    final viewer = InteractiveViewer(
+      transformationController: _at,
+      maxScale: 5,
+      onInteractionEnd: (d) {
+        final v = d.velocity.pixelsPerSecond;
+        if (context.tokens.touch && !_zoomed && v.dy.abs() > 500 && v.dy.abs() > v.dx.abs()) widget.onPulled();
+      },
+      child: widget.child,
+    );
+    if (!context.tokens.touch) return viewer;
+    return GestureDetector(onDoubleTapDown: (d) => _tap = d.localPosition, onDoubleTap: _toggle, child: viewer);
   }
 }

@@ -1533,5 +1533,8 @@
   "spaceInviteTitle": "服务器邀请",
   "spaceInviteOpen": "打开服务器",
   "spaceInviteSent": "邀请已发送",
-  "proposalForward": "你不认识此人，邀请已发给 {name}，可由其转发"
+  "proposalForward": "你不认识此人，邀请已发给 {name}，可由其转发",
+  "msgSelectText": "选择文本",
+  "attachMedia": "照片或视频",
+  "attachFile": "文件"
 }

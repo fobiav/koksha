@@ -5186,4 +5186,13 @@ class L10nTr extends L10n {
   String proposalForward(String name) {
     return 'Bu kişiyi tanımıyorsunuz; davet, iletmesi için $name kişisine gönderildi';
   }
+
+  @override
+  String get msgSelectText => 'Metin seç';
+
+  @override
+  String get attachMedia => 'Fotoğraf veya video';
+
+  @override
+  String get attachFile => 'Dosya';
 }

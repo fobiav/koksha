@@ -50,7 +50,20 @@ class _ComposerState extends ConsumerState<Composer> {
   /// The open panel: emoji, stickers or none.
   _Panel? _panel;
 
-  void _toggle(_Panel p) => setState(() => _panel = _panel == p ? null : p);
+  /// On a phone the panel stands in the place of the keyboard: one of them is
+  /// open.
+  bool get _phone => context.tokens.touch;
+
+  void _toggle(_Panel p) {
+    final open = _panel == p ? null : p;
+    setState(() => _panel = open);
+    if (!_phone) return;
+    open == null ? _focus.requestFocus() : _focus.unfocus();
+  }
+
+  void _onFocus() {
+    if (_focus.hasFocus && _panel != null && _phone) setState(() => _panel = null);
+  }
 
   DraftNotifier get _draft => ref.read(draftProvider(_roomId).notifier);
 
@@ -58,6 +71,7 @@ class _ComposerState extends ConsumerState<Composer> {
   void initState() {
     super.initState();
     _text.text = ref.read(draftProvider(_roomId));
+    _focus.addListener(_onFocus);
     _text.addListener(() {
       // An edit is not a draft: the unfinished message returns when it ends.
       if (ref.read(composerProvider(_roomId)).editing == null) _draft.set(_text.text);
@@ -135,7 +149,8 @@ class _ComposerState extends ConsumerState<Composer> {
     } catch (e) {
       if (mounted) showError(context, e);
     }
-    _focus.requestFocus();
+    // Sent from the panel on a phone: the keyboard stays closed.
+    if (mounted && !(_phone && _panel != null)) _focus.requestFocus();
   }
 
   /// The person is going to type. The menu where "Reply" was chosen returns the focus to where it was
@@ -164,8 +179,17 @@ class _ComposerState extends ConsumerState<Composer> {
     if (choice != null) await _send(choice);
   }
 
-  Future<void> _attach() async {
-    final picked = await FilePicker.pickFiles();
+  /// [button]: on a phone the gallery and files are opened apart.
+  Future<void> _attach([Rect? button]) async {
+    final l = L10n.of(context);
+    final type = button == null
+        ? FileType.any
+        : await showAppMenuAbove<FileType>(context, button, [
+            AppMenuItem(FileType.media, l.attachMedia, icon: AppIcons.image),
+            AppMenuItem(FileType.any, l.attachFile, icon: AppIcons.file),
+          ]);
+    if (type == null) return;
+    final picked = await FilePicker.pickFiles(type: type);
     final paths = picked.map((f) => f.path).whereType<String>().toList();
     await _attachFiles(paths);
   }
@@ -285,111 +309,155 @@ class _ComposerState extends ConsumerState<Composer> {
       _ => l.composerHint,
     };
 
-    return ComposerBox(
-      child: AppPopup(
-        open: _panel != null && mode.editing == null,
-        onClose: () => setState(() => _panel = null),
-        popup: (_) => ComposerPanel(
-          key: ValueKey(_panel),
-          roomId: _roomId,
-          stickers: _panel == _Panel.stickers,
-          onEmoji: _insert,
-          onSticker: () => setState(() => _panel = null),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ScheduledStrip(roomId: _roomId),
-            if (bar != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),
-                child: Row(
-                  children: [
-                    AppIcon(mode.editing != null ? AppIcons.edit : AppIcons.reply, tone: AppIconTone.accent),
-                    SizedBox(width: t.space.m),
-                    Expanded(
-                      child: AppText.caption(
-                        mode.editing != null
-                            ? l.composerEditing
-                            : l.composerReplyTo(
-                                bar.senderName,
-                                mode.quote != null ? l.quoted(mode.quote!) : messagePlain(bar),
-                              ),
-                        maxLines: 1,
-                      ),
-                    ),
-                    AppIconButton(icon: AppIcons.close, tooltip: l.authCancel, onPressed: _finish),
-                  ],
+    final phone = t.touch;
+    final open = _panel != null && (phone || mode.editing == null);
+    void close() => setState(() => _panel = null);
+    Widget panel(BuildContext _) => ComposerPanel(
+      key: ValueKey(_panel),
+      roomId: _roomId,
+      stickers: _panel == _Panel.stickers,
+      onEmoji: _insert,
+      onSticker: close,
+    );
+    final attach = _uploading
+        ? const SizedBox(width: 40, height: 40, child: Center(child: AppSpinner()))
+        : Builder(
+            builder: (context) => AppIconButton(
+              size: 40,
+              icon: AppIcons.attach,
+              tooltip: l.composerAttach,
+              onPressed: mode.editing != null
+                  ? null
+                  : !phone
+                  ? _attach
+                  : () {
+                      final box = context.findRenderObject()! as RenderBox;
+                      _attach(box.localToGlobal(Offset.zero) & box.size);
+                    },
+            ),
+          );
+    final emoji = AppIconButton(
+      size: 40,
+      icon: phone && open ? AppIcons.keyboard : AppIcons.emoji,
+      tooltip: l.composerEmoji,
+      active: _panel == _Panel.emoji,
+      // One button on a phone: stickers are the second tab of the panel.
+      onPressed: () => _toggle(phone ? _panel ?? _Panel.emoji : _Panel.emoji),
+    );
+
+    final box = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ScheduledStrip(roomId: _roomId),
+        if (bar != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),
+            child: Row(
+              children: [
+                AppIcon(mode.editing != null ? AppIcons.edit : AppIcons.reply, tone: AppIconTone.accent),
+                SizedBox(width: t.space.m),
+                Expanded(
+                  child: AppText.caption(
+                    mode.editing != null
+                        ? l.composerEditing
+                        : l.composerReplyTo(
+                            bar.senderName,
+                            mode.quote != null ? l.quoted(mode.quote!) : messagePlain(bar),
+                          ),
+                    maxLines: 1,
+                  ),
+                ),
+                AppIconButton(icon: AppIcons.close, tooltip: l.authCancel, onPressed: _finish),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: 4,
+            children: [
+              phone ? emoji : attach,
+              Expanded(
+                child: CallbackShortcuts(
+                  bindings: formatShortcuts(_text),
+                  child: AppTextField(
+                    bare: true,
+                    controller: _text,
+                    focusNode: _focus,
+                    hint: hint,
+                    maxLines: 10,
+                    minLines: 1,
+                    // On a phone Enter starts a new line, there is a button to send.
+                    submitOnEnter: !phone,
+                    onKey: _onKey,
+                    onPaste: _paste,
+                    selectionBar: FormatBar(_text),
+                    autofocus: !phone,
+                    onChanged: _onChanged,
+                    onSubmitted: (_) => _send(),
+                  ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 4,
-                children: [
-                  _uploading
-                      ? const SizedBox(width: 40, height: 40, child: Center(child: AppSpinner()))
-                      : AppIconButton(
-                          size: 40,
-                          icon: AppIcons.attach,
-                          tooltip: l.composerAttach,
-                          onPressed: mode.editing == null ? _attach : null,
-                        ),
-                  Expanded(
-                    child: CallbackShortcuts(
-                      bindings: formatShortcuts(_text),
-                      child: AppTextField(
-                        bare: true,
-                        controller: _text,
-                        focusNode: _focus,
-                        hint: hint,
-                        maxLines: 10,
-                        minLines: 1,
-                        submitOnEnter: true,
-                        onKey: _onKey,
-                        onPaste: _paste,
-                        selectionBar: FormatBar(_text),
-                        autofocus: true,
-                        onChanged: _onChanged,
-                        onSubmitted: (_) => _send(),
+              if (phone)
+                attach
+              else ...[
+                AppIconButton(
+                  size: 40,
+                  icon: AppIcons.sticker,
+                  tooltip: l.composerStickers,
+                  active: _panel == _Panel.stickers,
+                  onPressed: () => _toggle(_Panel.stickers),
+                ),
+                emoji,
+              ],
+              ListenableBuilder(
+                listenable: _text,
+                // As in Telegram, on a phone the button comes with the text.
+                builder: (_, _) => phone && _text.text.trim().isEmpty
+                    ? const SizedBox.shrink()
+                    : AppIconButton(
+                        size: 40,
+                        accent: true,
+                        icon: AppIcons.send,
+                        tooltip: l.composerSend,
+                        onPressed: _send,
+                        onMenu: _sendMenu,
                       ),
-                    ),
-                  ),
-                  AppIconButton(
-                    size: 40,
-                    icon: AppIcons.sticker,
-                    tooltip: l.composerStickers,
-                    active: _panel == _Panel.stickers,
-                    onPressed: () => _toggle(_Panel.stickers),
-                  ),
-                  AppIconButton(
-                    size: 40,
-                    icon: AppIcons.emoji,
-                    tooltip: l.composerEmoji,
-                    active: _panel == _Panel.emoji,
-                    onPressed: () => _toggle(_Panel.emoji),
-                  ),
-                  AppIconButton(
-                    size: 40,
-                    accent: true,
-                    icon: AppIcons.send,
-                    tooltip: l.composerSend,
-                    onPressed: _send,
-                    onMenu: _sendMenu,
-                  ),
-                ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+      ],
+    );
+    if (phone) {
+      return AppBack(
+        onBack: close,
+        enabled: open,
+        child: ComposerBox(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              box,
+              AppKeyboardSlot(
+                open: open,
+                builder: (context) => Padding(padding: EdgeInsets.all(t.space.s), child: panel(context)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return ComposerBox(
+      child: AppPopup(open: open, onClose: close, popup: panel, child: box),
     );
   }
 }
 
-/// A floating panel at the bottom of the chat.
+/// A floating panel at the bottom of the chat; on a phone it lies on the edge of
+/// the screen.
 class ComposerBox extends StatelessWidget {
   const ComposerBox({super.key, required this.child});
 
@@ -398,6 +466,18 @@ class ComposerBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    if (t.touch) {
+      return AppThemeSpot(
+        AppThemePart.composer,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: t.colors.composer,
+            border: Border(top: BorderSide(color: t.colors.border)),
+          ),
+          child: child,
+        ),
+      );
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(t.space.l, 0, t.space.l, t.space.l),
       child: AppThemeSpot(

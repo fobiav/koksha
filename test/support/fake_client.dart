@@ -17,6 +17,7 @@ import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/errors.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/messaging/outage.dart';
+import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/rust/bridge/client/admin.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/features/security/state/security_state.dart';
@@ -728,6 +729,13 @@ Future<ProviderContainer> pumpWithClient(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildThemeData(tokensFor(AppThemeId.dark)),
+        // A test may turn the screen into a phone on the way.
+        builder: (_, child) => LayoutBuilder(
+          builder: (_, _) => Theme(
+            data: buildThemeData(tokensFor(AppThemeId.dark).copyWith(touch: isAndroid)),
+            child: child!,
+          ),
+        ),
         locale: Locale(language),
         supportedLocales: L10n.supportedLocales,
         localizationsDelegates: const [

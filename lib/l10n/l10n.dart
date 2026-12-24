@@ -9320,6 +9320,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'You are not acquainted with this person, so the invite went to {name}: let them forward it'**
   String proposalForward(String name);
+
+  /// No description provided for @msgSelectText.
+  ///
+  /// In en, this message translates to:
+  /// **'Select text'**
+  String get msgSelectText;
+
+  /// No description provided for @attachMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo or video'**
+  String get attachMedia;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFile;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

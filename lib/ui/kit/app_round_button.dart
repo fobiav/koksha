@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_badge.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_long_press.dart';
 
 /// Colour of a round button.
 enum AppRoundTone { normal, active, success, danger }
@@ -75,29 +76,36 @@ class AppRoundButton extends StatelessWidget {
       more(box.localToGlobal(Offset.zero) & box.size);
     }
 
-    return GestureDetector(
-      onSecondaryTap: open,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          button,
-          Positioned(
-            right: -4,
-            bottom: -4,
-            child: Tooltip(
-              message: moreTooltip ?? '',
-              child: Material(
-                color: c.surfaceRaised,
-                shape: CircleBorder(side: BorderSide(color: c.borderStrong)),
-                child: AppInk(
-                  circle: true,
-                  onTap: open,
-                  child: SizedBox.square(dimension: 22, child: Icon(AppIcons.settings, size: 13, color: c.textStrong)),
+    // The gear is small for a finger: holding the button does the same.
+    return AppLongPress(
+      onMenu: (_) => open(),
+      child: GestureDetector(
+        onSecondaryTap: open,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            button,
+            Positioned(
+              right: -4,
+              bottom: -4,
+              child: Tooltip(
+                message: moreTooltip ?? '',
+                child: Material(
+                  color: c.surfaceRaised,
+                  shape: CircleBorder(side: BorderSide(color: c.borderStrong)),
+                  child: AppInk(
+                    circle: true,
+                    onTap: open,
+                    child: SizedBox.square(
+                      dimension: 22,
+                      child: Icon(AppIcons.settings, size: 13, color: c.textStrong),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -133,11 +141,15 @@ class AppFloatingButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.count = 0,
+    this.main = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
+
+  /// The main action of a list on a phone: larger, of the accent colour.
+  final bool main;
   final int count;
 
   @override
@@ -150,13 +162,16 @@ class AppFloatingButton extends StatelessWidget {
         Tooltip(
           message: tooltip,
           child: Material(
-            color: c.surfaceRaised,
+            color: main ? c.accent : c.surfaceRaised,
             elevation: 4,
-            shape: CircleBorder(side: BorderSide(color: c.border)),
+            shape: CircleBorder(side: main ? BorderSide.none : BorderSide(color: c.border)),
             child: AppInk(
               circle: true,
               onTap: onPressed,
-              child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 20, color: c.textStrong)),
+              child: SizedBox.square(
+                dimension: main ? 56 : (context.tokens.touch ? 44 : 40),
+                child: Icon(icon, size: main ? 24 : 20, color: main ? c.onAccent : c.textStrong),
+              ),
             ),
           ),
         ),

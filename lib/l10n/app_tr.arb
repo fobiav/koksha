@@ -1533,5 +1533,8 @@
   "spaceInviteTitle": "Sunucu daveti",
   "spaceInviteOpen": "Sunucuyu aç",
   "spaceInviteSent": "Davet gönderildi",
-  "proposalForward": "Bu kişiyi tanımıyorsunuz; davet, iletmesi için {name} kişisine gönderildi"
+  "proposalForward": "Bu kişiyi tanımıyorsunuz; davet, iletmesi için {name} kişisine gönderildi",
+  "msgSelectText": "Metin seç",
+  "attachMedia": "Fotoğraf veya video",
+  "attachFile": "Dosya"
 }

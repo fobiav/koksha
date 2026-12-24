@@ -261,21 +261,24 @@ class _MenuRowState extends State<_MenuRow> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        height: t.tapHeight(34, 46),
+        padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10),
         decoration: BoxDecoration(
           color: _hover ? (i.danger ? c.danger : c.accent) : null,
           borderRadius: BorderRadius.circular(t.radii.s),
         ),
         child: Row(
           children: [
-            if (i.icon != null) ...[Icon(i.icon, size: 18, color: fg), SizedBox(width: t.space.s)],
+            if (i.icon != null) ...[
+              Icon(i.icon, size: t.touch ? 22 : 18, color: fg),
+              SizedBox(width: t.touch ? 16 : t.space.s),
+            ],
             Expanded(
               child: Text(
                 i.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: t.text.muted.copyWith(color: fg, height: 1.2),
+                style: (t.touch ? t.text.body : t.text.muted).copyWith(color: fg, height: 1.2),
               ),
             ),
           ],

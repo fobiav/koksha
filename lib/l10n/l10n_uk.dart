@@ -5194,4 +5194,13 @@ class L10nUk extends L10n {
   String proposalForward(String name) {
     return 'Ви не знайомі з цією людиною, тому запрошення отримує $name і може його переслати';
   }
+
+  @override
+  String get msgSelectText => 'Виділити текст';
+
+  @override
+  String get attachMedia => 'Фото або відео';
+
+  @override
+  String get attachFile => 'Файл';
 }

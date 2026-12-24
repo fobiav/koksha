@@ -1533,5 +1533,8 @@
   "spaceInviteTitle": "サーバーへの招待",
   "spaceInviteOpen": "サーバーを開く",
   "spaceInviteSent": "招待を送信しました",
-  "proposalForward": "この人とは知り合いではないため、招待は {name} に送信されました。転送してもらってください"
+  "proposalForward": "この人とは知り合いではないため、招待は {name} に送信されました。転送してもらってください",
+  "msgSelectText": "テキストを選択",
+  "attachMedia": "写真または動画",
+  "attachFile": "ファイル"
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/language.dart';
+import '../core/platform.dart';
 import '../core/settings/settings_registry.dart';
 import '../core/settings/settings_store.dart';
 import '../core/spell.dart';
@@ -47,7 +48,9 @@ class _AppRootState extends ConsumerState<AppRoot> {
     // No smooth transition: while dragging sliders in the theme editor it would
     // rebuild the whole window every frame.
     themeAnimationDuration: Duration.zero,
-    theme: buildThemeData(ref.watch(customThemeProvider).applyTo(tokensFor(watchSetting(ref, themeSetting)))),
+    theme: buildThemeData(
+      ref.watch(customThemeProvider).applyTo(tokensFor(watchSetting(ref, themeSetting))).copyWith(touch: isAndroid),
+    ),
     locale: ref.watch(localeProvider),
     supportedLocales: L10n.supportedLocales,
     localizationsDelegates: const [

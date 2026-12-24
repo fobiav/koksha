@@ -85,10 +85,18 @@ impl Client {
 
     /// Saves an event from the server. `live`: it has just arrived (counts as unread).
     pub(super) async fn ingest(&self, ev: &RoomEvent, live: bool) -> CoreResult<()> {
-        let d = self.decode(ev);
+        let mut d = self.decode(ev);
         let s = &self.inner.store;
         if !self.store_event(ev, &d)? {
             return Ok(());
+        }
+        // The key could come while the event was on its way into the database: whoever brought it
+        // found nothing waiting for it.
+        if d.body.is_none() && d.session.is_some() {
+            d = self.decode(ev);
+            if let Some(body) = &d.body {
+                s.set_body(&ev.event_id, body)?;
+            }
         }
         self.apply_effects(ev, d.body.as_ref())?;
         let visible = matches!(ev.kind.as_str(), event_type::MESSAGE | event_type::MEMBER);

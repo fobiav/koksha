@@ -1533,5 +1533,8 @@
   "spaceInviteTitle": "Einladung auf einen Server",
   "spaceInviteOpen": "Server öffnen",
   "spaceInviteSent": "Einladung gesendet",
-  "proposalForward": "Du kennst diese Person nicht, daher ging die Einladung an {name} zum Weiterleiten"
+  "proposalForward": "Du kennst diese Person nicht, daher ging die Einladung an {name} zum Weiterleiten",
+  "msgSelectText": "Text auswählen",
+  "attachMedia": "Foto oder Video",
+  "attachFile": "Datei"
 }

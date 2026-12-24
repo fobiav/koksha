@@ -2966,5 +2966,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "msgSelectText": "Select text",
+  "attachMedia": "Photo or video",
+  "attachFile": "File"
 }

@@ -55,7 +55,7 @@ class _AppChannelRowState extends State<AppChannelRow> {
           onTap: w.onTap,
           onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
           child: Container(
-            height: 32,
+            height: t.tapHeight(32, 44),
             margin: const EdgeInsets.only(bottom: 1),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(

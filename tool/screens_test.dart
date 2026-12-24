@@ -20,7 +20,7 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
-import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppFrequencyGraph, AppIcons, FrequencyView;
+import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppFrequencyGraph, AppIcons, FrequencyView;
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
@@ -299,7 +299,7 @@ void main() {
     if (tester.takeException() case final e?) debugPrint('$name: $e');
     final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
     await tester.runAsync(() async {
-      final image = await layer.toImage(Offset.zero & const Size(1280, 800));
+      final image = await layer.toImage(Offset.zero & tester.view.physicalSize);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       _out.createSync(recursive: true);
       File('${_out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
@@ -476,14 +476,25 @@ void main() {
     await tester.tap(find.byTooltip(_t('Hang up')).first);
     await tester.pump(const Duration(seconds: 1));
     // A phone.
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugPhoneOverride = true;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugPhoneOverride = null);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     tester.view.physicalSize = const Size(412, 850);
     await tester.pump(const Duration(seconds: 1));
     await shoot(tester, 'phonechat');
     await tap(find.byTooltip(_t('Emoji and stickers')));
     await shoot(tester, 'phoneemoji');
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tap(find.byTooltip(_t('Emoji and stickers')));
+    await tap(find.byType(AppBubble).last);
+    await shoot(tester, 'phonemsg');
+    await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();
+    await tester.longPress(find.byType(AppBubble).last);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'phoneselect');
+    await tap(find.byTooltip(_t('Cancel')));
     await tap(find.byType(AppBackButton));
     await shoot(tester, 'phone');
     await tap(find.byTooltip(_t('Menu')));
@@ -499,6 +510,9 @@ void main() {
     engine.changesForTest();
     await tester.pump(const Duration(seconds: 1));
     await shoot(tester, 'phonecall');
+    await tester.tap(find.byTooltip(_t('Hide the chat', key: 'voiceChatHide')));
+    await tester.pump(const Duration(seconds: 1));
+    await shoot(tester, 'phonefullcall');
     await tester.tap(find.byTooltip(_t('Hang up')).first);
     await tester.pump(const Duration(seconds: 1));
     debugDisableShadows = true;

@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -29,6 +30,9 @@ class AppMessageRow extends StatefulWidget {
     this.sideTime,
     this.onTap,
     this.onMenu,
+    this.mine = false,
+    this.onHold,
+    this.onReply,
   });
 
   final Widget child;
@@ -55,6 +59,15 @@ class AppMessageRow extends StatefulWidget {
   final String? sideTime;
   final VoidCallback? onTap;
   final void Function(Offset position)? onMenu;
+
+  /// On a phone own bubbles stand on the right.
+  final bool mine;
+
+  /// A phone: a long press ("select"); a tap opens [onMenu] there.
+  final VoidCallback? onHold;
+
+  /// A phone: the row was pulled to the left ("reply").
+  final VoidCallback? onReply;
 
   @override
   State<AppMessageRow> createState() => _AppMessageRowState();
@@ -143,6 +156,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
   Widget build(BuildContext context) {
     final w = widget;
     final t = context.tokens;
+    if (t.touch) return _TouchRow(w);
     final c = t.colors;
     final flat = w.style == AppMessageStyle.flat;
     final shift = w.selecting ? _checks : 0.0;
@@ -214,6 +228,129 @@ class _AppMessageRowState extends State<AppMessageRow> {
                   ],
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The row on a phone, as in Telegram: own bubbles on the right, a tap opens the
+/// menu, a long press selects, a pull to the left replies.
+class _TouchRow extends StatefulWidget {
+  const _TouchRow(this.row);
+
+  final AppMessageRow row;
+
+  @override
+  State<_TouchRow> createState() => _TouchRowState();
+}
+
+class _TouchRowState extends State<_TouchRow> {
+  /// How far the row is pulled, and from where it replies.
+  double _pull = 0;
+  bool _pulling = false;
+  static const _replyAt = 52.0;
+  static const _pullMax = 76.0;
+
+  static const _checks = 36.0;
+
+  void _move(double dx) {
+    final next = (_pull - dx).clamp(0.0, _pullMax);
+    if (next >= _replyAt && _pull < _replyAt) HapticFeedback.selectionClick();
+    setState(() => _pull = next);
+  }
+
+  void _drop() {
+    final reply = _pull >= _replyAt;
+    setState(() {
+      _pull = 0;
+      _pulling = false;
+    });
+    if (reply) widget.row.onReply?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.row;
+    final t = context.tokens;
+    final c = t.colors;
+    final flat = w.style == AppMessageStyle.flat;
+    final right = w.mine && !flat;
+    final shift = w.selecting ? _checks : 0.0;
+    final avatar = w.avatar;
+    final left = shift + (avatar == null ? 8.0 : (flat ? 60.0 : 50.0));
+    final pullable = w.onReply != null && !w.selecting;
+    final width = MediaQuery.sizeOf(context).width;
+
+    final row = Stack(
+      children: [
+        AnimatedPadding(
+          duration: const Duration(milliseconds: 120),
+          padding: EdgeInsets.fromLTRB(right ? 8 + shift : left, flat ? 3 : 1, flat ? 12 : 8, flat ? 3 : 1),
+          child: Align(
+            alignment: right ? Alignment.centerRight : Alignment.centerLeft,
+            child: flat
+                ? w.child
+                : ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: width * 0.82),
+                    child: w.child,
+                  ),
+          ),
+        ),
+        if (w.selecting && w.selectable)
+          Positioned(
+            left: 10,
+            top: 0,
+            bottom: 0,
+            child: Icon(
+              w.selected ? AppIcons.selected : AppIcons.pending,
+              size: 24,
+              color: w.selected ? c.accent : c.textMuted,
+            ),
+          ),
+        if (avatar != null && (flat ? w.first : w.last))
+          Positioned(left: 8 + shift, top: flat ? 4 : null, bottom: flat ? null : 1, child: avatar),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: w.first ? (flat ? 12 : 8) : 1),
+      child: AppLongPress(
+        onMenu: w.onHold == null
+            ? w.onMenu
+            : (_) {
+                HapticFeedback.mediumImpact();
+                w.onHold!();
+              },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (d) => w.selecting ? w.onTap?.call() : w.onMenu?.call(d.globalPosition),
+          onHorizontalDragStart: pullable ? (_) => setState(() => _pulling = true) : null,
+          onHorizontalDragUpdate: pullable ? (d) => _move(d.delta.dx) : null,
+          onHorizontalDragEnd: pullable ? (_) => _drop() : null,
+          onHorizontalDragCancel: pullable ? _drop : null,
+          child: ColoredBox(
+            color: c.accent.withValues(alpha: w.selected ? 0.18 : 0),
+            child: Stack(
+              children: [
+                if (_pull > 0)
+                  Positioned(
+                    right: 14,
+                    top: 0,
+                    bottom: 0,
+                    child: Opacity(
+                      opacity: (_pull / _replyAt).clamp(0, 1),
+                      child: Icon(AppIcons.reply, size: 24, color: _pull >= _replyAt ? c.accent : c.textMuted),
+                    ),
+                  ),
+                AnimatedContainer(
+                  duration: _pulling ? Duration.zero : const Duration(milliseconds: 160),
+                  curve: Curves.easeOut,
+                  transform: Matrix4.translationValues(-_pull, 0, 0),
+                  child: row,
+                ),
+              ],
             ),
           ),
         ),

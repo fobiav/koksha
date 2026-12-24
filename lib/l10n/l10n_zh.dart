@@ -5024,4 +5024,13 @@ class L10nZh extends L10n {
   String proposalForward(String name) {
     return '你不认识此人，邀请已发给 $name，可由其转发';
   }
+
+  @override
+  String get msgSelectText => '选择文本';
+
+  @override
+  String get attachMedia => '照片或视频';
+
+  @override
+  String get attachFile => '文件';
 }

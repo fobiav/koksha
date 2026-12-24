@@ -10,7 +10,8 @@ import 'app_drag_select.dart';
 import 'app_hover.dart';
 import 'app_theme_spot.dart';
 
-/// Message bubble. Own ones differ by colour, all stand on the left.
+/// Message bubble. Own ones differ by colour, all stand on the left; on a phone
+/// own ones stand on the right.
 class AppBubble extends StatelessWidget {
   const AppBubble({
     super.key,
@@ -51,12 +52,19 @@ class AppBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           border: highlighted ? Border.all(color: c.warning, width: 2) : null,
-          borderRadius: BorderRadius.only(
-            topLeft: first ? r : joined,
-            topRight: r,
-            bottomLeft: last ? tail : joined,
-            bottomRight: r,
-          ),
+          borderRadius: t.touch && mine
+              ? BorderRadius.only(
+                  topLeft: r,
+                  topRight: first ? r : joined,
+                  bottomLeft: r,
+                  bottomRight: last ? tail : joined,
+                )
+              : BorderRadius.only(
+                  topLeft: first ? r : joined,
+                  topRight: r,
+                  bottomLeft: last ? tail : joined,
+                  bottomRight: r,
+                ),
           boxShadow: [BoxShadow(color: c.border.withValues(alpha: 0.4), offset: const Offset(0, 1), blurRadius: 1)],
         ),
         child: DefaultTextStyle.merge(

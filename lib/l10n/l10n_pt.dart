@@ -5203,4 +5203,13 @@ class L10nPt extends L10n {
   String proposalForward(String name) {
     return 'Você não conhece esta pessoa: o convite foi para $name, que pode encaminhá-lo';
   }
+
+  @override
+  String get msgSelectText => 'Selecionar texto';
+
+  @override
+  String get attachMedia => 'Foto ou vídeo';
+
+  @override
+  String get attachFile => 'Arquivo';
 }

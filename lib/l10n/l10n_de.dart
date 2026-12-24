@@ -5224,4 +5224,13 @@ class L10nDe extends L10n {
   String proposalForward(String name) {
     return 'Du kennst diese Person nicht, daher ging die Einladung an $name zum Weiterleiten';
   }
+
+  @override
+  String get msgSelectText => 'Text auswählen';
+
+  @override
+  String get attachMedia => 'Foto oder Video';
+
+  @override
+  String get attachFile => 'Datei';
 }
