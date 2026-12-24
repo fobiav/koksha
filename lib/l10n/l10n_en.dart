@@ -5199,4 +5199,7 @@ class L10nEn extends L10n {
 
   @override
   String get attachFile => 'File';
+
+  @override
+  String get callChannel => 'Current call';
 }

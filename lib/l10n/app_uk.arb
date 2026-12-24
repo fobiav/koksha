@@ -1536,5 +1536,6 @@
   "proposalForward": "Ви не знайомі з цією людиною, тому запрошення отримує {name} і може його переслати",
   "msgSelectText": "Виділити текст",
   "attachMedia": "Фото або відео",
-  "attachFile": "Файл"
+  "attachFile": "Файл",
+  "callChannel": "Поточний дзвінок"
 }

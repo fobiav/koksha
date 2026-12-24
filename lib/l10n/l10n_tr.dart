@@ -5195,4 +5195,7 @@ class L10nTr extends L10n {
 
   @override
   String get attachFile => 'Dosya';
+
+  @override
+  String get callChannel => 'Süren arama';
 }

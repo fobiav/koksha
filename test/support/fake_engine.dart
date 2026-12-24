@@ -163,6 +163,7 @@ class FakeEngine implements CallEngine {
         screenOn: p.screenOn,
         screenSound: p.screenSound,
         micOn: p.micOn,
+        cameraOn: p.cameraOn,
         speaking: p.speaking,
         local: p.local,
         quality: p.quality,

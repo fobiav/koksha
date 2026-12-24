@@ -5203,4 +5203,7 @@ class L10nUk extends L10n {
 
   @override
   String get attachFile => 'Файл';
+
+  @override
+  String get callChannel => 'Поточний дзвінок';
 }

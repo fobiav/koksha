@@ -87,7 +87,14 @@ class HomeScreen extends ConsumerWidget {
         child: LayoutBuilder(
           builder: (context, box) {
             if (box.maxWidth < _narrow) {
-              return t.touch ? _PhonePages(page: open) : open ?? const Sidebar(narrow: true);
+              return t.touch
+                  ? _PhonePages(
+                      page: open,
+                      onBack: () => secret != null
+                          ? ref.read(selectedSecretProvider.notifier).select(null)
+                          : ref.read(selectedRoomProvider.notifier).select(null),
+                    )
+                  : open ?? const Sidebar(narrow: true);
             }
             final width = ref.watch(sidebarWidthProvider).clamp(sidebarMinWidth, box.maxWidth * 0.46);
             final panel = ref.watch(membersPanelProvider);
@@ -139,32 +146,103 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// A phone: the chat slides over the list, which stays below as it was.
-class _PhonePages extends StatelessWidget {
-  const _PhonePages({this.page});
+/// A phone: the chat slides over the list, which stays below as it was. Pulled
+/// from the left edge it goes back.
+class _PhonePages extends StatefulWidget {
+  const _PhonePages({this.page, required this.onBack});
 
   final Widget? page;
+  final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      ExcludeFocus(
-        excluding: page != null,
-        child: ExcludeSemantics(excluding: page != null, child: const Sidebar(narrow: true)),
-      ),
-      AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
-        transitionBuilder: (child, animation) => SlideTransition(
-          position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(animation),
-          child: child,
-        ),
-        // Nothing open: touches go to the list.
-        child: page ?? const IgnorePointer(key: ValueKey('list'), child: SizedBox.expand()),
-      ),
-    ],
+  State<_PhonePages> createState() => _PhonePagesState();
+}
+
+class _PhonePagesState extends State<_PhonePages> with SingleTickerProviderStateMixin {
+  late final _slide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: widget.page == null ? 0 : 1,
   );
+
+  /// The page on the screen; the closed one is kept until it slides away.
+  late Widget? _page = widget.page;
+
+  /// The strip at the edge that pulls the page.
+  static const _edge = 24.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _slide.addStatusListener((s) {
+      if (s == AnimationStatus.dismissed && widget.page == null && _page != null) setState(() => _page = null);
+    });
+  }
+
+  @override
+  void didUpdateWidget(_PhonePages old) {
+    super.didUpdateWidget(old);
+    final page = widget.page;
+    if (page != null) {
+      _page = page;
+      if (old.page == null) _slide.animateTo(1, curve: Curves.easeOutCubic);
+    } else if (old.page != null) {
+      _slide.animateBack(0, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  void _drop(double velocity) {
+    if (velocity > 600 || (_slide.value < 0.6 && velocity > -600)) {
+      widget.onBack();
+    } else {
+      _slide.animateTo(1, curve: Curves.easeOutCubic);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final open = widget.page != null;
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
+            excluding: open,
+            child: ExcludeSemantics(excluding: open, child: const Sidebar(narrow: true)),
+          ),
+          if (_page case final page?)
+            IgnorePointer(
+              ignoring: !open,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(_slide),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    page,
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: _edge,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onHorizontalDragUpdate: (d) => _slide.value -= d.delta.dx / box.maxWidth,
+                        onHorizontalDragEnd: (d) => _drop(d.primaryVelocity ?? 0),
+                        onHorizontalDragCancel: () => _drop(0),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

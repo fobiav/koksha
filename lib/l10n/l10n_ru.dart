@@ -5199,4 +5199,7 @@ class L10nRu extends L10n {
 
   @override
   String get attachFile => 'Файл';
+
+  @override
+  String get callChannel => 'Текущий звонок';
 }

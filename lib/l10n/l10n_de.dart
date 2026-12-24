@@ -5233,4 +5233,7 @@ class L10nDe extends L10n {
 
   @override
   String get attachFile => 'Datei';
+
+  @override
+  String get callChannel => 'Laufender Anruf';
 }

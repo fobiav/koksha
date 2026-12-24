@@ -2969,5 +2969,6 @@
   },
   "msgSelectText": "Select text",
   "attachMedia": "Photo or video",
-  "attachFile": "File"
+  "attachFile": "File",
+  "callChannel": "Current call"
 }

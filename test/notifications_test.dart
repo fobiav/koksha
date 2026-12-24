@@ -8,24 +8,8 @@ import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/core/windows/windows.dart';
 
 import 'support/fake_client.dart';
+import 'support/fake_notifications.dart';
 import 'support/fake_windows.dart';
-
-class FakeNotifications implements SystemNotifications {
-  final shown = <({int id, String title, String body, String payload, String? image})>[];
-  void Function(String payload)? tap;
-
-  @override
-  Future<void> init(void Function(String payload) onTap) async => tap = onTap;
-
-  @override
-  Future<void> show({
-    required int id,
-    required String title,
-    required String body,
-    required String payload,
-    String? image,
-  }) async => shown.add((id: id, title: title, body: body, payload: payload, image: image));
-}
 
 class FakeSounds implements SoundPlayer {
   final played = <AppSound>[];

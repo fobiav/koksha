@@ -9338,6 +9338,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'File'**
   String get attachFile;
+
+  /// No description provided for @callChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current call'**
+  String get callChannel;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

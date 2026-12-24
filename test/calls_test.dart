@@ -14,6 +14,8 @@ import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/notifications/call_service.dart';
+import 'package:koksha/core/notifications/notifications.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
@@ -44,6 +46,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/fake_client.dart';
 import 'support/fake_engine.dart';
 import 'support/fake_microphone.dart';
+import 'support/fake_notifications.dart';
 import 'support/fake_windows.dart';
 
 class FakeInput implements RemoteInput {
@@ -106,7 +109,7 @@ void main() {
   late List<bool> mini;
   late FakeWindows windows;
 
-  ProviderContainer container({ScreenOverlay? overlay}) {
+  ProviderContainer container({ScreenOverlay? overlay, SystemNotifications? notifications}) {
     final c = ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(client),
@@ -121,6 +124,7 @@ void main() {
         miniWindowProvider.overrideWithValue(mini.add),
         desktopShellProvider.overrideWithValue(null),
         windowBackendProvider.overrideWithValue(windows),
+        if (notifications != null) systemNotificationsProvider.overrideWithValue(notifications),
         screenOverlayProvider.overrideWithValue(overlay ?? FakeOverlay()),
         recordingsDirProvider.overrideWithValue(() async => Directory.systemTemp.createTempSync('rec')),
       ],
@@ -146,6 +150,43 @@ void main() {
   test('the key keeper is the device that joined before all others', () {
     final call = callOf([member(bob, 'B', 20), member(me, 'A', 10, self: true)]);
     expect(keyHolder(call.members)?.user, me);
+  });
+
+  test('a phone shows a notification of the call; the microphone is given to it on the screen only', () async {
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugPhoneOverride = true;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugPhoneOverride = null);
+    TestWidgetsFlutterBinding.ensureInitialized();
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    engine.people = const [EngineParticipant(identity: '$me|A', local: true, micOn: true)];
+    final sys = FakeNotifications();
+    final c = container(notifications: sys);
+    c.listen(callServiceProvider, (_, _) {});
+    await c.read(activeCallProvider.notifier).join('!r');
+    engine.changesForTest();
+    await flush();
+    expect(sys.calls.single, endsWith('!r mic:true camera:false'));
+
+    // The camera is turned on, but the app is not on the screen: later.
+    c.read(appActiveProvider.notifier).set(false);
+    engine.people = const [EngineParticipant(identity: '$me|A', local: true, micOn: true, cameraOn: true)];
+    engine.changesForTest();
+    await flush();
+    expect(sys.calls, hasLength(1));
+    c.read(appActiveProvider.notifier).set(true);
+    await flush();
+    expect(sys.calls.last, endsWith('!r mic:true camera:true'));
+
+    await c.read(activeCallProvider.notifier).leave();
+    await flush();
+    expect(sys.calls.last, 'end');
   });
 
   test('the first in the call makes the key and hands it to those who join, a new one after someone leaves', () async {

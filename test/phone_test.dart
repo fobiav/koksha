@@ -95,6 +95,17 @@ void main() {
     expect(c.read(composerProvider('!a')).replyTo?.id, '1');
   });
 
+  testWidgets('phone: a chat pulled from the edge closes, a short pull returns it', (tester) async {
+    final c = await _phone(tester, FakeClient()..roomList = [_room]);
+    await tester.timedDragFrom(const Offset(5, 400), const Offset(90, 0), const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(c.read(selectedRoomProvider), '!a');
+    await tester.timedDragFrom(const Offset(5, 400), const Offset(260, 0), const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(c.read(selectedRoomProvider), isNull);
+    expect(find.byType(EditableText), findsOneWidget, reason: 'only the search of the list');
+  });
+
   testWidgets('phone: emoji take the place of the keyboard, "Send" comes with the text', (tester) async {
     await _phone(tester, FakeClient()..roomList = [_room]);
     final field = find.byType(EditableText).last;

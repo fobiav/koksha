@@ -5212,4 +5212,7 @@ class L10nPt extends L10n {
 
   @override
   String get attachFile => 'Arquivo';
+
+  @override
+  String get callChannel => 'Chamada em andamento';
 }

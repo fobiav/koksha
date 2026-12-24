@@ -5220,4 +5220,7 @@ class L10nEs extends L10n {
 
   @override
   String get attachFile => 'Archivo';
+
+  @override
+  String get callChannel => 'Llamada en curso';
 }

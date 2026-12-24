@@ -1536,5 +1536,6 @@
   "proposalForward": "Você não conhece esta pessoa: o convite foi para {name}, que pode encaminhá-lo",
   "msgSelectText": "Selecionar texto",
   "attachMedia": "Foto ou vídeo",
-  "attachFile": "Arquivo"
+  "attachFile": "Arquivo",
+  "callChannel": "Chamada em andamento"
 }

@@ -5077,4 +5077,7 @@ class L10nJa extends L10n {
 
   @override
   String get attachFile => 'ファイル';
+
+  @override
+  String get callChannel => '通話中';
 }

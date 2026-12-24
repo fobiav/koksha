@@ -5033,4 +5033,7 @@ class L10nZh extends L10n {
 
   @override
   String get attachFile => '文件';
+
+  @override
+  String get callChannel => '当前通话';
 }

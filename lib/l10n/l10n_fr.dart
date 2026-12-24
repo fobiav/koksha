@@ -5239,4 +5239,7 @@ class L10nFr extends L10n {
 
   @override
   String get attachFile => 'Fichier';
+
+  @override
+  String get callChannel => 'Appel en cours';
 }

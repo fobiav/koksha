@@ -1536,5 +1536,6 @@
   "proposalForward": "No conoces a esta persona: la invitación se envió a {name}, que puede reenviarla",
   "msgSelectText": "Seleccionar texto",
   "attachMedia": "Foto o vídeo",
-  "attachFile": "Archivo"
+  "attachFile": "Archivo",
+  "callChannel": "Llamada en curso"
 }
