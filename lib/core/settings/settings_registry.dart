@@ -182,7 +182,7 @@ final autoGainSetting = ToggleSetting(
   key: 'calls.auto_gain',
   section: SettingsSection.calls,
   title: (l) => l.settingAutoGain,
-  description: (l) => l.settingAutoGainDescription,
+  description: (l) => isWindows ? l.settingAutoGainMemory : l.settingAutoGainDescription,
   defaultValue: true,
 );
 
@@ -193,6 +193,51 @@ final highPassSetting = ToggleSetting(
   title: (l) => l.settingHighPass,
   description: (l) => l.settingHighPassDescription,
   defaultValue: true,
+);
+
+/// Below which frequency the low cut works, Hz.
+final highPassHzSetting = RangeSetting(
+  key: 'calls.high_pass_hz',
+  section: SettingsSection.calls,
+  title: (l) => l.settingHighPassHz,
+  defaultValue: 100,
+  min: 40,
+  max: 300,
+  format: (l, v) => l.hertz(v.round().toString()),
+  enabledBy: highPassSetting,
+  visible: () => isWindows,
+);
+
+/// How sharply the low cut works, dB per octave.
+final highPassSlopeSetting = ChoiceSetting<int>(
+  key: 'calls.high_pass_slope',
+  section: SettingsSection.calls,
+  title: (l) => l.settingHighPassSlope,
+  defaultValue: 12,
+  options: [
+    SettingOption(12, (l) => l.slopeGentle),
+    SettingOption(24, (l) => l.slopeSteep),
+    SettingOption(48, (l) => l.slopeSteepest),
+  ],
+  visible: () => isWindows,
+);
+
+/// Whether the equalizer works: off, the points stay for later.
+final micEqSetting = ToggleSetting(
+  key: 'calls.mic_eq',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicEq,
+  description: (l) => l.settingMicEqDescription,
+  defaultValue: true,
+  visible: () => isWindows,
+);
+
+final micEqPointsSetting = EqualizerSetting(
+  key: 'calls.mic_eq_points',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicEq,
+  enabledBy: micEqSetting,
+  visible: () => isWindows,
 );
 
 /// Compressor: quiet gets louder, loud gets quieter (0 is off).
@@ -215,6 +260,34 @@ final micLimiterSetting = ToggleSetting(
   title: (l) => l.settingMicLimiter,
   description: (l) => l.settingMicLimiterDescription,
   defaultValue: true,
+  visible: () => isWindows,
+);
+
+/// The microphone is never louder than this, dB.
+final micLimiterLevelSetting = RangeSetting(
+  key: 'calls.mic_limiter_level',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicLimiterLevel,
+  description: (l) => l.settingMicLimiterLevelDescription,
+  defaultValue: -6,
+  min: -24,
+  max: -1,
+  format: (l, v) => l.decibels(v.round().toString()),
+  enabledBy: micLimiterSetting,
+  visible: () => isWindows,
+);
+
+/// How fast the volume comes back after a loud sound, ms.
+final micLimiterReleaseSetting = RangeSetting(
+  key: 'calls.mic_limiter_release',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicLimiterRelease,
+  description: (l) => l.settingMicLimiterReleaseDescription,
+  defaultValue: 80,
+  min: 20,
+  max: 1000,
+  format: (l, v) => l.milliseconds(v.round().toString()),
+  enabledBy: micLimiterSetting,
   visible: () => isWindows,
 );
 
@@ -338,8 +411,14 @@ final List<Setting<Object>> appSettings = [
   echoCancellationSetting,
   autoGainSetting,
   highPassSetting,
+  highPassHzSetting,
+  highPassSlopeSetting,
+  micEqSetting,
+  micEqPointsSetting,
   micCompressSetting,
   micLimiterSetting,
+  micLimiterLevelSetting,
+  micLimiterReleaseSetting,
   callSoundsSetting,
   closeToTraySetting,
   autostartSetting,

@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 
 use super::dsp::Chain;
+use super::spectrum::{Analyzer, Spectrum};
 use super::{AUTO_DB, TestOptions, auto_gain_db, settings};
 use crate::plugin;
 use wasapi::{
@@ -129,6 +130,8 @@ static TEST: Mutex<Option<Test>> = Mutex::new(None);
 static LISTEN: AtomicBool = AtomicBool::new(false);
 /// The loudest sample since the last poll (`f32` as bits).
 static PEAK: AtomicU32 = AtomicU32::new(0);
+/// The last sound before and after processing.
+static ANALYZER: Mutex<Analyzer> = Mutex::new(Analyzer::new());
 
 pub fn test_start(options: TestOptions) {
     test_stop();
@@ -149,6 +152,7 @@ pub fn test_stop() {
     }
     LISTEN.store(false, Ordering::Relaxed);
     PEAK.store(0, Ordering::Relaxed);
+    lock(&ANALYZER).clear();
 }
 
 pub fn test_listen(on: bool) {
@@ -157,6 +161,12 @@ pub fn test_listen(on: bool) {
 
 pub fn test_peak() -> f32 {
     f32::from_bits(PEAK.swap(0, Ordering::Relaxed))
+}
+
+pub fn test_spectrum() -> Spectrum {
+    // The copy is made under the lock, the counting is not: the sound must not wait.
+    let sound = lock(&ANALYZER).clone();
+    sound.spectrum(RATE as f32)
 }
 
 /// The chosen device or, if missing, the default communication device.
@@ -172,7 +182,12 @@ fn device(id: &str, direction: Direction) -> Result<Device, wasapi::WasapiError>
 
 fn open(id: &str, direction: Direction) -> Result<AudioClient, wasapi::WasapiError> {
     let mut client = device(id, direction)?.get_iaudioclient()?;
-    let format = WaveFormat::new(32, 32, SampleType::Float, RATE as usize, 1, None);
+    // Playback is stereo: a single channel would sound only in the left ear.
+    let channels = match direction {
+        Direction::Capture => 1,
+        Direction::Render => 2,
+    };
+    let format = WaveFormat::new(32, 32, SampleType::Float, RATE as usize, channels, None);
     let mode = match direction {
         Direction::Capture => StreamMode::EventsShared {
             autoconvert: true,
@@ -188,8 +203,10 @@ fn open(id: &str, direction: Direction) -> Result<AudioClient, wasapi::WasapiErr
 }
 
 fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::WasapiError> {
+    /// Bytes in a stereo frame of playback.
+    const FRAME: usize = 8;
     /// No more than this (bytes, 100 ms) is kept in the queue: otherwise the voice lags.
-    const QUEUE_MAX: usize = RATE as usize / 10 * 4;
+    const QUEUE_MAX: usize = RATE as usize / 10 * FRAME;
 
     let _ = wasapi::initialize_mta();
     let input = open(&options.microphone, Direction::Capture)?;
@@ -216,12 +233,12 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
             let b: Vec<u8> = bytes.drain(..4).collect();
             samples.push(f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
         }
-        let peak = samples.iter().fold(0f32, |m, s| m.max(s.abs()));
-        // Positive `f32` compare like their bits.
-        PEAK.fetch_max(peak.to_bits(), Ordering::Relaxed);
-
         let now = *settings();
+        lock(&ANALYZER).before.push(&samples);
         chain.process(&mut samples, 1.0, now);
+        lock(&ANALYZER).after.push(&samples);
+        // Positive `f32` compare like their bits.
+        PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
 
         let Some((render, client)) = &output else {
             continue;
@@ -238,11 +255,16 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
             playing = listen;
         }
         if listen {
-            queue.extend(samples.iter().flat_map(|s| s.to_le_bytes()));
+            queue.extend(
+                samples
+                    .iter()
+                    .flat_map(|s| [*s, *s])
+                    .flat_map(f32::to_le_bytes),
+            );
             let extra = queue.len().saturating_sub(QUEUE_MAX);
             queue.drain(..extra);
             let free = client.get_available_space_in_frames()? as usize;
-            render.write_to_device_from_deque(free.min(queue.len() / 4), &mut queue, None)?;
+            render.write_to_device_from_deque(free.min(queue.len() / FRAME), &mut queue, None)?;
         }
     }
     let _ = input.stop_stream();

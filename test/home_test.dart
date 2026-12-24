@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/navigation.dart';
@@ -33,7 +34,7 @@ RoomItem _dm(String id, String title, {int unread = 0}) => RoomItem(
 void main() {
   testWidgets('search filters chats, the ☰ menu and night mode', (tester) async {
     final client = FakeClient()..roomList = [_dm('!a', 'Anna'), _dm('!b', 'Boris')];
-    final c = await pumpWithClient(tester, client, const HomeScreen());
+    final c = await pumpWithClient(tester, client, const HomeScreen(), session: fakeSession);
     await tester.enterText(find.byType(TextField).first, 'bor');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -46,6 +47,23 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     expect(find.text('Create a group'), findsOneWidget);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    await tester.tap(find.byTooltip('Copy the address').first);
+    await tester.pump();
+    expect(copied, fakeSession.address);
+    expect(find.text('Address copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.tap(find.byTooltip('Profile photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Upload photo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Night mode'));
     await tester.pumpAndSettle();
     expect(c.read(settingsProvider.notifier).valueOf(themeSetting), AppThemeId.light);

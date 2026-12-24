@@ -1,8 +1,8 @@
-//! Sensitivity threshold, gain and microphone test (a thin layer over [`crate::mic`]).
+//! Filters, sensitivity threshold, gain and microphone test (a thin layer over [`crate::mic`]).
 
 use flutter_rust_bridge::frb;
 
-use crate::mic::{self, MicSettings, TestOptions};
+use crate::mic::{self, Band, EQ_MAX, Limiter, LowCut, MicSettings, TestOptions};
 
 /// Whether this system supports the threshold, gain and microphone test.
 #[frb(sync)]
@@ -10,24 +10,75 @@ pub fn mic_supported() -> bool {
     mic::supported()
 }
 
-/// Microphone processing (see [`MicSettings`]); takes effect at once.
+/// Low cut: frequencies below `hz` fall by `slope` dB per octave (12, 24 or 48).
+pub struct MicLowCut {
+    pub hz: f32,
+    pub slope: u32,
+}
+
+/// An equalizer point: around `hz` the sound changes by `gain_db`; the bigger `q`, the narrower.
+pub struct MicBand {
+    pub hz: f32,
+    pub gain_db: f32,
+    pub q: f32,
+}
+
+/// Limiter: never louder than `ceiling_db`, recovers in about `release_ms`.
+pub struct MicLimiter {
+    pub ceiling_db: f32,
+    pub release_ms: f32,
+}
+
+/// Microphone processing (see [`MicSettings`]).
+pub struct MicOptions {
+    pub gate_db: Option<f32>,
+    pub gain_db: f32,
+    pub low_cut: Option<MicLowCut>,
+    pub eq: Vec<MicBand>,
+    pub auto_gain: bool,
+    pub compress: Option<f32>,
+    pub limiter: Option<MicLimiter>,
+}
+
+/// The microphone sound by frequency, dB: from 20 Hz to 20 kHz in equal steps of pitch, before and
+/// after the processing.
+pub struct MicSpectrum {
+    pub before: Vec<f32>,
+    pub after: Vec<f32>,
+}
+
+/// Takes effect at once.
 #[frb(sync)]
-pub fn mic_set(
-    gate_db: Option<f32>,
-    gain_db: f32,
-    high_pass: bool,
-    auto_gain: bool,
-    compress: Option<f32>,
-    limiter: bool,
-) {
+pub fn mic_set(options: MicOptions) {
+    let mut eq = [None; EQ_MAX];
+    for (to, b) in eq.iter_mut().zip(options.eq) {
+        *to = Some(Band {
+            hz: b.hz,
+            gain_db: b.gain_db,
+            q: b.q,
+        });
+    }
     mic::set(MicSettings {
-        gate_db,
-        gain_db,
-        high_pass,
-        auto_gain,
-        compress,
-        limiter,
+        gate_db: options.gate_db,
+        gain_db: options.gain_db,
+        low_cut: options.low_cut.map(|c| LowCut {
+            hz: c.hz,
+            slope: c.slope,
+        }),
+        eq,
+        auto_gain: options.auto_gain,
+        compress: options.compress,
+        limiter: options.limiter.map(|l| Limiter {
+            ceiling_db: l.ceiling_db,
+            release: l.release_ms / 1000.0,
+        }),
     });
+}
+
+/// How the low cut and the equalizer change every frequency of [`MicSpectrum`], dB.
+#[frb(sync)]
+pub fn mic_response() -> Vec<f32> {
+    mic::response()
 }
 
 /// The automatic gain found for the call microphone, dB.
@@ -72,6 +123,16 @@ pub fn mic_test_listen(enabled: bool) {
 #[frb(sync)]
 pub fn mic_test_level() -> f32 {
     mic::test_level()
+}
+
+/// The sound of the test by frequency, right now (empty: no sound yet).
+#[frb(sync)]
+pub fn mic_test_spectrum() -> MicSpectrum {
+    let s = mic::test_spectrum();
+    MicSpectrum {
+        before: s.before,
+        after: s.after,
+    }
 }
 
 pub fn mic_test_stop() {

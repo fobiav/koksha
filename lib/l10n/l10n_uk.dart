@@ -771,7 +771,7 @@ class L10nUk extends L10n {
       'Вирівнює гучність голосу; може змінювати її посеред фрази';
 
   @override
-  String get settingHighPass => 'Фільтр гулу';
+  String get settingHighPass => 'Фільтр низьких частот';
 
   @override
   String get settingHighPassDescription =>
@@ -4682,4 +4682,85 @@ class L10nUk extends L10n {
 
   @override
   String get pickTimeWrong => 'Наприклад, 18:30';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Тримає голос на одній гучності й запам\'ятовує потрібне підсилення для кожного мікрофона';
+
+  @override
+  String get settingHighPassHz => 'Зрізати нижче';
+
+  @override
+  String get settingHighPassSlope => 'Крутизна зрізу';
+
+  @override
+  String get slopeGentle => 'Плавно, 12 дБ на октаву';
+
+  @override
+  String get slopeSteep => 'Круто, 24 дБ на октаву';
+
+  @override
+  String get slopeSteepest => 'Дуже круто, 48 дБ на октаву';
+
+  @override
+  String hertz(String value) {
+    return '$value Гц';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value мс';
+  }
+
+  @override
+  String get settingMicEq => 'Еквалайзер';
+
+  @override
+  String get settingMicEqDescription =>
+      'Показує, які частоти зараз ловить мікрофон, і дає змогу приглушити зайві.';
+
+  @override
+  String get micEqSound => 'Мікрофон';
+
+  @override
+  String get micEqResult => 'Що чують інші';
+
+  @override
+  String get micEqNoise => 'Постійний шум';
+
+  @override
+  String get micEqHint =>
+      'Натисніть на графік, щоб поставити точку, і тягніть її: вниз — частота тихіша, вгору — гучніша. Коліщатко миші над точкою змінює ширину, подвійне клацання прибирає точку.';
+
+  @override
+  String get micEqWidth => 'Ширина';
+
+  @override
+  String get micEqRemove => 'Прибрати точку';
+
+  @override
+  String get micEqClear => 'Прибрати всі точки';
+
+  @override
+  String get settingMicLimiterLevel => 'Поріг лімітера';
+
+  @override
+  String get settingMicLimiterLevelDescription =>
+      'Гучніше за це голос не стане.';
+
+  @override
+  String get settingMicLimiterRelease => 'Відновлення лімітера';
+
+  @override
+  String get settingMicLimiterReleaseDescription =>
+      'Як швидко після гучного звуку повертається звичайна гучність.';
+
+  @override
+  String get addressCopy => 'Скопіювати адресу';
+
+  @override
+  String get addressCopied => 'Адресу скопійовано';
+
+  @override
+  String get profilePhoto => 'Фото профілю';
 }

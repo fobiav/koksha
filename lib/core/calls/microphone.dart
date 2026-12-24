@@ -1,4 +1,4 @@
-// Sensitivity threshold, gain and microphone test ("Hear myself"). The core
+// Filters, sensitivity threshold, gain and microphone test ("Hear myself"). The core
 // processes the sound (`rust/src/mic`), only on Windows so far.
 
 import 'dart:async';
@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ui/kit/kit.dart' show EqPoint, FrequencyView;
 import '../platform.dart';
 import '../rust/bridge/api/mic.dart' as bridge;
 import '../settings/settings_registry.dart';
@@ -16,23 +17,29 @@ class MicEffects {
   const MicEffects({
     this.gateDb,
     this.gainDb = 0,
-    this.highPass = true,
+    this.lowCut,
+    this.eq = const [],
     this.autoGain = false,
     this.compress,
-    this.limiter = true,
+    this.limiter,
   });
 
   /// Threshold, dB; `null` means the microphone is always open.
   final double? gateDb;
   final double gainDb;
 
-  /// Cut rumble below 100 Hz.
-  final bool highPass;
+  /// Low cut: from which frequency and how sharply (dB per octave).
+  final ({double hz, int slope})? lowCut;
+
+  /// Equalizer points.
+  final List<EqPoint> eq;
   final bool autoGain;
 
   /// How strongly to compress the volume, 1…10; `null` means no compression.
   final double? compress;
-  final bool limiter;
+
+  /// Never louder than `ceiling`, dB; recovers in about `release` ms.
+  final ({double ceiling, double release})? limiter;
 }
 
 /// The microphone in the core (a fake in tests).
@@ -57,6 +64,12 @@ abstract interface class Microphone {
 
   /// Volume since the last call, dB (0 is the maximum).
   double testLevel();
+
+  /// The sound of the test by frequency, right now, without the curve.
+  FrequencyView testSpectrum();
+
+  /// How the low cut and the equalizer change every frequency, dB.
+  List<double> response();
   Future<void> testStop();
 }
 
@@ -68,12 +81,21 @@ class RustMicrophone implements Microphone {
 
   @override
   void setEffects(MicEffects e) => bridge.micSet(
-    gateDb: e.gateDb,
-    gainDb: e.gainDb,
-    highPass: e.highPass,
-    autoGain: e.autoGain,
-    compress: e.compress,
-    limiter: e.limiter,
+    options: bridge.MicOptions(
+      gateDb: e.gateDb,
+      gainDb: e.gainDb,
+      lowCut: switch (e.lowCut) {
+        final c? => bridge.MicLowCut(hz: c.hz, slope: c.slope),
+        null => null,
+      },
+      eq: [for (final p in e.eq) bridge.MicBand(hz: p.hz, gainDb: p.gain, q: p.q)],
+      autoGain: e.autoGain,
+      compress: e.compress,
+      limiter: switch (e.limiter) {
+        final l? => bridge.MicLimiter(ceilingDb: l.ceiling, releaseMs: l.release),
+        null => null,
+      },
+    ),
   );
 
   @override
@@ -99,6 +121,15 @@ class RustMicrophone implements Microphone {
   double testLevel() => bridge.micTestLevel();
 
   @override
+  FrequencyView testSpectrum() {
+    final s = bridge.micTestSpectrum();
+    return FrequencyView(sound: s.before, result: s.after);
+  }
+
+  @override
+  List<double> response() => bridge.micResponse();
+
+  @override
   Future<void> testStop() => bridge.micTestStop();
 }
 
@@ -113,10 +144,15 @@ final micEffectsProvider = Provider<void>((ref) {
   final effects = MicEffects(
     gateDb: gate ? threshold : null,
     gainDb: readSetting(ref, micGainSetting),
-    highPass: readSetting(ref, highPassSetting),
+    lowCut: readSetting(ref, highPassSetting)
+        ? (hz: readSetting(ref, highPassHzSetting), slope: readSetting(ref, highPassSlopeSetting))
+        : null,
+    eq: readSetting(ref, micEqSetting) ? readSetting(ref, micEqPointsSetting) : const [],
     autoGain: readSetting(ref, autoGainSetting),
     compress: compress < 1 ? null : compress,
-    limiter: readSetting(ref, micLimiterSetting),
+    limiter: readSetting(ref, micLimiterSetting)
+        ? (ceiling: readSetting(ref, micLimiterLevelSetting), release: readSetting(ref, micLimiterReleaseSetting))
+        : null,
   );
   final mic = ref.read(microphoneProvider);
   if (mic.supported) mic.setEffects(effects);
@@ -160,7 +196,8 @@ class MicListening extends Notifier<bool> {
   bool build() => false;
 
   void set(bool on) {
-    if (state == on) return;
+    // The page may close together with the whole app.
+    if (!ref.mounted || state == on) return;
     ref.read(microphoneProvider).testListen(on);
     state = on;
   }

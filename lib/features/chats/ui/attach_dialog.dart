@@ -7,7 +7,7 @@ import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/p2p.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import '../../../ui/theme/tokens.dart';
+import 'attachment_view.dart';
 import 'formatting.dart';
 import 'send_options.dart';
 
@@ -67,19 +67,15 @@ Future<AttachChoice?> showAttachDialog(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final p in files)
-            AppListTile(
-              leading: _looksLikeImage(p)
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(ctx.tokens.radii.s),
-                      child: Image.file(File(p), width: 48, height: 48, fit: BoxFit.cover),
-                    )
-                  : const AppIcon(AppIcons.file, size: 28),
-              title: _baseName(p),
-              subtitle: goesDirect(p) ? l.p2pAttachRow(formatSize(sizes[p]!, l)) : formatSize(sizes[p]!, l),
-              trailing: AppIconButton(
-                icon: AppIcons.close,
-                tooltip: l.attachRemove,
-                onPressed: () {
+            Padding(
+              key: ValueKey(p),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _FilePreview(
+                path: p,
+                // One picture is shown whole, several take less room each.
+                height: files.length == 1 ? 340 : 220,
+                size: goesDirect(p) ? l.p2pAttachRow(formatSize(sizes[p]!, l)) : formatSize(sizes[p]!, l),
+                onRemove: () {
                   setState(() => files.remove(p));
                   if (files.isEmpty) Navigator.of(ctx).pop();
                 },
@@ -136,4 +132,56 @@ Future<AttachChoice?> showAttachDialog(
       ),
     ],
   );
+}
+
+/// A chosen file: a picture or a video large, the rest as a row.
+class _FilePreview extends StatelessWidget {
+  const _FilePreview({required this.path, required this.height, required this.size, required this.onRemove});
+
+  final String path;
+  final double height;
+  final String size;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _looksLikeImage(path);
+    final video = _looksLikeVideo(path);
+    final icon = image
+        ? AppIcons.image
+        : video
+        ? AppIcons.video
+        : AppIcons.file;
+    final row = AppListTile(
+      leading: AppIcon(icon, size: 28),
+      title: _baseName(path),
+      subtitle: size,
+      trailing: AppIconButton(icon: AppIcons.close, tooltip: L10n.of(context).attachRemove, onPressed: onRemove),
+    );
+    if (!image && !video) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppMediaBox(
+          height: height,
+          child: image
+              ? Image.file(
+                  File(path),
+                  fit: BoxFit.scaleDown,
+                  // Not decoded in full: a photo from a phone takes 50 MB that way.
+                  cacheHeight: (height * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                  errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.image, size: 48)),
+                )
+              : Center(
+                  child: VideoView(
+                    file: (_) async => File(path),
+                    maxSize: Size(double.infinity, height),
+                    fallback: const AppIcon(AppIcons.video, size: 48),
+                  ),
+                ),
+        ),
+        row,
+      ],
+    );
+  }
 }

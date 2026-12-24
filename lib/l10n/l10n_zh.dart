@@ -4540,4 +4540,80 @@ class L10nZh extends L10n {
 
   @override
   String get pickTimeWrong => '例如 18:30';
+
+  @override
+  String get settingAutoGainMemory => '让声音保持同一音量，并为每个麦克风记住合适的增益';
+
+  @override
+  String get settingHighPassHz => '滤除低于';
+
+  @override
+  String get settingHighPassSlope => '滤除陡度';
+
+  @override
+  String get slopeGentle => '平缓，每倍频程 12 dB';
+
+  @override
+  String get slopeSteep => '陡，每倍频程 24 dB';
+
+  @override
+  String get slopeSteepest => '很陡，每倍频程 48 dB';
+
+  @override
+  String hertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value 毫秒';
+  }
+
+  @override
+  String get settingMicEq => '均衡器';
+
+  @override
+  String get settingMicEqDescription => '显示麦克风当前拾取的频率，并可压低不需要的部分。';
+
+  @override
+  String get micEqSound => '麦克风';
+
+  @override
+  String get micEqResult => '其他人听到的';
+
+  @override
+  String get micEqNoise => '持续噪音';
+
+  @override
+  String get micEqHint => '点击图表添加控制点并拖动：向下减弱该频率，向上增强。在点上滚动滚轮可调整宽度，双击可移除。';
+
+  @override
+  String get micEqWidth => '宽度';
+
+  @override
+  String get micEqRemove => '移除该点';
+
+  @override
+  String get micEqClear => '移除所有点';
+
+  @override
+  String get settingMicLimiterLevel => '限幅器阈值';
+
+  @override
+  String get settingMicLimiterLevelDescription => '你的声音不会超过这个音量。';
+
+  @override
+  String get settingMicLimiterRelease => '限幅器恢复';
+
+  @override
+  String get settingMicLimiterReleaseDescription => '大声之后恢复正常音量的快慢。';
+
+  @override
+  String get addressCopy => '复制地址';
+
+  @override
+  String get addressCopied => '地址已复制';
+
+  @override
+  String get profilePhoto => '头像';
 }

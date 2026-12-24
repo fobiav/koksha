@@ -39,7 +39,9 @@ void main() {
     final c = ProviderContainer(overrides: [microphoneProvider.overrideWithValue(mic)]);
     addTearDown(c.dispose);
     c.listen(micEffectsProvider, (_, _) {});
-    expect((mic.effects!.gateDb, mic.effects!.gainDb, mic.effects!.highPass), (null, 0.0, true));
+    expect((mic.effects!.gateDb, mic.effects!.gainDb), (null, 0.0));
+    expect(mic.effects!.lowCut, (hz: 100.0, slope: 12));
+    expect(mic.effects!.limiter, (ceiling: -6.0, release: 80.0));
     final store = c.read(settingsProvider.notifier);
     store.set(micGainSetting, 6.0);
     store.set(micThresholdSetting, -40.0);
@@ -49,6 +51,23 @@ void main() {
     await c.pump();
     expect((mic.effects!.gateDb, mic.effects!.gainDb), (-40.0, 6.0));
     expect(micThresholdSetting.decode('-500'), -70);
+
+    store.set(highPassHzSetting, 180.0);
+    store.set(highPassSlopeSetting, 48);
+    store.set(micLimiterLevelSetting, -12.0);
+    const points = [EqPoint(50, -36, 8), EqPoint(3000, 4.5)];
+    store.set(micEqPointsSetting, points);
+    await c.pump();
+    expect(mic.effects!.lowCut, (hz: 180.0, slope: 48));
+    expect(mic.effects!.limiter!.ceiling, -12);
+    expect(mic.effects!.eq, points);
+    store.set(micEqSetting, false);
+    store.set(highPassSetting, false);
+    store.set(micLimiterSetting, false);
+    await c.pump();
+    expect((mic.effects!.eq, mic.effects!.lowCut, mic.effects!.limiter), (const <EqPoint>[], null, null));
+    expect(store.valueOf(micEqPointsSetting), points, reason: 'the points stay for later');
+    expect(micEqPointsSetting.decode('1:2'), isNull);
   });
 
   test('in a call the processing is attached, and "Hear yourself" turns the microphone off', () async {
@@ -86,6 +105,52 @@ void main() {
     expect(c.read(activeCallProvider)?.micOn, isTrue);
   });
 
+  testWidgets('equalizer: live sound, a point is added, dragged and removed', (tester) async {
+    mic.spectrum = FrequencyView(sound: List.filled(96, -60), result: List.filled(96, -70));
+    final c = await pumpWithClient(
+      tester,
+      FakeClient(),
+      const SettingsScreen(),
+      session: fakeSession,
+      overrides: [
+        microphoneProvider.overrideWithValue(mic),
+        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+      ],
+    );
+    await tester.tap(find.text('Voice and microphone'));
+    await tester.pump(const Duration(milliseconds: 200));
+    final graph = find.byType(AppFrequencyGraph, skipOffstage: false);
+    await tester.ensureVisible(graph);
+    await tester.pump(const Duration(milliseconds: 100));
+    final view = tester.widget<AppFrequencyGraph>(graph).view.value;
+    expect((view.sound.first, view.result.first, view.noise.first), (-60, -70, -60));
+
+    List<EqPoint> points() => c.read(settingsProvider.notifier).valueOf(micEqPointsSetting);
+    final center = tester.getCenter(graph);
+    final drag = await tester.startGesture(center);
+    await tester.pump();
+    expect(points().single.hz, closeTo(632, 2));
+    for (var i = 0; i < 4; i++) {
+      await drag.moveBy(const Offset(0, 15));
+    }
+    await drag.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(points().single.gain, closeTo(-26.5, 1));
+    expect(find.byTooltip('Remove the point'), findsOneWidget);
+
+    final at = center + const Offset(0, 60);
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(at);
+    await tester.pump();
+    expect(points(), isEmpty);
+
+    // Leaving the page stops the test and the polling.
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+    expect(mic.stopped, 1);
+  });
+
   testWidgets('calls page: the meter, the threshold mark, "Hear yourself"', (tester) async {
     final c = await pumpWithClient(
       tester,
@@ -119,10 +184,10 @@ void main() {
     await tester.pump();
     expect(mic.started.last, ('usb', ''));
 
-    await tester.tap(find.text('Hear myself'));
+    await tester.tap(find.text('Hear myself').first);
     await tester.pump();
     expect(mic.listening, isTrue);
-    expect(find.text('Stop'), findsOneWidget);
+    expect(find.text('Stop'), findsNWidgets(2), reason: 'also next to the equalizer');
 
     // Left the page: the microphone is released.
     await tester.tap(find.text('Notifications'));

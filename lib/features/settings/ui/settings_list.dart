@@ -8,6 +8,7 @@ import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/themes.dart';
+import 'mic_equalizer.dart';
 
 /// Settings of a section visible on this platform.
 List<Setting<Object>> visibleSettings(SettingsSection section) => [
@@ -42,6 +43,7 @@ class SettingsList extends ConsumerWidget {
             ),
             DeviceSetting() => _DeviceSelect(s),
             RangeSetting() => _RangeRow(s),
+            EqualizerSetting() => MicEqualizer(s),
             ChoiceSetting() => Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Column(
@@ -77,8 +79,8 @@ class _RangeRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final value = watchSetting(ref, setting);
-    final by = setting.disabledBy;
-    final enabled = by == null || !watchSetting(ref, by);
+    final (off, on) = (setting.disabledBy, setting.enabledBy);
+    final enabled = (off == null || !watchSetting(ref, off)) && (on == null || watchSetting(ref, on));
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(

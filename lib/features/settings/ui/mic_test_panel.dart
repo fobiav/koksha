@@ -20,13 +20,15 @@ class MicTestPanel extends ConsumerStatefulWidget {
 
 class _MicTestPanelState extends ConsumerState<MicTestPanel> {
   late final Microphone _mic = ref.read(microphoneProvider);
-  late final MicListening _listening = ref.read(micListeningProvider.notifier);
+  late final MicListening _listening;
   Timer? _poll;
   final _level = ValueNotifier<double>(0);
 
   @override
   void initState() {
     super.initState();
+    // Read here: `dispose` may no longer do it.
+    _listening = ref.read(micListeningProvider.notifier);
     if (!_mic.supported) return;
     _start();
     _poll = Timer.periodic(const Duration(milliseconds: 50), (_) => _level.value = _share(_mic.testLevel()));
@@ -75,7 +77,6 @@ class _MicTestPanelState extends ConsumerState<MicTestPanel> {
     });
     final gate = !watchSetting(ref, micAutoSetting);
     final mark = gate ? _share(watchSetting(ref, micThresholdSetting)) : null;
-    final listening = ref.watch(micListeningProvider);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -88,16 +89,28 @@ class _MicTestPanelState extends ConsumerState<MicTestPanel> {
             builder: (_, level, _) => AppLevelMeter(level: level, mark: mark),
           ),
           const AppGap.s(),
-          AppButton(
-            label: listening ? l.micListenStop : l.micListen,
-            icon: AppIcons.headphones,
-            variant: listening ? AppButtonVariant.primary : AppButtonVariant.secondary,
-            onPressed: () => _listening.set(!listening),
-          ),
+          const MicListenButton(),
           const SizedBox(height: 6),
           AppText.caption(l.micListenNote),
         ],
       ),
+    );
+  }
+}
+
+/// "Hear myself": also next to the equalizer, to tune by ear.
+class MicListenButton extends ConsumerWidget {
+  const MicListenButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final on = ref.watch(micListeningProvider);
+    return AppButton(
+      label: on ? l.micListenStop : l.micListen,
+      icon: AppIcons.headphones,
+      variant: on ? AppButtonVariant.primary : AppButtonVariant.secondary,
+      onPressed: () => ref.read(micListeningProvider.notifier).set(!on),
     );
   }
 }

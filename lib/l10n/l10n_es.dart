@@ -4698,4 +4698,85 @@ class L10nEs extends L10n {
 
   @override
   String get pickTimeWrong => 'Por ejemplo, 18:30';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Mantiene la voz a un mismo volumen y recuerda la ganancia adecuada para cada micrófono';
+
+  @override
+  String get settingHighPassHz => 'Cortar por debajo de';
+
+  @override
+  String get settingHighPassSlope => 'Pendiente del corte';
+
+  @override
+  String get slopeGentle => 'Suave, 12 dB por octava';
+
+  @override
+  String get slopeSteep => 'Pronunciada, 24 dB por octava';
+
+  @override
+  String get slopeSteepest => 'Muy pronunciada, 48 dB por octava';
+
+  @override
+  String hertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value ms';
+  }
+
+  @override
+  String get settingMicEq => 'Ecualizador';
+
+  @override
+  String get settingMicEqDescription =>
+      'Muestra qué frecuencias capta ahora el micrófono y permite bajar las que sobran.';
+
+  @override
+  String get micEqSound => 'Micrófono';
+
+  @override
+  String get micEqResult => 'Lo que oyen los demás';
+
+  @override
+  String get micEqNoise => 'Ruido constante';
+
+  @override
+  String get micEqHint =>
+      'Pulsa en el gráfico para añadir un punto y arrástralo: hacia abajo la frecuencia suena más baja, hacia arriba más alta. La rueda sobre un punto cambia su anchura y un doble clic lo elimina.';
+
+  @override
+  String get micEqWidth => 'Anchura';
+
+  @override
+  String get micEqRemove => 'Eliminar el punto';
+
+  @override
+  String get micEqClear => 'Eliminar todos los puntos';
+
+  @override
+  String get settingMicLimiterLevel => 'Umbral del limitador';
+
+  @override
+  String get settingMicLimiterLevelDescription =>
+      'Tu voz no sonará más fuerte que esto.';
+
+  @override
+  String get settingMicLimiterRelease => 'Recuperación del limitador';
+
+  @override
+  String get settingMicLimiterReleaseDescription =>
+      'Cuánto tarda en volver el volumen normal tras un sonido fuerte.';
+
+  @override
+  String get addressCopy => 'Copiar la dirección';
+
+  @override
+  String get addressCopied => 'Dirección copiada';
+
+  @override
+  String get profilePhoto => 'Foto de perfil';
 }

@@ -4578,4 +4578,81 @@ class L10nJa extends L10n {
 
   @override
   String get pickTimeWrong => '例：18:30';
+
+  @override
+  String get settingAutoGainMemory => '声を一定の大きさに保ち、マイクごとに適切な増幅量を記憶します';
+
+  @override
+  String get settingHighPassHz => 'カットする周波数';
+
+  @override
+  String get settingHighPassSlope => 'カットの急さ';
+
+  @override
+  String get slopeGentle => 'ゆるやか、12 dB/オクターブ';
+
+  @override
+  String get slopeSteep => '急、24 dB/オクターブ';
+
+  @override
+  String get slopeSteepest => 'とても急、48 dB/オクターブ';
+
+  @override
+  String hertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value ms';
+  }
+
+  @override
+  String get settingMicEq => 'イコライザー';
+
+  @override
+  String get settingMicEqDescription => 'マイクが今拾っている周波数を表示し、不要なものを下げられます。';
+
+  @override
+  String get micEqSound => 'マイク';
+
+  @override
+  String get micEqResult => '相手に聞こえる音';
+
+  @override
+  String get micEqNoise => '常にある雑音';
+
+  @override
+  String get micEqHint =>
+      'グラフを押すと点が追加されます。下に動かすとその周波数が小さく、上に動かすと大きくなります。点の上でホイールを回すと幅が変わり、ダブルクリックで消えます。';
+
+  @override
+  String get micEqWidth => '幅';
+
+  @override
+  String get micEqRemove => '点を消す';
+
+  @override
+  String get micEqClear => 'すべての点を消す';
+
+  @override
+  String get settingMicLimiterLevel => 'リミッターのしきい値';
+
+  @override
+  String get settingMicLimiterLevelDescription => '声はこれより大きくなりません。';
+
+  @override
+  String get settingMicLimiterRelease => 'リミッターの戻り';
+
+  @override
+  String get settingMicLimiterReleaseDescription => '大きな音のあと、普段の音量に戻るまでの速さです。';
+
+  @override
+  String get addressCopy => 'アドレスをコピー';
+
+  @override
+  String get addressCopied => 'アドレスをコピーしました';
+
+  @override
+  String get profilePhoto => 'プロフィール写真';
 }

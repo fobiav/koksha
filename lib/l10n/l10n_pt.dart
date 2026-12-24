@@ -4691,4 +4691,85 @@ class L10nPt extends L10n {
 
   @override
   String get pickTimeWrong => 'Por exemplo, 18:30';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Mantém a voz no mesmo volume e lembra o ganho certo para cada microfone';
+
+  @override
+  String get settingHighPassHz => 'Cortar abaixo de';
+
+  @override
+  String get settingHighPassSlope => 'Inclinação do corte';
+
+  @override
+  String get slopeGentle => 'Suave, 12 dB por oitava';
+
+  @override
+  String get slopeSteep => 'Acentuada, 24 dB por oitava';
+
+  @override
+  String get slopeSteepest => 'Muito acentuada, 48 dB por oitava';
+
+  @override
+  String hertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value ms';
+  }
+
+  @override
+  String get settingMicEq => 'Equalizador';
+
+  @override
+  String get settingMicEqDescription =>
+      'Mostra quais frequências o microfone capta agora e permite reduzir as indesejadas.';
+
+  @override
+  String get micEqSound => 'Microfone';
+
+  @override
+  String get micEqResult => 'O que os outros ouvem';
+
+  @override
+  String get micEqNoise => 'Ruído constante';
+
+  @override
+  String get micEqHint =>
+      'Clique no gráfico para adicionar um ponto e arraste-o: para baixo a frequência fica mais baixa, para cima mais alta. A roda do mouse sobre um ponto muda a largura, um clique duplo o remove.';
+
+  @override
+  String get micEqWidth => 'Largura';
+
+  @override
+  String get micEqRemove => 'Remover o ponto';
+
+  @override
+  String get micEqClear => 'Remover todos os pontos';
+
+  @override
+  String get settingMicLimiterLevel => 'Limiar do limitador';
+
+  @override
+  String get settingMicLimiterLevelDescription =>
+      'Sua voz não ficará mais alta que isso.';
+
+  @override
+  String get settingMicLimiterRelease => 'Recuperação do limitador';
+
+  @override
+  String get settingMicLimiterReleaseDescription =>
+      'Em quanto tempo o volume normal volta após um som alto.';
+
+  @override
+  String get addressCopy => 'Copiar o endereço';
+
+  @override
+  String get addressCopied => 'Endereço copiado';
+
+  @override
+  String get profilePhoto => 'Foto do perfil';
 }

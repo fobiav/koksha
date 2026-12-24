@@ -1,5 +1,10 @@
-//! Microphone processing on top of WebRTC: low cut, sensitivity threshold, compressor, gain,
-//! automatic gain and limiter. Pure sample processing without the system (tested on any platform).
+//! Microphone processing on top of WebRTC: low cut, equalizer, sensitivity threshold, compressor,
+//! gain, automatic gain and limiter. Pure sample processing without the system (tested on any platform).
+
+use super::filter::{Band, Filters, LowCut};
+
+/// How many equalizer points there may be.
+pub const EQ_MAX: usize = 8;
 
 /// What to do with the microphone sound.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -8,14 +13,23 @@ pub struct MicSettings {
     pub gate_db: Option<f32>,
     /// Gain, dB.
     pub gain_db: f32,
-    /// Cut rumble below 100 Hz.
-    pub high_pass: bool,
+    /// Cut low frequencies.
+    pub low_cut: Option<LowCut>,
+    /// Equalizer points.
+    pub eq: [Option<Band>; EQ_MAX],
     /// Keep the voice at one volume; the gain found is remembered.
     pub auto_gain: bool,
     /// Compressor strength 1…10; `None` for off.
     pub compress: Option<f32>,
-    /// Never louder than −6 dB.
-    pub limiter: bool,
+    pub limiter: Option<Limiter>,
+}
+
+/// The limiter: never louder than `ceiling_db`, after a loud sound the volume comes back in about
+/// `release` seconds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Limiter {
+    pub ceiling_db: f32,
+    pub release: f32,
 }
 
 /// Automatic gain: the target volume and the limits, dB.
@@ -23,11 +37,10 @@ const AUTO_TARGET: f32 = -23.0;
 const AUTO_RANGE: (f32, f32) = (-24.0, 18.0);
 /// Quieter than this is not speech.
 const SPEECH_FLOOR: f32 = -58.0;
-/// Limiter ceiling.
-const LIMIT: f32 = 0.501;
-/// After gain the sound never gets louder than this (slightly below the maximum, to avoid
-/// crackling).
+/// Without the limiter: after gain the sound never gets louder than this (slightly below the
+/// maximum, to avoid crackling).
 const CEILING: f32 = 0.95;
+const RELEASE: f32 = 0.08;
 /// How long the threshold stays open after the last loud sound, seconds.
 const HOLD: f32 = 0.25;
 
@@ -43,7 +56,9 @@ pub fn to_db(level: f32) -> f32 {
 #[derive(Debug, Clone)]
 pub struct Chain {
     rate: f32,
-    high_pass: HighPass,
+    filters: Filters,
+    /// The loudest sample after the filters, before the threshold.
+    peak: f32,
     envelope: f32,
     open: f32,
     hold: f32,
@@ -65,7 +80,8 @@ impl Chain {
         let auto_db = auto_db.clamp(AUTO_RANGE.0, AUTO_RANGE.1);
         Self {
             rate: rate as f32,
-            high_pass: HighPass::new(rate),
+            filters: Filters::new(rate as f32),
+            peak: 0.0,
             envelope: 0.0,
             open: 1.0,
             hold: 0.0,
@@ -84,6 +100,11 @@ impl Chain {
         self.auto_db
     }
 
+    /// The loudest sample of the last chunk after the filters: what the threshold compares with.
+    pub fn peak(&self) -> f32 {
+        self.peak
+    }
+
     /// Fraction of the way to the target per sample with the time constant `seconds`.
     fn step(&self, seconds: f32) -> f32 {
         1.0 - (-1.0 / (self.rate * seconds)).exp()
@@ -94,9 +115,10 @@ impl Chain {
         for s in samples.iter_mut() {
             *s /= full;
         }
-        if settings.high_pass {
-            self.high_pass.process(samples);
-        }
+        // Before the threshold: noise that is cut out must not open it.
+        self.filters.set(settings.low_cut, &settings.eq);
+        self.filters.process(samples);
+        self.peak = samples.iter().fold(0.0, |m, s| m.max(s.abs()));
         self.gate(samples, settings.gate_db.map(from_db));
         if let Some(amount) = settings.compress {
             self.compress(samples, amount.clamp(1.0, 10.0));
@@ -108,13 +130,15 @@ impl Chain {
         if settings.auto_gain {
             self.auto(samples, settings.gate_db);
         }
-        // With gain the limiter is always needed, otherwise loud laughter crackles.
-        let ceiling = if settings.limiter || settings.auto_gain {
-            Some(LIMIT)
-        } else {
-            (gain > 1.0).then_some(CEILING)
+        // Gain and raised frequencies must not crackle even without the limiter.
+        let raised = gain > 1.0
+            || settings.auto_gain
+            || settings.eq.iter().flatten().any(|b| b.gain_db > 0.0);
+        let (ceiling, release) = match settings.limiter {
+            Some(l) => (Some(from_db(l.ceiling_db.min(0.0))), l.release.max(0.005)),
+            None => (raised.then_some(CEILING), RELEASE),
         };
-        self.limit(samples, ceiling);
+        self.limit(samples, ceiling, release);
         for s in samples.iter_mut() {
             *s *= full;
         }
@@ -205,52 +229,18 @@ impl Chain {
         }
     }
 
-    fn limit(&mut self, samples: &mut [f32], ceiling: Option<f32>) {
+    fn limit(&mut self, samples: &mut [f32], ceiling: Option<f32>, release: f32) {
         let Some(ceiling) = ceiling else {
             self.limit = 1.0;
             return;
         };
-        let recover = self.step(0.08);
+        let recover = self.step(release);
         for s in samples {
             self.limit += recover * (1.0 - self.limit);
             if s.abs() * self.limit > ceiling {
                 self.limit = ceiling / s.abs();
             }
             *s *= self.limit;
-        }
-    }
-}
-
-/// Low cut (below 100 Hz).
-#[derive(Debug, Clone)]
-pub struct HighPass {
-    k: [f32; 5],
-    x: [f32; 2],
-    y: [f32; 2],
-}
-
-impl HighPass {
-    pub fn new(rate: u32) -> Self {
-        let w = 2.0 * std::f32::consts::PI * 100.0 / rate as f32;
-        let alpha = w.sin() / (2.0 * std::f32::consts::FRAC_1_SQRT_2);
-        let a0 = 1.0 + alpha;
-        let b = (1.0 + w.cos()) / 2.0 / a0;
-        Self {
-            k: [b, -2.0 * b, b, -2.0 * w.cos() / a0, (1.0 - alpha) / a0],
-            x: [0.0; 2],
-            y: [0.0; 2],
-        }
-    }
-
-    pub fn process(&mut self, samples: &mut [f32]) {
-        for s in samples {
-            let x = *s;
-            let y = self.k[0] * x + self.k[1] * self.x[0] + self.k[2] * self.x[1]
-                - self.k[3] * self.y[0]
-                - self.k[4] * self.y[1];
-            self.x = [x, self.x[0]];
-            self.y = [y, self.y[0]];
-            *s = y;
         }
     }
 }
@@ -333,14 +323,24 @@ mod tests {
     }
 
     #[test]
-    fn high_pass_removes_hum_and_keeps_voice() {
-        let run = |hz: f32| {
-            let mut s = tone(0.5, 0.5, hz);
-            HighPass::new(RATE).process(&mut s);
-            peak(&s[s.len() / 2..])
+    fn cut_noise_does_not_open_the_threshold() {
+        let mut settings = MicSettings {
+            gate_db: Some(-40.0),
+            ..MicSettings::default()
         };
-        assert!(run(30.0) < 0.06);
-        assert!(run(1_000.0) > 0.49);
+        let run = |settings: MicSettings| {
+            let mut chain = Chain::new(RATE, 0.0);
+            let mut hum = tone(0.05, 1.5, 200.0);
+            chain.process(&mut hum, 1.0, settings);
+            peak(&hum[hum.len() - 4_800..])
+        };
+        assert!(run(settings) > 0.045);
+        settings.eq[0] = Some(Band {
+            hz: 200.0,
+            gain_db: -36.0,
+            q: 4.0,
+        });
+        assert!(run(settings) < 1e-4);
     }
 
     #[test]
@@ -385,10 +385,35 @@ mod tests {
         };
         let spread = run(0.9, comp) - run(0.05, comp);
         assert!(spread < 17.0, "was 25 dB, now {spread}");
-        let lim = MicSettings {
-            limiter: true,
-            ..MicSettings::default()
+        for ceiling_db in [-6.0, -18.0] {
+            let lim = MicSettings {
+                limiter: Some(Limiter {
+                    ceiling_db,
+                    release: 0.08,
+                }),
+                ..MicSettings::default()
+            };
+            assert!((run(0.9, lim) - ceiling_db).abs() < 0.1);
+        }
+    }
+
+    #[test]
+    fn limiter_release_sets_how_fast_the_volume_comes_back() {
+        let run = |release: f32| {
+            let settings = MicSettings {
+                limiter: Some(Limiter {
+                    ceiling_db: -20.0,
+                    release,
+                }),
+                ..MicSettings::default()
+            };
+            let mut chain = Chain::new(RATE, 0.0);
+            chain.process(&mut tone(1.0, 0.1, 400.0), 1.0, settings);
+            let mut quiet = tone(0.05, 0.1, 400.0);
+            chain.process(&mut quiet, 1.0, settings);
+            peak(&quiet[quiet.len() - 480..])
         };
-        assert!(run(0.9, lim) <= to_db(LIMIT) + 0.1);
+        assert!(run(0.02) > 0.049);
+        assert!(run(1.0) < 0.02);
     }
 }

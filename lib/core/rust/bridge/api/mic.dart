@@ -10,22 +10,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Whether this system supports the threshold, gain and microphone test.
 bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
 
-/// Microphone processing (see [`MicSettings`]); takes effect at once.
-void micSet({
-  double? gateDb,
-  required double gainDb,
-  required bool highPass,
-  required bool autoGain,
-  double? compress,
-  required bool limiter,
-}) => RustLib.instance.api.crateApiMicMicSet(
-  gateDb: gateDb,
-  gainDb: gainDb,
-  highPass: highPass,
-  autoGain: autoGain,
-  compress: compress,
-  limiter: limiter,
-);
+/// Takes effect at once.
+void micSet({required MicOptions options}) =>
+    RustLib.instance.api.crateApiMicMicSet(options: options);
+
+/// How the low cut and the equalizer change every frequency of [`MicSpectrum`], dB.
+Float32List micResponse() => RustLib.instance.api.crateApiMicMicResponse();
 
 /// The automatic gain found for the call microphone, dB.
 double micAutoGain() => RustLib.instance.api.crateApiMicMicAutoGain();
@@ -57,4 +47,131 @@ void micTestListen({required bool enabled}) =>
 /// Microphone volume since the last call, dB (0 is the maximum).
 double micTestLevel() => RustLib.instance.api.crateApiMicMicTestLevel();
 
+/// The sound of the test by frequency, right now (empty: no sound yet).
+MicSpectrum micTestSpectrum() =>
+    RustLib.instance.api.crateApiMicMicTestSpectrum();
+
 Future<void> micTestStop() => RustLib.instance.api.crateApiMicMicTestStop();
+
+/// An equalizer point: around `hz` the sound changes by `gain_db`; the bigger `q`, the narrower.
+class MicBand {
+  final double hz;
+  final double gainDb;
+  final double q;
+
+  const MicBand({required this.hz, required this.gainDb, required this.q});
+
+  @override
+  int get hashCode => hz.hashCode ^ gainDb.hashCode ^ q.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicBand &&
+          runtimeType == other.runtimeType &&
+          hz == other.hz &&
+          gainDb == other.gainDb &&
+          q == other.q;
+}
+
+/// Limiter: never louder than `ceiling_db`, recovers in about `release_ms`.
+class MicLimiter {
+  final double ceilingDb;
+  final double releaseMs;
+
+  const MicLimiter({required this.ceilingDb, required this.releaseMs});
+
+  @override
+  int get hashCode => ceilingDb.hashCode ^ releaseMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicLimiter &&
+          runtimeType == other.runtimeType &&
+          ceilingDb == other.ceilingDb &&
+          releaseMs == other.releaseMs;
+}
+
+/// Low cut: frequencies below `hz` fall by `slope` dB per octave (12, 24 or 48).
+class MicLowCut {
+  final double hz;
+  final int slope;
+
+  const MicLowCut({required this.hz, required this.slope});
+
+  @override
+  int get hashCode => hz.hashCode ^ slope.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicLowCut &&
+          runtimeType == other.runtimeType &&
+          hz == other.hz &&
+          slope == other.slope;
+}
+
+/// Microphone processing (see [`MicSettings`]).
+class MicOptions {
+  final double? gateDb;
+  final double gainDb;
+  final MicLowCut? lowCut;
+  final List<MicBand> eq;
+  final bool autoGain;
+  final double? compress;
+  final MicLimiter? limiter;
+
+  const MicOptions({
+    this.gateDb,
+    required this.gainDb,
+    this.lowCut,
+    required this.eq,
+    required this.autoGain,
+    this.compress,
+    this.limiter,
+  });
+
+  @override
+  int get hashCode =>
+      gateDb.hashCode ^
+      gainDb.hashCode ^
+      lowCut.hashCode ^
+      eq.hashCode ^
+      autoGain.hashCode ^
+      compress.hashCode ^
+      limiter.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicOptions &&
+          runtimeType == other.runtimeType &&
+          gateDb == other.gateDb &&
+          gainDb == other.gainDb &&
+          lowCut == other.lowCut &&
+          eq == other.eq &&
+          autoGain == other.autoGain &&
+          compress == other.compress &&
+          limiter == other.limiter;
+}
+
+/// The microphone sound by frequency, dB: from 20 Hz to 20 kHz in equal steps of pitch, before and
+/// after the processing.
+class MicSpectrum {
+  final Float32List before;
+  final Float32List after;
+
+  const MicSpectrum({required this.before, required this.after});
+
+  @override
+  int get hashCode => before.hashCode ^ after.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicSpectrum &&
+          runtimeType == other.runtimeType &&
+          before == other.before &&
+          after == other.after;
+}

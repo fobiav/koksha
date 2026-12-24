@@ -1469,7 +1469,7 @@ abstract class L10n {
   /// No description provided for @settingHighPass.
   ///
   /// In en, this message translates to:
-  /// **'Rumble filter'**
+  /// **'Low-frequency filter'**
   String get settingHighPass;
 
   /// No description provided for @settingHighPassDescription.
@@ -8408,6 +8408,150 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'For example, 18:30'**
   String get pickTimeWrong;
+
+  /// No description provided for @settingAutoGainMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the voice at one volume and remembers the right gain for every microphone'**
+  String get settingAutoGainMemory;
+
+  /// No description provided for @settingHighPassHz.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut below'**
+  String get settingHighPassHz;
+
+  /// No description provided for @settingHighPassSlope.
+  ///
+  /// In en, this message translates to:
+  /// **'Steepness of the cut'**
+  String get settingHighPassSlope;
+
+  /// No description provided for @slopeGentle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle, 12 dB per octave'**
+  String get slopeGentle;
+
+  /// No description provided for @slopeSteep.
+  ///
+  /// In en, this message translates to:
+  /// **'Steep, 24 dB per octave'**
+  String get slopeSteep;
+
+  /// No description provided for @slopeSteepest.
+  ///
+  /// In en, this message translates to:
+  /// **'Very steep, 48 dB per octave'**
+  String get slopeSteepest;
+
+  /// No description provided for @hertz.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} Hz'**
+  String hertz(String value);
+
+  /// No description provided for @milliseconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} ms'**
+  String milliseconds(String value);
+
+  /// No description provided for @settingMicEq.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get settingMicEq;
+
+  /// No description provided for @settingMicEqDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows which frequencies the microphone picks up now, and lets you turn down the unwanted ones.'**
+  String get settingMicEqDescription;
+
+  /// No description provided for @micEqSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get micEqSound;
+
+  /// No description provided for @micEqResult.
+  ///
+  /// In en, this message translates to:
+  /// **'What others hear'**
+  String get micEqResult;
+
+  /// No description provided for @micEqNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Constant noise'**
+  String get micEqNoise;
+
+  /// No description provided for @micEqHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the graph to add a point and drag it: down makes the frequency quieter, up makes it louder. The wheel over a point changes its width, a double click removes it.'**
+  String get micEqHint;
+
+  /// No description provided for @micEqWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get micEqWidth;
+
+  /// No description provided for @micEqRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the point'**
+  String get micEqRemove;
+
+  /// No description provided for @micEqClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all points'**
+  String get micEqClear;
+
+  /// No description provided for @settingMicLimiterLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Limiter threshold'**
+  String get settingMicLimiterLevel;
+
+  /// No description provided for @settingMicLimiterLevelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your voice will not get louder than this.'**
+  String get settingMicLimiterLevelDescription;
+
+  /// No description provided for @settingMicLimiterRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Limiter recovery'**
+  String get settingMicLimiterRelease;
+
+  /// No description provided for @settingMicLimiterReleaseDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'How soon the usual volume comes back after a loud sound.'**
+  String get settingMicLimiterReleaseDescription;
+
+  /// No description provided for @addressCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the address'**
+  String get addressCopy;
+
+  /// No description provided for @addressCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get addressCopied;
+
+  /// No description provided for @profilePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get profilePhoto;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
