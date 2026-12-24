@@ -69,6 +69,9 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - The server gives a LiveKit token and announces the state of the call (`UpdateKind.call`). An incoming call is an ongoing call without any of my devices in it.
 - Frames are encrypted with a common call key (LiveKit E2EE). The keeper, the device that joined before all others, makes the key and hands it out: the current one to newcomers, a new one to everyone after somebody leaves (over Olm, spec 07 §7.6).
 - During a call the client sends `ping` every 30 s. In a direct chat it hangs up after 5 minutes alone.
+- WebRTC options the plugin does not give are set by the core (`rust/src/trials.rs`): stream frames are shown without waiting, and the echo canceller does not mute people who speak at once at the start of a call. It uses objects of the pinned plugin version, so check it with `KOKSHA_SMOKE_TALK` (`tool/calls_smoke.dart`) after an update.
+- Who is speaking: on Windows the core listens to the sound itself (`rust/src/voices.rs`), elsewhere the volume comes from WebRTC reports.
+- The sound of the microphone: processing in `rust/src/mic/`, ready-made presets in `lib/core/calls/mic_presets.dart`. A preset is only a set of values of settings; rare settings are marked `advanced` in the registry.
 
 ## Own server
 

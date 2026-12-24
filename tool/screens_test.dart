@@ -42,12 +42,9 @@ String _t(String english, {String? key}) {
 }
 
 const _fonts = {
-  'Roboto': [
-    '/usr/share/fonts/opentype/inter/Inter-Regular.otf',
-    '/usr/share/fonts/opentype/inter/Inter-Medium.otf',
-    '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf',
-    '/usr/share/fonts/opentype/inter/Inter-Bold.otf',
-  ],
+  // The usual fonts of the systems.
+  'Roboto': ['assets/fonts/Inter.ttf'],
+  'Segoe UI': ['assets/fonts/Inter.ttf'],
   'Emoji': ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'],
 };
 
@@ -408,6 +405,11 @@ void main() {
       await tap(find.text(_t(name)).first);
       await shoot(tester, 'settings$i');
       if (i == 0) {
+        final advanced = find.text(_t('Advanced settings'), skipOffstage: false);
+        await tester.ensureVisible(advanced);
+        await tester.pumpAndSettle();
+        await shoot(tester, 'settingsbasic');
+        await tap(advanced);
         final graph = find.byType(AppFrequencyGraph, skipOffstage: false);
         await tester.ensureVisible(graph);
         await tester.pump(const Duration(milliseconds: 100));
