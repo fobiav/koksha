@@ -29,6 +29,41 @@ class MemorySettingsBackend implements SettingsBackend {
   Future<void> save(String key, String value) async => values[key] = value;
 }
 
+/// Writes at once, but while the values keep changing (a slider is dragged) no
+/// more often than [pause]; the last value always gets written.
+class ThrottledSettingsBackend implements SettingsBackend {
+  ThrottledSettingsBackend(this._inner, {this.pause = const Duration(milliseconds: 300)});
+
+  final SettingsBackend _inner;
+  final Duration pause;
+  final _waiting = <String, String>{};
+  Timer? _timer;
+
+  @override
+  Map<String, String> load() => {..._inner.load(), ..._waiting};
+
+  @override
+  Future<void> save(String key, String value) async {
+    if (_timer != null) {
+      _waiting[key] = value;
+      return;
+    }
+    _timer = Timer(pause, _next);
+    await _inner.save(key, value);
+  }
+
+  void _next() {
+    _timer = null;
+    if (_waiting.isEmpty) return;
+    final now = {..._waiting};
+    _waiting.clear();
+    _timer = Timer(pause, _next);
+    for (final MapEntry(:key, :value) in now.entries) {
+      unawaited(_inner.save(key, value));
+    }
+  }
+}
+
 /// On disk (shared_preferences). Created in `main` before the app starts.
 class PrefsSettingsBackend implements SettingsBackend {
   PrefsSettingsBackend._(this._prefs);

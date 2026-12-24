@@ -28,6 +28,10 @@ class AppSlider extends StatefulWidget {
   final ValueChanged<double>? onChanged;
   final double min;
   final double max;
+
+  /// How many equal steps the value goes in. The thumb still moves smoothly:
+  /// the stock slider starts a new animation at every step and falls behind the
+  /// mouse.
   final int? divisions;
 
   /// A caption above the thumb while dragging.
@@ -46,20 +50,31 @@ class _AppSliderState extends State<AppSlider> {
   /// Where the thumb is while being dragged.
   double? _drag;
   double? _unsent;
+  double? _sent;
   Timer? _pause;
+
+  double _snap(double v) => switch (widget.divisions) {
+    final n? => widget.min + ((v - widget.min) / (widget.max - widget.min) * n).round() / n * (widget.max - widget.min),
+    null => v,
+  };
 
   void _move(double v) {
     setState(() => _drag = v);
+    _send(_snap(v));
+  }
+
+  void _send(double v) {
     if (_pause != null) {
       _unsent = v;
       return;
     }
-    widget.onChanged?.call(v);
+    if (v == _sent) return;
+    widget.onChanged?.call(_sent = v);
     _pause = Timer(_step, () {
       _pause = null;
       final next = _unsent;
       _unsent = null;
-      if (next != null) _move(next);
+      if (next != null) _send(next);
     });
   }
 
@@ -78,7 +93,7 @@ class _AppSliderState extends State<AppSlider> {
       _lastDown = null;
       _pause?.cancel();
       _pause = null;
-      _unsent = null;
+      _unsent = _sent = null;
       setState(() => _drag = null);
       widget.onReset?.call();
       return;
@@ -87,7 +102,8 @@ class _AppSliderState extends State<AppSlider> {
     _pause = null;
     final last = _unsent;
     _unsent = null;
-    if (last != null) widget.onChanged?.call(last);
+    if (last != null && last != _sent) widget.onChanged?.call(last);
+    _sent = null;
     setState(() => _drag = null);
   }
 
@@ -108,17 +124,19 @@ class _AppSliderState extends State<AppSlider> {
         // here.
         behavior: HitTestBehavior.translucent,
         onPointerDown: widget.onReset == null ? null : _down,
-        child: Slider(
-          value: (_drag ?? widget.value).clamp(widget.min, widget.max),
-          min: widget.min,
-          max: widget.max,
-          divisions: widget.divisions,
-          label: widget.label,
-          activeColor: c.accent,
-          inactiveColor: c.border,
-          thumbColor: c.accent,
-          onChanged: widget.onChanged == null ? null : _move,
-          onChangeEnd: _end,
+        child: SliderTheme(
+          data: SliderTheme.of(context).copyWith(showValueIndicator: ShowValueIndicator.onDrag),
+          child: Slider(
+            value: (_drag ?? widget.value).clamp(widget.min, widget.max),
+            min: widget.min,
+            max: widget.max,
+            label: widget.label,
+            activeColor: c.accent,
+            inactiveColor: c.border,
+            thumbColor: c.accent,
+            onChanged: widget.onChanged == null ? null : _move,
+            onChangeEnd: _end,
+          ),
         ),
       ),
     );
