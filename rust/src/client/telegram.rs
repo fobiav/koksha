@@ -1,12 +1,21 @@
 //! A Telegram sticker pack by link: the server fetches it with its bot, here an own pack is made of
 //! it (spec 03 §3.4.3).
 
+use std::time::Duration;
+
 use futures_util::{StreamExt, stream};
 use koksha_proto::telegram::{TelegramSticker, TelegramStickerKind, TelegramStickerSet};
 
 use super::stickers::{AT_ONCE, NewSticker, PACK_MAX, PackPart, StickerFile, TelegramSource};
 use super::{Client, ClientUpdate, StickerPackRef, UpdateKind};
 use crate::error::{CoreError, CoreResult, ErrorCode};
+
+/// How long to wait before asking again.
+const PAUSES: [Duration; 2] = if cfg!(test) {
+    [Duration::ZERO; 2]
+} else {
+    [Duration::from_secs(1), Duration::from_secs(3)]
+};
 
 /// Pack name from `t.me/addstickers/Name`, `tg://addstickers?set=Name` or the name itself.
 pub fn set_name(link: &str) -> Option<String> {
@@ -24,6 +33,18 @@ pub fn set_name(link: &str) -> Option<String> {
 
 fn bad(msg: &str) -> CoreError {
     CoreError::api(ErrorCode::BadRequest, msg)
+}
+
+/// Telegram or the server that helps to reach it may be busy for a moment: one of a hundred files
+/// must not spoil the whole pack.
+async fn patiently<T, F: Future<Output = CoreResult<T>>>(ask: impl Fn() -> F) -> CoreResult<T> {
+    for pause in PAUSES {
+        match ask().await {
+            Err(e) if e.api_code == Some(ErrorCode::Unavailable) => tokio::time::sleep(pause).await,
+            done => return done,
+        }
+    }
+    ask().await
 }
 
 /// By what the same sticker is recognised later.
@@ -88,10 +109,8 @@ fn plan(
 
 impl Client {
     async fn telegram_set(&self, name: &str) -> CoreResult<TelegramStickerSet> {
-        self.inner
-            .api
-            .get(&["telegram", "stickers", name], &[])
-            .await
+        let path = ["telegram", "stickers", name];
+        patiently(|| self.inner.api.get(&path, &[])).await
     }
 
     /// Download sticker number `i` of a set as it is; `None` if it cannot be shown.
@@ -101,11 +120,8 @@ impl Client {
         i: usize,
         s: &TelegramSticker,
     ) -> CoreResult<Option<NewSticker>> {
-        let data = self
-            .inner
-            .api
-            .download(&["telegram", "files", &s.file_id])
-            .await?;
+        let path = ["telegram", "files", &s.file_id];
+        let data = patiently(|| self.inner.api.download(&path)).await?;
         let (ext, data) = match s.kind {
             TelegramStickerKind::Image => ("webp", data),
             TelegramStickerKind::Animated => ("tgs", data),
@@ -283,6 +299,7 @@ impl Client {
 
 #[cfg(test)]
 mod tests {
+    use super::{CoreError, ErrorCode, patiently};
     use super::{Plan, plan, set_name};
 
     #[test]
@@ -317,5 +334,29 @@ mod tests {
             plan(&[(None, false)], &[], &[("a", "1")], &[Some("1")]),
             Some(vec![Plan::Download(0)])
         );
+    }
+
+    #[tokio::test]
+    async fn a_busy_helper_is_asked_again() {
+        let asked = std::cell::Cell::new(0);
+        let answer = |good_at: u32, code: ErrorCode| {
+            let asked = &asked;
+            move || async move {
+                asked.set(asked.get() + 1);
+                if asked.get() == good_at {
+                    return Ok(asked.get());
+                }
+                Err(CoreError::api(code, ""))
+            }
+        };
+        assert_eq!(
+            patiently(answer(3, ErrorCode::Unavailable)).await.ok(),
+            Some(3)
+        );
+        asked.set(0);
+        assert!(patiently(answer(9, ErrorCode::Unavailable)).await.is_err());
+        assert_eq!(asked.replace(0), 3);
+        assert!(patiently(answer(9, ErrorCode::NotFound)).await.is_err());
+        assert_eq!(asked.get(), 1);
     }
 }

@@ -307,6 +307,29 @@ void main() {
     expect(client.calls, contains('decline c1'));
   });
 
+  test('a call I have left does not ring again, also when I was in it from another device', () async {
+    final both = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) =>
+        JoinedCall(call: both, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    c.listen(incomingCallProvider, (_, _) {});
+    await c.read(activeCallProvider.notifier).join('!r');
+    await c.read(activeCallProvider.notifier).leave();
+    final left = callOf([member(bob, 'B', 10)], startedBy: bob);
+    client.push(callUpdate(left));
+    await flush();
+    expect(c.read(incomingCallProvider), isNull);
+    expect(c.read(knownCallsProvider), contains('!r'), reason: 'the way back stays in the chat');
+
+    final other = container();
+    other.listen(incomingCallProvider, (_, _) {});
+    client.push(callUpdate(callOf([member(bob, 'B', 10), member(me, 'Phone', 20)], startedBy: bob)));
+    await flush();
+    client.push(callUpdate(left));
+    await flush();
+    expect(other.read(incomingCallProvider), isNull);
+  });
+
   test('microphone processing from settings, sharing a window with sound', () async {
     final alone = callOf([member(me, 'A', 10, self: true)]);
     client.onJoin = (_) =>

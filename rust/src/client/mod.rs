@@ -90,7 +90,7 @@ struct Inner {
     prefs_key: [u8; 32],
     prefs_write: tokio::sync::Mutex<()>,
     /// "Online" state of other people (from the stream and `POST /presence`).
-    presence: Mutex<HashMap<String, koksha_proto::presence::Presence>>,
+    presence: Mutex<presence::Known>,
     /// The device is idle: repeated to the server after reconnecting.
     idle: Mutex<bool>,
     /// Own visibility settings.
@@ -196,7 +196,7 @@ impl Client {
                 prefs: Mutex::new(prefs::ChatPrefs::default()),
                 prefs_key,
                 prefs_write: tokio::sync::Mutex::new(()),
-                presence: Mutex::new(HashMap::new()),
+                presence: Mutex::default(),
                 profiles_checked: Mutex::new(false),
                 deleted_name: Mutex::new("Deleted account".into()),
                 idle: Mutex::new(false),

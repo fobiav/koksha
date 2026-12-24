@@ -45,6 +45,8 @@ impl Client {
     }
 
     pub(super) fn room_item(&self, r: RoomSummary) -> RoomItem {
+        // Before the title: a deletion in between would leave the old name on a deleted chat.
+        let peer_deleted = r.peer.as_deref().is_some_and(|p| self.is_deleted(p));
         let title = match r.kind {
             RoomKind::Saved => String::new(),
             RoomKind::Dm => r
@@ -61,7 +63,7 @@ impl Client {
         RoomItem {
             kind: r.kind,
             title,
-            peer_deleted: r.peer.as_deref().is_some_and(|p| self.is_deleted(p)),
+            peer_deleted,
             peer: r.peer,
             member_count: r.member_count,
             unread: r.unread,

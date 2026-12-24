@@ -72,30 +72,36 @@ class KnownCalls extends Notifier<Map<String, CallInfo>> {
 
 final knownCallsProvider = NotifierProvider<KnownCalls, Map<String, CallInfo>>(KnownCalls.new);
 
-/// Calls declined on this device (by `call_id`).
-class DeclinedCalls extends Notifier<Set<String>> {
+/// Calls that no longer ring (by `call_id`): declined here, or I have already
+/// been in them from any device.
+class SilentCalls extends Notifier<Set<String>> {
   @override
   Set<String> build() {
-    ref.watch(clientProvider);
-    return const {};
+    final me = ref.watch(clientProvider)?.me();
+    Iterable<String> mine(Map<String, CallInfo> calls) =>
+        calls.values.where((c) => c.members.any((m) => m.user == me)).map((c) => c.callId);
+    ref.listen(knownCallsProvider, (_, calls) => mine(calls).forEach(add));
+    return {...mine(ref.read(knownCallsProvider))};
   }
 
-  void add(String callId) => state = {...state, callId};
+  void add(String callId) {
+    if (!state.contains(callId)) state = {...state, callId};
+  }
 }
 
-final declinedCallsProvider = NotifierProvider<DeclinedCalls, Set<String>>(DeclinedCalls.new);
+final silentCallsProvider = NotifierProvider<SilentCalls, Set<String>>(SilentCalls.new);
 
 /// Incoming call: it is on, I am not in it from any device, I have not declined
-/// it and am not in another call. Voice channels of servers do not ring: people
+/// it, have not left it and am not in another call. Voice channels of servers do not ring: people
 /// enter them on their own.
 final incomingCallProvider = Provider<CallInfo?>((ref) {
   final client = ref.watch(clientProvider);
   final me = client?.me();
   final active = ref.watch(activeCallProvider);
-  final declined = ref.watch(declinedCallsProvider);
+  final silent = ref.watch(silentCallsProvider);
   if (me == null || active != null) return null;
   for (final call in ref.watch(knownCallsProvider).values) {
-    if (declined.contains(call.callId) || call.startedBy == me) continue;
+    if (silent.contains(call.callId) || call.startedBy == me) continue;
     if (call.members.any((m) => m.user == me)) continue;
     if (client?.room(roomId: call.roomId)?.kind == RoomKind.channel) continue;
     return call;
@@ -388,6 +394,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     await _leaving;
     if (state != null) return;
     final joined = await c.joinCall(roomId: roomId);
+    ref.read(silentCallsProvider.notifier).add(joined.call.callId);
     final engine = ref.read(callEngineFactoryProvider)();
     _engine = engine;
     final alone = joined.call.members.length == 1;
@@ -557,7 +564,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// Do not answer.
   Future<void> decline(CallInfo call) async {
-    ref.read(declinedCallsProvider.notifier).add(call.callId);
+    ref.read(silentCallsProvider.notifier).add(call.callId);
     await _client?.declineCall(roomId: call.roomId, callId: call.callId);
   }
 

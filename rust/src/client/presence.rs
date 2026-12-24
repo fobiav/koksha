@@ -4,7 +4,8 @@
 //! request at every connection; kept in memory only. Own visibility settings are open fields of
 //! `prefs`, next to `enc`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::MutexGuard;
 
 use koksha_proto::account::MeResponse;
 use koksha_proto::contacts::ContactsResponse;
@@ -93,32 +94,49 @@ pub(super) fn privacy_from(prefs: &Value) -> PrivacySettings {
     }
 }
 
+/// "Online" state of other people.
+#[derive(Default)]
+pub(super) struct Known {
+    /// How many times it was told.
+    news: u64,
+    /// Address → the number of the news and the state.
+    people: HashMap<String, (u64, Presence)>,
+}
+
 impl Client {
     /// How a person is seen now; `None` if not known yet.
     pub fn presence_of(&self, user: &str) -> Option<PresenceInfo> {
+        self.known_presence().people.get(user).map(|(_, p)| info(p))
+    }
+
+    fn known_presence(&self) -> MutexGuard<'_, Known> {
         self.inner
             .presence
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .get(user)
-            .map(info)
     }
 
+    /// News from the stream.
     pub(super) fn set_presence(&self, list: Vec<Presence>) {
+        self.keep_presence(list, u64::MAX);
+    }
+
+    /// `asked`: number of the news at which the server was asked. What the stream has told about
+    /// a person since then is fresher than the answer.
+    fn keep_presence(&self, mut list: Vec<Presence>, asked: u64) {
         if list.is_empty() {
             return;
         }
-        let users: Vec<String> = list.iter().map(|p| p.user.clone()).collect();
         {
-            let mut map = self
-                .inner
-                .presence
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
-            for p in list {
-                map.insert(p.user.clone(), p);
+            let mut known = self.known_presence();
+            known.news += 1;
+            let news = known.news;
+            list.retain(|p| known.people.get(&p.user).is_none_or(|(n, _)| *n <= asked));
+            for p in &list {
+                known.people.insert(p.user.clone(), (news, p.clone()));
             }
         }
+        let users = list.into_iter().map(|p| p.user).collect();
         self.emit(ClientUpdate {
             users,
             ..ClientUpdate::of(UpdateKind::Presence)
@@ -144,6 +162,7 @@ impl Client {
         users.remove(&self.inner.me);
         let users: Vec<String> = users.into_iter().collect();
         for chunk in users.chunks(PRESENCE_QUERY_MAX) {
+            let asked = self.known_presence().news;
             let r: PresenceResponse = self
                 .inner
                 .api
@@ -155,7 +174,7 @@ impl Client {
                     },
                 )
                 .await?;
-            self.set_presence(r.presence);
+            self.keep_presence(r.presence, asked);
         }
         Ok(())
     }
