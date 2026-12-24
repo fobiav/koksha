@@ -266,7 +266,7 @@
   "micCalLater": "今はしない",
   "micCalStep": "ステップ {step}/{total}",
   "micCalQuiet": "静かに",
-  "micCalQuietText": "4秒間静かにしてください。部屋のノイズを録音し、声から取り除きます。",
+  "micCalQuietText": "4 秒間静かにしてください。部屋の雑音を録音します。あとでマイクの設定から声の雑音を取り除けます。",
   "micCalNormal": "普段の声",
   "micCalNormalText": "「録音」を押し、友だちと話すときのように読んでください。",
   "micCalReadNormal": "その朝、街はとても静かでした。店がちょうど開き始め、通りには焼きたてのパンの香りが漂っていました。私はコーヒーを手に窓辺に座り、良い一日は良い会話から始まるのだと思いました。",
@@ -550,6 +550,9 @@
   "stickerSave": "保存",
   "stickerEditPack": "セットを編集",
   "stickerRemovePack": "セットを外す",
+  "stickerDeletePack": "完全に削除",
+  "stickerDeletePackTitle": "セット「{name}」を完全に削除しますか？",
+  "stickerDeletePackText": "セットとそのファイルがサーバーから消去されます。送信済みのステッカーは、セットを追加した人も含めてチャットに表示されなくなります。",
   "stickerRemove": "スタンプを外す",
   "stickerAddPack": "セット「{name}」を追加",
   "stickerImporting": "ステッカーを追加中",
@@ -1542,5 +1545,12 @@
   "voiceHold": "長押しで録音、離すと送信",
   "voiceSlide": "‹ 取消　　上へ：固定",
   "voiceDenied": "端末の設定でマイクを許可してください",
-  "attachCamera": "カメラ"
+  "attachCamera": "カメラ",
+  "settingStayConnected": "閉じていても接続を保つ",
+  "settingStayConnectedDescription": "Koksha を閉じていてもメッセージと通話が届きます。通知欄に音の出ない表示が残り、電池の減りが少し早くなります。",
+  "connectionActive": "Koksha は接続中です",
+  "connectionChannel": "接続",
+  "ringChannel": "着信",
+  "micCalWeak": "マイクの音がとても小さいです。Koksha が大きくしますが、Windows またはオーディオ機器で入力レベルを上げると音がよりきれいになります。",
+  "micCalOverload": "マイクの音が大きすぎて音が割れています。Windows またはオーディオ機器で入力レベルを下げてから、もう一度調整してください。"
 }

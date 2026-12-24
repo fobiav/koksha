@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use koksha_core::account::{self, LoginInput, RegisterInput, Session};
 use koksha_core::client::{
-    Client, ItemKind, LinkState, P2pState, SecretState, SendState, ServerFileKind, TimelineItem,
-    UpdateKind,
+    Client, ItemKind, LinkState, P2pState, SecretState, SendState, ServerFileKind, StickerPackRef,
+    TimelineItem, UpdateKind,
 };
 use koksha_server::config::Config;
 use koksha_server::storage::Storage;
@@ -364,6 +364,65 @@ async fn encrypted_chat_between_two_people() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_device_without_the_key_asks_the_sender() {
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+    let send = |room: &str, text: &str| {
+        anna.send_message(room, text, None, None, vec![], Default::default())
+            .expect("send")
+    };
+    send(&dm, "first");
+    eventually("first at Boris", || {
+        find_item(&boris, &dm, |i| i.text == "first")
+    })
+    .await;
+
+    // Anna has just read the list of Boris's devices and does not know about the new one.
+    let second_s = account::login(LoginInput {
+        login: "boris".into(),
+        password: PASSWORD.into(),
+        server: Some(base.clone()),
+        device_name: "Second".into(),
+    })
+    .await
+    .expect("login");
+    let second = Client::in_memory(&second_s).expect("second");
+    go_online(&second).await;
+    // A new room has a new session: its key is not in the backup the new device has read.
+    let group = anna
+        .create_group("Work", vec![boris_s.address.clone()])
+        .await
+        .expect("group");
+    send(&group, "next");
+    eventually("the message comes without a key", || {
+        find_item(&second, &group, |i| i.kind == ItemKind::Waiting)
+    })
+    .await;
+    eventually("the key is asked for and comes", || {
+        find_item(&second, &group, |i| i.text == "next")
+    })
+    .await;
+
+    anna.stop();
+    boris.stop();
+    second.stop();
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn chat_prefs_sync_between_devices() {
     let base = server().await;
     let anna_s = register(&base, "anna").await;
@@ -503,6 +562,17 @@ async fn presence_status_and_read_receipts() {
     .await;
     boris.set_idle(true);
     eventually("Boris sleeping", || async {
+        (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Idle).then_some(())
+    })
+    .await;
+    // A closed app only receives: offline until the person opens it.
+    boris.set_away(true);
+    eventually("Boris offline", || async {
+        (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Offline).then_some(())
+    })
+    .await;
+    boris.set_away(false);
+    eventually("Boris sleeping again", || async {
         (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Idle).then_some(())
     })
     .await;
@@ -762,6 +832,29 @@ async fn sticker_packs_and_stickers() {
     );
     anna.remove_sticker_pack(&edited.uri).await.expect("remove");
     assert!(anna.sticker_packs().is_empty());
+
+    // An own pack added back from a sent sticker is an own one again.
+    let back = anna
+        .add_sticker_pack(&StickerPackRef {
+            own: false,
+            ..edited.clone()
+        })
+        .await
+        .expect("add back");
+    assert!(back.own);
+
+    // Deleted completely: the files are gone from the server, for others too.
+    let other = anna
+        .create_sticker_pack("Others", paths)
+        .await
+        .expect("another pack");
+    anna.delete_sticker_pack(&back).await.expect("delete");
+    assert_eq!(anna.sticker_packs(), vec![other.clone()]);
+    assert!(anna.sticker_pack(&back).await.is_err());
+    let left = anna.server_files().await.expect("files").files;
+    let gone = &full.stickers[1].file.uri;
+    assert!(left.iter().all(|f| f.uri != back.uri && f.uri != *gone));
+    assert!(left.iter().any(|f| f.uri == other.uri));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1289,4 +1382,59 @@ async fn avatars_and_pins() {
         .await
         .expect("unpin");
     assert!(boris.pins(&group).await.expect("pins").is_empty());
+}
+
+/// A phone changed its network: the old connection says nothing, neither data nor its end.
+#[tokio::test]
+async fn a_dead_connection_is_noticed() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let base = server().await;
+    let target = base.trim_start_matches("http://").to_owned();
+    let proxy = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("proxy");
+    let through = format!("http://{}", proxy.local_addr().expect("address"));
+    // Connections with a smaller number are frozen: they stay open and pass nothing.
+    let (alive_from, _) = tokio::sync::watch::channel(0usize);
+    let alive_from = Arc::new(alive_from);
+    let count = Arc::new(AtomicUsize::new(0));
+    tokio::spawn({
+        let (alive_from, count) = (alive_from.clone(), count.clone());
+        async move {
+            while let Ok((mut a, _)) = proxy.accept().await {
+                let n = count.fetch_add(1, Ordering::SeqCst);
+                let target = target.clone();
+                let mut alive = alive_from.subscribe();
+                tokio::spawn(async move {
+                    let mut b = tokio::net::TcpStream::connect(target)
+                        .await
+                        .expect("server");
+                    tokio::select! {
+                        _ = tokio::io::copy_bidirectional(&mut a, &mut b) => {}
+                        () = async { drop(alive.wait_for(|from| n < *from).await) } => std::future::pending().await,
+                    }
+                });
+            }
+        }
+    });
+
+    let mut anna_s = register(&base, "anna").await;
+    anna_s.api_url = through;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    go_online(&anna).await;
+    assert!(count.load(Ordering::SeqCst) > 0, "not through the proxy");
+
+    let mut updates = anna.subscribe();
+    alive_from.send_replace(count.load(Ordering::SeqCst));
+    anna.check_connection();
+    let mut seen = Vec::new();
+    tokio::time::timeout(Duration::from_secs(25), async {
+        while seen.last() != Some(&LinkState::Online) {
+            seen.extend(updates.recv().await.expect("update").connection);
+        }
+    })
+    .await
+    .expect("connected again");
+    assert!(seen.len() > 1, "the old connection was dropped: {seen:?}");
 }

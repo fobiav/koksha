@@ -19,6 +19,7 @@ mod pins;
 pub mod prefs;
 mod presence;
 mod profiles;
+mod room_keys;
 mod rooms;
 mod scheduled;
 mod secret;
@@ -30,7 +31,7 @@ pub mod telegram;
 mod timeline;
 pub mod types;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -93,10 +94,18 @@ struct Inner {
     presence: Mutex<presence::Known>,
     /// The device is idle: repeated to the server after reconnecting.
     idle: Mutex<bool>,
+    /// The app is closed or in the background of a phone: the stream only receives.
+    away: std::sync::atomic::AtomicBool,
+    /// Check the connection now, see `check_connection`.
+    nudge: tokio::sync::Notify,
     /// Own visibility settings.
     privacy: Mutex<PrivacySettings>,
     /// When the disappearing messages I opened will disappear (`event_id` → ms).
     expiry: Mutex<HashMap<String, i64>>,
+    /// How fresh the saved members of rooms are.
+    members: Mutex<HashMap<String, rooms::MembersAge>>,
+    /// Sessions whose key has already been asked for in this run.
+    keys_asked: Mutex<HashSet<String>>,
     /// Queued messages the server has accepted but the stream has not brought yet (`event_id` →
     /// `txn_id`). The lock also covers replacing a queued message with its event, so the timeline
     /// never shows both or neither.
@@ -200,6 +209,10 @@ impl Client {
                 profiles_checked: Mutex::new(false),
                 deleted_name: Mutex::new("Deleted account".into()),
                 idle: Mutex::new(false),
+                away: std::sync::atomic::AtomicBool::new(false),
+                nudge: tokio::sync::Notify::new(),
+                members: Mutex::default(),
+                keys_asked: Mutex::default(),
                 privacy: Mutex::new(PrivacySettings::default()),
                 expiry: Mutex::new(HashMap::new()),
                 delivered: Mutex::new(HashMap::new()),

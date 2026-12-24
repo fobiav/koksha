@@ -24,6 +24,11 @@ InputArea? sourceSize({required String sourceId, required bool window}) =>
       window: window,
     );
 
+/// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
+/// not be told.
+bool markAsScreen({required String trackId}) =>
+    RustLib.instance.api.crateApiInputMarkAsScreen(trackId: trackId);
+
 /// End control and release everything pressed.
 void inputEnd() => RustLib.instance.api.crateApiInputInputEnd();
 

@@ -286,6 +286,14 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   void setIdle({required bool idle}) => idleCalls.add(idle);
 
+  @override
+  void setAway({required bool away}) => awayCalls.add(away);
+
+  final awayCalls = <bool>[];
+
+  @override
+  void checkConnection() => calls.add('check connection');
+
   bool noRecValue = false;
 
   @override
@@ -400,6 +408,12 @@ class FakeClient extends Fake implements KokshaClient {
 
   @override
   Future<void> removeStickerPack({required String uri}) async => calls.add('remove pack $uri');
+
+  @override
+  Future<void> deleteStickerPack({required StickerPackRef pack}) async {
+    calls.add('delete pack ${pack.uri}');
+    packs.remove(pack);
+  }
 
   @override
   String sendSticker({required String roomId, required StickerPackRef pack, required Sticker sticker}) {

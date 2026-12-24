@@ -12,8 +12,42 @@ use crate::error::CoreResult;
 use crate::net::Method;
 use crate::store::{TimelineRow, visible};
 
-fn active(m: Membership) -> bool {
+pub(super) fn active(m: Membership) -> bool {
     matches!(m, Membership::Join | Membership::Invite)
+}
+
+/// How fresh the saved list of members of a room is. Requests and changes are numbered in the order
+/// they happen.
+#[derive(Default)]
+pub(super) struct MembersAge {
+    last: u64,
+    /// The last change of the members.
+    changed: u64,
+    /// The request whose answer is saved.
+    saved: u64,
+}
+
+impl MembersAge {
+    /// A request goes out; its number.
+    fn ask(&mut self) -> u64 {
+        self.last += 1;
+        self.last
+    }
+
+    fn change(&mut self) {
+        self.changed = self.ask();
+    }
+
+    /// The answer to a request has come: whether to save it.
+    fn answer(&mut self, request: u64) -> bool {
+        let newer = request > self.saved;
+        self.saved = self.saved.max(request);
+        newer
+    }
+
+    fn fresh(&self) -> bool {
+        self.saved >= self.changed
+    }
 }
 
 impl Client {
@@ -192,14 +226,30 @@ impl Client {
         Ok(())
     }
 
-    async fn fetch_members(&self, room_id: &str) -> CoreResult<RoomState> {
+    /// Reads the members from the server. When people join one after another, several requests are
+    /// on their way at once and an earlier answer may come last: it must not replace a newer list.
+    pub(super) async fn fetch_members(&self, room_id: &str) -> CoreResult<RoomState> {
+        let request = self.with_members(room_id, MembersAge::ask);
         let state: RoomState = self.inner.api.get(&["rooms", room_id], &[]).await?;
-        self.inner.store.put_members(&state)?;
+        self.with_members(room_id, |age| {
+            if age.answer(request) {
+                self.inner.store.put_members(&state)
+            } else {
+                Ok(())
+            }
+        })?;
         self.fetch_missing_profiles(state.members.iter().map(|m| m.user.clone()).collect());
         Ok(state)
     }
 
+    fn with_members<T>(&self, room_id: &str, f: impl FnOnce(&mut MembersAge) -> T) -> T {
+        let mut all = self.inner.members.lock().unwrap_or_else(|e| e.into_inner());
+        f(all.entry(room_id.to_owned()).or_default())
+    }
+
+    /// The members have changed: the saved list is no longer good for encrypting.
     pub(super) fn refresh_members_soon(&self, room_id: &str) {
+        self.with_members(room_id, MembersAge::change);
         let me = self.clone();
         let room_id = room_id.to_owned();
         super::runtime().spawn(async move {
@@ -243,9 +293,10 @@ impl Client {
 
     /// Addresses of those in the room now (messages are encrypted for them).
     pub(super) async fn active_members(&self, room_id: &str) -> CoreResult<Vec<String>> {
+        let fresh = self.with_members(room_id, |age| age.fresh());
         let state = match self.inner.store.members(room_id)? {
-            Some(s) => s,
-            None => self.fetch_members(room_id).await?,
+            Some(s) if fresh => s,
+            _ => self.fetch_members(room_id).await?,
         };
         let mut list: Vec<String> = state
             .members
@@ -314,5 +365,28 @@ impl Client {
                 None::<&()>,
             )
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MembersAge;
+
+    #[test]
+    fn a_late_answer_does_not_replace_newer_members() {
+        let mut age = MembersAge::default();
+        let before = age.ask();
+        age.change();
+        assert!(!age.fresh());
+        let after = age.ask();
+        assert!(age.answer(after));
+        assert!(age.fresh());
+        assert!(!age.answer(before));
+
+        // An answer from before the change is saved but not trusted.
+        let before = age.ask();
+        age.change();
+        assert!(age.answer(before));
+        assert!(!age.fresh());
     }
 }

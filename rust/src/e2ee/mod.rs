@@ -20,8 +20,8 @@ use koksha_proto::room::RoomEvent;
 use koksha_proto::signing::sign_object;
 use serde_json::{Value, json};
 use vodozemac::megolm::{
-    GroupSession, GroupSessionPickle, InboundGroupSession, InboundGroupSessionPickle,
-    MegolmMessage, SessionConfig as MegolmConfig, SessionKey,
+    ExportedSessionKey, GroupSession, GroupSessionPickle, InboundGroupSession,
+    InboundGroupSessionPickle, MegolmMessage, SessionConfig as MegolmConfig, SessionKey,
 };
 use vodozemac::olm::{Account, AccountPickle};
 
@@ -280,14 +280,37 @@ impl Machine {
         {
             return Err(crypto_err("the session key does not belong to the sender"));
         }
-        let mut s = InboundGroupSession::from_pickle(
-            InboundGroupSessionPickle::from_encrypted(&row.pickle, self.store.pickle_key())
-                .map_err(crypto_err)?,
-        );
+        let mut s = self.inbound(&row)?;
         let msg = MegolmMessage::from_base64(&ciphertext).map_err(crypto_err)?;
         let plain = s.decrypt(&msg).map_err(crypto_err)?;
         let inner: Value = serde_json::from_slice(&plain.plaintext).map_err(crypto_err)?;
         Ok(Some(inner))
+    }
+
+    /// Whether the key of a room session is known.
+    pub fn has_session(&self, session_id: &str) -> CoreResult<bool> {
+        Ok(self.store.inbound_session(session_id)?.is_some())
+    }
+
+    /// The key of an own session that opens this encrypted content and what follows it, but
+    /// nothing before.
+    pub fn export_from(&self, content: &Value) -> CoreResult<Option<String>> {
+        let (session_id, ciphertext, _) = megolm_parts(content)?;
+        let Some(row) = self.store.inbound_session(&session_id)? else {
+            return Ok(None);
+        };
+        let mut s = self.inbound(&row)?;
+        let index = MegolmMessage::from_base64(&ciphertext)
+            .map_err(crypto_err)?
+            .message_index();
+        Ok(s.export_at(index).map(|k| k.to_base64()))
+    }
+
+    fn inbound(&self, row: &InboundRow) -> CoreResult<InboundGroupSession> {
+        Ok(InboundGroupSession::from_pickle(
+            InboundGroupSessionPickle::from_encrypted(&row.pickle, self.store.pickle_key())
+                .map_err(crypto_err)?,
+        ))
     }
 
     /// Saves a room key that came over Olm. Returns the session id.
@@ -296,6 +319,7 @@ impl Machine {
         sender: &str,
         sender_device: &str,
         content: &Value,
+        shared: bool,
     ) -> CoreResult<String> {
         let field = |k: &str| {
             content
@@ -304,8 +328,15 @@ impl Machine {
                 .ok_or_else(|| crypto_err(format!("room_key: no {k}")))
         };
         let (room_id, session_id) = (field("room_id")?, field("session_id")?);
-        let key = SessionKey::from_base64(field("session_key")?).map_err(crypto_err)?;
-        let s = InboundGroupSession::new(&key, MegolmConfig::version_1());
+        let key = field("session_key")?;
+        // A key given on request opens the session from the needed message on, not from its start.
+        let s = if shared {
+            let key = ExportedSessionKey::from_base64(key).map_err(crypto_err)?;
+            InboundGroupSession::import(&key, MegolmConfig::version_1())
+        } else {
+            let key = SessionKey::from_base64(key).map_err(crypto_err)?;
+            InboundGroupSession::new(&key, MegolmConfig::version_1())
+        };
         if s.session_id() != session_id {
             return Err(crypto_err(
                 "room_key: the session id does not match the key",
@@ -344,8 +375,16 @@ impl Machine {
         let (kind, inner) = self.decrypt_olm(sender, sender_device, content).await?;
         match kind.as_str() {
             "room_key" => self
-                .accept_room_key(sender, sender_device, &inner)
+                .accept_room_key(sender, sender_device, &inner, false)
                 .map(ToDevice::RoomKey),
+            ROOM_KEY_SHARE_TYPE => self
+                .accept_room_key(sender, sender_device, &inner, true)
+                .map(ToDevice::RoomKey),
+            ROOM_KEY_REQUEST_TYPE => Ok(ToDevice::RoomKeyRequest {
+                sender: sender.to_owned(),
+                sender_device: sender_device.to_owned(),
+                content: inner,
+            }),
             CALL_KEY_TYPE => match serde_json::from_value::<CallKeyContent>(inner) {
                 Ok(key) => Ok(ToDevice::CallKey {
                     sender: sender.to_owned(),
@@ -400,15 +439,21 @@ impl Machine {
         let _flow = self.flow.lock().await;
         let mut users: Vec<String> = targets.iter().map(|(u, _)| u.clone()).collect();
         users.dedup();
+        let wanted = |d: &DeviceRow| {
+            targets
+                .iter()
+                .any(|(u, id)| *u == d.user && *id == d.device_id)
+        };
+        let known = self.devices_for(&users).await?;
+        if known.iter().filter(|d| wanted(d)).count() < targets.len() {
+            // Someone has just signed in on a new device and called from it.
+            self.refresh_devices(&users).await?;
+        }
         let devices: Vec<DeviceRow> = self
             .devices_for(&users)
             .await?
             .into_iter()
-            .filter(|d| {
-                targets
-                    .iter()
-                    .any(|(u, id)| *u == d.user && *id == d.device_id)
-            })
+            .filter(wanted)
             .collect();
         let payload = serde_json::to_value(key).map_err(crypto_err)?;
         self.send_olm(&devices, CALL_KEY_TYPE, &payload).await?;
@@ -438,6 +483,12 @@ fn megolm_parts(content: &Value) -> CoreResult<(String, String, String)> {
 pub enum ToDevice {
     /// A room's Megolm session key (session id).
     RoomKey(String),
+    /// Someone has a message of this device but not its key (spec 05 §5.3.1).
+    RoomKeyRequest {
+        sender: String,
+        sender_device: String,
+        content: Value,
+    },
     /// A call key from the device `sender`/`sender_device`.
     CallKey {
         sender: String,
@@ -464,6 +515,15 @@ pub const SECRET_TYPE: &str = "secret";
 
 /// Type of the Olm message of a direct file transfer.
 pub const P2P_TYPE: &str = "p2p";
+
+/// Types of the Olm messages about a missing room key: the request and the answer.
+pub const ROOM_KEY_REQUEST_TYPE: &str = "room_key_request";
+pub const ROOM_KEY_SHARE_TYPE: &str = "room_key_share";
+
+/// Session id and sending device of encrypted content.
+pub fn megolm_sender(content: &Value) -> Option<(String, String)> {
+    megolm_parts(content).ok().map(|(s, _, d)| (s, d))
+}
 
 pub fn session_of(content: &Value) -> Option<String> {
     megolm_parts(content).ok().map(|(s, _, _)| s)

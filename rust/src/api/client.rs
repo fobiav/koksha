@@ -351,6 +351,12 @@ impl KokshaClient {
         on_core(async move { c.remove_sticker_pack(&uri).await }).await
     }
 
+    /// Delete an own pack with its files from the server.
+    pub async fn delete_sticker_pack(&self, pack: StickerPackRef) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.delete_sticker_pack(&pack).await }).await
+    }
+
     /// Send a sticker; returns `txn_id`.
     #[frb(sync)]
     pub fn send_sticker(
@@ -491,6 +497,19 @@ impl KokshaClient {
     #[frb(sync)]
     pub fn set_idle(&self, idle: bool) {
         self.0.set_idle(idle);
+    }
+
+    /// The app is closed or in the background of a phone: it only receives, the person is not
+    /// online.
+    #[frb(sync)]
+    pub fn set_away(&self, away: bool) {
+        self.0.set_away(away);
+    }
+
+    /// Find out now whether the connection is alive (the phone woke up or changed its network).
+    #[frb(sync)]
+    pub fn check_connection(&self) {
+        self.0.check_connection();
     }
 
     #[frb(sync)]

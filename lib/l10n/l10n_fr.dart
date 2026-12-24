@@ -907,7 +907,7 @@ class L10nFr extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Gardez le silence 4 secondes : le bruit de la pièce sera enregistré et retiré de votre voix.';
+      'Restez silencieux 4 secondes : le bruit de la pièce sera enregistré. Vous pourrez ensuite le retirer de votre voix dans les réglages du micro.';
 
   @override
   String get micCalNormal => 'Voix normale';
@@ -1865,6 +1865,18 @@ class L10nFr extends L10n {
 
   @override
   String get stickerRemovePack => 'Retirer le pack';
+
+  @override
+  String get stickerDeletePack => 'Supprimer complètement';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'Supprimer complètement le pack « $name » ?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'Le pack et ses fichiers sont effacés du serveur. Les stickers déjà envoyés ne s’afficheront plus dans les discussions, y compris chez ceux qui ont ajouté le pack.';
 
   @override
   String get stickerRemove => 'Retirer le sticker';
@@ -5257,4 +5269,28 @@ class L10nFr extends L10n {
 
   @override
   String get attachCamera => 'Appareil photo';
+
+  @override
+  String get settingStayConnected => 'Rester connecté une fois fermé';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Les messages et les appels arrivent même quand Koksha est fermé. Le système affiche une ligne discrète et la batterie se vide un peu plus vite.';
+
+  @override
+  String get connectionActive => 'Koksha est connecté';
+
+  @override
+  String get connectionChannel => 'Connexion';
+
+  @override
+  String get ringChannel => 'Appels entrants';
+
+  @override
+  String get micCalWeak =>
+      'Le micro est très faible. Koksha l\'amplifie, mais le son sera plus propre si vous augmentez son niveau dans Windows ou sur la carte son.';
+
+  @override
+  String get micCalOverload =>
+      'Le micro est trop fort, le son sature. Baissez son niveau dans Windows ou sur la carte son, puis recommencez le calibrage.';
 }

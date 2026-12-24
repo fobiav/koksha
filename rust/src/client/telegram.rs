@@ -268,6 +268,7 @@ impl Client {
     pub async fn update_telegram_packs(&self) -> CoreResult<()> {
         const KEY: &str = "sticker.telegram.checked.2";
         const DAY: u64 = 24 * 3600;
+        self.recognize_own_packs().await?;
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());

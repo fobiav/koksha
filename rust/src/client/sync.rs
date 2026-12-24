@@ -21,6 +21,10 @@ use crate::store::visible;
 const POS: &str = "stream.pos";
 const RESTORED: &str = "backup.restored";
 const PING_EVERY: Duration = Duration::from_secs(30);
+/// How long to wait for any answer to a ping: a phone that changed its network does not learn that
+/// the old connection is dead.
+const PONG_WAIT: Duration = Duration::from_secs(10);
+const CONNECT_WAIT: Duration = Duration::from_secs(20);
 const BACKOFF_MAX: Duration = Duration::from_secs(30);
 /// Close code "invalid token".
 const CLOSE_AUTH: u16 = 4000;
@@ -81,12 +85,19 @@ impl Client {
                     self.emit(ClientUpdate::connection(LinkState::Offline));
                     tokio::select! {
                         _ = tokio::time::sleep(backoff) => {}
+                        _ = self.inner.nudge.notified() => backoff = Duration::from_secs(1),
                         _ = stop.changed() => return,
                     }
                     backoff = (backoff * 2).min(BACKOFF_MAX);
                 }
             }
         }
+    }
+
+    /// Find out now whether the connection is alive, and connect if there is none: the phone woke up
+    /// or changed its network.
+    pub fn check_connection(&self) {
+        self.inner.nudge.notify_one();
     }
 
     /// Steps before the first connection: keys, the backup of keys, the room list.
@@ -140,14 +151,17 @@ impl Client {
             CoreError::new(CoreErrorKind::Network, e.to_string())
         };
         let connector = Connector::Rustls(Arc::new(tls_config()));
-        let (ws, _) = connect_async_tls_with_config(url.as_str(), None, false, Some(connector))
+        let connect = connect_async_tls_with_config(url.as_str(), None, false, Some(connector));
+        let (ws, _) = tokio::time::timeout(CONNECT_WAIT, connect)
             .await
+            .map_err(|_| CoreError::new(CoreErrorKind::Network, "no answer"))?
             .map_err(net)?;
         let (mut sink, mut stream) = ws.split();
         let since = self.inner.store.kv_i64(POS)?.unwrap_or(0);
         let auth = ClientMessage::Auth {
             token: self.inner.api.token().to_owned(),
             since,
+            away: self.away(),
         };
         sink.send(Message::text(json(&auth))).await.map_err(net)?;
 
@@ -155,13 +169,25 @@ impl Client {
         let mut ready = false;
         let mut ping = tokio::time::interval(PING_EVERY);
         ping.tick().await;
+        // When a ping went out that nothing has answered yet.
+        let mut asked: Option<tokio::time::Instant> = None;
         loop {
+            let silent = asked.map(|at| at + PONG_WAIT);
             tokio::select! {
                 _ = stop.changed() => {
                     let _ = sink.close().await;
                     return Ok((Ended::Stopped, ready));
                 }
-                _ = ping.tick() => {
+                () = async { tokio::time::sleep_until(silent.unwrap_or_else(tokio::time::Instant::now)).await }, if silent.is_some() => {
+                    return Ok((Ended::Lost, ready));
+                }
+                () = async {
+                    tokio::select! {
+                        _ = ping.tick() => {}
+                        () = self.inner.nudge.notified() => {}
+                    }
+                } => {
+                    asked.get_or_insert_with(tokio::time::Instant::now);
                     sink.send(Message::text(json(&ClientMessage::Ping))).await.map_err(net)?;
                 }
                 Some(out) = rx.recv() => {
@@ -169,6 +195,7 @@ impl Client {
                 }
                 msg = stream.next() => {
                     let Some(msg) = msg else { return Ok((Ended::Lost, ready)) };
+                    asked = None;
                     match msg.map_err(net)? {
                         Message::Text(t) => {
                             if let Ok(ctl) = serde_json::from_str::<ServerControl>(&t) {
@@ -179,8 +206,8 @@ impl Client {
                                     self.note_home_up();
                                     self.emit(ClientUpdate::connection(LinkState::Online));
                                     self.flush_pending();
-                                    if self.idle() {
-                                        let _ = tx.send(ClientMessage::Presence { idle: true });
+                                    if self.idle() || self.away() {
+                                        let _ = tx.send(self.device());
                                     }
                                     let me = self.clone();
                                     // If it failed, it is compared at the next connection.
@@ -189,6 +216,7 @@ impl Client {
                                         me.refresh_calls().await.ok();
                                         me.refresh_presence().await.ok();
                                         me.refresh_profiles().await.ok();
+                                        me.ask_missing_keys().ok();
                                     });
                                 }
                                 continue;
@@ -293,21 +321,38 @@ impl Client {
                 if device_id != self.inner.crypto.device_id() {
                     return Ok(());
                 }
-                match self
-                    .inner
-                    .crypto
-                    .handle_to_device(&sender, &sender_device, &content)
-                    .await?
-                {
+                let received = again_after_a_break(|| {
+                    self.inner
+                        .crypto
+                        .handle_to_device(&sender, &sender_device, &content)
+                });
+                match received.await? {
                     ToDevice::RoomKey(session) => {
                         self.retry_decrypt(&[session])?;
                         self.backup_soon();
+                    }
+                    ToDevice::RoomKeyRequest {
+                        sender,
+                        sender_device,
+                        content,
+                    } => {
+                        let me = self.clone();
+                        tokio::spawn(async move {
+                            me.answer_key_request(&sender, &sender_device, &content)
+                                .await
+                                .ok()
+                        });
                     }
                     ToDevice::CallKey {
                         sender,
                         sender_device,
                         key,
-                    } => self.accept_call_key(sender, sender_device, key).await?,
+                    } => {
+                        again_after_a_break(|| {
+                            self.accept_call_key(sender.clone(), sender_device.clone(), key.clone())
+                        })
+                        .await?;
+                    }
                     ToDevice::Secret {
                         sender,
                         sender_device,
@@ -383,6 +428,26 @@ impl Client {
             on,
         });
     }
+}
+
+/// A key comes once: if the server could not be asked about its sender, the key would be lost.
+/// Repeats the request after a short wait.
+async fn again_after_a_break<T, F: Future<Output = CoreResult<T>>>(
+    mut f: impl FnMut() -> F,
+) -> CoreResult<T> {
+    use koksha_proto::ErrorCode::{RateLimited, Unavailable};
+    for wait in [500, 1500, 3000] {
+        match f().await {
+            Err(e)
+                if e.kind == CoreErrorKind::Network
+                    || matches!(e.api_code, Some(RateLimited | Unavailable)) =>
+            {
+                tokio::time::sleep(Duration::from_millis(wait)).await;
+            }
+            done => return done,
+        }
+    }
+    f().await
 }
 
 fn unauthorized(e: &CoreError) -> bool {

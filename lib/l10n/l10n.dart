@@ -1709,7 +1709,7 @@ abstract class L10n {
   /// No description provided for @micCalQuietText.
   ///
   /// In en, this message translates to:
-  /// **'Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.'**
+  /// **'Keep quiet for 4 seconds: the noise of the room will be recorded. You can remove it from your voice later in the microphone settings.'**
   String get micCalQuietText;
 
   /// No description provided for @micCalNormal.
@@ -3409,6 +3409,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Remove pack'**
   String get stickerRemovePack;
+
+  /// Menu of an own sticker pack: erase it with its files from the server
+  ///
+  /// In en, this message translates to:
+  /// **'Delete completely'**
+  String get stickerDeletePack;
+
+  /// No description provided for @stickerDeletePackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the pack “{name}” completely?'**
+  String stickerDeletePackTitle(String name);
+
+  /// No description provided for @stickerDeletePackText.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack and its files are erased from the server. Stickers from it already sent to chats will no longer be shown, also for people who added the pack.'**
+  String get stickerDeletePackText;
 
   /// No description provided for @stickerRemove.
   ///
@@ -9374,6 +9392,48 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Camera'**
   String get attachCamera;
+
+  /// No description provided for @settingStayConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay connected when closed'**
+  String get settingStayConnected;
+
+  /// No description provided for @settingStayConnectedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and calls come even when Koksha is closed. The system shows a quiet line about it and the battery drains a little faster.'**
+  String get settingStayConnectedDescription;
+
+  /// No description provided for @connectionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Koksha is connected'**
+  String get connectionActive;
+
+  /// No description provided for @connectionChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get connectionChannel;
+
+  /// No description provided for @ringChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming calls'**
+  String get ringChannel;
+
+  /// No description provided for @micCalWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.'**
+  String get micCalWeak;
+
+  /// No description provided for @micCalOverload.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.'**
+  String get micCalOverload;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

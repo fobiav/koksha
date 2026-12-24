@@ -180,6 +180,28 @@ impl Client {
             .api
             .call(Method::POST, &["rooms", room_id, "call", "ping"], NO_BODY)
             .await
+            .ok();
+        self.compare_call(room_id).await
+    }
+
+    /// If news of the call was lost, this device does not know who is in it and gives them no key.
+    /// The answer may be older than news that has just come, so it is asked twice.
+    async fn compare_call(&self, room_id: &str) -> CoreResult<()> {
+        let known = self.cached_call(room_id);
+        let ask = || async {
+            let r: CoreResult<CallResponse> =
+                self.inner.api.get(&["rooms", room_id, "call"], &[]).await;
+            r.map(|r| r.call)
+        };
+        let now = ask().await?;
+        if now == known {
+            return Ok(());
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        if self.cached_call(room_id) == known && ask().await? == now {
+            self.set_call(room_id, now);
+        }
+        Ok(())
     }
 
     /// Send the call key to devices in the call (except the own one). `to`: only these devices
@@ -192,8 +214,16 @@ impl Client {
         index: u8,
         to: Vec<String>,
     ) -> CoreResult<()> {
+        // LiveKit tells about a participant before the event stream does: then ask the server.
+        let covers = |c: &CallState| {
+            to.iter().all(|t| {
+                c.members
+                    .iter()
+                    .any(|m| *t == format!("{}|{}", m.user, m.device_id))
+            })
+        };
         let call = match self.cached_call(room_id) {
-            Some(c) if c.call_id == call_id => c,
+            Some(c) if c.call_id == call_id && covers(&c) => c,
             _ => {
                 let r: CallResponse = self.inner.api.get(&["rooms", room_id, "call"], &[]).await?;
                 // The call has ended: nobody to send the key to.

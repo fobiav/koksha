@@ -9,6 +9,8 @@ import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:material_ui/material_ui.dart';
 
+import '../log.dart';
+import '../platform.dart';
 import '../rust/bridge/api/input.dart' as bridge;
 import '../settings/setting.dart' show MediaKind;
 import 'call_engine.dart';
@@ -82,11 +84,29 @@ class LiveKitEngine implements CallEngine {
 
   final _watching = <String, ScreenWatch>{};
 
+  /// Whoever comes back after a break in the connection is watched as before; after a longer
+  /// absence it is another stream.
+  static const _remember = Duration(minutes: 2);
+  final _goneSince = <String, DateTime>{};
+
   @override
   Stream<void> get changes => _changes.stream;
 
   @override
   bool get disconnected => _disconnected;
+
+  bool _lost = false;
+
+  @override
+  bool get lost => _lost;
+
+  /// The server does not want this device in the call; everything else is a broken connection.
+  static const _letGo = {
+    lk.DisconnectReason.clientInitiated,
+    lk.DisconnectReason.duplicateIdentity,
+    lk.DisconnectReason.participantRemoved,
+    lk.DisconnectReason.roomDeleted,
+  };
 
   void _changed() {
     if (!_changes.isClosed) _changes.add(null);
@@ -99,28 +119,96 @@ class LiveKitEngine implements CallEngine {
     highPassFilter: m.highPass,
   );
 
+  /// What [prepare] has made for [connect].
+  lk.AudioCaptureOptions _micCapture = const lk.AudioCaptureOptions();
+  CallDevices _chosen = const CallDevices();
+  lk.LocalAudioTrack? _microphone;
+  bool _closed = false;
+
+  /// Hung up: whoever waits for the connection stops waiting.
+  final _hungUp = Completer<void>();
+
+  /// An own track is being added to the call. Taking the connection apart at this moment breaks
+  /// the media library, so leaving waits for it, but not for long.
+  Future<void>? _publishing;
+  static const _publishingWait = Duration(seconds: 1);
+
+  Future<void> _publish(Future<void> work) => _publishing = work;
+
   @override
-  Future<void> connect({
-    required String url,
-    required String token,
-    Uint8List? key,
-    int keyIndex = 0,
+  Future<void> prepare({
     MicProcessing mic = const MicProcessing(),
     bool micOn = true,
     CallDevices devices = const CallDevices(),
   }) async {
-    // A disconnected device is skipped, the default one is used.
-    final present = devices == const CallDevices() ? const <String>{} : await _presentDevices();
-    String? id(String chosen) => present.contains(chosen) ? chosen : null;
-    final keys = await lk.BaseKeyProvider.create(sharedKey: true);
+    _micCapture = _micOptions(mic);
+    if (devices != const CallDevices()) {
+      // A disconnected device is skipped, the default one is used.
+      final list = await lk.Hardware.instance.enumerateDevices();
+      lk.MediaDevice? find(String id) => id.isEmpty ? null : list.where((d) => d.deviceId == id).firstOrNull;
+      final microphone = find(devices.microphone), speaker = find(devices.speaker);
+      _chosen = CallDevices(
+        microphone: microphone?.deviceId ?? '',
+        speaker: speaker?.deviceId ?? '',
+        camera: find(devices.camera)?.deviceId ?? '',
+      );
+      _micCapture = _micCapture.copyWith(deviceId: microphone?.deviceId);
+      if (isDesktop) {
+        if (microphone != null) await lk.Hardware.instance.selectAudioInput(microphone);
+        if (speaker != null) await lk.Hardware.instance.selectAudioOutput(speaker);
+      }
+    }
+    if (!micOn) return;
+    final track = await lk.LocalAudioTrack.create(_micCapture);
+    _closed ? await track.stop() : _microphone = track;
+  }
+
+  @override
+  Future<void> openMicrophone() async {
+    final track = _microphone;
+    _microphone = null;
+    if (track == null) {
+      // It did not open in advance: try once more.
+      if (_room?.localParticipant case final me?) await _publish(me.setMicrophoneEnabled(true));
+      return;
+    }
+    try {
+      final me = _closed ? null : _room?.localParticipant;
+      if (me == null) {
+        await track.stop();
+        return;
+      }
+      await _publish(me.publishAudioTrack(track));
+    } catch (_) {
+      await track.stop();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> connect({required String url, required String token, Uint8List? key, int keyIndex = 0}) async {
+    String? id(String chosen) => chosen.isEmpty ? null : chosen;
+    final devices = _chosen;
+    final keys = await lk.BaseKeyProvider.create(
+      sharedKey: true,
+      // Every key of a call is random, none follows from another. With a window, each frame of
+      // another key costs 16 slow derivations: the decryption falls behind the sound, and then puts
+      // the old key back over the new one, so the participant is not heard any more.
+      ratchetWindowSize: 0,
+      // A frame that came before the decryption is ready is noise, not sound.
+      discardFrameWhenCryptorNotReady: true,
+    );
     _keys = keys;
     if (key != null) await keys.setRawKey(key, keyIndex: keyIndex);
     final room = lk.Room(
       roomOptions: lk.RoomOptions(
         adaptiveStream: true,
         dynacast: true,
-        encryption: lk.E2EEOptions(keyProvider: keys),
-        defaultAudioCaptureOptions: _micOptions(mic).copyWith(deviceId: id(devices.microphone)),
+        // Not `encryption`: it would encrypt the data channel with the call key as well, and a
+        // participant without the key could never ask for it. Call data is encrypted by the core.
+        // ignore: deprecated_member_use
+        e2eeOptions: lk.E2EEOptions(keyProvider: keys),
+        defaultAudioCaptureOptions: _micCapture,
         defaultAudioOutputOptions: lk.AudioOutputOptions(deviceId: id(devices.speaker)),
         defaultCameraCaptureOptions: lk.CameraCaptureOptions(deviceId: id(devices.camera)),
       ),
@@ -129,13 +217,23 @@ class LiveKitEngine implements CallEngine {
     final listener = room.createListener();
     _listener = listener;
     listener
-      ..on<lk.RoomDisconnectedEvent>((_) {
+      ..on<lk.RoomDisconnectedEvent>((e) {
         _disconnected = true;
+        _lost = !_letGo.contains(e.reason);
+        appLog.add('Call', 'disconnected: ${e.reason?.name}');
         _changed();
       })
       // After a break in the network the room is built anew, and what others were
       // publishing meanwhile comes without an event.
-      ..on<lk.RoomReconnectedEvent>((_) => unawaited(_subscribeAll()))
+      ..on<lk.RoomReconnectingEvent>((_) => appLog.add('Call', 'the connection is lost, restoring'))
+      ..on<lk.RoomReconnectedEvent>((_) {
+        appLog.add('Call', 'the connection is restored');
+        unawaited(_subscribeAll());
+        _changed();
+        if (_publication(room.localParticipant!, lk.TrackSource.screenShareVideo) case final screen?) {
+          unawaited(_fitScreen(screen.track));
+        }
+      })
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
       ..on<lk.TrackSubscribedEvent>((e) => unawaited(_applyVolume(e.participant)))
       ..on<lk.DataReceivedEvent>((e) {
@@ -143,25 +241,70 @@ class LiveKitEngine implements CallEngine {
         if (topic == null || e.participantIdentity.isEmpty || _data.isClosed) return;
         _data.add(EngineData(identity: e.participantIdentity, topic: topic, data: Uint8List.fromList(e.data)));
       })
-      ..on<lk.ParticipantDisconnectedEvent>((e) => _watching.remove(e.participant.identity))
-      ..on<lk.RoomEvent>((_) => _changed());
+      ..on<lk.TrackE2EEStateEvent>(_onCryptoState)
+      ..on<lk.ParticipantDisconnectedEvent>((e) => _goneSince[e.participant.identity] = DateTime.now())
+      ..on<lk.ParticipantConnectedEvent>((e) {
+        final since = _goneSince.remove(e.participant.identity);
+        if (since != null && DateTime.now().difference(since) > _remember) _watching.remove(e.participant.identity);
+      })
+      // While the connection is being lost or restored the room is taken apart piece by piece:
+      // that is not news about the people and the streams.
+      ..on<lk.RoomEvent>((e) {
+        if (room.connectionState == lk.ConnectionState.connected) _changed();
+      });
     // Streams are not loaded by themselves: only voices and cameras are, a
     // stream comes with "Watch".
-    await room.connect(url, token, connectOptions: const lk.ConnectOptions(autoSubscribe: false));
+    final connecting = room.connect(url, token, connectOptions: const lk.ConnectOptions(autoSubscribe: false));
+    // Hung up while connecting: LiveKit would go on waiting for ten seconds more.
+    await Future.any([connecting, _hungUp.future]);
+    if (_closed) return connecting.then((_) => room.disconnect()).ignore();
     await _subscribeAll();
     _startMeter();
-    // Not every platform picks devices up from the room settings.
-    if (devices != const CallDevices()) await setDevices(devices);
-    if (micOn) await room.localParticipant?.setMicrophoneEnabled(true);
+    _watchdog = Timer.periodic(_healPeriod, (_) => unawaited(_heal()));
+    // A phone picks devices up only in a running call.
+    if (!isDesktop && devices != const CallDevices()) await setDevices(devices);
     _changed();
   }
 
-  Future<Set<String>> _presentDevices() async {
-    try {
-      return {for (final d in await lk.Hardware.instance.enumerateDevices()) d.deviceId};
-    } catch (_) {
-      return const {};
+  // --- repairs ---
+
+  static const _healPeriod = Duration(seconds: 3);
+  Timer? _watchdog;
+
+  /// How many checks in a row a wanted track has not been coming, by its sid.
+  final _missing = <String, int>{};
+
+  /// Someone's track is wanted but does not come: the news of it or the answer to the subscription
+  /// was lost. Subscribe again; if that does not help, start the subscription anew.
+  Future<void> _heal() async {
+    final room = _room;
+    if (room == null || room.connectionState != lk.ConnectionState.connected) return;
+    final missing = <String, int>{};
+    for (final p in [...room.remoteParticipants.values]) {
+      for (final pub in [...p.trackPublications.values]) {
+        if (!_wanted(p, pub.source) || pub.subscribed || !pub.subscriptionAllowed) continue;
+        final times = missing[pub.sid] = (_missing[pub.sid] ?? 0) + 1;
+        // One check may fall between the subscription and its answer.
+        if (times < 2) continue;
+        if (times == 2) appLog.add('Call', 'a ${pub.source.name} track does not come, subscribing again');
+        if (times.isOdd) await pub.unsubscribe();
+        await pub.subscribe();
+      }
     }
+    _missing
+      ..clear()
+      ..addAll(missing);
+  }
+
+  final _cryptoStates = <String, lk.E2EEState>{};
+
+  /// For the log: whose sound cannot be decrypted is the first question when someone is not heard.
+  void _onCryptoState(lk.TrackE2EEStateEvent e) {
+    final sid = e.publication.sid;
+    if (_cryptoStates[sid] == e.state) return;
+    _cryptoStates[sid] = e.state;
+    final whose = e.participant is lk.LocalParticipant ? 'own' : 'incoming';
+    appLog.add('Call', 'encryption of an $whose ${e.publication.source.name} track: ${e.state.name}');
   }
 
   @override
@@ -349,6 +492,9 @@ class LiveKitEngine implements CallEngine {
       if (p.identity.split('|').first == user) await _applyVolume(p);
     }
   }
+
+  @override
+  Map<String, ScreenWatch> get watched => _watching;
 
   @override
   Future<void> watchScreen(String identity, ScreenWatch mode) async {
@@ -566,38 +712,50 @@ class LiveKitEngine implements CallEngine {
     ScreenShareOptions options,
   ) async {
     final q = options.quality;
+    final trackId = video.mediaStreamTrack.id;
+    if (isWindows && (trackId == null || !bridge.markAsScreen(trackId: trackId))) {
+      appLog.add('Stream', 'the encoder does not know that this is a screen');
+    }
     final svc = options.codec == ScreenCodec.vp9 || options.codec == ScreenCodec.av1;
-    await me.publishVideoTrack(
-      video,
-      publishOptions: lk.VideoPublishOptions(
-        name: 'screen',
-        videoCodec: options.codec.name,
-        // No resolution layers: viewers always get full quality.
-        simulcast: false,
-        scalabilityMode: svc ? 'L1T3' : null,
-        backupVideoCodec: const lk.BackupVideoCodec(enabled: false),
-        screenShareEncoding: lk.VideoEncoding(
-          maxFramerate: q.fps,
-          maxBitrate: q.bitrate,
-          bitratePriority: lk.Priority.high,
+    await _publish(
+      me.publishVideoTrack(
+        video,
+        publishOptions: lk.VideoPublishOptions(
+          name: 'screen',
+          videoCodec: options.codec.name,
+          // No resolution layers: viewers always get full quality.
+          simulcast: false,
+          scalabilityMode: svc ? 'L1T3' : null,
+          backupVideoCodec: const lk.BackupVideoCodec(enabled: false),
+          screenShareEncoding: lk.VideoEncoding(
+            maxFramerate: q.fps,
+            maxBitrate: q.bitrate,
+            bitratePriority: lk.Priority.high,
+          ),
+          degradationPreference: q == ScreenQuality.sharp
+              ? lk.DegradationPreference.maintainResolution
+              : lk.DegradationPreference.balanced,
         ),
-        degradationPreference: q == ScreenQuality.sharp
-            ? lk.DegradationPreference.maintainResolution
-            : lk.DegradationPreference.balanced,
       ),
     );
     // The capture gives the screen in its native size; scale it down to the
     // chosen one.
     final area = bridge.sourceSize(sourceId: source.id, window: source.window);
-    final scale = area == null ? 1.0 : math.max(1.0, math.max(area.width / q.width, area.height / q.height));
-    final sender = video.sender;
-    if (scale > 1 && sender != null) {
-      final params = sender.parameters;
-      for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
-        e.scaleResolutionDownBy = scale;
-      }
-      await sender.setParameters(params);
+    _screenScale = area == null ? 1.0 : math.max(1.0, math.max(area.width / q.width, area.height / q.height));
+    await _fitScreen(video);
+  }
+
+  double _screenScale = 1;
+
+  /// LiveKit does not know the scale and loses it when it publishes the stream anew after a break.
+  Future<void> _fitScreen(lk.Track? video) async {
+    final sender = video?.sender;
+    if (_screenScale <= 1 || sender == null) return;
+    final params = sender.parameters;
+    for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
+      e.scaleResolutionDownBy = _screenScale;
     }
+    await sender.setParameters(params);
   }
 
   @override
@@ -672,7 +830,7 @@ class LiveKitEngine implements CallEngine {
 
   @override
   Future<void> setMicrophone(bool on) async {
-    await _room?.localParticipant?.setMicrophoneEnabled(on);
+    if (_room?.localParticipant case final me? when !_closed) await _publish(me.setMicrophoneEnabled(on));
     _changed();
   }
 
@@ -687,12 +845,15 @@ class LiveKitEngine implements CallEngine {
     if (me == null) return;
     _mirror = mirror;
     if (on) {
-      final present = device.isNotEmpty && (await _presentDevices()).contains(device);
-      await me.setCameraEnabled(
-        true,
-        cameraCaptureOptions: lk.CameraCaptureOptions(
-          deviceId: present ? device : null,
-          params: _cameraParams[quality]!,
+      final present = device.isNotEmpty && (await systemMediaDevices()).any((d) => d.id == device);
+      if (_closed) return;
+      await _publish(
+        me.setCameraEnabled(
+          true,
+          cameraCaptureOptions: lk.CameraCaptureOptions(
+            deviceId: present ? device : null,
+            params: _cameraParams[quality]!,
+          ),
         ),
       );
     } else if (_publication(me, lk.TrackSource.camera) case final pub?) {
@@ -705,10 +866,21 @@ class LiveKitEngine implements CallEngine {
 
   @override
   Future<void> disconnect() async {
+    _closed = true;
+    if (!_hungUp.isCompleted) _hungUp.complete();
     _meter?.cancel();
-    _meter = null;
+    _watchdog?.cancel();
+    _meter = _watchdog = null;
+    final unused = _microphone;
+    _microphone = null;
+    await unused?.stop();
     await _idleScreen?.stop();
     _idleScreen = null;
+    try {
+      await _publishing?.timeout(_publishingWait);
+    } catch (_) {
+      // Its own error goes to whoever started it.
+    }
     await _listener?.dispose();
     await _previews?.cancel();
     _previews = null;

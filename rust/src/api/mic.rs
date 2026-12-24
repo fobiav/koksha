@@ -135,6 +135,11 @@ pub fn mic_hold_volume(enabled: bool) {
     mic::hold_volume(enabled);
 }
 
+/// Make sure that WebRTC can open the sound cards of this computer (before connecting to a call).
+pub fn mic_prepare() {
+    mic::prepare();
+}
+
 /// Attach processing to the call microphone (after connecting to it).
 #[frb(sync)]
 pub fn mic_attach() -> bool {

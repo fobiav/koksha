@@ -911,7 +911,7 @@ class L10nDe extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Sei 4 Sekunden still: Das Raumgeräusch wird aufgenommen und aus deiner Stimme entfernt.';
+      'Sei 4 Sekunden still: Das Geräusch des Raums wird aufgenommen. In den Mikrofoneinstellungen kannst du es später aus der Stimme entfernen.';
 
   @override
   String get micCalNormal => 'Normale Stimme';
@@ -1867,6 +1867,18 @@ class L10nDe extends L10n {
 
   @override
   String get stickerRemovePack => 'Paket entfernen';
+
+  @override
+  String get stickerDeletePack => 'Vollständig löschen';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'Paket „$name“ vollständig löschen?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'Das Paket und seine Dateien werden vom Server gelöscht. Bereits gesendete Sticker daraus werden in Chats nicht mehr angezeigt, auch nicht bei Personen, die das Paket hinzugefügt haben.';
 
   @override
   String get stickerRemove => 'Sticker entfernen';
@@ -5251,4 +5263,28 @@ class L10nDe extends L10n {
 
   @override
   String get attachCamera => 'Kamera';
+
+  @override
+  String get settingStayConnected => 'Auch geschlossen verbunden bleiben';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Nachrichten und Anrufe kommen auch an, wenn Koksha geschlossen ist. Das System zeigt dazu eine stille Zeile, der Akku hält etwas kürzer.';
+
+  @override
+  String get connectionActive => 'Koksha ist verbunden';
+
+  @override
+  String get connectionChannel => 'Verbindung';
+
+  @override
+  String get ringChannel => 'Eingehende Anrufe';
+
+  @override
+  String get micCalWeak =>
+      'Das Mikrofon ist sehr leise. Koksha verstärkt es, aber der Klang wird sauberer, wenn du den Pegel in Windows oder an der Soundkarte erhöhst.';
+
+  @override
+  String get micCalOverload =>
+      'Das Mikrofon ist zu laut, der Klang übersteuert. Senke den Pegel in Windows oder an der Soundkarte und kalibriere erneut.';
 }

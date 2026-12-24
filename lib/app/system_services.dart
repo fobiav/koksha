@@ -9,6 +9,7 @@ import '../core/desktop/desktop.dart';
 import '../core/messaging/presence.dart';
 import '../core/messaging/secret.dart';
 import '../core/notifications/call_service.dart';
+import '../core/notifications/connection.dart';
 import '../core/notifications/notifications.dart';
 import '../core/platform.dart';
 import '../core/update/update.dart';
@@ -30,6 +31,9 @@ class SystemServices extends ConsumerStatefulWidget {
 }
 
 class _SystemServicesState extends ConsumerState<SystemServices> {
+  /// The window has been on the screen at least once.
+  bool _seen = false;
+
   /// Any human action resets "sleeping" (see [IdleTracker]).
   void _touch() => ref.read(idleTrackerProvider)?.touch();
 
@@ -69,6 +73,11 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(micMemoryProvider);
     ref.watch(incomingRingProvider);
     ref.watch(callServiceProvider);
+    ref.watch(phoneConnectionProvider);
+    ref.watch(phoneAwayProvider);
+    ref.watch(phoneRingProvider);
+    // On a phone the app may run without a window: there is nothing to draw.
+    _seen = _seen || ref.watch(appOnScreenProvider);
     ref.watch(screenPenProvider);
     ref.watch(drawHotkeysProvider);
     ref.watch(controlPanelProvider);
@@ -77,7 +86,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
       onPointerDown: (_) => _touch(),
       onPointerHover: (_) => _touch(),
       onPointerSignal: (_) => _touch(),
-      child: widget.child,
+      child: _seen ? widget.child : const SizedBox.shrink(),
     );
   }
 }

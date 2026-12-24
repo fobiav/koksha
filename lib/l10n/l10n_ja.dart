@@ -875,7 +875,8 @@ class L10nJa extends L10n {
   String get micCalQuiet => '静かに';
 
   @override
-  String get micCalQuietText => '4秒間静かにしてください。部屋のノイズを録音し、声から取り除きます。';
+  String get micCalQuietText =>
+      '4 秒間静かにしてください。部屋の雑音を録音します。あとでマイクの設定から声の雑音を取り除けます。';
 
   @override
   String get micCalNormal => '普段の声';
@@ -1802,6 +1803,18 @@ class L10nJa extends L10n {
 
   @override
   String get stickerRemovePack => 'セットを外す';
+
+  @override
+  String get stickerDeletePack => '完全に削除';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'セット「$name」を完全に削除しますか？';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'セットとそのファイルがサーバーから消去されます。送信済みのステッカーは、セットを追加した人も含めてチャットに表示されなくなります。';
 
   @override
   String get stickerRemove => 'スタンプを外す';
@@ -5095,4 +5108,28 @@ class L10nJa extends L10n {
 
   @override
   String get attachCamera => 'カメラ';
+
+  @override
+  String get settingStayConnected => '閉じていても接続を保つ';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Koksha を閉じていてもメッセージと通話が届きます。通知欄に音の出ない表示が残り、電池の減りが少し早くなります。';
+
+  @override
+  String get connectionActive => 'Koksha は接続中です';
+
+  @override
+  String get connectionChannel => '接続';
+
+  @override
+  String get ringChannel => '着信';
+
+  @override
+  String get micCalWeak =>
+      'マイクの音がとても小さいです。Koksha が大きくしますが、Windows またはオーディオ機器で入力レベルを上げると音がよりきれいになります。';
+
+  @override
+  String get micCalOverload =>
+      'マイクの音が大きすぎて音が割れています。Windows またはオーディオ機器で入力レベルを下げてから、もう一度調整してください。';
 }

@@ -901,7 +901,7 @@ class L10nUk extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Помовчіть 4 секунди: шум кімнати запишеться й буде прибраний із голосу.';
+      'Помовчіть 4 секунди: запишеться шум кімнати. Прибирати його з голосу можна потім увімкнути в налаштуваннях мікрофона.';
 
   @override
   String get micCalNormal => 'Звичайний голос';
@@ -1853,6 +1853,18 @@ class L10nUk extends L10n {
 
   @override
   String get stickerRemovePack => 'Прибрати набір';
+
+  @override
+  String get stickerDeletePack => 'Видалити повністю';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'Видалити набір «$name» повністю?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'Набір і його файли зітруться із сервера. Уже надіслані з нього стікери перестануть показуватися в чатах, і в тих, хто додав набір собі, також.';
 
   @override
   String get stickerRemove => 'Прибрати стікер';
@@ -5221,4 +5233,28 @@ class L10nUk extends L10n {
 
   @override
   String get attachCamera => 'Камера';
+
+  @override
+  String get settingStayConnected => 'Залишатися на зв\'язку, коли закрито';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Повідомлення та дзвінки надходять, навіть якщо Koksha закрита. У шторці висить тихий рядок про це, батарея витрачається трохи швидше.';
+
+  @override
+  String get connectionActive => 'Koksha на зв\'язку';
+
+  @override
+  String get connectionChannel => 'Зв\'язок';
+
+  @override
+  String get ringChannel => 'Вхідні дзвінки';
+
+  @override
+  String get micCalWeak =>
+      'Мікрофон дуже тихий. Koksha зробить його гучнішим, але звук буде чистішим, якщо збільшити рівень у Windows або на звуковій карті.';
+
+  @override
+  String get micCalOverload =>
+      'Мікрофон занадто гучний, звук перевантажується. Зменште рівень у Windows або на звуковій карті й пройдіть калібрування ще раз.';
 }

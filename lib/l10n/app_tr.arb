@@ -266,7 +266,7 @@
   "micCalLater": "Şimdi değil",
   "micCalStep": "Adım {step}/{total}",
   "micCalQuiet": "Sessizlik",
-  "micCalQuietText": "4 saniye sessiz olun: odanın gürültüsü kaydedilip sesinizden çıkarılacak.",
+  "micCalQuietText": "4 saniye sessiz kalın: odanın gürültüsü kaydedilecek. Daha sonra mikrofon ayarlarından sesinizden kaldırabilirsiniz.",
   "micCalNormal": "Normal ses",
   "micCalNormalText": "“Kaydet”e basın ve metni arkadaşlarınızla konuştuğunuz gibi okuyun.",
   "micCalReadNormal": "O sabah şehir sessizdi. Dükkânlar yeni açılıyor, sokağa taze ekmek kokusu yayılıyordu. Kahvemi aldım, pencerenin yanına oturdum ve güzel bir günün güzel bir sohbetle başladığını düşündüm.",
@@ -550,6 +550,9 @@
   "stickerSave": "Kaydet",
   "stickerEditPack": "Paketi düzenle",
   "stickerRemovePack": "Paketi çıkar",
+  "stickerDeletePack": "Tamamen sil",
+  "stickerDeletePackTitle": "“{name}” paketi tamamen silinsin mi?",
+  "stickerDeletePackText": "Paket ve dosyaları sunucudan silinir. Daha önce gönderilen çıkartmalar, paketi ekleyenler dahil artık sohbetlerde görünmez.",
   "stickerRemove": "Çıkartmayı çıkar",
   "stickerAddPack": "“{name}” paketini ekle",
   "stickerImporting": "Çıkartmalar ekleniyor",
@@ -1542,5 +1545,12 @@
   "voiceHold": "Kaydetmek için basılı tut, göndermek için bırak",
   "voiceSlide": "‹ İptal    Yukarı: kilitle",
   "voiceDenied": "Telefon ayarlarından mikrofona izin ver",
-  "attachCamera": "Kamera"
+  "attachCamera": "Kamera",
+  "settingStayConnected": "Kapalıyken bağlı kal",
+  "settingStayConnectedDescription": "Koksha kapalıyken bile mesajlar ve aramalar gelir. Sistem bununla ilgili sessiz bir satır gösterir, pil biraz daha hızlı tükenir.",
+  "connectionActive": "Koksha bağlı",
+  "connectionChannel": "Bağlantı",
+  "ringChannel": "Gelen aramalar",
+  "micCalWeak": "Mikrofon çok sessiz. Koksha sesi yükseltir, ancak düzeyi Windows'ta veya ses kartında artırırsanız ses daha temiz olur.",
+  "micCalOverload": "Mikrofon çok yüksek, ses bozuluyor. Düzeyi Windows'ta veya ses kartında azaltın ve yeniden kalibre edin."
 }

@@ -8,6 +8,10 @@ class FakeMicrophone implements Microphone {
   double learned = 0;
   final holds = <bool>[];
   int attached = 0;
+
+  @override
+  Future<void> prepare() async {}
+
   final started = <(String, String)>[];
   int stopped = 0;
   bool listening = false;
@@ -50,7 +54,7 @@ class FakeMicrophone implements Microphone {
   Future<double?> measureVoice(Duration time) async => voices.removeAt(0);
 
   @override
-  double gainFor(double voice) => -23 - voice;
+  double gainFor(double voice) => -20 - voice;
 
   @override
   Future<List<double>> learnNoise() async => noise;

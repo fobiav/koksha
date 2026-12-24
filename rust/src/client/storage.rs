@@ -1,7 +1,7 @@
 //! Space for files on the own server (spec 03 §3.5): own uploads with names known only to the
 //! device, and deleting them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use koksha_proto::files::{MyFiles, parse_file_uri};
 use serde_json::Value;
@@ -45,6 +45,12 @@ impl Client {
             used: mine.used,
             quota: mine.quota,
         })
+    }
+
+    /// Addresses of own uploads.
+    pub(super) async fn own_uploads(&self) -> CoreResult<HashSet<String>> {
+        let mine: MyFiles = self.inner.api.get(&["files"], &[]).await?;
+        Ok(mine.files.into_iter().map(|f| f.uri).collect())
     }
 
     /// Delete own uploads. Already deleted and foreign ones are skipped.

@@ -898,7 +898,7 @@ class L10nTr extends L10n {
 
   @override
   String get micCalQuietText =>
-      '4 saniye sessiz olun: odanın gürültüsü kaydedilip sesinizden çıkarılacak.';
+      '4 saniye sessiz kalın: odanın gürültüsü kaydedilecek. Daha sonra mikrofon ayarlarından sesinizden kaldırabilirsiniz.';
 
   @override
   String get micCalNormal => 'Normal ses';
@@ -1850,6 +1850,18 @@ class L10nTr extends L10n {
 
   @override
   String get stickerRemovePack => 'Paketi çıkar';
+
+  @override
+  String get stickerDeletePack => 'Tamamen sil';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return '“$name” paketi tamamen silinsin mi?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'Paket ve dosyaları sunucudan silinir. Daha önce gönderilen çıkartmalar, paketi ekleyenler dahil artık sohbetlerde görünmez.';
 
   @override
   String get stickerRemove => 'Çıkartmayı çıkar';
@@ -5213,4 +5225,28 @@ class L10nTr extends L10n {
 
   @override
   String get attachCamera => 'Kamera';
+
+  @override
+  String get settingStayConnected => 'Kapalıyken bağlı kal';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Koksha kapalıyken bile mesajlar ve aramalar gelir. Sistem bununla ilgili sessiz bir satır gösterir, pil biraz daha hızlı tükenir.';
+
+  @override
+  String get connectionActive => 'Koksha bağlı';
+
+  @override
+  String get connectionChannel => 'Bağlantı';
+
+  @override
+  String get ringChannel => 'Gelen aramalar';
+
+  @override
+  String get micCalWeak =>
+      'Mikrofon çok sessiz. Koksha sesi yükseltir, ancak düzeyi Windows\'ta veya ses kartında artırırsanız ses daha temiz olur.';
+
+  @override
+  String get micCalOverload =>
+      'Mikrofon çok yüksek, ses bozuluyor. Düzeyi Windows\'ta veya ses kartında azaltın ve yeniden kalibre edin.';
 }

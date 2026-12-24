@@ -77,6 +77,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> cancelScheduled({required String id, required String roomId});
 
+  /// Find out now whether the connection is alive (the phone woke up or changed its network).
+  void checkConnection();
+
   /// A personal app setting shared by own devices.
   String? clientPref({required String key});
 
@@ -141,6 +144,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   /// Delete own uploads from the server.
   Future<void> deleteServerFiles({required List<String> uris});
+
+  /// Delete an own pack with its files from the server.
+  Future<void> deleteStickerPack({required StickerPackRef pack});
 
   void discardPending({required String txnId});
 
@@ -415,6 +421,10 @@ abstract class KokshaClient implements RustOpaqueInterface {
   });
 
   Future<void> setAlias({required String address, String? alias});
+
+  /// The app is closed or in the background of a phone: it only receives, the person is not
+  /// online.
+  void setAway({required bool away});
 
   Future<void> setBlocked({required String address, required bool blocked});
 

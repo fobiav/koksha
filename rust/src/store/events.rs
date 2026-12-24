@@ -315,6 +315,42 @@ impl Store {
             .collect()
     }
 
+    /// Undecrypted events sent after `since`, the newest first.
+    pub fn waiting_since(&self, since: i64) -> CoreResult<Vec<RoomEvent>> {
+        self.raw_events(
+            "SELECT raw FROM events WHERE session_id IS NOT NULL AND body IS NULL AND redacted = 0
+             AND origin_ts > ?1 ORDER BY origin_ts DESC LIMIT 500",
+            params![since],
+        )
+    }
+
+    pub fn event(&self, event_id: &str) -> CoreResult<Option<RoomEvent>> {
+        let found = self.raw_events(
+            "SELECT raw FROM events WHERE event_id = ?1 AND redacted = 0",
+            params![event_id],
+        )?;
+        Ok(found.into_iter().next())
+    }
+
+    /// Saved changes of the members of a room, in order.
+    pub fn member_events(&self, room_id: &str) -> CoreResult<Vec<RoomEvent>> {
+        self.raw_events(
+            "SELECT raw FROM events WHERE room_id = ?1 AND kind = ?2 ORDER BY seq",
+            params![room_id, koksha_proto::room::event_type::MEMBER],
+        )
+    }
+
+    fn raw_events(&self, sql: &str, args: &[&dyn rusqlite::ToSql]) -> CoreResult<Vec<RoomEvent>> {
+        let db = self.db();
+        let mut st = db.prepare(sql)?;
+        let raws: Vec<String> = st
+            .query_map(args, |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        raws.iter()
+            .map(|r| serde_json::from_str(r).map_err(json_err))
+            .collect()
+    }
+
     /// The smallest and largest saved `seq` of a room.
     pub fn seq_range(&self, room_id: &str) -> CoreResult<Option<(i64, i64)>> {
         let r: (Option<i64>, Option<i64>) = self.db().query_row(

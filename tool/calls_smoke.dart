@@ -1,0 +1,499 @@
+// Checks calls on a real LiveKit server (not in tests: there is no media there): several people
+// join, leave, come back at once, lose keys; everyone must hear everyone. Built instead of
+// `main.dart`:
+//
+//   livekit-server --dev --bind 127.0.0.1
+//   flutter build linux --release -t tool/calls_smoke.dart
+//
+// The microphone must give some sound (for example, a tone in a PulseAudio null sink). The result
+// goes to the file from KOKSHA_SMOKE_OUT; the exit code is 0 or 1.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+// ignore: depend_on_referenced_packages
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
+// Only to sign tokens of the local server; it comes with other packages.
+// ignore: depend_on_referenced_packages
+import 'package:crypto/crypto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/microphone.dart';
+import 'package:koksha/core/log.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/rust/bridge/frb_generated.dart';
+import 'package:koksha/core/settings/settings_registry.dart';
+import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/sound/sounds.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../test/support/fake_client.dart';
+import '../test/support/fake_engine.dart';
+import '../test/support/fake_microphone.dart';
+
+final _log = StringBuffer();
+var _failed = false;
+
+/// The check has ended: the participants may close.
+var _over = false;
+
+void _say(String line) {
+  _log.writeln(line);
+  stdout.writeln(line);
+}
+
+String _token(String identity) {
+  String part(List<int> b) => base64Url.encode(b).replaceAll('=', '');
+  final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  final head = part(utf8.encode('{"alg":"HS256","typ":"JWT"}'));
+  final body = part(
+    utf8.encode(
+      jsonEncode({
+        'iss': 'devkey',
+        'sub': identity,
+        'nbf': now - 10,
+        'exp': now + 3600,
+        'video': {'roomJoin': true, 'room': 'smoke', 'canPublish': true, 'canSubscribe': true, 'canPublishData': true},
+      }),
+    ),
+  );
+  final sign = Hmac(sha256, utf8.encode('secret')).convert(utf8.encode('$head.$body'));
+  return '$head.$body.${part(sign.bytes)}';
+}
+
+/// Messages between the processes: a JSON object per line.
+extension on Socket {
+  void tell(Map<String, Object?> m) => write('${jsonEncode(m)}\n');
+  Stream<Map<String, Object?>> get told => cast<List<int>>()
+      .transform(utf8.decoder)
+      .transform(const LineSplitter())
+      .map((l) => jsonDecode(l) as Map<String, Object?>);
+}
+
+/// The Koksha server in the main process: who is in the call; keys go between devices with a delay
+/// and can be lost.
+class _Server {
+  final people = <_Person>[];
+  final members = <({String user, int at})>[];
+  int _at = 0;
+
+  /// Keys to these people do not arrive.
+  final losing = <String>{};
+
+  static const delay = Duration(milliseconds: 60);
+
+  Map<String, Object?> get info => {
+    'id': 'c',
+    'members': [
+      for (final m in members) {'user': m.user, 'at': m.at},
+    ],
+  };
+
+  void _later(_Person p, Map<String, Object?> m) => unawaited(Future.delayed(delay, () => p.socket.tell(m)));
+
+  void _tell() {
+    final now = members.isEmpty ? null : info;
+    for (final p in people) {
+      _later(p, {'t': 'call', 'call': now});
+    }
+  }
+
+  void handle(_Person from, Map<String, Object?> m) {
+    switch (m['t']) {
+      case 'hears':
+        from.hears = {...(m['who']! as List).cast<String>()};
+      case 'sees':
+        from
+          ..fps = m['fps']! as int
+          ..height = m['height']! as int;
+      case 'done':
+        from.done(m['command']! as int, m['error'] as String?);
+      case 'ask':
+        if (m['what'] == 'join' && !members.any((x) => x.user == from.user)) {
+          members.add((user: from.user, at: ++_at));
+          _tell();
+        }
+        if (m['what'] == 'leave') {
+          members.removeWhere((x) => x.user == from.user);
+          _tell();
+        }
+        _later(from, {'t': 'answer', 'n': m['n'], 'call': members.isEmpty ? null : info});
+      case 'key':
+        final to = (m['to']! as List).cast<String>();
+        for (final p in people) {
+          if (p == from || !members.any((x) => x.user == p.user) || losing.contains(p.user)) continue;
+          if (to.isEmpty || to.contains('${p.user}|D')) _later(p, {...m, 'from': from.user});
+        }
+    }
+  }
+}
+
+/// A participant as the main process sees them.
+class _Person {
+  _Person(this.user, this.socket);
+
+  final String user;
+  final Socket socket;
+  Set<String> hears = {};
+  final _running = <int, Completer<void>>{};
+  int _last = 0;
+
+  void done(int command, String? error) {
+    final c = _running.remove(command);
+    error == null ? c?.complete() : c?.completeError(StateError(error));
+  }
+
+  Future<void> _command(String what, [String? user]) {
+    final n = ++_last;
+    final done = _running[n] = Completer<void>();
+    socket.tell({'t': what, 'user': user, 'command': n});
+    return done.future;
+  }
+
+  Future<void> join() => _command('join');
+  Future<void> leave() => _command('leave');
+  Future<void> share() => _command('share');
+  Future<void> watch(String user) => _command('watch', user);
+
+  /// Frames per second and height of the watched stream.
+  int fps = 0, height = 0;
+}
+
+/// The client of a participant, in a process of their own.
+class _Client extends FakeClient {
+  _Client(this.user, this.socket);
+
+  final String user;
+  final Socket socket;
+  final _asked = <int, Completer<CallInfo?>>{};
+  int _n = 0;
+
+  CallInfo? _info(Object? raw) {
+    if (raw is! Map) return null;
+    return CallInfo(
+      callId: raw['id'] as String,
+      roomId: '!r',
+      startedBy: 'a@x',
+      startedAt: 1,
+      members: [
+        for (final m in raw['members'] as List)
+          CallMemberInfo(
+            user: (m as Map)['user'] as String,
+            name: m['user'] as String,
+            deviceId: 'D',
+            joinedAt: m['at'] as int,
+            muted: false,
+            me: m['user'] == user,
+          ),
+      ],
+    );
+  }
+
+  void handle(Map<String, Object?> m) {
+    switch (m['t']) {
+      case 'call':
+        push(ClientUpdate(kind: UpdateKind.call, roomId: '!r', users: const [], call: _info(m['call'])));
+      case 'answer':
+        _asked.remove(m['n'])?.complete(_info(m['call']));
+      case 'key':
+        push(
+          ClientUpdate(
+            kind: UpdateKind.callKey,
+            roomId: '!r',
+            users: const [],
+            callKey: CallKey(
+              roomId: '!r',
+              callId: m['call']! as String,
+              key: base64Decode(m['key']! as String),
+              index: m['index']! as int,
+              sender: m['from']! as String,
+              senderDevice: 'D',
+            ),
+          ),
+        );
+    }
+  }
+
+  Future<CallInfo?> _ask(String what) {
+    final n = _n++;
+    final answer = _asked[n] = Completer();
+    socket.tell({'t': 'ask', 'what': what, 'n': n});
+    return answer.future;
+  }
+
+  @override
+  String me() => user;
+
+  @override
+  Future<JoinedCall> joinCall({required String roomId}) async => JoinedCall(
+    call: (await _ask('join'))!,
+    url: 'ws://127.0.0.1:7880',
+    livekitRoom: 'smoke',
+    token: _token('$user|D'),
+    identity: '$user|D',
+  );
+
+  @override
+  Future<void> leaveCall({required String roomId}) => _ask('leave');
+
+  @override
+  Future<CallInfo?> call({required String roomId}) => _ask('call');
+
+  @override
+  Future<void> sendCallKey({
+    required String roomId,
+    required String callId,
+    required List<int> key,
+    required int index,
+    required List<String> to,
+  }) async => socket.tell({'t': 'key', 'call': callId, 'key': base64Encode(key), 'index': index, 'to': to});
+}
+
+/// The process of one participant: does what the main one says and tells whom it hears.
+Future<void> _participant(String user, int port) async {
+  await RustLib.init();
+  final socket = await Socket.connect('127.0.0.1', port);
+  final client = _Client(user, socket);
+  final box = ProviderContainer(
+    overrides: [
+      clientProvider.overrideWithValue(client),
+      soundPlayerProvider.overrideWithValue(FakeSounds()),
+      callCipherProvider.overrideWithValue(FakeCipher()),
+      microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
+    ],
+  );
+  // The tone in the microphone is steady, noise suppression would remove it.
+  box.read(settingsProvider.notifier)
+    ..set(noiseSuppressionSetting, false)
+    ..set(echoCancellationSetting, false)
+    ..set(autoGainSetting, false);
+  if (Platform.environment['KOKSHA_SMOKE_QUALITY'] case final name?) {
+    box.read(settingsProvider.notifier).set(screenQualitySetting, ScreenQuality.values.byName(name));
+  }
+  if (Platform.environment['KOKSHA_SMOKE_CODEC'] case final name?) {
+    box.read(settingsProvider.notifier).set(screenCodecSetting, ScreenCodec.values.byName(name));
+  }
+  box.listen(activeCallProvider, (_, _) {});
+  await appLog.open('${Directory.systemTemp.path}/koksha-smoke-${user.split('@').first}');
+  final ctl = box.read(activeCallProvider.notifier);
+  socket.tell({'t': 'hello', 'user': user});
+  Timer.periodic(const Duration(milliseconds: 30), (_) {
+    socket.tell({
+      't': 'hears',
+      'who': [
+        for (final p in box.read(activeCallProvider)?.participants ?? const <EngineParticipant>[])
+          if (!p.local && p.speaking) p.user,
+      ],
+    });
+  });
+  Timer.periodic(const Duration(seconds: 1), (_) async {
+    final stats = await ctl.engine?.stats();
+    final video = stats?.videoIn ?? stats?.videoOut;
+    socket.tell({'t': 'sees', 'fps': video?.fps ?? 0, 'height': video?.height ?? 0});
+  });
+  await for (final m in socket.told) {
+    Future<void> run(Future<void> f) {
+      final done = {'t': 'done', 'command': m['command']};
+      return f.then((_) => socket.tell(done), onError: (Object e) => socket.tell({...done, 'error': '$e'}));
+    }
+
+    switch (m['t']) {
+      case 'join':
+        unawaited(run(ctl.join('!r')));
+      case 'leave':
+        unawaited(run(ctl.leave()));
+      case 'share':
+        unawaited(run(ctl.screenSources().then((s) => ctl.startScreenShare(s.firstWhere((x) => !x.window)))));
+      case 'watch':
+        unawaited(run(ctl.watchScreen('${m['user']}|D', ScreenWatch.full)));
+      default:
+        client.handle(m);
+    }
+  }
+  exit(0);
+}
+
+/// Waits until everyone in the call hears everyone else, for a second without a break.
+Future<void> _heard(String what, _Server server, {int limit = 15}) async {
+  // A build machine with Windows has no sound devices, only the stream is checked there.
+  if (Platform.isWindows) return;
+  final clock = Stopwatch()..start();
+  int? since;
+  var missing = '';
+  while (clock.elapsed.inSeconds < limit) {
+    final here = [
+      for (final p in server.people)
+        if (server.members.any((m) => m.user == p.user)) p,
+    ];
+    missing = [
+      for (final p in here)
+        for (final other in here)
+          if (other != p && !p.hears.contains(other.user)) '${p.user} does not hear ${other.user}',
+    ].join(', ');
+    if (missing.isEmpty) {
+      since ??= clock.elapsedMilliseconds;
+      if (clock.elapsedMilliseconds - since > 1000) return _say('ok   $what: heard in $since ms');
+    } else {
+      since = null;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  _failed = true;
+  _say('FAIL $what: $missing');
+}
+
+Future<void> _run() async {
+  final server = _Server();
+  final socket = await ServerSocket.bind('127.0.0.1', 0);
+  final all = Completer<void>();
+  socket.listen((s) {
+    _Person? person;
+    s.told.listen((m) {
+      if (person case final p?) return server.handle(p, m);
+      server.people.add(person = _Person(m['user']! as String, s));
+      if (server.people.length == 3) all.complete();
+    });
+  });
+  for (final user in ['a@x', 'b@x', 'c@x']) {
+    unawaited(
+      Process.run(
+        Platform.resolvedExecutable,
+        const [],
+        environment: {'KOKSHA_SMOKE_USER': user, 'KOKSHA_SMOKE_PORT': '${socket.port}'},
+      ).then((r) {
+        if (_over) return;
+        _failed = true;
+        _say('FAIL $user closed by itself, code ${r.exitCode}');
+      }),
+    );
+  }
+  await all.future.timeout(const Duration(seconds: 60));
+  server.people.sort((a, b) => a.user.compareTo(b.user));
+  final [a, b, c] = server.people;
+  Future<void> timed(String what, Future<void> f) async {
+    final clock = Stopwatch()..start();
+    await f;
+    _say('     $what: ${clock.elapsedMilliseconds} ms');
+  }
+
+  await timed('A joins', a.join());
+  await timed('B joins', b.join());
+  await _heard('two people', server);
+  await timed('C joins', c.join());
+  await _heard('three people', server);
+  if (int.tryParse(Platform.environment['KOKSHA_SMOKE_HURRY'] ?? '') case final times?) {
+    await _hurry(b, times);
+    return _heard('after the quick leaves', server);
+  }
+  final streamOnly = Platform.environment['KOKSHA_SMOKE_STREAM'] != null;
+  for (var i = 1; i <= 4 && !streamOnly; i++) {
+    await b.leave();
+    await b.join();
+    await _heard('B left and came back at once, $i', server);
+  }
+  for (var i = 1; i <= 3 && !streamOnly; i++) {
+    await a.leave();
+    await a.join();
+    await _heard('the keeper left and came back at once, $i', server);
+  }
+  await Future.wait([a.leave(), b.leave()]);
+  await Future.wait([a.join(), b.join()]);
+  await _heard('two left and came back together', server);
+
+  server.losing.add('c@x');
+  await b.leave();
+  await b.join();
+  await Future<void>.delayed(const Duration(seconds: 2));
+  server.losing.clear();
+  await _heard('C did not get the new key', server);
+
+  server.losing.add('b@x');
+  await b.leave();
+  unawaited(b.join());
+  await Future<void>.delayed(const Duration(seconds: 3));
+  server.losing.clear();
+  await _heard('B joined and got no key', server);
+
+  // The own stream and the watched one return by themselves too.
+  await a.share();
+  await b.watch('a@x');
+  await _seen('the stream', b);
+  // The numbers are in the logs of the participants.
+  if (streamOnly) return Future<void>.delayed(const Duration(seconds: 45));
+  await _restartCallServer(Duration.zero);
+  await Future<void>.delayed(const Duration(seconds: 3));
+  await _heard('the call server was restarted', server, limit: 60);
+  await _seen('the stream after the restart', b);
+  await _restartCallServer(const Duration(seconds: 60));
+  await _heard('the call server was down for long', server, limit: 60);
+  await _seen('the stream after a long break', b);
+  await Future.wait([a.leave(), b.leave(), c.leave()]);
+}
+
+/// Someone presses "leave" at any moment of joining, many times in a row.
+Future<void> _hurry(_Person who, int times) async {
+  final random = Random(1);
+  for (var i = 1; i <= times; i++) {
+    await who.leave().timeout(const Duration(seconds: 15), onTimeout: () => throw StateError('stuck leaving, $i'));
+    // Hung up while joining: not an error of the check.
+    final joined = who.join()..ignore();
+    // First while the microphone is being added, then while connecting too.
+    final connected = i <= times / 2;
+    if (connected) {
+      await joined.timeout(const Duration(seconds: 15), onTimeout: () => throw StateError('stuck joining, $i'));
+    }
+    await Future<void>.delayed(Duration(milliseconds: random.nextInt(connected ? 60 : 160)));
+  }
+  _say('ok   $times quick leaves');
+  // The very last join must win: nothing from the calls hung up before may get in its way.
+  await who.leave();
+  await who.join().timeout(const Duration(seconds: 3), onTimeout: () => throw StateError('the last join is stuck'));
+}
+
+Future<void> _seen(String what, _Person viewer) async {
+  final clock = Stopwatch()..start();
+  viewer.fps = 0;
+  while (clock.elapsed.inSeconds < 30) {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    if (viewer.fps > 0) return _say('ok   $what: seen in ${clock.elapsedMilliseconds} ms, ${viewer.height}p');
+  }
+  _failed = true;
+  _say('FAIL $what: not seen');
+}
+
+/// `KOKSHA_SMOKE_LIVEKIT` is a command that starts LiveKit in the background.
+Future<void> _restartCallServer(Duration down) async {
+  // Not a polite stop: LiveKit would wait for the participants to leave.
+  await Process.run('pkill', ['-9', '-x', 'livekit-server']);
+  await Future<void>.delayed(down + const Duration(milliseconds: 500));
+  await Process.run('sh', ['-c', Platform.environment['KOKSHA_SMOKE_LIVEKIT']!]);
+}
+
+/// A build machine has no NetworkManager, LiveKit would think there is no network.
+class _Online extends ConnectivityPlatform {
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() async => [ConnectivityResult.ethernet];
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  ConnectivityPlatform.instance = _Online();
+  runApp(const SizedBox());
+  if (Platform.environment['KOKSHA_SMOKE_USER'] case final user?) {
+    return _participant(user, int.parse(Platform.environment['KOKSHA_SMOKE_PORT']!));
+  }
+  try {
+    await _run().timeout(const Duration(minutes: 7));
+  } catch (e, st) {
+    _failed = true;
+    _say('FAIL $e\n$st');
+  }
+  _over = true;
+  if (Platform.environment['KOKSHA_SMOKE_OUT'] case final path?) await File(path).writeAsString(_log.toString());
+  exit(_failed ? 1 : 0);
+}

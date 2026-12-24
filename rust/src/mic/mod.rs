@@ -11,6 +11,8 @@ mod clicks;
 mod dsp;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod filter;
+#[cfg(windows)]
+mod format;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod noise;
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -89,6 +91,12 @@ pub fn supported() -> bool {
 /// Change the threshold and gain; takes effect at once.
 pub fn set(new: MicSettings) {
     *settings() = new;
+}
+
+/// Make sure that WebRTC can open the sound cards of this computer. Call before connecting to a call.
+pub fn prepare() {
+    #[cfg(windows)]
+    format::prepare();
 }
 
 /// Attach processing to the call microphone. Call after connecting to a call, from the interface

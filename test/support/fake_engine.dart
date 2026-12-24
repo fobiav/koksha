@@ -12,6 +12,14 @@ class FakeEngine implements CallEngine {
   final keys = <(List<int>, int)>[];
   bool connected = false;
   bool? connectedMic;
+
+  /// The connection cannot be made.
+  Object? connectError;
+
+  /// The connection waits for this.
+  Completer<void>? connecting;
+  @override
+  bool lost = false;
   final _changes = StreamController<void>.broadcast();
 
   MicProcessing? mic;
@@ -37,20 +45,30 @@ class FakeEngine implements CallEngine {
   Stream<List<double>>? screenLevels(String identity) => levels[identity];
 
   @override
-  Future<void> connect({
-    required String url,
-    required String token,
-    Uint8List? key,
-    int keyIndex = 0,
+  Future<void> prepare({
     MicProcessing mic = const MicProcessing(),
     bool micOn = true,
     CallDevices devices = const CallDevices(),
   }) async {
     this.devices = devices;
-    connected = true;
-    connectedMic = micOn;
-    connectedKey = key;
     this.mic = mic;
+    connectedMic = micOn;
+  }
+
+  @override
+  Future<void> connect({required String url, required String token, Uint8List? key, int keyIndex = 0}) async {
+    await connecting?.future;
+    if (connectError case final e?) throw e;
+    connected = true;
+    connectedKey = key;
+  }
+
+  /// The microphone does not open.
+  Object? micError;
+
+  @override
+  Future<void> openMicrophone() async {
+    if (micError case final e?) throw e;
   }
 
   @override
@@ -126,6 +144,7 @@ class FakeEngine implements CallEngine {
   Future<CallStats?> stats() async => callStats;
 
   final volumes = <String, double>{};
+  @override
   final watched = <String, ScreenWatch>{};
 
   double master = 1;
@@ -181,7 +200,7 @@ class FakeEngine implements CallEngine {
   void changesForTest() => _changes.add(null);
 
   @override
-  bool get disconnected => false;
+  bool get disconnected => lost;
 
   @override
   Widget? videoOf(String identity) => null;

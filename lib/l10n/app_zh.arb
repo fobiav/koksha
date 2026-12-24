@@ -266,7 +266,7 @@
   "micCalLater": "以后再说",
   "micCalStep": "第 {step} 步,共 {total} 步",
   "micCalQuiet": "安静",
-  "micCalQuietText": "请保持安静 4 秒:将录制房间噪音并从语音中去除。",
+  "micCalQuietText": "请保持安静 4 秒：将录制房间的噪声。之后可在麦克风设置中将其从声音中去除。",
   "micCalNormal": "正常声音",
   "micCalNormalText": "按“录制”,像平时和朋友聊天那样朗读。",
   "micCalReadNormal": "那天早晨,城市里很安静。商店刚刚开门,街上飘着新鲜面包的香味。我端着咖啡坐在窗边,看着路上的行人,心想美好的一天总是从一次愉快的聊天开始。",
@@ -550,6 +550,9 @@
   "stickerSave": "保存",
   "stickerEditPack": "编辑贴纸包",
   "stickerRemovePack": "移除贴纸包",
+  "stickerDeletePack": "彻底删除",
+  "stickerDeletePackTitle": "彻底删除贴纸包“{name}”？",
+  "stickerDeletePackText": "贴纸包及其文件将从服务器删除。已发送的贴纸将不再显示，添加了该贴纸包的人也一样。",
   "stickerRemove": "移除贴纸",
   "stickerAddPack": "添加贴纸包“{name}”",
   "stickerImporting": "正在添加贴纸",
@@ -1542,5 +1545,12 @@
   "voiceHold": "按住录音，松开发送",
   "voiceSlide": "‹ 取消　　上滑锁定",
   "voiceDenied": "请在手机设置中允许使用麦克风",
-  "attachCamera": "相机"
+  "attachCamera": "相机",
+  "settingStayConnected": "关闭后保持连接",
+  "settingStayConnectedDescription": "即使 Koksha 已关闭，也能收到消息和通话。系统会显示一条静音通知，电量消耗会稍快一些。",
+  "connectionActive": "Koksha 已连接",
+  "connectionChannel": "连接",
+  "ringChannel": "来电",
+  "micCalWeak": "麦克风音量很小。Koksha 会将其放大，但在 Windows 或声卡上调高电平，声音会更干净。",
+  "micCalOverload": "麦克风音量过大，声音失真。请在 Windows 或声卡上调低电平，然后重新校准。"
 }

@@ -32,6 +32,9 @@ double micGainFor({required double voiceDb}) =>
 void micHoldVolume({required bool enabled}) =>
     RustLib.instance.api.crateApiMicMicHoldVolume(enabled: enabled);
 
+/// Make sure that WebRTC can open the sound cards of this computer (before connecting to a call).
+Future<void> micPrepare() => RustLib.instance.api.crateApiMicMicPrepare();
+
 /// Attach processing to the call microphone (after connecting to it).
 bool micAttach() => RustLib.instance.api.crateApiMicMicAttach();
 

@@ -266,7 +266,7 @@
   "micCalLater": "Ahora no",
   "micCalStep": "Paso {step} de {total}",
   "micCalQuiet": "Silencio",
-  "micCalQuietText": "Guarda silencio 4 segundos: se grabará el ruido de la habitación y se eliminará de tu voz.",
+  "micCalQuietText": "Guarda silencio durante 4 segundos: se grabará el ruido de la habitación. Después puedes quitarlo de tu voz en los ajustes del micrófono.",
   "micCalNormal": "Voz normal",
   "micCalNormalText": "Pulsa «Grabar» y lee el texto como sueles hablar con tus amigos.",
   "micCalReadNormal": "Aquella mañana la ciudad estaba tranquila. Las tiendas acababan de abrir y por la calle llegaba el olor a pan recién hecho. Tomé mi café, me senté junto a la ventana y pensé que un buen día empieza con una buena charla.",
@@ -550,6 +550,9 @@
   "stickerSave": "Guardar",
   "stickerEditPack": "Editar paquete",
   "stickerRemovePack": "Quitar paquete",
+  "stickerDeletePack": "Eliminar por completo",
+  "stickerDeletePackTitle": "¿Eliminar por completo el paquete «{name}»?",
+  "stickerDeletePackText": "El paquete y sus archivos se borran del servidor. Los stickers ya enviados dejarán de mostrarse en los chats, también a quienes añadieron el paquete.",
   "stickerRemove": "Quitar sticker",
   "stickerAddPack": "Añadir el paquete «{name}»",
   "stickerImporting": "Añadiendo stickers",
@@ -1542,5 +1545,12 @@
   "voiceHold": "Mantén pulsado para grabar y suelta para enviar",
   "voiceSlide": "‹ Cancelar    Arriba: fijar",
   "voiceDenied": "Permite el micrófono en los ajustes del teléfono",
-  "attachCamera": "Cámara"
+  "attachCamera": "Cámara",
+  "settingStayConnected": "Seguir conectado al cerrar",
+  "settingStayConnectedDescription": "Los mensajes y las llamadas llegan aunque Koksha esté cerrada. El sistema muestra una línea silenciosa y la batería se gasta un poco más rápido.",
+  "connectionActive": "Koksha está conectada",
+  "connectionChannel": "Conexión",
+  "ringChannel": "Llamadas entrantes",
+  "micCalWeak": "El micrófono suena muy bajo. Koksha lo amplifica, pero el sonido será más limpio si subes su nivel en Windows o en la tarjeta de sonido.",
+  "micCalOverload": "El micrófono suena demasiado fuerte y el sonido se satura. Baja su nivel en Windows o en la tarjeta de sonido y calibra de nuevo."
 }

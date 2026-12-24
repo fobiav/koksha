@@ -43,7 +43,7 @@ void main() {
     c.listen(micEffectsProvider, (_, _) {});
     expect((mic.effects!.gateDb, mic.effects!.gainDb), (null, 0.0));
     expect(mic.effects!.lowCut, (hz: 100.0, slope: 12));
-    expect(mic.effects!.limiter, (ceiling: -6.0, release: 80.0));
+    expect(mic.effects!.limiter, (ceiling: -3.0, release: 80.0));
     final store = c.read(settingsProvider.notifier);
     store.set(micGainSetting, 6.0);
     store.set(micThresholdSetting, -40.0);
@@ -154,6 +154,7 @@ void main() {
     addTearDown(c.dispose);
     c.listen(activeCallProvider, (_, _) {});
     await c.read(activeCallProvider.notifier).join('!r');
+    await Future<void>.delayed(Duration.zero);
     expect(mic.attached, 1);
     expect(c.read(activeCallProvider)?.micOn, isTrue);
 
@@ -240,7 +241,12 @@ void main() {
     await tap('Start');
     expect(mic.started, isNotEmpty);
     await tap('Record');
-    expect(c.read(activeNoiseProvider), [-80, -90]);
+    expect(c.read(noiseSamplesProvider)[''], [-80, -90]);
+    expect(
+      c.read(activeNoiseProvider),
+      isNull,
+      reason: 'the usual noise suppression stays on until this one is chosen',
+    );
     expect(find.textContaining('Shops were just opening'), findsOneWidget);
     await tap('Record');
     expect(find.textContaining('children are asleep'), findsOneWidget);
@@ -253,7 +259,7 @@ void main() {
     await tap('Record');
     await tap('Finish');
     expect(c.read(micVoicesProvider)[''], (normal: -35.0, whisper: -52.0, shout: -15.0));
-    expect(mic.learned, 12);
+    expect(mic.learned, 15);
     expect(c.read(calibrationOfferProvider), isNull);
     expect(mic.stopped, 1);
 

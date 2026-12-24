@@ -13,6 +13,7 @@ import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
 import 'package:koksha/core/desktop/desktop.dart';
+import 'package:koksha/core/errors.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/call_service.dart';
 import 'package:koksha/core/notifications/notifications.dart';
@@ -168,6 +169,7 @@ void main() {
     engine.people = const [EngineParticipant(identity: '$me|A', local: true, micOn: true)];
     final sys = FakeNotifications();
     final c = container(notifications: sys);
+    c.read(appActiveProvider.notifier).set(true);
     c.listen(callServiceProvider, (_, _) {});
     await c.read(activeCallProvider.notifier).join('!r');
     engine.changesForTest();
@@ -262,6 +264,33 @@ void main() {
     screenOn: false,
   );
 
+  test('several people left in a row: the key is changed once more, not once for each', () async {
+    const eve = '@eve:b';
+    final mine = member(me, 'A', 10, self: true);
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([mine, member(bob, 'B', 20), member(eve, 'E', 30)], startedBy: me),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(keyUpdate(Uint8List.fromList(List.filled(32, 7)), 3));
+    await flush();
+    client.sentKeys.clear();
+    engine.keys.clear();
+    for (var i = 0; i < 5; i++) {
+      client.push(callUpdate(callOf([mine, member(eve, 'E', 30)], startedBy: me)));
+      client.push(callUpdate(callOf([mine, member(bob, 'B', 40), member(eve, 'E', 30)], startedBy: me)));
+    }
+    await flush();
+    await Future<void>.delayed(keySwitchDelay * 3);
+    // The first change was already going on when the others came.
+    expect(client.sentKeys.length, inInclusiveRange(1, 2));
+    expect(engine.keys.length, client.sentKeys.length);
+  });
+
   test('came back to the call unnoticed: asks for the key until it comes', () async {
     final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
     client.onJoin = (_) =>
@@ -304,6 +333,148 @@ void main() {
     engine.receive('$eve|E', 'key', Uint8List(1));
     await flush();
     expect(client.sentKeys.last.to, ['$eve|E']);
+  });
+
+  test('a participant with another key gets the right one again, only from the keeper', () async {
+    const eve = 'eve@example.org';
+    final call = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    final key = engine.connectedKey!;
+    engine.people = [present('$me|A'), present('$bob|B'), present('$eve|E')];
+    engine.changesForTest();
+    client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20), member(eve, 'E', 30)])));
+    await flush();
+    client.sentKeys.clear();
+
+    Uint8List check(Uint8List k, int index) =>
+        FakeCipher().seal(k, Uint8List.fromList(utf8.encode(jsonEncode({'index': index}))));
+    engine.receive('$bob|B', 'key_check', check(key, 0));
+    await flush();
+    expect(client.sentKeys, isEmpty, reason: 'the same key');
+
+    final other = Uint8List.fromList([key.first ^ 1]);
+    engine.receive('$bob|B', 'key_check', check(other, 0));
+    engine.receive('$bob|B', 'key_check', check(other, 0));
+    await flush();
+    expect(client.sentKeys.single.to, ['$bob|B'], reason: 'once, not on every message');
+    expect(client.sentKeys.single.key, key);
+
+    // Everyone tells about the own key soon after someone joins, not in five seconds.
+    await Future<void>.delayed(keyCheckSoon + const Duration(milliseconds: 100));
+    expect(engine.sent.map((s) => s.$1), contains('key_check'));
+
+    // The first in the call is Eve now: the answer is hers to give.
+    client.push(callUpdate(callOf([member(eve, 'E', 5), member(me, 'A', 10, self: true), member(bob, 'B', 20)])));
+    await flush();
+    client.sentKeys.clear();
+    engine.receive('$bob|B', 'key_check', check(other, 0));
+    await flush();
+    expect(client.sentKeys, isEmpty);
+  });
+
+  test('the server lost a device that is still in the call: it comes back by itself', () async {
+    final both = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) =>
+        JoinedCall(call: both, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    final without = callOf([member(bob, 'B', 10)], startedBy: bob);
+    client.serverCall = without;
+    client.push(callUpdate(without));
+    await flush();
+    await flush();
+    expect(client.calls.where((x) => x == 'join !r'), hasLength(2));
+    expect(c.read(activeCallProvider)?.call.members, hasLength(2));
+    expect(engine.connected, isTrue);
+  });
+
+  test('the call server was restarted: the call, the microphone and the stream return', () async {
+    final both = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) =>
+        JoinedCall(call: both, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final first = engine;
+    final c = container();
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    final key = Uint8List.fromList(List.filled(32, 7));
+    client.push(keyUpdate(key, 3));
+    await flush();
+    await ctl.watchScreen('$bob|B', ScreenWatch.full);
+    await ctl.startScreenShare(const ScreenSource(id: '42', name: 'Browser', window: true));
+
+    // The server is not up yet at the first attempt.
+    final failed = FakeEngine()..connectError = StateError('no connection');
+    engine = failed;
+    first
+      ..lost = true
+      ..changesForTest();
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider)?.phase, CallPhase.connecting);
+    final second = engine = FakeEngine();
+    await Future<void>.delayed(comeBackPause + const Duration(milliseconds: 100));
+    expect(second.connected, isTrue);
+    expect(second.connectedKey, key);
+    expect(second.watched, {'$bob|B': ScreenWatch.full});
+    expect(second.sharing?.id, '42');
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+    expect(c.read(activeCallProvider)?.sharing, isTrue);
+    expect(client.calls, isNot(contains('leave !r')));
+
+    // The room was deleted meanwhile: there is nowhere to return.
+    client.onJoin = (_) =>
+        throw const CoreError(kind: CoreErrorKind.api, apiCode: ErrorCode.notFound, message: 'no room');
+    second
+      ..lost = true
+      ..changesForTest();
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider), isNull);
+  });
+
+  test('hung up while connecting: the next join does not wait and is not ended by the old one', () async {
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final first = engine..connecting = Completer<void>();
+    final c = container();
+    final ctl = c.read(activeCallProvider.notifier);
+    final old = ctl.join('!r');
+    await flush();
+    await ctl.leave();
+    final second = engine = FakeEngine();
+    await ctl.join('!r');
+    expect(second.connected, isTrue);
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+
+    // The old connection fails later.
+    first.connecting!.completeError(StateError('timed out'));
+    await old;
+    await flush();
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+  });
+
+  test('no microphone: the call goes on without it', () async {
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    engine.micError = StateError('no device');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    await flush();
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+    expect(c.read(activeCallProvider)?.micOn, isFalse);
   });
 
   test('left and came back while the key was being changed: gets the new key', () async {

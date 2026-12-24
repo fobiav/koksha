@@ -63,6 +63,16 @@ final notificationsSetting = ToggleSetting(
   defaultValue: true,
 );
 
+/// Phone: messages and calls come while the app is closed.
+final stayConnectedSetting = ToggleSetting(
+  key: 'notifications.stay_connected',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingStayConnected,
+  description: (l) => l.settingStayConnectedDescription,
+  defaultValue: true,
+  visible: () => isAndroid,
+);
+
 /// Notifications in windows of our own instead of the system ones: Windows 10
 /// silently drops those of the system in many cases.
 final popupsSetting = ToggleSetting(
@@ -205,7 +215,8 @@ final micClicksSetting = ToggleSetting(
 
 /// Remove the noise recorded as a sample (see `NoiseSamples`).
 final micDenoiseSetting = ToggleSetting(
-  key: 'calls.mic_denoise',
+  // Another name on purpose: calibration used to turn it on by itself.
+  key: 'calls.mic_noise_removal',
   section: SettingsSection.calls,
   title: (l) => l.settingMicDenoise,
   description: (l) => l.settingMicDenoiseDescription,
@@ -329,7 +340,7 @@ final micLimiterLevelSetting = RangeSetting(
   section: SettingsSection.calls,
   title: (l) => l.settingMicLimiterLevel,
   description: (l) => l.settingMicLimiterLevelDescription,
-  defaultValue: -6,
+  defaultValue: -3,
   min: -24,
   max: -1,
   format: (l, v) => l.decibels(v.round().toString()),
@@ -521,6 +532,7 @@ final List<Setting<Object>> appSettings = [
   themeSetting,
   notifyModeSetting,
   notificationsSetting,
+  stayConnectedSetting,
   popupsSetting,
   notificationPreviewSetting,
   messageSoundSetting,

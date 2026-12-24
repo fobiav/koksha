@@ -180,6 +180,32 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
+  testWidgets('an own pack is deleted completely after a question', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_room()]
+      ..packs = {
+        _mine: [Sticker(id: 'cat', emoji: '😺', file: _file)],
+      };
+    await _open(tester, client);
+    await tester.tap(find.byTooltip('Emoji and stickers'));
+    await _pump(tester);
+    await tester.tap(find.text('Stickers'));
+    await _pump(tester);
+    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await _pump(tester);
+    await tester.tap(find.text('Add to favorites'));
+    await _pump(tester);
+    await tester.tap(find.text('Mine'), buttons: kSecondaryButton);
+    await _pump(tester);
+    await tester.tap(find.text('Delete completely'));
+    await _pump(tester);
+    expect(client.calls, isNot(contains('delete pack ${_mine.uri}')));
+    await tester.tap(find.text('Delete').last);
+    await _pump(tester);
+    expect(client.calls, contains('delete pack ${_mine.uri}'));
+    expect(client.prefs['favorite_stickers'], isNull);
+  });
+
   testWidgets('a received sticker: preview, adding the pack; the YouTube card', (tester) async {
     final client = FakeClient()
       ..roomList = [

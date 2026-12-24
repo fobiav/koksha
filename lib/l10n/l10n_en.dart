@@ -898,7 +898,7 @@ class L10nEn extends L10n {
 
   @override
   String get micCalQuietText =>
-      'Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.';
+      'Keep quiet for 4 seconds: the noise of the room will be recorded. You can remove it from your voice later in the microphone settings.';
 
   @override
   String get micCalNormal => 'Usual voice';
@@ -1848,6 +1848,18 @@ class L10nEn extends L10n {
 
   @override
   String get stickerRemovePack => 'Remove pack';
+
+  @override
+  String get stickerDeletePack => 'Delete completely';
+
+  @override
+  String stickerDeletePackTitle(String name) {
+    return 'Delete the pack “$name” completely?';
+  }
+
+  @override
+  String get stickerDeletePackText =>
+      'The pack and its files are erased from the server. Stickers from it already sent to chats will no longer be shown, also for people who added the pack.';
 
   @override
   String get stickerRemove => 'Remove sticker';
@@ -5217,4 +5229,28 @@ class L10nEn extends L10n {
 
   @override
   String get attachCamera => 'Camera';
+
+  @override
+  String get settingStayConnected => 'Stay connected when closed';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Messages and calls come even when Koksha is closed. The system shows a quiet line about it and the battery drains a little faster.';
+
+  @override
+  String get connectionActive => 'Koksha is connected';
+
+  @override
+  String get connectionChannel => 'Connection';
+
+  @override
+  String get ringChannel => 'Incoming calls';
+
+  @override
+  String get micCalWeak =>
+      'The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.';
+
+  @override
+  String get micCalOverload =>
+      'The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.';
 }
