@@ -1202,6 +1202,7 @@
   "stickerTelegramLink": "Посилання на набір",
   "stickerTelegramImport": "Імпортувати",
   "stickerRecent": "Недавні",
+  "stickerRecentRemove": "Прибрати з недавніх",
   "stickerFavorites": "Вибране",
   "stickerFavoriteAdd": "Додати до вибраного",
   "stickerFavoriteRemove": "Прибрати з вибраного",
@@ -1602,5 +1603,7 @@
   "micPresetStudioNote": "Щільний, теплий і чіткий голос.",
   "micPresetNoisy": "Гучна кімната",
   "micPresetNoisyNote": "Прибирає клавіатуру, мишу й записаний шум.",
-  "micPresetDelayNote": "Праворуч указано, наскільки пізніше співрозмовники почують голос через обробку."
+  "micPresetDelayNote": "Праворуч указано, наскільки пізніше співрозмовники почують голос через обробку.",
+  "startFailed": "Koksha не змогла запуститися",
+  "startFailedText": "Встановіть останню версію поверх цієї: акаунт і листування залишаться. Якщо не допоможе, причину записано в журналі: {file}"
 }

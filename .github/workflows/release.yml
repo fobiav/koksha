@@ -56,6 +56,9 @@ jobs:
         with:
           name: koksha-windows
           path: koksha-windows-x64-portable.zip
+      - name: The app starts and updates the previous release
+        shell: pwsh
+        run: tool/check_windows_start.ps1 build/windows/x64/runner/Release
 
       - name: "Separate windows: build the check"
         if: inputs.windows_check

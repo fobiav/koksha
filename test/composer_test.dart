@@ -414,6 +414,30 @@ void main() {
     expect(client.prefs['recent_stickers'], contains('koksha-file://b'));
   });
 
+  testWidgets('a deleted pack leaves recent and favorite stickers, whatever was in it', (tester) async {
+    final c = await pumpWithClient(tester, _client(), const HomeScreen());
+    StickerPackRef pack(String uri, String name, {bool own = true}) =>
+        StickerPackRef(uri: uri, key: 'k', sha256: uri, name: name, own: own);
+    Sticker sticker(String id) => Sticker(
+      id: id,
+      file: Attachment(uri: 'koksha-file://$id', name: 'a', mime: 'image/png', size: BigInt.one, key: 'k', sha256: id),
+    );
+    final recent = c.read(recentStickersProvider.notifier), favorites = c.read(favoriteStickersProvider.notifier);
+    for (final (p, id) in [
+      (pack('p1', 'Cats'), 'before editing'),
+      (pack('p2', 'Cats'), 'now'),
+      (pack('p3', 'Dogs'), 'other'),
+      (pack('p4', 'Cats', own: false), 'of a friend'),
+    ]) {
+      recent.use(p, sticker(id));
+      await favorites.add(p, sticker(id));
+    }
+    await recent.removeFiles({}, pack: pack('p2', 'Cats'));
+    await favorites.removeFiles({}, pack: pack('p2', 'Cats'));
+    expect([for (final r in c.read(recentStickersProvider)) r.sticker.id], ['of a friend', 'other']);
+    expect([for (final r in c.read(favoriteStickersProvider)) r.sticker.id], ['of a friend', 'other']);
+  });
+
   testWidgets('message field menu: replacing a misspelled word, the dictionary', (tester) async {
     final learned = <String>[];
     final text = TextEditingController();

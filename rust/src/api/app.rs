@@ -5,6 +5,7 @@ use flutter_rust_bridge::frb;
 /// Called by the bridge once at app startup.
 #[frb(init)]
 pub fn init_app() {
+    crate::crash::watch();
     flutter_rust_bridge::setup_default_user_utils();
     crate::trials::set();
 }

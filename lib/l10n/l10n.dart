@@ -7322,6 +7322,12 @@ abstract class L10n {
   /// **'Recent'**
   String get stickerRecent;
 
+  /// No description provided for @stickerRecentRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from recent'**
+  String get stickerRecentRemove;
+
   /// No description provided for @stickerFavorites.
   ///
   /// In en, this message translates to:
@@ -9734,6 +9740,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'On the right: how much later others hear your voice because of the processing.'**
   String get micPresetDelayNote;
+
+  /// No description provided for @startFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Koksha could not start'**
+  String get startFailed;
+
+  /// No description provided for @startFailedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the latest version over this one: your account and chats stay. If that does not help, the log tells why: {file}'**
+  String startFailedText(String file);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -1202,6 +1202,7 @@
   "stickerTelegramLink": "Link do pacote",
   "stickerTelegramImport": "Importar",
   "stickerRecent": "Recentes",
+  "stickerRecentRemove": "Remover dos recentes",
   "stickerFavorites": "Favoritas",
   "stickerFavoriteAdd": "Adicionar às favoritas",
   "stickerFavoriteRemove": "Remover das favoritas",
@@ -1602,5 +1603,7 @@
   "micPresetStudioNote": "Uma voz densa, quente e clara.",
   "micPresetNoisy": "Sala barulhenta",
   "micPresetNoisyNote": "Remove o teclado, o rato e o ruído gravado.",
-  "micPresetDelayNote": "À direita: quanto mais tarde os outros o ouvem por causa do processamento."
+  "micPresetDelayNote": "À direita: quanto mais tarde os outros o ouvem por causa do processamento.",
+  "startFailed": "O Koksha não conseguiu iniciar",
+  "startFailedText": "Instale a versão mais recente por cima desta: sua conta e suas conversas continuam. Se não ajudar, o motivo está no registro: {file}"
 }

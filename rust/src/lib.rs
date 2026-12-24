@@ -6,6 +6,7 @@
 //! - [`api`]: functions and types available from Dart (a thin layer);
 //! - [`net`]: the whole network: HTTP, WebSocket, SSH, parsing server errors;
 //! - [`account`]: server discovery, sign-up, login, logout;
+//! - [`crash`]: crashes of native code in the log;
 //! - [`crypto`]: keys from the password, signing keys, the copy of the identity key;
 //! - [`deploy`]: installation, update and backup of an own server over SSH;
 //! - [`host`]: the server on this computer (the embedded `koksha-server`);
@@ -26,6 +27,7 @@ pub mod account;
 pub mod api;
 pub mod client;
 pub mod clipboard;
+mod crash;
 pub mod crypto;
 pub mod deploy;
 pub mod e2ee;

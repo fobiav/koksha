@@ -4,7 +4,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../ui/kit/kit.dart' show FloatingPlace;
 import '../../ui/theme/custom_theme.dart';
@@ -62,27 +61,6 @@ class ThrottledSettingsBackend implements SettingsBackend {
       unawaited(_inner.save(key, value));
     }
   }
-}
-
-/// On disk (shared_preferences). Created in `main` before the app starts.
-class PrefsSettingsBackend implements SettingsBackend {
-  PrefsSettingsBackend._(this._prefs);
-
-  static const _prefix = 'setting.';
-  final SharedPreferencesWithCache _prefs;
-
-  static Future<PrefsSettingsBackend> open() async => PrefsSettingsBackend._(
-    await SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions()),
-  );
-
-  @override
-  Map<String, String> load() => {
-    for (final k in _prefs.keys)
-      if (k.startsWith(_prefix) && _prefs.getString(k) != null) k.substring(_prefix.length): _prefs.getString(k)!,
-  };
-
-  @override
-  Future<void> save(String key, String value) => _prefs.setString('$_prefix$key', value);
 }
 
 final settingsBackendProvider = Provider<SettingsBackend>((ref) => MemorySettingsBackend());

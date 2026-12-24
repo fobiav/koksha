@@ -4062,6 +4062,9 @@ class L10nFr extends L10n {
   String get stickerRecent => 'Récents';
 
   @override
+  String get stickerRecentRemove => 'Retirer des récents';
+
+  @override
   String get stickerFavorites => 'Favoris';
 
   @override
@@ -5465,4 +5468,12 @@ class L10nFr extends L10n {
   @override
   String get micPresetDelayNote =>
       'À droite : le retard que le traitement ajoute à votre voix.';
+
+  @override
+  String get startFailed => 'Koksha n’a pas pu démarrer';
+
+  @override
+  String startFailedText(String file) {
+    return 'Installez la dernière version par-dessus celle-ci : votre compte et vos discussions restent. Si cela ne suffit pas, la raison est dans le journal : $file';
+  }
 }

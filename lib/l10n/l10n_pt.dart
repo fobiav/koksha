@@ -4042,6 +4042,9 @@ class L10nPt extends L10n {
   String get stickerRecent => 'Recentes';
 
   @override
+  String get stickerRecentRemove => 'Remover dos recentes';
+
+  @override
   String get stickerFavorites => 'Favoritas';
 
   @override
@@ -5439,4 +5442,12 @@ class L10nPt extends L10n {
   @override
   String get micPresetDelayNote =>
       'À direita: quanto mais tarde os outros o ouvem por causa do processamento.';
+
+  @override
+  String get startFailed => 'O Koksha não conseguiu iniciar';
+
+  @override
+  String startFailedText(String file) {
+    return 'Instale a versão mais recente por cima desta: sua conta e suas conversas continuam. Se não ajudar, o motivo está no registro: $file';
+  }
 }

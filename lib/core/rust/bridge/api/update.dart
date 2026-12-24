@@ -31,6 +31,10 @@ Stream<UpdateDownload> updateDownload({
 Future<void> updateInstall({required String path}) =>
     RustLib.instance.api.crateApiUpdateUpdateInstall(path: path);
 
+/// The app is closing: end it if it has not closed in `ms`.
+void exitWithin({required int ms}) =>
+    RustLib.instance.api.crateApiUpdateExitWithin(ms: ms);
+
 /// A newer version of the app.
 class AppRelease {
   final String version;

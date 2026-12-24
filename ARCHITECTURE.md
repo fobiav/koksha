@@ -25,7 +25,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `lib/ui/theme/themes.dart` | themes (dark, night, light) and `ThemeData` for standard Flutter elements are set |
 | `lib/ui/kit/` | components live: buttons, fields, cards, text, icons (`AppIcons`) |
 | `lib/core/actions/` | actions are described (icon, name, shortcut, handler) |
-| `lib/core/settings/` | settings are described (`ChoiceSetting`, `ToggleSetting`…) and stored (`SettingsBackend`: shared_preferences on disk, memory in tests); the settings screen is built from the registry |
+| `lib/core/settings/` | settings are described (`ChoiceSetting`, `ToggleSetting`…) and stored (`SettingsBackend`: `settings.json` in the data folder, memory in tests; a broken file must never stop the app from starting); the settings screen is built from the registry |
 | `lib/core/language.dart` | the interface language is chosen and stored |
 | `lib/core/platform.dart` | the platform is checked (`isDesktop`, `isAndroid`, `isWindows`) |
 | `lib/core/notifications/` | notifications are shown and it is decided which message deserves one |

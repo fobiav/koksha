@@ -25,10 +25,13 @@ void _sendSticker(WidgetRef ref, String roomId, StickerPackRef saved, Sticker s)
 
 /// A sticker picture (the file is decrypted to the cache when first shown).
 class StickerImage extends ConsumerStatefulWidget {
-  const StickerImage({super.key, required this.file, this.size = 72});
+  const StickerImage({super.key, required this.file, this.size = 72, this.onGone});
 
   final Attachment file;
   final double size;
+
+  /// The file is no longer on the server: its pack was deleted.
+  final VoidCallback? onGone;
 
   @override
   ConsumerState<StickerImage> createState() => _StickerImageState();
@@ -57,7 +60,16 @@ class _StickerImageState extends ConsumerState<StickerImage> {
 
   void _load(int pixels) {
     _pixels = pixels;
-    _file = stickerFile(ref, widget.file, pixels);
+    final file = widget.file;
+    _file = stickerFile(ref, file, pixels);
+    if (widget.onGone == null) return;
+    _file.then<void>(
+      (_) {},
+      onError: (Object e) {
+        final gone = e is CoreError && e.apiCode == ErrorCode.notFound;
+        if (gone && mounted && widget.file.uri == file.uri) widget.onGone?.call();
+      },
+    );
   }
 
   @override
@@ -218,7 +230,7 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
               : current == null
               ? recent.isEmpty
                     ? Center(child: AppText.muted(l.stickerNoPacks, align: TextAlign.center))
-                    : _grid(recent)
+                    : _grid(recent, recent: true)
               : switch (ref.watch(stickerPackProvider(current))) {
                   AsyncData(:final value) => _grid([for (final s in value.stickers) (pack: current, sticker: s)]),
                   AsyncError(:final error) => Center(child: AppText.muted(describeError(error, l))),
@@ -229,7 +241,7 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
     );
   }
 
-  Widget _grid(List<PackSticker> items) {
+  Widget _grid(List<PackSticker> items, {bool recent = false}) {
     final t = context.tokens;
     return GridView.extent(
       maxCrossAxisExtent: 84,
@@ -238,16 +250,20 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
       children: [
         for (final r in items)
           AppLongPress(
-            onMenu: (at) => _stickerMenu(context, r, at),
+            onMenu: (at) => _stickerMenu(context, r, at, recent: recent),
             child: GestureDetector(
-              onSecondaryTapUp: (d) => _stickerMenu(context, r, d.globalPosition),
+              onSecondaryTapUp: (d) => _stickerMenu(context, r, d.globalPosition, recent: recent),
               child: AppInk(
                 borderRadius: BorderRadius.circular(t.radii.m),
                 onTap: () => _send(r.pack, r.sticker),
                 child: Tooltip(
                   message: r.sticker.emoji ?? '',
                   triggerMode: TooltipTriggerMode.manual,
-                  child: StickerImage(file: r.sticker.file),
+                  child: StickerImage(
+                    key: ValueKey(r.sticker.file.sha256),
+                    file: r.sticker.file,
+                    onGone: recent ? () => _forgetRecent(r).ignore() : null,
+                  ),
                 ),
               ),
             ),
@@ -256,13 +272,27 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
     );
   }
 
-  Future<void> _stickerMenu(BuildContext context, PackSticker r, Offset at) async {
+  Future<void> _forgetRecent(PackSticker r) =>
+      ref.read(recentStickersProvider.notifier).removeFiles({r.sticker.file.sha256});
+
+  Future<void> _stickerMenu(BuildContext context, PackSticker r, Offset at, {required bool recent}) async {
     final l = L10n.of(context);
     final added = ref.read(favoriteStickersProvider.notifier).contains(r.sticker.file.sha256);
-    final ok = await showAppMenu<bool>(context, at, [
-      AppMenuItem(true, added ? l.stickerFavoriteRemove : l.stickerFavoriteAdd, icon: AppIcons.favorite),
+    final action = await showAppMenu<String>(context, at, [
+      AppMenuItem('favorite', added ? l.stickerFavoriteRemove : l.stickerFavoriteAdd, icon: AppIcons.favorite),
+      if (recent) AppMenuItem('forget', l.stickerRecentRemove, icon: AppIcons.close),
     ]);
-    if (ok == true && context.mounted) await toggleFavoriteSticker(context, ref, r.pack, r.sticker);
+    if (!context.mounted) return;
+    switch (action) {
+      case 'favorite':
+        await toggleFavoriteSticker(context, ref, r.pack, r.sticker);
+      case 'forget':
+        try {
+          await _forgetRecent(r);
+        } catch (e) {
+          if (context.mounted) showError(context, e);
+        }
+    }
   }
 
   void _send(StickerPackRef saved, Sticker s) {

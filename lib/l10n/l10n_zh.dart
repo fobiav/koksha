@@ -3915,6 +3915,9 @@ class L10nZh extends L10n {
   String get stickerRecent => '最近使用';
 
   @override
+  String get stickerRecentRemove => '从最近使用中移除';
+
+  @override
   String get stickerFavorites => '收藏';
 
   @override
@@ -5245,4 +5248,12 @@ class L10nZh extends L10n {
 
   @override
   String get micPresetDelayNote => '右侧数字表示处理使对方听到声音晚了多少。';
+
+  @override
+  String get startFailed => 'Koksha 无法启动';
+
+  @override
+  String startFailedText(String file) {
+    return '请直接覆盖安装最新版本，账号和聊天记录会保留。如果仍无法启动，原因记录在日志中：$file';
+  }
 }
