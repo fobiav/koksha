@@ -377,7 +377,14 @@ void main() {
     await tap(find.byTooltip(_t('Show the list with names')));
     await shoot(tester, 'members');
     await tap(find.byTooltip(_t('Settings')));
-    for (final (i, name) in const ['Voice and microphone', 'Appearance', 'Privacy', 'Security', 'Stickers', 'Sounds'].indexed) {
+    for (final (i, name) in const [
+      'Voice and microphone',
+      'Appearance',
+      'Privacy',
+      'Security',
+      'Stickers',
+      'Sounds',
+    ].indexed) {
       await tap(find.text(_t(name)).first);
       await shoot(tester, 'settings$i');
       if (i == 0) {
