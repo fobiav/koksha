@@ -26,3 +26,9 @@ pub fn flash_window() {
 pub fn mouse_over_maximize_button() -> bool {
     crate::protect::over_maximize_button()
 }
+
+/// The system draws the shadow of a window without a system frame (Windows). `window`: its HWND.
+#[frb(sync)]
+pub fn system_window_shadow(window: i64) {
+    crate::protect::system_shadow(window);
+}

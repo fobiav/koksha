@@ -13,6 +13,13 @@ pub fn over_maximize_button() -> bool {
     imp::over_maximize()
 }
 
+/// Gives the frame of a window to the compositor, though its content takes the whole window. Then
+/// the shadow is the system one and keeps up with resizing, there is no gray line of Windows 10,
+/// and the old window theme never shows up for a moment when the window loses the focus.
+pub fn system_shadow(window: i64) {
+    imp::system_shadow(window);
+}
+
 /// Flash the main window button until the window is looked at.
 pub fn flash_window() {
     imp::flash();
@@ -21,6 +28,11 @@ pub fn flash_window() {
 #[cfg(windows)]
 mod imp {
     use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+    use windows::Win32::Graphics::Dwm::{
+        DWMNCRP_ENABLED, DWMWA_NCRENDERING_POLICY, DwmExtendFrameIntoClientArea,
+        DwmSetWindowAttribute,
+    };
+    use windows::Win32::UI::Controls::MARGINS;
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO, FlashWindowEx, GA_ROOT,
         GetAncestor, GetClassNameW, GetCursorPos, GetWindowThreadProcessId, HTMAXBUTTON,
@@ -49,6 +61,27 @@ mod imp {
             };
             // SAFETY: `info` is filled in and lives until the end of the call.
             let _ = unsafe { FlashWindowEx(&info) };
+        }
+    }
+
+    pub fn system_shadow(window: i64) {
+        let hwnd = HWND(window as isize as *mut core::ffi::c_void);
+        let policy = DWMNCRP_ENABLED;
+        // One line of the frame is enough for the shadow, the content covers it.
+        let margins = MARGINS {
+            cyTopHeight: 1,
+            ..Default::default()
+        };
+        // SAFETY: only the look of the window changes, the values live until the end of the
+        // calls; a closed window is refused by the system.
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_NCRENDERING_POLICY,
+                std::ptr::from_ref(&policy).cast(),
+                size_of_val(&policy) as u32,
+            );
+            let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
         }
     }
 
@@ -126,6 +159,8 @@ mod imp {
     }
 
     pub fn flash() {}
+
+    pub fn system_shadow(_window: i64) {}
 
     pub fn over_maximize() -> bool {
         false

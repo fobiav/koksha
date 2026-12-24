@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1910288432;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 845157616;
 
 // Section: executor
 
@@ -11820,6 +11820,38 @@ fn wire__crate__api__video__sticker_view_impl(
         },
     )
 }
+fn wire__crate__api__app__system_window_shadow_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "system_window_shadow",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_window = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::app::system_window_shadow(api_window);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__update__update_check_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -15916,11 +15948,11 @@ fn pde_ffi_dispatcher_primary_impl(
         243 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
         244 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
         245 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
-        246 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
-        247 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        248 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        250 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
-        252 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
+        247 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
+        248 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        249 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        251 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
+        253 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -16040,8 +16072,9 @@ fn pde_ffi_dispatcher_sync_impl(
         232 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
         236 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
         241 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
-        249 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
-        251 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
+        246 => wire__crate__api__app__system_window_shadow_impl(ptr, rust_vec_len, data_len),
+        250 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
+        252 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

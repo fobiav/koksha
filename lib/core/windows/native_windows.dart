@@ -9,13 +9,13 @@ import 'dart:async';
 import 'package:flutter/src/foundation/_features.dart' as features;
 import 'package:flutter/src/widgets/_window.dart' as fw;
 import 'package:flutter/widgets.dart';
-import 'package:nativeapi/nativeapi.dart' as na show DisplayManager, Point, WindowShadow;
+import 'package:nativeapi/nativeapi.dart' as na show DisplayManager;
 import 'package:window_manager/window_manager.dart' as wm;
 import 'package:window_manager/windowing.dart';
 
 import '../log.dart';
 import '../platform.dart';
-import '../rust/bridge/api/app.dart' show mouseOverMaximizeButton;
+import '../rust/bridge/api/app.dart' show mouseOverMaximizeButton, systemWindowShadow;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -60,7 +60,10 @@ void _apply(wm.Window w, WindowOptions options) {
     w.isNonActivating = true;
     w.isVisibleInTaskbar = false;
   }
-  if (options.frameless) w.setFrameless(true);
+  if (options.frameless) {
+    w.setFrameless(true);
+    if (isWindows && !options.passive) _contentOnly(w);
+  }
   if (options.hiddenFromShare) w.setContentProtection(true);
   final place = options.place;
   if (place != WindowPlace.auto) {
@@ -166,6 +169,13 @@ wm.Window? nativeWindowAt(BuildContext context) {
   return (frame: frame, dispose: frame.dispose);
 }
 
+/// The content takes the whole window, the shadow stays the system one. Windows 10 otherwise draws
+/// a gray line around a window, only on three sides when there is no system title bar.
+void _contentOnly(wm.Window w) {
+  w.hasShadow = false;
+  systemWindowShadow(window: w.nativeNumber);
+}
+
 class _Frame extends ChangeNotifier with WidgetsBindingObserver implements WindowFrame {
   _Frame(this._window, {this.main = false}) {
     // Not right now: the frame is created during drawing, and the system
@@ -174,7 +184,7 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
     Timer.run(() {
       if (_disposed) return;
       _window.titleBarStyle = wm.TitleBarStyle.hidden;
-      if (isWindows10) _ownShadow();
+      if (isWindows10) _contentOnly(_window);
     });
     // Not a listener of the window: see close_button.dart.
     WidgetsBinding.instance.addObserver(this);
@@ -182,22 +192,8 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
 
   final wm.Window _window;
   bool _wasMaximized = false;
+  bool _wasFull = false;
   bool _disposed = false;
-
-  /// Windows 10 draws a gray line around a window together with its shadow, and
-  /// only on three sides when there is no system title bar. A shadow of our own
-  /// takes the place of both.
-  void _ownShadow() {
-    final shadow = na.WindowShadow.create();
-    if (shadow == null) return;
-    shadow
-      ..setBlurRadius(14)
-      ..setOffset(const na.Point(x: 0, y: 3));
-    if (_window.setCustomShadow(shadow)) _shadowed = true;
-    shadow.dispose();
-  }
-
-  bool _shadowed = false;
 
   @override
   final bool main;
@@ -209,11 +205,10 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
   @override
   void didChangeMetrics() {
     if (_disposed) return;
-    if (_shadowed) {
-      // It would lie on the neighbouring screen.
-      final needed = !_window.isMaximized && !_window.isFullScreen;
-      if (_window.hasShadow != needed) _window.hasShadow = needed;
-    }
+    final full = _window.isFullScreen;
+    // Leaving the full screen, the window gets its frame anew.
+    if (_wasFull && !full && isWindows10) _contentOnly(_window);
+    _wasFull = full;
     final now = maximized;
     if (now == _wasMaximized) return;
     _wasMaximized = now;
