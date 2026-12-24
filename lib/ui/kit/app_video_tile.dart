@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_icon.dart';
 import 'app_idle.dart';
+import 'app_long_press.dart';
 import 'app_quality_bars.dart';
 
 /// A button on a call tile (seen on hover).
@@ -132,22 +133,36 @@ class _AppVideoTileState extends State<AppVideoTile> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          w.video ??
-              Center(
-                child:
-                    w.action ??
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        final avatar = AppAvatar(
-                          name: w.name,
-                          seed: w.seed,
-                          image: w.image,
-                          size: (box.biggest.shortestSide * 0.46).clamp(24, 80).toDouble(),
-                        );
-                        return w.around?.call(avatar) ?? avatar;
-                      },
-                    ),
-              ),
+          // Under the buttons: a press on a button is only about the button.
+          AppLongPress(
+            onMenu: w.onMenu,
+            child: GestureDetector(
+              onTap: w.onTap,
+              onTapUp: w.onTap != null || w.onMenu == null || w.video != null || w.action != null
+                  ? null
+                  : (d) => w.onMenu!(d.globalPosition),
+              onDoubleTap: w.onDoubleTap,
+              onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
+              behavior: HitTestBehavior.opaque,
+              child:
+                  w.video ??
+                  Center(
+                    child:
+                        w.action ??
+                        LayoutBuilder(
+                          builder: (context, box) {
+                            final avatar = AppAvatar(
+                              name: w.name,
+                              seed: w.seed,
+                              image: w.image,
+                              size: (box.biggest.shortestSide * 0.46).clamp(24, 80).toDouble(),
+                            );
+                            return w.around?.call(avatar) ?? avatar;
+                          },
+                        ),
+                  ),
+            ),
+          ),
           if (w.video != null && w.action != null) Center(child: w.action),
           Positioned(
             left: gap,
@@ -231,16 +246,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
       cursor: w.onTap != null || w.onMenu != null ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: w.onTap,
-        onTapUp: w.onTap != null || w.onMenu == null || w.video != null || w.action != null
-            ? null
-            : (d) => w.onMenu!(d.globalPosition),
-        onDoubleTap: w.onDoubleTap,
-        onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-        onLongPressStart: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-        child: tile,
-      ),
+      child: tile,
     );
   }
 

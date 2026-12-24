@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_long_press.dart';
 import 'app_menu.dart';
 
 /// Full-screen picture viewer: paging with arrows, the ← → keys and swipes, a
@@ -132,12 +133,14 @@ class _AppLightboxState extends State<AppLightbox> {
                       maxScale: 5,
                       child: Center(
                         // A click on the picture itself does not close it.
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {},
-                          onSecondaryTapUp: (d) => _menu(d.globalPosition),
-                          onLongPressStart: (d) => _menu(d.globalPosition),
-                          child: widget.itemBuilder(context, i),
+                        child: AppLongPress(
+                          onMenu: _menu,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {},
+                            onSecondaryTapUp: (d) => _menu(d.globalPosition),
+                            child: widget.itemBuilder(context, i),
+                          ),
                         ),
                       ),
                     ),

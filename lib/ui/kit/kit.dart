@@ -35,6 +35,7 @@ export 'app_idle.dart';
 export 'app_level_meter.dart';
 export 'app_lightbox.dart';
 export 'app_list_tile.dart';
+export 'app_long_press.dart';
 export 'app_media_frame.dart';
 export 'app_members.dart';
 export 'app_menu.dart';

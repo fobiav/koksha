@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1348,6 +1349,22 @@ void main() {
     for (final tip in ['Stream volume', 'Separate window', 'Exit full screen']) {
       expect(find.byTooltip(tip), findsOneWidget, reason: tip);
     }
+    // Holding the left button on "Hang up" is a press that has not ended: no
+    // menu, and moving away cancels it.
+    final mouse = await tester.startGesture(tester.getCenter(find.byTooltip('Hang up')), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(Slider), findsNothing);
+    await mouse.moveBy(const Offset(0, -200));
+    await mouse.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(Slider), findsNothing);
+    expect(c.read(activeCallProvider), isNotNull);
+    // The same on the picture itself.
+    final held = await tester.startGesture(const Offset(500, 400), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    await held.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(Slider), findsNothing);
     await tester.tapAt(const Offset(500, 400), buttons: 2);
     await tester.pumpAndSettle();
     expect(find.byType(Slider), findsNWidgets(2));

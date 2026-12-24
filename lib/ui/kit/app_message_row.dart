@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_icon.dart';
+import 'app_long_press.dart';
 
 /// Look of the timeline: bubbles (direct chats and groups) or rows, as in
 /// Discord (server channels).
@@ -164,52 +165,54 @@ class _AppMessageRowState extends State<AppMessageRow> {
             if (_right) w.onMenu?.call(e.position);
             _right = false;
           },
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: w.onTap,
-            onLongPressStart: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-            child: ColoredBox(
-              color: color,
-              child: Stack(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(left, flat ? 3 : 1, 16 + _checks - shift, flat ? 3 : 1),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: CompositedTransformTarget(
-                        link: _link,
-                        child: OverlayPortal(
-                          key: _anchor,
-                          controller: _action,
-                          overlayChildBuilder: _hanging,
-                          child: w.child,
+          child: AppLongPress(
+            onMenu: w.onMenu,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: w.onTap,
+              child: ColoredBox(
+                color: color,
+                child: Stack(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(left, flat ? 3 : 1, 16 + _checks - shift, flat ? 3 : 1),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: CompositedTransformTarget(
+                          link: _link,
+                          child: OverlayPortal(
+                            key: _anchor,
+                            controller: _action,
+                            overlayChildBuilder: _hanging,
+                            child: w.child,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (w.selecting && w.selectable)
-                    Positioned(
-                      left: 14,
-                      top: 0,
-                      bottom: 0,
-                      child: Icon(
-                        w.selected ? AppIcons.selected : AppIcons.pending,
-                        size: 22,
-                        color: w.selected ? c.accent : c.textMuted,
+                    if (w.selecting && w.selectable)
+                      Positioned(
+                        left: 14,
+                        top: 0,
+                        bottom: 0,
+                        child: Icon(
+                          w.selected ? AppIcons.selected : AppIcons.pending,
+                          size: 22,
+                          color: w.selected ? c.accent : c.textMuted,
+                        ),
                       ),
-                    ),
-                  if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
-                    flat
-                        ? Positioned(left: 16 + shift, top: 6, child: w.avatar!)
-                        : Positioned(left: 16 + shift, bottom: 1, child: w.avatar!),
-                  if (flat && !w.first && _hover && w.sideTime != null)
-                    Positioned(
-                      left: 16 + shift,
-                      top: 5,
-                      width: 44,
-                      child: Text(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
-                    ),
-                ],
+                    if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
+                      flat
+                          ? Positioned(left: 16 + shift, top: 6, child: w.avatar!)
+                          : Positioned(left: 16 + shift, bottom: 1, child: w.avatar!),
+                    if (flat && !w.first && _hover && w.sideTime != null)
+                      Positioned(
+                        left: 16 + shift,
+                        top: 5,
+                        width: 44,
+                        child: Text(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

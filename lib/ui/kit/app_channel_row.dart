@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_long_press.dart';
 
 /// A server channel row: icon and name, 32 points high.
 class AppChannelRow extends StatefulWidget {
@@ -46,37 +47,39 @@ class _AppChannelRowState extends State<AppChannelRow> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: w.onTap,
-        onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-        onLongPressStart: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-        child: Container(
-          height: 32,
-          margin: const EdgeInsets.only(bottom: 1),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: w.selected ? c.active : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
-            borderRadius: BorderRadius.circular(t.radii.s),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                w.icon,
-                size: 18,
-                color: w.live ? c.success : (w.selected ? c.onAccent.withValues(alpha: 0.7) : c.textMuted),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  w.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.text.body.copyWith(color: fg, height: 1.2, fontWeight: w.strong ? FontWeight.w600 : null),
+      child: AppLongPress(
+        onMenu: w.onMenu,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: w.onTap,
+          onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
+          child: Container(
+            height: 32,
+            margin: const EdgeInsets.only(bottom: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: w.selected ? c.active : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
+              borderRadius: BorderRadius.circular(t.radii.s),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  w.icon,
+                  size: 18,
+                  color: w.live ? c.success : (w.selected ? c.onAccent.withValues(alpha: 0.7) : c.textMuted),
                 ),
-              ),
-              ?w.trailing,
-            ],
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    w.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.text.body.copyWith(color: fg, height: 1.2, fontWeight: w.strong ? FontWeight.w600 : null),
+                  ),
+                ),
+                ?w.trailing,
+              ],
+            ),
           ),
         ),
       ),

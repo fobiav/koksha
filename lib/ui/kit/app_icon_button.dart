@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_long_press.dart';
 
 /// A square icon button with a tooltip.
 class AppIconButton extends StatefulWidget {
@@ -68,16 +69,18 @@ class _AppIconButtonState extends State<AppIconButton> {
           cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
           onEnter: (_) => setState(() => _hover = true),
           onExit: (_) => setState(() => _hover = false),
-          child: GestureDetector(
-            onTap: widget.onPressed,
-            onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-            onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              width: widget.size,
-              height: widget.size,
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.radii.s)),
-              child: Icon(widget.icon, size: widget.iconSize, color: fg),
+          child: AppLongPress(
+            onMenu: widget.onMenu,
+            child: GestureDetector(
+              onTap: widget.onPressed,
+              onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: widget.size,
+                height: widget.size,
+                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.radii.s)),
+                child: Icon(widget.icon, size: widget.iconSize, color: fg),
+              ),
             ),
           ),
         ),

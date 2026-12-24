@@ -48,17 +48,21 @@ class AppRoundButton extends StatelessWidget {
       child: Semantics(
         button: true,
         label: tooltip,
-        child: Material(
-          color: bg,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            autofocus: autofocus,
-            onTap: onPressed,
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Icon(icon, size: size * 0.45, color: fg),
+        child: _Pressable(
+          builder: (onHighlight) => Material(
+            color: bg,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              autofocus: autofocus,
+              highlightColor: fg.withValues(alpha: 0.2),
+              onHighlightChanged: onHighlight,
+              onTap: onPressed,
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Icon(icon, size: size * 0.45, color: fg),
+              ),
             ),
           ),
         ),
@@ -97,6 +101,27 @@ class AppRoundButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Held down, the button is slightly smaller: it acts when released.
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.builder});
+
+  final Widget Function(ValueChanged<bool> onHighlight) builder;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: _down ? 0.92 : 1,
+    duration: const Duration(milliseconds: 80),
+    child: widget.builder((on) => setState(() => _down = on)),
+  );
 }
 
 /// A round button over the timeline ("to the latest message") with the unread
