@@ -5202,4 +5202,19 @@ class L10nEn extends L10n {
 
   @override
   String get callChannel => 'Current call';
+
+  @override
+  String get voiceMessage => 'Voice message';
+
+  @override
+  String get voiceHold => 'Hold to record, release to send';
+
+  @override
+  String get voiceSlide => '‹ Cancel    Up to lock';
+
+  @override
+  String get voiceDenied => 'Allow the microphone in the settings of the phone';
+
+  @override
+  String get attachCamera => 'Camera';
 }

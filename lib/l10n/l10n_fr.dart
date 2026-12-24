@@ -5242,4 +5242,19 @@ class L10nFr extends L10n {
 
   @override
   String get callChannel => 'Appel en cours';
+
+  @override
+  String get voiceMessage => 'Message vocal';
+
+  @override
+  String get voiceHold => 'Maintenez pour enregistrer, relâchez pour envoyer';
+
+  @override
+  String get voiceSlide => '‹ Annuler    Haut : verrouiller';
+
+  @override
+  String get voiceDenied => 'Autorisez le micro dans les réglages du téléphone';
+
+  @override
+  String get attachCamera => 'Appareil photo';
 }

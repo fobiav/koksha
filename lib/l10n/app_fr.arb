@@ -1537,5 +1537,10 @@
   "msgSelectText": "Sélectionner le texte",
   "attachMedia": "Photo ou vidéo",
   "attachFile": "Fichier",
-  "callChannel": "Appel en cours"
+  "callChannel": "Appel en cours",
+  "voiceMessage": "Message vocal",
+  "voiceHold": "Maintenez pour enregistrer, relâchez pour envoyer",
+  "voiceSlide": "‹ Annuler    Haut : verrouiller",
+  "voiceDenied": "Autorisez le micro dans les réglages du téléphone",
+  "attachCamera": "Appareil photo"
 }

@@ -1537,5 +1537,10 @@
   "msgSelectText": "Text auswählen",
   "attachMedia": "Foto oder Video",
   "attachFile": "Datei",
-  "callChannel": "Laufender Anruf"
+  "callChannel": "Laufender Anruf",
+  "voiceMessage": "Sprachnachricht",
+  "voiceHold": "Zum Aufnehmen halten, zum Senden loslassen",
+  "voiceSlide": "‹ Abbrechen    Hoch: fixieren",
+  "voiceDenied": "Erlaube das Mikrofon in den Telefoneinstellungen",
+  "attachCamera": "Kamera"
 }

@@ -82,6 +82,7 @@ export 'app_toast.dart';
 export 'app_tool_window.dart';
 export 'app_video_player.dart';
 export 'app_video_tile.dart';
+export 'app_voice.dart';
 export 'app_voice_panel.dart';
 export 'app_window_panel.dart';
 export 'draw/app_draw_surface.dart';

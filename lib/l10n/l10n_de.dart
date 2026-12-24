@@ -5236,4 +5236,19 @@ class L10nDe extends L10n {
 
   @override
   String get callChannel => 'Laufender Anruf';
+
+  @override
+  String get voiceMessage => 'Sprachnachricht';
+
+  @override
+  String get voiceHold => 'Zum Aufnehmen halten, zum Senden loslassen';
+
+  @override
+  String get voiceSlide => '‹ Abbrechen    Hoch: fixieren';
+
+  @override
+  String get voiceDenied => 'Erlaube das Mikrofon in den Telefoneinstellungen';
+
+  @override
+  String get attachCamera => 'Kamera';
 }

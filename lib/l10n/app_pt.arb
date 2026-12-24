@@ -1537,5 +1537,10 @@
   "msgSelectText": "Selecionar texto",
   "attachMedia": "Foto ou vídeo",
   "attachFile": "Arquivo",
-  "callChannel": "Chamada em andamento"
+  "callChannel": "Chamada em andamento",
+  "voiceMessage": "Mensagem de voz",
+  "voiceHold": "Segure para gravar e solte para enviar",
+  "voiceSlide": "‹ Cancelar    Para cima: fixar",
+  "voiceDenied": "Permita o microfone nas configurações do telefone",
+  "attachCamera": "Câmera"
 }

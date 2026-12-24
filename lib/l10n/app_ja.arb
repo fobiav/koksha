@@ -1537,5 +1537,10 @@
   "msgSelectText": "テキストを選択",
   "attachMedia": "写真または動画",
   "attachFile": "ファイル",
-  "callChannel": "通話中"
+  "callChannel": "通話中",
+  "voiceMessage": "音声メッセージ",
+  "voiceHold": "長押しで録音、離すと送信",
+  "voiceSlide": "‹ 取消　　上へ：固定",
+  "voiceDenied": "端末の設定でマイクを許可してください",
+  "attachCamera": "カメラ"
 }

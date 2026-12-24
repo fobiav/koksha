@@ -5036,4 +5036,19 @@ class L10nZh extends L10n {
 
   @override
   String get callChannel => '当前通话';
+
+  @override
+  String get voiceMessage => '语音消息';
+
+  @override
+  String get voiceHold => '按住录音，松开发送';
+
+  @override
+  String get voiceSlide => '‹ 取消　　上滑锁定';
+
+  @override
+  String get voiceDenied => '请在手机设置中允许使用麦克风';
+
+  @override
+  String get attachCamera => '相机';
 }

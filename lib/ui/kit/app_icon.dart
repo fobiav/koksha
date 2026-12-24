@@ -51,6 +51,7 @@ abstract final class AppIcons {
   static const IconData callEnd = LucideIcons.phoneOff;
   static const IconData mic = LucideIcons.mic;
   static const IconData micOff = LucideIcons.micOff;
+  static const IconData photo = LucideIcons.camera;
   static const IconData camera = LucideIcons.video;
   static const IconData cameraOff = LucideIcons.videoOff;
   static const IconData screenShare = LucideIcons.monitor;

@@ -2970,5 +2970,10 @@
   "msgSelectText": "Select text",
   "attachMedia": "Photo or video",
   "attachFile": "File",
-  "callChannel": "Current call"
+  "callChannel": "Current call",
+  "voiceMessage": "Voice message",
+  "voiceHold": "Hold to record, release to send",
+  "voiceSlide": "‹ Cancel    Up to lock",
+  "voiceDenied": "Allow the microphone in the settings of the phone",
+  "attachCamera": "Camera"
 }
