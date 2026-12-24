@@ -125,6 +125,16 @@ class LiveKitEngine implements CallEngine {
   lk.LocalAudioTrack? _microphone;
   bool _closed = false;
 
+  /// Hung up: whoever waits for the connection stops waiting.
+  final _hungUp = Completer<void>();
+
+  /// An own track is being added to the call. Taking the connection apart at this moment breaks
+  /// the media library, so leaving waits for it, but not for long.
+  Future<void>? _publishing;
+  static const _publishingWait = Duration(seconds: 1);
+
+  Future<void> _publish(Future<void> work) => _publishing = work;
+
   @override
   Future<void> prepare({
     MicProcessing mic = const MicProcessing(),
@@ -159,11 +169,16 @@ class LiveKitEngine implements CallEngine {
     _microphone = null;
     if (track == null) {
       // It did not open in advance: try once more.
-      await _room?.localParticipant?.setMicrophoneEnabled(true);
+      if (_room?.localParticipant case final me?) await _publish(me.setMicrophoneEnabled(true));
       return;
     }
     try {
-      await _room?.localParticipant?.publishAudioTrack(track);
+      final me = _closed ? null : _room?.localParticipant;
+      if (me == null) {
+        await track.stop();
+        return;
+      }
+      await _publish(me.publishAudioTrack(track));
     } catch (_) {
       await track.stop();
       rethrow;
@@ -176,6 +191,10 @@ class LiveKitEngine implements CallEngine {
     final devices = _chosen;
     final keys = await lk.BaseKeyProvider.create(
       sharedKey: true,
+      // Every key of a call is random, none follows from another. With a window, each frame of
+      // another key costs 16 slow derivations: the decryption falls behind the sound, and then puts
+      // the old key back over the new one, so the participant is not heard any more.
+      ratchetWindowSize: 0,
       // A frame that came before the decryption is ready is noise, not sound.
       discardFrameWhenCryptorNotReady: true,
     );
@@ -235,7 +254,10 @@ class LiveKitEngine implements CallEngine {
       });
     // Streams are not loaded by themselves: only voices and cameras are, a
     // stream comes with "Watch".
-    await room.connect(url, token, connectOptions: const lk.ConnectOptions(autoSubscribe: false));
+    final connecting = room.connect(url, token, connectOptions: const lk.ConnectOptions(autoSubscribe: false));
+    // Hung up while connecting: LiveKit would go on waiting for ten seconds more.
+    await Future.any([connecting, _hungUp.future]);
+    if (_closed) return connecting.then((_) => room.disconnect()).ignore();
     await _subscribeAll();
     _startMeter();
     _watchdog = Timer.periodic(_healPeriod, (_) => unawaited(_heal()));
@@ -695,23 +717,25 @@ class LiveKitEngine implements CallEngine {
       appLog.add('Stream', 'the encoder does not know that this is a screen');
     }
     final svc = options.codec == ScreenCodec.vp9 || options.codec == ScreenCodec.av1;
-    await me.publishVideoTrack(
-      video,
-      publishOptions: lk.VideoPublishOptions(
-        name: 'screen',
-        videoCodec: options.codec.name,
-        // No resolution layers: viewers always get full quality.
-        simulcast: false,
-        scalabilityMode: svc ? 'L1T3' : null,
-        backupVideoCodec: const lk.BackupVideoCodec(enabled: false),
-        screenShareEncoding: lk.VideoEncoding(
-          maxFramerate: q.fps,
-          maxBitrate: q.bitrate,
-          bitratePriority: lk.Priority.high,
+    await _publish(
+      me.publishVideoTrack(
+        video,
+        publishOptions: lk.VideoPublishOptions(
+          name: 'screen',
+          videoCodec: options.codec.name,
+          // No resolution layers: viewers always get full quality.
+          simulcast: false,
+          scalabilityMode: svc ? 'L1T3' : null,
+          backupVideoCodec: const lk.BackupVideoCodec(enabled: false),
+          screenShareEncoding: lk.VideoEncoding(
+            maxFramerate: q.fps,
+            maxBitrate: q.bitrate,
+            bitratePriority: lk.Priority.high,
+          ),
+          degradationPreference: q == ScreenQuality.sharp
+              ? lk.DegradationPreference.maintainResolution
+              : lk.DegradationPreference.balanced,
         ),
-        degradationPreference: q == ScreenQuality.sharp
-            ? lk.DegradationPreference.maintainResolution
-            : lk.DegradationPreference.balanced,
       ),
     );
     // The capture gives the screen in its native size; scale it down to the
@@ -806,7 +830,7 @@ class LiveKitEngine implements CallEngine {
 
   @override
   Future<void> setMicrophone(bool on) async {
-    await _room?.localParticipant?.setMicrophoneEnabled(on);
+    if (_room?.localParticipant case final me? when !_closed) await _publish(me.setMicrophoneEnabled(on));
     _changed();
   }
 
@@ -822,11 +846,14 @@ class LiveKitEngine implements CallEngine {
     _mirror = mirror;
     if (on) {
       final present = device.isNotEmpty && (await systemMediaDevices()).any((d) => d.id == device);
-      await me.setCameraEnabled(
-        true,
-        cameraCaptureOptions: lk.CameraCaptureOptions(
-          deviceId: present ? device : null,
-          params: _cameraParams[quality]!,
+      if (_closed) return;
+      await _publish(
+        me.setCameraEnabled(
+          true,
+          cameraCaptureOptions: lk.CameraCaptureOptions(
+            deviceId: present ? device : null,
+            params: _cameraParams[quality]!,
+          ),
         ),
       );
     } else if (_publication(me, lk.TrackSource.camera) case final pub?) {
@@ -840,6 +867,7 @@ class LiveKitEngine implements CallEngine {
   @override
   Future<void> disconnect() async {
     _closed = true;
+    if (!_hungUp.isCompleted) _hungUp.complete();
     _meter?.cancel();
     _watchdog?.cancel();
     _meter = _watchdog = null;
@@ -848,6 +876,11 @@ class LiveKitEngine implements CallEngine {
     await unused?.stop();
     await _idleScreen?.stop();
     _idleScreen = null;
+    try {
+      await _publishing?.timeout(_publishingWait);
+    } catch (_) {
+      // Its own error goes to whoever started it.
+    }
     await _listener?.dispose();
     await _previews?.cancel();
     _previews = null;

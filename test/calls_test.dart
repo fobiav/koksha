@@ -264,6 +264,33 @@ void main() {
     screenOn: false,
   );
 
+  test('several people left in a row: the key is changed once more, not once for each', () async {
+    const eve = '@eve:b';
+    final mine = member(me, 'A', 10, self: true);
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([mine, member(bob, 'B', 20), member(eve, 'E', 30)], startedBy: me),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(keyUpdate(Uint8List.fromList(List.filled(32, 7)), 3));
+    await flush();
+    client.sentKeys.clear();
+    engine.keys.clear();
+    for (var i = 0; i < 5; i++) {
+      client.push(callUpdate(callOf([mine, member(eve, 'E', 30)], startedBy: me)));
+      client.push(callUpdate(callOf([mine, member(bob, 'B', 40), member(eve, 'E', 30)], startedBy: me)));
+    }
+    await flush();
+    await Future<void>.delayed(keySwitchDelay * 3);
+    // The first change was already going on when the others came.
+    expect(client.sentKeys.length, inInclusiveRange(1, 2));
+    expect(engine.keys.length, client.sentKeys.length);
+  });
+
   test('came back to the call unnoticed: asks for the key until it comes', () async {
     final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
     client.onJoin = (_) =>
@@ -406,6 +433,32 @@ void main() {
     await flush();
     await flush();
     expect(c.read(activeCallProvider), isNull);
+  });
+
+  test('hung up while connecting: the next join does not wait and is not ended by the old one', () async {
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final first = engine..connecting = Completer<void>();
+    final c = container();
+    final ctl = c.read(activeCallProvider.notifier);
+    final old = ctl.join('!r');
+    await flush();
+    await ctl.leave();
+    final second = engine = FakeEngine();
+    await ctl.join('!r');
+    expect(second.connected, isTrue);
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+
+    // The old connection fails later.
+    first.connecting!.completeError(StateError('timed out'));
+    await old;
+    await flush();
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
   });
 
   test('no microphone: the call goes on without it', () async {

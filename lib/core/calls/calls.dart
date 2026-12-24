@@ -315,6 +315,16 @@ final _selfProvider = Provider<(bool, bool)>(
   (ref) => (ref.watch(micOpenProvider), ref.watch(selfAudioProvider.select((x) => x.deafened))),
 );
 
+/// Who has left and joined since the last change of the call key.
+class _KeyChange {
+  _KeyChange(this.callId);
+
+  final String callId;
+  final left = <String>{};
+  final joined = <String>{};
+  bool keeperGone = false;
+}
+
 /// One attempt to get into the call: the engine, the answer of the server and the microphone being
 /// opened.
 class _Attempt {
@@ -359,7 +369,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   int _keyIndex = 0;
   final _random = Random.secure();
   bool _ringing = false;
-  bool _joining = false;
+
+  /// The join that is going on.
+  Object? _joining;
 
   /// Someone besides me has been in the call: ringing is no longer needed.
   bool _met = false;
@@ -429,12 +441,12 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// Join the call of a room (or start it).
   Future<void> join(String roomId) async {
-    if (state != null || _joining) return;
-    _joining = true;
+    if (state != null || _joining != null) return;
+    final mine = _joining = Object();
     try {
       await _join(roomId);
     } finally {
-      _joining = false;
+      if (_joining == mine) _joining = null;
     }
   }
 
@@ -472,6 +484,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     try {
       if (!await _connect(attempt, joined)) return;
     } catch (e) {
+      // Hung up meanwhile: there may be a new call already.
+      if (_engine != engine) return;
       appLog.error('Call', e);
       await leave();
       rethrow;
@@ -812,6 +826,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final s = state;
     if (s == null) return;
     state = null;
+    // Hung up while connecting: the next join does not wait for that one.
+    _joining = null;
     appLog.add('Call', 'left');
     final c = _client;
     _sound(AppSound.leave);
@@ -1063,24 +1079,44 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     if (state?.call.callId == s.call.callId) await leave();
   }
 
-  void _distributeLater(CallInfo old, CallInfo now, {bool keeperGone = false}) =>
-      unawaited(_keyWork = _keyWork.then((_) => _distributeKey(old, now, keeperGone: keeperGone)));
+  /// [keeperGone]: nobody answers, see [_requestKey].
+  void _distributeLater(CallInfo old, CallInfo now, {bool keeperGone = false}) {
+    final before = old.members.map(_id).toSet();
+    final after = now.members.map(_id).toSet();
+    _changeKey(now.callId, left: before.difference(after), joined: after.difference(before), keeperGone: keeperGone);
+  }
+
+  /// One change of the key is enough for everyone who has left or joined while it waited for its
+  /// turn: with a change for each, the key would go on changing long after they are done.
+  void _changeKey(String callId, {required Set<String> left, Set<String> joined = const {}, bool keeperGone = false}) {
+    var change = _waitingChange;
+    if (change == null || change.callId != callId) {
+      final mine = change = _waitingChange = _KeyChange(callId);
+      _keyWork = _keyWork.then((_) {
+        if (_waitingChange == mine) _waitingChange = null;
+        return _distributeKey(mine);
+      });
+    }
+    change
+      ..left.addAll(left)
+      ..joined.addAll(joined)
+      ..keeperGone |= keeperGone;
+  }
+
+  _KeyChange? _waitingChange;
 
   /// The keeper hands out the key: the current one to new devices, a new one to
   /// everyone after someone leaves.
-  /// [keeperGone]: nobody answers, see [_requestKey].
-  Future<void> _distributeKey(CallInfo old, CallInfo now, {bool keeperGone = false}) async {
+  Future<void> _distributeKey(_KeyChange change) async {
     final c = _client;
-    bool gone() => state?.call.callId != now.callId;
-    if (c == null || gone()) return;
-    final holder = keeperGone ? _firstPresent() : keyHolder(now.members);
+    final now = state?.call;
+    bool gone() => state?.call.callId != change.callId;
+    if (c == null || now == null || gone()) return;
+    final holder = change.keeperGone ? _firstPresent() : keyHolder(now.members);
     if (holder == null || !holder.me) return;
-    final before = old.members.map(_id).toSet();
-    final after = now.members.map(_id).toSet();
-    final left = before.difference(after);
-    final joined = after.difference(before).toList();
+    final joined = now.members.map(_id).where(change.joined.contains).toList();
     try {
-      if (_key == null || left.isNotEmpty) {
+      if (_key == null || change.left.isNotEmpty) {
         // Someone left (or there is no key yet): a new key for everyone who
         // stays.
         final key = _newKey();
@@ -1096,12 +1132,12 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       }
     } catch (_) {
       // Whoever joined asks by themselves. The one who left must not hear the rest: again soon.
-      if (left.isEmpty) return;
+      if (change.left.isEmpty) return;
       _retryKey?.cancel();
-      _retryKey = Timer(keyCheckPeriod, () {
-        final call = state?.call;
-        if (call != null) _distributeLater(old, call, keeperGone: keeperGone);
-      });
+      _retryKey = Timer(
+        keyCheckPeriod,
+        () => _changeKey(change.callId, left: change.left, keeperGone: change.keeperGone),
+      );
     }
   }
 

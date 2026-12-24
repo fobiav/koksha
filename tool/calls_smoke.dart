@@ -11,6 +11,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 // ignore: depend_on_referenced_packages
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
@@ -34,6 +35,9 @@ import '../test/support/fake_microphone.dart';
 
 final _log = StringBuffer();
 var _failed = false;
+
+/// The check has ended: the participants may close.
+var _over = false;
 
 void _say(String line) {
   _log.writeln(line);
@@ -105,7 +109,7 @@ class _Server {
           ..fps = m['fps']! as int
           ..height = m['height']! as int;
       case 'done':
-        from.done(m['error'] as String?);
+        from.done(m['command']! as int, m['error'] as String?);
       case 'ask':
         if (m['what'] == 'join' && !members.any((x) => x.user == from.user)) {
           members.add((user: from.user, at: ++_at));
@@ -133,14 +137,19 @@ class _Person {
   final String user;
   final Socket socket;
   Set<String> hears = {};
-  Completer<void>? _done;
+  final _running = <int, Completer<void>>{};
+  int _last = 0;
 
-  void done(String? error) => error == null ? _done?.complete() : _done?.completeError(StateError(error));
+  void done(int command, String? error) {
+    final c = _running.remove(command);
+    error == null ? c?.complete() : c?.completeError(StateError(error));
+  }
 
   Future<void> _command(String what, [String? user]) {
-    _done = Completer();
-    socket.tell({'t': what, 'user': user});
-    return _done!.future;
+    final n = ++_last;
+    final done = _running[n] = Completer<void>();
+    socket.tell({'t': what, 'user': user, 'command': n});
+    return done.future;
   }
 
   Future<void> join() => _command('join');
@@ -284,9 +293,12 @@ Future<void> _participant(String user, int port) async {
     final video = stats?.videoIn ?? stats?.videoOut;
     socket.tell({'t': 'sees', 'fps': video?.fps ?? 0, 'height': video?.height ?? 0});
   });
-  Future<void> run(Future<void> f) =>
-      f.then((_) => socket.tell({'t': 'done'}), onError: (Object e) => socket.tell({'t': 'done', 'error': '$e'}));
   await for (final m in socket.told) {
+    Future<void> run(Future<void> f) {
+      final done = {'t': 'done', 'command': m['command']};
+      return f.then((_) => socket.tell(done), onError: (Object e) => socket.tell({...done, 'error': '$e'}));
+    }
+
     switch (m['t']) {
       case 'join':
         unawaited(run(ctl.join('!r')));
@@ -350,7 +362,11 @@ Future<void> _run() async {
         Platform.resolvedExecutable,
         const [],
         environment: {'KOKSHA_SMOKE_USER': user, 'KOKSHA_SMOKE_PORT': '${socket.port}'},
-      ),
+      ).then((r) {
+        if (_over) return;
+        _failed = true;
+        _say('FAIL $user closed by itself, code ${r.exitCode}');
+      }),
     );
   }
   await all.future.timeout(const Duration(seconds: 60));
@@ -367,6 +383,10 @@ Future<void> _run() async {
   await _heard('two people', server);
   await timed('C joins', c.join());
   await _heard('three people', server);
+  if (int.tryParse(Platform.environment['KOKSHA_SMOKE_HURRY'] ?? '') case final times?) {
+    await _hurry(b, times);
+    return _heard('after the quick leaves', server);
+  }
   final streamOnly = Platform.environment['KOKSHA_SMOKE_STREAM'] != null;
   for (var i = 1; i <= 4 && !streamOnly; i++) {
     await b.leave();
@@ -412,6 +432,26 @@ Future<void> _run() async {
   await Future.wait([a.leave(), b.leave(), c.leave()]);
 }
 
+/// Someone presses "leave" at any moment of joining, many times in a row.
+Future<void> _hurry(_Person who, int times) async {
+  final random = Random(1);
+  for (var i = 1; i <= times; i++) {
+    await who.leave().timeout(const Duration(seconds: 15), onTimeout: () => throw StateError('stuck leaving, $i'));
+    // Hung up while joining: not an error of the check.
+    final joined = who.join()..ignore();
+    // First while the microphone is being added, then while connecting too.
+    final connected = i <= times / 2;
+    if (connected) {
+      await joined.timeout(const Duration(seconds: 15), onTimeout: () => throw StateError('stuck joining, $i'));
+    }
+    await Future<void>.delayed(Duration(milliseconds: random.nextInt(connected ? 60 : 160)));
+  }
+  _say('ok   $times quick leaves');
+  // The very last join must win: nothing from the calls hung up before may get in its way.
+  await who.leave();
+  await who.join().timeout(const Duration(seconds: 3), onTimeout: () => throw StateError('the last join is stuck'));
+}
+
 Future<void> _seen(String what, _Person viewer) async {
   final clock = Stopwatch()..start();
   viewer.fps = 0;
@@ -453,6 +493,7 @@ Future<void> main() async {
     _failed = true;
     _say('FAIL $e\n$st');
   }
+  _over = true;
   if (Platform.environment['KOKSHA_SMOKE_OUT'] case final path?) await File(path).writeAsString(_log.toString());
   exit(_failed ? 1 : 0);
 }

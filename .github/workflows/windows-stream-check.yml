@@ -9,8 +9,16 @@ permissions:
 jobs:
   check:
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [before, after]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: matrix.code == 'before'
+        run: git checkout f13bda7 -- lib/core/calls
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3
@@ -34,14 +42,14 @@ jobs:
           Expand-Archive lk.zip lk
           Start-Process lk\livekit-server.exe -ArgumentList "--dev","--bind","127.0.0.1" -RedirectStandardError lk.log
           Start-Sleep 3
-          $env:KOKSHA_SMOKE_STREAM = "1"
-          foreach ($q in "smooth", "sharp") {
-            $env:KOKSHA_SMOKE_QUALITY = $q
-            $env:KOKSHA_SMOKE_OUT = "$PWD\smoke-$q.txt"
+          foreach ($i in 1, 2, 3) {
+            $env:KOKSHA_SMOKE_HURRY = "150"
+            $env:KOKSHA_SMOKE_OUT = "$PWD\smoke-$i.txt"
             $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
-            if (-not $p.WaitForExit(150000)) { "the program did not exit" }
+            if (-not $p.WaitForExit(120000)) { "the program did not exit" }
             Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force
-            Get-Content "smoke-$q.txt" -Encoding utf8 -ErrorAction SilentlyContinue
-            foreach ($u in "a", "b") { "== $u"; Get-Content "$env:TEMP\koksha-smoke-$u\koksha.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 40 }
+            Get-Content "smoke-$i.txt" -Encoding utf8 -ErrorAction SilentlyContinue
+            "== b"; Get-Content "$env:TEMP\koksha-smoke-b\koksha.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 12
+            Remove-Item "$env:TEMP\koksha-smoke-*" -Recurse -Force -ErrorAction SilentlyContinue
           }
-          Get-Content lk.log -Tail 5
+          Get-WinEvent -FilterHashtable @{LogName="Application"; ProviderName="Application Error"} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message

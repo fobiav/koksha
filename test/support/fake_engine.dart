@@ -15,6 +15,9 @@ class FakeEngine implements CallEngine {
 
   /// The connection cannot be made.
   Object? connectError;
+
+  /// The connection waits for this.
+  Completer<void>? connecting;
   @override
   bool lost = false;
   final _changes = StreamController<void>.broadcast();
@@ -54,6 +57,7 @@ class FakeEngine implements CallEngine {
 
   @override
   Future<void> connect({required String url, required String token, Uint8List? key, int keyIndex = 0}) async {
+    await connecting?.future;
     if (connectError case final e?) throw e;
     connected = true;
     connectedKey = key;
