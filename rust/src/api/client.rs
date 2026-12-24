@@ -382,9 +382,10 @@ impl KokshaClient {
         on_core(async move { c.edit_message(&room_id, &event_id, &text).await }).await
     }
 
-    pub async fn delete_message(&self, room_id: String, event_id: String) -> R<()> {
+    /// Delete messages: they leave the timeline at once.
+    pub async fn delete_messages(&self, room_id: String, event_ids: Vec<String>) -> R<()> {
         let c = self.0.clone();
-        on_core(async move { c.delete_message(&room_id, &event_id).await }).await
+        on_core(async move { c.delete_messages(&room_id, event_ids).await }).await
     }
 
     pub async fn toggle_reaction(&self, room_id: String, event_id: String, key: String) -> R<()> {

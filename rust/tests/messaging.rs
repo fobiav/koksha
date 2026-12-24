@@ -156,6 +156,52 @@ async fn encrypted_chat_between_two_people() {
         Some("hello")
     );
 
+    // While a message is being sent it is in the timeline exactly once.
+    for n in 0..5 {
+        let text = format!("steady {n}");
+        anna.send_message(&dm, &text, None, None, vec![], Default::default())
+            .expect("send");
+        eventually("message sent", || async {
+            let items = anna.timeline(&dm, None).await.expect("timeline").items;
+            let own: Vec<_> = items.iter().filter(|i| i.text == text).collect();
+            assert_eq!(own.len(), 1, "{text}");
+            (own[0].state == SendState::Sent).then_some(())
+        })
+        .await;
+    }
+
+    // Many deletions: gone at once for the one who deletes, together for the other.
+    let steady = |items: Vec<TimelineItem>| -> Vec<String> {
+        items
+            .into_iter()
+            .filter(|i| i.text.starts_with("steady"))
+            .map(|i| i.id)
+            .collect()
+    };
+    let ids = steady(anna.timeline(&dm, None).await.expect("timeline").items);
+    eventually("all five at Boris", || async {
+        (steady(boris.timeline(&dm, None).await.ok()?.items).len() == 5).then_some(())
+    })
+    .await;
+    let mut seen = boris.subscribe();
+    let (done, left) = tokio::join!(anna.delete_messages(&dm, ids.clone()), async {
+        steady(anna.timeline(&dm, None).await.expect("timeline").items)
+    });
+    done.expect("delete");
+    assert!(left.is_empty(), "{left:?}");
+    let told = eventually("deletion at Boris", || {
+        let mut found = None;
+        while let Ok(u) = seen.try_recv() {
+            if u.kind == UpdateKind::MessageDeleted {
+                found = u.body;
+            }
+        }
+        async move { found }
+    })
+    .await;
+    assert_eq!(told.lines().count(), 5);
+    assert!(steady(boris.timeline(&dm, None).await.expect("timeline").items).is_empty());
+
     // A reply with a quote.
     boris
         .send_message(

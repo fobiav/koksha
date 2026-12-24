@@ -219,6 +219,11 @@ impl Client {
             Event::Event { event } => {
                 let room_id = event.room_id.clone();
                 self.ingest(&event, true).await?;
+                if event.kind == koksha_proto::room::event_type::REDACT
+                    && self.deletions_gathered(&room_id)
+                {
+                    return Ok(());
+                }
                 self.emit(ClientUpdate::timeline(&room_id));
                 self.emit(ClientUpdate::of(UpdateKind::Rooms));
             }

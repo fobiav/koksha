@@ -59,13 +59,29 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     listenUpdates(ref, (u) => u.kind == UpdateKind.timeline && u.roomId == roomId, (_) => reload());
     // `reload` reads only the latest page, the deleted message may be above it.
     listenUpdates(ref, (u) => u.kind == UpdateKind.messageDeleted && u.roomId == roomId, (u) {
-      if (state.value case final cur?) {
-        state = AsyncData(cur.copyWith(items: cur.items.where((i) => i.id != u.body).toList()));
-      }
+      _drop({...?u.body?.split('\n')});
     });
     if (c == null) return const TimelineState(hasMore: false);
     final page = await c.timeline(roomId: roomId);
     return TimelineState(items: page.items, hasMore: page.hasMore);
+  }
+
+  void _drop(Set<String> ids) {
+    if (state.value case final cur? when cur.items.any((i) => ids.contains(i.id))) {
+      state = AsyncData(cur.copyWith(items: cur.items.where((i) => !ids.contains(i.id)).toList()));
+    }
+  }
+
+  /// Delete messages: all of them leave the timeline at once, the ones that
+  /// could not be deleted come back.
+  Future<void> delete(List<String> ids) async {
+    _drop(ids.toSet());
+    try {
+      await _client?.deleteMessages(roomId: roomId, eventIds: ids);
+    } catch (_) {
+      ref.invalidateSelf();
+      rethrow;
+    }
   }
 
   /// Read the latest page again, keeping the earlier events already loaded.

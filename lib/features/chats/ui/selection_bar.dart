@@ -60,7 +60,7 @@ class SelectedMessages {
 
   Future<void> delete(BuildContext context) async {
     final l = L10n.of(context);
-    final c = ref.read(clientProvider);
+    final timeline = ref.read(timelineProvider(room.roomId).notifier);
     final selection = _selection;
     final ok = await showAppDialog<bool>(
       context,
@@ -74,9 +74,7 @@ class SelectedMessages {
     if (ok != true) return;
     selection.clear();
     try {
-      for (final i in items) {
-        await c?.deleteMessage(roomId: room.roomId, eventId: i.id);
-      }
+      await timeline.delete([for (final i in items) i.id]);
     } catch (e) {
       if (context.mounted) showError(context, e);
     }

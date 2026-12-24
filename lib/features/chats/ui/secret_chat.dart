@@ -269,6 +269,10 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
                         reverse: true,
                         padding: EdgeInsets.all(t.space.m),
                         itemCount: messages.length,
+                        findChildIndexCallback: (key) {
+                          final at = messages.indexWhere((m) => ValueKey(m.id) == key);
+                          return at < 0 ? null : messages.length - 1 - at;
+                        },
                         itemBuilder: (_, i) => _SecretBubble(
                           key: ValueKey(messages[messages.length - 1 - i].id),
                           chatId: widget.chatId,

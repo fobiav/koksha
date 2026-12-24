@@ -77,7 +77,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(client.calls, contains('send !g@example.org hello!'));
 
-    client.push(const ClientUpdate(kind: UpdateKind.messageDeleted, roomId: '!g@example.org', body: r'$1', users: []));
+    // A new message does not build the previous rows anew.
+    final row = tester.state(find.byType(AppMessageRow));
+    client.timelines['!g@example.org'] = [
+      message(r'$1', 'anna@example.org', 'hi all', seq: 1),
+      message(r'$2', 'me@example.org', 'hello!', seq: 2),
+    ];
+    client.push(const ClientUpdate(kind: UpdateKind.timeline, roomId: '!g@example.org', users: []));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppMessageRow), findsNWidgets(2));
+    expect(tester.stateList(find.byType(AppMessageRow)), contains(same(row)));
+
+    client.push(
+      const ClientUpdate(kind: UpdateKind.messageDeleted, roomId: '!g@example.org', body: '\$1\n\$2', users: []),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(AppMessageRow), findsNothing, reason: 'a deleted message leaves nothing behind');
   });

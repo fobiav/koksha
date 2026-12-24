@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2094672505;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 595729507;
 
 // Section: executor
 
@@ -1659,7 +1659,7 @@ fn wire__crate__api__client__KokshaClient_delete_chat_for_me_impl(
         },
     )
 }
-fn wire__crate__api__client__KokshaClient_delete_message_impl(
+fn wire__crate__api__client__KokshaClient_delete_messages_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -1667,7 +1667,7 @@ fn wire__crate__api__client__KokshaClient_delete_message_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "KokshaClient_delete_message",
+            debug_name: "KokshaClient_delete_messages",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -1685,7 +1685,7 @@ fn wire__crate__api__client__KokshaClient_delete_message_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<KokshaClient>,
             >>::sse_decode(&mut deserializer);
             let api_room_id = <String>::sse_decode(&mut deserializer);
-            let api_event_id = <String>::sse_decode(&mut deserializer);
+            let api_event_ids = <Vec<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::error::CoreError>(
@@ -1707,10 +1707,10 @@ fn wire__crate__api__client__KokshaClient_delete_message_impl(
                             }
                         }
                         let api_that_guard = api_that_guard.unwrap();
-                        let output_ok = crate::api::client::KokshaClient::delete_message(
+                        let output_ok = crate::api::client::KokshaClient::delete_messages(
                             &*api_that_guard,
                             api_room_id,
-                            api_event_id,
+                            api_event_ids,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -15009,7 +15009,7 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        28 => wire__crate__api__client__KokshaClient_delete_message_impl(
+        28 => wire__crate__api__client__KokshaClient_delete_messages_impl(
             port,
             ptr,
             rust_vec_len,

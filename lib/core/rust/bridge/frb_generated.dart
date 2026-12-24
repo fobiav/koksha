@@ -91,7 +91,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2094672505;
+  int get rustContentHash => 595729507;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -251,10 +251,10 @@ abstract class RustLibApi extends BaseApi {
     required String roomId,
   });
 
-  Future<void> crateApiClientKokshaClientDeleteMessage({
+  Future<void> crateApiClientKokshaClientDeleteMessages({
     required KokshaClient that,
     required String roomId,
-    required String eventId,
+    required List<String> eventIds,
   });
 
   Future<void> crateApiClientKokshaClientDeleteOneTimeInvite({
@@ -2260,10 +2260,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiClientKokshaClientDeleteMessage({
+  Future<void> crateApiClientKokshaClientDeleteMessages({
     required KokshaClient that,
     required String roomId,
-    required String eventId,
+    required List<String> eventIds,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -2274,7 +2274,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(roomId, serializer);
-          sse_encode_String(eventId, serializer);
+          sse_encode_list_String(eventIds, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -2286,17 +2286,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_core_error,
         ),
-        constMeta: kCrateApiClientKokshaClientDeleteMessageConstMeta,
-        argValues: [that, roomId, eventId],
+        constMeta: kCrateApiClientKokshaClientDeleteMessagesConstMeta,
+        argValues: [that, roomId, eventIds],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiClientKokshaClientDeleteMessageConstMeta =>
+  TaskConstMeta get kCrateApiClientKokshaClientDeleteMessagesConstMeta =>
       const TaskConstMeta(
-        debugName: "KokshaClient_delete_message",
-        argNames: ["that", "roomId", "eventId"],
+        debugName: "KokshaClient_delete_messages",
+        argNames: ["that", "roomId", "eventIds"],
       );
 
   @override
@@ -18267,13 +18267,14 @@ class KokshaClientImpl extends RustOpaque implements KokshaClient {
   Future<void> deleteChatForMe({required String roomId}) => RustLib.instance.api
       .crateApiClientKokshaClientDeleteChatForMe(that: this, roomId: roomId);
 
-  Future<void> deleteMessage({
+  /// Delete messages: they leave the timeline at once.
+  Future<void> deleteMessages({
     required String roomId,
-    required String eventId,
-  }) => RustLib.instance.api.crateApiClientKokshaClientDeleteMessage(
+    required List<String> eventIds,
+  }) => RustLib.instance.api.crateApiClientKokshaClientDeleteMessages(
     that: this,
     roomId: roomId,
-    eventId: eventId,
+    eventIds: eventIds,
   );
 
   Future<void> deleteOneTimeInvite({required String code}) => RustLib

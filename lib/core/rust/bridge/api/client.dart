@@ -131,7 +131,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// Delete the chat only for myself.
   Future<void> deleteChatForMe({required String roomId});
 
-  Future<void> deleteMessage({required String roomId, required String eventId});
+  /// Delete messages: they leave the timeline at once.
+  Future<void> deleteMessages({
+    required String roomId,
+    required List<String> eventIds,
+  });
 
   Future<void> deleteOneTimeInvite({required String code});
 

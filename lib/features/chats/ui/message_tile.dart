@@ -164,7 +164,7 @@ class MessageTile extends ConsumerWidget {
         case _Action.copy:
           await Clipboard.setData(ClipboardData(text: messagePlain(item)));
         case _Action.delete:
-          await c.deleteMessage(roomId: roomId, eventId: item.id);
+          await ref.read(timelineProvider(roomId).notifier).delete([item.id]);
         case _Action.retry:
           c.retrySend(txnId: item.id);
         case _Action.discard:
