@@ -371,6 +371,10 @@ class SamplePlayer extends Notifier<bool> {
       _watch?.cancel();
       if (mic.supported) mic.sampleStop();
     });
+    // Either the sample or the own voice is heard.
+    ref.listen(micListeningProvider, (_, on) {
+      if (on) stop();
+    });
     return false;
   }
 

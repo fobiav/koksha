@@ -439,6 +439,11 @@ void main() {
     await _press(tester, find.text('Record a sample'));
     await _press(tester, find.text('Play my sample'));
     expect(mic.playing, mic.kept.single.$1);
+    c.read(micListeningProvider.notifier).set(true);
+    expect(mic.playing, isNull, reason: 'either the sample or the own voice is heard');
+    c.read(micListeningProvider.notifier).set(false);
+    await tester.pump();
+    await _press(tester, find.text('Play my sample'));
 
     // Left the page: silence.
     await tester.tap(find.text('Notifications'));
