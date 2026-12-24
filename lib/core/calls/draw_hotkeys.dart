@@ -226,7 +226,6 @@ class DrawHotkeys {
         _draw.openBoard(true);
         return () => _draw.openBoard(false);
       case DrawToolKey(:final tool):
-        if (_target == null && !ScreenPen.offers(tool)) return null;
         final before = _state.brush.tool;
         final wasOn = _drawing;
         final stop = _startDrawing();

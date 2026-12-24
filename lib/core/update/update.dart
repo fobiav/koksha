@@ -1,6 +1,8 @@
 // Updating the app: a look for a new version at the start and every hour, a
 // silent download, installing with a restart. Nothing is installed until the
-// person agrees. The work itself is in the core (`rust/src/update.rs`).
+// person agrees. On a phone the traffic may cost money, so the download waits
+// for the person too, and the system installer finishes the work. The work
+// itself is in the core (`rust/src/update.rs`).
 
 import 'dart:async';
 
@@ -9,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../desktop/desktop.dart';
 import '../log.dart';
 import '../messaging/messaging.dart' show dataDirProvider;
+import '../open_file.dart';
+import '../platform.dart';
 import '../rust/bridge/api/update.dart' as core;
 import '../rust/bridge/api/update.dart' show AppRelease, UpdateDownload;
 
@@ -17,18 +21,25 @@ export '../rust/bridge/api/update.dart' show AppRelease, UpdateDownload;
 /// Where to get the app by hand.
 const releasesPage = 'https://github.com/fobiav/koksha/releases/latest';
 
+/// The build is signed with the permanent key: Android puts a new version over
+/// the old one only if both have the same key.
+const _signed = bool.fromEnvironment('KOKSHA_SIGNED');
+
 /// The core part; a fake in tests.
 class Updater {
   const Updater();
 
-  /// Whether the app can update itself here (Windows and Linux).
-  bool get supported => core.updateSupported();
+  /// Whether the app can update itself here.
+  bool get supported => core.updateSupported() && (_signed || !isAndroid);
   String get version => core.appVersion();
   Future<AppRelease?> check(String dir) => core.updateCheck(dir: dir);
   Stream<UpdateDownload> download(AppRelease release, String dir) => core.updateDownload(release: release, dir: dir);
 
-  /// Starts replacing the app; after that it must exit.
-  Future<void> install(String path) => core.updateInstall(path: path);
+  /// Starts replacing the app; after that it must exit. On a phone opens the
+  /// system installer.
+  Future<void> install(String path) => isAndroid
+      ? openFile('$path/koksha.apk', mime: 'application/vnd.android.package-archive')
+      : core.updateInstall(path: path);
 }
 
 final updaterProvider = Provider<Updater>((_) => const Updater());
@@ -40,6 +51,9 @@ enum UpdatePhase {
 
   /// The latest version is installed.
   latest,
+
+  /// Found; the download waits for the person (a phone).
+  available,
   downloading,
 
   /// Downloaded and checked.
@@ -125,7 +139,8 @@ class UpdateController extends Notifier<UpdateState> {
   Future<void> check({bool ask = false}) async {
     if (!ref.read(updaterProvider).supported) return;
     if (state.phase == UpdatePhase.checking) return;
-    if (state.phase case UpdatePhase.downloading || UpdatePhase.ready) {
+    if (state.phase case UpdatePhase.available || UpdatePhase.downloading || UpdatePhase.ready
+        when ask || state.phase != UpdatePhase.available) {
       if (ask) state = state.copyWith(asked: state.asked + 1);
       return;
     }
@@ -139,8 +154,12 @@ class UpdateController extends Notifier<UpdateState> {
         return;
       }
       appLog.add('Update', 'version ${release.version} is available');
-      state = UpdateState(phase: UpdatePhase.downloading, release: release, asked: state.asked + (ask ? 1 : 0));
-      await _download(release, dir);
+      state = UpdateState(
+        phase: isAndroid ? UpdatePhase.available : UpdatePhase.downloading,
+        release: release,
+        asked: state.asked + (ask ? 1 : 0),
+      );
+      if (!isAndroid) await _download(release, dir);
     } catch (e) {
       _failed(e, answer: manual || state.agreed);
     }
@@ -165,6 +184,13 @@ class UpdateController extends Notifier<UpdateState> {
   Future<void> install() async {
     state = state.copyWith(agreed: true);
     if (state.phase == UpdatePhase.ready) await _install();
+    if (state.phase != UpdatePhase.available) return;
+    state = state.copyWith(phase: UpdatePhase.downloading);
+    try {
+      await _download(state.release!, await _dir());
+    } catch (e) {
+      _failed(e, answer: true);
+    }
   }
 
   /// "Run this version": the new one waits.
@@ -174,6 +200,8 @@ class UpdateController extends Notifier<UpdateState> {
     try {
       appLog.add('Update', 'installing ${state.release?.version}');
       await ref.read(updaterProvider).install(state.path!);
+      // The installer of a phone closes the app itself; the person may refuse.
+      if (isAndroid) state = state.copyWith(agreed: false);
       await appLog.flush();
       ref.read(desktopShellProvider)?.quit();
     } catch (e) {

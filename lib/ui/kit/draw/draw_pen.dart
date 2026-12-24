@@ -128,6 +128,19 @@ abstract interface class DrawActions {
   void pasteImage();
 }
 
+/// Keeps a [typed] text; an emptied one goes away. Whether there is something to keep.
+bool storeDrawText(DrawStroke s, DrawActions a, DrawBoard board, String typed) {
+  final text = typed.trimRight();
+  final old = board.find(s.id);
+  if (text.trim().isEmpty) {
+    if (old != null) a.remove(old);
+    return false;
+  }
+  final now = s.copyWith(text: text, done: true);
+  old == null ? a.draw(now) : a.change(old, now);
+  return true;
+}
+
 /// Drawing lines and shapes with the mouse: points as fractions of the canvas
 /// become strokes. Shared by the canvas in the app and drawing right on the own
 /// screen.

@@ -5,6 +5,8 @@
 //! The new version is unpacked next to the app data. To install it, its own executable is started
 //! with [`APPLY_ARG`]: it waits until the old app exits, swaps the files and starts the app again.
 //! If the swap fails, the old files come back.
+//!
+//! On Android the downloaded package goes to the system installer, which asks the person.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -35,6 +37,8 @@ const READY: &str = ".koksha-ready";
 const OLD: &str = ".koksha-old";
 const EXE: &str = if cfg!(windows) {
     "koksha.exe"
+} else if cfg!(target_os = "android") {
+    "koksha.apk"
 } else {
     "koksha"
 };
@@ -47,6 +51,12 @@ pub const PLATFORM: Option<&str> = if cfg!(all(windows, target_arch = "x86_64"))
     Some("windows-x64")
 } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
     Some("linux-x64")
+} else if cfg!(all(target_os = "android", target_arch = "aarch64")) {
+    Some("android-arm64-v8a")
+} else if cfg!(all(target_os = "android", target_arch = "arm")) {
+    Some("android-armeabi-v7a")
+} else if cfg!(all(target_os = "android", target_arch = "x86_64")) {
+    Some("android-x86_64")
 } else {
     None
 };
@@ -227,7 +237,14 @@ fn unpack(archive: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+/// The system installer takes the package as it is.
+#[cfg(target_os = "android")]
+fn unpack(archive: &Path, to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    fs::rename(archive, to.join(EXE))
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
 fn unpack(_: &Path, _: &Path) -> io::Result<()> {
     Err(io::ErrorKind::Unsupported.into())
 }

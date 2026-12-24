@@ -81,6 +81,11 @@ impl Remover {
         }
     }
 
+    /// How much later the sound comes out, seconds.
+    pub fn delay(rate: f32) -> f32 {
+        frame_size(rate) as f32 / rate
+    }
+
     pub fn process(&mut self, samples: &mut [f32], noise: Option<Noise>) {
         let Some(noise) = noise else {
             if self.noise.is_some() {

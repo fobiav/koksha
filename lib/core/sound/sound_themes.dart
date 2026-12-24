@@ -17,6 +17,14 @@ enum AppSound {
   join,
   leave,
 
+  /// Someone in the call started and stopped sharing the screen.
+  streamStart,
+  streamStop,
+
+  /// Someone came to watch a stream and left it.
+  viewerJoin,
+  viewerLeave,
+
   /// Microphone and headphones on and off.
   switchOn,
   switchOff,
@@ -66,6 +74,10 @@ Melody _koksha(AppSound s) => switch (s) {
   ], period: 5),
   AppSound.join => const Melody([Tone(523), Tone(784)]),
   AppSound.leave => const Melody([Tone(784), Tone(523)]),
+  AppSound.streamStart => const Melody([Tone(392, sec: 0.1), Tone(523, sec: 0.1), Tone(784, sec: 0.26)]),
+  AppSound.streamStop => const Melody([Tone(784, sec: 0.1), Tone(523, sec: 0.1), Tone(392, sec: 0.26)]),
+  AppSound.viewerJoin => const Melody([Tone(988, sec: 0.07, volume: 0.06), Tone(1319, sec: 0.12, volume: 0.06)]),
+  AppSound.viewerLeave => const Melody([Tone(1319, sec: 0.07, volume: 0.06), Tone(988, sec: 0.12, volume: 0.06)]),
   AppSound.switchOn => const Melody([Tone(600, sec: 0.06, volume: 0.08, voice: Voice.triangle)]),
   AppSound.switchOff => const Melody([Tone(400, sec: 0.06, volume: 0.08, voice: Voice.triangle)]),
   AppSound.update => const Melody([
@@ -99,6 +111,18 @@ Melody _calm(AppSound s) => switch (s) {
     Tone(_g4, sec: 0.5, volume: 0.08, attack: 0.03),
     Tone(_c4, at: 0.12, sec: 0.7, volume: 0.09, attack: 0.03),
   ]),
+  AppSound.streamStart => const Melody([
+    Tone(_c4, sec: 0.6, volume: 0.08, attack: 0.04),
+    Tone(_e4, at: 0.14, sec: 0.6, volume: 0.07, attack: 0.04),
+    Tone(_c5, at: 0.28, sec: 0.9, volume: 0.07, attack: 0.04),
+  ]),
+  AppSound.streamStop => const Melody([
+    Tone(_c5, sec: 0.6, volume: 0.07, attack: 0.04),
+    Tone(_e4, at: 0.14, sec: 0.6, volume: 0.07, attack: 0.04),
+    Tone(_c4, at: 0.28, sec: 0.9, volume: 0.08, attack: 0.04),
+  ]),
+  AppSound.viewerJoin => const Melody([Tone(_e5, sec: 0.4, volume: 0.05, attack: 0.03)]),
+  AppSound.viewerLeave => const Melody([Tone(_a4, sec: 0.4, volume: 0.06, attack: 0.03)]),
   AppSound.switchOn => const Melody([Tone(_e4, sec: 0.16, volume: 0.1, attack: 0.012)]),
   AppSound.switchOff => const Melody([Tone(_c4, sec: 0.18, volume: 0.1, attack: 0.012)]),
   AppSound.update => const Melody([
@@ -144,6 +168,26 @@ Melody _newYear(AppSound s) => switch (s) {
     Tone(_e6, at: 0.09, sec: 0.4, volume: 0.1, voice: Voice.bell),
     Tone(_c6, at: 0.18, sec: 0.7, volume: 0.11, voice: Voice.bell),
   ]),
+  AppSound.streamStart => const Melody([
+    Tone(_g5, sec: 0.35, volume: 0.1, voice: Voice.bell),
+    Tone(_c6, at: 0.1, sec: 0.35, volume: 0.1, voice: Voice.bell),
+    Tone(_g6, at: 0.2, sec: 0.35, volume: 0.09, voice: Voice.bell),
+    Tone(_c7, at: 0.3, sec: 0.8, volume: 0.07, voice: Voice.bell),
+  ]),
+  AppSound.streamStop => const Melody([
+    Tone(_c7, sec: 0.35, volume: 0.07, voice: Voice.bell),
+    Tone(_g6, at: 0.1, sec: 0.35, volume: 0.09, voice: Voice.bell),
+    Tone(_c6, at: 0.2, sec: 0.35, volume: 0.1, voice: Voice.bell),
+    Tone(_g5, at: 0.3, sec: 0.8, volume: 0.1, voice: Voice.bell),
+  ]),
+  AppSound.viewerJoin => const Melody([
+    Tone(_g6, sec: 0.2, volume: 0.07, voice: Voice.bell),
+    Tone(_a6, at: 0.08, sec: 0.4, volume: 0.07, voice: Voice.bell),
+  ]),
+  AppSound.viewerLeave => const Melody([
+    Tone(_a6, sec: 0.2, volume: 0.07, voice: Voice.bell),
+    Tone(_e6, at: 0.08, sec: 0.4, volume: 0.07, voice: Voice.bell),
+  ]),
   AppSound.switchOn => const Melody([Tone(_a6, sec: 0.2, volume: 0.1, voice: Voice.bell)]),
   AppSound.switchOff => const Melody([Tone(_d6, sec: 0.2, volume: 0.11, voice: Voice.bell)]),
   AppSound.update => const Melody([
@@ -172,6 +216,16 @@ Melody _alien(AppSound s) => switch (s) {
   ], period: 4),
   AppSound.join => const Melody([Tone(260, to: 1400, sec: 0.42, volume: 0.11, vibrato: 0.04)]),
   AppSound.leave => const Melody([Tone(1400, to: 220, sec: 0.5, volume: 0.11, vibrato: 0.04)]),
+  AppSound.streamStart => const Melody([
+    Tone(200, to: 900, sec: 0.35, volume: 0.1, vibrato: 0.06),
+    Tone(900, to: 1700, at: 0.3, sec: 0.35, volume: 0.09, vibrato: 0.08),
+  ]),
+  AppSound.streamStop => const Melody([
+    Tone(1700, to: 900, sec: 0.35, volume: 0.09, vibrato: 0.08),
+    Tone(900, to: 180, at: 0.3, sec: 0.4, volume: 0.1, vibrato: 0.06),
+  ]),
+  AppSound.viewerJoin => const Melody([Tone(900, to: 1500, sec: 0.16, volume: 0.06, vibrato: 0.05)]),
+  AppSound.viewerLeave => const Melody([Tone(1500, to: 800, sec: 0.18, volume: 0.06, vibrato: 0.05)]),
   AppSound.switchOn => const Melody([Tone(500, to: 1100, sec: 0.09, volume: 0.1)]),
   AppSound.switchOff => const Melody([Tone(900, to: 350, sec: 0.1, volume: 0.1)]),
   AppSound.update => const Melody([
@@ -215,6 +269,26 @@ Melody _retro(AppSound s) => switch (s) {
     Tone(_e5, at: 0.12, sec: 0.06, volume: 0.07, voice: Voice.square, fadeOut: false),
     Tone(_c5, at: 0.18, sec: 0.2, volume: 0.07, voice: Voice.square),
   ]),
+  AppSound.streamStart => const Melody([
+    Tone(_c5, sec: 0.08, volume: 0.07, voice: Voice.square, fadeOut: false),
+    Tone(_c6, at: 0.09, sec: 0.08, volume: 0.07, voice: Voice.square, fadeOut: false),
+    Tone(_g5, at: 0.18, sec: 0.08, volume: 0.07, voice: Voice.square, fadeOut: false),
+    Tone(_e6, at: 0.27, sec: 0.25, volume: 0.07, voice: Voice.square),
+  ]),
+  AppSound.streamStop => const Melody([
+    Tone(_e6, sec: 0.08, volume: 0.07, voice: Voice.square, fadeOut: false),
+    Tone(_g5, at: 0.09, sec: 0.08, volume: 0.07, voice: Voice.square, fadeOut: false),
+    Tone(_c6, at: 0.18, sec: 0.08, volume: 0.07, voice: Voice.square, fadeOut: false),
+    Tone(_c5, at: 0.27, sec: 0.25, volume: 0.07, voice: Voice.square),
+  ]),
+  AppSound.viewerJoin => const Melody([
+    Tone(_a5, sec: 0.05, volume: 0.05, voice: Voice.square, fadeOut: false),
+    Tone(_d6, at: 0.05, sec: 0.12, volume: 0.05, voice: Voice.square),
+  ]),
+  AppSound.viewerLeave => const Melody([
+    Tone(_d6, sec: 0.05, volume: 0.05, voice: Voice.square, fadeOut: false),
+    Tone(_a5, at: 0.05, sec: 0.12, volume: 0.05, voice: Voice.square),
+  ]),
   AppSound.switchOn => const Melody([Tone(_g5, to: _c6, sec: 0.07, volume: 0.07, voice: Voice.square)]),
   AppSound.switchOff => const Melody([Tone(_g5, to: _c5, sec: 0.07, volume: 0.07, voice: Voice.square)]),
   AppSound.update => const Melody([
@@ -254,6 +328,18 @@ Melody _drops(AppSound s) => switch (s) {
     Tone(500, to: 1300, sec: 0.1, volume: 0.12),
     Tone(300, to: 700, at: 0.11, sec: 0.14, volume: 0.14),
   ]),
+  AppSound.streamStart => const Melody([
+    Tone(330, to: 800, sec: 0.1, volume: 0.13),
+    Tone(440, to: 1100, at: 0.12, sec: 0.1, volume: 0.12),
+    Tone(2300, to: 3200, at: 0.28, sec: 0.18, volume: 0.05, vibrato: 0.04),
+  ]),
+  AppSound.streamStop => const Melody([
+    Tone(3200, to: 2300, sec: 0.18, volume: 0.05, vibrato: 0.04),
+    Tone(440, to: 1100, at: 0.2, sec: 0.1, volume: 0.12),
+    Tone(300, to: 700, at: 0.32, sec: 0.14, volume: 0.13),
+  ]),
+  AppSound.viewerJoin => const Melody([Tone(700, to: 1700, sec: 0.08, volume: 0.08)]),
+  AppSound.viewerLeave => const Melody([Tone(600, to: 260, sec: 0.12, volume: 0.09)]),
   AppSound.switchOn => const Melody([Tone(500, to: 1200, sec: 0.06, volume: 0.13)]),
   AppSound.switchOff => const Melody([Tone(300, to: 620, sec: 0.07, volume: 0.14)]),
   AppSound.update => const Melody([
@@ -293,6 +379,24 @@ Melody _piano(AppSound s) => switch (s) {
   AppSound.leave => const Melody([
     Tone(_g5, sec: 0.5, volume: 0.12, voice: Voice.piano),
     Tone(_c5, at: 0.1, sec: 0.8, volume: 0.13, voice: Voice.piano),
+  ]),
+  AppSound.streamStart => const Melody([
+    Tone(_c5, sec: 0.5, volume: 0.12, voice: Voice.piano),
+    Tone(_e5, at: 0.1, sec: 0.5, volume: 0.11, voice: Voice.piano),
+    Tone(_c6, at: 0.2, sec: 0.9, volume: 0.11, voice: Voice.piano),
+  ]),
+  AppSound.streamStop => const Melody([
+    Tone(_c6, sec: 0.5, volume: 0.11, voice: Voice.piano),
+    Tone(_e5, at: 0.1, sec: 0.5, volume: 0.11, voice: Voice.piano),
+    Tone(_c5, at: 0.2, sec: 0.9, volume: 0.12, voice: Voice.piano),
+  ]),
+  AppSound.viewerJoin => const Melody([
+    Tone(_e5, sec: 0.4, volume: 0.07, voice: Voice.piano),
+    Tone(_b5, at: 0.08, sec: 0.5, volume: 0.06, voice: Voice.piano),
+  ]),
+  AppSound.viewerLeave => const Melody([
+    Tone(_b5, sec: 0.4, volume: 0.06, voice: Voice.piano),
+    Tone(_e5, at: 0.08, sec: 0.5, volume: 0.07, voice: Voice.piano),
   ]),
   AppSound.switchOn => const Melody([Tone(_c6, sec: 0.12, volume: 0.12, voice: Voice.wood)]),
   AppSound.switchOff => const Melody([Tone(_f6 / 2, sec: 0.14, volume: 0.13, voice: Voice.wood)]),

@@ -22,6 +22,7 @@ object AppEngine {
                 },
             )
             Connection.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
+            FileOpener.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
         }
 
     /** Run the app without a window, if it does not run yet. */

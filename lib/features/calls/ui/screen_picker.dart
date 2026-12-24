@@ -55,24 +55,42 @@ class _ScreenPicker extends ConsumerStatefulWidget {
 }
 
 class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
-  late ScreenSource? _picked = widget.sources.where((s) => s.id == widget.now).firstOrNull;
+  late List<ScreenSource> _sources = widget.sources;
+  late String? _pickedId = _sources.any((s) => s.id == widget.now) ? widget.now : null;
   late bool _windows = _picked?.window ?? false;
 
-  /// Keeps the picture of the chosen source fresh and asks again for those that
-  /// did not come (a minimized window has none until it is opened).
+  ScreenSource? get _picked => _sources.where((s) => s.id == _pickedId).firstOrNull;
+
+  /// Keeps up with opened, closed and minimized windows.
   Timer? _refresh;
+  bool _refreshing = false;
 
   @override
   void initState() {
     super.initState();
-    _refresh = Timer.periodic(const Duration(seconds: 2), (_) {
-      final have = widget.engine.screenPreviews.value;
-      for (final s in widget.sources) {
-        if (s.window == _windows && (s.id == _picked?.id || !have.containsKey(s.id))) {
-          unawaited(widget.engine.refreshScreenPreview(s.id));
-        }
+    _refresh = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_update()));
+  }
+
+  Future<void> _update() async {
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      final now = await widget.engine.refreshScreenSources();
+      if (!mounted) return;
+      setState(() => _sources = now);
+    } catch (_) {
+      // The list stays as it was.
+    } finally {
+      _refreshing = false;
+    }
+    // The picture of the chosen source is kept fresh, the ones that did not come are asked for
+    // again.
+    final have = widget.engine.screenPreviews.value;
+    for (final s in _sources) {
+      if (s.window == _windows && !s.minimized && (s.id == _pickedId || !have.containsKey(s.id))) {
+        unawaited(widget.engine.refreshScreenPreview(s.id));
       }
-    });
+    }
   }
 
   @override
@@ -95,7 +113,7 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
     final quality = watchSetting(ref, screenQualitySetting);
     final codec = watchSetting(ref, screenCodecSetting);
     final shown = [
-      for (final s in widget.sources)
+      for (final s in _sources)
         if (s.window == _windows) s,
     ];
     return Column(
@@ -109,7 +127,7 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
             value: _windows,
             onChanged: (v) => setState(() {
               _windows = v;
-              _picked = null;
+              _pickedId = null;
             }),
           ),
         ),
@@ -133,14 +151,16 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
                 for (final s in shown)
                   AppPreviewTile(
                     label: s.name,
-                    image: previews[s.id],
+                    image: s.minimized ? null : previews[s.id],
                     icon: s.window ? AppIcons.window : AppIcons.monitor,
-                    selected: _picked?.id == s.id,
-                    onTap: () => setState(() => _picked = s),
+                    note: s.minimized ? l.callScreenMinimized : null,
+                    selected: _pickedId == s.id,
+                    onTap: () => setState(() => _pickedId = s.id),
                   ),
               ],
             ),
           ),
+        if (_picked?.minimized ?? false) ...[const AppGap.s(), AppText.caption(l.callScreenWillOpen)],
         if (isWindows) ...[
           const AppGap.l(),
           AppText.section(l.screenModeTitle),

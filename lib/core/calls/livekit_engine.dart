@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:material_ui/material_ui.dart';
@@ -12,16 +13,30 @@ import 'package:material_ui/material_ui.dart';
 import '../log.dart';
 import '../platform.dart';
 import '../rust/bridge/api/input.dart' as bridge;
+import '../rust/bridge/api/voices.dart' as voices;
 import '../settings/setting.dart' show MediaKind;
 import 'call_engine.dart';
 import 'call_stats.dart';
 
+/// WebRTC reads its options once, so this goes before everything else: a frame
+/// of a stream is shown as soon as it is decoded, and the connection takes one
+/// round trip less. On the desktop the core sets them (`rust/src/trials.rs`).
+Future<void> _start() => _started ??= isDesktop
+    ? Future.sync(() {
+        if (!voices.echoTune()) appLog.add('Calls', 'echo canceller: with usual options');
+      })
+    : lk.LiveKitClient.initialize();
+Future<void>? _started;
+
 /// Microphones, speakers and cameras the system sees.
-Future<List<MediaDeviceInfo>> systemMediaDevices() async => [
-  for (final d in await lk.Hardware.instance.enumerateDevices())
-    if (_kinds[d.kind] case final kind? when d.deviceId.isNotEmpty)
-      MediaDeviceInfo(id: d.deviceId, name: d.label, kind: kind),
-];
+Future<List<MediaDeviceInfo>> systemMediaDevices() async {
+  await _start();
+  return [
+    for (final d in await lk.Hardware.instance.enumerateDevices())
+      if (_kinds[d.kind] case final kind? when d.deviceId.isNotEmpty)
+        MediaDeviceInfo(id: d.deviceId, name: d.label, kind: kind),
+  ];
+}
 
 const _kinds = {'audioinput': MediaKind.microphone, 'audiooutput': MediaKind.speaker, 'videoinput': MediaKind.camera};
 
@@ -36,15 +51,20 @@ const _cameraParams = {
 
 class LiveKitCameraPreview implements CameraPreview {
   lk.LocalVideoTrack? _track;
+  Future<void> _work = Future.value();
+
+  /// The next one waits for the previous one, also for a failed one.
+  Future<void> _inTurn(Future<void> Function() work) => _work = _work.catchError((Object _) {}).then((_) => work());
 
   @override
-  Future<void> start(String device) async {
-    await stop();
+  Future<void> start(String device) => _inTurn(() async {
+    await _start();
+    await _close();
     _track = await lk.LocalVideoTrack.createCameraTrack(
       lk.CameraCaptureOptions(deviceId: device.isEmpty ? null : device, params: lk.VideoParametersPresets.h720_169),
     );
     await _track!.start();
-  }
+  });
 
   @override
   Widget? view({required bool mirror}) => switch (_track) {
@@ -56,7 +76,9 @@ class LiveKitCameraPreview implements CameraPreview {
   };
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() => _inTurn(_close);
+
+  Future<void> _close() async {
     final t = _track;
     _track = null;
     await t?.stop();
@@ -78,8 +100,13 @@ class LiveKitEngine implements CallEngine {
   Stream<EngineData> get data => _data.stream;
 
   @override
-  Future<void> sendData(String topic, Uint8List data) async {
-    await _room?.localParticipant?.publishData(data, reliable: true, topic: topic);
+  Future<void> sendData(String topic, Uint8List data, {bool fast = false, String? to}) async {
+    await _room?.localParticipant?.publishData(
+      data,
+      reliable: !fast,
+      topic: topic,
+      destinationIdentities: to == null ? null : [to],
+    );
   }
 
   final _watching = <String, ScreenWatch>{};
@@ -141,6 +168,7 @@ class LiveKitEngine implements CallEngine {
     bool micOn = true,
     CallDevices devices = const CallDevices(),
   }) async {
+    await _start();
     _micCapture = _micOptions(mic);
     if (devices != const CallDevices()) {
       // A disconnected device is skipped, the default one is used.
@@ -187,6 +215,7 @@ class LiveKitEngine implements CallEngine {
 
   @override
   Future<void> connect({required String url, required String token, Uint8List? key, int keyIndex = 0}) async {
+    await _start();
     String? id(String chosen) => chosen.isEmpty ? null : chosen;
     final devices = _chosen;
     final keys = await lk.BaseKeyProvider.create(
@@ -231,7 +260,7 @@ class LiveKitEngine implements CallEngine {
         unawaited(_subscribeAll());
         _changed();
         if (_publication(room.localParticipant!, lk.TrackSource.screenShareVideo) case final screen?) {
-          unawaited(_fitScreen(screen.track));
+          unawaited(_fitScreen(screen.track).whenComplete(_reapplyCursor));
         }
       })
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
@@ -379,9 +408,11 @@ class LiveKitEngine implements CallEngine {
 
   // --- who is speaking ---
 
-  /// The server reports "speaking" late, so voice volume is measured here from
-  /// WebRTC reports.
-  static const _meterStep = Duration(milliseconds: 150);
+  /// The server reports "speaking" late. Where the core can listen to the sound
+  /// itself (Windows) the frame lights up at once; elsewhere the volume comes
+  /// from WebRTC reports, which average the last 100 ms.
+  static const _listenStep = Duration(milliseconds: 30);
+  static const _reportStep = Duration(milliseconds: 100);
 
   /// Quieter than this is background, not a voice.
   static const _loud = 0.02;
@@ -392,17 +423,28 @@ class LiveKitEngine implements CallEngine {
 
   Timer? _meter;
   bool _measuring = false;
+  DateTime _reported = DateTime(0);
+  List<String> _listened = const [];
   final _lastLoud = <String, DateTime>{};
   Set<String> _speaking = const {};
 
-  /// Reports give the volume; until they do, trust the server.
+  /// Written to the log once: the frame of someone lights up late.
+  bool _saidDeaf = false;
+
+  /// The volume is known; until then, trust the server.
   bool _metered = false;
 
-  void _startMeter() => _meter = Timer.periodic(_meterStep, (_) => unawaited(_measure()));
+  void _startMeter() => _meter = Timer.periodic(_listenStep, (_) => unawaited(_measure()));
 
   static Future<List<StatEntry>> _reports(lk.Track track, {required bool local}) async {
     final list = local ? await track.sender?.getStats() : await track.receiver?.getStats();
     return [for (final r in list ?? const <rtc.StatsReport>[]) StatEntry(r.id, r.type, r.values)];
+  }
+
+  void _hear(lk.Participant p, double? level, DateTime now) {
+    if (level == null) return;
+    _metered = true;
+    if (level > _loud) _lastLoud[p.identity] = now;
   }
 
   Future<void> _measure() async {
@@ -412,22 +454,43 @@ class LiveKitEngine implements CallEngine {
     try {
       final people = <lk.Participant>[?room.localParticipant, ...room.remoteParticipants.values];
       final now = DateTime.now();
-      await Future.wait([
+      final open = [
         for (final p in people)
           if (_publication(p, lk.TrackSource.microphone) case final pub? when !pub.muted)
-            if (pub.track case final track?)
-              () async {
-                final local = p is lk.LocalParticipant;
-                final level = readAudioLevel(await _reports(track, local: local), local: local);
-                if (level == null) return;
-                _metered = true;
-                if (level > _loud) _lastLoud[p.identity] = now;
-              }(),
-      ]);
+            if (pub.track case final track?) (person: p, track: track),
+      ];
+      final others = [
+        for (final o in open)
+          if (o.person is! lk.LocalParticipant) o,
+      ];
+      final tracks = [for (final o in others) o.track.mediaStreamTrack.id ?? ''];
+      if (!listEquals(tracks, _listened)) voices.voicesWatch(tracks: _listened = tracks);
+      final levels = voices.voicesLevels();
+      // Whom the core does not hear.
+      final deaf = <({lk.Participant person, lk.Track track})>[];
+      for (final o in open) {
+        final i = others.indexOf(o);
+        final level = i < 0 ? levels.own : levels.others.elementAtOrNull(i);
+        level == null ? deaf.add(o) : _hear(o.person, level, now);
+      }
+      if (isWindows && !_saidDeaf && deaf.any((o) => o.person is! lk.LocalParticipant)) {
+        _saidDeaf = true;
+        appLog.add('Calls', 'the volume of a voice comes from reports');
+      }
+      if (deaf.isNotEmpty && now.difference(_reported) >= _reportStep) {
+        _reported = now;
+        await Future.wait([
+          for (final (:person, :track) in deaf)
+            () async {
+              final local = person is lk.LocalParticipant;
+              _hear(person, readAudioLevel(await _reports(track, local: local), local: local), now);
+            }(),
+        ]);
+      }
       final present = {for (final p in people) p.identity};
       _lastLoud.removeWhere((id, at) => !present.contains(id) || now.difference(at) > _hold);
       final next = _lastLoud.keys.toSet();
-      if (next.length != _speaking.length || !next.containsAll(_speaking)) {
+      if (!setEquals(next, _speaking)) {
         _speaking = next;
         _changed();
       }
@@ -557,11 +620,45 @@ class LiveKitEngine implements CallEngine {
       final image = s.thumbnail;
       if (image != null && image.isNotEmpty) screenPreviews.value = {...screenPreviews.value, s.id: image};
     });
-    final list = await rtc.desktopCapturer.getSources(
-      types: [rtc.SourceType.Screen, rtc.SourceType.Window],
-      thumbnailSize: rtc.ThumbnailSize(320, 180),
-    );
-    return [for (final s in list) ScreenSource(id: s.id, name: s.name, window: s.type == rtc.SourceType.Window)];
+    _sourceChanges ??= [
+      rtc.desktopCapturer.onAdded.stream.listen((s) => _sources[s.id] = s),
+      rtc.desktopCapturer.onNameChanged.stream.listen((s) => _sources[s.id] = s),
+      rtc.desktopCapturer.onRemoved.stream.listen((s) => _sources.remove(s.id)),
+    ];
+    final list = await rtc.desktopCapturer.getSources(types: _sourceTypes, thumbnailSize: rtc.ThumbnailSize(320, 180));
+    _sources
+      ..clear()
+      ..addAll({for (final s in list) s.id: s});
+    return _sourceList();
+  }
+
+  static const _sourceTypes = [rtc.SourceType.Screen, rtc.SourceType.Window];
+
+  /// What the plugin sees now, by id: it tells only about the changes.
+  final _sources = <String, rtc.DesktopCapturerSource>{};
+  List<StreamSubscription<rtc.DesktopCapturerSource>>? _sourceChanges;
+
+  List<ScreenSource> _sourceList() => [
+    for (final s in _sources.values) ScreenSource(id: s.id, name: s.name, window: s.type == rtc.SourceType.Window),
+    if (isWindows)
+      for (final w in bridge.minimizedWindows())
+        if (!_sources.containsKey(w.id)) ScreenSource(id: w.id, name: w.title, window: true, minimized: true),
+  ];
+
+  @override
+  Future<List<ScreenSource>> refreshScreenSources() async {
+    await rtc.desktopCapturer.updateSources(types: _sourceTypes);
+    return _sourceList();
+  }
+
+  @override
+  Future<void> openWindow(ScreenSource source) async {
+    bridge.openWindow(id: source.id);
+    final late = DateTime.now().add(const Duration(seconds: 4));
+    while (!_sources.containsKey(source.id) && DateTime.now().isBefore(late)) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await rtc.desktopCapturer.updateSources(types: _sourceTypes);
+    }
   }
 
   /// Screen capture without sending: a "sound only" stream needs it for the
@@ -590,8 +687,85 @@ class LiveKitEngine implements CallEngine {
     return ScreenCodec.values.toSet();
   }
 
+  /// What the own stream shows now.
+  (ScreenSource, ScreenShareOptions)? _shared;
+
+  /// The same source captured without the mouse cursor. It goes to the viewers instead of the
+  /// published capture while the cursor is shown apart from the picture. The first capture goes on:
+  /// stopping any of them also stops the stream sound in the plugin.
+  lk.LocalVideoTrack? _bare;
+  bool _cursorShown = true;
+
+  /// Starting, changing and the cursor go one after another.
+  Future<void> _screenWork = Future.value();
+
+  Future<void> _screenInTurn(Future<void> Function() work) =>
+      _screenWork = _screenWork.catchError((Object _) {}).then((_) => work());
+
   @override
-  Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) async {
+  Future<void> setScreenCursor(bool shown) {
+    _cursorShown = shown;
+    return _screenInTurn(_applyCursor);
+  }
+
+  /// After a break in the connection the published capture is sent again.
+  void _reapplyCursor() {
+    if (!_cursorShown) unawaited(_screenInTurn(_applyCursor).catchError((Object _) {}));
+  }
+
+  Future<void> _applyCursor() async {
+    lk.LocalVideoTrack? published() {
+      final me = _closed ? null : _room?.localParticipant;
+      final track = me == null ? null : _publication(me, lk.TrackSource.screenShareVideo)?.track;
+      return track is lk.LocalVideoTrack && track.sender != null ? track : null;
+    }
+
+    final shared = _shared;
+    final track = published();
+    if (shared == null || track == null) return;
+    if (_cursorShown) {
+      final bare = _bare;
+      if (bare == null) return;
+      await track.sender!.replaceTrack(track.mediaStreamTrack);
+      if (shared.$2.mode == ScreenMode.video) {
+        _bare = null;
+        await bare.stop();
+      }
+      return;
+    }
+    var bare = _bare;
+    if (bare == null) {
+      rtc.Helper.setScreenCaptureCursor(false);
+      try {
+        bare = await lk.LocalVideoTrack.createScreenShareTrack(_capture(shared.$1, shared.$2.quality));
+      } finally {
+        rtc.Helper.setScreenCaptureCursor(true);
+      }
+      // The stream ended meanwhile.
+      if (published() != track) {
+        await bare.stop();
+        return;
+      }
+      _bare = bare;
+      if (bare.mediaStreamTrack.id case final id? when isWindows) bridge.markAsScreen(trackId: id);
+    }
+    // A paused picture stays paused.
+    bare.mediaStreamTrack.enabled = track.mediaStreamTrack.enabled;
+    await track.sender!.replaceTrack(bare.mediaStreamTrack);
+  }
+
+  @override
+  Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) => _screenInTurn(() async {
+    // Whoever controls the screen keeps control only if it is the same one.
+    final same = _shared?.$1.id == source.id;
+    await _startScreenShare(source, options);
+    if (!sharingScreen) return;
+    if (!same) _cursorShown = true;
+    _shared = (source, options);
+    if (!_cursorShown) await _applyCursor();
+  });
+
+  Future<void> _startScreenShare(ScreenSource source, ScreenShareOptions options) async {
     final me = _room?.localParticipant;
     if (me == null) return;
     if (sharingScreen) return _changeScreen(me, source, options);
@@ -643,6 +817,7 @@ class LiveKitEngine implements CallEngine {
     final oldVideo = _publications(me, lk.TrackSource.screenShareVideo).toList();
     final oldSound = _publications(me, lk.TrackSource.screenShareAudio).toList();
     final oldIdle = _idleScreen;
+    final oldBare = _bare;
     lk.LocalVideoTrack? video;
     if (options.mode != ScreenMode.sound) {
       video = await lk.LocalVideoTrack.createScreenShareTrack(_capture(source, options.quality));
@@ -668,6 +843,8 @@ class LiveKitEngine implements CallEngine {
     }
     await oldIdle?.stop();
     _idleScreen = null;
+    await oldBare?.stop();
+    _bare = null;
     if (options.mode != ScreenMode.video) {
       await Future<void>.delayed(_release);
       final tracks = await lk.LocalVideoTrack.createScreenShareTracksWithAudio(
@@ -768,6 +945,7 @@ class LiveKitEngine implements CallEngine {
       // The capture keeps running: it returns at once, without choosing the
       // screen again.
       on ? await pub.unmute(stopOnMute: false) : await pub.mute(stopOnMute: false);
+      if (source == lk.TrackSource.screenShareVideo) _bare?.mediaStreamTrack.enabled = on;
     }
 
     await part(lk.TrackSource.screenShareVideo, video);
@@ -775,13 +953,19 @@ class LiveKitEngine implements CallEngine {
     _changed();
   }
 
+  lk.AudioTrack? _screenSound(String identity) =>
+      _participant(identity)?.audioTrackPublications
+          .where((t) => t.source == lk.TrackSource.screenShareAudio && !t.muted)
+          .map((t) => t.track)
+          .whereType<lk.AudioTrack>()
+          .lastOrNull;
+
+  @override
+  String? screenSoundId(String identity) => _screenSound(identity)?.mediaStreamTrack.id;
+
   @override
   Stream<List<double>>? screenLevels(String identity) {
-    final track = _participant(identity)?.audioTrackPublications
-        .where((t) => t.source == lk.TrackSource.screenShareAudio && !t.muted)
-        .map((t) => t.track)
-        .whereType<lk.AudioTrack>()
-        .lastOrNull;
+    final track = _screenSound(identity);
     if (track == null) return null;
     late final StreamController<List<double>> out;
     lk.AudioVisualizer? meter;
@@ -823,15 +1007,46 @@ class LiveKitEngine implements CallEngine {
         await me.removePublishedTrack(pub.sid);
       }
     }
-    await _idleScreen?.stop();
-    _idleScreen = null;
+    await _dropCaptures();
     _changed();
+  }
+
+  /// Captures that the call library does not know about.
+  Future<void> _dropCaptures() async {
+    final own = [_idleScreen, _bare];
+    _idleScreen = _bare = null;
+    _shared = null;
+    _cursorShown = true;
+    for (final track in own) {
+      await track?.stop();
+    }
   }
 
   @override
   Future<void> setMicrophone(bool on) async {
     if (_room?.localParticipant case final me? when !_closed) await _publish(me.setMicrophoneEnabled(on));
     _changed();
+  }
+
+  /// How long to wait before each attempt to open the camera.
+  static const _cameraWaits = [Duration.zero, Duration(milliseconds: 400), Duration(seconds: 1)];
+
+  /// Windows gives a camera to one owner at a time and frees it a moment after it was let go; some
+  /// cameras cannot give the chosen quality, so the last attempt asks for the ordinary one.
+  Future<lk.LocalVideoTrack> _openCamera(String? device, CameraQuality quality) async {
+    for (final (i, wait) in _cameraWaits.indexed) {
+      if (wait > Duration.zero) await Future<void>.delayed(wait);
+      final last = i == _cameraWaits.length - 1;
+      try {
+        return await lk.LocalVideoTrack.createCameraTrack(
+          lk.CameraCaptureOptions(deviceId: device, params: _cameraParams[last ? CameraQuality.p720 : quality]!),
+        );
+      } catch (e) {
+        appLog.error('Camera, attempt ${i + 1}', e);
+        if (last || _closed) throw CameraUnavailable(e);
+      }
+    }
+    throw StateError('unreachable');
   }
 
   @override
@@ -847,15 +1062,19 @@ class LiveKitEngine implements CallEngine {
     if (on) {
       final present = device.isNotEmpty && (await systemMediaDevices()).any((d) => d.id == device);
       if (_closed) return;
-      await _publish(
-        me.setCameraEnabled(
-          true,
-          cameraCaptureOptions: lk.CameraCaptureOptions(
-            deviceId: present ? device : null,
-            params: _cameraParams[quality]!,
-          ),
-        ),
-      );
+      if (_publication(me, lk.TrackSource.camera) != null) return;
+      final track = await _openCamera(present ? device : null, quality);
+      try {
+        // Hung up while the camera was opening.
+        if (_closed) {
+          await track.stop();
+          return;
+        }
+        await _publish(me.publishVideoTrack(track));
+      } catch (_) {
+        await track.stop();
+        rethrow;
+      }
     } else if (_publication(me, lk.TrackSource.camera) case final pub?) {
       // Completely, not just "without the picture": next time the quality may
       // differ.
@@ -869,13 +1088,13 @@ class LiveKitEngine implements CallEngine {
     _closed = true;
     if (!_hungUp.isCompleted) _hungUp.complete();
     _meter?.cancel();
+    if (_listened.isNotEmpty) voices.voicesWatch(tracks: _listened = const []);
     _watchdog?.cancel();
     _meter = _watchdog = null;
     final unused = _microphone;
     _microphone = null;
     await unused?.stop();
-    await _idleScreen?.stop();
-    _idleScreen = null;
+    await _dropCaptures();
     try {
       await _publishing?.timeout(_publishingWait);
     } catch (_) {
@@ -884,6 +1103,10 @@ class LiveKitEngine implements CallEngine {
     await _listener?.dispose();
     await _previews?.cancel();
     _previews = null;
+    for (final s in _sourceChanges ?? const <StreamSubscription<rtc.DesktopCapturerSource>>[]) {
+      await s.cancel();
+    }
+    _sourceChanges = null;
     screenPreviews.value = const {};
     await _room?.disconnect();
     await _room?.dispose();

@@ -1438,3 +1438,117 @@ async fn a_dead_connection_is_noticed() {
     .expect("connected again");
     assert!(seen.len() > 1, "the old connection was dropped: {seen:?}");
 }
+
+/// Search in one chat: words, author, time; a device without the old history loads it on the way.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn search_in_a_chat() {
+    use koksha_core::client::{MessageQuery, SendOptions};
+    let base = server().await;
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let boris = Client::in_memory(&boris_s).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    anna.request_contact(&boris_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        boris.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    boris.accept_request(&req.id).await.expect("accept");
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+
+    let say = |c: &Client, text: &str, ttl: Option<u32>| {
+        let options = SendOptions {
+            ttl,
+            ..SendOptions::default()
+        };
+        c.send_message(&dm, text, None, None, vec![], options)
+            .expect("send");
+    };
+    say(&anna, "Поставили ЁЛКУ на площади", None);
+    eventually("the first at Boris", || {
+        find_item(&boris, &dm, |i| i.text.contains("ЁЛКУ"))
+    })
+    .await;
+    say(&boris, "елку **видел**, красивая", None);
+    eventually("the answer at Anna", || {
+        find_item(&anna, &dm, |i| i.text.contains("красивая"))
+    })
+    .await;
+    say(&boris, "елку сожгу через минуту", Some(60));
+    // More than one page of history.
+    for n in 0..60 {
+        say(&anna, &format!("message {n}"), None);
+    }
+    eventually("the last at Boris", || {
+        find_item(&boris, &dm, |i| i.text == "message 59")
+    })
+    .await;
+
+    let query = |text: &str| MessageQuery {
+        text: text.to_owned(),
+        ..MessageQuery::default()
+    };
+    let texts = |page: &koksha_core::client::MessageSearchPage| {
+        page.items
+            .iter()
+            .map(|i| i.text.clone())
+            .collect::<Vec<_>>()
+    };
+    let found = anna
+        .search_messages(&dm, &query("елку"), None)
+        .await
+        .expect("search");
+    assert_eq!(
+        texts(&found),
+        ["елку **видел**, красивая", "Поставили ЁЛКУ на площади"]
+    );
+    assert_eq!(
+        found.next_before, None,
+        "the whole history is looked through"
+    );
+
+    let of_boris = MessageQuery {
+        sender: Some(boris_s.address.clone()),
+        ..query("елку")
+    };
+    let found = anna
+        .search_messages(&dm, &of_boris, None)
+        .await
+        .expect("by author");
+    assert_eq!(texts(&found), ["елку **видел**, красивая"]);
+    let answered = found.items[0].ts;
+
+    let earlier = MessageQuery {
+        until: Some(answered),
+        ..query("")
+    };
+    let found = anna
+        .search_messages(&dm, &earlier, None)
+        .await
+        .expect("by time");
+    assert_eq!(texts(&found), ["Поставили ЁЛКУ на площади"]);
+
+    // Many: page by page, without repeats.
+    let first = anna
+        .search_messages(&dm, &query("MESSAGE"), None)
+        .await
+        .expect("page");
+    assert_eq!(first.items.len(), 30);
+    let second = anna
+        .search_messages(&dm, &query("message"), first.next_before)
+        .await
+        .expect("page");
+    let mut all = texts(&first);
+    all.extend(texts(&second));
+    assert_eq!(
+        all,
+        (0..60)
+            .rev()
+            .map(|n| format!("message {n}"))
+            .collect::<Vec<_>>()
+    );
+}

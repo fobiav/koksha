@@ -7,6 +7,7 @@ import 'app_dialog.dart';
 import 'app_gap.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_text.dart';
 import 'app_text_field.dart';
 
 /// Choosing a date in a month grid and a time in a field, in one window.
@@ -23,6 +24,104 @@ Future<DateTime?> showAppDateTimePicker(
   width: 360,
   content: (_) => _DateTimePicker(initial: initial, first: first, last: last),
 );
+
+/// A span of days, both ends included.
+typedef AppDays = ({DateTime first, DateTime last});
+
+/// Choosing one day or the first and the last one. `null` if cancelled; `days`
+/// is `null` for "any date" ([anyLabel]). Days outside [first]…[last] cannot be
+/// chosen.
+Future<({AppDays? days})?> showAppDaysPicker(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  required String anyLabel,
+  required AppDays? initial,
+  required DateTime first,
+  required DateTime last,
+}) => showAppDialog<({AppDays? days})>(
+  context,
+  title: title,
+  width: 360,
+  content: (_) => _DaysPicker(initial: initial, first: first, last: last, hint: hint, anyLabel: anyLabel),
+);
+
+class _DaysPicker extends StatefulWidget {
+  const _DaysPicker({
+    required this.initial,
+    required this.first,
+    required this.last,
+    required this.hint,
+    required this.anyLabel,
+  });
+
+  final AppDays? initial;
+  final DateTime first;
+  final DateTime last;
+  final String hint;
+  final String anyLabel;
+
+  @override
+  State<_DaysPicker> createState() => _DaysPickerState();
+}
+
+class _DaysPickerState extends State<_DaysPicker> {
+  late AppDays? _days = widget.initial;
+
+  /// One end is chosen, the next press gives the other one.
+  bool _half = false;
+
+  void _pick(DateTime day) => setState(() {
+    final d = _days;
+    if (_half && d != null && day != d.first) {
+      _days = day.isBefore(d.first) ? (first: day, last: d.first) : (first: d.first, last: day);
+      _half = false;
+    } else {
+      _days = (first: day, last: day);
+      _half = true;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final d = _days;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MonthGrid(
+          initial: d?.last ?? widget.last,
+          first: widget.first,
+          last: widget.last,
+          selected: (day) => d != null && (day == d.first || day == d.last),
+          between: (day) => d != null && day.isAfter(d.first) && day.isBefore(d.last),
+          onPick: _pick,
+        ),
+        const AppGap.s(),
+        AppText.muted(widget.hint, align: TextAlign.center),
+        const AppGap.l(),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: t.space.s,
+          runSpacing: t.space.s,
+          children: [
+            AppButton(
+              label: widget.anyLabel,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => Navigator.of(context).pop((days: null)),
+            ),
+            AppButton(
+              label: l.commonDone,
+              variant: AppButtonVariant.primary,
+              onPressed: d == null ? null : () => Navigator.of(context).pop((days: d)),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
 
 /// `9:05`, `09.05` or `905` as hours and minutes.
 (int, int)? parseTimeOfDay(String text) {
@@ -45,7 +144,6 @@ class _DateTimePicker extends StatefulWidget {
 
 class _DateTimePickerState extends State<_DateTimePicker> {
   late var _day = DateUtils.dateOnly(widget.initial);
-  late var _month = DateTime(widget.initial.year, widget.initial.month);
   late final _time = TextEditingController(text: '${_two(widget.initial.hour)}:${_two(widget.initial.minute)}');
 
   static String _two(int n) => '$n'.padLeft(2, '0');
@@ -62,11 +160,81 @@ class _DateTimePickerState extends State<_DateTimePicker> {
     Navigator.of(context).pop(DateTime(_day.year, _day.month, _day.day, time.$1, time.$2));
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MonthGrid(
+          initial: widget.initial,
+          first: widget.first,
+          last: widget.last,
+          selected: (day) => day == _day,
+          onPick: (day) => setState(() => _day = day),
+        ),
+        const AppGap.m(),
+        AppTextField(
+          controller: _time,
+          label: l.pickTime,
+          error: parseTimeOfDay(_time.text) == null ? l.pickTimeWrong : null,
+          autofocus: true,
+          keyboardType: TextInputType.datetime,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _submit(),
+        ),
+        const AppGap.l(),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: t.space.s,
+          runSpacing: t.space.s,
+          children: [
+            AppButton(
+              label: l.commonCancel,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            AppButton(label: l.commonDone, variant: AppButtonVariant.primary, onPressed: _submit),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A month of days with buttons to the neighbouring months.
+class _MonthGrid extends StatefulWidget {
+  const _MonthGrid({
+    required this.initial,
+    required this.first,
+    required this.last,
+    required this.selected,
+    required this.onPick,
+    this.between,
+  });
+
+  /// The month shown at first.
+  final DateTime initial;
+  final DateTime first;
+  final DateTime last;
+  final bool Function(DateTime day) selected;
+
+  /// Between the two ends of a span.
+  final bool Function(DateTime day)? between;
+  final ValueChanged<DateTime> onPick;
+
+  @override
+  State<_MonthGrid> createState() => _MonthGridState();
+}
+
+class _MonthGridState extends State<_MonthGrid> {
+  late var _month = DateTime(widget.initial.year, widget.initial.month);
+
   void _go(int months) => setState(() => _month = DateTime(_month.year, _month.month + months));
 
   @override
   Widget build(BuildContext context) {
-    final l = L10n.of(context);
     final t = context.tokens;
     final names = MaterialLocalizations.of(context);
     final start = names.firstDayOfWeekIndex;
@@ -113,30 +281,6 @@ class _DateTimePickerState extends State<_DateTimePicker> {
                 Expanded(child: i < 1 || i > days ? const SizedBox(height: 36) : _cell(i, first, last)),
             ],
           ),
-        const AppGap.m(),
-        AppTextField(
-          controller: _time,
-          label: l.pickTime,
-          error: parseTimeOfDay(_time.text) == null ? l.pickTimeWrong : null,
-          autofocus: true,
-          keyboardType: TextInputType.datetime,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _submit(),
-        ),
-        const AppGap.l(),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: t.space.s,
-          runSpacing: t.space.s,
-          children: [
-            AppButton(
-              label: l.commonCancel,
-              variant: AppButtonVariant.ghost,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            AppButton(label: l.commonDone, variant: AppButtonVariant.primary, onPressed: _submit),
-          ],
-        ),
       ],
     );
   }
@@ -145,18 +289,26 @@ class _DateTimePickerState extends State<_DateTimePicker> {
     final day = DateTime(_month.year, _month.month, number);
     return _Day(
       day: day,
-      selected: day == _day,
+      selected: widget.selected(day),
+      between: widget.between?.call(day) ?? false,
       today: DateUtils.isSameDay(day, DateTime.now()),
-      onTap: day.isBefore(first) || day.isAfter(last) ? null : () => setState(() => _day = day),
+      onTap: day.isBefore(first) || day.isAfter(last) ? null : () => widget.onPick(day),
     );
   }
 }
 
 class _Day extends StatefulWidget {
-  const _Day({required this.day, required this.selected, required this.today, required this.onTap});
+  const _Day({
+    required this.day,
+    required this.selected,
+    required this.between,
+    required this.today,
+    required this.onTap,
+  });
 
   final DateTime day;
   final bool selected;
+  final bool between;
   final bool today;
   final VoidCallback? onTap;
 
@@ -188,7 +340,11 @@ class _DayState extends State<_Day> {
             margin: const EdgeInsets.all(2),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: widget.selected ? c.accent : (_hover && on ? c.hover : null),
+              color: widget.selected
+                  ? c.accent
+                  : widget.between
+                  ? c.accent.withValues(alpha: 0.18)
+                  : (_hover && on ? c.hover : null),
               borderRadius: BorderRadius.circular(t.radii.s),
               border: widget.today && !widget.selected ? Border.all(color: c.accent) : null,
             ),

@@ -773,6 +773,18 @@ class L10nZh extends L10n {
   String get soundLeave => '有人离开通话';
 
   @override
+  String get soundStreamStart => '有人开始直播';
+
+  @override
+  String get soundStreamStop => '直播已结束';
+
+  @override
+  String get soundViewerJoin => '有人进入直播';
+
+  @override
+  String get soundViewerLeave => '有人离开直播';
+
+  @override
   String get soundSwitchOn => '麦克风或声音已开启';
 
   @override
@@ -848,6 +860,16 @@ class L10nZh extends L10n {
 
   @override
   String get micCalNote => '录制房间噪音,并根据您的正常说话、耳语和大喊调整音量。';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name：$level，自动增益 $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name：$level';
+  }
 
   @override
   String get micCalInCall => '通话期间不可用。';
@@ -966,6 +988,12 @@ class L10nZh extends L10n {
 
   @override
   String get callScreenNone => '没有可共享的内容';
+
+  @override
+  String get callScreenMinimized => '已最小化';
+
+  @override
+  String get callScreenWillOpen => '开始共享时窗口会自动打开。';
 
   @override
   String get callScreenStart => '共享';
@@ -3024,10 +3052,10 @@ class L10nZh extends L10n {
   String get spaceInviteWho => '邀请谁';
 
   @override
-  String get settingMicAuto => '自动检测灵敏度';
+  String get settingMicAuto => '麦克风始终开启';
 
   @override
-  String get settingMicAutoDescription => '麦克风始终开启，降噪会去除静音';
+  String get settingMicAutoDescription => '不设阈值，静音由降噪负责。关闭后，只有声音高于阈值时麦克风才会打开。';
 
   @override
   String get settingMicThreshold => '灵敏度阈值';
@@ -3217,7 +3245,7 @@ class L10nZh extends L10n {
   String get micOptions => '麦克风设置';
 
   @override
-  String get micAllSettings => '全部设置和麦克风测试';
+  String get micAllSettings => '全部麦克风设置…';
 
   @override
   String get drawMove => '选择：移动、更改或删除任何绘图';
@@ -4906,9 +4934,6 @@ class L10nZh extends L10n {
   String get settingMicLimiterReleaseDescription => '大声之后恢复正常音量的快慢。';
 
   @override
-  String get addressCopy => '复制地址';
-
-  @override
   String get addressCopied => '地址已复制';
 
   @override
@@ -5085,4 +5110,139 @@ class L10nZh extends L10n {
 
   @override
   String get micCalOverload => '麦克风音量过大，声音失真。请在 Windows 或声卡上调低电平，然后重新校准。';
+
+  @override
+  String get chatSearch => '在此聊天中搜索';
+
+  @override
+  String get chatSearchOlder => '较早的结果';
+
+  @override
+  String get chatSearchNewer => '较新的结果';
+
+  @override
+  String get chatSearchList => '全部结果';
+
+  @override
+  String get chatSearchFromAnyone => '发送者：任何人';
+
+  @override
+  String chatSearchFrom(String name) {
+    return '发送者：$name';
+  }
+
+  @override
+  String get chatSearchSender => '谁的消息';
+
+  @override
+  String get chatSearchAnyone => '任何人';
+
+  @override
+  String get chatSearchAnyDate => '任何日期';
+
+  @override
+  String get chatSearchDates => '哪些日期的消息';
+
+  @override
+  String get chatSearchDatesHint => '点按一天，或第一天和最后一天。';
+
+  @override
+  String get chatSearchFailed => '无法查看更早的消息。';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index / $count';
+  }
+
+  @override
+  String get chatMedia => '媒体和文件';
+
+  @override
+  String get chatMediaTitle => '媒体、文件和链接';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return '当前版本为 $version。将下载 $size，然后 Android 会询问是否安装。';
+  }
+
+  @override
+  String get updateFailedPhone => '更新失败。请重试，或从网站下载新版本。';
+
+  @override
+  String get settingsAdvanced => '高级设置';
+
+  @override
+  String get settingMicDeess => '柔化齿音';
+
+  @override
+  String get settingMicDeessDescription => '减弱刺耳的齿音，声音的其他部分保持不变。';
+
+  @override
+  String get micPresetsTitle => '声音效果';
+
+  @override
+  String get micPresetsNote => '按 ▶ 试听每个选项下的录音样本，然后选择喜欢的。样本只保存在这台电脑上。';
+
+  @override
+  String get micPresetsNoSample => '录一段自己的声音，即可试听比较各个选项。';
+
+  @override
+  String get micSampleRecord => '录制样本';
+
+  @override
+  String get micSampleAgain => '重新录制样本';
+
+  @override
+  String get micSampleRecording => '像通话时那样说 10 秒：先用平常的声音，再低声说一句，最后大声说一句。';
+
+  @override
+  String get micSampleBroken => '无法播放样本，请重新录制。';
+
+  @override
+  String get micPresetPlay => '试听';
+
+  @override
+  String get micPresetStop => '停止';
+
+  @override
+  String get micPresetRecommended => '推荐';
+
+  @override
+  String get micPresetOwn => '自定义';
+
+  @override
+  String get micPresetOwnNote => '按您手动调整的设置。';
+
+  @override
+  String get micPresetPlain => '原声';
+
+  @override
+  String get micPresetPlainNote => '不做处理，仅防止过载。';
+
+  @override
+  String get micPresetNatural => '自然';
+
+  @override
+  String get micPresetNaturalNote => '保留本来音色，仅调整到合适音量。';
+
+  @override
+  String get micPresetEven => '均衡';
+
+  @override
+  String get micPresetEvenNote => '低语和喊叫听起来几乎一样响，音色略作修正。';
+
+  @override
+  String get micPresetStudio => '电台主播';
+
+  @override
+  String get micPresetStudioNote => '厚实、温暖而清晰的声音。';
+
+  @override
+  String get micPresetNoisy => '嘈杂房间';
+
+  @override
+  String get micPresetNoisyNote => '去除键盘、鼠标声和已录制的噪声。';
+
+  @override
+  String get micPresetDelayNote => '右侧数字表示处理使对方听到声音晚了多少。';
 }

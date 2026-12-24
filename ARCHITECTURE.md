@@ -31,7 +31,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `lib/core/notifications/` | notifications are shown and it is decided which message deserves one |
 | `lib/core/calls/` | calls live: known and incoming calls, the active call (`activeCallProvider`), handing out the call key, drawing, recording, remote control. Sound, video and screen sharing go only through `CallEngine` (LiveKit in `livekit_engine.dart`) |
 | `lib/core/desktop/` | the desktop window, tray, closing to tray and autostart (`--hidden`) live |
-| `lib/core/update/` | the app updates itself: a check at the start and every hour, a silent download, installing only after "Update" (`updateProvider`); windows and the bar are in `lib/features/update` |
+| `lib/core/update/` | the app updates itself: a check at the start and every hour, a silent download, installing only after "Update" (`updateProvider`); on Android the download waits for the person too, the system installer does the rest, and only builds with the permanent signing key update themselves (`KOKSHA_SIGNED`); windows and the bar are in `lib/features/update` |
 | `lib/core/windows/` | separate windows (a chat, a stream) live: the list `appWindowsProvider`, the focused window `activeWindowProvider`. Only `native_windows.dart` knows the experimental multi-window API of Flutter |
 | `lib/core/errors.dart` | core errors become texts for people (an action gives its own wording through the `api` parameter) |
 | `lib/core/secrets/` | tokens and keys are stored (`SecretStore`: the protected storage of the system, memory in tests) |
@@ -69,6 +69,9 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - The server gives a LiveKit token and announces the state of the call (`UpdateKind.call`). An incoming call is an ongoing call without any of my devices in it.
 - Frames are encrypted with a common call key (LiveKit E2EE). The keeper, the device that joined before all others, makes the key and hands it out: the current one to newcomers, a new one to everyone after somebody leaves (over Olm, spec 07 §7.6).
 - During a call the client sends `ping` every 30 s. In a direct chat it hangs up after 5 minutes alone.
+- WebRTC options the plugin does not give are set by the core (`rust/src/trials.rs`): stream frames are shown without waiting, and the echo canceller does not mute people who speak at once at the start of a call. It uses objects of the pinned plugin version, so check it with `KOKSHA_SMOKE_TALK` (`tool/calls_smoke.dart`) after an update.
+- Who is speaking: on Windows the core listens to the sound itself (`rust/src/voices.rs`), elsewhere the volume comes from WebRTC reports.
+- The sound of the microphone: processing in `rust/src/mic/`, ready-made presets in `lib/core/calls/mic_presets.dart`. A preset is only a set of values of settings; rare settings are marked `advanced` in the registry.
 
 ## Own server
 

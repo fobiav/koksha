@@ -32,7 +32,7 @@ use windows_capture::encoder::{
 
 use super::StreamSound;
 use super::mix::{Queue, RATE, to_pcm16};
-use crate::plugin::{self, Ref};
+use crate::plugin::{self, Ref, SoundTap};
 
 /// Mixing rate of the sound.
 const TICK: Duration = Duration::from_millis(20);
@@ -440,32 +440,9 @@ struct VideoTable {
 }
 
 static VIDEO_TABLE: VideoTable = VideoTable {
-    destroy: keep,
+    destroy: plugin::keep,
     on_frame,
 };
-
-/// `AudioTrackSink`.
-#[repr(C)]
-struct SoundSink {
-    table: *const SoundTable,
-    queue: Shared,
-}
-
-#[repr(C)]
-struct SoundTable {
-    on_data: unsafe extern "system" fn(*mut SoundSink, *const i16, i32, i32, usize, usize),
-    destroy: unsafe extern "system" fn(*mut SoundSink, u32) -> *mut SoundSink,
-}
-
-static SOUND_TABLE: SoundTable = SoundTable {
-    on_data,
-    destroy: keep,
-};
-
-/// Destructor: the memory is ours, WebRTC does not free it.
-unsafe extern "system" fn keep<T>(this: *mut T, _: u32) -> *mut T {
-    this
-}
 
 unsafe extern "system" fn on_frame(this: *mut VideoSink, frame: *mut *mut c_void) {
     type Size = unsafe extern "system" fn(*mut c_void) -> i32;
@@ -507,102 +484,77 @@ unsafe extern "system" fn on_frame(this: *mut VideoSink, frame: *mut *mut c_void
     }
 }
 
-unsafe extern "system" fn on_data(
-    this: *mut SoundSink,
-    data: *const i16,
-    bits: i32,
-    rate: i32,
-    channels: usize,
-    frames: usize,
-) {
-    if data.is_null() || bits != 16 {
-        return;
-    }
-    // SAFETY: WebRTC passes `frames` samples per channel; `this` lives until unsubscribing.
-    unsafe {
-        let pcm = std::slice::from_raw_parts(data, frames * channels);
-        lock(&(*this).queue).push_pcm16(pcm, rate.unsigned_abs(), channels);
-    }
-}
-
 /// A track subscription: removed together with it.
 struct Tap {
-    track: Ref,
-    sink: Sink,
+    _source: From,
     /// `id` of the track if it is somebody's voice.
     voice: Option<String>,
 }
 
-enum Sink {
-    Video(*mut VideoSink),
-    Sound(*mut SoundSink),
+enum From {
+    Video(#[expect(dead_code, reason = "removed together with the tap")] Frames),
+    Sound(#[expect(dead_code, reason = "removed together with the tap")] SoundTap),
 }
-
-// SAFETY: the receivers are protected by mutexes and a channel, their memory is freed only after
-// unsubscribing.
-unsafe impl Send for Tap {}
-
-/// Methods of the tracks `RTCVideoTrack` and `RTCAudioTrack`.
-type Attach = unsafe extern "system" fn(*mut c_void, *mut c_void);
-const ADD_RENDERER: usize = 8;
-const REMOVE_RENDERER: usize = 9;
-const ADD_SINK: usize = 9;
-const REMOVE_SINK: usize = 10;
 
 impl Tap {
     fn video(track: Ref, out: std::sync::mpsc::SyncSender<Picture>) -> Self {
-        let sink = Box::into_raw(Box::new(VideoSink {
-            table: &VIDEO_TABLE,
-            out,
-            last: Mutex::new(None),
-        }));
-        // SAFETY: method numbers come from the headers, the receiver lives until unsubscribing.
-        unsafe {
-            plugin::method::<Attach>(track.as_ptr(), ADD_RENDERER)(track.as_ptr(), sink.cast());
-        }
         Self {
-            track,
-            sink: Sink::Video(sink),
+            _source: From::Video(Frames::new(track, out)),
             voice: None,
         }
     }
 
     fn sound(track: Ref, queue: Shared) -> Self {
-        let sink = Box::into_raw(Box::new(SoundSink {
-            table: &SOUND_TABLE,
-            queue,
-        }));
-        // SAFETY: see above.
-        unsafe {
-            plugin::method::<Attach>(track.as_ptr(), ADD_SINK)(track.as_ptr(), sink.cast());
-        }
+        let into = move |pcm: &[i16], rate, channels| lock(&queue).push_pcm16(pcm, rate, channels);
         Self {
-            track,
-            sink: Sink::Sound(sink),
+            _source: From::Sound(SoundTap::new(track, into)),
             voice: None,
         }
     }
 }
 
-impl Drop for Tap {
+/// Frames of a video track.
+struct Frames {
+    track: Ref,
+    sink: *mut VideoSink,
+}
+
+// SAFETY: the receiver is protected by a mutex and a channel, its memory is freed only after
+// unsubscribing.
+unsafe impl Send for Frames {}
+
+impl Frames {
+    fn new(track: Ref, out: std::sync::mpsc::SyncSender<Picture>) -> Self {
+        let sink = Box::into_raw(Box::new(VideoSink {
+            table: &VIDEO_TABLE,
+            out,
+            last: Mutex::new(None),
+        }));
+        // SAFETY: the method number comes from `rtc_video_track.h`, the receiver lives until
+        // unsubscribing.
+        unsafe {
+            plugin::method::<Attach>(track.as_ptr(), ADD_RENDERER)(track.as_ptr(), sink.cast());
+        }
+        Self { track, sink }
+    }
+}
+
+impl Drop for Frames {
     fn drop(&mut self) {
         let track = self.track.as_ptr();
         // SAFETY: unsubscribing waits for the current call to end, nobody needs the receiver after
         // it.
         unsafe {
-            match self.sink {
-                Sink::Video(s) => {
-                    plugin::method::<Attach>(track, REMOVE_RENDERER)(track, s.cast());
-                    drop(Box::from_raw(s));
-                }
-                Sink::Sound(s) => {
-                    plugin::method::<Attach>(track, REMOVE_SINK)(track, s.cast());
-                    drop(Box::from_raw(s));
-                }
-            }
+            plugin::method::<Attach>(track, REMOVE_RENDERER)(track, self.sink.cast());
+            drop(Box::from_raw(self.sink));
         }
     }
 }
+
+/// Methods of `RTCVideoTrack`.
+type Attach = unsafe extern "system" fn(*mut c_void, *mut c_void);
+const ADD_RENDERER: usize = 8;
+const REMOVE_RENDERER: usize = 9;
 
 // --- System sound ---
 
@@ -681,7 +633,9 @@ fn capture_source(source: &Source, queue: &Shared, stop: &AtomicBool) -> Result<
         let samples: Vec<u8> = bytes.drain(..whole).collect();
         lock(queue).push(
             samples
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
         );
     }

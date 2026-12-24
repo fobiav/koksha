@@ -1,9 +1,11 @@
 //! Filters, sensitivity threshold, gain and microphone test (a thin layer over [`crate::mic`]).
 
+use std::path::Path;
 use std::time::Duration;
 
 use flutter_rust_bridge::frb;
 
+use crate::error::{CoreError, CoreErrorKind};
 use crate::mic::{
     self, Band, EQ_MAX, Limiter, LowCut, MicSettings, NOISE_POINTS, Noise, TestOptions, VoiceRange,
 };
@@ -49,10 +51,13 @@ pub struct MicOptions {
     pub low_cut: Option<MicLowCut>,
     pub eq: Vec<MicBand>,
     pub auto_gain: bool,
-    /// Volume of the whisper and of the shout measured by [`mic_measure_voice`], dB.
+    /// Volume of the whisper, of the usual voice and of the shout measured by [`mic_measure_voice`], dB.
     pub whisper_db: Option<f32>,
+    pub normal_db: Option<f32>,
     pub shout_db: Option<f32>,
     pub compress: Option<f32>,
+    /// Softer "s" and "sh", strength 1…10.
+    pub deess: Option<f32>,
     pub limiter: Option<MicLimiter>,
 }
 
@@ -66,6 +71,22 @@ pub struct MicSpectrum {
 /// Takes effect at once.
 #[frb(sync)]
 pub fn mic_set(options: MicOptions) {
+    mic::set(settings(options));
+}
+
+/// Let the voice sample be heard with other settings; `None`: with those of the microphone.
+#[frb(sync)]
+pub fn mic_preview(options: Option<MicOptions>) {
+    mic::preview(options.map(settings));
+}
+
+/// How much later the voice comes out with these settings, ms.
+#[frb(sync)]
+pub fn mic_delay(options: MicOptions) -> f32 {
+    mic::delay(&settings(options)) * 1000.0
+}
+
+fn settings(options: MicOptions) -> MicSettings {
     let mut eq = [None; EQ_MAX];
     for (to, b) in eq.iter_mut().zip(options.eq) {
         *to = Some(Band {
@@ -82,7 +103,7 @@ pub fn mic_set(options: MicOptions) {
             reduce_db: n.reduce_db,
         })
     });
-    mic::set(MicSettings {
+    MicSettings {
         noise,
         clicks: options.clicks,
         gate_db: options.gate_db,
@@ -95,14 +116,16 @@ pub fn mic_set(options: MicOptions) {
         auto_gain: options.auto_gain,
         voice: VoiceRange {
             quiet_db: options.whisper_db,
+            normal_db: options.normal_db,
             loud_db: options.shout_db,
         },
         compress: options.compress,
+        deess: options.deess,
         limiter: options.limiter.map(|l| Limiter {
             ceiling_db: l.ceiling_db,
             release: l.release_ms / 1000.0,
         }),
-    });
+    }
 }
 
 /// How the low cut and the equalizer change every frequency of [`MicSpectrum`], dB.
@@ -164,6 +187,45 @@ pub fn mic_learn_noise() -> Vec<f32> {
 /// spoke.
 pub fn mic_measure_voice(ms: u32) -> Option<f32> {
     mic::measure_voice(Duration::from_millis(ms.into()))
+}
+
+fn broken(e: std::io::Error) -> CoreError {
+    CoreError::new(CoreErrorKind::Io, format!("voice sample: {e}"))
+}
+
+/// Keep the voice that [`mic_measure_voice`] has just heard as the sample; `more`: after what is
+/// already in the file.
+pub fn mic_sample_keep(path: String, more: bool) -> Result<(), CoreError> {
+    mic::sample_keep(Path::new(&path), more).map_err(broken)
+}
+
+/// The equalizer that suits the voice [`mic_measure_voice`] has just heard; empty: nothing to
+/// correct.
+pub fn mic_voice_tone() -> Vec<MicBand> {
+    mic::voice_tone()
+        .into_iter()
+        .map(|b| MicBand {
+            hz: b.hz,
+            gain_db: b.gain_db,
+            q: b.q,
+        })
+        .collect()
+}
+
+/// Play the voice sample over and over with the processing (see [`mic_preview`]).
+pub fn mic_sample_play(path: String, speaker: String) -> Result<(), CoreError> {
+    mic::sample_play(Path::new(&path), speaker).map_err(broken)
+}
+
+#[frb(sync)]
+pub fn mic_sample_stop() {
+    mic::sample_stop();
+}
+
+/// Which part of the sample has been played, 0…1; `None`: it is not playing.
+#[frb(sync)]
+pub fn mic_sample_position() -> Option<f32> {
+    mic::sample_position()
 }
 
 /// "Hear myself".

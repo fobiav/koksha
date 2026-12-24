@@ -16,12 +16,12 @@ pub use crate::client::outage::Outage;
 pub use crate::client::types::{
     Attachment, CallInfo, CallKey, CallLogItem, CallMemberInfo, ClientUpdate, CommonRoom,
     ContactsView, InviteRight, ItemKind, JoinedCall, LastMessage, LinkState, MemberItem,
-    OneTimeInviteLink, P2pFile, P2pState, P2pTransfer, Person, PersonalInviteLink,
-    PresenceActivity, PresenceInfo, PrivacySettings, ProposalItem, ReactionGroup, ReactionUser,
-    ReaderItem, ReplyPreview, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage,
-    SecretState, SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles, ServerLoad,
-    ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack, StickerPackRef,
-    TimelineItem, TimelinePage, UpdateKind, UserStatus,
+    MessageQuery, MessageSearchPage, OneTimeInviteLink, P2pFile, P2pState, P2pTransfer, Person,
+    PersonalInviteLink, PresenceActivity, PresenceInfo, PrivacySettings, ProposalItem,
+    ReactionGroup, ReactionUser, ReaderItem, ReplyPreview, RequestItem, RoomItem, ScheduledItem,
+    SecretChatItem, SecretMessage, SecretState, SendOptions, SendState, ServerFile, ServerFileKind,
+    ServerFiles, ServerLoad, ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker, StickerInfo,
+    StickerPack, StickerPackRef, TimelineItem, TimelinePage, UpdateKind, UserStatus,
 };
 use crate::client::{self as core, Client, PersonNote, runtime};
 use crate::error::{CoreError, CoreErrorKind};
@@ -254,6 +254,17 @@ impl KokshaClient {
     pub async fn timeline(&self, room_id: String, before: Option<i64>) -> R<TimelinePage> {
         let c = self.0.clone();
         on_core(async move { c.timeline(&room_id, before).await }).await
+    }
+
+    /// Search in one chat, see [`Client::search_messages`].
+    pub async fn search_messages(
+        &self,
+        room_id: String,
+        query: MessageQuery,
+        before: Option<i64>,
+    ) -> R<MessageSearchPage> {
+        let c = self.0.clone();
+        on_core(async move { c.search_messages(&room_id, &query, before).await }).await
     }
 
     /// Puts a message in the queue; returns `txn_id`.

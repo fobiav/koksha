@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
+use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
     CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, HDC,
@@ -19,10 +19,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetTopWindow, GetWindow, GetWindowLongPtrW,
     GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, IsIconic, IsWindowVisible,
     MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SetWindowDisplayAffinity, SetWindowPos, ShowWindow, TranslateMessage,
-    ULW_ALPHA, UPDATELAYEREDWINDOWINFO, UpdateLayeredWindowIndirect, WDA_EXCLUDEFROMCAPTURE,
-    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
-    WS_POPUP,
+    SWP_NOMOVE, SWP_NOSIZE, SetPropW, SetWindowDisplayAffinity, SetWindowPos, ShowWindow,
+    TranslateMessage, ULW_ALPHA, UPDATELAYEREDWINDOWINFO, UpdateLayeredWindowIndirect,
+    WDA_EXCLUDEFROMCAPTURE, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::w;
 
@@ -220,8 +220,10 @@ impl Canvas {
             let at = (p.y as usize + y) * stride + p.x as usize * 4;
             // RGBA → BGRA, opacity already multiplied.
             for (dst, src) in out[at..at + row]
-                .chunks_exact_mut(4)
-                .zip(src.chunks_exact(4))
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(src.as_chunks::<4>().0)
             {
                 dst.copy_from_slice(&[src[2], src[1], src[0], src[3]]);
             }
@@ -309,7 +311,22 @@ fn create(topmost: bool) -> Option<HWND> {
             None,
             None,
         )
+        .inspect(|hwnd| not_full_screen(*hwnd))
         .ok()
+    }
+}
+
+/// The system takes a window over the whole screen for a game or a film: it turns on "do not
+/// disturb" with its icon near the clock and holds notifications back. This property says that the
+/// window is not one of those.
+pub fn not_full_screen(hwnd: HWND) {
+    // SAFETY: a property of our own window, the value is a flag and not a real handle.
+    unsafe {
+        let _ = SetPropW(
+            hwnd,
+            w!("NonRudeHWND"),
+            Some(HANDLE(ptr::without_provenance_mut(1))),
+        );
     }
 }
 

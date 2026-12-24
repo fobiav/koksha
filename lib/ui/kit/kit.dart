@@ -46,7 +46,9 @@ export 'app_message_row.dart';
 export 'app_nav_panel.dart';
 export 'app_notice.dart';
 export 'app_pin_bar.dart';
+export 'app_pointer.dart';
 export 'app_popup.dart';
+export 'app_preset_tile.dart';
 export 'app_pressable.dart';
 export 'app_preview_tile.dart';
 export 'app_progress.dart';
@@ -55,6 +57,7 @@ export 'app_quality_bars.dart';
 export 'app_round_button.dart';
 export 'app_safe_frame.dart';
 export 'app_scaffold.dart';
+export 'app_search_hit.dart';
 export 'app_segmented.dart';
 export 'app_select.dart';
 export 'app_selection_bar.dart';
@@ -88,5 +91,15 @@ export 'app_window_panel.dart';
 export 'draw/app_draw_surface.dart';
 export 'draw/app_draw_toolbar.dart';
 export 'draw/draw_model.dart';
-export 'draw/draw_painter.dart' show boardAspect, renderBoard, BoardPatches, drawingAt;
+export 'draw/draw_painter.dart'
+    show
+        BoardPatches,
+        boardAspect,
+        drawObjectRect,
+        drawingAt,
+        movedDrawing,
+        pictureCorners,
+        renderBoard,
+        resizedDrawing,
+        sameDrawingPlace;
 export 'draw/draw_pen.dart';

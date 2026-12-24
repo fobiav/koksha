@@ -546,6 +546,57 @@ class MemberItem {
           canCreateChannels == other.canCreateChannels;
 }
 
+/// What to look for in a chat; an empty field does not limit.
+class MessageQuery {
+  final String text;
+
+  /// Address of the author.
+  final String? sender;
+
+  /// Sent not earlier than this, ms.
+  final PlatformInt64? from;
+
+  /// Sent before this, ms.
+  final PlatformInt64? until;
+
+  const MessageQuery({required this.text, this.sender, this.from, this.until});
+
+  @override
+  int get hashCode =>
+      text.hashCode ^ sender.hashCode ^ from.hashCode ^ until.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MessageQuery &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          sender == other.sender &&
+          from == other.from &&
+          until == other.until;
+}
+
+/// Found messages, the newest first.
+class MessageSearchPage {
+  final List<TimelineItem> items;
+
+  /// Where to go on from; `None`: the whole history has been looked through.
+  final PlatformInt64? nextBefore;
+
+  const MessageSearchPage({required this.items, this.nextBefore});
+
+  @override
+  int get hashCode => items.hashCode ^ nextBefore.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MessageSearchPage &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          nextBefore == other.nextBefore;
+}
+
 /// An unused link for one person.
 class OneTimeInviteLink {
   final String code;

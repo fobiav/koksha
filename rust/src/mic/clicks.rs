@@ -47,6 +47,10 @@ impl std::fmt::Debug for Clicks {
 }
 
 impl Clicks {
+    /// How much later the sound comes out, seconds: the piece being collected, the one the network
+    /// holds and those that wait.
+    pub const DELAY: f32 = (IN_A_ROW + 1) as f32 * 0.01;
+
     pub fn new() -> Self {
         Self {
             net: None,

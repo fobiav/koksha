@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/clipboard.dart';
@@ -13,6 +12,7 @@ import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/media/video.dart';
 import '../../../core/messaging/messaging.dart';
+import '../../../core/open_file.dart';
 import '../../../core/rust/bridge/api/video.dart' as bridge;
 import '../../../core/storage/downloads.dart';
 import '../../../core/storage/file_cache.dart';
@@ -130,7 +130,7 @@ Future<void> copyAttachmentImage(BuildContext context, WidgetRef ref, Attachment
 Future<void> openAttachment(BuildContext context, WidgetRef ref, Attachment a) async {
   try {
     final file = await namedAttachment(ref, a);
-    await OpenFilex.open(file.path, type: a.mime);
+    await openFile(file.path, mime: a.mime);
   } catch (e) {
     if (context.mounted) showError(context, e);
   }

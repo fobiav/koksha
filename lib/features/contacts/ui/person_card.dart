@@ -100,8 +100,7 @@ class PersonCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText.title(nameWithBirthday(name, birthday, l), maxLines: 2),
-                  AddressText(address),
+                  AddressText(address, name: AppText.title(nameWithBirthday(name, birthday, l), maxLines: 2)),
                   if (presence != null) AppText.caption(presence, maxLines: 1),
                 ],
               ),

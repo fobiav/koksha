@@ -114,7 +114,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1200, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     var mouse = false;
-    for (final tool in DrawTool.values.where((t) => t != DrawTool.text && t != DrawTool.image)) {
+    for (final tool in DrawTool.values.where((t) => t != DrawTool.image)) {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildThemeData(tokensFor(AppThemeId.dark)),
@@ -136,6 +136,22 @@ void main() {
                     onCollapsed: (_) {},
                     onScreen: true,
                     onMouse: (on) => mouse = on,
+                    onPaste: () {},
+                    selected: AppDrawObjectControls(
+                      stroke: const DrawStroke(
+                        id: 't',
+                        author: 'a',
+                        tool: DrawTool.text,
+                        color: 0xFFFF3B5C,
+                        width: 4,
+                        points: [Offset.zero],
+                        text: 'Text',
+                      ),
+                      onChange: (_, _) {},
+                      onEdit: () {},
+                      onDelete: () {},
+                      onScreen: true,
+                    ),
                   ),
                   onDone: () {},
                 ),

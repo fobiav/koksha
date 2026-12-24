@@ -798,6 +798,18 @@ class L10nPt extends L10n {
   String get soundLeave => 'Alguém saiu da chamada';
 
   @override
+  String get soundStreamStart => 'Alguém começou uma transmissão';
+
+  @override
+  String get soundStreamStop => 'Uma transmissão terminou';
+
+  @override
+  String get soundViewerJoin => 'Alguém entrou numa transmissão';
+
+  @override
+  String get soundViewerLeave => 'Alguém saiu de uma transmissão';
+
+  @override
   String get soundSwitchOn => 'Microfone ou som ligado';
 
   @override
@@ -879,6 +891,16 @@ class L10nPt extends L10n {
   @override
   String get micCalNote =>
       'Grava o ruído do ambiente e ajusta o volume à sua voz normal, ao sussurro e ao grito.';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name: $level, ganho automático $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name: $level';
+  }
 
   @override
   String get micCalInCall => 'Indisponível durante uma chamada.';
@@ -1009,6 +1031,13 @@ class L10nPt extends L10n {
 
   @override
   String get callScreenNone => 'Nada para compartilhar';
+
+  @override
+  String get callScreenMinimized => 'Minimizada';
+
+  @override
+  String get callScreenWillOpen =>
+      'A janela será aberta quando a transmissão começar.';
 
   @override
   String get callScreenStart => 'Compartilhar';
@@ -3120,11 +3149,11 @@ class L10nPt extends L10n {
   String get spaceInviteWho => 'Quem convidar';
 
   @override
-  String get settingMicAuto => 'Detectar a sensibilidade automaticamente';
+  String get settingMicAuto => 'Microfone sempre aberto';
 
   @override
   String get settingMicAutoDescription =>
-      'O microfone fica sempre aberto, a supressão de ruído remove o silêncio';
+      'Sem limiar: a supressão de ruído trata do silêncio. Desligado: o microfone só abre quando o som passa do limiar.';
 
   @override
   String get settingMicThreshold => 'Limiar de sensibilidade';
@@ -3323,7 +3352,7 @@ class L10nPt extends L10n {
   String get micOptions => 'Configurações do microfone';
 
   @override
-  String get micAllSettings => 'Todas as configurações e teste do microfone';
+  String get micAllSettings => 'Todas as configurações do microfone…';
 
   @override
   String get drawMove =>
@@ -5077,9 +5106,6 @@ class L10nPt extends L10n {
       'Em quanto tempo o volume normal volta após um som alto.';
 
   @override
-  String get addressCopy => 'Copiar o endereço';
-
-  @override
   String get addressCopied => 'Endereço copiado';
 
   @override
@@ -5266,4 +5292,151 @@ class L10nPt extends L10n {
   @override
   String get micCalOverload =>
       'O microfone está alto demais e o som satura. Abaixe o nível no Windows ou na placa de som e calibre de novo.';
+
+  @override
+  String get chatSearch => 'Pesquisar nesta conversa';
+
+  @override
+  String get chatSearchOlder => 'Resultado mais antigo';
+
+  @override
+  String get chatSearchNewer => 'Resultado mais recente';
+
+  @override
+  String get chatSearchList => 'Todos os resultados';
+
+  @override
+  String get chatSearchFromAnyone => 'De: qualquer pessoa';
+
+  @override
+  String chatSearchFrom(String name) {
+    return 'De: $name';
+  }
+
+  @override
+  String get chatSearchSender => 'Mensagens de quem';
+
+  @override
+  String get chatSearchAnyone => 'Qualquer pessoa';
+
+  @override
+  String get chatSearchAnyDate => 'Qualquer data';
+
+  @override
+  String get chatSearchDates => 'Mensagens de quais dias';
+
+  @override
+  String get chatSearchDatesHint =>
+      'Toque em um dia, ou no primeiro e no último.';
+
+  @override
+  String get chatSearchFailed =>
+      'Não foi possível ver as mensagens mais antigas.';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index de $count';
+  }
+
+  @override
+  String get chatMedia => 'Mídia e arquivos';
+
+  @override
+  String get chatMediaTitle => 'Mídia, arquivos e links';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return 'Você tem a $version. Serão baixados $size e depois o Android pedirá para instalar.';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      'Não foi possível atualizar. Tente de novo ou baixe a nova versão do site.';
+
+  @override
+  String get settingsAdvanced => 'Configurações avançadas';
+
+  @override
+  String get settingMicDeess => 'Suavizar «s» e «ch»';
+
+  @override
+  String get settingMicDeessDescription =>
+      'Atenua os sons sibilantes que incomodam; o resto da voz não muda.';
+
+  @override
+  String get micPresetsTitle => 'Som da voz';
+
+  @override
+  String get micPresetsNote =>
+      'Prima ▶ para ouvir a sua amostra em cada opção e escolha a que preferir. A amostra fica neste computador.';
+
+  @override
+  String get micPresetsNoSample =>
+      'Grave uma amostra da sua voz para comparar as opções de ouvido.';
+
+  @override
+  String get micSampleRecord => 'Gravar uma amostra';
+
+  @override
+  String get micSampleAgain => 'Gravar a amostra de novo';
+
+  @override
+  String get micSampleRecording =>
+      'Fale durante 10 segundos como numa chamada: primeiro com a voz normal, depois uma frase a sussurrar e outra em voz alta.';
+
+  @override
+  String get micSampleBroken =>
+      'Não foi possível reproduzir a amostra. Grave-a de novo.';
+
+  @override
+  String get micPresetPlay => 'Ouvir';
+
+  @override
+  String get micPresetStop => 'Parar';
+
+  @override
+  String get micPresetRecommended => 'recomendado';
+
+  @override
+  String get micPresetOwn => 'Configuração própria';
+
+  @override
+  String get micPresetOwnNote => 'Como ajustou à mão.';
+
+  @override
+  String get micPresetPlain => 'Tal como é';
+
+  @override
+  String get micPresetPlainNote =>
+      'Sem processamento, só proteção contra saturação.';
+
+  @override
+  String get micPresetNatural => 'Natural';
+
+  @override
+  String get micPresetNaturalNote => 'O seu próprio timbre no volume certo.';
+
+  @override
+  String get micPresetEven => 'Uniforme';
+
+  @override
+  String get micPresetEvenNote =>
+      'O sussurro e o grito ouvem-se quase iguais, com o timbre ligeiramente corrigido.';
+
+  @override
+  String get micPresetStudio => 'Locutor de rádio';
+
+  @override
+  String get micPresetStudioNote => 'Uma voz densa, quente e clara.';
+
+  @override
+  String get micPresetNoisy => 'Sala barulhenta';
+
+  @override
+  String get micPresetNoisyNote =>
+      'Remove o teclado, o rato e o ruído gravado.';
+
+  @override
+  String get micPresetDelayNote =>
+      'À direita: quanto mais tarde os outros o ouvem por causa do processamento.';
 }

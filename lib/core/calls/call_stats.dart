@@ -14,6 +14,7 @@ class VideoStats {
     this.screen = false,
     this.limitedBy = '',
     this.freezes = 0,
+    this.work = const {},
   });
 
   final int width;
@@ -30,6 +31,30 @@ class VideoStats {
   /// How many times the picture of someone's stream has frozen.
   final int freezes;
 
+  /// What takes time at this computer, by name: for the own stream encoding and waiting to be sent,
+  /// for someone's stream waiting for the rest of the frame and decoding. The time (s) is a total of
+  /// so many frames or packets.
+  final Map<String, ({double time, double count})> work;
+
+  /// The same since [prev].
+  VideoStats since(VideoStats? prev) => VideoStats(
+    width: width,
+    height: height,
+    fps: fps,
+    codec: codec,
+    screen: screen,
+    limitedBy: limitedBy,
+    freezes: freezes,
+    work: {
+      for (final MapEntry(:key, value: now) in work.entries)
+        key: switch (prev?.work[key]) {
+          // Another stream started counting anew.
+          final was? when was.count <= now.count => (time: now.time - was.time, count: now.count - was.count),
+          _ => now,
+        },
+    },
+  );
+
   @override
   String toString() => [
     '${width}x$height',
@@ -38,6 +63,8 @@ class VideoStats {
     if (screen) 'screen content',
     if (limitedBy.isNotEmpty) 'limited by $limitedBy',
     if (freezes > 0) 'freezes: $freezes',
+    for (final MapEntry(:key, value: w) in work.entries)
+      if (w.count > 0) '$key ${(w.time * 1000 / w.count).toStringAsFixed(1)} ms',
   ].join(', ');
 }
 
@@ -89,8 +116,8 @@ class CallStats {
     path: path,
     sendKbps: _kbps(bytesSent - prev.bytesSent, seconds),
     receiveKbps: _kbps(bytesReceived - prev.bytesReceived, seconds),
-    videoOut: videoOut,
-    videoIn: videoIn,
+    videoOut: videoOut?.since(prev.videoOut),
+    videoIn: videoIn?.since(prev.videoIn),
     quality: quality,
     bytesSent: bytesSent,
     bytesReceived: bytesReceived,
@@ -137,6 +164,15 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
         final reason => reason,
       },
       freezes: (e.number('freezeCount') ?? 0).round(),
+      work: {
+        for (final (name, time, count) in const [
+          ('encoding', 'totalEncodeTime', 'framesEncoded'),
+          ('queue', 'totalPacketSendDelay', 'packetsSent'),
+          ('buffer', 'jitterBufferDelay', 'jitterBufferEmittedCount'),
+          ('decoding', 'totalDecodeTime', 'framesDecoded'),
+        ])
+          if (e.number(time) case final t?) name: (time: t, count: e.number(count) ?? 0),
+      },
     );
   }
 

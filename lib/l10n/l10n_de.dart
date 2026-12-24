@@ -804,6 +804,18 @@ class L10nDe extends L10n {
   String get soundLeave => 'Jemand hat den Anruf verlassen';
 
   @override
+  String get soundStreamStart => 'Jemand hat einen Stream gestartet';
+
+  @override
+  String get soundStreamStop => 'Ein Stream ist zu Ende';
+
+  @override
+  String get soundViewerJoin => 'Jemand sieht einem Stream zu';
+
+  @override
+  String get soundViewerLeave => 'Jemand hat einen Stream verlassen';
+
+  @override
   String get soundSwitchOn => 'Mikrofon oder Ton an';
 
   @override
@@ -887,6 +899,16 @@ class L10nDe extends L10n {
   @override
   String get micCalNote =>
       'Nimmt das Raumgeräusch auf und passt die Lautstärke an deine normale Stimme, dein Flüstern und dein Rufen an.';
+
+  @override
+  String micCalResult(String name, String level, String gain) {
+    return '$name: $level, automatische Verstärkung $gain';
+  }
+
+  @override
+  String micCalResultOff(String name, String level) {
+    return '$name: $level';
+  }
 
   @override
   String get micCalInCall => 'Während eines Anrufs nicht verfügbar.';
@@ -1018,6 +1040,13 @@ class L10nDe extends L10n {
 
   @override
   String get callScreenNone => 'Nichts zum Teilen';
+
+  @override
+  String get callScreenMinimized => 'Minimiert';
+
+  @override
+  String get callScreenWillOpen =>
+      'Das Fenster wird geöffnet, wenn die Übertragung beginnt.';
 
   @override
   String get callScreenStart => 'Teilen';
@@ -3134,11 +3163,11 @@ class L10nDe extends L10n {
   String get spaceInviteWho => 'Wen einladen';
 
   @override
-  String get settingMicAuto => 'Empfindlichkeit automatisch erkennen';
+  String get settingMicAuto => 'Mikrofon immer offen';
 
   @override
   String get settingMicAutoDescription =>
-      'Das Mikrofon ist immer offen, die Rauschunterdrückung entfernt die Stille';
+      'Ohne Schwelle: Um die Stille kümmert sich die Rauschunterdrückung. Aus: Das Mikrofon öffnet nur, wenn es lauter als die Schwelle ist.';
 
   @override
   String get settingMicThreshold => 'Empfindlichkeitsschwelle';
@@ -3338,7 +3367,7 @@ class L10nDe extends L10n {
   String get micOptions => 'Mikrofoneinstellungen';
 
   @override
-  String get micAllSettings => 'Alle Einstellungen und Mikrofontest';
+  String get micAllSettings => 'Alle Mikrofoneinstellungen…';
 
   @override
   String get drawMove =>
@@ -5098,9 +5127,6 @@ class L10nDe extends L10n {
       'Wie schnell nach einem lauten Geräusch die normale Lautstärke zurückkehrt.';
 
   @override
-  String get addressCopy => 'Adresse kopieren';
-
-  @override
   String get addressCopied => 'Adresse kopiert';
 
   @override
@@ -5287,4 +5313,152 @@ class L10nDe extends L10n {
   @override
   String get micCalOverload =>
       'Das Mikrofon ist zu laut, der Klang übersteuert. Senke den Pegel in Windows oder an der Soundkarte und kalibriere erneut.';
+
+  @override
+  String get chatSearch => 'In diesem Chat suchen';
+
+  @override
+  String get chatSearchOlder => 'Älteres Ergebnis';
+
+  @override
+  String get chatSearchNewer => 'Neueres Ergebnis';
+
+  @override
+  String get chatSearchList => 'Alle Ergebnisse';
+
+  @override
+  String get chatSearchFromAnyone => 'Von: allen';
+
+  @override
+  String chatSearchFrom(String name) {
+    return 'Von: $name';
+  }
+
+  @override
+  String get chatSearchSender => 'Wessen Nachrichten';
+
+  @override
+  String get chatSearchAnyone => 'Alle';
+
+  @override
+  String get chatSearchAnyDate => 'Beliebiges Datum';
+
+  @override
+  String get chatSearchDates => 'Nachrichten welcher Tage';
+
+  @override
+  String get chatSearchDatesHint =>
+      'Einen Tag wählen oder den ersten und den letzten.';
+
+  @override
+  String get chatSearchFailed =>
+      'Ältere Nachrichten konnten nicht durchsucht werden.';
+
+  @override
+  String chatSearchCount(int index, String count) {
+    return '$index von $count';
+  }
+
+  @override
+  String get chatMedia => 'Medien und Dateien';
+
+  @override
+  String get chatMediaTitle => 'Medien, Dateien und Links';
+
+  @override
+  String updateTextPhone(String version, String size) {
+    return 'Installiert ist $version. $size werden geladen, dann fragt Android nach der Installation.';
+  }
+
+  @override
+  String get updateFailedPhone =>
+      'Aktualisierung fehlgeschlagen. Versuche es erneut oder lade die neue Version von der Website.';
+
+  @override
+  String get settingsAdvanced => 'Erweiterte Einstellungen';
+
+  @override
+  String get settingMicDeess => 'Weichere S- und Sch-Laute';
+
+  @override
+  String get settingMicDeessDescription =>
+      'Dämpft scharfe Zischlaute, der Rest der Stimme bleibt unverändert.';
+
+  @override
+  String get micPresetsTitle => 'Klang der Stimme';
+
+  @override
+  String get micPresetsNote =>
+      'Drücke ▶, um deine Probe mit jeder Variante zu hören, und wähle die passende. Die Probe bleibt auf diesem Computer.';
+
+  @override
+  String get micPresetsNoSample =>
+      'Nimm eine Probe deiner Stimme auf, um die Varianten nach Gehör zu vergleichen.';
+
+  @override
+  String get micSampleRecord => 'Probe aufnehmen';
+
+  @override
+  String get micSampleAgain => 'Probe neu aufnehmen';
+
+  @override
+  String get micSampleRecording =>
+      'Sprich 10 Sekunden wie im Anruf: erst mit normaler Stimme, dann einen Satz flüsternd und einen laut.';
+
+  @override
+  String get micSampleBroken =>
+      'Die Probe konnte nicht abgespielt werden. Nimm sie neu auf.';
+
+  @override
+  String get micPresetPlay => 'Anhören';
+
+  @override
+  String get micPresetStop => 'Stopp';
+
+  @override
+  String get micPresetRecommended => 'empfohlen';
+
+  @override
+  String get micPresetOwn => 'Eigene Einstellungen';
+
+  @override
+  String get micPresetOwnNote => 'So, wie du es von Hand eingestellt hast.';
+
+  @override
+  String get micPresetPlain => 'Unverändert';
+
+  @override
+  String get micPresetPlainNote =>
+      'Keine Bearbeitung, nur Schutz vor Übersteuerung.';
+
+  @override
+  String get micPresetNatural => 'Natürlich';
+
+  @override
+  String get micPresetNaturalNote =>
+      'Deine eigene Klangfarbe in der richtigen Lautstärke.';
+
+  @override
+  String get micPresetEven => 'Gleichmäßig';
+
+  @override
+  String get micPresetEvenNote =>
+      'Flüstern und Rufen klingen fast gleich laut, die Klangfarbe ist leicht korrigiert.';
+
+  @override
+  String get micPresetStudio => 'Radiomoderator';
+
+  @override
+  String get micPresetStudioNote => 'Eine dichte, warme und klare Stimme.';
+
+  @override
+  String get micPresetNoisy => 'Lautes Zimmer';
+
+  @override
+  String get micPresetNoisyNote =>
+      'Entfernt Tastatur, Maus und das aufgenommene Rauschen.';
+
+  @override
+  String get micPresetDelayNote =>
+      'Rechts: um wie viel später andere deine Stimme durch die Bearbeitung hören.';
 }

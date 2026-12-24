@@ -10,9 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ui/kit/kit.dart' show EqPoint, FrequencyView;
 import '../platform.dart';
 import '../rust/bridge/api/mic.dart' as bridge;
+import '../settings/setting.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
-import 'mic_calibration.dart' show micVoicesProvider;
+import 'mic_calibration.dart' show MicVoice, micVoicesProvider;
 
 /// What to do with the microphone sound.
 class MicEffects {
@@ -25,8 +26,10 @@ class MicEffects {
     this.eq = const [],
     this.autoGain = false,
     this.whisper,
+    this.normal,
     this.shout,
     this.compress,
+    this.deess,
     this.limiter,
   });
 
@@ -47,13 +50,17 @@ class MicEffects {
   final List<EqPoint> eq;
   final bool autoGain;
 
-  /// Volume of the whisper and of the shout, dB: the limits of the automatic
-  /// gain (see `MicVoices`).
+  /// Volume of the whisper, of the usual voice and of the shout, dB: what the
+  /// automatic gain and the compressor go by (see `MicVoices`).
   final double? whisper;
+  final double? normal;
   final double? shout;
 
   /// How strongly to compress the volume, 1…10; `null` means no compression.
   final double? compress;
+
+  /// How much softer "s" and "sh" get, 1…10; `null` means not at all.
+  final double? deess;
 
   /// Never louder than `ceiling`, dB; recovers in about `release` ms.
   final ({double ceiling, double release})? limiter;
@@ -94,6 +101,27 @@ abstract interface class Microphone {
   /// spoke.
   Future<double?> measureVoice(Duration time);
 
+  /// Keep the voice [measureVoice] has just heard as the sample in this file;
+  /// [more]: after what is already there.
+  Future<void> sampleKeep(String path, {required bool more});
+
+  /// The equalizer that suits the voice [measureVoice] has just heard.
+  Future<List<EqPoint>> voiceTone();
+
+  /// Play the sample over and over, processed as [preview] says.
+  Future<void> samplePlay(String path, {required String speaker});
+  void sampleStop();
+
+  /// Which part of the sample has been played, 0…1; `null` when it is silent.
+  double? samplePosition();
+
+  /// Let the sample be heard with other effects; `null`: with those of the
+  /// microphone.
+  void preview(MicEffects? effects);
+
+  /// How much later the voice is heard because of these effects.
+  Duration delay(MicEffects effects);
+
   /// Volume since the last call, dB (0 is the maximum).
   double testLevel();
 
@@ -112,30 +140,39 @@ class RustMicrophone implements Microphone {
   bool get supported => isWindows && bridge.micSupported();
 
   @override
-  void setEffects(MicEffects e) => bridge.micSet(
-    options: bridge.MicOptions(
-      noise: switch (e.noise) {
-        final n? => bridge.MicNoise(sample: Float32List.fromList(n.sample), reduceDb: n.reduce),
-        null => null,
-      },
-      clicks: e.clicks,
-      gateDb: e.gateDb,
-      gainDb: e.gainDb,
-      lowCut: switch (e.lowCut) {
-        final c? => bridge.MicLowCut(hz: c.hz, slope: c.slope),
-        null => null,
-      },
-      eq: [for (final p in e.eq) bridge.MicBand(hz: p.hz, gainDb: p.gain, q: p.q)],
-      autoGain: e.autoGain,
-      whisperDb: e.whisper,
-      shoutDb: e.shout,
-      compress: e.compress,
-      limiter: switch (e.limiter) {
-        final l? => bridge.MicLimiter(ceilingDb: l.ceiling, releaseMs: l.release),
-        null => null,
-      },
-    ),
+  void setEffects(MicEffects effects) => bridge.micSet(options: _options(effects));
+
+  static bridge.MicOptions _options(MicEffects e) => bridge.MicOptions(
+    noise: switch (e.noise) {
+      final n? => bridge.MicNoise(sample: Float32List.fromList(n.sample), reduceDb: n.reduce),
+      null => null,
+    },
+    clicks: e.clicks,
+    gateDb: e.gateDb,
+    gainDb: e.gainDb,
+    lowCut: switch (e.lowCut) {
+      final c? => bridge.MicLowCut(hz: c.hz, slope: c.slope),
+      null => null,
+    },
+    eq: [for (final p in e.eq) bridge.MicBand(hz: p.hz, gainDb: p.gain, q: p.q)],
+    autoGain: e.autoGain,
+    whisperDb: e.whisper,
+    normalDb: e.normal,
+    shoutDb: e.shout,
+    compress: e.compress,
+    deess: e.deess,
+    limiter: switch (e.limiter) {
+      final l? => bridge.MicLimiter(ceilingDb: l.ceiling, releaseMs: l.release),
+      null => null,
+    },
   );
+
+  @override
+  void preview(MicEffects? effects) => bridge.micPreview(options: effects == null ? null : _options(effects));
+
+  @override
+  Duration delay(MicEffects effects) =>
+      Duration(microseconds: (bridge.micDelay(options: _options(effects)) * 1000).round());
 
   @override
   double autoGain() => bridge.micAutoGain();
@@ -167,6 +204,23 @@ class RustMicrophone implements Microphone {
 
   @override
   Future<double?> measureVoice(Duration time) => bridge.micMeasureVoice(ms: time.inMilliseconds);
+
+  @override
+  Future<void> sampleKeep(String path, {required bool more}) => bridge.micSampleKeep(path: path, more: more);
+
+  @override
+  Future<List<EqPoint>> voiceTone() async => [
+    for (final b in await bridge.micVoiceTone()) EqPoint(b.hz, b.gainDb, b.q),
+  ];
+
+  @override
+  Future<void> samplePlay(String path, {required String speaker}) => bridge.micSamplePlay(path: path, speaker: speaker);
+
+  @override
+  void sampleStop() => bridge.micSampleStop();
+
+  @override
+  double? samplePosition() => bridge.micSamplePosition();
 
   @override
   double testLevel() => bridge.micTestLevel();
@@ -227,31 +281,52 @@ final activeNoiseProvider = Provider<List<double>?>((ref) {
   return ref.watch(noiseSamplesProvider)[readSetting(ref, microphoneSetting)];
 });
 
+/// The effects these settings ask for. [read] gives the value of a setting,
+/// [noise] and [voice] are what was recorded and measured with this microphone.
+MicEffects micEffectsOf(
+  T Function<T extends Object>(Setting<T>) read, {
+  required List<double>? noise,
+  required MicVoice? voice,
+}) {
+  double? strength(RangeSetting s) {
+    final v = read(s);
+    return v < 1 ? null : v;
+  }
+
+  final threshold = read(micThresholdSetting);
+  return MicEffects(
+    noise: noise == null || !read(micDenoiseSetting) ? null : (sample: noise, reduce: read(micDenoiseAmountSetting)),
+    clicks: read(micClicksSetting),
+    gateDb: read(micAutoSetting) ? null : threshold,
+    gainDb: read(micGainSetting),
+    lowCut: read(highPassSetting) ? (hz: read(highPassHzSetting), slope: read(highPassSlopeSetting)) : null,
+    eq: read(micEqSetting) ? read(micEqPointsSetting) : const [],
+    autoGain: read(autoGainSetting),
+    whisper: voice?.whisper,
+    normal: voice?.normal,
+    shout: voice?.shout,
+    compress: strength(micCompressSetting),
+    deess: strength(micDeessSetting),
+    limiter: read(micLimiterSetting)
+        ? (ceiling: read(micLimiterLevelSetting), release: read(micLimiterReleaseSetting))
+        : null,
+  );
+}
+
+/// The current effects of the chosen microphone.
+final currentMicEffectsProvider = Provider<MicEffects>((ref) {
+  final device = readSetting(ref, microphoneSetting);
+  return micEffectsOf(
+    <T extends Object>(s) => readSetting(ref, s),
+    noise: ref.watch(noiseSamplesProvider)[device],
+    voice: ref.watch(micVoicesProvider)[device],
+  );
+});
+
 /// Keeps the processing in the core equal to the settings; lives as long as the
 /// app runs.
 final micEffectsProvider = Provider<void>((ref) {
-  final gate = !readSetting(ref, micAutoSetting);
-  final threshold = readSetting(ref, micThresholdSetting);
-  final compress = readSetting(ref, micCompressSetting);
-  final noise = ref.watch(activeNoiseProvider);
-  final voice = ref.watch(micVoicesProvider)[readSetting(ref, microphoneSetting)];
-  final effects = MicEffects(
-    noise: noise == null ? null : (sample: noise, reduce: readSetting(ref, micDenoiseAmountSetting)),
-    clicks: readSetting(ref, micClicksSetting),
-    gateDb: gate ? threshold : null,
-    gainDb: readSetting(ref, micGainSetting),
-    lowCut: readSetting(ref, highPassSetting)
-        ? (hz: readSetting(ref, highPassHzSetting), slope: readSetting(ref, highPassSlopeSetting))
-        : null,
-    eq: readSetting(ref, micEqSetting) ? readSetting(ref, micEqPointsSetting) : const [],
-    autoGain: readSetting(ref, autoGainSetting),
-    whisper: voice?.whisper,
-    shout: voice?.shout,
-    compress: compress < 1 ? null : compress,
-    limiter: readSetting(ref, micLimiterSetting)
-        ? (ceiling: readSetting(ref, micLimiterLevelSetting), release: readSetting(ref, micLimiterReleaseSetting))
-        : null,
-  );
+  final effects = ref.watch(currentMicEffectsProvider);
   final mic = ref.read(microphoneProvider);
   if (mic.supported) mic.setEffects(effects);
 });

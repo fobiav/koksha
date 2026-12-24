@@ -89,17 +89,6 @@ Future<T?> showAppMenuAbove<T>(BuildContext context, Rect anchor, List<AppMenuIt
   ),
 );
 
-/// A small panel with settings at the same place. A press outside closes it.
-Future<void> showAppPanelAbove(BuildContext context, Rect anchor, {required Widget child, double width = 340}) =>
-    _showAbove<void>(
-      context,
-      anchor,
-      (_) => SizedBox(
-        width: width,
-        child: Padding(padding: const EdgeInsets.all(8), child: child),
-      ),
-    );
-
 Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builder) {
   final t = context.tokens;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;

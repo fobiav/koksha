@@ -42,6 +42,9 @@ class FakeEngine implements CallEngine {
   Future<void> setScreenPart({bool? video, bool? sound}) async => sharePart = (video, sound);
 
   @override
+  String? screenSoundId(String identity) => levels.containsKey(identity) ? identity : null;
+
+  @override
   Stream<List<double>>? screenLevels(String identity) => levels[identity];
 
   @override
@@ -84,10 +87,20 @@ class FakeEngine implements CallEngine {
   Future<void> refreshScreenPreview(String id) async => askedPreviews.add(id);
 
   @override
-  Future<List<ScreenSource>> screenSources() async => const [
+  Future<List<ScreenSource>> screenSources() async => sources;
+
+  List<ScreenSource> sources = const [
     ScreenSource(id: '1', name: 'Screen 1', window: false),
     ScreenSource(id: '42', name: 'Browser', window: true),
   ];
+
+  @override
+  Future<List<ScreenSource>> refreshScreenSources() async => sources;
+
+  final openedWindows = <String>[];
+
+  @override
+  Future<void> openWindow(ScreenSource source) async => openedWindows.add(source.id);
 
   @override
   Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) async {
@@ -126,7 +139,18 @@ class FakeEngine implements CallEngine {
   final _data = StreamController<EngineData>.broadcast();
 
   @override
-  Future<void> sendData(String topic, Uint8List data) async => sent.add((topic, data));
+  Future<void> sendData(String topic, Uint8List data, {bool fast = false, String? to}) async {
+    sent.add((topic, data));
+    if (fast) sentFast.add(data);
+  }
+
+  /// Those of [sent] that may be lost.
+  final sentFast = <Uint8List>[];
+
+  bool screenCursor = true;
+
+  @override
+  Future<void> setScreenCursor(bool shown) async => screenCursor = shown;
 
   @override
   Stream<EngineData> get data => _data.stream;

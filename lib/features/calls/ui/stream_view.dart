@@ -32,7 +32,7 @@ class StreamPicture extends ConsumerWidget {
         (target.screen
                 ? engine?.screenOf(
                     target.identity,
-                    over: CallDrawLayer(board: screenBoard(target.identity), interactive: drawing),
+                    over: StreamLayers(identity: target.identity, drawing: drawing),
                   )
                 : engine?.videoOf(target.identity)) ??
             Center(
@@ -151,7 +151,7 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
                     fit: StackFit.expand,
                     children: [
                       StreamPicture(target: target, drawing: drawing),
-                      if (controlling) RemoteControlSurface(aspect: control.aspect),
+                      if (controlling) RemoteControlSurface(identity: target.identity, aspect: control.aspect),
                     ],
                   ),
                   onDoubleTap: drawing || controlling ? null : close,

@@ -46,6 +46,39 @@ impl Target {
     }
 }
 
+/// What the system cursor looks like now; what it means is the same on every system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CursorShape {
+    /// Hidden by the program under it, or outside the shared source.
+    None,
+    Arrow,
+    Hand,
+    Text,
+    Wait,
+    Progress,
+    Cross,
+    Move,
+    LeftRight,
+    UpDown,
+    /// From the upper left corner to the lower right one.
+    Diagonal,
+    /// From the upper right corner to the lower left one.
+    AntiDiagonal,
+    Forbidden,
+    Help,
+}
+
+/// The cursor over the shared source.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cursor {
+    /// Fractions of the source.
+    pub x: f64,
+    pub y: f64,
+    pub shape: CursorShape,
+    /// The person at the computer is moving it, not the controller.
+    pub own: bool,
+}
+
 #[derive(Default)]
 struct State {
     target: Option<Target>,
@@ -130,6 +163,19 @@ pub fn stop_pressed() -> bool {
     #[cfg(not(windows))]
     {
         false
+    }
+}
+
+/// Where the cursor is and what it looks like; `None` when nobody controls or the source is gone.
+pub fn cursor() -> Option<Cursor> {
+    let mut guard = state();
+    let s = guard.as_mut()?;
+    #[cfg(windows)]
+    return s.injector.look(&s.target?);
+    #[cfg(not(windows))]
+    {
+        let _ = s;
+        None
     }
 }
 

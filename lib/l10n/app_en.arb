@@ -423,6 +423,10 @@
   "soundRingback": "Waiting for an answer",
   "soundJoin": "Someone joined a call",
   "soundLeave": "Someone left a call",
+  "soundStreamStart": "Someone started a stream",
+  "soundStreamStop": "A stream ended",
+  "soundViewerJoin": "Someone joined a stream",
+  "soundViewerLeave": "Someone left a stream",
   "soundSwitchOn": "Microphone or sound on",
   "soundSwitchOff": "Microphone or sound off",
   "soundUpdate": "An update is ready",
@@ -448,6 +452,31 @@
   "micCalTitle": "Microphone calibration",
   "micCalOpen": "Calibrate microphone",
   "micCalNote": "Records the noise of the room and tunes the volume to your usual voice, whisper and shout.",
+  "micCalResult": "{name}: {level}, automatic gain {gain}",
+  "@micCalResult": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      },
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
+  "micCalResultOff": "{name}: {level}",
+  "@micCalResultOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "micCalInCall": "Not available during a call.",
   "micCalIntro": "The app will learn how your microphone sounds: it will record the noise of the room, then you will read a short text in your usual voice, whisper and shout. It takes about a minute. You can do it again at any time in “Voice and microphone”.",
   "micCalStart": "Start",
@@ -496,6 +525,8 @@
   "callScreenScreens": "Screens",
   "callScreenWindows": "Windows",
   "callScreenNone": "Nothing to share",
+  "callScreenMinimized": "Minimized",
+  "callScreenWillOpen": "The window will open when the stream starts.",
   "callScreenStart": "Share",
   "commonCancel": "Cancel",
   "callScreenOf": "Screen: {name}",
@@ -1799,8 +1830,8 @@
   "sharedMore": "Look further back",
   "callSoundOnly": "Sound only",
   "spaceInviteWho": "Who to invite",
-  "settingMicAuto": "Detect sensitivity automatically",
-  "settingMicAutoDescription": "The microphone is always open, noise suppression removes silence",
+  "settingMicAuto": "Microphone always open",
+  "settingMicAutoDescription": "Without a threshold: noise suppression takes care of silence. Off: the microphone opens only when the sound is louder than the threshold.",
   "settingMicThreshold": "Sensitivity threshold",
   "settingMicThresholdDescription": "Below the mark on the bar the microphone is silent, above it opens",
   "settingCallVolume": "Call volume",
@@ -1882,7 +1913,7 @@
   "cameraOptions": "Camera settings",
   "cameraPreviewAndOn": "Preview and turn on…",
   "micOptions": "Microphone settings",
-  "micAllSettings": "All settings and microphone test",
+  "micAllSettings": "All microphone settings…",
   "drawMove": "Select: move, resize, change or delete any drawing",
   "drawLaser": "Pointer: a glowing trail that fades at once",
   "drawCurve": "Curve: drag a line, then move the mouse to bend it and click",
@@ -2924,7 +2955,6 @@
   "settingMicLimiterLevelDescription": "Your voice will not get louder than this.",
   "settingMicLimiterRelease": "Limiter recovery",
   "settingMicLimiterReleaseDescription": "How soon the usual volume comes back after a loud sound.",
-  "addressCopy": "Copy the address",
   "addressCopied": "Address copied",
   "profilePhoto": "Profile photo",
   "profileNickname": "Nickname",
@@ -2995,5 +3025,75 @@
   "connectionChannel": "Connection",
   "ringChannel": "Incoming calls",
   "micCalWeak": "The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.",
-  "micCalOverload": "The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again."
+  "micCalOverload": "The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.",
+  "chatSearch": "Search in this chat",
+  "chatSearchOlder": "Older result",
+  "chatSearchNewer": "Newer result",
+  "chatSearchList": "All results",
+  "chatSearchFromAnyone": "From: anyone",
+  "chatSearchFrom": "From: {name}",
+  "@chatSearchFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchSender": "Whose messages",
+  "chatSearchAnyone": "Anyone",
+  "chatSearchAnyDate": "Any date",
+  "chatSearchDates": "Messages of which days",
+  "chatSearchDatesHint": "Press one day, or the first and the last one.",
+  "chatSearchFailed": "Older messages could not be looked through.",
+  "chatSearchCount": "{index} of {count}",
+  "@chatSearchCount": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMedia": "Media and files",
+  "chatMediaTitle": "Media, files and links",
+  "updateTextPhone": "You have {version}. {size} will be downloaded, then Android will ask to install it.",
+  "@updateTextPhone": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFailedPhone": "Could not update. Try again or download the new version from the site.",
+  "settingsAdvanced": "Advanced settings",
+  "settingMicDeess": "Softer “s” and “sh”",
+  "settingMicDeessDescription": "Quietens hissing sounds that stick out of the voice, the rest stays as it is.",
+  "micPresetsTitle": "Sound of the voice",
+  "micPresetsNote": "Press ▶ to hear your sample with each option, then choose the one you like. The sample stays on this computer.",
+  "micPresetsNoSample": "Record a sample of your voice to compare the options by ear.",
+  "micSampleRecord": "Record a sample",
+  "micSampleAgain": "Record the sample again",
+  "micSampleRecording": "Speak for 10 seconds the way you do in calls: first in your usual voice, then a phrase in a whisper and one loudly.",
+  "micSampleBroken": "The sample could not be played. Record it again.",
+  "micPresetPlay": "Listen",
+  "micPresetStop": "Stop",
+  "micPresetRecommended": "recommended",
+  "micPresetOwn": "Own settings",
+  "micPresetOwnNote": "As you have tuned it by hand.",
+  "micPresetPlain": "As it is",
+  "micPresetPlainNote": "No processing, only protection from overload.",
+  "micPresetNatural": "Natural",
+  "micPresetNaturalNote": "Your own timbre at the right volume.",
+  "micPresetEven": "Even",
+  "micPresetEvenNote": "A whisper and a shout are heard almost alike, the timbre is slightly corrected.",
+  "micPresetStudio": "Radio host",
+  "micPresetStudioNote": "A dense, warm and clear voice.",
+  "micPresetNoisy": "Noisy room",
+  "micPresetNoisyNote": "Removes the keyboard, the mouse and the recorded noise.",
+  "micPresetDelayNote": "On the right: how much later others hear your voice because of the processing."
 }

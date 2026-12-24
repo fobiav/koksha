@@ -18,6 +18,7 @@ import 'api/server.dart';
 import 'api/spell.dart';
 import 'api/update.dart';
 import 'api/video.dart';
+import 'api/voices.dart';
 import 'api/web.dart';
 import 'client/admin.dart';
 import 'client/markup.dart';
@@ -206,6 +207,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
   Forwarded dco_decode_box_autoadd_forwarded(dynamic raw);
 
   @protected
@@ -219,6 +223,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputArea dco_decode_box_autoadd_input_area(dynamic raw);
+
+  @protected
+  InputCursor dco_decode_box_autoadd_input_cursor(dynamic raw);
 
   @protected
   InstallOptions dco_decode_box_autoadd_install_options(dynamic raw);
@@ -237,6 +244,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LoginInput dco_decode_box_autoadd_login_input(dynamic raw);
+
+  @protected
+  MessageQuery dco_decode_box_autoadd_message_query(dynamic raw);
 
   @protected
   MicLimiter dco_decode_box_autoadd_mic_limiter(dynamic raw);
@@ -359,6 +369,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreErrorKind dco_decode_core_error_kind(dynamic raw);
 
   @protected
+  CursorShape dco_decode_cursor_shape(dynamic raw);
+
+  @protected
   DeployEvent dco_decode_deploy_event(dynamic raw);
 
   @protected
@@ -393,6 +406,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputArea dco_decode_input_area(dynamic raw);
+
+  @protected
+  InputCursor dco_decode_input_cursor(dynamic raw);
 
   @protected
   InstallOptions dco_decode_install_options(dynamic raw);
@@ -455,7 +471,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MicBand> dco_decode_list_mic_band(dynamic raw);
 
   @protected
+  List<MinimizedWindow> dco_decode_list_minimized_window(dynamic raw);
+
+  @protected
   List<OneTimeInviteLink> dco_decode_list_one_time_invite_link(dynamic raw);
+
+  @protected
+  List<double?> dco_decode_list_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
   List<Person> dco_decode_list_person(dynamic raw);
@@ -545,6 +567,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemberItem dco_decode_member_item(dynamic raw);
 
   @protected
+  MessageQuery dco_decode_message_query(dynamic raw);
+
+  @protected
+  MessageSearchPage dco_decode_message_search_page(dynamic raw);
+
+  @protected
   MicBand dco_decode_mic_band(dynamic raw);
 
   @protected
@@ -561,6 +589,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicSpectrum dco_decode_mic_spectrum(dynamic raw);
+
+  @protected
+  MinimizedWindow dco_decode_minimized_window(dynamic raw);
 
   @protected
   Mode dco_decode_mode(dynamic raw);
@@ -635,6 +666,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   Forwarded? dco_decode_opt_box_autoadd_forwarded(dynamic raw);
 
   @protected
@@ -645,6 +679,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputArea? dco_decode_opt_box_autoadd_input_area(dynamic raw);
+
+  @protected
+  InputCursor? dco_decode_opt_box_autoadd_input_cursor(dynamic raw);
 
   @protected
   InstallOptions? dco_decode_opt_box_autoadd_install_options(dynamic raw);
@@ -669,6 +706,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicNoise? dco_decode_opt_box_autoadd_mic_noise(dynamic raw);
+
+  @protected
+  MicOptions? dco_decode_opt_box_autoadd_mic_options(dynamic raw);
 
   @protected
   Outage? dco_decode_opt_box_autoadd_outage(dynamic raw);
@@ -932,6 +972,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoFrame dco_decode_video_frame(dynamic raw);
 
   @protected
+  VoiceLevels dco_decode_voice_levels(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
@@ -1092,6 +1135,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   Forwarded sse_decode_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
@@ -1107,6 +1153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputArea sse_decode_box_autoadd_input_area(SseDeserializer deserializer);
+
+  @protected
+  InputCursor sse_decode_box_autoadd_input_cursor(SseDeserializer deserializer);
 
   @protected
   InstallOptions sse_decode_box_autoadd_install_options(
@@ -1127,6 +1176,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LoginInput sse_decode_box_autoadd_login_input(SseDeserializer deserializer);
+
+  @protected
+  MessageQuery sse_decode_box_autoadd_message_query(
+    SseDeserializer deserializer,
+  );
 
   @protected
   MicLimiter sse_decode_box_autoadd_mic_limiter(SseDeserializer deserializer);
@@ -1267,6 +1321,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreErrorKind sse_decode_core_error_kind(SseDeserializer deserializer);
 
   @protected
+  CursorShape sse_decode_cursor_shape(SseDeserializer deserializer);
+
+  @protected
   DeployEvent sse_decode_deploy_event(SseDeserializer deserializer);
 
   @protected
@@ -1301,6 +1358,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputArea sse_decode_input_area(SseDeserializer deserializer);
+
+  @protected
+  InputCursor sse_decode_input_cursor(SseDeserializer deserializer);
 
   @protected
   InstallOptions sse_decode_install_options(SseDeserializer deserializer);
@@ -1367,7 +1427,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MicBand> sse_decode_list_mic_band(SseDeserializer deserializer);
 
   @protected
+  List<MinimizedWindow> sse_decode_list_minimized_window(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<OneTimeInviteLink> sse_decode_list_one_time_invite_link(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<double?> sse_decode_list_opt_box_autoadd_f_64(
     SseDeserializer deserializer,
   );
 
@@ -1483,6 +1553,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemberItem sse_decode_member_item(SseDeserializer deserializer);
 
   @protected
+  MessageQuery sse_decode_message_query(SseDeserializer deserializer);
+
+  @protected
+  MessageSearchPage sse_decode_message_search_page(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MicBand sse_decode_mic_band(SseDeserializer deserializer);
 
   @protected
@@ -1499,6 +1577,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicSpectrum sse_decode_mic_spectrum(SseDeserializer deserializer);
+
+  @protected
+  MinimizedWindow sse_decode_minimized_window(SseDeserializer deserializer);
 
   @protected
   Mode sse_decode_mode(SseDeserializer deserializer);
@@ -1591,6 +1672,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   Forwarded? sse_decode_opt_box_autoadd_forwarded(SseDeserializer deserializer);
 
   @protected
@@ -1601,6 +1685,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InputArea? sse_decode_opt_box_autoadd_input_area(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  InputCursor? sse_decode_opt_box_autoadd_input_cursor(
     SseDeserializer deserializer,
   );
 
@@ -1639,6 +1728,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicNoise? sse_decode_opt_box_autoadd_mic_noise(SseDeserializer deserializer);
+
+  @protected
+  MicOptions? sse_decode_opt_box_autoadd_mic_options(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Outage? sse_decode_opt_box_autoadd_outage(SseDeserializer deserializer);
@@ -1934,6 +2028,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoFrame sse_decode_video_frame(SseDeserializer deserializer);
 
   @protected
+  VoiceLevels sse_decode_voice_levels(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -2137,6 +2234,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_forwarded(
     Forwarded self,
     SseSerializer serializer,
@@ -2163,6 +2263,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_input_area(
     InputArea self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_input_cursor(
+    InputCursor self,
     SseSerializer serializer,
   );
 
@@ -2199,6 +2305,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_login_input(
     LoginInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_message_query(
+    MessageQuery self,
     SseSerializer serializer,
   );
 
@@ -2398,6 +2510,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_core_error_kind(CoreErrorKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_cursor_shape(CursorShape self, SseSerializer serializer);
+
+  @protected
   void sse_encode_deploy_event(DeployEvent self, SseSerializer serializer);
 
   @protected
@@ -2435,6 +2550,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_input_area(InputArea self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_input_cursor(InputCursor self, SseSerializer serializer);
 
   @protected
   void sse_encode_install_options(
@@ -2524,8 +2642,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_mic_band(List<MicBand> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_minimized_window(
+    List<MinimizedWindow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_one_time_invite_link(
     List<OneTimeInviteLink> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_opt_box_autoadd_f_64(
+    List<double?> self,
     SseSerializer serializer,
   );
 
@@ -2683,6 +2813,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_member_item(MemberItem self, SseSerializer serializer);
 
   @protected
+  void sse_encode_message_query(MessageQuery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_message_search_page(
+    MessageSearchPage self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mic_band(MicBand self, SseSerializer serializer);
 
   @protected
@@ -2699,6 +2838,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mic_spectrum(MicSpectrum self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_minimized_window(
+    MinimizedWindow self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_mode(Mode self, SseSerializer serializer);
@@ -2811,6 +2956,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_forwarded(
     Forwarded? self,
     SseSerializer serializer,
@@ -2831,6 +2979,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_input_area(
     InputArea? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_input_cursor(
+    InputCursor? self,
     SseSerializer serializer,
   );
 
@@ -2879,6 +3033,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_mic_noise(
     MicNoise? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_mic_options(
+    MicOptions? self,
     SseSerializer serializer,
   );
 
@@ -3235,6 +3395,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_video_frame(VideoFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voice_levels(VoiceLevels self, SseSerializer serializer);
 }
 
 // Section: wire_class

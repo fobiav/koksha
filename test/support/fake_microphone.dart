@@ -1,7 +1,7 @@
 // A fake core microphone: calls are recorded in fields.
 
 import 'package:koksha/core/calls/microphone.dart';
-import 'package:koksha/ui/kit/kit.dart' show FrequencyView;
+import 'package:koksha/ui/kit/kit.dart' show EqPoint, FrequencyView;
 
 class FakeMicrophone implements Microphone {
   MicEffects? effects;
@@ -52,6 +52,33 @@ class FakeMicrophone implements Microphone {
 
   @override
   Future<double?> measureVoice(Duration time) async => voices.removeAt(0);
+
+  /// Files the sample was written to and whether it was continued.
+  final kept = <(String, bool)>[];
+  List<EqPoint> tone = const [];
+  String? playing;
+  MicEffects? previewed;
+
+  @override
+  Future<void> sampleKeep(String path, {required bool more}) async => kept.add((path, more));
+
+  @override
+  Future<List<EqPoint>> voiceTone() async => tone;
+
+  @override
+  Future<void> samplePlay(String path, {required String speaker}) async => playing = path;
+
+  @override
+  void sampleStop() => playing = null;
+
+  @override
+  double? samplePosition() => playing == null ? null : 0.5;
+
+  @override
+  void preview(MicEffects? effects) => previewed = effects;
+
+  @override
+  Duration delay(MicEffects e) => Duration(milliseconds: e.clicks ? 45 : 5);
 
   @override
   double gainFor(double voice) => -20 - voice;

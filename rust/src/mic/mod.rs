@@ -8,6 +8,8 @@
 #[cfg_attr(not(windows), allow(dead_code))]
 mod clicks;
 #[cfg_attr(not(windows), allow(dead_code))]
+mod deess;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod dsp;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod filter;
@@ -16,6 +18,8 @@ mod format;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod noise;
 #[cfg_attr(not(windows), allow(dead_code))]
+mod sample;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod spectrum;
 #[cfg(windows)]
 mod volume;
@@ -23,8 +27,9 @@ mod volume;
 mod windows;
 
 #[cfg(windows)]
-pub(crate) use windows::{Tap, tap};
+pub(crate) use windows::{Tap, call_level, tap};
 
+use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
@@ -44,11 +49,16 @@ static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
     auto_gain: false,
     voice: VoiceRange {
         quiet_db: None,
+        normal_db: None,
         loud_db: None,
     },
     compress: None,
+    deess: None,
     limiter: None,
 });
+
+/// Other settings for the sample only: the person is choosing.
+static PREVIEW: Mutex<Option<MicSettings>> = Mutex::new(None);
 
 /// The automatic gain found for the call microphone, dB (`f32` as bits).
 static AUTO_DB: AtomicU32 = AtomicU32::new(0);
@@ -81,6 +91,17 @@ pub fn hold_volume(on: bool) {
 
 fn settings() -> MutexGuard<'static, MicSettings> {
     SETTINGS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Let the sample be heard with these settings, the microphone keeps its own. `None`: with the same
+/// ones as the microphone.
+pub fn preview(other: Option<MicSettings>) {
+    *PREVIEW.lock().unwrap_or_else(|e| e.into_inner()) = other;
+}
+
+/// How much later the voice comes out with these settings, seconds.
+pub fn delay(settings: &MicSettings) -> f32 {
+    dsp::Chain::delay(sample::RATE, settings)
 }
 
 /// Whether this system supports the threshold, gain and microphone test.
@@ -149,6 +170,52 @@ pub fn measure_voice(time: Duration) -> Option<f32> {
     #[cfg(not(windows))]
     {
         let _ = time;
+        None
+    }
+}
+
+/// Keep what [`measure_voice`] has just heard as the voice sample; `more`: after what is already in
+/// the file.
+pub fn sample_keep(path: &Path, more: bool) -> std::io::Result<()> {
+    #[cfg(windows)]
+    let taken = windows::taken();
+    #[cfg(not(windows))]
+    let taken = Vec::new();
+    sample::save(path, sample::trim(&taken), more)
+}
+
+/// The equalizer for the voice that [`measure_voice`] has just heard; empty: nothing to correct.
+pub fn voice_tone() -> Vec<Band> {
+    #[cfg(windows)]
+    let taken = windows::taken();
+    #[cfg(not(windows))]
+    let taken = Vec::new();
+    sample::tone(&taken)
+}
+
+/// Play the sample over and over, processed like the microphone (see [`preview`]).
+pub fn sample_play(path: &Path, speaker: String) -> std::io::Result<()> {
+    let sound = sample::load(path)?;
+    #[cfg(windows)]
+    windows::sample_play(sound, speaker);
+    #[cfg(not(windows))]
+    drop((sound, speaker));
+    Ok(())
+}
+
+pub fn sample_stop() {
+    #[cfg(windows)]
+    windows::sample_stop();
+}
+
+/// Which part of the sample has been played, 0…1; `None`: it is not playing.
+pub fn sample_position() -> Option<f32> {
+    #[cfg(windows)]
+    {
+        windows::sample_position()
+    }
+    #[cfg(not(windows))]
+    {
         None
     }
 }

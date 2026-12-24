@@ -16,14 +16,16 @@ use std::time::{Duration, Instant};
 use super::dsp::{Chain, voice_level};
 use super::noise::{Learner, NOISE_POINTS};
 use super::spectrum::{Analyzer, Spectrum};
-use super::{AUTO_DB, TestOptions, auto_gain_db, settings};
+use super::{AUTO_DB, PREVIEW, TestOptions, auto_gain_db, gain_for, sample, settings};
 use crate::plugin;
 use crate::record::mix::Queue;
 use wasapi::{
     AudioClient, Device, DeviceEnumerator, Direction, Role, SampleType, StreamMode, WaveFormat,
 };
 
-const RATE: u32 = 48_000;
+const RATE: u32 = sample::RATE;
+/// Bytes in a stereo frame of playback.
+const STEREO: usize = 8;
 /// Full scale of samples inside WebRTC.
 const WEBRTC_FULL: f32 = 32_768.0;
 
@@ -90,9 +92,20 @@ unsafe extern "system" fn on_process(
     chain.process(samples, WEBRTC_FULL, now);
     AUTO_DB.store(chain.auto_db().to_bits(), Ordering::Relaxed);
     drop(guard);
+    let loudest = samples.iter().fold(0.0f32, |m, s| m.max(s.abs())) / WEBRTC_FULL;
+    // Positive `f32` compare like their bits.
+    CALL_PEAK.fetch_max(loudest.to_bits(), Ordering::Relaxed);
     for (_, queue) in lock(&TAPS).iter() {
         lock(queue).push_mono(samples, WEBRTC_FULL, samples.len() as u32 * 100);
     }
+}
+
+/// The loudest sample sent to the call since the last poll (`f32` as bits).
+static CALL_PEAK: AtomicU32 = AtomicU32::new(0);
+
+pub fn call_level() -> Option<f32> {
+    let peak = f32::from_bits(CALL_PEAK.swap(0, Ordering::Relaxed));
+    ATTACHED.load(Ordering::Relaxed).then_some(peak)
 }
 
 /// Recordings that take the microphone of the call as the others hear it.
@@ -166,8 +179,10 @@ static LISTEN: AtomicBool = AtomicBool::new(false);
 static PEAK: AtomicU32 = AtomicU32::new(0);
 /// The noise sample being recorded.
 static LEARNER: Mutex<Option<Learner>> = Mutex::new(None);
-/// Volumes of the pieces of the voice being measured, dB.
-static PIECES: Mutex<Option<Vec<f32>>> = Mutex::new(None);
+/// The voice being measured: volumes of its pieces, dB, and the untouched sound.
+static VOICE: Mutex<Option<(Vec<f32>, Vec<f32>)>> = Mutex::new(None);
+/// The sound of the last measured voice.
+static TAKEN: Mutex<Vec<f32>> = Mutex::new(Vec::new());
 /// The last sound before and after processing.
 static ANALYZER: Mutex<Analyzer> = Mutex::new(Analyzer::new());
 
@@ -211,10 +226,16 @@ pub fn learn_noise() -> Option<[f32; NOISE_POINTS]> {
 }
 
 pub fn measure_voice(time: Duration) -> Option<f32> {
-    *lock(&PIECES) = Some(Vec::new());
+    *lock(&VOICE) = Some((Vec::new(), Vec::new()));
     std::thread::sleep(time);
-    let pieces = lock(&PIECES).take()?;
-    voice_level(&pieces)
+    let (pieces, sound) = lock(&VOICE).take()?;
+    let level = voice_level(&pieces)?;
+    *lock(&TAKEN) = sound;
+    Some(level)
+}
+
+pub fn taken() -> Vec<f32> {
+    lock(&TAKEN).clone()
 }
 
 pub fn test_listen(on: bool) {
@@ -265,10 +286,8 @@ fn open(id: &str, direction: Direction) -> Result<AudioClient, wasapi::WasapiErr
 }
 
 fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::WasapiError> {
-    /// Bytes in a stereo frame of playback.
-    const FRAME: usize = 8;
     /// No more than this (bytes, 100 ms) is kept in the queue: otherwise the voice lags.
-    const QUEUE_MAX: usize = RATE as usize / 10 * FRAME;
+    const QUEUE_MAX: usize = RATE as usize / 10 * STEREO;
 
     let _ = wasapi::initialize_mta();
     let input = open(&options.microphone, Direction::Capture)?;
@@ -296,19 +315,27 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
             samples.push(f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
         }
         let now = *settings();
-        lock(&ANALYZER).before.push(&samples);
+        // The meter and the equalizer show the sample while it is playing.
+        let shown = !PLAYING.load(Ordering::Relaxed);
+        if shown {
+            lock(&ANALYZER).before.push(&samples);
+        }
+        if let Some((_, sound)) = lock(&VOICE).as_mut() {
+            sound.extend_from_slice(&samples);
+        }
         if let Some(l) = lock(&LEARNER).as_mut() {
             l.push(&samples);
         }
         chain.process(&mut samples, 1.0, now);
-        lock(&ANALYZER).after.push(&samples);
-        if let Some(p) = lock(&PIECES).as_mut()
+        if let Some((pieces, _)) = lock(&VOICE).as_mut()
             && !samples.is_empty()
         {
-            p.push(chain.level_db());
+            pieces.push(chain.level_db());
         }
-        // Positive `f32` compare like their bits.
-        PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
+        if shown {
+            lock(&ANALYZER).after.push(&samples);
+            PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
+        }
 
         let Some((render, client)) = &output else {
             continue;
@@ -334,7 +361,7 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
             let extra = queue.len().saturating_sub(QUEUE_MAX);
             queue.drain(..extra);
             let free = client.get_available_space_in_frames()? as usize;
-            render.write_to_device_from_deque(free.min(queue.len() / FRAME), &mut queue, None)?;
+            render.write_to_device_from_deque(free.min(queue.len() / STEREO), &mut queue, None)?;
         }
     }
     let _ = input.stop_stream();
@@ -343,5 +370,95 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
     {
         let _ = client.stop_stream();
     }
+    Ok(())
+}
+
+// --- The voice sample ---
+
+static PLAYER: Mutex<Option<Test>> = Mutex::new(None);
+static PLAYING: AtomicBool = AtomicBool::new(false);
+/// How many samples have been played.
+static PLAYED: AtomicU32 = AtomicU32::new(0);
+static LENGTH: AtomicU32 = AtomicU32::new(0);
+
+pub fn sample_play(sound: Vec<f32>, speaker: String) {
+    sample_stop();
+    if sound.is_empty() {
+        return;
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = stop.clone();
+    LENGTH.store(sound.len() as u32, Ordering::Relaxed);
+    PLAYED.store(0, Ordering::Relaxed);
+    PLAYING.store(true, Ordering::Relaxed);
+    let thread = std::thread::spawn(move || {
+        // No speakers: the interface sees that nothing is playing.
+        let _ = run_sample(&sound, &speaker, &flag);
+        PLAYING.store(false, Ordering::Relaxed);
+    });
+    *lock(&PLAYER) = Some(Test { stop, thread });
+}
+
+pub fn sample_stop() {
+    let player = lock(&PLAYER).take();
+    if let Some(p) = player {
+        p.stop.store(true, Ordering::Relaxed);
+        let _ = p.thread.join();
+    }
+}
+
+pub fn sample_position() -> Option<f32> {
+    PLAYING
+        .load(Ordering::Relaxed)
+        .then(|| PLAYED.load(Ordering::Relaxed) as f32 / LENGTH.load(Ordering::Relaxed) as f32)
+}
+
+/// Over and over until told to stop.
+fn run_sample(sound: &[f32], speaker: &str, stop: &AtomicBool) -> Result<(), wasapi::WasapiError> {
+    const PIECE: usize = sample::RATE as usize / 100;
+    /// Silence before the sample starts again.
+    const PAUSE: Duration = Duration::from_millis(400);
+
+    let _ = wasapi::initialize_mta();
+    let client = open(speaker, Direction::Render)?;
+    let render = client.get_audiorenderclient()?;
+    client.start_stream()?;
+    let mut queue = VecDeque::<u8>::new();
+    while !stop.load(Ordering::Relaxed) {
+        // As at the start of a call: the gain is the one for the usual voice.
+        let voice = lock(&PREVIEW).unwrap_or_else(|| *settings()).voice;
+        let start = voice.normal_db.map_or_else(auto_gain_db, gain_for);
+        let mut chain = Chain::new(sample::RATE, start);
+        for (i, piece) in sound.chunks(PIECE).enumerate() {
+            if stop.load(Ordering::Relaxed) {
+                break;
+            }
+            let now = lock(&PREVIEW).unwrap_or_else(|| *settings());
+            let mut piece = piece.to_vec();
+            lock(&ANALYZER).before.push(&piece);
+            chain.process(&mut piece, 1.0, now);
+            lock(&ANALYZER).after.push(&piece);
+            PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
+            PLAYED.store((i * PIECE) as u32, Ordering::Relaxed);
+            queue.extend(
+                piece
+                    .iter()
+                    .flat_map(|s| [*s, *s])
+                    .flat_map(f32::to_le_bytes),
+            );
+            // Not more than 50 ms ahead: another choice is heard at once.
+            while (client.get_current_padding()? as usize) > PIECE * 5 {
+                std::thread::sleep(Duration::from_millis(3));
+            }
+            let free = client.get_available_space_in_frames()? as usize;
+            let frames = free.min(queue.len() / STEREO);
+            render.write_to_device_from_deque(frames, &mut queue, None)?;
+        }
+        let pause = Instant::now();
+        while pause.elapsed() < PAUSE && !stop.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    let _ = client.stop_stream();
     Ok(())
 }

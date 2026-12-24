@@ -1,11 +1,13 @@
 // Threshold, gain and microphone test.
 
 import 'dart:io';
+import 'dart:ui' show Size;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/mic_calibration.dart';
+import 'package:koksha/core/calls/mic_presets.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
@@ -18,6 +20,15 @@ import 'package:koksha/ui/kit/kit.dart';
 import 'support/fake_client.dart';
 import 'support/fake_engine.dart';
 import 'support/fake_microphone.dart';
+
+/// Opens "Advanced settings" of the page.
+Future<void> _unfold(WidgetTester tester) async {
+  final title = find.text('Advanced settings', skipOffstage: false);
+  await tester.ensureVisible(title);
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.tap(title);
+  await tester.pump(const Duration(milliseconds: 100));
+}
 
 void main() {
   late FakeMicrophone mic;
@@ -119,6 +130,7 @@ void main() {
     );
     await tester.tap(find.text('Voice and microphone'));
     await tester.pump(const Duration(milliseconds: 200));
+    await _unfold(tester);
     final button = find.text('Record noise', skipOffstage: false);
     await tester.ensureVisible(button);
     await tester.pump(const Duration(milliseconds: 100));
@@ -188,6 +200,7 @@ void main() {
     );
     await tester.tap(find.text('Voice and microphone'));
     await tester.pump(const Duration(milliseconds: 200));
+    await _unfold(tester);
     final graph = find.byType(AppFrequencyGraph, skipOffstage: false);
     await tester.ensureVisible(graph);
     await tester.pump(const Duration(milliseconds: 100));
@@ -228,7 +241,7 @@ void main() {
       FakeClient(),
       const MicCalibrationOffer(child: AppText('')),
       session: fakeSession,
-      overrides: [microphoneProvider.overrideWithValue(mic)],
+      overrides: [microphoneProvider.overrideWithValue(mic), dataDirProvider.overrideWith((ref) async => '/data')],
     );
     Future<void> tap(String text) async {
       await tester.tap(find.text(text));
@@ -257,6 +270,12 @@ void main() {
     await tap('Try again');
     expect(find.textContaining('We won!'), findsOneWidget);
     await tap('Record');
+    final file = c.read(voiceSamplesProvider)['']!.file;
+    expect(mic.kept, [
+      for (final more in [false, true, true]) ('/data/voice/$file', more),
+    ], reason: 'one sample of all');
+    expect(find.text('Even (recommended)'), findsOneWidget, reason: 'the presets are offered at once');
+    await tester.ensureVisible(find.text('Finish'));
     await tap('Finish');
     expect(c.read(micVoicesProvider)[''], (normal: -35.0, whisper: -52.0, shout: -15.0));
     expect(mic.learned, 15);
@@ -270,6 +289,87 @@ void main() {
     expect(find.text('Microphone calibration'), findsNothing);
     expect(c.read(calibrationOfferProvider), isNull);
     expect(c.read(micVoicesProvider)['usb'], (normal: null, whisper: null, shout: null));
+  });
+
+  test('presets are values of settings and depend on the microphone', () {
+    final even = micPresetValues(MicPreset.even);
+    expect(even[micEqSetting], isFalse, reason: 'nothing is known about the voice');
+    const tone = [EqPoint(125, -2), EqPoint(4000, 3)];
+    final studio = micPresetValues(MicPreset.studio, sample: const VoiceSample('v.wav', tone));
+    expect(studio[micEqPointsSetting], const [EqPoint(125, 0.5), EqPoint(4000, 5), EqPoint(8000, 2)]);
+    expect(micPresetValues(MicPreset.noisy)[micAutoSetting], isTrue, reason: 'a threshold would be a guess');
+    final noisy = micPresetValues(MicPreset.noisy, voice: (normal: -30, whisper: -45, shout: null), noise: true);
+    expect((noisy[micAutoSetting], noisy[micThresholdSetting], noisy[micDenoiseSetting]), (false, -49.0, true));
+    expect(noisy.containsKey(micGainSetting), isFalse, reason: 'the manual gain stays');
+  });
+
+  testWidgets('presets are listened to on the sample and chosen; the own tuning is not lost', (tester) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    mic
+      ..voices.addAll([null, -30])
+      ..tone = const [EqPoint(125, 2)];
+    final c = await pumpWithClient(
+      tester,
+      FakeClient(),
+      const SettingsScreen(),
+      session: fakeSession,
+      overrides: [
+        microphoneProvider.overrideWithValue(mic),
+        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        dataDirProvider.overrideWith((ref) async => '/data'),
+      ],
+    );
+    final store = c.read(settingsProvider.notifier)..set(micCompressSetting, 9.0);
+    await tester.tap(find.text('Voice and microphone'));
+    await tester.pump(const Duration(milliseconds: 200));
+    AppPresetTile tile(String title) =>
+        tester.widget(find.ancestor(of: find.textContaining(title), matching: find.byType(AppPresetTile)));
+    expect(tile('Own settings').selected, isTrue);
+    expect(tile('Radio host').onPlay, isNull, reason: 'there is no sample yet');
+    expect(tile('Noisy room').hint, '+45 ms');
+
+    Future<void> tap(String text) async {
+      final target = find.text(text);
+      await tester.ensureVisible(target);
+      await tester.pump();
+      await tester.tap(target);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await tap('Record a sample');
+    expect(find.textContaining('No voice was heard'), findsOneWidget);
+    await tap('Record a sample');
+    expect(mic.kept.single.$2, isFalse);
+    expect(find.text('Record the sample again'), findsOneWidget);
+
+    tile('Radio host').onPlay!();
+    await tester.pump();
+    await tester.pump();
+    expect(mic.playing, mic.kept.single.$1);
+    expect(mic.previewed!.compress, 7);
+    expect(tile('Radio host').playing, isTrue);
+    expect(store.valueOf(micCompressSetting), 9, reason: 'only listened to');
+    // Another one takes over without a pause.
+    tile('Own settings').onPlay!();
+    await tester.pump();
+    expect((mic.playing != null, mic.previewed), (true, null), reason: 'follows the settings');
+
+    await tap('Even (recommended)');
+    expect(tile('Even').selected, isTrue);
+    expect(tile('Even').playing, isTrue);
+    expect(store.valueOf(micCompressSetting), 5);
+    expect(store.valueOf(micEqPointsSetting), const [EqPoint(125, 2)]);
+    await tap('Own settings');
+    expect(store.valueOf(micCompressSetting), 9);
+    expect(tile('Own settings').selected, isTrue);
+
+    // Left the page: silence.
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+    expect(mic.playing, isNull);
   });
 
   testWidgets('calls page: the meter, the threshold mark, "Hear yourself"', (tester) async {
@@ -290,14 +390,23 @@ void main() {
     AppLevelMeter meter() => tester.widget(find.byType(AppLevelMeter));
     expect(meter().level, closeTo(0.5, 0.001));
     expect(meter().mark, isNull);
+    expect(find.byType(AppSlider, skipOffstage: false), findsNWidgets(2), reason: 'the rest is folded');
+    await _unfold(tester);
     AppSlider slider(int i) => tester.widget(find.byType(AppSlider, skipOffstage: false).at(i));
-    expect(slider(1).onChanged, isNull, reason: 'the threshold does not work while sensitivity is automatic');
+    expect(slider(2).onChanged, isNull, reason: 'the threshold does not work while sensitivity is automatic');
+
+    // What calibration has found out, and what the automatic gain does about it.
+    expect(find.textContaining('automatic gain'), findsNothing);
+    c.read(micVoicesProvider.notifier).apply('', (normal: -35, whisper: null, shout: -15));
+    await tester.pump();
+    expect(find.text('Usual voice: -35 dB, automatic gain +15 dB'), findsOneWidget);
+    expect(find.textContaining('Whisper:'), findsNothing);
 
     final store = c.read(settingsProvider.notifier);
     store.set(micAutoSetting, false);
     await tester.pump();
     expect(meter().mark, closeTo(20 / 70, 0.001));
-    expect(slider(1).onChanged, isNotNull);
+    expect(slider(2).onChanged, isNotNull);
     expect(find.text('-50 dB', skipOffstage: false), findsOneWidget);
 
     store.set(microphoneSetting, 'usb');

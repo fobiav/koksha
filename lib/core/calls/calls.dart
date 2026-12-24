@@ -26,7 +26,9 @@ import 'call_engine.dart';
 import 'livekit_engine.dart';
 import 'microphone.dart';
 import 'self_audio.dart';
+import 'stream_sounds.dart';
 
+export '../rust/bridge/api/input.dart' show CursorShape;
 export 'call_cipher.dart' show CallCipher, callCipherProvider;
 export 'call_engine.dart';
 export 'draw_hotkeys.dart' show drawHotkeysProvider, drawTargetsProvider, hotkeyRecordingProvider;
@@ -35,8 +37,10 @@ export 'fullscreen.dart';
 export 'mini_call.dart';
 export 'recording.dart';
 export 'remote_control.dart';
-export 'screen_overlay.dart' show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider;
+export 'screen_overlay.dart'
+    show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider, screenTextProvider;
 export 'self_audio.dart';
+export 'stream_sounds.dart';
 
 /// System devices to choose from in settings (replaced in tests).
 final mediaDevicesProvider = FutureProvider.autoDispose<List<MediaDeviceInfo>>((ref) => systemMediaDevices());
@@ -47,8 +51,8 @@ final cameraPreviewProvider = Provider<CameraPreviewFactory>((ref) => LiveKitCam
 /// Volume of a participant's stream sound by frequency, for the equalizer.
 final screenLevelsProvider = StreamProvider.autoDispose.family<List<double>, String>((ref, identity) {
   final ctl = ref.read(activeCallProvider.notifier);
-  // The track does not appear right after "listen": connect once it is there.
-  ref.watch(activeCallProvider.select((_) => ctl.engine?.screenLevels(identity) != null));
+  // The sound does not appear right after "listen", and a changed stream has another one.
+  ref.watch(activeCallProvider.select((_) => ctl.engine?.screenSoundId(identity)));
   return ctl.engine?.screenLevels(identity) ?? const Stream.empty();
 });
 
@@ -431,7 +435,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       // On Windows the app has its own automatic gain with memory per
       // microphone; a second one would interfere.
       autoGain: s.valueOf(autoGainSetting) && !ref.read(microphoneProvider).supported,
-      highPass: s.valueOf(highPassSetting),
+      // The same with the low cut: the one of WebRTC does not know the chosen frequency.
+      highPass: s.valueOf(highPassSetting) && !ref.read(microphoneProvider).supported,
     );
   }
 
@@ -490,7 +495,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       await leave();
       rethrow;
     }
-    _sound(AppSound.join);
+    sound(AppSound.join);
     appLog.add(
       'Call',
       'connected in ${clock.elapsedMilliseconds} ms (server $answered ms), '
@@ -679,12 +684,12 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// Send to all participants encrypted with the call key. Nothing is sent
   /// while there is no key.
-  Future<void> sendCallData(String topic, Map<String, Object?> json) async {
+  Future<void> sendCallData(String topic, Map<String, Object?> json, {bool fast = false, String? to}) async {
     final key = _key;
     final e = _engine;
     if (key == null || e == null) return;
     final sealed = ref.read(callCipherProvider).seal(key, Uint8List.fromList(utf8.encode(jsonEncode(json))));
-    await e.sendData(topic, sealed);
+    await e.sendData(topic, sealed, fast: fast, to: to);
   }
 
   void _onData(EngineData d) {
@@ -811,8 +816,19 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// Watch a participant's screen, only listen, or stop.
   Future<void> watchScreen(String identity, ScreenWatch mode) async {
+    final p = state?.participants.where((p) => p.identity == identity).firstOrNull;
+    final before = (_engine?.watched[identity] ?? ScreenWatch.off) != ScreenWatch.off, now = mode != ScreenWatch.off;
     await _engine?.watchScreen(identity, mode);
     _onEngine();
+    // Switching between the picture and the sound only is not news.
+    if (p == null || p.local || before == now) return;
+    sound(now ? AppSound.viewerJoin : AppSound.viewerLeave);
+    unawaited(
+      sendCallData(watchTopic, {
+        'of': identity,
+        'on': now,
+      }).catchError((Object e) => appLog.error('Stream, telling who watches', e)),
+    );
   }
 
   /// Do not answer.
@@ -830,7 +846,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _joining = null;
     appLog.add('Call', 'left');
     final c = _client;
-    _sound(AppSound.leave);
+    sound(AppSound.leave);
     final done = Completer<void>();
     _leaving = done.future;
     try {
@@ -875,7 +891,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// eavesdropping.
   List<String>? get code => _key == null ? null : ref.read(callCipherProvider).code(_key!);
 
-  void _sound(AppSound sound) {
+  void sound(AppSound sound) {
     if (ref.read(settingsProvider.notifier).valueOf(callSoundsSetting)) ref.read(soundPlayerProvider).play(sound);
   }
 
@@ -915,6 +931,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final what =
         '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';
     try {
+      if (source.minimized) await e.openWindow(source);
       await e.startScreenShare(source, options);
       appLog.add('Stream', '${_shared == null ? 'started' : 'changed'}: $what');
     } catch (err) {
@@ -949,6 +966,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// What my current stream sends.
   ScreenMode get sharedMode => _sharedMode;
+
+  /// See [CallEngine.setScreenCursor].
+  Future<void> setScreenCursor(bool shown) async => _engine?.setScreenCursor(shown);
 
   /// What I am sharing now (for remote control).
   ScreenSource? get sharedSource => state?.screenOn == true ? _shared : null;
@@ -1040,9 +1060,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     };
     final before = others(old), after = others(now);
     if (after.difference(before).isNotEmpty) {
-      _sound(AppSound.join);
+      sound(AppSound.join);
     } else if (before.difference(after).isNotEmpty) {
-      _sound(AppSound.leave);
+      sound(AppSound.leave);
     }
     _applyMuted();
     unawaited(_applySelf());
@@ -1108,9 +1128,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// The keeper hands out the key: the current one to new devices, a new one to
   /// everyone after someone leaves.
   Future<void> _distributeKey(_KeyChange change) async {
+    if (!ref.mounted) return;
     final c = _client;
     final now = state?.call;
-    bool gone() => state?.call.callId != change.callId;
+    bool gone() => !ref.mounted || state?.call.callId != change.callId;
     if (c == null || now == null || gone()) return;
     final holder = change.keeperGone ? _firstPresent() : keyHolder(now.members);
     if (holder == null || !holder.me) return;
@@ -1132,7 +1153,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       }
     } catch (_) {
       // Whoever joined asks by themselves. The one who left must not hear the rest: again soon.
-      if (change.left.isEmpty) return;
+      if (change.left.isEmpty || !ref.mounted) return;
       _retryKey?.cancel();
       _retryKey = Timer(
         keyCheckPeriod,

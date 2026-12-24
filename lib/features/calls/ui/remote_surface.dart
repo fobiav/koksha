@@ -4,18 +4,49 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
+import '../../../ui/kit/kit.dart';
+import 'draw_layer.dart';
 
 /// A transparent layer over someone's stream that I control: mouse and keyboard
 /// go to the sharer. Coordinates are fractions of the stream picture (fitted
 /// into the tile with its proportions kept), nothing outside the picture.
 class RemoteControlSurface extends ConsumerStatefulWidget {
-  const RemoteControlSurface({super.key, required this.aspect});
+  const RemoteControlSurface({super.key, required this.identity, required this.aspect});
+
+  /// Whose stream it is.
+  final String identity;
 
   /// Proportions of the stream (width / height).
   final double aspect;
 
   @override
   ConsumerState<RemoteControlSurface> createState() => _RemoteControlSurfaceState();
+}
+
+/// What lies over the picture of someone's stream: drawings and, while the
+/// screen is controlled, its cursor. The controller sees their own cursor
+/// instead, until the sharer takes the mouse.
+class StreamLayers extends ConsumerWidget {
+  const StreamLayers({super.key, required this.identity, this.drawing = false});
+
+  final String identity;
+
+  /// Whether one can draw here.
+  final bool drawing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(remoteControlProvider.select((s) => s.controlling == identity));
+    final cursor = ref.watch(remoteCursorsProvider.select((c) => c[identity]));
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CallDrawLayer(board: screenBoard(identity), interactive: drawing),
+        if (cursor != null && cursor.shape != CursorShape.none && (!mine || cursor.own))
+          AppPointer(x: cursor.x, y: cursor.y, text: cursor.shape == CursorShape.text),
+      ],
+    );
+  }
 }
 
 /// Where inside [box] the picture with proportions [aspect] lies (fitted in the
@@ -57,6 +88,29 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
     CtlButton.middle => kMiddleMouseButton,
   };
 
+  /// The own cursor takes the shape of the one on the other computer. A hidden
+  /// one stays visible here, so as not to get lost.
+  static MouseCursor _cursor(RemoteCursor? c) => switch (c) {
+    // An older version: the cursor is in the picture, this one marks the place.
+    null => SystemMouseCursors.precise,
+    RemoteCursor(own: true) => SystemMouseCursors.basic,
+    RemoteCursor(:final shape) => switch (shape) {
+      CursorShape.none || CursorShape.arrow => SystemMouseCursors.basic,
+      CursorShape.hand => SystemMouseCursors.click,
+      CursorShape.text => SystemMouseCursors.text,
+      CursorShape.wait => SystemMouseCursors.wait,
+      CursorShape.progress => SystemMouseCursors.progress,
+      CursorShape.cross => SystemMouseCursors.precise,
+      CursorShape.move => SystemMouseCursors.allScroll,
+      CursorShape.leftRight => SystemMouseCursors.resizeLeftRight,
+      CursorShape.upDown => SystemMouseCursors.resizeUpDown,
+      CursorShape.diagonal => SystemMouseCursors.resizeUpLeftDownRight,
+      CursorShape.antiDiagonal => SystemMouseCursors.resizeUpRightDownLeft,
+      CursorShape.forbidden => SystemMouseCursors.forbidden,
+      CursorShape.help => SystemMouseCursors.help,
+    },
+  };
+
   bool _move(Offset at, Size size) {
     final r = fitContain(size, widget.aspect);
     if (!r.contains(at)) return false;
@@ -88,7 +142,7 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
           return KeyEventResult.handled;
         },
         child: MouseRegion(
-          cursor: SystemMouseCursors.precise,
+          cursor: _cursor(ref.watch(remoteCursorsProvider.select((c) => c[widget.identity]))),
           onHover: (e) => _move(e.localPosition, size),
           child: Listener(
             behavior: HitTestBehavior.opaque,

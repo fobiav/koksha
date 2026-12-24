@@ -15,10 +15,11 @@ import '../../settings/ui/settings_list.dart';
 Future<void> toggleCamera(BuildContext context, WidgetRef ref) async {
   final ctl = ref.read(activeCallProvider.notifier);
   if (ref.read(activeCallProvider)?.cameraOn == true) return ctl.setCamera(false);
+  final preview = ref.read(cameraPreviewProvider)();
   final ok = await showAppDialog<bool>(
     context,
     title: L10n.of(context).cameraTitle,
-    content: (_) => const _CameraSetup(),
+    content: (_) => _CameraSetup(preview),
     actions: (ctx) => [
       AppButton(
         label: L10n.of(ctx).commonCancel,
@@ -33,9 +34,14 @@ Future<void> toggleCamera(BuildContext context, WidgetRef ref) async {
       ),
     ],
   );
+  // The window is still fading out here: the camera is let go now, so that the
+  // call can take it.
+  await preview.stop().catchError((Object _) {});
   if (ok != true) return;
   try {
     await ctl.setCamera(true);
+  } on CameraUnavailable {
+    if (context.mounted) showAppToast(context, L10n.of(context).cameraFailed, tone: AppStatusTone.danger);
   } catch (e) {
     if (context.mounted) showError(context, e);
   }
@@ -69,14 +75,16 @@ Future<void> showCameraMenu(BuildContext context, WidgetRef ref, Rect button) as
 }
 
 class _CameraSetup extends ConsumerStatefulWidget {
-  const _CameraSetup();
+  const _CameraSetup(this.preview);
+
+  final CameraPreview preview;
 
   @override
   ConsumerState<_CameraSetup> createState() => _CameraSetupState();
 }
 
 class _CameraSetupState extends ConsumerState<_CameraSetup> {
-  late final CameraPreview _preview = ref.read(cameraPreviewProvider)();
+  CameraPreview get _preview => widget.preview;
   late String _device;
   bool _ready = false;
   bool _failed = false;

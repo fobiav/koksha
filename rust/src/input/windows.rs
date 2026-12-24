@@ -17,13 +17,15 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     MOUSEINPUT, MapVirtualKeyW, SendInput, VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GA_ROOT, GetAncestor, GetCursorPos, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
-    IsWindow, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-    SetCursorPos, WindowFromPoint,
+    CURSOR_SHOWING, CURSORINFO, GA_ROOT, GetAncestor, GetCursorInfo, GetCursorPos,
+    GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId, HCURSOR, IDC_APPSTARTING, IDC_CROSS,
+    IDC_HAND, IDC_HELP, IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE,
+    IDC_SIZEWE, IDC_WAIT, IsWindow, LoadCursorW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SetCursorPos, WindowFromPoint,
 };
 use windows::core::PCWSTR;
 
-use super::{Button, Target};
+use super::{Button, Cursor, CursorShape, Target};
 
 /// The real mouse moved: foreign input is silent for this long.
 const OVERRIDE: Duration = Duration::from_secs(1);
@@ -32,7 +34,15 @@ const OVERRIDE: Duration = Duration::from_secs(1);
 pub struct Injector {
     last: Option<(i32, i32)>,
     paused_until: Option<Instant>,
+    /// The last asked point is over a window of this app: the cursor did not go there, and a press
+    /// must not land where it stayed.
+    blocked: bool,
+    /// The source on the desktop and when it was asked for.
+    area: Option<(RECT, Instant)>,
 }
+
+/// A screen or a window rarely moves, and the cursor is asked for and moved many times a second.
+const AREA_FRESH: Duration = Duration::from_millis(300);
 
 /// Rectangle of the target on the desktop (pixels).
 pub fn rect(target: &Target) -> Option<RECT> {
@@ -130,6 +140,41 @@ fn cursor() -> Option<(i32, i32)> {
     unsafe { GetCursorPos(&mut p).ok().map(|()| (p.x, p.y)) }
 }
 
+/// Shape of the system cursor. Cursors drawn by programs themselves count as the arrow.
+fn shape() -> CursorShape {
+    let mut info = CURSORINFO {
+        cbSize: size_of::<CURSORINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: a structure with its size filled in.
+    if unsafe { GetCursorInfo(&mut info) }.is_err() || info.flags.0 & CURSOR_SHOWING.0 == 0 {
+        return CursorShape::None;
+    }
+    if info.hCursor.0.is_null() {
+        return CursorShape::None;
+    }
+    [
+        (IDC_HAND, CursorShape::Hand),
+        (IDC_IBEAM, CursorShape::Text),
+        (IDC_WAIT, CursorShape::Wait),
+        (IDC_APPSTARTING, CursorShape::Progress),
+        (IDC_CROSS, CursorShape::Cross),
+        (IDC_SIZEALL, CursorShape::Move),
+        (IDC_SIZEWE, CursorShape::LeftRight),
+        (IDC_SIZENS, CursorShape::UpDown),
+        (IDC_SIZENWSE, CursorShape::Diagonal),
+        (IDC_SIZENESW, CursorShape::AntiDiagonal),
+        (IDC_NO, CursorShape::Forbidden),
+        (IDC_HELP, CursorShape::Help),
+    ]
+    .into_iter()
+    .find(|(id, _)| {
+        // SAFETY: a shared cursor of the system, it is not freed.
+        unsafe { LoadCursorW(None, *id) }.is_ok_and(|c: HCURSOR| c == info.hCursor)
+    })
+    .map_or(CursorShape::Arrow, |(_, shape)| shape)
+}
+
 /// Whether a key is held now, by its scan code.
 pub fn key_down(scan: u16) -> bool {
     // SAFETY: plain calls with values.
@@ -180,10 +225,11 @@ impl Injector {
         if self.paused() {
             return;
         }
-        let Some(r) = rect(target) else { return };
+        let Some(r) = self.area(target) else { return };
         let px = r.left + ((r.right - r.left) as f64 * x.clamp(0.0, 1.0)) as i32;
         let py = r.top + ((r.bottom - r.top) as f64 * y.clamp(0.0, 1.0)) as i32;
-        if own_window_at(px, py) {
+        self.blocked = own_window_at(px, py);
+        if self.blocked {
             return;
         }
         // SAFETY: moves the cursor to a point of the desktop.
@@ -192,8 +238,39 @@ impl Injector {
         }
     }
 
+    fn area(&mut self, target: &Target) -> Option<RECT> {
+        if let Some((r, at)) = self.area
+            && at.elapsed() < AREA_FRESH
+        {
+            return Some(r);
+        }
+        let r = rect(target)?;
+        self.area = Some((r, Instant::now()));
+        Some(r)
+    }
+
+    /// The cursor as the controller and the viewers have to see it.
+    pub fn look(&mut self, target: &Target) -> Option<Cursor> {
+        let r = self.area(target)?;
+        let (x, y) = cursor()?;
+        let own = self.paused();
+        let part = |v: i32, from: i32, to: i32| f64::from(v - from) / f64::from((to - from).max(1));
+        let (x, y) = (part(x, r.left, r.right), part(y, r.top, r.bottom));
+        let inside = (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y);
+        Some(Cursor {
+            x: x.clamp(0.0, 1.0),
+            y: y.clamp(0.0, 1.0),
+            shape: match (inside, self.blocked && !own) {
+                (false, _) => CursorShape::None,
+                (true, true) => CursorShape::Forbidden,
+                (true, false) => shape(),
+            },
+            own,
+        })
+    }
+
     fn over_own(&self) -> bool {
-        cursor().is_some_and(|(x, y)| own_window_at(x, y))
+        self.blocked || cursor().is_some_and(|(x, y)| own_window_at(x, y))
     }
 
     pub fn button(&mut self, button: Button, down: bool) {

@@ -22,6 +22,7 @@ mod profiles;
 mod room_keys;
 mod rooms;
 mod scheduled;
+mod search;
 mod secret;
 mod spaces;
 pub mod stickers;
@@ -110,6 +111,8 @@ struct Inner {
     /// `txn_id`). The lock also covers replacing a queued message with its event, so the timeline
     /// never shows both or neither.
     delivered: Mutex<HashMap<String, String>>,
+    /// Whose turn it is to send the queue of a room.
+    sending: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     deletions: Mutex<deletion::Deletions>,
     /// Secret chats, in memory only.
     secrets: Mutex<secret::SecretChats>,
@@ -216,6 +219,7 @@ impl Client {
                 privacy: Mutex::new(PrivacySettings::default()),
                 expiry: Mutex::new(HashMap::new()),
                 delivered: Mutex::new(HashMap::new()),
+                sending: Mutex::default(),
                 deletions: Mutex::default(),
                 secrets: Mutex::new(HashMap::new()),
                 secret_pinger: Mutex::new(false),

@@ -102,6 +102,17 @@ class ScreenShareOptions {
 enum CameraQuality { p480, p720, p1080 }
 
 /// Camera preview before turning it on: only I see it.
+/// The camera did not open: unplugged or taken by another program.
+class CameraUnavailable implements Exception {
+  const CameraUnavailable(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'the camera did not open: $cause';
+}
+
+/// Turning on and off go one after another: after [stop] the camera is free.
 abstract interface class CameraPreview {
   /// Turn on camera [device] (empty means default); the previous one is turned
   /// off.
@@ -165,13 +176,16 @@ class CallDevices {
 
 /// What can be shared: a screen or a window.
 class ScreenSource {
-  const ScreenSource({required this.id, required this.name, required this.window});
+  const ScreenSource({required this.id, required this.name, required this.window, this.minimized = false});
 
   final String id;
   final String name;
 
   /// A window (otherwise a whole screen).
   final bool window;
+
+  /// Has to be opened before it is shared, see [CallEngine.openWindow].
+  final bool minimized;
 }
 
 /// A participant's message on the call data channel.
@@ -217,6 +231,12 @@ abstract interface class CallEngine {
   /// Screens and windows that can be shared (computers only).
   Future<List<ScreenSource>> screenSources();
 
+  /// What is there now, after [screenSources]: cheap, pictures are not drawn anew.
+  Future<List<ScreenSource>> refreshScreenSources();
+
+  /// Opens a minimized window and waits until it can be shared.
+  Future<void> openWindow(ScreenSource source);
+
   /// Pictures (JPEG) of [screenSources] by id. The system draws them one by one,
   /// so they come after the list.
   ValueListenable<Map<String, Uint8List>> get screenPreviews;
@@ -239,11 +259,19 @@ abstract interface class CallEngine {
   /// Pause or resume the picture or the sound of the own stream.
   Future<void> setScreenPart({bool? video, bool? sound});
 
+  /// The sound of a stream now, `null` if there is none. Changing the stream
+  /// replaces it with another one.
+  String? screenSoundId(String identity);
+
   /// Volume of the stream sound by frequency (0…1, low to high) for the
   /// equalizer; `null` if there is no stream sound.
   Stream<List<double>>? screenLevels(String identity);
 
   Future<void> stopScreenShare();
+
+  /// Whether the mouse cursor is part of the picture of the own stream. While someone controls the
+  /// screen, it is shown apart from the picture, without its delay. Lasts until the stream ends.
+  Future<void> setScreenCursor(bool shown);
 
   /// New call key number [index]; frames are encrypted with the last one set.
   Future<void> setKey(Uint8List key, int index);
@@ -268,9 +296,9 @@ abstract interface class CallEngine {
   /// What was chosen with [watchScreen], by identity.
   Map<String, ScreenWatch> get watched;
 
-  /// Send to all participants over the reliable data channel (already
-  /// encrypted).
-  Future<void> sendData(String topic, Uint8List data);
+  /// Send to all participants or only [to] one (already encrypted). [fast]: what is lost stays
+  /// lost and nothing waits for it, for things replaced many times a second.
+  Future<void> sendData(String topic, Uint8List data, {bool fast = false, String? to});
 
   /// Data received from other participants.
   Stream<EngineData> get data;

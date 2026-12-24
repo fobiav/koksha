@@ -155,3 +155,89 @@ pub fn mark_as_screen(id: &str) -> bool {
         hint(inner.as_ptr()) == DETAILED
     }
 }
+
+// --- Sound of a track ---
+
+/// Gets 10 ms of sound: samples, rate, channels.
+type OnSound = Box<dyn Fn(&[i16], u32, usize) + Send + Sync>;
+
+/// `AudioTrackSink`: a method table and where the sound goes.
+#[repr(C)]
+struct SoundSink {
+    table: *const SoundTable,
+    into: OnSound,
+}
+
+#[repr(C)]
+struct SoundTable {
+    on_data: unsafe extern "system" fn(*mut SoundSink, *const i16, i32, i32, usize, usize),
+    destroy: unsafe extern "system" fn(*mut SoundSink, u32) -> *mut SoundSink,
+}
+
+static SOUND_TABLE: SoundTable = SoundTable {
+    on_data,
+    destroy: keep,
+};
+
+/// Destructor: the memory is ours, WebRTC does not free it.
+pub unsafe extern "system" fn keep<T>(this: *mut T, _: u32) -> *mut T {
+    this
+}
+
+unsafe extern "system" fn on_data(
+    this: *mut SoundSink,
+    data: *const i16,
+    bits: i32,
+    rate: i32,
+    channels: usize,
+    frames: usize,
+) {
+    if data.is_null() || bits != 16 {
+        return;
+    }
+    // SAFETY: WebRTC passes `frames` samples per channel; `this` lives until unsubscribing.
+    unsafe {
+        let pcm = std::slice::from_raw_parts(data, frames * channels);
+        ((*this).into)(pcm, rate.unsigned_abs(), channels);
+    }
+}
+
+/// The sound of a track goes to a function until this is dropped.
+pub struct SoundTap {
+    track: Ref,
+    sink: *mut SoundSink,
+}
+
+// SAFETY: the function can be called from any thread, its memory is freed only after unsubscribing.
+unsafe impl Send for SoundTap {}
+
+/// Methods of `RTCAudioTrack`.
+type Attach = unsafe extern "system" fn(*mut c_void, *mut c_void);
+const ADD_SINK: usize = 9;
+const REMOVE_SINK: usize = 10;
+
+impl SoundTap {
+    pub fn new(track: Ref, into: impl Fn(&[i16], u32, usize) + Send + Sync + 'static) -> Self {
+        let sink = Box::into_raw(Box::new(SoundSink {
+            table: &SOUND_TABLE,
+            into: Box::new(into),
+        }));
+        // SAFETY: method numbers come from the headers, the receiver lives until unsubscribing.
+        unsafe {
+            method::<Attach>(track.as_ptr(), ADD_SINK)(track.as_ptr(), sink.cast());
+        }
+        Self { track, sink }
+    }
+}
+
+impl Drop for SoundTap {
+    fn drop(&mut self) {
+        let track = self.track.as_ptr();
+        // SAFETY: unsubscribing waits for the current call to end, nobody needs the receiver after
+        // it.
+        unsafe {
+            method::<Attach>(track, REMOVE_SINK)(track, self.sink.cast());
+            drop(Box::from_raw(self.sink));
+        }
+    }
+}

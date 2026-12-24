@@ -8,6 +8,7 @@ import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import 'mic_calibration.dart';
+import 'mic_presets.dart';
 
 /// Microphone test: calibration, the level while the page is open, the threshold
 /// mark and "Hear myself" (the call does not hear me meanwhile).
@@ -24,6 +25,8 @@ class MicTestPanel extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const MicCalibrationButton(),
+          const MicPresets(),
+          const SizedBox(height: 14),
           AppText.section(l.micTestTitle),
           const SizedBox(height: 6),
           const MicLevelBar(),

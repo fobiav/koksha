@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/core/update/update.dart';
 import 'package:koksha/features/update/ui/update_views.dart';
@@ -102,5 +103,32 @@ void main() {
     expect(find.text('You have the latest version'), findsNWidgets(2));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('on a phone nothing is downloaded before "Update", then the installer opens', (tester) async {
+    debugPhoneOverride = true;
+    addTearDown(() => debugPhoneOverride = null);
+    final c = await pumpWithClient(tester, FakeClient(), screen, overrides: overrides());
+    c.read(updateProvider.notifier).start(hidden: false);
+    await tester.pump(UpdateController.startDelay);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('then Android will ask'), findsOneWidget);
+    expect(c.read(updateProvider).phase, UpdatePhase.available);
+    await tester.tap(find.text('Run this version'));
+    await tester.pumpAndSettle();
+    expect(updater.events.hasListener, isFalse);
+
+    await tester.tap(find.text('Update').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Update').last);
+    await tester.pump();
+    await tester.pump();
+    expect(updater.events.hasListener, isTrue);
+    await updater.finish();
+    await tester.pumpAndSettle();
+    expect(updater.installed, ['/new']);
+    expect(find.textContaining('then Android will ask'), findsNothing, reason: 'the window gives way to the installer');
+    expect(c.read(updateProvider).agreed, isFalse, reason: 'refused in the installer: can be pressed again');
+    await tester.pumpWidget(const SizedBox());
   });
 }

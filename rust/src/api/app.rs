@@ -6,6 +6,7 @@ use flutter_rust_bridge::frb;
 #[frb(init)]
 pub fn init_app() {
     flutter_rust_bridge::setup_default_user_utils();
+    crate::trials::set();
 }
 
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
