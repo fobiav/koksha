@@ -1525,5 +1525,7 @@
   "accountDeleteOld": "サーバーが古いため対応していません。先に更新してください。",
   "callSideBySide": "並べて表示",
   "callStripHide": "ほかを隠す",
-  "callStripShow": "ほかを表示"
+  "callStripShow": "ほかを表示",
+  "settingPopups": "Koksha 独自のポップアップ",
+  "settingPopupsDescription": "Windows の通知設定に関係なく画面の隅に表示します。オフにすると Windows が通知を表示します。"
 }

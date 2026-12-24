@@ -5203,4 +5203,11 @@ class L10nFr extends L10n {
 
   @override
   String get callStripShow => 'Afficher les autres';
+
+  @override
+  String get settingPopups => 'Fenêtres propres à Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'Dans le coin de l’écran, quels que soient les réglages de Windows. Désactivé, c’est Windows qui affiche les notifications.';
 }

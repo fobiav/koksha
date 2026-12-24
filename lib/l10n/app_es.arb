@@ -1525,5 +1525,7 @@
   "accountDeleteOld": "El servidor es demasiado antiguo. Actualízalo primero.",
   "callSideBySide": "Lado a lado",
   "callStripHide": "Ocultar a los demás",
-  "callStripShow": "Mostrar a los demás"
+  "callStripShow": "Mostrar a los demás",
+  "settingPopups": "Avisos propios de Koksha",
+  "settingPopupsDescription": "En la esquina de la pantalla, sea cual sea la configuración de Windows. Si se desactiva, los muestra Windows."
 }

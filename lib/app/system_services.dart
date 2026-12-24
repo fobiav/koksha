@@ -58,6 +58,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
   Widget build(BuildContext context) {
     ref.watch(desktopShellProvider);
     ref.watch(messageNotificationsProvider);
+    ref.watch(popupWindowProvider);
     ref.watch(unreadBadgesProvider);
     ref.watch(inviteLinksProvider);
     ref.watch(idleTrackerProvider);

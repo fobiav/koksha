@@ -1525,5 +1525,7 @@
   "accountDeleteOld": "Sunucu bunun için çok eski. Önce onu güncelle.",
   "callSideBySide": "Yan yana",
   "callStripHide": "Diğerlerini gizle",
-  "callStripShow": "Diğerlerini göster"
+  "callStripShow": "Diğerlerini göster",
+  "settingPopups": "Koksha’nın kendi açılır pencereleri",
+  "settingPopupsDescription": "Windows bildirim ayarlarından bağımsız olarak ekranın köşesinde. Kapalıyken bildirimleri Windows gösterir."
 }

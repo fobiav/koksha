@@ -5163,4 +5163,11 @@ class L10nEn extends L10n {
 
   @override
   String get callStripShow => 'Show the others';
+
+  @override
+  String get settingPopups => 'Pop-ups drawn by Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.';
 }

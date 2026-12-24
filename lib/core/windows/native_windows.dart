@@ -55,6 +55,10 @@ class FlutterWindowBackend implements WindowBackend {
 }
 
 void _apply(wm.Window w, WindowOptions options) {
+  if (options.passive) {
+    w.isNonActivating = true;
+    w.isVisibleInTaskbar = false;
+  }
   if (options.frameless) w.setFrameless(true);
   if (options.hiddenFromShare) w.setContentProtection(true);
   final place = options.place;
@@ -62,13 +66,23 @@ void _apply(wm.Window w, WindowOptions options) {
     final area = na.DisplayManager.instance.getPrimary()?.workArea.toRect();
     if (area != null) {
       final size = options.size;
-      final at = place == WindowPlace.top
-          ? Offset(area.center.dx - size.width / 2, area.top + 8)
-          : Offset(area.right - size.width - 20, area.bottom - size.height - 20);
-      w.bounds = (at & size).toNative();
+      if (place == WindowPlace.corner) {
+        _toCorner(w, size);
+      } else {
+        w.bounds = (Offset(area.center.dx - size.width / 2, area.top + 8) & size).toNative();
+      }
     }
   }
   if (options.onTop) w.isAlwaysOnTop = true;
+  // Not with the first frame: while the main window is in the tray, no frames
+  // are drawn until some window is seen.
+  if (options.passive) w.showInactive();
+}
+
+void _toCorner(wm.Window w, Size size) {
+  final area = na.DisplayManager.instance.getPrimary()?.workArea.toRect();
+  if (area == null) return;
+  w.bounds = (Offset(area.right - size.width - 20, area.bottom - size.height - 20) & size).toNative();
 }
 
 class _Delegate with fw.WindowControllerDelegate {
@@ -117,6 +131,12 @@ class _FlutterWindow implements NativeWindow {
 
   @override
   void setAlwaysOnTop(bool on) => nativeWindowOf(_c)?.isAlwaysOnTop = on;
+
+  @override
+  void fitCorner(Size size) {
+    final w = _c.isDestroyed ? null : nativeWindowOf(_c);
+    if (w != null) _toCorner(w, size);
+  }
 
   @override
   void startDragging() => nativeWindowOf(_c)?.startDragging();

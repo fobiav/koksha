@@ -5041,4 +5041,11 @@ class L10nJa extends L10n {
 
   @override
   String get callStripShow => 'ほかを表示';
+
+  @override
+  String get settingPopups => 'Koksha 独自のポップアップ';
+
+  @override
+  String get settingPopupsDescription =>
+      'Windows の通知設定に関係なく画面の隅に表示します。オフにすると Windows が通知を表示します。';
 }

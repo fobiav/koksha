@@ -63,6 +63,17 @@ final notificationsSetting = ToggleSetting(
   defaultValue: true,
 );
 
+/// Notifications in windows of our own instead of the system ones: Windows 10
+/// silently drops those of the system in many cases.
+final popupsSetting = ToggleSetting(
+  key: 'notifications.popups',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingPopups,
+  description: (l) => l.settingPopupsDescription,
+  defaultValue: isWindows10,
+  visible: () => isWindows,
+);
+
 /// Show message text in notifications.
 final notificationPreviewSetting = ToggleSetting(
   key: 'notifications.preview',
@@ -498,6 +509,7 @@ final List<Setting<Object>> appSettings = [
   themeSetting,
   notifyModeSetting,
   notificationsSetting,
+  popupsSetting,
   notificationPreviewSetting,
   messageSoundSetting,
   noticeCardsSetting,

@@ -5159,4 +5159,11 @@ class L10nTr extends L10n {
 
   @override
   String get callStripShow => 'Diğerlerini göster';
+
+  @override
+  String get settingPopups => 'Koksha’nın kendi açılır pencereleri';
+
+  @override
+  String get settingPopupsDescription =>
+      'Windows bildirim ayarlarından bağımsız olarak ekranın köşesinde. Kapalıyken bildirimleri Windows gösterir.';
 }

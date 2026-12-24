@@ -7,6 +7,7 @@ import '../features/windows/ui/chat_window.dart';
 import '../features/windows/ui/panel_window.dart';
 import '../features/windows/ui/stream_window.dart';
 import 'app_root.dart';
+import 'notice_stack.dart';
 
 /// Draws separate windows next to the main one ([child]). It sits above it in
 /// the tree, so all windows share one app state.
@@ -41,6 +42,7 @@ class AppWindowsHost extends ConsumerWidget {
                             final ChatWindowTarget t => ChatWindow(target: t),
                             final StreamWindowTarget t => StreamWindow(target: t),
                             PanelWindowTarget(:final kind) => PanelWindow(kind: kind),
+                            PopupWindowTarget() => const PopupCards(),
                           },
                         ),
                       ),

@@ -74,6 +74,13 @@ final class PanelWindowTarget extends WindowTarget {
   int get hashCode => Object.hash('panel', kind);
 }
 
+/// Notifications in the corner of the screen.
+final class PopupWindowTarget extends WindowTarget {
+  const PopupWindowTarget();
+}
+
+const popupWidth = 340.0;
+
 /// Where the window appears.
 enum WindowPlace {
   /// Wherever the system decides.
@@ -96,6 +103,7 @@ class WindowOptions {
     this.place = WindowPlace.auto,
     this.onTop = false,
     this.hiddenFromShare = false,
+    this.passive = false,
   });
 
   final String title;
@@ -111,6 +119,10 @@ class WindowOptions {
 
   /// Excluded from screen sharing and screenshots.
   final bool hiddenFromShare;
+
+  /// Never takes the focus, not even when shown or pressed, and is not on the
+  /// taskbar.
+  final bool passive;
 }
 
 /// A window frame drawn by the app itself (in theme colours). Tells listeners
@@ -151,6 +163,9 @@ abstract interface class NativeWindow implements Listenable {
   void close();
   void setTitle(String title);
   void setAlwaysOnTop(bool on);
+
+  /// Another size for a window in the corner of the screen: it stays there.
+  void fitCorner(Size size);
 
   /// Start dragging (called while the mouse button is pressed).
   void startDragging();
@@ -224,6 +239,10 @@ class AppWindowsController extends Notifier<List<OpenWindow>> {
   void open(WindowTarget target, String title, {bool mini = false}) {
     final opened = state.where((o) => o.target == target).firstOrNull;
     if (opened != null) return opened.window.activate();
+    _open(target, title, mini: mini);
+  }
+
+  void _open(WindowTarget target, String title, {bool mini = false, Size size = Size.zero}) {
     final backend = ref.read(windowBackendProvider);
     if (backend == null) return;
     final options = switch (target) {
@@ -245,12 +264,29 @@ class AppWindowsController extends Notifier<List<OpenWindow>> {
         onTop: true,
         hiddenFromShare: true,
       ),
+      PopupWindowTarget() => WindowOptions(
+        title: title,
+        size: size,
+        minimum: const Size(popupWidth, 60),
+        frameless: true,
+        place: WindowPlace.corner,
+        onTop: true,
+        hiddenFromShare: true,
+        passive: true,
+      ),
     };
     late final NativeWindow window;
     window = backend.open(options, () => _closed(window));
     _native.add(window);
     window.addListener(() => _changed(window));
     state = [...state, OpenWindow(target, window, title: title, active: window.active, onTop: options.onTop)];
+  }
+
+  /// Notifications in the corner: opens their window or changes its size.
+  void openPopup(Size size) {
+    const target = PopupWindowTarget();
+    final opened = state.where((o) => o.target == target).firstOrNull;
+    opened == null ? _open(target, 'Koksha', size: size) : opened.window.fitCorner(size);
   }
 
   void close(WindowTarget target) => state.where((o) => o.target == target).firstOrNull?.window.close();

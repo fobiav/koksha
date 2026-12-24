@@ -1525,5 +1525,7 @@
   "accountDeleteOld": "Сервер слишком старый и этого не умеет. Сначала обновите его.",
   "callSideBySide": "Показать рядом",
   "callStripHide": "Скрыть остальных",
-  "callStripShow": "Показать остальных"
+  "callStripShow": "Показать остальных",
+  "settingPopups": "Всплывающие окошки самой Koksha",
+  "settingPopupsDescription": "В углу экрана, что бы ни стояло в настройках уведомлений Windows. Если выключить, уведомления показывает сама Windows."
 }

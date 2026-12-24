@@ -18,6 +18,7 @@ class AppNoticeCard extends StatefulWidget {
     required this.onTap,
     required this.onClose,
     this.life = const Duration(seconds: 6),
+    this.flat = false,
   });
 
   static const width = 340.0;
@@ -28,6 +29,10 @@ class AppNoticeCard extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback onClose;
   final Duration life;
+
+  /// Fills the place it is given, with square corners and no shadow: a window of
+  /// its own.
+  final bool flat;
 
   @override
   State<AppNoticeCard> createState() => _AppNoticeCardState();
@@ -57,7 +62,7 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final radius = BorderRadius.circular(t.radii.l);
+    final radius = widget.flat ? BorderRadius.zero : BorderRadius.circular(t.radii.l);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 1, end: 0),
       duration: const Duration(milliseconds: 200),
@@ -70,11 +75,12 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
         onEnter: (_) => _timer?.cancel(),
         onExit: (_) => _arm(),
         child: Container(
-          width: AppNoticeCard.width,
+          width: widget.flat ? null : AppNoticeCard.width,
           decoration: BoxDecoration(
             borderRadius: radius,
             boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
+              if (!widget.flat)
+                BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
             ],
           ),
           child: Material(

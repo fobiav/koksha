@@ -5197,4 +5197,11 @@ class L10nDe extends L10n {
 
   @override
   String get callStripShow => 'Andere anzeigen';
+
+  @override
+  String get settingPopups => 'Eigene Popups von Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'In der Bildschirmecke, unabhängig von den Windows-Einstellungen. Wenn aus, zeigt Windows die Benachrichtigungen.';
 }

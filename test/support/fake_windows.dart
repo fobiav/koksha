@@ -60,6 +60,11 @@ class FakeWindow extends ChangeNotifier implements NativeWindow {
   @override
   void setAlwaysOnTop(bool on) => onTop = on;
 
+  Size? size;
+
+  @override
+  void fitCorner(Size size) => this.size = size;
+
   @override
   void startDragging() {}
 

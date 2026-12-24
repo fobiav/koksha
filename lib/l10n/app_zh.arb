@@ -1525,5 +1525,7 @@
   "accountDeleteOld": "服务器版本过旧，不支持此操作。请先更新。",
   "callSideBySide": "并排显示",
   "callStripHide": "隐藏其他",
-  "callStripShow": "显示其他"
+  "callStripShow": "显示其他",
+  "settingPopups": "使用 Koksha 自己的弹窗",
+  "settingPopupsDescription": "显示在屏幕角落，不受 Windows 通知设置影响。关闭后由 Windows 显示通知。"
 }

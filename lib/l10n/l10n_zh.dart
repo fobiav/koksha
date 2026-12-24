@@ -4997,4 +4997,11 @@ class L10nZh extends L10n {
 
   @override
   String get callStripShow => '显示其他';
+
+  @override
+  String get settingPopups => '使用 Koksha 自己的弹窗';
+
+  @override
+  String get settingPopupsDescription =>
+      '显示在屏幕角落，不受 Windows 通知设置影响。关闭后由 Windows 显示通知。';
 }

@@ -1525,5 +1525,7 @@
   "accountDeleteOld": "Сервер застарий і цього не вміє. Спочатку оновіть його.",
   "callSideBySide": "Показати поруч",
   "callStripHide": "Сховати інших",
-  "callStripShow": "Показати інших"
+  "callStripShow": "Показати інших",
+  "settingPopups": "Спливаючі віконця самої Koksha",
+  "settingPopupsDescription": "У куті екрана, хоч би що стояло в налаштуваннях сповіщень Windows. Якщо вимкнути, сповіщення показує сама Windows."
 }

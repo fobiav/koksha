@@ -5163,4 +5163,11 @@ class L10nRu extends L10n {
 
   @override
   String get callStripShow => 'Показать остальных';
+
+  @override
+  String get settingPopups => 'Всплывающие окошки самой Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'В углу экрана, что бы ни стояло в настройках уведомлений Windows. Если выключить, уведомления показывает сама Windows.';
 }

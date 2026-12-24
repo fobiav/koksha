@@ -9272,6 +9272,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Show the others'**
   String get callStripShow;
+
+  /// No description provided for @settingPopups.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop-ups drawn by Koksha'**
+  String get settingPopups;
+
+  /// No description provided for @settingPopupsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.'**
+  String get settingPopupsDescription;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

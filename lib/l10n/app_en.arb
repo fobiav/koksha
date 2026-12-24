@@ -2948,5 +2948,7 @@
   "accountDeleteOld": "The server is too old for this. Update it first.",
   "callSideBySide": "Side by side",
   "callStripHide": "Hide the others",
-  "callStripShow": "Show the others"
+  "callStripShow": "Show the others",
+  "settingPopups": "Pop-ups drawn by Koksha",
+  "settingPopupsDescription": "In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications."
 }

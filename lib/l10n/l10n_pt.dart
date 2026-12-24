@@ -5176,4 +5176,11 @@ class L10nPt extends L10n {
 
   @override
   String get callStripShow => 'Mostrar os outros';
+
+  @override
+  String get settingPopups => 'Avisos do próprio Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'No canto da tela, sejam quais forem as configurações do Windows. Se desativado, o Windows mostra as notificações.';
 }

@@ -5167,4 +5167,11 @@ class L10nUk extends L10n {
 
   @override
   String get callStripShow => 'Показати інших';
+
+  @override
+  String get settingPopups => 'Спливаючі віконця самої Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'У куті екрана, хоч би що стояло в налаштуваннях сповіщень Windows. Якщо вимкнути, сповіщення показує сама Windows.';
 }
