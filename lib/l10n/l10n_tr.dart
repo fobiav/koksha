@@ -5339,7 +5339,7 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get rackTitle => 'Kalibrasyon ve ses işleme';
+  String get rackTitle => 'Hazır ayarlar ve kalibrasyon';
 
   @override
   String get rackOn => 'Sesi işle';
@@ -5359,6 +5359,9 @@ class L10nTr extends L10n {
 
   @override
   String get rackPresetChanged => 'Elle değiştirildi';
+
+  @override
+  String get rackPresetNone => 'İşleme yok';
 
   @override
   String get rackPresetClean => 'Boş başlangıç';

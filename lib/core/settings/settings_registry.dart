@@ -220,7 +220,6 @@ final highPassSetting = ToggleSetting(
   description: (l) => l.settingHighPassDescription,
   defaultValue: true,
   visible: () => !isWindows,
-  advanced: true,
 );
 
 // The voice rack: modules one after another, like plugins in a sound editor. While it is off, none
@@ -293,7 +292,15 @@ final micGateHoldSetting = _knob('mic_gate_hold', (l) => l.rackHold, 250, 10, 10
 final micGateReleaseSetting = _knob('mic_gate_release', (l) => l.rackRelease, 120, 20, 1000, _ms, step: 5, ratio: true);
 
 /// Low cut and how sharply it works, dB per octave.
-final micLowCutSetting = _module('mic_low_cut', (l) => l.settingHighPass, (l) => l.settingHighPassDescription);
+/// Low cut: the only module that is also among the basic settings and works without the rack.
+final micLowCutSetting = ToggleSetting(
+  key: 'calls.mic_low_cut',
+  section: SettingsSection.calls,
+  title: (l) => l.settingHighPass,
+  description: (l) => l.settingHighPassDescription,
+  defaultValue: false,
+  visible: () => isWindows,
+);
 final micLowCutHzSetting = _knob('high_pass_hz', (l) => l.rackFrequency, 100, 40, 300, _hz, ratio: true);
 final micLowCutSlopeSetting = ChoiceSetting<int>(
   key: 'calls.high_pass_slope',
@@ -567,8 +574,9 @@ final List<Setting<Object>> appSettings = [
   noiseSuppressionSetting,
   micClicksSetting,
   echoCancellationSetting,
-  micGainSetting,
   highPassSetting,
+  micLowCutSetting,
+  micGainSetting,
   voiceRackSetting,
   ...drawHotkeySettings.values,
   closeToTraySetting,

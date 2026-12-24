@@ -5360,7 +5360,7 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get rackTitle => 'Calibração e processamento da voz';
+  String get rackTitle => 'Predefinições e calibração';
 
   @override
   String get rackOn => 'Processar a voz';
@@ -5380,6 +5380,9 @@ class L10nPt extends L10n {
 
   @override
   String get rackPresetChanged => 'Alterado à mão';
+
+  @override
+  String get rackPresetNone => 'Sem processamento';
 
   @override
   String get rackPresetClean => 'Começo limpo';

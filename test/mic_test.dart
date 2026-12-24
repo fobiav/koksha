@@ -11,6 +11,7 @@ import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/voice_rack.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/settings/setting.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/settings/ui/mic_calibration.dart';
@@ -30,10 +31,10 @@ Future<void> _unfold(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
-/// Opens the voice rack in the advanced settings.
-Future<void> _openRack(WidgetTester tester) async {
+/// Opens the presets under the modules of the rack.
+Future<void> _openPresets(WidgetTester tester) async {
   await _unfold(tester);
-  await _press(tester, find.text('Calibration and voice processing'));
+  await _press(tester, find.text('Presets and calibration'));
 }
 
 Future<void> _press(WidgetTester tester, Finder what) async {
@@ -126,6 +127,7 @@ void main() {
     store.set(voiceRackSetting, false);
     await c.pump();
     expect((mic.effects!.eq, mic.effects!.compressor), (const <EqPoint>[], null), reason: 'the main switch');
+    expect(mic.effects!.lowCut, isNotNull, reason: 'one of the basic settings');
     expect(store.valueOf(micEqPointsSetting), points, reason: 'the points stay for later');
     expect(micEqPointsSetting.decode('1:2'), isNull);
   });
@@ -180,7 +182,7 @@ void main() {
     await tester.tap(find.text('Voice and microphone'));
     await tester.pump(const Duration(milliseconds: 200));
     c.read(settingsProvider.notifier).set(voiceRackSetting, true);
-    await _openRack(tester);
+    await _unfold(tester);
     await _press(tester, find.text('Remove recorded noise'));
     final button = find.text('Record noise', skipOffstage: false);
     await tester.ensureVisible(button);
@@ -254,7 +256,7 @@ void main() {
     c.read(settingsProvider.notifier)
       ..set(voiceRackSetting, true)
       ..set(micEqSetting, true);
-    await _openRack(tester);
+    await _unfold(tester);
     await _press(tester, find.text('Equalizer'));
     final graph = find.byType(AppFrequencyGraph, skipOffstage: false);
     await tester.ensureVisible(graph);
@@ -384,10 +386,30 @@ void main() {
     final store = c.read(settingsProvider.notifier);
     await tester.tap(find.text('Voice and microphone'));
     await tester.pump(const Duration(milliseconds: 200));
-    await _openRack(tester);
-    expect(find.byType(AppRackModule), findsNothing, reason: 'off by default');
-    await _press(tester, find.text('Process the voice'));
+    await _openPresets(tester);
+    List<ToggleSetting> working() => [
+      for (final (i, m) in tester.widgetList<AppRackModule>(find.byType(AppRackModule)).indexed)
+        if (m.on) rackModules[i].on,
+    ];
     expect(find.byType(AppRackModule), findsNWidgets(rackModules.length));
+    expect(find.text('No processing'), findsOneWidget);
+
+    // Any module is turned on by itself; what was left on before does not come back with it.
+    store.set(micDeessSetting, true);
+    await tester.pump();
+    expect(working(), isEmpty);
+    Finder power(String module) =>
+        find.descendant(of: find.widgetWithText(AppRackModule, module), matching: find.byIcon(AppIcons.power));
+    await _press(tester, power('Low-frequency filter'));
+    expect(working(), [micLowCutSetting]);
+    expect(store.valueOf(voiceRackSetting), isFalse, reason: 'the low cut works without the rack');
+    await _press(tester, power('Compressor'));
+    expect(working(), [micLowCutSetting, micCompressorSetting]);
+    await _press(tester, power('Compressor'));
+    await _press(tester, find.text('Process the voice'));
+    expect(working(), [micLowCutSetting]);
+
+    await _press(tester, find.text('Process the voice'));
     expect(find.text('Natural'), findsOneWidget, reason: 'the first time it starts with a preset');
     expect(store.valueOf(micCompressorSetting), isTrue);
     await tester.pump(const Duration(milliseconds: 60));
@@ -466,19 +488,19 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(mic.started, [('', '')]);
-    AppLevelMeter meter() => tester.widget(find.byType(AppLevelMeter));
+    AppLevelMeter meter() => tester.widget(find.byType(AppLevelMeter).first);
     expect(meter().level, closeTo(0.5, 0.001));
     expect(meter().mark, isNull);
     // The basic settings are few, the rest is folded.
-    for (final label in ['Automatic gain', 'Remove mouse and keyboard clicks']) {
+    for (final label in ['Automatic gain', 'Remove mouse and keyboard clicks', 'Low-frequency filter']) {
       expect(find.text(label, skipOffstage: false), findsOneWidget);
     }
-    for (final label in ['MICROPHONE GAIN', 'Call sounds', 'Calibration and voice processing']) {
+    for (final label in ['MICROPHONE GAIN', 'Call sounds', 'Process the voice']) {
       expect(find.text(label, skipOffstage: false), findsNothing);
     }
     await _unfold(tester);
     expect(find.text('MICROPHONE GAIN', skipOffstage: false), findsOneWidget);
-    expect(find.text('LOW-FREQUENCY FILTER', skipOffstage: false), findsNothing, reason: 'the rack has its own');
+    expect(find.byType(AppRackModule, skipOffstage: false), findsNWidgets(rackModules.length), reason: 'at hand');
 
     final store = c.read(settingsProvider.notifier)
       ..set(micGateSetting, true)

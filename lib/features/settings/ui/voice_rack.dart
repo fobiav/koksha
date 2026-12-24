@@ -15,7 +15,8 @@ import 'mic_equalizer.dart';
 import 'mic_noise.dart';
 
 /// Voice processing the way sound editors do it: presets, two versions to
-/// compare, modules with knobs and meters. Folded: most people never need it.
+/// compare, modules with knobs and meters. The modules are at hand, the presets and
+/// the calibration are folded.
 class VoiceRack extends ConsumerStatefulWidget {
   const VoiceRack({super.key});
 
@@ -24,36 +25,34 @@ class VoiceRack extends ConsumerStatefulWidget {
 }
 
 class _VoiceRackState extends ConsumerState<VoiceRack> {
-  bool _open = false;
+  bool _presets = false;
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final on = watchSetting(ref, voiceRackSetting);
-    return AppFold(
-      title: l.rackTitle,
-      open: _open,
-      onToggle: () => setState(() => _open = !_open),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_open) ...[
-          AppCheckbox(
-            value: on,
-            label: voiceRackSetting.title(l),
-            description: voiceRackSetting.description!(l),
-            onChanged: (v) => switchRack(ref, on: v),
-          ),
-          if (on) ...const [
-            _Presets(),
-            SizedBox(height: 10),
-            _Sample(),
-            SizedBox(height: 10),
-            _Levels(),
-            SizedBox(height: 10),
-            _Modules(),
-            SizedBox(height: 10),
+        AppCheckbox(
+          value: watchSetting(ref, voiceRackSetting),
+          label: voiceRackSetting.title(l),
+          description: voiceRackSetting.description!(l),
+          onChanged: (v) => switchRack(ref, on: v),
+        ),
+        const _Levels(),
+        const SizedBox(height: 10),
+        const _Modules(),
+        const SizedBox(height: 4),
+        const _Sample(),
+        const SizedBox(height: 10),
+        AppFold(
+          title: l.rackTitle,
+          open: _presets,
+          onToggle: () => setState(() => _presets = !_presets),
+          children: [
+            if (_presets) ...const [_Presets(), SizedBox(height: 14), MicCalibrationButton()],
           ],
-          const MicCalibrationButton(),
-        ],
+        ),
       ],
     );
   }
@@ -63,7 +62,7 @@ class _VoiceRackState extends ConsumerState<VoiceRack> {
 class _Presets extends ConsumerWidget {
   const _Presets();
 
-  static String _name(RackPreset? p, L10n l) => switch (p) {
+  static String _name(RackPreset? p, L10n l, {bool on = true}) => switch (p) {
     ReadyPreset(:final preset) => switch (preset) {
       FactoryPreset.clean => l.rackPresetClean,
       FactoryPreset.natural => l.micPresetNatural,
@@ -72,7 +71,7 @@ class _Presets extends ConsumerWidget {
       FactoryPreset.noisy => l.micPresetNoisy,
     },
     OwnPreset(:final name) => name,
-    null => l.rackPresetChanged,
+    null => on ? l.rackPresetChanged : l.rackPresetNone,
   };
 
   Future<void> _save(BuildContext context, WidgetRef ref, String suggested) async {
@@ -103,7 +102,8 @@ class _Presets extends ConsumerWidget {
     final l = L10n.of(context);
     final rack = ref.watch(rackProvider);
     final second = ref.watch(rackCompareProvider).second;
-    final current = rack.current;
+    final on = watchSetting(ref, voiceRackSetting);
+    final current = on ? rack.current : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -115,7 +115,7 @@ class _Presets extends ConsumerWidget {
               child: AppSelect<RackPreset?>(
                 value: current,
                 options: [
-                  if (current == null) (null, _name(null, l)),
+                  if (current == null) (null, _name(null, l, on: on)),
                   for (final p in rack.presets.keys) (p, _name(p, l)),
                 ],
                 onChanged: (p) => p == null ? null : loadRack(ref, rack.presets[p]!),
@@ -125,7 +125,7 @@ class _Presets extends ConsumerWidget {
             AppIconButton(
               icon: AppIcons.save,
               tooltip: l.rackPresetSave,
-              onPressed: () => _save(context, ref, current is OwnPreset ? current.name : ''),
+              onPressed: on ? () => _save(context, ref, current is OwnPreset ? current.name : '') : null,
             ),
             AppIconButton(
               icon: AppIcons.delete,
@@ -138,7 +138,7 @@ class _Presets extends ConsumerWidget {
               child: AppSegmented<bool>(
                 segments: const [AppSegment(false, 'A'), AppSegment(true, 'B')],
                 value: second,
-                onChanged: (v) => loadRack(ref, ref.read(rackCompareProvider.notifier).swap(second: v)),
+                onChanged: on ? (v) => loadRack(ref, ref.read(rackCompareProvider.notifier).swap(second: v)) : null,
               ),
             ),
           ],
@@ -318,6 +318,7 @@ class _ModulesState extends ConsumerState<_Modules> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final meters = ref.watch(micTestProvider).meters;
+    bool on(RackModule m) => moduleOn(<T extends Object>(s) => watchSetting(ref, s), m);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -325,12 +326,9 @@ class _ModulesState extends ConsumerState<_Modules> {
           AppRackModule(
             title: m.on.title(l),
             note: m.on.description!(l),
-            on: watchSetting(ref, m.on),
-            switchTooltip: watchSetting(ref, m.on) ? l.rackModuleOff : l.rackModuleOn,
-            onSwitch: () {
-              final store = ref.read(settingsProvider.notifier);
-              store.set(m.on, !store.valueOf(m.on));
-            },
+            on: on(m),
+            switchTooltip: on(m) ? l.rackModuleOff : l.rackModuleOn,
+            onSwitch: () => switchModule(ref, m),
             open: _open.contains(m),
             onToggle: () => setState(() => _open.contains(m) ? _open.remove(m) : _open.add(m)),
             meter: switch (_reduction(m)) {

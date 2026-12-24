@@ -5381,7 +5381,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get rackTitle => 'Kalibrierung und Stimmbearbeitung';
+  String get rackTitle => 'Presets und Kalibrierung';
 
   @override
   String get rackOn => 'Stimme bearbeiten';
@@ -5401,6 +5401,9 @@ class L10nDe extends L10n {
 
   @override
   String get rackPresetChanged => 'Von Hand geändert';
+
+  @override
+  String get rackPresetNone => 'Keine Bearbeitung';
 
   @override
   String get rackPresetClean => 'Leerer Anfang';

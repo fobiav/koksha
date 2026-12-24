@@ -22,7 +22,9 @@ class AppSegmented<T> extends StatelessWidget {
 
   final List<AppSegment<T>> segments;
   final T value;
-  final ValueChanged<T> onChanged;
+
+  /// `null`: the choice is not available now.
+  final ValueChanged<T>? onChanged;
 
   /// Options share the full width equally ("Log in" and "Sign up" tabs).
   final bool expand;
@@ -34,7 +36,7 @@ class AppSegmented<T> extends StatelessWidget {
     Widget segment(AppSegment<T> s) => AppHover(
       borderRadius: BorderRadius.circular(t.radii.s),
       child: GestureDetector(
-        onTap: () => onChanged(s.value),
+        onTap: onChanged == null ? null : () => onChanged!(s.value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           alignment: expand ? Alignment.center : null,
@@ -47,7 +49,7 @@ class AppSegmented<T> extends StatelessWidget {
         ),
       ),
     );
-    return Container(
+    final bar = Container(
       padding: EdgeInsets.all(t.space.xs),
       decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(t.radii.m)),
       // Wrap, not Row: on a narrow screen options move to a new line.
@@ -55,5 +57,6 @@ class AppSegmented<T> extends StatelessWidget {
           ? Row(children: [for (final s in segments) Expanded(child: segment(s))])
           : Wrap(children: [for (final s in segments) segment(s)]),
     );
+    return onChanged == null ? Opacity(opacity: 0.45, child: bar) : bar;
   }
 }

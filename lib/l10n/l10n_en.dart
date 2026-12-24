@@ -5346,7 +5346,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get rackTitle => 'Calibration and voice processing';
+  String get rackTitle => 'Presets and calibration';
 
   @override
   String get rackOn => 'Process the voice';
@@ -5366,6 +5366,9 @@ class L10nEn extends L10n {
 
   @override
   String get rackPresetChanged => 'Changed by hand';
+
+  @override
+  String get rackPresetNone => 'No processing';
 
   @override
   String get rackPresetClean => 'Clean start';
