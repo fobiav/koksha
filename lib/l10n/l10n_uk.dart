@@ -5221,4 +5221,20 @@ class L10nUk extends L10n {
 
   @override
   String get attachCamera => 'Камера';
+
+  @override
+  String get settingStayConnected => 'Залишатися на зв\'язку, коли закрито';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Повідомлення та дзвінки надходять, навіть якщо Koksha закрита. У шторці висить тихий рядок про це, батарея витрачається трохи швидше.';
+
+  @override
+  String get connectionActive => 'Koksha на зв\'язку';
+
+  @override
+  String get connectionChannel => 'Зв\'язок';
+
+  @override
+  String get ringChannel => 'Вхідні дзвінки';
 }

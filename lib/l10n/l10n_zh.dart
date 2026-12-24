@@ -5051,4 +5051,20 @@ class L10nZh extends L10n {
 
   @override
   String get attachCamera => '相机';
+
+  @override
+  String get settingStayConnected => '关闭后保持连接';
+
+  @override
+  String get settingStayConnectedDescription =>
+      '即使 Koksha 已关闭，也能收到消息和通话。系统会显示一条静音通知，电量消耗会稍快一些。';
+
+  @override
+  String get connectionActive => 'Koksha 已连接';
+
+  @override
+  String get connectionChannel => '连接';
+
+  @override
+  String get ringChannel => '来电';
 }

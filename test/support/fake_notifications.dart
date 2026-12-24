@@ -27,5 +27,17 @@ class FakeNotifications implements SystemNotifications {
   @override
   Future<void> hideCall() async => calls.add('end');
 
+  @override
+  Future<void> opened({required bool fresh}) async => openings.add(fresh);
+
+  final openings = <bool>[];
+
+  @override
+  Future<void> showRing({required String title, required String payload, String? image}) async =>
+      calls.add('ring $title $payload');
+
+  @override
+  Future<void> hideRing() async => calls.add('quiet');
+
   final calls = <String>[];
 }

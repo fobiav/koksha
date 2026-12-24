@@ -63,6 +63,16 @@ final notificationsSetting = ToggleSetting(
   defaultValue: true,
 );
 
+/// Phone: messages and calls come while the app is closed.
+final stayConnectedSetting = ToggleSetting(
+  key: 'notifications.stay_connected',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingStayConnected,
+  description: (l) => l.settingStayConnectedDescription,
+  defaultValue: true,
+  visible: () => isAndroid,
+);
+
 /// Notifications in windows of our own instead of the system ones: Windows 10
 /// silently drops those of the system in many cases.
 final popupsSetting = ToggleSetting(
@@ -521,6 +531,7 @@ final List<Setting<Object>> appSettings = [
   themeSetting,
   notifyModeSetting,
   notificationsSetting,
+  stayConnectedSetting,
   popupsSetting,
   notificationPreviewSetting,
   messageSoundSetting,

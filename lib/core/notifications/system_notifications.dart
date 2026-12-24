@@ -1,16 +1,20 @@
 // System notifications: the only place where the app talks to
 // flutter_local_notifications. Other code sees [SystemNotifications].
 
+import 'dart:typed_data';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../l10n/l10n.dart';
-import '../platform.dart';
 
 /// Showing operating system notifications.
 abstract interface class SystemNotifications {
-  /// Prepare (on Android asks for permission). [onTap] gets what was passed to
-  /// [show] as `payload`.
+  /// Prepare. [onTap] gets what was passed to [show] as `payload`.
   Future<void> init(void Function(String payload) onTap);
+
+  /// Android: the app came to the screen. Asks for permission; for a [fresh]
+  /// window also learns whether a notification opened it.
+  Future<void> opened({required bool fresh});
 
   /// Show a notification; the same [id] replaces the previous one. [image] is a
   /// file with the sender's round avatar. On a computer the sound is the app's
@@ -28,6 +32,10 @@ abstract interface class SystemNotifications {
   /// what the call uses; allowed only while the app is on the screen.
   Future<void> showCall({required String title, required String payload, required bool mic, required bool camera});
   Future<void> hideCall();
+
+  /// Android: an incoming call, rings until it is hidden or swiped away.
+  Future<void> showRing({required String title, required String payload, String? image});
+  Future<void> hideRing();
 }
 
 /// Real notifications of Windows, Android and Linux.
@@ -40,6 +48,15 @@ class LocalSystemNotifications implements SystemNotifications {
   static const _channelId = 'messages';
   static const _callChannelId = 'call';
   static const _callId = 1;
+  static const _ringChannelId = 'ring';
+  // 2 is taken by `ConnectionService.kt`.
+  static const _ringId = 3;
+
+  /// `Notification.FLAG_INSISTENT`: the sound repeats.
+  static const _insistent = 4;
+
+  Future<void>? _initialized;
+  void Function(NotificationResponse r)? _onTap;
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -49,16 +66,19 @@ class LocalSystemNotifications implements SystemNotifications {
   L10n get _l => _texts();
 
   @override
-  Future<void> init(void Function(String payload) onTap) async {
+  Future<void> init(void Function(String payload) onTap) => _initialized = _init(onTap);
+
+  Future<void> _init(void Function(String payload) onTap) async {
     void handle(NotificationResponse r) {
       final p = r.payload;
       if (p != null && p.isNotEmpty) onTap(p);
     }
 
+    _onTap = handle;
     _ready =
         await _plugin.initialize(
           settings: InitializationSettings(
-            android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
+            android: const AndroidInitializationSettings('ic_stat'),
             linux: LinuxInitializationSettings(defaultActionName: _l.trayOpen),
             windows: WindowsInitializationSettings(
               appName: _l.appName,
@@ -69,13 +89,17 @@ class LocalSystemNotifications implements SystemNotifications {
           onDidReceiveNotificationResponse: handle,
         ) ??
         false;
-    if (isAndroid) {
-      await _android?.requestNotificationsPermission();
-      // The app was opened by pressing a notification.
+  }
+
+  @override
+  Future<void> opened({required bool fresh}) async {
+    await _initialized;
+    if (fresh) {
       final launch = await _plugin.getNotificationAppLaunchDetails();
       final r = launch?.notificationResponse;
-      if (launch?.didNotificationLaunchApp == true && r != null) handle(r);
+      if (launch?.didNotificationLaunchApp == true && r != null) _onTap?.call(r);
     }
+    await _android?.requestNotificationsPermission();
   }
 
   @override
@@ -153,4 +177,36 @@ class LocalSystemNotifications implements SystemNotifications {
 
   @override
   Future<void> hideCall() async => _android?.stopForegroundService();
+
+  @override
+  Future<void> showRing({required String title, required String payload, String? image}) async {
+    if (!_ready) return;
+    await _plugin.show(
+      id: _ringId,
+      title: title,
+      body: _l.callIncoming,
+      payload: payload,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _ringChannelId,
+          _l.ringChannel,
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.call,
+          visibility: NotificationVisibility.public,
+          sound: const UriAndroidNotificationSound('content://settings/system/ringtone'),
+          audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+          vibrationPattern: Int64List.fromList([0, 800, 1200, 800, 1200]),
+          additionalFlags: Int32List.fromList([_insistent]),
+          largeIcon: image == null ? null : FilePathAndroidBitmap(image),
+          timeoutAfter: const Duration(minutes: 1).inMilliseconds,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> hideRing() async {
+    if (_ready) await _plugin.cancel(id: _ringId);
+  }
 }

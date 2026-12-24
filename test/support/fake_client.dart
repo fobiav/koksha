@@ -286,6 +286,14 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   void setIdle({required bool idle}) => idleCalls.add(idle);
 
+  @override
+  void setAway({required bool away}) => awayCalls.add(away);
+
+  final awayCalls = <bool>[];
+
+  @override
+  void checkConnection() => calls.add('check connection');
+
   bool noRecValue = false;
 
   @override

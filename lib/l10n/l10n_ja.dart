@@ -5095,4 +5095,20 @@ class L10nJa extends L10n {
 
   @override
   String get attachCamera => 'カメラ';
+
+  @override
+  String get settingStayConnected => '閉じていても接続を保つ';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Koksha を閉じていてもメッセージと通話が届きます。通知欄に音の出ない表示が残り、電池の減りが少し早くなります。';
+
+  @override
+  String get connectionActive => 'Koksha は接続中です';
+
+  @override
+  String get connectionChannel => '接続';
+
+  @override
+  String get ringChannel => '着信';
 }

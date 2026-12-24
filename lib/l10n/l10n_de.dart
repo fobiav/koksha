@@ -5251,4 +5251,20 @@ class L10nDe extends L10n {
 
   @override
   String get attachCamera => 'Kamera';
+
+  @override
+  String get settingStayConnected => 'Auch geschlossen verbunden bleiben';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Nachrichten und Anrufe kommen auch an, wenn Koksha geschlossen ist. Das System zeigt dazu eine stille Zeile, der Akku hält etwas kürzer.';
+
+  @override
+  String get connectionActive => 'Koksha ist verbunden';
+
+  @override
+  String get connectionChannel => 'Verbindung';
+
+  @override
+  String get ringChannel => 'Eingehende Anrufe';
 }

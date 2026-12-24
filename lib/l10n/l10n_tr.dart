@@ -5213,4 +5213,20 @@ class L10nTr extends L10n {
 
   @override
   String get attachCamera => 'Kamera';
+
+  @override
+  String get settingStayConnected => 'Kapalıyken bağlı kal';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Koksha kapalıyken bile mesajlar ve aramalar gelir. Sistem bununla ilgili sessiz bir satır gösterir, pil biraz daha hızlı tükenir.';
+
+  @override
+  String get connectionActive => 'Koksha bağlı';
+
+  @override
+  String get connectionChannel => 'Bağlantı';
+
+  @override
+  String get ringChannel => 'Gelen aramalar';
 }

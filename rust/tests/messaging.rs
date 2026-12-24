@@ -506,6 +506,17 @@ async fn presence_status_and_read_receipts() {
         (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Idle).then_some(())
     })
     .await;
+    // A closed app only receives: offline until the person opens it.
+    boris.set_away(true);
+    eventually("Boris offline", || async {
+        (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Offline).then_some(())
+    })
+    .await;
+    boris.set_away(false);
+    eventually("Boris sleeping again", || async {
+        (anna.presence_of(&boris_s.address)?.activity == PresenceActivity::Idle).then_some(())
+    })
+    .await;
     boris
         .set_privacy(PrivacySettings {
             status: UserStatus::Busy,
@@ -1289,4 +1300,59 @@ async fn avatars_and_pins() {
         .await
         .expect("unpin");
     assert!(boris.pins(&group).await.expect("pins").is_empty());
+}
+
+/// A phone changed its network: the old connection says nothing, neither data nor its end.
+#[tokio::test]
+async fn a_dead_connection_is_noticed() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let base = server().await;
+    let target = base.trim_start_matches("http://").to_owned();
+    let proxy = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("proxy");
+    let through = format!("http://{}", proxy.local_addr().expect("address"));
+    // Connections with a smaller number are frozen: they stay open and pass nothing.
+    let (alive_from, _) = tokio::sync::watch::channel(0usize);
+    let alive_from = Arc::new(alive_from);
+    let count = Arc::new(AtomicUsize::new(0));
+    tokio::spawn({
+        let (alive_from, count) = (alive_from.clone(), count.clone());
+        async move {
+            while let Ok((mut a, _)) = proxy.accept().await {
+                let n = count.fetch_add(1, Ordering::SeqCst);
+                let target = target.clone();
+                let mut alive = alive_from.subscribe();
+                tokio::spawn(async move {
+                    let mut b = tokio::net::TcpStream::connect(target)
+                        .await
+                        .expect("server");
+                    tokio::select! {
+                        _ = tokio::io::copy_bidirectional(&mut a, &mut b) => {}
+                        () = async { drop(alive.wait_for(|from| n < *from).await) } => std::future::pending().await,
+                    }
+                });
+            }
+        }
+    });
+
+    let mut anna_s = register(&base, "anna").await;
+    anna_s.api_url = through;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    go_online(&anna).await;
+    assert!(count.load(Ordering::SeqCst) > 0, "not through the proxy");
+
+    let mut updates = anna.subscribe();
+    alive_from.send_replace(count.load(Ordering::SeqCst));
+    anna.check_connection();
+    let mut seen = Vec::new();
+    tokio::time::timeout(Duration::from_secs(25), async {
+        while seen.last() != Some(&LinkState::Online) {
+            seen.extend(updates.recv().await.expect("update").connection);
+        }
+    })
+    .await
+    .expect("connected again");
+    assert!(seen.len() > 1, "the old connection was dropped: {seen:?}");
 }

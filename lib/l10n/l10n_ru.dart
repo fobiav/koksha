@@ -5218,4 +5218,20 @@ class L10nRu extends L10n {
 
   @override
   String get attachCamera => 'Камера';
+
+  @override
+  String get settingStayConnected => 'Оставаться на связи, когда закрыта';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Сообщения и звонки приходят, даже если Koksha закрыта. В шторке висит тихая строка об этом, батарея расходуется чуть быстрее.';
+
+  @override
+  String get connectionActive => 'Koksha на связи';
+
+  @override
+  String get connectionChannel => 'Связь';
+
+  @override
+  String get ringChannel => 'Входящие звонки';
 }

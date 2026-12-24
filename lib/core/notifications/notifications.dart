@@ -4,9 +4,9 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 
 import '../../l10n/l10n.dart';
+import '../app_active.dart';
 import '../calls/calls.dart';
 import '../desktop/desktop.dart';
 import '../language.dart';
@@ -23,6 +23,7 @@ import 'avatar_file.dart';
 import 'notices.dart';
 import 'system_notifications.dart';
 
+export '../app_active.dart';
 export 'avatar_file.dart';
 export 'notices.dart';
 export 'system_notifications.dart';
@@ -34,21 +35,6 @@ const secretPayload = 'secret:';
 final systemNotificationsProvider = Provider<SystemNotifications>(
   (ref) => LocalSystemNotifications(() => ref.read(l10nProvider)),
 );
-
-/// The app window is in front (focused and not minimised).
-class AppActive extends Notifier<bool> {
-  @override
-  bool build() {
-    final listener = AppLifecycleListener(onStateChange: (s) => state = s == AppLifecycleState.resumed);
-    ref.onDispose(listener.dispose);
-    final s = WidgetsBinding.instance.lifecycleState;
-    return s == null || s == AppLifecycleState.resumed;
-  }
-
-  void set(bool v) => state = v;
-}
-
-final appActiveProvider = NotifierProvider<AppActive, bool>(AppActive.new);
 
 /// The chat the person sees now: the one open in the focused window.
 final roomOnScreenProvider = Provider<String?>((ref) {
@@ -151,7 +137,8 @@ final messageNotificationsProvider = Provider<void>((ref) {
   ref.listen(incomingCallProvider, (prev, next) async {
     if (prev != null && prev.callId != next?.callId) ref.read(popupsProvider.notifier).clearFor(prev.roomId);
     if (next == null || prev?.callId == next.callId) return;
-    if (ref.read(appActiveProvider)) return;
+    // A phone rings with its own ringtone, see `phoneRingProvider`.
+    if (isAndroid || ref.read(appActiveProvider)) return;
     ref.read(flashWindowProvider)();
     if (!setting(notificationsSetting)) return;
     final caller = next.members.where((m) => m.user == next.startedBy).firstOrNull?.name ?? next.startedBy;

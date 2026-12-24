@@ -1542,5 +1542,10 @@
   "voiceHold": "Segure para gravar e solte para enviar",
   "voiceSlide": "‹ Cancelar    Para cima: fixar",
   "voiceDenied": "Permita o microfone nas configurações do telefone",
-  "attachCamera": "Câmera"
+  "attachCamera": "Câmera",
+  "settingStayConnected": "Continuar conectado ao fechar",
+  "settingStayConnectedDescription": "Mensagens e chamadas chegam mesmo com o Koksha fechado. O sistema mostra uma linha silenciosa e a bateria acaba um pouco mais rápido.",
+  "connectionActive": "Koksha está conectado",
+  "connectionChannel": "Conexão",
+  "ringChannel": "Chamadas recebidas"
 }

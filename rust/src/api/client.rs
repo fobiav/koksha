@@ -493,6 +493,19 @@ impl KokshaClient {
         self.0.set_idle(idle);
     }
 
+    /// The app is closed or in the background of a phone: it only receives, the person is not
+    /// online.
+    #[frb(sync)]
+    pub fn set_away(&self, away: bool) {
+        self.0.set_away(away);
+    }
+
+    /// Find out now whether the connection is alive (the phone woke up or changed its network).
+    #[frb(sync)]
+    pub fn check_connection(&self) {
+        self.0.check_connection();
+    }
+
     #[frb(sync)]
     pub fn privacy(&self) -> PrivacySettings {
         self.0.privacy()

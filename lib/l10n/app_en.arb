@@ -2975,5 +2975,10 @@
   "voiceHold": "Hold to record, release to send",
   "voiceSlide": "‹ Cancel    Up to lock",
   "voiceDenied": "Allow the microphone in the settings of the phone",
-  "attachCamera": "Camera"
+  "attachCamera": "Camera",
+  "settingStayConnected": "Stay connected when closed",
+  "settingStayConnectedDescription": "Messages and calls come even when Koksha is closed. The system shows a quiet line about it and the battery drains a little faster.",
+  "connectionActive": "Koksha is connected",
+  "connectionChannel": "Connection",
+  "ringChannel": "Incoming calls"
 }

@@ -1542,5 +1542,10 @@
   "voiceHold": "按住录音，松开发送",
   "voiceSlide": "‹ 取消　　上滑锁定",
   "voiceDenied": "请在手机设置中允许使用麦克风",
-  "attachCamera": "相机"
+  "attachCamera": "相机",
+  "settingStayConnected": "关闭后保持连接",
+  "settingStayConnectedDescription": "即使 Koksha 已关闭，也能收到消息和通话。系统会显示一条静音通知，电量消耗会稍快一些。",
+  "connectionActive": "Koksha 已连接",
+  "connectionChannel": "连接",
+  "ringChannel": "来电"
 }

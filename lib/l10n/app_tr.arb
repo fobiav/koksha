@@ -1542,5 +1542,10 @@
   "voiceHold": "Kaydetmek için basılı tut, göndermek için bırak",
   "voiceSlide": "‹ İptal    Yukarı: kilitle",
   "voiceDenied": "Telefon ayarlarından mikrofona izin ver",
-  "attachCamera": "Kamera"
+  "attachCamera": "Kamera",
+  "settingStayConnected": "Kapalıyken bağlı kal",
+  "settingStayConnectedDescription": "Koksha kapalıyken bile mesajlar ve aramalar gelir. Sistem bununla ilgili sessiz bir satır gösterir, pil biraz daha hızlı tükenir.",
+  "connectionActive": "Koksha bağlı",
+  "connectionChannel": "Bağlantı",
+  "ringChannel": "Gelen aramalar"
 }

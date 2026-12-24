@@ -93,6 +93,10 @@ struct Inner {
     presence: Mutex<presence::Known>,
     /// The device is idle: repeated to the server after reconnecting.
     idle: Mutex<bool>,
+    /// The app is closed or in the background of a phone: the stream only receives.
+    away: std::sync::atomic::AtomicBool,
+    /// Check the connection now, see `check_connection`.
+    nudge: tokio::sync::Notify,
     /// Own visibility settings.
     privacy: Mutex<PrivacySettings>,
     /// When the disappearing messages I opened will disappear (`event_id` → ms).
@@ -200,6 +204,8 @@ impl Client {
                 profiles_checked: Mutex::new(false),
                 deleted_name: Mutex::new("Deleted account".into()),
                 idle: Mutex::new(false),
+                away: std::sync::atomic::AtomicBool::new(false),
+                nudge: tokio::sync::Notify::new(),
                 privacy: Mutex::new(PrivacySettings::default()),
                 expiry: Mutex::new(HashMap::new()),
                 delivered: Mutex::new(HashMap::new()),

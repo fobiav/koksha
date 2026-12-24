@@ -168,6 +168,7 @@ void main() {
     engine.people = const [EngineParticipant(identity: '$me|A', local: true, micOn: true)];
     final sys = FakeNotifications();
     final c = container(notifications: sys);
+    c.read(appActiveProvider.notifier).set(true);
     c.listen(callServiceProvider, (_, _) {});
     await c.read(activeCallProvider.notifier).join('!r');
     engine.changesForTest();

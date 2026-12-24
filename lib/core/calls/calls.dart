@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app_active.dart';
 import '../log.dart';
 import '../messaging/messaging.dart';
 import '../messaging/presence.dart';
@@ -127,16 +128,21 @@ final callStatsProvider = StreamProvider.autoDispose<CallStats?>((ref) {
   });
 });
 
+/// The incoming call that may ring: not in a muted chat and not under "Do not
+/// disturb".
+final ringingCallProvider = Provider<CallInfo?>((ref) {
+  final call = ref.watch(incomingCallProvider);
+  if (call == null || ref.watch(privacyProvider)?.status == UserStatus.dnd) return null;
+  return ref.read(clientProvider)?.room(roomId: call.roomId)?.muted == true ? null : call;
+});
+
 /// The melody while someone calls me; silence with "do not disturb". Lives as
 /// long as the app runs.
 final incomingRingProvider = Provider<void>((ref) {
   final player = ref.read(soundPlayerProvider);
-  final ringing = ref.watch(incomingCallProvider.select((c) => c != null));
-  final quiet = ref.watch(privacyProvider)?.status == UserStatus.dnd;
-  final muted = ref.watch(
-    incomingCallProvider.select((c) => c == null ? null : ref.read(clientProvider)?.room(roomId: c.roomId)?.muted),
-  );
-  if (!ringing || quiet || muted == true) return;
+  final ringing = ref.watch(ringingCallProvider.select((c) => c != null));
+  // Without the app in front a phone rings itself, see `phoneRingProvider`.
+  if (!ringing || (isAndroid && !ref.watch(appActiveProvider))) return;
   player.loop(AppSound.ring, true);
   ref.onDispose(() => player.loop(AppSound.ring, false));
 });

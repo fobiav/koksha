@@ -5217,4 +5217,20 @@ class L10nEn extends L10n {
 
   @override
   String get attachCamera => 'Camera';
+
+  @override
+  String get settingStayConnected => 'Stay connected when closed';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Messages and calls come even when Koksha is closed. The system shows a quiet line about it and the battery drains a little faster.';
+
+  @override
+  String get connectionActive => 'Koksha is connected';
+
+  @override
+  String get connectionChannel => 'Connection';
+
+  @override
+  String get ringChannel => 'Incoming calls';
 }

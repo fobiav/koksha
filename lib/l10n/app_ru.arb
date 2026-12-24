@@ -1542,5 +1542,10 @@
   "voiceHold": "Удерживайте, чтобы записать, отпустите, чтобы отправить",
   "voiceSlide": "‹ Отмена    Вверх: не держать",
   "voiceDenied": "Разрешите микрофон в настройках телефона",
-  "attachCamera": "Камера"
+  "attachCamera": "Камера",
+  "settingStayConnected": "Оставаться на связи, когда закрыта",
+  "settingStayConnectedDescription": "Сообщения и звонки приходят, даже если Koksha закрыта. В шторке висит тихая строка об этом, батарея расходуется чуть быстрее.",
+  "connectionActive": "Koksha на связи",
+  "connectionChannel": "Связь",
+  "ringChannel": "Входящие звонки"
 }

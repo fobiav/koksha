@@ -5238,4 +5238,20 @@ class L10nEs extends L10n {
 
   @override
   String get attachCamera => 'Cámara';
+
+  @override
+  String get settingStayConnected => 'Seguir conectado al cerrar';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Los mensajes y las llamadas llegan aunque Koksha esté cerrada. El sistema muestra una línea silenciosa y la batería se gasta un poco más rápido.';
+
+  @override
+  String get connectionActive => 'Koksha está conectada';
+
+  @override
+  String get connectionChannel => 'Conexión';
+
+  @override
+  String get ringChannel => 'Llamadas entrantes';
 }

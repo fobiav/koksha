@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::MutexGuard;
+use std::sync::atomic::Ordering;
 
 use koksha_proto::account::MeResponse;
 use koksha_proto::contacts::ContactsResponse;
@@ -183,7 +184,32 @@ impl Client {
     /// repeated after reconnecting.
     pub fn set_idle(&self, idle: bool) {
         *self.inner.idle.lock().unwrap_or_else(|e| e.into_inner()) = idle;
-        self.send_ws(ClientMessage::Presence { idle });
+        self.send_ws(self.device());
+    }
+
+    /// The app is closed or in the background of a phone (`true`): messages and calls still come,
+    /// but the person is not online.
+    pub fn set_away(&self, away: bool) {
+        if self.inner.away.swap(away, Ordering::Relaxed) != away {
+            self.send_ws(self.device());
+            if !away {
+                self.check_connection();
+            }
+        }
+    }
+
+    pub(super) fn away(&self) -> bool {
+        self.inner.away.load(Ordering::Relaxed)
+    }
+
+    /// What to tell the server about this device. A server that does not know `away` shows a
+    /// closed app as "sleeping".
+    pub(super) fn device(&self) -> ClientMessage {
+        let away = self.away();
+        ClientMessage::Presence {
+            idle: away || self.idle(),
+            away,
+        }
     }
 
     pub(super) fn idle(&self) -> bool {

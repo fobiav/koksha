@@ -9374,6 +9374,36 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Camera'**
   String get attachCamera;
+
+  /// No description provided for @settingStayConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay connected when closed'**
+  String get settingStayConnected;
+
+  /// No description provided for @settingStayConnectedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and calls come even when Koksha is closed. The system shows a quiet line about it and the battery drains a little faster.'**
+  String get settingStayConnectedDescription;
+
+  /// No description provided for @connectionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Koksha is connected'**
+  String get connectionActive;
+
+  /// No description provided for @connectionChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get connectionChannel;
+
+  /// No description provided for @ringChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming calls'**
+  String get ringChannel;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

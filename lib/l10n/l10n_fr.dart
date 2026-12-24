@@ -5257,4 +5257,20 @@ class L10nFr extends L10n {
 
   @override
   String get attachCamera => 'Appareil photo';
+
+  @override
+  String get settingStayConnected => 'Rester connecté une fois fermé';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Les messages et les appels arrivent même quand Koksha est fermé. Le système affiche une ligne discrète et la batterie se vide un peu plus vite.';
+
+  @override
+  String get connectionActive => 'Koksha est connecté';
+
+  @override
+  String get connectionChannel => 'Connexion';
+
+  @override
+  String get ringChannel => 'Appels entrants';
 }

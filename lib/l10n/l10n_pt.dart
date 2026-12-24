@@ -5230,4 +5230,20 @@ class L10nPt extends L10n {
 
   @override
   String get attachCamera => 'Câmera';
+
+  @override
+  String get settingStayConnected => 'Continuar conectado ao fechar';
+
+  @override
+  String get settingStayConnectedDescription =>
+      'Mensagens e chamadas chegam mesmo com o Koksha fechado. O sistema mostra uma linha silenciosa e a bateria acaba um pouco mais rápido.';
+
+  @override
+  String get connectionActive => 'Koksha está conectado';
+
+  @override
+  String get connectionChannel => 'Conexão';
+
+  @override
+  String get ringChannel => 'Chamadas recebidas';
 }

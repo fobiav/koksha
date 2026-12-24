@@ -1542,5 +1542,10 @@
   "voiceHold": "長押しで録音、離すと送信",
   "voiceSlide": "‹ 取消　　上へ：固定",
   "voiceDenied": "端末の設定でマイクを許可してください",
-  "attachCamera": "カメラ"
+  "attachCamera": "カメラ",
+  "settingStayConnected": "閉じていても接続を保つ",
+  "settingStayConnectedDescription": "Koksha を閉じていてもメッセージと通話が届きます。通知欄に音の出ない表示が残り、電池の減りが少し早くなります。",
+  "connectionActive": "Koksha は接続中です",
+  "connectionChannel": "接続",
+  "ringChannel": "着信"
 }

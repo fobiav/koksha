@@ -1542,5 +1542,10 @@
   "voiceHold": "Maintenez pour enregistrer, relâchez pour envoyer",
   "voiceSlide": "‹ Annuler    Haut : verrouiller",
   "voiceDenied": "Autorisez le micro dans les réglages du téléphone",
-  "attachCamera": "Appareil photo"
+  "attachCamera": "Appareil photo",
+  "settingStayConnected": "Rester connecté une fois fermé",
+  "settingStayConnectedDescription": "Les messages et les appels arrivent même quand Koksha est fermé. Le système affiche une ligne discrète et la batterie se vide un peu plus vite.",
+  "connectionActive": "Koksha est connecté",
+  "connectionChannel": "Connexion",
+  "ringChannel": "Appels entrants"
 }
