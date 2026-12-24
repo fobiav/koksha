@@ -1536,5 +1536,11 @@
   "proposalForward": "Du kennst diese Person nicht, daher ging die Einladung an {name} zum Weiterleiten",
   "msgSelectText": "Text auswählen",
   "attachMedia": "Foto oder Video",
-  "attachFile": "Datei"
+  "attachFile": "Datei",
+  "callChannel": "Laufender Anruf",
+  "voiceMessage": "Sprachnachricht",
+  "voiceHold": "Zum Aufnehmen halten, zum Senden loslassen",
+  "voiceSlide": "‹ Abbrechen    Hoch: fixieren",
+  "voiceDenied": "Erlaube das Mikrofon in den Telefoneinstellungen",
+  "attachCamera": "Kamera"
 }

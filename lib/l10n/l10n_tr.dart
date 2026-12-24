@@ -5195,4 +5195,22 @@ class L10nTr extends L10n {
 
   @override
   String get attachFile => 'Dosya';
+
+  @override
+  String get callChannel => 'Süren arama';
+
+  @override
+  String get voiceMessage => 'Sesli mesaj';
+
+  @override
+  String get voiceHold => 'Kaydetmek için basılı tut, göndermek için bırak';
+
+  @override
+  String get voiceSlide => '‹ İptal    Yukarı: kilitle';
+
+  @override
+  String get voiceDenied => 'Telefon ayarlarından mikrofona izin ver';
+
+  @override
+  String get attachCamera => 'Kamera';
 }

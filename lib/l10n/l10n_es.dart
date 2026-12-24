@@ -5220,4 +5220,22 @@ class L10nEs extends L10n {
 
   @override
   String get attachFile => 'Archivo';
+
+  @override
+  String get callChannel => 'Llamada en curso';
+
+  @override
+  String get voiceMessage => 'Mensaje de voz';
+
+  @override
+  String get voiceHold => 'Mantén pulsado para grabar y suelta para enviar';
+
+  @override
+  String get voiceSlide => '‹ Cancelar    Arriba: fijar';
+
+  @override
+  String get voiceDenied => 'Permite el micrófono en los ajustes del teléfono';
+
+  @override
+  String get attachCamera => 'Cámara';
 }

@@ -1536,5 +1536,11 @@
   "proposalForward": "Bu kişiyi tanımıyorsunuz; davet, iletmesi için {name} kişisine gönderildi",
   "msgSelectText": "Metin seç",
   "attachMedia": "Fotoğraf veya video",
-  "attachFile": "Dosya"
+  "attachFile": "Dosya",
+  "callChannel": "Süren arama",
+  "voiceMessage": "Sesli mesaj",
+  "voiceHold": "Kaydetmek için basılı tut, göndermek için bırak",
+  "voiceSlide": "‹ İptal    Yukarı: kilitle",
+  "voiceDenied": "Telefon ayarlarından mikrofona izin ver",
+  "attachCamera": "Kamera"
 }

@@ -1536,5 +1536,11 @@
   "proposalForward": "你不认识此人，邀请已发给 {name}，可由其转发",
   "msgSelectText": "选择文本",
   "attachMedia": "照片或视频",
-  "attachFile": "文件"
+  "attachFile": "文件",
+  "callChannel": "当前通话",
+  "voiceMessage": "语音消息",
+  "voiceHold": "按住录音，松开发送",
+  "voiceSlide": "‹ 取消　　上滑锁定",
+  "voiceDenied": "请在手机设置中允许使用麦克风",
+  "attachCamera": "相机"
 }

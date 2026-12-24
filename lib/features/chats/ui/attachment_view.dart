@@ -16,6 +16,7 @@ import '../../../core/messaging/messaging.dart';
 import '../../../core/rust/bridge/api/video.dart' as bridge;
 import '../../../core/storage/downloads.dart';
 import '../../../core/storage/file_cache.dart';
+import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
@@ -562,7 +563,7 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     return AppAudioPlayer(
-      title: widget.attachment.name,
+      title: isVoiceName(widget.attachment.name) ? l.voiceMessage : widget.attachment.name,
       playing: _isPlaying,
       position: _pos,
       duration: _dur,

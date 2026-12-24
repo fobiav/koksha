@@ -2,7 +2,7 @@ name: koksha
 description: "Koksha, a federated messenger"
 publish_to: 'none'
 
-version: 0.1.13+13
+version: 0.1.14+14
 
 environment:
   sdk: ^3.14.3
@@ -38,6 +38,8 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   lottie: ^3.8.2
   nativeapi_flutter: ^0.6.3
+  record: ^7.2.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

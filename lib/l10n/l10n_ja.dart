@@ -5077,4 +5077,22 @@ class L10nJa extends L10n {
 
   @override
   String get attachFile => 'ファイル';
+
+  @override
+  String get callChannel => '通話中';
+
+  @override
+  String get voiceMessage => '音声メッセージ';
+
+  @override
+  String get voiceHold => '長押しで録音、離すと送信';
+
+  @override
+  String get voiceSlide => '‹ 取消　　上へ：固定';
+
+  @override
+  String get voiceDenied => '端末の設定でマイクを許可してください';
+
+  @override
+  String get attachCamera => 'カメラ';
 }

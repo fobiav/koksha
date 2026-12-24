@@ -5199,4 +5199,23 @@ class L10nRu extends L10n {
 
   @override
   String get attachFile => 'Файл';
+
+  @override
+  String get callChannel => 'Текущий звонок';
+
+  @override
+  String get voiceMessage => 'Голосовое сообщение';
+
+  @override
+  String get voiceHold =>
+      'Удерживайте, чтобы записать, отпустите, чтобы отправить';
+
+  @override
+  String get voiceSlide => '‹ Отмена    Вверх: не держать';
+
+  @override
+  String get voiceDenied => 'Разрешите микрофон в настройках телефона';
+
+  @override
+  String get attachCamera => 'Камера';
 }

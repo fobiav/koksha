@@ -5212,4 +5212,22 @@ class L10nPt extends L10n {
 
   @override
   String get attachFile => 'Arquivo';
+
+  @override
+  String get callChannel => 'Chamada em andamento';
+
+  @override
+  String get voiceMessage => 'Mensagem de voz';
+
+  @override
+  String get voiceHold => 'Segure para gravar e solte para enviar';
+
+  @override
+  String get voiceSlide => '‹ Cancelar    Para cima: fixar';
+
+  @override
+  String get voiceDenied => 'Permita o microfone nas configurações do telefone';
+
+  @override
+  String get attachCamera => 'Câmera';
 }

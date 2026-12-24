@@ -8,6 +8,7 @@ import '../core/calls/screen_overlay.dart';
 import '../core/desktop/desktop.dart';
 import '../core/messaging/presence.dart';
 import '../core/messaging/secret.dart';
+import '../core/notifications/call_service.dart';
 import '../core/notifications/notifications.dart';
 import '../core/platform.dart';
 import '../core/update/update.dart';
@@ -67,6 +68,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(micEffectsProvider);
     ref.watch(micMemoryProvider);
     ref.watch(incomingRingProvider);
+    ref.watch(callServiceProvider);
     ref.watch(screenPenProvider);
     ref.watch(drawHotkeysProvider);
     ref.watch(controlPanelProvider);

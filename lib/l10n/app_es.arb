@@ -1536,5 +1536,11 @@
   "proposalForward": "No conoces a esta persona: la invitación se envió a {name}, que puede reenviarla",
   "msgSelectText": "Seleccionar texto",
   "attachMedia": "Foto o vídeo",
-  "attachFile": "Archivo"
+  "attachFile": "Archivo",
+  "callChannel": "Llamada en curso",
+  "voiceMessage": "Mensaje de voz",
+  "voiceHold": "Mantén pulsado para grabar y suelta para enviar",
+  "voiceSlide": "‹ Cancelar    Arriba: fijar",
+  "voiceDenied": "Permite el micrófono en los ajustes del teléfono",
+  "attachCamera": "Cámara"
 }

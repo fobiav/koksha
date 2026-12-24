@@ -9338,6 +9338,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'File'**
   String get attachFile;
+
+  /// No description provided for @callChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current call'**
+  String get callChannel;
+
+  /// No description provided for @voiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get voiceMessage;
+
+  /// No description provided for @voiceHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to record, release to send'**
+  String get voiceHold;
+
+  /// No description provided for @voiceSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'‹ Cancel    Up to lock'**
+  String get voiceSlide;
+
+  /// No description provided for @voiceDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone in the settings of the phone'**
+  String get voiceDenied;
+
+  /// No description provided for @attachCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get attachCamera;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

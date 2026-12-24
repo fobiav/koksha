@@ -1,0 +1,31 @@
+import 'package:koksha/core/notifications/notifications.dart';
+
+class FakeNotifications implements SystemNotifications {
+  final shown = <({int id, String title, String body, String payload, String? image})>[];
+  void Function(String payload)? tap;
+
+  @override
+  Future<void> init(void Function(String payload) onTap) async => tap = onTap;
+
+  @override
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+    String? image,
+  }) async => shown.add((id: id, title: title, body: body, payload: payload, image: image));
+
+  @override
+  Future<void> showCall({
+    required String title,
+    required String payload,
+    required bool mic,
+    required bool camera,
+  }) async => calls.add('$title $payload mic:$mic camera:$camera');
+
+  @override
+  Future<void> hideCall() async => calls.add('end');
+
+  final calls = <String>[];
+}

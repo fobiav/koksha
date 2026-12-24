@@ -5,6 +5,7 @@ import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/navigation.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/voice_recorder.dart';
 import 'package:koksha/features/chats/state/chats_state.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
@@ -30,13 +31,38 @@ const _room = RoomItem(
   markedUnread: false,
 );
 
+class _Recorder implements VoiceRecorder {
+  final log = <String>[];
+
+  @override
+  Future<bool> start() async {
+    log.add('start');
+    return true;
+  }
+
+  @override
+  Future<String?> stop() async {
+    log.add('stop');
+    return null;
+  }
+
+  @override
+  Future<void> cancel() async => log.add('cancel');
+}
+
 /// The phone layout: larger, with gestures instead of a mouse.
-Future<ProviderContainer> _phone(WidgetTester tester, FakeClient client) async {
+Future<ProviderContainer> _phone(WidgetTester tester, FakeClient client, {VoiceRecorder? recorder}) async {
   // ignore: invalid_use_of_visible_for_testing_member
   debugPhoneOverride = true;
   // ignore: invalid_use_of_visible_for_testing_member
   addTearDown(() => debugPhoneOverride = null);
-  final c = await pumpWithClient(tester, client, const AppBackHost(child: AppShell()), session: fakeSession);
+  final c = await pumpWithClient(
+    tester,
+    client,
+    const AppBackHost(child: AppShell()),
+    session: fakeSession,
+    overrides: [if (recorder != null) voiceRecorderProvider.overrideWithValue(recorder)],
+  );
   tester.view.physicalSize = const Size(400, 850);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Anna'));
@@ -93,6 +119,47 @@ void main() {
     await tester.drag(text, const Offset(-120, 0));
     await tester.pumpAndSettle();
     expect(c.read(composerProvider('!a')).replyTo?.id, '1');
+  });
+
+  testWidgets('phone: a voice message is recorded while the button is held', (tester) async {
+    final recorder = _Recorder();
+    await _phone(tester, FakeClient()..roomList = [_room], recorder: recorder);
+    final button = tester.getCenter(find.byType(AppVoiceButton));
+    Future<void> hold(Offset pull) async {
+      recorder.log.clear();
+      final finger = await tester.startGesture(button);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(AppVoiceStrip), findsOneWidget);
+      await finger.moveBy(pull);
+      await tester.pump(const Duration(milliseconds: 100));
+      await finger.up();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await hold(const Offset(-5, 0));
+    expect(recorder.log, ['start', 'stop']);
+    await hold(const Offset(-120, 0));
+    expect(recorder.log, ['start', 'cancel']);
+    expect(find.byType(AppVoiceStrip), findsNothing);
+    // Pulled up: it goes on by itself until "Send".
+    await hold(const Offset(0, -100));
+    expect(recorder.log, ['start']);
+    expect(find.byType(AppVoiceStrip), findsOneWidget);
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(recorder.log, ['start', 'stop']);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('phone: a chat pulled from the edge closes, a short pull returns it', (tester) async {
+    final c = await _phone(tester, FakeClient()..roomList = [_room]);
+    await tester.timedDragFrom(const Offset(5, 400), const Offset(90, 0), const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(c.read(selectedRoomProvider), '!a');
+    await tester.timedDragFrom(const Offset(5, 400), const Offset(260, 0), const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(c.read(selectedRoomProvider), isNull);
+    expect(find.byType(EditableText), findsOneWidget, reason: 'only the search of the list');
   });
 
   testWidgets('phone: emoji take the place of the keyboard, "Send" comes with the text', (tester) async {

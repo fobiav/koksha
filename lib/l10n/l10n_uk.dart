@@ -5203,4 +5203,22 @@ class L10nUk extends L10n {
 
   @override
   String get attachFile => 'Файл';
+
+  @override
+  String get callChannel => 'Поточний дзвінок';
+
+  @override
+  String get voiceMessage => 'Голосове повідомлення';
+
+  @override
+  String get voiceHold => 'Утримуйте, щоб записати, відпустіть, щоб надіслати';
+
+  @override
+  String get voiceSlide => '‹ Скасувати    Вгору: не тримати';
+
+  @override
+  String get voiceDenied => 'Дозвольте мікрофон у налаштуваннях телефона';
+
+  @override
+  String get attachCamera => 'Камера';
 }

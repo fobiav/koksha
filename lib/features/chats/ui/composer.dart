@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:path_provider/path_provider.dart';
@@ -14,6 +15,7 @@ import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/p2p.dart';
 import '../../../core/messaging/prefs.dart';
+import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
@@ -25,6 +27,11 @@ import 'sticker_view.dart';
 import 'texts.dart';
 
 enum _Panel { emoji, stickers }
+
+enum _From { camera, media, file }
+
+/// A voice message is being recorded: while the button is held or by itself.
+enum _Voice { held, locked }
 
 /// Message field: text, files, reply and edit. Floats above the chat
 /// background.
@@ -84,6 +91,7 @@ class _ComposerState extends ConsumerState<Composer> {
   void dispose() {
     if (_typing) _client?.sendTyping(roomId: _roomId, active: false);
     _typingOff?.cancel();
+    if (_voice != null) _recorder?.cancel().ignore();
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -182,14 +190,24 @@ class _ComposerState extends ConsumerState<Composer> {
   /// [button]: on a phone the gallery and files are opened apart.
   Future<void> _attach([Rect? button]) async {
     final l = L10n.of(context);
-    final type = button == null
-        ? FileType.any
-        : await showAppMenuAbove<FileType>(context, button, [
-            AppMenuItem(FileType.media, l.attachMedia, icon: AppIcons.image),
-            AppMenuItem(FileType.any, l.attachFile, icon: AppIcons.file),
+    final from = button == null
+        ? _From.file
+        : await showAppMenuAbove<_From>(context, button, [
+            AppMenuItem(_From.camera, l.attachCamera, icon: AppIcons.photo),
+            AppMenuItem(_From.media, l.attachMedia, icon: AppIcons.image),
+            AppMenuItem(_From.file, l.attachFile, icon: AppIcons.file),
           ]);
-    if (type == null) return;
-    final picked = await FilePicker.pickFiles(type: type);
+    if (from == null) return;
+    if (from == _From.camera) {
+      try {
+        final photo = await ImagePicker().pickImage(source: ImageSource.camera);
+        if (photo != null) await _attachFiles([photo.path]);
+      } on PlatformException catch (e) {
+        if (mounted) showError(context, e);
+      }
+      return;
+    }
+    final picked = await FilePicker.pickFiles(type: from == _From.media ? FileType.media : FileType.any);
     final paths = picked.map((f) => f.path).whereType<String>().toList();
     await _attachFiles(paths);
   }
@@ -260,6 +278,47 @@ class _ComposerState extends ConsumerState<Composer> {
         caption = '';
       }
       _text.clear();
+      ref.read(composerProvider(_roomId).notifier).clear();
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  _Voice? _voice;
+  VoiceRecorder? _recorder;
+
+  Future<void> _startVoice() async {
+    final recorder = ref.read(voiceRecorderProvider);
+    _recorder = recorder;
+    setState(() => _voice = _Voice.held);
+    try {
+      final allowed = await recorder.start();
+      // Released while the system was asking for the microphone.
+      if (allowed && _voice == null) return await recorder.cancel();
+      if (allowed || !mounted) return;
+      showAppToast(context, L10n.of(context).voiceDenied);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+    if (mounted) setState(() => _voice = null);
+  }
+
+  Future<void> _cancelVoice() async {
+    setState(() => _voice = null);
+    await _recorder?.cancel();
+  }
+
+  Future<void> _sendVoice() async {
+    final c = ref.read(clientProvider);
+    setState(() => _voice = null);
+    try {
+      final path = await _recorder?.stop();
+      if (path == null || c == null || !mounted) return;
+      setState(() => _uploading = true);
+      await _upload(c, [path], '', const SendOptions(silent: false, spoiler: false));
+      if (!mounted) return;
       ref.read(composerProvider(_roomId).notifier).clear();
     } catch (e) {
       if (mounted) showError(context, e);
@@ -378,29 +437,37 @@ class _ComposerState extends ConsumerState<Composer> {
             crossAxisAlignment: CrossAxisAlignment.end,
             spacing: 4,
             children: [
-              phone ? emoji : attach,
-              Expanded(
-                child: CallbackShortcuts(
-                  bindings: formatShortcuts(_text),
-                  child: AppTextField(
-                    bare: true,
-                    controller: _text,
-                    focusNode: _focus,
-                    hint: hint,
-                    maxLines: 10,
-                    minLines: 1,
-                    // On a phone Enter starts a new line, there is a button to send.
-                    submitOnEnter: !phone,
-                    onKey: _onKey,
-                    onPaste: _paste,
-                    selectionBar: FormatBar(_text),
-                    autofocus: !phone,
-                    onChanged: _onChanged,
-                    onSubmitted: (_) => _send(),
+              if (_voice == null)
+                phone ? emoji : attach
+              else if (_voice == _Voice.locked)
+                AppIconButton(icon: AppIcons.delete, size: 40, tooltip: l.commonCancel, onPressed: _cancelVoice),
+              if (_voice case final voice?)
+                Expanded(child: AppVoiceStrip(hint: voice == _Voice.held ? l.voiceSlide : l.voiceMessage))
+              else
+                Expanded(
+                  child: CallbackShortcuts(
+                    bindings: formatShortcuts(_text),
+                    child: AppTextField(
+                      bare: true,
+                      controller: _text,
+                      focusNode: _focus,
+                      hint: hint,
+                      maxLines: 10,
+                      minLines: 1,
+                      // On a phone Enter starts a new line, there is a button to send.
+                      submitOnEnter: !phone,
+                      onKey: _onKey,
+                      onPaste: _paste,
+                      selectionBar: FormatBar(_text),
+                      autofocus: !phone,
+                      onChanged: _onChanged,
+                      onSubmitted: (_) => _send(),
+                    ),
                   ),
                 ),
-              ),
-              if (phone)
+              if (_voice != null)
+                const SizedBox.shrink()
+              else if (phone)
                 attach
               else ...[
                 AppIconButton(
@@ -413,17 +480,27 @@ class _ComposerState extends ConsumerState<Composer> {
                 emoji,
               ],
               ListenableBuilder(
+                key: const ValueKey('send'),
                 listenable: _text,
-                // As in Telegram, on a phone the button comes with the text.
-                builder: (_, _) => phone && _text.text.trim().isEmpty
-                    ? const SizedBox.shrink()
+                // As in Telegram, on a phone the button comes with the text,
+                // without it voice messages are recorded.
+                builder: (_, _) => phone && _text.text.trim().isEmpty && mode.editing == null && _voice != _Voice.locked
+                    ? AppVoiceButton(
+                        tooltip: l.voiceMessage,
+                        recording: _voice != null,
+                        onTap: () => showAppToast(context, l.voiceHold),
+                        onStart: _startVoice,
+                        onSend: _sendVoice,
+                        onCancel: _cancelVoice,
+                        onLock: () => setState(() => _voice = _Voice.locked),
+                      )
                     : AppIconButton(
                         size: 40,
                         accent: true,
                         icon: AppIcons.send,
                         tooltip: l.composerSend,
-                        onPressed: _send,
-                        onMenu: _sendMenu,
+                        onPressed: _voice == null ? _send : _sendVoice,
+                        onMenu: _voice == null ? _sendMenu : null,
                       ),
               ),
             ],

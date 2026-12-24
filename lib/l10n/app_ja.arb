@@ -1536,5 +1536,11 @@
   "proposalForward": "この人とは知り合いではないため、招待は {name} に送信されました。転送してもらってください",
   "msgSelectText": "テキストを選択",
   "attachMedia": "写真または動画",
-  "attachFile": "ファイル"
+  "attachFile": "ファイル",
+  "callChannel": "通話中",
+  "voiceMessage": "音声メッセージ",
+  "voiceHold": "長押しで録音、離すと送信",
+  "voiceSlide": "‹ 取消　　上へ：固定",
+  "voiceDenied": "端末の設定でマイクを許可してください",
+  "attachCamera": "カメラ"
 }

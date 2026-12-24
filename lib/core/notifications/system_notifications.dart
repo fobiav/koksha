@@ -22,6 +22,12 @@ abstract interface class SystemNotifications {
     required String payload,
     String? image,
   });
+
+  /// Android: a permanent notification of the current call, with which the
+  /// system lets it go on when the app is not on the screen. [mic] and [camera]:
+  /// what the call uses; allowed only while the app is on the screen.
+  Future<void> showCall({required String title, required String payload, required bool mic, required bool camera});
+  Future<void> hideCall();
 }
 
 /// Real notifications of Windows, Android and Linux.
@@ -32,6 +38,11 @@ class LocalSystemNotifications implements SystemNotifications {
   bool _ready = false;
 
   static const _channelId = 'messages';
+  static const _callChannelId = 'call';
+  static const _callId = 1;
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   /// Texts in the current language.
   final L10n Function() _texts;
@@ -59,9 +70,7 @@ class LocalSystemNotifications implements SystemNotifications {
         ) ??
         false;
     if (isAndroid) {
-      await _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
+      await _android?.requestNotificationsPermission();
       // The app was opened by pressing a notification.
       final launch = await _plugin.getNotificationAppLaunchDetails();
       final r = launch?.notificationResponse;
@@ -108,4 +117,40 @@ class LocalSystemNotifications implements SystemNotifications {
       ),
     );
   }
+
+  @override
+  Future<void> showCall({
+    required String title,
+    required String payload,
+    required bool mic,
+    required bool camera,
+  }) async {
+    if (!_ready) return;
+    await _android?.startForegroundService(
+      id: _callId,
+      title: title,
+      body: _l.callChannel,
+      payload: payload,
+      // Killed together with the app: a call cannot be restored by the service.
+      startType: AndroidServiceStartType.startNotSticky,
+      foregroundServiceTypes: {
+        AndroidServiceForegroundType.foregroundServiceTypeMediaPlayback,
+        if (mic) AndroidServiceForegroundType.foregroundServiceTypeMicrophone,
+        if (camera) AndroidServiceForegroundType.foregroundServiceTypeCamera,
+      },
+      notificationDetails: AndroidNotificationDetails(
+        _callChannelId,
+        _l.callChannel,
+        importance: Importance.low,
+        priority: Priority.low,
+        category: AndroidNotificationCategory.call,
+        ongoing: true,
+        autoCancel: false,
+        usesChronometer: true,
+      ),
+    );
+  }
+
+  @override
+  Future<void> hideCall() async => _android?.stopForegroundService();
 }
