@@ -514,9 +514,18 @@ fn end_process(pid: u32, app: &Path) -> bool {
         .is_ok_and(|s| s.success())
 }
 
-/// The app is closing: if it has not in this time, it hangs (a driver or a library does not let go)
-/// and is ended. A hung app cannot be started again or updated. Everything is saved by now.
+/// Time to write down where a closing app hangs before it is ended.
+const REPORT: Duration = Duration::from_millis(500);
+
+/// Called from the thread that closes the app: if it has not in this time, it hangs (a driver or a
+/// library does not let go) and is ended. A hung app cannot be started again or updated. Everything
+/// is saved by now.
 pub fn exit_within(limit: Duration) {
+    let closing = crate::crash::thread_id();
+    std::thread::spawn(move || {
+        std::thread::sleep(limit.saturating_sub(REPORT));
+        crate::crash::report_hang(closing);
+    });
     std::thread::spawn(move || {
         std::thread::sleep(limit);
         end_self();

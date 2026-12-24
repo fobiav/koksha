@@ -1,12 +1,23 @@
 //! A crash of native code leaves a line in the log of the app: what happened and in which library.
-//! Without it such an app just disappears and nobody can tell why. Windows only.
+//! Without it such an app just disappears and nobody can tell why. The same goes for an app that
+//! hangs while closing. Windows only.
 
 /// Called before anything else: the start itself may crash.
 #[cfg(not(windows))]
 pub fn watch() {}
 
+/// Writes to the log where the given thread stands.
+#[cfg(not(windows))]
+pub fn report_hang(_thread: u32) {}
+
+/// The thread this is called from.
+#[cfg(not(windows))]
+pub fn thread_id() -> u32 {
+    0
+}
+
 #[cfg(windows)]
-pub use windows_only::watch;
+pub use windows_only::{report_hang, thread_id, watch};
 
 #[cfg(windows)]
 mod windows_only {
@@ -15,13 +26,19 @@ mod windows_only {
     use std::io::Write as _;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use windows::Win32::Foundation::{HMODULE, MAX_PATH};
+    use windows::Win32::Foundation::{CloseHandle, HMODULE, MAX_PATH};
     use windows::Win32::System::Diagnostics::Debug::{
-        EXCEPTION_POINTERS, RtlCaptureStackBackTrace, SetUnhandledExceptionFilter,
+        CONTEXT, CONTEXT_FULL_AMD64, EXCEPTION_POINTERS, GetThreadContext,
+        RtlCaptureStackBackTrace, RtlLookupFunctionEntry, RtlVirtualUnwind,
+        SetUnhandledExceptionFilter, UNW_FLAG_NHANDLER,
     };
     use windows::Win32::System::LibraryLoader::{
         GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
         GetModuleFileNameW, GetModuleHandleExW,
+    };
+    use windows::Win32::System::Threading::{
+        GetCurrentThreadId, OpenThread, ResumeThread, SuspendThread, THREAD_GET_CONTEXT,
+        THREAD_SUSPEND_RESUME,
     };
     use windows::core::PCWSTR;
 
@@ -79,7 +96,13 @@ mod windows_only {
         let mut frames = [std::ptr::null_mut(); 40];
         // SAFETY: the buffer is ours, its length is known from the slice.
         let count = unsafe { RtlCaptureStackBackTrace(0, &mut frames, None) };
-        for f in &frames[..usize::from(count)] {
+        log(text, &frames[..usize::from(count)]);
+        CONTINUE_SEARCH
+    }
+
+    /// Adds the line and the calls below it to the log.
+    fn log(mut text: String, frames: &[*mut c_void]) {
+        for f in frames {
             let _ = write!(text, "\n  {}", place(*f));
         }
         text.push('\n');
@@ -90,6 +113,102 @@ mod windows_only {
         {
             let _ = file.write_all(text.as_bytes());
         }
-        CONTINUE_SEARCH
+    }
+
+    pub fn thread_id() -> u32 {
+        // SAFETY: only asks for a number.
+        unsafe { GetCurrentThreadId() }
+    }
+
+    /// May itself wait forever for what the hung thread holds, so nothing should depend on it.
+    pub fn report_hang(thread: u32) {
+        let mut frames = [std::ptr::null_mut(); 40];
+        let count = stack_of(thread, &mut frames);
+        log(
+            String::from("Closing hangs, the app is ended"),
+            &frames[..count],
+        );
+    }
+
+    /// The system wants the registers of a thread aligned.
+    #[repr(align(16))]
+    struct Registers(CONTEXT);
+
+    /// Return addresses of a thread of this app. How many were found.
+    fn stack_of(thread: u32, frames: &mut [*mut c_void]) -> usize {
+        let mut count = 0;
+        // SAFETY: the thread is stopped while its stack is read. Nothing is allocated meanwhile: it
+        // may hold the lock of the heap.
+        unsafe {
+            let access = THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME;
+            let Ok(handle) = OpenThread(access, false, thread) else {
+                return 0;
+            };
+            let mut registers = Registers(CONTEXT {
+                ContextFlags: CONTEXT_FULL_AMD64,
+                ..Default::default()
+            });
+            let at = &mut registers.0;
+            if SuspendThread(handle) != u32::MAX {
+                if GetThreadContext(handle, at).is_ok() {
+                    while count < frames.len() && at.Rip != 0 {
+                        frames[count] = at.Rip as *mut c_void;
+                        count += 1;
+                        let mut base = 0;
+                        let function = RtlLookupFunctionEntry(at.Rip, &mut base, None);
+                        if function.is_null() {
+                            // The very place of waiting has no record: it did not touch the stack,
+                            // so the return address is on top.
+                            if count > 1 || at.Rsp == 0 {
+                                break;
+                            }
+                            at.Rip = *(at.Rsp as *const u64);
+                            at.Rsp += 8;
+                            continue;
+                        }
+                        let (mut data, mut frame) = (std::ptr::null_mut(), 0);
+                        RtlVirtualUnwind(
+                            UNW_FLAG_NHANDLER,
+                            base,
+                            at.Rip,
+                            function,
+                            at,
+                            &mut data,
+                            &mut frame,
+                            None,
+                        );
+                    }
+                }
+                ResumeThread(handle);
+            }
+            let _ = CloseHandle(handle);
+        }
+        count
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn the_stack_of_a_waiting_thread() {
+            let (say, hear) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                say.send(thread_id()).expect("the test listens");
+                std::thread::sleep(std::time::Duration::from_secs(30));
+            });
+            let thread = hear.recv().expect("the thread started");
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            let mut frames = [std::ptr::null_mut(); 40];
+            let count = stack_of(thread, &mut frames);
+            let places: Vec<_> = frames[..count].iter().map(|f| place(*f)).collect();
+            assert!(places.len() > 3, "{places:?}");
+            assert!(places[0].starts_with("ntdll.dll+"), "{places:?}");
+            // The way out of the libraries of the system to our own code.
+            assert!(
+                places.iter().any(|p| p.starts_with("koksha_core")),
+                "{places:?}"
+            );
+        }
     }
 }

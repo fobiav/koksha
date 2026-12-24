@@ -63,6 +63,20 @@ jobs:
           Stop; Set-Content "$data\settings.json" '{"a":"b' -NoNewline; Set-Content "$data\settings.json.old" '' -NoNewline
           Start-Process "$dir\koksha.exe"; Start-Sleep 10; State "broken-settings"
           Get-ChildItem $data; Get-Content "$data\koksha.log" -Tail 40
+          Stop
+      - if: always()
+        shell: pwsh
+        run: tool/check_windows_start.ps1 build/windows/x64/runner/Release
+  stack:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - working-directory: rust
+        run: cargo test --lib crash
   close:
     runs-on: windows-2022
     steps:
