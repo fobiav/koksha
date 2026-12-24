@@ -18,6 +18,7 @@ RoomItem _room(
   Role role = Role.owner,
 }) => RoomItem(
   canInvite: role != Role.member,
+  canCreateChannels: role != Role.member,
   proposals: 0,
   roomId: id,
   kind: kind,
@@ -174,7 +175,12 @@ void main() {
     await tester.pumpAndSettle();
     await _open(tester);
     expect(find.text('Anna'), findsOneWidget);
-    await tester.tap(find.text('Voice'));
+    // The chat button opens the channel without joining the call.
+    await tester.tap(find.byTooltip('Voice channel chat').first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Hide chat'), findsWidgets);
+    expect(client.calls, isNot(contains('join !b@example.org')));
+    await tester.tap(find.text('Voice').first);
     await tester.pumpAndSettle();
     expect(client.calls, contains('join !b@example.org'));
     await tester.pump(const Duration(seconds: 4));
@@ -213,8 +219,14 @@ void main() {
   });
 
   testWidgets('channel members: the strip, the list with names, the card', (tester) async {
-    MemberItem person(String name, Role role) =>
-        MemberItem(canInvite: true, address: '$name@example.org', displayName: name, role: role, active: true);
+    MemberItem person(String name, Role role) => MemberItem(
+      canInvite: true,
+      canCreateChannels: false,
+      address: '$name@example.org',
+      displayName: name,
+      role: role,
+      active: true,
+    );
     final client = FakeClient()
       ..spaceList = [_friends()]
       ..roomList = [..._friends().channels]
@@ -236,5 +248,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bob'), findsNothing);
     expect(find.byType(AppMembersRail), findsNothing);
+  });
+
+  testWidgets('channels are created only by those allowed', (tester) async {
+    for (final (role, shown) in [(Role.member, false), (Role.admin, true)]) {
+      final client = FakeClient()
+        ..spaceList = [_friends(role: role)]
+        ..roomList = [..._friends().channels];
+      await pumpWithClient(tester, client, HomeScreen(key: ValueKey(role)));
+      await tester.tap(find.text('Servers'));
+      await tester.pumpAndSettle();
+      await _open(tester);
+      expect(find.byTooltip('New channel'), shown ? findsNWidgets(2) : findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

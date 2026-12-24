@@ -90,7 +90,7 @@ enum ScreenCodec {
 class ScreenShareOptions {
   const ScreenShareOptions({
     this.mode = ScreenMode.both,
-    this.quality = ScreenQuality.sharp,
+    this.quality = ScreenQuality.smooth,
     this.codec = ScreenCodec.vp9,
   });
 
@@ -220,7 +220,8 @@ abstract interface class CallEngine {
 
   /// Share a screen or window (sound on Windows: a screen gives everything
   /// except this app, a window gives only the sound of its program). "Sound
-  /// only" sends no picture at all.
+  /// only" sends no picture at all. If something is shared already, the stream
+  /// changes without ending for those who watch it.
   Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options);
 
   /// Whether my stream is on (picture and sound may be paused).

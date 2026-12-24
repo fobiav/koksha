@@ -12,6 +12,7 @@ FakeClient _client({int unread = 0, int count = 3}) => FakeClient()
   ..roomList = [
     RoomItem(
       canInvite: true,
+      canCreateChannels: true,
       proposals: 0,
       roomId: _room,
       kind: RoomKind.group,

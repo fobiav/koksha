@@ -97,7 +97,7 @@ class CallCameraButton extends ConsumerWidget {
   }
 }
 
-enum _Share { stop, video, sound, pen }
+enum _Share { change, stop, video, sound, pen }
 
 class CallScreenButton extends ConsumerWidget {
   const CallScreenButton({super.key, required this.call});
@@ -110,6 +110,7 @@ class CallScreenButton extends ConsumerWidget {
     final mode = ctl.sharedMode;
     // What this stream lacks from the start is not offered.
     final pick = await showAppMenu<_Share>(context, at, [
+      AppMenuItem(_Share.change, l.screenChange, icon: AppIcons.settings),
       if (mode == ScreenMode.both) ...[
         AppMenuItem(
           _Share.video,
@@ -127,6 +128,8 @@ class CallScreenButton extends ConsumerWidget {
       AppMenuItem(_Share.stop, l.callScreenStop, icon: AppIcons.screenStop, danger: true),
     ]);
     switch (pick) {
+      case _Share.change:
+        if (context.mounted) await pickAndShareScreen(context, ref);
       case _Share.pen:
         ref.read(screenPenProvider.notifier).toggle();
       case _Share.stop:

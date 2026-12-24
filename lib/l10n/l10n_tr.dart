@@ -658,16 +658,7 @@ class L10nTr extends L10n {
   String get profileTitle => 'Profil';
 
   @override
-  String get profileRename => 'Adı değiştir';
-
-  @override
-  String get profileName => 'Ad';
-
-  @override
   String get profileSave => 'Kaydet';
-
-  @override
-  String get profileRenamed => 'Ad değiştirildi';
 
   @override
   String get profileDiscoverable => 'Beni adımla bulabilsinler';
@@ -747,6 +738,76 @@ class L10nTr extends L10n {
   String get settingsSectionCalls => 'Ses ve mikrofon';
 
   @override
+  String get settingsSectionSounds => 'Sesler';
+
+  @override
+  String get soundThemeTitle => 'Ses teması';
+
+  @override
+  String get soundThemeHint =>
+      'Tema, kendi dosyalarınız dışındaki tüm sesleri değiştirir. Aşağıda her biri ayrı ayrı seçilebilir.';
+
+  @override
+  String get soundThemeCalm => 'Sakin';
+
+  @override
+  String get soundThemeNewYear => 'Yılbaşı';
+
+  @override
+  String get soundThemeAlien => 'Uzaylı';
+
+  @override
+  String get soundThemeRetro => '8 bit';
+
+  @override
+  String get soundThemeDrops => 'Damlalar ve kuşlar';
+
+  @override
+  String get soundThemePiano => 'Piyano';
+
+  @override
+  String get soundVolume => 'Uygulama seslerinin düzeyi';
+
+  @override
+  String get soundMessage => 'Yeni mesaj';
+
+  @override
+  String get soundRing => 'Gelen arama';
+
+  @override
+  String get soundRingback => 'Yanıt bekleniyor';
+
+  @override
+  String get soundJoin => 'Biri aramaya katıldı';
+
+  @override
+  String get soundLeave => 'Biri aramadan ayrıldı';
+
+  @override
+  String get soundSwitchOn => 'Mikrofon veya ses açık';
+
+  @override
+  String get soundSwitchOff => 'Mikrofon veya ses kapalı';
+
+  @override
+  String get soundUpdate => 'Güncelleme hazır';
+
+  @override
+  String get soundAsTheme => 'Temadaki gibi';
+
+  @override
+  String get soundNone => 'Ses yok';
+
+  @override
+  String get soundPickFile => 'Dosya seç…';
+
+  @override
+  String get soundListen => 'Dinle';
+
+  @override
+  String get soundTooLarge => 'Dosya çok büyük, en fazla 10 MB olabilir';
+
+  @override
   String get settingNoiseSuppression => 'Gürültü engelleme';
 
   @override
@@ -804,17 +865,17 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get navServers => 'Sunucum';
+  String get navServers => 'Koksha barındırma';
 
   @override
   String get authOwnServer => 'Kendi sunucunu kur';
 
   @override
-  String get serversTitle => 'Sunucum';
+  String get serversTitle => 'Koksha barındırma';
 
   @override
   String get serversIntro =>
-      'Kendi sunucun, Debian veya Ubuntu yüklü herhangi bir VPS\'te çalışır. Adresi, kullanıcı adı ve parola ya da SSH anahtarı gerekir. Parola ve anahtar asla kaydedilmez: uygulama güncelleme veya yedek öncesinde yeniden sorar.';
+      'Koksha\'yı VPS\'inize kurun veya bu bilgisayarda çalıştırın. Kendi sunucun, Debian veya Ubuntu yüklü herhangi bir VPS\'te çalışır. Adresi, kullanıcı adı ve parola ya da SSH anahtarı gerekir. Parola ve anahtar asla kaydedilmez: uygulama güncelleme veya yedek öncesinde yeniden sorar.';
 
   @override
   String get serversEmpty => 'Henüz sunucun yok.';
@@ -922,7 +983,7 @@ class L10nTr extends L10n {
 
   @override
   String get serversHideHint =>
-      'Kurulum sürüyor, “Sunucum” bölümünden izleyebilirsin.';
+      'Kurulum sürüyor, “Koksha barındırma” bölümünden izleyebilirsin.';
 
   @override
   String get serversConfirmKeyTitle => 'Sunucunun anahtarını kontrol et';
@@ -2998,6 +3059,15 @@ class L10nTr extends L10n {
   String get screenOptions => 'Paylaşım denetimleri';
 
   @override
+  String get screenChange => 'Pencereyi ve ayarları değiştir';
+
+  @override
+  String get screenChangeTitle => 'Yayını değiştir';
+
+  @override
+  String get screenChangeApply => 'Uygula';
+
+  @override
   String get screenSoundOnlyOf => 'Yalnızca ses paylaşıyor';
 
   @override
@@ -3801,6 +3871,12 @@ class L10nTr extends L10n {
   String get memberDenyInvite => 'Davet etmeyi yasakla';
 
   @override
+  String get memberAllowChannels => 'Kanal oluşturmaya izin ver';
+
+  @override
+  String get memberDenyChannels => 'Kanal oluşturmayı yasakla';
+
+  @override
   String get memberKickSpace => 'Sunucudan çıkar';
 
   @override
@@ -3819,6 +3895,9 @@ class L10nTr extends L10n {
 
   @override
   String get roleInviter => 'davet edebilir';
+
+  @override
+  String get roleChannelMaker => 'kanal oluşturabilir';
 
   @override
   String get deletePasswordNeeded => 'Hesap parolanı gir';
@@ -3970,7 +4049,7 @@ class L10nTr extends L10n {
 
   @override
   String get profileRealNameHint =>
-      'Aramada seni bulmaya yararlar. Sohbetlerde her zaman yalnızca görünen adın gösterilir.';
+      'Aramada bunlarla bulunabilirsiniz. Sohbetlerde yalnızca aşağıda izin verirseniz görünür.';
 
   @override
   String get profileFirstName => 'Ad';
@@ -4322,7 +4401,7 @@ class L10nTr extends L10n {
 
   @override
   String get adminServersHint =>
-      'Sunucular birbirini kendiliğinden tanır. Güvenilir olanlara hesapların şifreli kopyalarını emanet ederler.';
+      'Sunucular birbirini kendiliğinden tanır. Kararlı olanlara hesapların şifreli kopyalarını emanet ederler. Birden fazla sunucunuz varsa her birinde diğerlerini güvenilen olarak işaretleyin.';
 
   @override
   String get adminBackedUp => 'Yedek kopyası olan kişiler';
@@ -4360,6 +4439,28 @@ class L10nTr extends L10n {
 
   @override
   String get adminServerTelegram => 'çıkartmalarda yardım ediyor';
+
+  @override
+  String get adminServerTrusted => 'güvenilen';
+
+  @override
+  String get adminServerTrust => 'Güven';
+
+  @override
+  String get adminServerUntrust => 'Güvenmeyi bırak';
+
+  @override
+  String get adminServerTrustNew => 'Bu benim sunucum, ona güven';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain artık güvenilen bir sunucu. Orada da bu sunucuyu işaretleyin: güven tek yönlüdür.';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain artık güvenilen sunucu değil';
+  }
 
   @override
   String get backupServerSearching =>
@@ -4504,6 +4605,13 @@ class L10nTr extends L10n {
   @override
   String get setFederationAllowHelp =>
       'Boş değilse yalnızca onlarla bağlantı kurulur. Virgülle ayrılmış alan adları.';
+
+  @override
+  String get setTrusted => 'Güvenilen sunucular';
+
+  @override
+  String get setTrustedHelp =>
+      'Diğer sunucularınız. Güvenilen sunucular arasında istek sınırı yoktur, yedek kopyalar için ilk tercihtirler ve Telegram çıkartmalarını paylaşırlar. Bu sunucuyu onlara da ekleyin. Virgülle ayrılmış alan adları.';
 
   @override
   String get setFederationPeers => 'Bilinen sunucuları göster';
@@ -4755,4 +4863,23 @@ class L10nTr extends L10n {
 
   @override
   String get profilePhoto => 'Profil fotoğrafı';
+
+  @override
+  String get profileNickname => 'Takma ad';
+
+  @override
+  String get profileNicknameEmoji => 'Emoji ekle';
+
+  @override
+  String get profileShowRealName => 'Adı ve soyadı göster';
+
+  @override
+  String get profileShowRealNameHint =>
+      'Herkes görür: sohbetlerde, gruplarda ve aramada.';
+
+  @override
+  String get profileNameLook => 'Adın görünümü';
+
+  @override
+  String get profileNamePreview => 'Diğerleri şunu görür';
 }

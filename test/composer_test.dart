@@ -25,6 +25,7 @@ const _peer = 'anna@example.org';
 
 RoomItem _room(String id, RoomKind kind, String title) => RoomItem(
   canInvite: true,
+  canCreateChannels: true,
   proposals: 0,
   roomId: id,
   kind: kind,

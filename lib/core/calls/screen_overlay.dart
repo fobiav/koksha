@@ -179,7 +179,10 @@ final screenDrawingsProvider = Provider<void>((ref) {
     overlay.show(source, ref.read(drawingProvider.notifier).board(screenBoard(me)));
   }
 
-  ref.listen(activeCallProvider.select((c) => (c?.call.callId, c?.screenOn, c?.sharing)), (_, _) => update());
+  ref.listen(
+    activeCallProvider.select((c) => (c?.call.callId, c?.screenOn, c?.sharing, c?.sharedId)),
+    (_, _) => update(),
+  );
   ref.listen(drawingProvider.select((d) => d.used), (_, _) => update());
   ref.onDispose(() {
     if (shown) overlay.hide();
@@ -206,6 +209,8 @@ class ScreenPen extends Notifier<bool> {
   @override
   bool build() {
     ref.listen(activeCallProvider.select((c) => c?.screenOn ?? false), (_, sharing) => _watch(sharing));
+    // Another window: the pen was over the old one.
+    ref.listen(activeCallProvider.select((c) => c?.sharedId), (_, _) => stop());
     ref.listen(drawingProvider.select((d) => d.brush.tool), (_, _) => _capture());
     final overlay = ref.read(screenOverlayProvider);
     ref.onDispose(() {

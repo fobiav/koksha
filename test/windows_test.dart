@@ -14,6 +14,7 @@ import 'support/fake_windows.dart';
 
 RoomItem _dm(String id, String name) => RoomItem(
   canInvite: true,
+  canCreateChannels: true,
   proposals: 0,
   roomId: id,
   kind: RoomKind.dm,

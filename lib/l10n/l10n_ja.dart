@@ -643,16 +643,7 @@ class L10nJa extends L10n {
   String get profileTitle => 'プロフィール';
 
   @override
-  String get profileRename => '名前を変更';
-
-  @override
-  String get profileName => '名前';
-
-  @override
   String get profileSave => '保存';
-
-  @override
-  String get profileRenamed => '名前を変更しました';
 
   @override
   String get profileDiscoverable => '名前で見つけられるようにする';
@@ -732,6 +723,75 @@ class L10nJa extends L10n {
   String get settingsSectionCalls => '音声とマイク';
 
   @override
+  String get settingsSectionSounds => 'サウンド';
+
+  @override
+  String get soundThemeTitle => 'サウンドテーマ';
+
+  @override
+  String get soundThemeHint => 'テーマは、自分のファイル以外のすべての音を変更します。下で一つずつ選ぶこともできます。';
+
+  @override
+  String get soundThemeCalm => '穏やか';
+
+  @override
+  String get soundThemeNewYear => 'お正月';
+
+  @override
+  String get soundThemeAlien => 'エイリアン';
+
+  @override
+  String get soundThemeRetro => '8ビット';
+
+  @override
+  String get soundThemeDrops => '水滴と鳥';
+
+  @override
+  String get soundThemePiano => 'ピアノ';
+
+  @override
+  String get soundVolume => 'アプリの音の音量';
+
+  @override
+  String get soundMessage => '新しいメッセージ';
+
+  @override
+  String get soundRing => '着信';
+
+  @override
+  String get soundRingback => '応答待ち';
+
+  @override
+  String get soundJoin => '誰かが通話に参加';
+
+  @override
+  String get soundLeave => '誰かが通話から退出';
+
+  @override
+  String get soundSwitchOn => 'マイクまたは音声オン';
+
+  @override
+  String get soundSwitchOff => 'マイクまたは音声オフ';
+
+  @override
+  String get soundUpdate => 'アップデートの準備完了';
+
+  @override
+  String get soundAsTheme => 'テーマに合わせる';
+
+  @override
+  String get soundNone => '音なし';
+
+  @override
+  String get soundPickFile => 'ファイルを選択…';
+
+  @override
+  String get soundListen => '試聴';
+
+  @override
+  String get soundTooLarge => 'ファイルが大きすぎます。最大10 MBです';
+
+  @override
   String get settingNoiseSuppression => 'ノイズ除去';
 
   @override
@@ -785,17 +845,17 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get navServers => 'マイサーバー';
+  String get navServers => 'Kokshaをホストする';
 
   @override
   String get authOwnServer => '自分のサーバーを立てる';
 
   @override
-  String get serversTitle => 'マイサーバー';
+  String get serversTitle => 'Kokshaをホストする';
 
   @override
   String get serversIntro =>
-      '自分のサーバーは Debian または Ubuntu の VPS で動きます。アドレス、ユーザー名、パスワードまたは SSH 鍵が必要です。パスワードと鍵は保存されず、更新やバックアップの前に毎回入力します。';
+      'KokshaをVPSにインストールするか、このパソコンで動かせます。自分のサーバーは Debian または Ubuntu の VPS で動きます。アドレス、ユーザー名、パスワードまたは SSH 鍵が必要です。パスワードと鍵は保存されず、更新やバックアップの前に毎回入力します。';
 
   @override
   String get serversEmpty => 'まだサーバーがありません。';
@@ -900,7 +960,7 @@ class L10nJa extends L10n {
   String get serversHide => '隠す';
 
   @override
-  String get serversHideHint => 'インストールは続いています。「マイサーバー」で進み具合を確認できます。';
+  String get serversHideHint => 'インストールは続いています。「Kokshaをホストする」で進み具合を確認できます。';
 
   @override
   String get serversConfirmKeyTitle => 'サーバーの鍵を確認してください';
@@ -2941,6 +3001,15 @@ class L10nJa extends L10n {
   String get screenOptions => '共有の操作';
 
   @override
+  String get screenChange => 'ウィンドウと設定を変更';
+
+  @override
+  String get screenChangeTitle => '配信を変更';
+
+  @override
+  String get screenChangeApply => '適用';
+
+  @override
   String get screenSoundOnlyOf => '音声のみ共有中';
 
   @override
@@ -3729,6 +3798,12 @@ class L10nJa extends L10n {
   String get memberDenyInvite => '招待を禁止';
 
   @override
+  String get memberAllowChannels => 'チャンネル作成を許可';
+
+  @override
+  String get memberDenyChannels => 'チャンネル作成を禁止';
+
+  @override
   String get memberKickSpace => 'サーバーから外す';
 
   @override
@@ -3747,6 +3822,9 @@ class L10nJa extends L10n {
 
   @override
   String get roleInviter => '招待できる';
+
+  @override
+  String get roleChannelMaker => 'チャンネルを作成できる';
 
   @override
   String get deletePasswordNeeded => 'アカウントのパスワードを入力してください';
@@ -3891,7 +3969,8 @@ class L10nJa extends L10n {
   String get profileRealName => '氏名';
 
   @override
-  String get profileRealNameHint => '検索であなたを見つけるために使われます。チャットには常に表示名だけが出ます。';
+  String get profileRealNameHint =>
+      '検索で見つけてもらうために使われます。チャットでは、下で許可した場合だけ表示されます。';
 
   @override
   String get profileFirstName => '名';
@@ -4239,7 +4318,7 @@ class L10nJa extends L10n {
 
   @override
   String get adminServersHint =>
-      'サーバー同士は自動で知り合います。信頼できるサーバーには、アカウントの暗号化されたコピーを預けます。';
+      'サーバー同士は自動で知り合います。安定したサーバーには、アカウントの暗号化されたコピーを預けます。複数のサーバーをお持ちの場合は、それぞれで互いを信頼済みにしてください。';
 
   @override
   String get adminBackedUp => '予備コピーのある人';
@@ -4277,6 +4356,28 @@ class L10nJa extends L10n {
 
   @override
   String get adminServerTelegram => 'スタンプを手伝う';
+
+  @override
+  String get adminServerTrusted => '信頼済み';
+
+  @override
+  String get adminServerTrust => '信頼する';
+
+  @override
+  String get adminServerUntrust => '信頼を解除';
+
+  @override
+  String get adminServerTrustNew => '自分のサーバーとして信頼する';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain を信頼済みにしました。信頼は一方向なので、相手側でもこのサーバーを信頼済みにしてください。';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain の信頼を解除しました';
+  }
 
   @override
   String get backupServerSearching => '合うサーバーがまだなく、コピーは保管されていません';
@@ -4413,6 +4514,13 @@ class L10nJa extends L10n {
   @override
   String get setFederationAllowHelp =>
       '空欄でなければ、ここにあるサーバーとだけ接続します。ドメインをコンマで区切ります。';
+
+  @override
+  String get setTrusted => '信頼済みサーバー';
+
+  @override
+  String get setTrustedHelp =>
+      'あなたの他のサーバーです。信頼済みサーバー間ではリクエスト数の制限がなく、バックアップの保存先として優先され、Telegramのスタンプも共有します。相手側にもこのサーバーを登録してください。ドメインをコンマで区切ります。';
 
   @override
   String get setFederationPeers => '知っているサーバーを公開';
@@ -4655,4 +4763,22 @@ class L10nJa extends L10n {
 
   @override
   String get profilePhoto => 'プロフィール写真';
+
+  @override
+  String get profileNickname => 'ニックネーム';
+
+  @override
+  String get profileNicknameEmoji => '絵文字を追加';
+
+  @override
+  String get profileShowRealName => '姓名を表示する';
+
+  @override
+  String get profileShowRealNameHint => 'チャット、グループ、検索で全員に見えます。';
+
+  @override
+  String get profileNameLook => '名前の表示形式';
+
+  @override
+  String get profileNamePreview => '相手に見える名前';
 }

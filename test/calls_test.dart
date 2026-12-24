@@ -214,15 +214,19 @@ void main() {
     await ctl.startScreenShare(window);
     expect(engine.sharing?.id, '42');
     expect(engine.shareOptions?.mode, ScreenMode.video);
-    expect(engine.shareOptions?.quality, ScreenQuality.sharp);
+    expect(engine.shareOptions?.quality, ScreenQuality.smooth);
     expect(engine.shareOptions?.codec, ScreenCodec.vp9);
 
     debugWindowsOverride = true;
     addTearDown(() => debugWindowsOverride = null);
     c.read(settingsProvider.notifier)
       ..set(screenModeSetting, ScreenMode.sound)
+      ..set(screenQualitySetting, ScreenQuality.sharp)
       ..set(screenQualitySetting, ScreenQuality.smooth);
-    await ctl.startScreenShare(window);
+    // Without stopping: another window and other settings.
+    await ctl.startScreenShare(const ScreenSource(id: '43', name: 'Editor', window: true));
+    expect(engine.sharing?.id, '43');
+    expect(c.read(activeCallProvider)?.sharedId, '43');
     expect(engine.shareOptions?.mode, ScreenMode.sound);
     expect(engine.shareOptions?.quality.fps, 60);
     expect(c.read(activeCallProvider)?.sharing, isTrue);
@@ -239,6 +243,7 @@ void main() {
     client.roomList = [
       const RoomItem(
         canInvite: true,
+        canCreateChannels: true,
         proposals: 0,
         roomId: '!r',
         kind: RoomKind.dm,
@@ -259,7 +264,7 @@ void main() {
     final c = container();
     final ctl = c.read(activeCallProvider.notifier);
     await ctl.join('!r');
-    expect(sounds.looping, {LoopSound.ringback});
+    expect(sounds.looping, {AppSound.ringback});
 
     client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)])));
     await flush();
@@ -444,6 +449,7 @@ void main() {
 
   RoomItem roomOf(RoomKind kind, Role role) => RoomItem(
     canInvite: true,
+    canCreateChannels: true,
     proposals: 0,
     roomId: '!r',
     kind: kind,
@@ -978,6 +984,7 @@ void main() {
         JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     const room = RoomItem(
       canInvite: true,
+      canCreateChannels: true,
       proposals: 0,
       roomId: '!r',
       kind: RoomKind.dm,
@@ -1176,5 +1183,27 @@ void main() {
     await tester.tap(find.byTooltip('Arrow'));
     await tester.pump();
     expect(c.read(drawingProvider).brush.tool, DrawTool.arrow);
+
+    // Its button closes the board even with a drawing on it.
+    final draw = c.read(drawingProvider.notifier);
+    draw.draw(
+      sharedBoard,
+      DrawStroke(
+        id: draw.newId(),
+        author: draw.me,
+        tool: DrawTool.pen,
+        color: 0xFFFF0000,
+        width: 4,
+        points: const [Offset(0.1, 0.1)],
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Close the whiteboard').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppDrawSurface), findsNothing);
+    await tester.tap(find.byTooltip('Open the whiteboard'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppDrawSurface), findsOneWidget);
+    expect(draw.board(sharedBoard).strokes, hasLength(1), reason: 'the drawing is kept');
   });
 }

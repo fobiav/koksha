@@ -265,6 +265,7 @@ class _Servers extends ConsumerStatefulWidget {
 
 class _ServersState extends ConsumerState<_Servers> {
   final _domain = TextEditingController();
+  var _trustNew = false;
   var _busy = false;
 
   @override
@@ -277,12 +278,35 @@ class _ServersState extends ConsumerState<_Servers> {
     final l = L10n.of(context);
     final domain = _domain.text.trim().toLowerCase();
     if (domain.isEmpty || _busy) return;
+    final trusted = ref.read(trustedServersProvider);
+    await _run(() async {
+      await ref.read(adminControllerProvider).addServer(domain);
+      if (_trustNew && trusted != null) {
+        await ref.read(adminControllerProvider).trust(domain, true, trusted);
+        _trustNew = false;
+        _domain.clear();
+        return l.adminServerTrustDone(domain);
+      }
+      _domain.clear();
+      return l.adminServerAdded(domain);
+    });
+  }
+
+  Future<void> _trust(String domain, bool on, List<String> now) async {
+    final l = L10n.of(context);
+    await _run(() async {
+      await ref.read(adminControllerProvider).trust(domain, on, now);
+      return on ? l.adminServerTrustDone(domain) : l.adminServerUntrustDone(domain);
+    });
+  }
+
+  /// One change at a time; [change] returns what to say afterwards.
+  Future<void> _run(Future<String> Function() change) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      await ref.read(adminControllerProvider).addServer(domain);
-      if (!mounted) return;
-      _domain.clear();
-      showAppToast(context, l.adminServerAdded(domain), tone: AppStatusTone.success);
+      final done = await change();
+      if (mounted) showAppToast(context, done, tone: AppStatusTone.success);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -293,6 +317,7 @@ class _ServersState extends ConsumerState<_Servers> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final trusted = ref.watch(trustedServersProvider);
     return _Loaded(
       value: ref.watch(adminServersProvider),
       builder: (known) => Column(
@@ -317,6 +342,12 @@ class _ServersState extends ConsumerState<_Servers> {
               AppButton(label: l.adminServerAdd, busy: _busy, onPressed: _add),
             ],
           ),
+          if (trusted != null)
+            AppCheckbox(
+              value: _trustNew,
+              label: l.adminServerTrustNew,
+              onChanged: _busy ? null : (v) => setState(() => _trustNew = v),
+            ),
           const AppGap.m(),
           if (known.servers.isEmpty) AppText.muted(l.adminServersEmpty),
           for (final s in known.servers)
@@ -324,6 +355,7 @@ class _ServersState extends ConsumerState<_Servers> {
               leading: const AppIcon(AppIcons.server),
               title: s.domain,
               subtitle: [
+                if (s.trusted) l.adminServerTrusted,
                 if (s.downSince case final since?)
                   l.adminServerDown(formatWhen(since.toInt(), l))
                 else if (s.lastOkAt != null)
@@ -332,6 +364,14 @@ class _ServersState extends ConsumerState<_Servers> {
                 if (s.mirrors) l.adminServerMirrors,
                 if (s.telegram) l.adminServerTelegram,
               ].join(' · '),
+              trailing: trusted == null
+                  ? null
+                  : AppIconButton(
+                      icon: AppIcons.trust,
+                      tooltip: s.trusted ? l.adminServerUntrust : l.adminServerTrust,
+                      active: s.trusted,
+                      onPressed: _busy ? null : () => _trust(s.domain, !s.trusted, trusted),
+                    ),
             ),
         ],
       ),

@@ -658,16 +658,7 @@ class L10nEn extends L10n {
   String get profileTitle => 'Profile';
 
   @override
-  String get profileRename => 'Change name';
-
-  @override
-  String get profileName => 'Name';
-
-  @override
   String get profileSave => 'Save';
-
-  @override
-  String get profileRenamed => 'Name changed';
 
   @override
   String get profileDiscoverable => 'Let people find me by name';
@@ -747,6 +738,76 @@ class L10nEn extends L10n {
   String get settingsSectionCalls => 'Voice and microphone';
 
   @override
+  String get settingsSectionSounds => 'Sounds';
+
+  @override
+  String get soundThemeTitle => 'Sound theme';
+
+  @override
+  String get soundThemeHint =>
+      'A theme changes all sounds except your own files. Below, each one can be chosen separately.';
+
+  @override
+  String get soundThemeCalm => 'Calm';
+
+  @override
+  String get soundThemeNewYear => 'New Year';
+
+  @override
+  String get soundThemeAlien => 'Alien';
+
+  @override
+  String get soundThemeRetro => '8-bit';
+
+  @override
+  String get soundThemeDrops => 'Drops and birds';
+
+  @override
+  String get soundThemePiano => 'Piano';
+
+  @override
+  String get soundVolume => 'Volume of the app sounds';
+
+  @override
+  String get soundMessage => 'New message';
+
+  @override
+  String get soundRing => 'Incoming call';
+
+  @override
+  String get soundRingback => 'Waiting for an answer';
+
+  @override
+  String get soundJoin => 'Someone joined a call';
+
+  @override
+  String get soundLeave => 'Someone left a call';
+
+  @override
+  String get soundSwitchOn => 'Microphone or sound on';
+
+  @override
+  String get soundSwitchOff => 'Microphone or sound off';
+
+  @override
+  String get soundUpdate => 'An update is ready';
+
+  @override
+  String get soundAsTheme => 'As in the theme';
+
+  @override
+  String get soundNone => 'No sound';
+
+  @override
+  String get soundPickFile => 'Choose a file…';
+
+  @override
+  String get soundListen => 'Listen';
+
+  @override
+  String get soundTooLarge => 'The file is too large, up to 10 MB is possible';
+
+  @override
   String get settingNoiseSuppression => 'Noise suppression';
 
   @override
@@ -803,17 +864,17 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get navServers => 'Own server';
+  String get navServers => 'Koksha hosting';
 
   @override
   String get authOwnServer => 'Set up your own server';
 
   @override
-  String get serversTitle => 'Own server';
+  String get serversTitle => 'Koksha hosting';
 
   @override
   String get serversIntro =>
-      'Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.';
+      'Install Koksha on your VPS or run it on this computer. Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.';
 
   @override
   String get serversEmpty => 'You have no servers yet.';
@@ -921,7 +982,7 @@ class L10nEn extends L10n {
 
   @override
   String get serversHideHint =>
-      'The installation continues, you can follow it in “Own server”.';
+      'The installation continues, you can follow it in “Koksha hosting”.';
 
   @override
   String get serversConfirmKeyTitle => 'Check the server key';
@@ -2998,6 +3059,15 @@ class L10nEn extends L10n {
   String get screenOptions => 'Sharing controls';
 
   @override
+  String get screenChange => 'Change window and settings';
+
+  @override
+  String get screenChangeTitle => 'Change the stream';
+
+  @override
+  String get screenChangeApply => 'Apply';
+
+  @override
   String get screenSoundOnlyOf => 'Shares sound only';
 
   @override
@@ -3803,6 +3873,12 @@ class L10nEn extends L10n {
   String get memberDenyInvite => 'Forbid inviting';
 
   @override
+  String get memberAllowChannels => 'Allow creating channels';
+
+  @override
+  String get memberDenyChannels => 'Forbid creating channels';
+
+  @override
   String get memberKickSpace => 'Remove from the server';
 
   @override
@@ -3821,6 +3897,9 @@ class L10nEn extends L10n {
 
   @override
   String get roleInviter => 'can invite';
+
+  @override
+  String get roleChannelMaker => 'can create channels';
 
   @override
   String get deletePasswordNeeded => 'Enter your account password';
@@ -3972,7 +4051,7 @@ class L10nEn extends L10n {
 
   @override
   String get profileRealNameHint =>
-      'People can find you by them in search. Chats always show only your display name.';
+      'People can find you by them in search. In chats they are shown only if you allow it below.';
 
   @override
   String get profileFirstName => 'First name';
@@ -4324,7 +4403,7 @@ class L10nEn extends L10n {
 
   @override
   String get adminServersHint =>
-      'Servers learn about each other on their own. They give encrypted account copies to the trusted ones for safekeeping.';
+      'Servers learn about each other on their own. They give encrypted account copies to reliable ones for safekeeping. If you have several servers, mark them as trusted on each of them.';
 
   @override
   String get adminBackedUp => 'People with a backup copy';
@@ -4362,6 +4441,28 @@ class L10nEn extends L10n {
 
   @override
   String get adminServerTelegram => 'helps with stickers';
+
+  @override
+  String get adminServerTrusted => 'trusted';
+
+  @override
+  String get adminServerTrust => 'Trust';
+
+  @override
+  String get adminServerUntrust => 'Stop trusting';
+
+  @override
+  String get adminServerTrustNew => 'This is my server, trust it';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain is now trusted. Mark this server there too, trust works in one direction.';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain is no longer trusted';
+  }
 
   @override
   String get backupServerSearching => 'No suitable server yet, no copy is kept';
@@ -4506,6 +4607,13 @@ class L10nEn extends L10n {
   @override
   String get setFederationAllowHelp =>
       'If not empty, only they are connected. Domains separated by commas.';
+
+  @override
+  String get setTrusted => 'Trusted servers';
+
+  @override
+  String get setTrustedHelp =>
+      'Your other servers. There are no request limits between trusted servers, they are the first choice for backup copies and share stickers from Telegram. List this server on them too. Domains separated by commas.';
 
   @override
   String get setFederationPeers => 'Show known servers';
@@ -4758,4 +4866,23 @@ class L10nEn extends L10n {
 
   @override
   String get profilePhoto => 'Profile photo';
+
+  @override
+  String get profileNickname => 'Nickname';
+
+  @override
+  String get profileNicknameEmoji => 'Add an emoji';
+
+  @override
+  String get profileShowRealName => 'Show first and last name';
+
+  @override
+  String get profileShowRealNameHint =>
+      'Everyone sees them: in chats, in groups and in search.';
+
+  @override
+  String get profileNameLook => 'How the name looks';
+
+  @override
+  String get profileNamePreview => 'Others see';
 }

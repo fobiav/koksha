@@ -1,7 +1,7 @@
 //! Rooms: the chat list, creating direct chats, groups and "Saved messages", members.
 
 use koksha_proto::room::{
-    CreateRoomRequest, Membership, PatchRoomRequest, RoomKind, RoomState, RoomSummary,
+    CreateRoomRequest, Membership, PatchRoomRequest, Role, RoomKind, RoomState, RoomSummary,
 };
 
 use super::timeline::{has_attachments, is_disappearing, is_sticker, message_text};
@@ -72,6 +72,9 @@ impl Client {
             marked_unread: prefs.unread.contains(&r.room_id),
             avatar: r.avatar,
             can_invite: r.can_invite,
+            // A server older than 0.1.6 does not report the right: admins always have it.
+            can_create_channels: r.can_create_channels
+                || (r.kind == RoomKind::Space && r.my_role >= Role::Admin),
             proposals: r.proposals,
             channel: r.channel,
             room_id: r.room_id,
@@ -273,6 +276,7 @@ impl Client {
                 role: m.role,
                 active: active(m.membership),
                 can_invite: m.can_invite,
+                can_create_channels: m.can_create_channels,
             })
             .collect();
         list.sort_by(|a, b| {

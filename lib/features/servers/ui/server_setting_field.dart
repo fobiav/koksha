@@ -23,6 +23,7 @@ import '../../../ui/kit/kit.dart';
       'FEDERATION' => (title: l.setFederation, help: l.setFederationHelp),
       'FEDERATION_DENY' => (title: l.setFederationDeny, help: l.setFederationDenyHelp),
       'FEDERATION_ALLOW' => (title: l.setFederationAllow, help: l.setFederationAllowHelp),
+      'TRUSTED' => (title: l.setTrusted, help: l.setTrustedHelp),
       'FEDERATION_PEERS' => (title: l.setFederationPeers, help: l.setFederationPeersHelp),
       'MIRRORS' => (title: l.setMirrors, help: l.setMirrorsHelp),
       'RELAY' => (title: l.setRelay, help: l.setRelayHelp),

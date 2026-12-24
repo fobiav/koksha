@@ -5,14 +5,16 @@
 
 mod discovery;
 mod flows;
+mod names;
 mod recovery;
 pub mod types;
 
 pub use discovery::{SEED_SERVERS, parse_invite, pick_server, resolve_server};
 pub use flows::{
     birthday, discoverable, login, logout, my_profile, register, set_avatar, set_birthday,
-    set_discoverable, set_display_name, set_hide_common, set_name_color, set_real_name,
+    set_discoverable, set_display_name, set_hide_common, set_name_color,
 };
+pub use names::{compose_name, set_names};
 pub use recovery::current_auth_secret;
 pub use recovery::{
     AccountData, RoomData, account_status, auto_backup_server, backup_account_data,
@@ -20,6 +22,6 @@ pub use recovery::{
     restore_on, set_backup_server, upload_account_data,
 };
 pub use types::{
-    AccountStatus, InviteLink, LoginInput, MoveOutcome, MyProfile, RegisterInput, RestoreSecret,
-    RestoreSecretKind, ServerChoice, Session, SpaceCode,
+    AccountStatus, InviteLink, LoginInput, MoveOutcome, MyProfile, NameStyle, Names, RegisterInput,
+    RestoreSecret, RestoreSecretKind, ServerChoice, Session, SpaceCode,
 };

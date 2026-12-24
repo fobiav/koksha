@@ -661,16 +661,7 @@ class L10nRu extends L10n {
   String get profileTitle => 'Профиль';
 
   @override
-  String get profileRename => 'Изменить имя';
-
-  @override
-  String get profileName => 'Имя';
-
-  @override
   String get profileSave => 'Сохранить';
-
-  @override
-  String get profileRenamed => 'Имя изменено';
 
   @override
   String get profileDiscoverable => 'Находить меня по имени';
@@ -750,6 +741,76 @@ class L10nRu extends L10n {
   String get settingsSectionCalls => 'Голос и микрофон';
 
   @override
+  String get settingsSectionSounds => 'Звуки';
+
+  @override
+  String get soundThemeTitle => 'Звуковая тема';
+
+  @override
+  String get soundThemeHint =>
+      'Тема меняет все звуки, кроме ваших собственных файлов. Ниже каждый можно выбрать отдельно.';
+
+  @override
+  String get soundThemeCalm => 'Спокойная';
+
+  @override
+  String get soundThemeNewYear => 'Новый год';
+
+  @override
+  String get soundThemeAlien => 'Инопланетная';
+
+  @override
+  String get soundThemeRetro => '8 бит';
+
+  @override
+  String get soundThemeDrops => 'Капли и птицы';
+
+  @override
+  String get soundThemePiano => 'Пианино';
+
+  @override
+  String get soundVolume => 'Громкость звуков программы';
+
+  @override
+  String get soundMessage => 'Новое сообщение';
+
+  @override
+  String get soundRing => 'Входящий звонок';
+
+  @override
+  String get soundRingback => 'Гудки: ждём ответа';
+
+  @override
+  String get soundJoin => 'Кто-то вошёл в звонок';
+
+  @override
+  String get soundLeave => 'Кто-то вышел из звонка';
+
+  @override
+  String get soundSwitchOn => 'Микрофон или звук включён';
+
+  @override
+  String get soundSwitchOff => 'Микрофон или звук выключен';
+
+  @override
+  String get soundUpdate => 'Готово обновление';
+
+  @override
+  String get soundAsTheme => 'Как в теме';
+
+  @override
+  String get soundNone => 'Без звука';
+
+  @override
+  String get soundPickFile => 'Выбрать свой файл…';
+
+  @override
+  String get soundListen => 'Прослушать';
+
+  @override
+  String get soundTooLarge => 'Файл слишком большой, можно до 10 МБ';
+
+  @override
   String get settingNoiseSuppression => 'Шумоподавление';
 
   @override
@@ -806,17 +867,17 @@ class L10nRu extends L10n {
   }
 
   @override
-  String get navServers => 'Свой сервер';
+  String get navServers => 'Хостинг Koksha';
 
   @override
   String get authOwnServer => 'Поставить свой сервер';
 
   @override
-  String get serversTitle => 'Свой сервер';
+  String get serversTitle => 'Хостинг Koksha';
 
   @override
   String get serversIntro =>
-      'Свой сервер ставится на любой VPS с Debian или Ubuntu: нужны адрес, логин и пароль или ключ SSH. Пароль и ключ не сохраняются, программа спросит их снова перед обновлением или бэкапом.';
+      'Установите Koksha на свой VPS или запустите на этом компьютере. Свой сервер ставится на любой VPS с Debian или Ubuntu: нужны адрес, логин и пароль или ключ SSH. Пароль и ключ не сохраняются, программа спросит их снова перед обновлением или бэкапом.';
 
   @override
   String get serversEmpty => 'Своих серверов пока нет.';
@@ -924,7 +985,7 @@ class L10nRu extends L10n {
 
   @override
   String get serversHideHint =>
-      'Установка продолжится, ход виден в разделе «Свой сервер».';
+      'Установка продолжится, ход виден в разделе «Хостинг Koksha».';
 
   @override
   String get serversConfirmKeyTitle => 'Проверьте ключ сервера';
@@ -3001,6 +3062,15 @@ class L10nRu extends L10n {
   String get screenOptions => 'Управление показом';
 
   @override
+  String get screenChange => 'Изменить окно и настройки';
+
+  @override
+  String get screenChangeTitle => 'Изменить трансляцию';
+
+  @override
+  String get screenChangeApply => 'Применить';
+
+  @override
   String get screenSoundOnlyOf => 'Транслирует только звук';
 
   @override
@@ -3807,6 +3877,12 @@ class L10nRu extends L10n {
   String get memberDenyInvite => 'Запретить приглашать';
 
   @override
+  String get memberAllowChannels => 'Разрешить создавать каналы';
+
+  @override
+  String get memberDenyChannels => 'Запретить создавать каналы';
+
+  @override
   String get memberKickSpace => 'Исключить с сервера';
 
   @override
@@ -3825,6 +3901,9 @@ class L10nRu extends L10n {
 
   @override
   String get roleInviter => 'может приглашать';
+
+  @override
+  String get roleChannelMaker => 'может создавать каналы';
 
   @override
   String get deletePasswordNeeded => 'Введите пароль от аккаунта';
@@ -3975,7 +4054,7 @@ class L10nRu extends L10n {
 
   @override
   String get profileRealNameHint =>
-      'По ним вас можно найти в поиске. В переписке всегда виден только ник.';
+      'По ним вас можно найти в поиске. В переписке они видны, только если включить это ниже.';
 
   @override
   String get profileFirstName => 'Имя';
@@ -4326,7 +4405,7 @@ class L10nRu extends L10n {
 
   @override
   String get adminServersHint =>
-      'Серверы сами узнают друг о друге. Проверенным из них они отдают на хранение зашифрованные копии аккаунтов.';
+      'Серверы сами узнают друг о друге. Надёжным из них они отдают на хранение зашифрованные копии аккаунтов. Если у вас несколько серверов, отметьте их доверенными на каждом.';
 
   @override
   String get adminBackedUp => 'Людей с резервной копией';
@@ -4364,6 +4443,28 @@ class L10nRu extends L10n {
 
   @override
   String get adminServerTelegram => 'помогает со стикерами';
+
+  @override
+  String get adminServerTrusted => 'доверенный';
+
+  @override
+  String get adminServerTrust => 'Доверять';
+
+  @override
+  String get adminServerUntrust => 'Не доверять';
+
+  @override
+  String get adminServerTrustNew => 'Это мой сервер, доверять ему';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain теперь доверенный. Отметьте и там этот сервер: доверие действует в одну сторону.';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain больше не доверенный';
+  }
 
   @override
   String get backupServerSearching =>
@@ -4508,6 +4609,13 @@ class L10nRu extends L10n {
   @override
   String get setFederationAllowHelp =>
       'Если не пусто, связь есть только с ними. Домены через запятую.';
+
+  @override
+  String get setTrusted => 'Доверенные серверы';
+
+  @override
+  String get setTrustedHelp =>
+      'Другие ваши серверы. Между доверенными нет ограничений на число запросов, копии аккаунтов хранятся в первую очередь на них, и они делятся стикерами из Telegram. На них тоже укажите этот сервер. Домены через запятую.';
 
   @override
   String get setFederationPeers => 'Показывать знакомые серверы';
@@ -4761,4 +4869,23 @@ class L10nRu extends L10n {
 
   @override
   String get profilePhoto => 'Фото профиля';
+
+  @override
+  String get profileNickname => 'Никнейм';
+
+  @override
+  String get profileNicknameEmoji => 'Добавить смайлик';
+
+  @override
+  String get profileShowRealName => 'Отображать имя и фамилию';
+
+  @override
+  String get profileShowRealNameHint =>
+      'Их увидят все: в чатах, группах и поиске.';
+
+  @override
+  String get profileNameLook => 'Вид имени';
+
+  @override
+  String get profileNamePreview => 'Другие видят';
 }

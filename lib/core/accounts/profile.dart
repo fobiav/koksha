@@ -4,20 +4,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../messaging/prefs.dart';
-import '../rust/bridge/account/types.dart' show MyProfile;
+import '../rust/bridge/account/types.dart' show MyProfile, Names;
 import '../rust/bridge/api/account.dart' as core;
 import 'accounts.dart';
 
-export '../rust/bridge/account/types.dart' show MyProfile;
+export '../rust/bridge/account/types.dart' show MyProfile, NameStyle, Names;
 
 /// Server requests about the own profile (a fake in tests).
 class ProfileFns {
-  const ProfileFns({required this.read, required this.color, required this.hideCommon, required this.realName});
+  const ProfileFns({required this.read, required this.color, required this.hideCommon, required this.compose});
 
   final Future<MyProfile> Function(Session session) read;
   final Future<void> Function(Session session, String? color) color;
   final Future<void> Function(Session session, bool on) hideCommon;
-  final Future<void> Function(Session session, String first, String last) realName;
+
+  /// The name others will see.
+  final String Function(Names names) compose;
 }
 
 final profileFnsProvider = Provider<ProfileFns>(
@@ -25,7 +27,7 @@ final profileFnsProvider = Provider<ProfileFns>(
     read: (s) => core.myProfile(session: s),
     color: (s, c) => core.setNameColor(session: s, color: c),
     hideCommon: (s, on) => core.setHideCommon(session: s, enabled: on),
-    realName: (s, first, last) => core.setRealName(session: s, first: first, last: last),
+    compose: (names) => core.composeName(names: names),
   ),
 );
 
@@ -42,14 +44,15 @@ class MyProfileController extends AsyncNotifier<MyProfile?> {
     if (s == null) return;
     final fns = ref.read(profileFnsProvider);
     await run(fns, s);
-    state = AsyncData(await fns.read(s));
+    final next = await fns.read(s);
+    if (ref.mounted) state = AsyncData(next);
   }
 
   Future<void> setColor(String? color) => _write((f, s) => f.color(s, color));
 
   Future<void> setHideCommon(bool on) => _write((f, s) => f.hideCommon(s, on));
 
-  Future<void> setRealName(String first, String last) => _write((f, s) => f.realName(s, first, last));
+  Future<void> setNames(Names names) => _write((_, _) => ref.read(accountsProvider.notifier).rename(names));
 }
 
 final myProfileProvider = AsyncNotifierProvider.autoDispose<MyProfileController, MyProfile?>(MyProfileController.new);

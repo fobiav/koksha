@@ -17,6 +17,7 @@ import '../../contacts/ui/avatar_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/status_menu.dart';
 import 'color_dialog.dart';
+import 'names_panel.dart';
 
 /// The "Profile" settings section: status, name, birthday.
 class ProfilePanel extends ConsumerWidget {
@@ -69,12 +70,7 @@ class ProfilePanel extends ConsumerWidget {
           AppText.caption(l.statusDescription),
           const AppGap.m(),
         ],
-        AppSettingRow(
-          title: l.profileName,
-          description: s.displayName,
-          control: AppButton(label: l.profileRename, onPressed: () => showRenameDialog(context, ref, s.displayName)),
-        ),
-        const _RealNameRow(),
+        NamesPanel(session: s),
         const _ColorRow(),
         const _GenderRow(),
         _BirthdayRow(session: s),
@@ -142,63 +138,6 @@ class _AvatarButtonsState extends ConsumerState<_AvatarButtons> {
           AppButton(label: l.avatarRemove, variant: AppButtonVariant.ghost, onPressed: _busy ? null : () => _set(null)),
       ],
     );
-  }
-}
-
-/// First and last name: found in search by them, the display name is always
-/// shown.
-class _RealNameRow extends ConsumerWidget {
-  const _RealNameRow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = L10n.of(context);
-    final p = ref.watch(myProfileProvider).value;
-    final full = [p?.firstName ?? '', p?.lastName ?? ''].where((s) => s.isNotEmpty).join(' ');
-    return AppSettingRow(
-      title: l.profileRealName,
-      description: full.isEmpty ? l.profileRealNameHint : full,
-      control: AppButton(
-        label: full.isEmpty ? l.profileBirthdaySet : l.profileBirthdayChange,
-        onPressed: p == null ? null : () => _edit(context, ref, p),
-      ),
-    );
-  }
-
-  Future<void> _edit(BuildContext context, WidgetRef ref, MyProfile p) async {
-    final l = L10n.of(context);
-    final first = TextEditingController(text: p.firstName);
-    final last = TextEditingController(text: p.lastName);
-    final profile = ref.read(myProfileProvider.notifier);
-    final v = await showAppDialog<(String, String)>(
-      context,
-      title: l.profileRealName,
-      owned: [first, last],
-      content: (_) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppText.muted(l.profileRealNameHint),
-          const AppGap.m(),
-          AppTextField(controller: first, label: l.profileFirstName, autofocus: true, maxLength: 40),
-          const AppGap.m(),
-          AppTextField(controller: last, label: l.profileLastName, maxLength: 40),
-        ],
-      ),
-      actions: (ctx) => [
-        AppButton(label: l.authCancel, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-        AppButton(
-          label: l.profileSave,
-          variant: AppButtonVariant.primary,
-          onPressed: () => Navigator.of(ctx).pop((first.text.trim(), last.text.trim())),
-        ),
-      ],
-    );
-    if (v == null) return;
-    try {
-      await profile.setRealName(v.$1, v.$2);
-    } catch (e) {
-      if (context.mounted) showError(context, e);
-    }
   }
 }
 
@@ -356,35 +295,5 @@ class _BirthdayRow extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) showError(context, e);
     }
-  }
-}
-
-/// Window for changing the name. The name is signed with the identity key and
-/// goes to the server.
-Future<void> showRenameDialog(BuildContext context, WidgetRef ref, String current) async {
-  final l = L10n.of(context);
-  final name = TextEditingController(text: current);
-  final ok = await showAppDialog<bool>(
-    context,
-    title: l.profileRename,
-    content: (ctx) => AppTextField(
-      controller: name,
-      label: l.profileName,
-      autofocus: true,
-      onSubmitted: (_) => Navigator.of(ctx).pop(true),
-    ),
-    actions: (ctx) => [
-      AppButton(label: l.authCancel, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop(false)),
-      AppButton(label: l.profileSave, onPressed: () => Navigator.of(ctx).pop(true)),
-    ],
-  );
-  final value = name.text.trim();
-  name.dispose();
-  if (ok != true || value.isEmpty || value == current) return;
-  try {
-    await ref.read(accountsProvider.notifier).rename(value);
-    if (context.mounted) showAppToast(context, l.profileRenamed, tone: AppStatusTone.success);
-  } catch (e) {
-    if (context.mounted) showError(context, e);
   }
 }

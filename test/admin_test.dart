@@ -65,6 +65,51 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('servers: trusting and no longer trusting', (tester) async {
+    KnownServerItem server(String domain, {bool trusted = false}) =>
+        KnownServerItem(domain: domain, open: false, lastOkAt: 1, mirrors: false, telegram: false, trusted: trusted);
+    final client = FakeClient()
+      ..settings = const [
+        ServerSettingItem(
+          key: 'KOKSHA_TRUSTED',
+          help: '',
+          kind: ServerSettingKind.list,
+          value: 'one.test',
+          set_: true,
+          choices: [],
+        ),
+      ]
+      ..servers = KnownServerList(
+        servers: [server('one.test', trusted: true), server('two.test')],
+        mirrorsHere: 0,
+        backedUp: 0,
+      );
+    await pumpWithClient(tester, client, _panel);
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('trusted ·'), findsOneWidget);
+
+    Future<void> settle() async {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byTooltip('Trust'));
+    await settle();
+    expect(client.calls, contains('set KOKSHA_TRUSTED=one.test, two.test'));
+    await tester.tap(find.byTooltip('Stop trusting'));
+    await settle();
+    expect(client.calls, contains('set KOKSHA_TRUSTED='));
+
+    await tester.enterText(find.byType(TextField).first, 'New.test');
+    await tester.tap(find.text('This is my server, trust it'));
+    await tester.pump();
+    await tester.tap(find.text('Introduce'));
+    await settle();
+    expect(client.calls, containsAllInOrder(['server new.test', 'set KOKSHA_TRUSTED=one.test, new.test']));
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('users: rights and blocking, not for oneself', (tester) async {
     ServerUserItem user(String name) => ServerUserItem(
       username: name,

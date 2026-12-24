@@ -106,6 +106,7 @@ class AppDrawToolbar extends StatelessWidget {
     return Wrap(
       spacing: t.space.m,
       runSpacing: t.space.xs,
+      alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Wrap(
@@ -335,6 +336,8 @@ class _Slider extends StatelessWidget {
       Flexible(child: AppText.caption(label, maxLines: 1)),
       SizedBox(
         width: 110,
+        // Not taller than the buttons: the board needs the height.
+        height: 32,
         child: AppSlider(value: value, min: min, max: max, onChanged: onChanged),
       ),
       SizedBox(width: 38, child: AppText.caption(text)),

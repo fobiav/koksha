@@ -187,14 +187,17 @@ class FakeCipher implements CallCipher {
 
 class FakeSounds implements SoundPlayer {
   final played = <AppSound>[];
-  final looping = <LoopSound>{};
+  final looping = <AppSound>{};
   int starts = 0;
 
   @override
   void play(AppSound sound) => played.add(sound);
 
   @override
-  void loop(LoopSound sound, bool on) {
+  void preview(AppSound sound) => played.add(sound);
+
+  @override
+  void loop(AppSound sound, bool on) {
     if (on) starts++;
     on ? looping.add(sound) : looping.remove(sound);
   }

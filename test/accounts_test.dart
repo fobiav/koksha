@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/accounts/accounts.dart';
+import 'package:koksha/core/accounts/profile.dart';
 import 'package:koksha/core/secrets/secret_store.dart';
 
 Session session(String address) => Session(
@@ -25,9 +26,9 @@ void main() {
         logoutFnProvider.overrideWithValue((s) async => loggedOut.add(s.address)),
         cleanupFnProvider.overrideWithValue((_) async {}),
         renameFnProvider.overrideWithValue(
-          (s, name) async => Session(
+          (s, names) async => Session(
             address: s.address,
-            displayName: name,
+            displayName: names.nickname,
             apiUrl: s.apiUrl,
             token: s.token,
             deviceId: s.deviceId,
@@ -102,7 +103,7 @@ void main() {
     final ctl = c.read(accountsProvider.notifier);
     await ctl.add(session('anna@example.org'));
     await ctl.add(session('boris@example.org'));
-    await ctl.rename('Boris');
+    await ctl.rename(const Names(nickname: 'Boris', first: '', last: '', style: NameStyle.nickname));
     expect(c.read(currentSessionProvider)?.displayName, 'Boris');
     final again = await container().read(accountsProvider.future);
     expect(again.accounts.map((s) => s.displayName), ['anna', 'Boris']);

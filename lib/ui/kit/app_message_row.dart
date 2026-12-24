@@ -73,7 +73,8 @@ class _AppMessageRowState extends State<AppMessageRow> {
   bool _overAction = false;
   double _lift = 0;
 
-  /// The button hangs from the bottom edge of the message; at the bottom of the
+  /// The button hangs from the bottom edge of the message on the left, where the
+  /// reaction will appear; at the bottom of the
   /// timeline it is higher, so as not to lie on the message field.
   void _syncAction() {
     final show = (_hover || _overAction) && !widget.selecting && widget.hoverAction != null;
@@ -119,9 +120,10 @@ class _AppMessageRowState extends State<AppMessageRow> {
       child: CompositedTransformFollower(
         link: _link,
         showWhenUnlinked: false,
-        targetAnchor: Alignment.bottomRight,
-        followerAnchor: Alignment.bottomRight,
-        offset: Offset(0, _hang - _lift),
+        targetAnchor: Alignment.bottomLeft,
+        followerAnchor: Alignment.bottomLeft,
+        // In a bubble, in line with its text.
+        offset: Offset(widget.style == AppMessageStyle.flat ? 0 : 8, _hang - _lift),
         child: MouseRegion(
           onEnter: (_) => _over(action: true),
           onExit: (_) => _over(action: false),

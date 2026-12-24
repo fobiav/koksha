@@ -208,6 +208,8 @@ pub struct RoomItem {
     pub avatar: Option<String>,
     /// Whether I may invite to the server.
     pub can_invite: bool,
+    /// Whether I may create channels on the server.
+    pub can_create_channels: bool,
     /// How many suggestions to add a person are waiting (admins see it).
     pub proposals: u32,
     /// For a server channel: the server, whether voice, whether private, place in the list.
@@ -501,6 +503,8 @@ pub struct MemberItem {
     pub active: bool,
     /// May invite without being an admin.
     pub can_invite: bool,
+    /// May create channels without being an admin.
+    pub can_create_channels: bool,
 }
 
 /// A contact request.

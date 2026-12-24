@@ -77,9 +77,8 @@ class _CallPanelState extends ConsumerState<CallPanel> {
     final drawing = ref.watch(drawingProvider);
     final draw = ref.read(drawingProvider.notifier);
     final me = people.where((p) => p.local).firstOrNull;
-    final showBoard = drawing.boardOpen || drawing.used.contains(sharedBoard);
     final tiles = [
-      if (showBoard && me != null) _Tile('board', me, board: true),
+      if (drawing.boardVisible && me != null) _Tile('board', me, board: true),
       for (final p in people)
         // The viewer turned the picture off: the equalizer at the avatar
         // remains.
@@ -121,6 +120,8 @@ class _CallPanelState extends ConsumerState<CallPanel> {
         ? focus.participant.identity
         : null;
     final controllingHere = ctlTarget != null && ctlState.controlling == ctlTarget;
+    // The board in front of me: its button closes it, whoever drew on it.
+    final onBoard = focus?.board ?? false;
     final drawingHere = drawTarget != null && drawing.drawingOn == drawTarget && !controllingHere;
     final rec = ref.watch(recordingProvider);
     final recCtl = ref.read(recordingProvider.notifier);
@@ -347,119 +348,101 @@ class _CallPanelState extends ConsumerState<CallPanel> {
     final size = main == null ? stageHeightProvider : stageScreenHeightProvider;
     final height = min(ref.watch(size), widget.maxHeight);
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        // The board is not wider than 16:9: the tools have space at the side,
-        // not over it.
-        final toolsBeside = drawTarget == sharedBoard && !drawing.collapsed && box.maxWidth > 640;
-        return AppStage(
-          height: widget.compact ? height : null,
-          onResize: widget.compact ? (dy) => ref.read(size.notifier).drag(dy, from: height) : null,
-          onResizeEnd: ref.read(size.notifier).save,
-          header: [
-            Row(
-              children: [
-                AppIconButton(
-                  icon: AppIcons.lock,
-                  tooltip: l.codeTitle,
-                  size: 24,
-                  iconSize: 14,
-                  onPressed: ctl.code == null ? null : () => showCodeDialog(context, ctl.code!),
-                ),
-                const AppGap.xs(),
-                Expanded(child: AppText.caption(status, maxLines: 1)),
-                if (ping != null) ...[
-                  AppPingChip(
-                    ms: ping,
-                    label: l.statMs(ping),
-                    tooltip: l.statOpen,
-                    onTap: () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.connection),
-                  ),
-                  const AppGap.s(),
-                ],
-                if (ctlState.controlling case final target?) ...[
-                  AppText.caption(l.callControllingHint(call.nameOf(target)), maxLines: 1),
-                  const AppGap.s(),
-                ],
-                if (recNotes.isNotEmpty) ...[
-                  const AppIcon(AppIcons.record, tone: AppIconTone.danger, size: 12),
-                  const AppGap.xs(),
-                  AppText.caption(recNotes.join(' · '), maxLines: 1),
-                ],
-                if (ref.read(miniCallProvider.notifier).available)
-                  AppIconButton(
-                    icon: AppIcons.miniWindow,
-                    tooltip: l.callMini,
-                    size: 24,
-                    iconSize: 16,
-                    onPressed: () => ref.read(miniCallProvider.notifier).set(true),
-                  ),
-              ],
+    return AppStage(
+      height: widget.compact ? height : null,
+      onResize: widget.compact ? (dy) => ref.read(size.notifier).drag(dy, from: height) : null,
+      onResizeEnd: ref.read(size.notifier).save,
+      header: [
+        Row(
+          children: [
+            AppIconButton(
+              icon: AppIcons.lock,
+              tooltip: l.codeTitle,
+              size: 24,
+              iconSize: 14,
+              onPressed: ctl.code == null ? null : () => showCodeDialog(context, ctl.code!),
             ),
-            if (ctlState.controlledBy case final by?)
-              ask(AppIcons.remoteControl, AppIconTone.warning, l.callControlledBy(call.nameOf(by)), [
-                AppButton(label: l.callControlRevoke, variant: AppButtonVariant.danger, onPressed: remote.revoke),
-              ]),
-            for (final who in ctlState.requests)
-              ask(AppIcons.remoteControl, AppIconTone.warning, l.callControlAsk(call.nameOf(who)), [
-                AppButton(label: l.callControlDeny, variant: AppButtonVariant.ghost, onPressed: () => remote.deny(who)),
-                const AppGap.xs(),
-                AppButton(
-                  label: l.callControlAllow,
-                  variant: AppButtonVariant.primary,
-                  onPressed: () => remote.allow(who),
-                ),
-              ]),
-            for (final r in rec.requests)
-              ask(AppIcons.record, AppIconTone.danger, l.callRecordAsk(call.nameOf(r.identity)), [
-                AppButton(
-                  label: l.callRecordDeny,
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () => recCtl.answer(r, false),
-                ),
-                const AppGap.xs(),
-                AppButton(
-                  label: l.callRecordAllow,
-                  variant: AppButtonVariant.primary,
-                  onPressed: () => recCtl.answer(r, true),
-                ),
-              ]),
-            if (drawingHere && !toolsBeside) CallDrawToolbar(board: drawTarget),
+            const AppGap.xs(),
+            Expanded(child: AppText.caption(status, maxLines: 1)),
+            if (ping != null) ...[
+              AppPingChip(
+                ms: ping,
+                label: l.statMs(ping),
+                tooltip: l.statOpen,
+                onTap: () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.connection),
+              ),
+              const AppGap.s(),
+            ],
+            if (ctlState.controlling case final target?) ...[
+              AppText.caption(l.callControllingHint(call.nameOf(target)), maxLines: 1),
+              const AppGap.s(),
+            ],
+            if (recNotes.isNotEmpty) ...[
+              const AppIcon(AppIcons.record, tone: AppIconTone.danger, size: 12),
+              const AppGap.xs(),
+              AppText.caption(recNotes.join(' · '), maxLines: 1),
+            ],
+            if (ref.read(miniCallProvider.notifier).available)
+              AppIconButton(
+                icon: AppIcons.miniWindow,
+                tooltip: l.callMini,
+                size: 24,
+                iconSize: 16,
+                onPressed: () => ref.read(miniCallProvider.notifier).set(true),
+              ),
           ],
-          buttons: [
-            CallMicButton(call: call),
-            AppRoundButton(
-              icon: deafened ? AppIcons.headphonesOff : AppIcons.headphones,
-              tooltip: deafened ? l.callSoundOn : l.callSoundOff,
-              tone: deafened ? AppRoundTone.active : AppRoundTone.normal,
-              onPressed: self.toggleDeafen,
+        ),
+        if (ctlState.controlledBy case final by?)
+          ask(AppIcons.remoteControl, AppIconTone.warning, l.callControlledBy(call.nameOf(by)), [
+            AppButton(label: l.callControlRevoke, variant: AppButtonVariant.danger, onPressed: remote.revoke),
+          ]),
+        for (final who in ctlState.requests)
+          ask(AppIcons.remoteControl, AppIconTone.warning, l.callControlAsk(call.nameOf(who)), [
+            AppButton(label: l.callControlDeny, variant: AppButtonVariant.ghost, onPressed: () => remote.deny(who)),
+            const AppGap.xs(),
+            AppButton(label: l.callControlAllow, variant: AppButtonVariant.primary, onPressed: () => remote.allow(who)),
+          ]),
+        for (final r in rec.requests)
+          ask(AppIcons.record, AppIconTone.danger, l.callRecordAsk(call.nameOf(r.identity)), [
+            AppButton(
+              label: l.callRecordDeny,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => recCtl.answer(r, false),
             ),
-            CallCameraButton(call: call),
-            if (isDesktop) CallScreenButton(call: call),
-            AppRoundButton(
-              icon: AppIcons.board,
-              tooltip: drawing.boardOpen ? l.callBoardClose : l.callBoardOpen,
-              tone: drawing.boardOpen ? AppRoundTone.success : AppRoundTone.normal,
-              onPressed: () {
-                final open = !drawing.boardOpen;
-                draw.openBoard(open);
-                setState(() => _focus = open ? 'board' : null);
-              },
+            const AppGap.xs(),
+            AppButton(
+              label: l.callRecordAllow,
+              variant: AppButtonVariant.primary,
+              onPressed: () => recCtl.answer(r, true),
             ),
-            if (recCtl.supported) CallRecordButton(call: call),
-            AppRoundButton(
-              icon: AppIcons.callEnd,
-              tooltip: l.callHangUp,
-              tone: AppRoundTone.danger,
-              onPressed: ctl.leave,
-            ),
-          ],
-          side: drawingHere && toolsBeside ? CallDrawToolbar(board: drawTarget) : null,
-          child: main == null
-              ? AppStageGrid(children: [for (final x in tiles) tile(x)])
-              : AppStageFocus(main: tile(main), strip: [for (final x in strip) tile(x)]),
-        );
-      },
+          ]),
+        if (drawingHere) CallDrawToolbar(board: drawTarget),
+      ],
+      buttons: [
+        CallMicButton(call: call),
+        AppRoundButton(
+          icon: deafened ? AppIcons.headphonesOff : AppIcons.headphones,
+          tooltip: deafened ? l.callSoundOn : l.callSoundOff,
+          tone: deafened ? AppRoundTone.active : AppRoundTone.normal,
+          onPressed: self.toggleDeafen,
+        ),
+        CallCameraButton(call: call),
+        if (isDesktop) CallScreenButton(call: call),
+        AppRoundButton(
+          icon: AppIcons.board,
+          tooltip: onBoard ? l.callBoardClose : l.callBoardOpen,
+          tone: onBoard ? AppRoundTone.success : AppRoundTone.normal,
+          onPressed: () {
+            draw.openBoard(!onBoard);
+            setState(() => _focus = onBoard ? null : 'board');
+          },
+        ),
+        if (recCtl.supported) CallRecordButton(call: call),
+        AppRoundButton(icon: AppIcons.callEnd, tooltip: l.callHangUp, tone: AppRoundTone.danger, onPressed: ctl.leave),
+      ],
+      child: main == null
+          ? AppStageGrid(children: [for (final x in tiles) tile(x)])
+          : AppStageFocus(main: tile(main), strip: [for (final x in strip) tile(x)]),
     );
   }
 

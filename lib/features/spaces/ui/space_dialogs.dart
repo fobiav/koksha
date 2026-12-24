@@ -387,7 +387,7 @@ Future<void> showSpaceMenu(BuildContext context, WidgetRef ref, SpaceItem s, Off
     s.space.canInvite
         ? AppMenuItem(_SpaceAction.invite, l.spaceInvite, icon: AppIcons.personAdd)
         : AppMenuItem(_SpaceAction.propose, l.proposeTitle, icon: AppIcons.personAdd),
-    if (admin) AppMenuItem(_SpaceAction.newChannel, l.channelNew, icon: AppIcons.add),
+    if (s.space.canCreateChannels) AppMenuItem(_SpaceAction.newChannel, l.channelNew, icon: AppIcons.add),
     if (admin) AppMenuItem(_SpaceAction.rename, l.spaceRename, icon: AppIcons.edit),
     AppMenuItem(_SpaceAction.members, l.spaceMembers, icon: AppIcons.group),
     const AppMenuItem.divider(),

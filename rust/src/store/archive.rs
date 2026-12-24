@@ -85,6 +85,7 @@ impl Store {
         room.unread = 0;
         room.proposals = 0;
         room.can_invite = false;
+        room.can_create_channels = false;
         let json = serde_json::to_string(&room).map_err(json_err)?;
         let ts = room.last_event.as_ref().map_or(0, |e| e.origin_ts);
         self.db().execute(

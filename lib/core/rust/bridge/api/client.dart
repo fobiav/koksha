@@ -411,6 +411,12 @@ abstract class KokshaClient implements RustOpaqueInterface {
     required List<String> members,
   });
 
+  Future<void> setChannelsRight({
+    required String roomId,
+    required String user,
+    required bool enabled,
+  });
+
   Future<void> setClientPref({required String key, String? value});
 
   /// The device has been idle for long ("sleeping") or the person is back.
