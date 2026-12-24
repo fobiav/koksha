@@ -252,7 +252,7 @@ impl Store {
         Ok(r.0.zip(r.1))
     }
 
-    /// Visible events up to `before` (exclusive), by ascending `seq`.
+    /// Visible events up to `before` (exclusive), by ascending `seq`. Deleted ones leave no trace.
     pub fn timeline(
         &self,
         room_id: &str,
@@ -261,7 +261,7 @@ impl Store {
     ) -> CoreResult<Vec<TimelineRow>> {
         let sql = format!(
             "SELECT {ROW_COLUMNS} FROM events
-             WHERE room_id = ?1 AND seq < ?2 AND kind IN {VISIBLE}
+             WHERE room_id = ?1 AND seq < ?2 AND kind IN {VISIBLE} AND redacted = 0
              ORDER BY seq DESC LIMIT ?3"
         );
         let raw_rows: Vec<RawRow> = {
@@ -300,7 +300,8 @@ impl Store {
             .query_row(
                 &format!(
                     "SELECT {ROW_COLUMNS} FROM events
-                     WHERE room_id = ?1 AND kind IN {VISIBLE} AND (?2 OR kind <> 'member')
+                     WHERE room_id = ?1 AND kind IN {VISIBLE} AND redacted = 0
+                       AND (?2 OR kind <> 'member')
                      ORDER BY seq DESC LIMIT 1"
                 ),
                 params![room_id, members],

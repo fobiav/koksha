@@ -89,6 +89,12 @@ async fn find_item(
         .find(|i| pred(i))
 }
 
+/// A deleted message leaves nothing in the timeline.
+async fn gone(c: &Client, room: &str, id: &str) -> Option<()> {
+    let items = c.timeline(room, None).await.ok()?.items;
+    items.iter().all(|i| i.id != id).then_some(())
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn encrypted_chat_between_two_people() {
     let base = server().await;
@@ -228,12 +234,9 @@ async fn encrypted_chat_between_two_people() {
     })
     .await;
     anna.delete_message(&dm, &hello.id).await.expect("redact");
-    eventually("deletion at Boris", || {
-        find_item(&boris, &dm, |i| {
-            i.id == hello.id && i.kind == ItemKind::Redacted
-        })
-    })
-    .await;
+    eventually("deletion at Boris", || gone(&boris, &dm, &hello.id)).await;
+    let last = boris.room(&dm).expect("room").and_then(|r| r.last);
+    assert!(last.is_none_or(|l| l.kind != ItemKind::Redacted));
 
     // A file: encrypted, downloaded, checked.
     let dir = std::env::temp_dir().join(format!("koksha-test-{}", std::process::id()));
@@ -579,10 +582,7 @@ async fn scheduled_silent_and_disappearing_messages() {
     assert_eq!(again.expires_at, Some(expires));
     api::expire_messages(&state, expires);
     for c in [&anna, &boris] {
-        eventually("disappeared", || {
-            find_item(c, &dm, |i| i.id == msg.id && i.kind == ItemKind::Redacted)
-        })
-        .await;
+        eventually("disappeared", || gone(c, &dm, &msg.id)).await;
     }
 }
 

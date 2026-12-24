@@ -12884,11 +12884,13 @@ impl SseDecode for crate::account::types::MoveOutcome {
 impl SseDecode for crate::account::types::MyProfile {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_avatar = <Option<String>>::sse_decode(deserializer);
         let mut var_color = <Option<String>>::sse_decode(deserializer);
         let mut var_hideCommon = <bool>::sse_decode(deserializer);
         let mut var_names = <crate::account::types::Names>::sse_decode(deserializer);
         let mut var_admin = <bool>::sse_decode(deserializer);
         return crate::account::types::MyProfile {
+            avatar: var_avatar,
             color: var_color,
             hide_common: var_hideCommon,
             names: var_names,
@@ -14505,8 +14507,9 @@ impl SseDecode for crate::client::types::UpdateKind {
             16 => crate::client::types::UpdateKind::Profile,
             17 => crate::client::types::UpdateKind::Pins,
             18 => crate::client::types::UpdateKind::RoomDeleted,
-            19 => crate::client::types::UpdateKind::Proposals,
-            20 => crate::client::types::UpdateKind::ClientPrefs,
+            19 => crate::client::types::UpdateKind::MessageDeleted,
+            20 => crate::client::types::UpdateKind::Proposals,
+            21 => crate::client::types::UpdateKind::ClientPrefs,
             _ => unreachable!("Invalid variant for UpdateKind: {}", inner),
         };
     }
@@ -16345,6 +16348,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::account::types::MoveOutcome>
 impl flutter_rust_bridge::IntoDart for crate::account::types::MyProfile {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.avatar.into_into_dart().into_dart(),
             self.color.into_into_dart().into_dart(),
             self.hide_common.into_into_dart().into_dart(),
             self.names.into_into_dart().into_dart(),
@@ -17836,8 +17840,9 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::UpdateKind {
             Self::Profile => 16.into_dart(),
             Self::Pins => 17.into_dart(),
             Self::RoomDeleted => 18.into_dart(),
-            Self::Proposals => 19.into_dart(),
-            Self::ClientPrefs => 20.into_dart(),
+            Self::MessageDeleted => 19.into_dart(),
+            Self::Proposals => 20.into_dart(),
+            Self::ClientPrefs => 21.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -18928,6 +18933,7 @@ impl SseEncode for crate::account::types::MoveOutcome {
 impl SseEncode for crate::account::types::MyProfile {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.avatar, serializer);
         <Option<String>>::sse_encode(self.color, serializer);
         <bool>::sse_encode(self.hide_common, serializer);
         <crate::account::types::Names>::sse_encode(self.names, serializer);
@@ -20199,8 +20205,9 @@ impl SseEncode for crate::client::types::UpdateKind {
                 crate::client::types::UpdateKind::Profile => 16,
                 crate::client::types::UpdateKind::Pins => 17,
                 crate::client::types::UpdateKind::RoomDeleted => 18,
-                crate::client::types::UpdateKind::Proposals => 19,
-                crate::client::types::UpdateKind::ClientPrefs => 20,
+                crate::client::types::UpdateKind::MessageDeleted => 19,
+                crate::client::types::UpdateKind::Proposals => 20,
+                crate::client::types::UpdateKind::ClientPrefs => 21,
                 _ => {
                     unimplemented!("");
                 }

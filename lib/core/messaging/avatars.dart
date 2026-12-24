@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart' show Color, FileImage, ImageProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show avatarColor, parseColorHex;
+import '../accounts/other_accounts.dart';
 import '../storage/file_cache.dart';
 import 'messaging.dart';
 
@@ -20,6 +21,7 @@ class PersonAvatarUri extends Notifier<String?> {
   @override
   String? build() {
     final c = ref.watch(clientProvider);
+    final other = ref.watch(otherAccountLookProvider(address).select((l) => l.avatar));
     listenUpdates(
       ref,
       // The profile of a person seen for the first time comes together with the
@@ -27,9 +29,9 @@ class PersonAvatarUri extends Notifier<String?> {
       (u) =>
           (u.kind == UpdateKind.profile && u.users.contains(address)) ||
           (state == null && (u.kind == UpdateKind.rooms || u.kind == UpdateKind.contacts)),
-      (_) => state = ref.read(clientProvider)?.avatarOf(address: address),
+      (_) => state = ref.read(clientProvider)?.avatarOf(address: address) ?? other,
     );
-    return c?.avatarOf(address: address);
+    return c?.avatarOf(address: address) ?? other;
   }
 }
 
@@ -77,15 +79,17 @@ class PersonColor extends Notifier<Color> {
   @override
   Color build() {
     final c = ref.watch(clientProvider);
+    final other = ref.watch(otherAccountLookProvider(address).select((l) => l.color));
     listenUpdates(
       ref,
       (u) => (u.kind == UpdateKind.profile && u.users.contains(address)) || u.kind == UpdateKind.contacts,
-      (_) => state = _read(ref.read(clientProvider)),
+      (_) => state = _read(ref.read(clientProvider), other),
     );
-    return _read(c);
+    return _read(c, other);
   }
 
-  Color _read(KokshaClient? c) => parseColorHex(c?.colorOf(address: address) ?? '') ?? avatarColor(address);
+  Color _read(KokshaClient? c, String? other) =>
+      parseColorHex(c?.colorOf(address: address) ?? other ?? '') ?? avatarColor(address);
 }
 
 final personColorProvider = NotifierProvider.family<PersonColor, Color, String>(PersonColor.new);

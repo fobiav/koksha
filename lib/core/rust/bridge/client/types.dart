@@ -1785,6 +1785,9 @@ enum UpdateKind {
   /// The room `title` was deleted completely by `users[0]`.
   roomDeleted,
 
+  /// The message `body` (its id) of the room `room_id` was deleted.
+  messageDeleted,
+
   /// Suggestions to add a person to `room_id` changed (see `proposals`).
   proposals,
 

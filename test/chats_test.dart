@@ -76,6 +76,10 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     expect(client.calls, contains('send !g@example.org hello!'));
+
+    client.push(const ClientUpdate(kind: UpdateKind.messageDeleted, roomId: '!g@example.org', body: r'$1', users: []));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppMessageRow), findsNothing, reason: 'a deleted message leaves nothing behind');
   });
 
   testWidgets('markup, forwarded, quote, selection and forwarding', (tester) async {

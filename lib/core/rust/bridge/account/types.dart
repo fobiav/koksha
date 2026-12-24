@@ -140,6 +140,8 @@ class MoveOutcome {
 
 /// Own things in the profile and open settings.
 class MyProfile {
+  /// Address of the picture (`koksha-file://…`).
+  final String? avatar;
   final String? color;
   final bool hideCommon;
   final Names names;
@@ -148,6 +150,7 @@ class MyProfile {
   final bool admin;
 
   const MyProfile({
+    this.avatar,
     this.color,
     required this.hideCommon,
     required this.names,
@@ -156,13 +159,18 @@ class MyProfile {
 
   @override
   int get hashCode =>
-      color.hashCode ^ hideCommon.hashCode ^ names.hashCode ^ admin.hashCode;
+      avatar.hashCode ^
+      color.hashCode ^
+      hideCommon.hashCode ^
+      names.hashCode ^
+      admin.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is MyProfile &&
           runtimeType == other.runtimeType &&
+          avatar == other.avatar &&
           color == other.color &&
           hideCommon == other.hideCommon &&
           names == other.names &&
