@@ -94,6 +94,7 @@ RoomItem _room(
   Role role = Role.owner,
 }) => RoomItem(
   canInvite: true,
+  canCreateChannels: true,
   proposals: 0,
   roomId: id,
   kind: kind,
@@ -165,11 +166,24 @@ FakeClient _client() {
     joinedAt: self ? 1 : 2,
     me: self,
   );
-  MemberItem person(String name, {Role role = Role.member}) =>
-      MemberItem(canInvite: true, address: '$name@example.org', displayName: name, role: role, active: true);
+  MemberItem person(String name, {Role role = Role.member}) => MemberItem(
+    canInvite: true,
+    canCreateChannels: false,
+    address: '$name@example.org',
+    displayName: name,
+    role: role,
+    active: true,
+  );
   return FakeClient()
     ..memberList = [
-      const MemberItem(canInvite: true, address: _me, displayName: 'Sergey', role: Role.owner, active: true),
+      const MemberItem(
+        canInvite: true,
+        canCreateChannels: false,
+        address: _me,
+        displayName: 'Sergey',
+        role: Role.owner,
+        active: true,
+      ),
       for (final n in const ['Anna', 'Bob', 'Kate', 'Max']) person(n),
     ]
     ..presence = {

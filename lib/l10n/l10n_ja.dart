@@ -3798,6 +3798,12 @@ class L10nJa extends L10n {
   String get memberDenyInvite => '招待を禁止';
 
   @override
+  String get memberAllowChannels => 'チャンネル作成を許可';
+
+  @override
+  String get memberDenyChannels => 'チャンネル作成を禁止';
+
+  @override
   String get memberKickSpace => 'サーバーから外す';
 
   @override
@@ -3816,6 +3822,9 @@ class L10nJa extends L10n {
 
   @override
   String get roleInviter => '招待できる';
+
+  @override
+  String get roleChannelMaker => 'チャンネルを作成できる';
 
   @override
   String get deletePasswordNeeded => 'アカウントのパスワードを入力してください';

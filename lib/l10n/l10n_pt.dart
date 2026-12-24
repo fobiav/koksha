@@ -3884,6 +3884,12 @@ class L10nPt extends L10n {
   String get memberDenyInvite => 'Proibir convidar';
 
   @override
+  String get memberAllowChannels => 'Permitir criar canais';
+
+  @override
+  String get memberDenyChannels => 'Proibir criar canais';
+
+  @override
   String get memberKickSpace => 'Remover do servidor';
 
   @override
@@ -3902,6 +3908,9 @@ class L10nPt extends L10n {
 
   @override
   String get roleInviter => 'pode convidar';
+
+  @override
+  String get roleChannelMaker => 'pode criar canais';
 
   @override
   String get deletePasswordNeeded => 'Digite a senha da sua conta';

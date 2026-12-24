@@ -5,7 +5,7 @@ use koksha_proto::account::ServerStats;
 use koksha_proto::encoding::b64_encode;
 use koksha_proto::room::{
     AnswerProposalRequest, ChannelAccessRequest, DeleteRoomRequest, DeleteScope,
-    InviteRightRequest, ProposalsResponse, ReadersResponse, Role, SetRoleRequest,
+    MemberRightRequest, ProposalsResponse, ReadersResponse, Role, SetRoleRequest,
 };
 
 use super::{Client, ClientUpdate, ProposalItem, ReaderItem, ServerLoad, UpdateKind};
@@ -71,7 +71,19 @@ impl Client {
             .call(
                 Method::PUT,
                 &["rooms", room_id, "members", user, "invite_right"],
-                Some(&InviteRightRequest { on }),
+                Some(&MemberRightRequest { on }),
+            )
+            .await
+    }
+
+    /// Allow a member to create channels on a server.
+    pub async fn set_channels_right(&self, room_id: &str, user: &str, on: bool) -> CoreResult<()> {
+        self.inner
+            .api
+            .call(
+                Method::PUT,
+                &["rooms", room_id, "members", user, "channels_right"],
+                Some(&MemberRightRequest { on }),
             )
             .await
     }

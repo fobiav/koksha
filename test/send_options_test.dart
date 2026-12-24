@@ -16,6 +16,7 @@ FakeClient _client() => FakeClient()
   ..roomList = [
     const RoomItem(
       canInvite: true,
+      canCreateChannels: true,
       proposals: 0,
       roomId: _dm,
       kind: RoomKind.dm,

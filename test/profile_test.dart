@@ -15,6 +15,7 @@ void main() {
       ..roomList = [
         const RoomItem(
           canInvite: true,
+          canCreateChannels: true,
           proposals: 0,
           roomId: '!d',
           kind: RoomKind.dm,

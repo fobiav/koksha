@@ -7058,6 +7058,18 @@ abstract class L10n {
   /// **'Forbid inviting'**
   String get memberDenyInvite;
 
+  /// No description provided for @memberAllowChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow creating channels'**
+  String get memberAllowChannels;
+
+  /// No description provided for @memberDenyChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbid creating channels'**
+  String get memberDenyChannels;
+
   /// No description provided for @memberKickSpace.
   ///
   /// In en, this message translates to:
@@ -7093,6 +7105,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'can invite'**
   String get roleInviter;
+
+  /// No description provided for @roleChannelMaker.
+  ///
+  /// In en, this message translates to:
+  /// **'can create channels'**
+  String get roleChannelMaker;
 
   /// No description provided for @deletePasswordNeeded.
   ///

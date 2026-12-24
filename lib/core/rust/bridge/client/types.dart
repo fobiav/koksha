@@ -512,12 +512,16 @@ class MemberItem {
   /// May invite without being an admin.
   final bool canInvite;
 
+  /// May create channels without being an admin.
+  final bool canCreateChannels;
+
   const MemberItem({
     required this.address,
     required this.displayName,
     required this.role,
     required this.active,
     required this.canInvite,
+    required this.canCreateChannels,
   });
 
   @override
@@ -526,7 +530,8 @@ class MemberItem {
       displayName.hashCode ^
       role.hashCode ^
       active.hashCode ^
-      canInvite.hashCode;
+      canInvite.hashCode ^
+      canCreateChannels.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -537,7 +542,8 @@ class MemberItem {
           displayName == other.displayName &&
           role == other.role &&
           active == other.active &&
-          canInvite == other.canInvite;
+          canInvite == other.canInvite &&
+          canCreateChannels == other.canCreateChannels;
 }
 
 /// An unused link for one person.
@@ -1001,6 +1007,9 @@ class RoomItem {
   /// Whether I may invite to the server.
   final bool canInvite;
 
+  /// Whether I may create channels on the server.
+  final bool canCreateChannels;
+
   /// How many suggestions to add a person are waiting (admins see it).
   final int proposals;
 
@@ -1022,6 +1031,7 @@ class RoomItem {
     required this.markedUnread,
     this.avatar,
     required this.canInvite,
+    required this.canCreateChannels,
     required this.proposals,
     this.channel,
   });
@@ -1042,6 +1052,7 @@ class RoomItem {
       markedUnread.hashCode ^
       avatar.hashCode ^
       canInvite.hashCode ^
+      canCreateChannels.hashCode ^
       proposals.hashCode ^
       channel.hashCode;
 
@@ -1064,6 +1075,7 @@ class RoomItem {
           markedUnread == other.markedUnread &&
           avatar == other.avatar &&
           canInvite == other.canInvite &&
+          canCreateChannels == other.canCreateChannels &&
           proposals == other.proposals &&
           channel == other.channel;
 }

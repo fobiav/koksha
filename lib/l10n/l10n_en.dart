@@ -3873,6 +3873,12 @@ class L10nEn extends L10n {
   String get memberDenyInvite => 'Forbid inviting';
 
   @override
+  String get memberAllowChannels => 'Allow creating channels';
+
+  @override
+  String get memberDenyChannels => 'Forbid creating channels';
+
+  @override
   String get memberKickSpace => 'Remove from the server';
 
   @override
@@ -3891,6 +3897,9 @@ class L10nEn extends L10n {
 
   @override
   String get roleInviter => 'can invite';
+
+  @override
+  String get roleChannelMaker => 'can create channels';
 
   @override
   String get deletePasswordNeeded => 'Enter your account password';

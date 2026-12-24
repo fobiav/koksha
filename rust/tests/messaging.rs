@@ -759,6 +759,15 @@ async fn spaces_with_channels() {
             .await
             .is_err()
     );
+    anna.set_channels_right(&space, &boris_s.address, true)
+        .await
+        .expect("right");
+    boris.refresh_rooms().await.expect("rooms");
+    assert!(boris.spaces().expect("spaces")[0].space.can_create_channels);
+    boris
+        .create_channel(&space, "mine", false, false, vec![])
+        .await
+        .expect("allowed");
     boris
         .remove_member(&space, &boris_s.address)
         .await

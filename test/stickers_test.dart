@@ -23,6 +23,7 @@ const _mine = StickerPackRef(uri: 'koksha-file://example.org/m', key: 'k', sha25
 
 RoomItem _room({LastMessage? last}) => RoomItem(
   canInvite: true,
+  canCreateChannels: true,
   proposals: 0,
   roomId: _dm,
   kind: RoomKind.dm,

@@ -13,6 +13,7 @@ import 'support/fake_client.dart';
 
 RoomItem room(String id, String title, {RoomKind kind = RoomKind.dm, bool muted = false}) => RoomItem(
   canInvite: true,
+  canCreateChannels: true,
   proposals: 0,
   roomId: id,
   kind: kind,

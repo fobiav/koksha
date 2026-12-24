@@ -3877,6 +3877,12 @@ class L10nRu extends L10n {
   String get memberDenyInvite => 'Запретить приглашать';
 
   @override
+  String get memberAllowChannels => 'Разрешить создавать каналы';
+
+  @override
+  String get memberDenyChannels => 'Запретить создавать каналы';
+
+  @override
   String get memberKickSpace => 'Исключить с сервера';
 
   @override
@@ -3895,6 +3901,9 @@ class L10nRu extends L10n {
 
   @override
   String get roleInviter => 'может приглашать';
+
+  @override
+  String get roleChannelMaker => 'может создавать каналы';
 
   @override
   String get deletePasswordNeeded => 'Введите пароль от аккаунта';

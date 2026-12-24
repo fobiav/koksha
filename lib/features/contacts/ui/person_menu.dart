@@ -30,6 +30,8 @@ enum _Do {
   removeAdmin,
   allowInvite,
   denyInvite,
+  allowChannels,
+  denyChannels,
   kick,
   remove,
   block,
@@ -96,10 +98,14 @@ Future<void> showPersonMenu(
         member.role == Role.admin
             ? AppMenuItem(_Do.removeAdmin, l.memberRemoveAdmin, icon: AppIcons.owner)
             : AppMenuItem(_Do.makeAdmin, l.memberMakeAdmin, icon: AppIcons.owner),
-      if (group.kind == RoomKind.space && member.role == Role.member)
+      if (group.kind == RoomKind.space && member.role == Role.member) ...[
         member.canInvite
             ? AppMenuItem(_Do.denyInvite, l.memberDenyInvite, icon: AppIcons.personAdd)
             : AppMenuItem(_Do.allowInvite, l.memberAllowInvite, icon: AppIcons.personAdd),
+        member.canCreateChannels
+            ? AppMenuItem(_Do.denyChannels, l.memberDenyChannels, icon: AppIcons.add)
+            : AppMenuItem(_Do.allowChannels, l.memberAllowChannels, icon: AppIcons.add),
+      ],
       AppMenuItem(
         _Do.kick,
         group.kind == RoomKind.space ? l.memberKickSpace : l.memberKickGroup,
@@ -157,6 +163,8 @@ Future<void> showPersonMenu(
       await manage((id) => c.setRole(roomId: id, user: address, role: role));
     case _Do.allowInvite || _Do.denyInvite:
       await manage((id) => c.setInviteRight(roomId: id, user: address, enabled: action == _Do.allowInvite));
+    case _Do.allowChannels || _Do.denyChannels:
+      await manage((id) => c.setChannelsRight(roomId: id, user: address, enabled: action == _Do.allowChannels));
     case _Do.kick:
       if (await _confirm(context, l.memberKickTitle, l.memberKickAsk(name, group!.title), l.memberKick)) {
         await manage((id) => c.removeMember(roomId: id, address: address));

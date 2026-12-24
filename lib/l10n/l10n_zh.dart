@@ -3772,6 +3772,12 @@ class L10nZh extends L10n {
   String get memberDenyInvite => '禁止邀请';
 
   @override
+  String get memberAllowChannels => '允许创建频道';
+
+  @override
+  String get memberDenyChannels => '禁止创建频道';
+
+  @override
   String get memberKickSpace => '移出服务器';
 
   @override
@@ -3790,6 +3796,9 @@ class L10nZh extends L10n {
 
   @override
   String get roleInviter => '可以邀请';
+
+  @override
+  String get roleChannelMaker => '可以创建频道';
 
   @override
   String get deletePasswordNeeded => '请输入你的账号密码';

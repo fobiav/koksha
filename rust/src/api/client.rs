@@ -676,6 +676,11 @@ impl KokshaClient {
         on_core(async move { c.set_invite_right(&room_id, &user, enabled).await }).await
     }
 
+    pub async fn set_channels_right(&self, room_id: String, user: String, enabled: bool) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.set_channels_right(&room_id, &user, enabled).await }).await
+    }
+
     pub async fn set_channel_access(
         &self,
         channel: String,

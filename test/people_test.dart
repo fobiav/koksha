@@ -26,6 +26,7 @@ RoomItem _room(
   ChannelInfo? channel,
 }) => RoomItem(
   canInvite: canInvite,
+  canCreateChannels: canInvite,
   proposals: proposals,
   roomId: id,
   kind: kind,
@@ -41,8 +42,14 @@ RoomItem _room(
   channel: channel,
 );
 
-MemberItem _member(String address, String name, Role role) =>
-    MemberItem(address: address, displayName: name, role: role, active: true, canInvite: false);
+MemberItem _member(String address, String name, Role role) => MemberItem(
+  address: address,
+  displayName: name,
+  role: role,
+  active: true,
+  canInvite: false,
+  canCreateChannels: false,
+);
 
 SpaceItem _space({Role role = Role.owner, bool canInvite = true, int proposals = 0}) => SpaceItem(
   space: _room('!s', RoomKind.space, title: 'Friends', role: role, canInvite: canInvite, proposals: proposals),

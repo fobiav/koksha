@@ -3899,6 +3899,12 @@ class L10nDe extends L10n {
   String get memberDenyInvite => 'Einladen verbieten';
 
   @override
+  String get memberAllowChannels => 'Kanäle erstellen erlauben';
+
+  @override
+  String get memberDenyChannels => 'Kanäle erstellen verbieten';
+
+  @override
   String get memberKickSpace => 'Vom Server entfernen';
 
   @override
@@ -3917,6 +3923,9 @@ class L10nDe extends L10n {
 
   @override
   String get roleInviter => 'darf einladen';
+
+  @override
+  String get roleChannelMaker => 'darf Kanäle erstellen';
 
   @override
   String get deletePasswordNeeded => 'Gib dein Kontopasswort ein';

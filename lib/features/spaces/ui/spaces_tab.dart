@@ -82,7 +82,7 @@ class _ChannelList extends ConsumerWidget {
     final text = s.channels.where((c) => !isVoice(c)).toList();
     final voice = s.channels.where(isVoice).toList();
 
-    Widget? addButton({required bool voice}) => canManage(s)
+    Widget? addButton({required bool voice}) => s.space.canCreateChannels
         ? AppIconButton(
             icon: AppIcons.add,
             iconSize: 16,

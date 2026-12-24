@@ -15,6 +15,7 @@ void main() {
       ..roomList = [
         RoomItem(
           canInvite: true,
+          canCreateChannels: true,
           proposals: 0,
           roomId: '!g@example.org',
           kind: RoomKind.group,
@@ -41,6 +42,7 @@ void main() {
         ),
         const RoomItem(
           canInvite: true,
+          canCreateChannels: true,
           proposals: 0,
           roomId: '!s@example.org',
           kind: RoomKind.saved,
@@ -79,6 +81,7 @@ void main() {
   testWidgets('markup, forwarded, quote, selection and forwarding', (tester) async {
     const group = RoomItem(
       canInvite: true,
+      canCreateChannels: true,
       proposals: 0,
       roomId: '!g@example.org',
       kind: RoomKind.group,
@@ -96,6 +99,7 @@ void main() {
         group,
         const RoomItem(
           canInvite: true,
+          canCreateChannels: true,
           proposals: 0,
           roomId: '!s@example.org',
           kind: RoomKind.saved,
@@ -220,6 +224,7 @@ void main() {
       ..roomList = [
         const RoomItem(
           canInvite: true,
+          canCreateChannels: true,
           proposals: 0,
           roomId: '!g@example.org',
           kind: RoomKind.group,

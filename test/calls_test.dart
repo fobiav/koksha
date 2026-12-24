@@ -243,6 +243,7 @@ void main() {
     client.roomList = [
       const RoomItem(
         canInvite: true,
+        canCreateChannels: true,
         proposals: 0,
         roomId: '!r',
         kind: RoomKind.dm,
@@ -448,6 +449,7 @@ void main() {
 
   RoomItem roomOf(RoomKind kind, Role role) => RoomItem(
     canInvite: true,
+    canCreateChannels: true,
     proposals: 0,
     roomId: '!r',
     kind: kind,
@@ -982,6 +984,7 @@ void main() {
         JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     const room = RoomItem(
       canInvite: true,
+      canCreateChannels: true,
       proposals: 0,
       roomId: '!r',
       kind: RoomKind.dm,

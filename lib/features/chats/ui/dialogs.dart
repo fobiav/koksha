@@ -258,7 +258,11 @@ class _Members extends ConsumerWidget {
                 AppText.caption(switch (m.role) {
                   Role.owner => l.roleOwner,
                   Role.admin => l.roleAdmin,
-                  Role.member => m.canInvite && room.kind == RoomKind.space ? l.roleInviter : '',
+                  Role.member when room.kind == RoomKind.space => [
+                    if (m.canInvite) l.roleInviter,
+                    if (m.canCreateChannels) l.roleChannelMaker,
+                  ].join(', '),
+                  Role.member => '',
                 }),
                 if (m.address != me)
                   Builder(

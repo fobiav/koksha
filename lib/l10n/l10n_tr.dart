@@ -3871,6 +3871,12 @@ class L10nTr extends L10n {
   String get memberDenyInvite => 'Davet etmeyi yasakla';
 
   @override
+  String get memberAllowChannels => 'Kanal oluşturmaya izin ver';
+
+  @override
+  String get memberDenyChannels => 'Kanal oluşturmayı yasakla';
+
+  @override
   String get memberKickSpace => 'Sunucudan çıkar';
 
   @override
@@ -3889,6 +3895,9 @@ class L10nTr extends L10n {
 
   @override
   String get roleInviter => 'davet edebilir';
+
+  @override
+  String get roleChannelMaker => 'kanal oluşturabilir';
 
   @override
   String get deletePasswordNeeded => 'Hesap parolanı gir';
