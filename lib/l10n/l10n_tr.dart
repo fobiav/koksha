@@ -4674,4 +4674,85 @@ class L10nTr extends L10n {
 
   @override
   String get pickTimeWrong => 'Örneğin 18:30';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Sesi aynı düzeyde tutar ve her mikrofon için uygun kazancı hatırlar';
+
+  @override
+  String get settingHighPassHz => 'Şunun altını kes';
+
+  @override
+  String get settingHighPassSlope => 'Kesme dikliği';
+
+  @override
+  String get slopeGentle => 'Yumuşak, oktav başına 12 dB';
+
+  @override
+  String get slopeSteep => 'Dik, oktav başına 24 dB';
+
+  @override
+  String get slopeSteepest => 'Çok dik, oktav başına 48 dB';
+
+  @override
+  String hertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value ms';
+  }
+
+  @override
+  String get settingMicEq => 'Ekolayzer';
+
+  @override
+  String get settingMicEqDescription =>
+      'Mikrofonun şu an hangi frekansları aldığını gösterir ve istenmeyenleri kısmanızı sağlar.';
+
+  @override
+  String get micEqSound => 'Mikrofon';
+
+  @override
+  String get micEqResult => 'Diğerlerinin duyduğu';
+
+  @override
+  String get micEqNoise => 'Sürekli gürültü';
+
+  @override
+  String get micEqHint =>
+      'Nokta eklemek için grafiğe tıklayın ve sürükleyin: aşağı çekince frekans kısılır, yukarı çekince yükselir. Nokta üzerinde fare tekerleği genişliği değiştirir, çift tıklama noktayı kaldırır.';
+
+  @override
+  String get micEqWidth => 'Genişlik';
+
+  @override
+  String get micEqRemove => 'Noktayı kaldır';
+
+  @override
+  String get micEqClear => 'Tüm noktaları kaldır';
+
+  @override
+  String get settingMicLimiterLevel => 'Sınırlayıcı eşiği';
+
+  @override
+  String get settingMicLimiterLevelDescription =>
+      'Sesiniz bundan daha yüksek çıkmaz.';
+
+  @override
+  String get settingMicLimiterRelease => 'Sınırlayıcı toparlanması';
+
+  @override
+  String get settingMicLimiterReleaseDescription =>
+      'Yüksek bir sesten sonra normal düzeyin ne kadar çabuk döndüğü.';
+
+  @override
+  String get addressCopy => 'Adresi kopyala';
+
+  @override
+  String get addressCopied => 'Adres kopyalandı';
+
+  @override
+  String get profilePhoto => 'Profil fotoğrafı';
 }

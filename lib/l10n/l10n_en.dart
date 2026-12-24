@@ -768,7 +768,7 @@ class L10nEn extends L10n {
       'Adjusts voice volume; may change it mid-sentence';
 
   @override
-  String get settingHighPass => 'Rumble filter';
+  String get settingHighPass => 'Low-frequency filter';
 
   @override
   String get settingHighPassDescription => 'Removes low hum and desk knocks';
@@ -4677,4 +4677,85 @@ class L10nEn extends L10n {
 
   @override
   String get pickTimeWrong => 'For example, 18:30';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Keeps the voice at one volume and remembers the right gain for every microphone';
+
+  @override
+  String get settingHighPassHz => 'Cut below';
+
+  @override
+  String get settingHighPassSlope => 'Steepness of the cut';
+
+  @override
+  String get slopeGentle => 'Gentle, 12 dB per octave';
+
+  @override
+  String get slopeSteep => 'Steep, 24 dB per octave';
+
+  @override
+  String get slopeSteepest => 'Very steep, 48 dB per octave';
+
+  @override
+  String hertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value ms';
+  }
+
+  @override
+  String get settingMicEq => 'Equalizer';
+
+  @override
+  String get settingMicEqDescription =>
+      'Shows which frequencies the microphone picks up now, and lets you turn down the unwanted ones.';
+
+  @override
+  String get micEqSound => 'Microphone';
+
+  @override
+  String get micEqResult => 'What others hear';
+
+  @override
+  String get micEqNoise => 'Constant noise';
+
+  @override
+  String get micEqHint =>
+      'Press the graph to add a point and drag it: down makes the frequency quieter, up makes it louder. The wheel over a point changes its width, a double click removes it.';
+
+  @override
+  String get micEqWidth => 'Width';
+
+  @override
+  String get micEqRemove => 'Remove the point';
+
+  @override
+  String get micEqClear => 'Remove all points';
+
+  @override
+  String get settingMicLimiterLevel => 'Limiter threshold';
+
+  @override
+  String get settingMicLimiterLevelDescription =>
+      'Your voice will not get louder than this.';
+
+  @override
+  String get settingMicLimiterRelease => 'Limiter recovery';
+
+  @override
+  String get settingMicLimiterReleaseDescription =>
+      'How soon the usual volume comes back after a loud sound.';
+
+  @override
+  String get addressCopy => 'Copy the address';
+
+  @override
+  String get addressCopied => 'Address copied';
+
+  @override
+  String get profilePhoto => 'Profile photo';
 }

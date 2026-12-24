@@ -1,4 +1,4 @@
-//! Microphone: own processing (threshold, gain, compressor…) on top of WebRTC and the "Hear myself"
+//! Microphone: own processing (filters, threshold, gain, compressor…) on top of WebRTC and the "Hear myself"
 //! test with a level meter. Processing is in [`dsp`], system sound in `windows.rs` (Windows only so
 //! far).
 //!
@@ -7,6 +7,10 @@
 // Outside Windows there is nothing to attach the processing to, but tests check it.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod dsp;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod filter;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod spectrum;
 #[cfg(windows)]
 mod volume;
 #[cfg(windows)]
@@ -15,15 +19,18 @@ mod windows;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
-pub use dsp::MicSettings;
+pub use dsp::{EQ_MAX, Limiter, MicSettings};
+pub use filter::{Band, LowCut};
+pub use spectrum::Spectrum;
 
 static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
     gate_db: None,
     gain_db: 0.0,
-    high_pass: false,
+    low_cut: None,
+    eq: [None; EQ_MAX],
     auto_gain: false,
     compress: None,
-    limiter: false,
+    limiter: None,
 });
 
 /// The automatic gain found for the call microphone, dB (`f32` as bits).
@@ -100,13 +107,32 @@ pub fn test_listen(on: bool) {
     let _ = on;
 }
 
-/// The loudest microphone sound since the last call, dB (0 is the maximum).
+/// The loudest microphone sound since the last call, dB (0 is the maximum): after the filters, as
+/// the threshold hears it.
 pub fn test_level() -> f32 {
     #[cfg(windows)]
     let peak = windows::test_peak();
     #[cfg(not(windows))]
     let peak = 0.0;
     dsp::to_db(peak)
+}
+
+/// The microphone sound of the test by frequency, right now.
+pub fn test_spectrum() -> Spectrum {
+    #[cfg(windows)]
+    {
+        windows::test_spectrum()
+    }
+    #[cfg(not(windows))]
+    {
+        Spectrum::default()
+    }
+}
+
+/// How the low cut and the equalizer change every frequency of [`Spectrum`], dB.
+pub fn response() -> Vec<f32> {
+    let now = *settings();
+    filter::response(now.low_cut, &now.eq, &spectrum::frequencies())
 }
 
 pub fn test_stop() {

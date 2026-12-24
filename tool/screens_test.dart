@@ -2,8 +2,10 @@
 // checks: `flutter test tool/screens_test.dart` puts PNG files into the folder
 // from KOKSHA_SCREENS (build/screens by default).
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -13,11 +15,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/messaging/messaging.dart';
-import 'package:koksha/ui/kit/kit.dart' show AppIcons;
+import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/ui/kit/kit.dart' show AppFrequencyGraph, AppIcons, FrequencyView;
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
+import '../test/support/fake_microphone.dart';
 
 final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens');
 
@@ -251,6 +258,25 @@ FakeClient _client() {
     };
 }
 
+/// A voice over constant noise.
+FakeMicrophone _microphone() {
+  double bump(int i, double at, double width, double height) => height * exp(-pow((i - at) / width, 2));
+  double sound(int i) => -88 + 6 * sin(i * 1.7) + bump(i, 25, 4, 45) + bump(i, 45, 14, 48) + bump(i, 70, 9, 25);
+  double curve(int i) => bump(i, 25, 6, -30) + bump(i, 67, 9, 5) + bump(i, 84, 9, -14);
+  return _Microphone([for (var i = 0; i < 96; i++) sound(i)], [for (var i = 0; i < 96; i++) curve(i)]);
+}
+
+class _Microphone extends FakeMicrophone {
+  _Microphone(List<double> sound, this.curve) {
+    spectrum = FrequencyView(sound: sound, result: [for (final (i, v) in sound.indexed) v + curve[i]]);
+  }
+
+  final List<double> curve;
+
+  @override
+  List<double> response() => curve;
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -267,6 +293,10 @@ void main() {
 
   testWidgets('pictures', (tester) async {
     debugDisableShadows = false;
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugWindowsOverride = true;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugWindowsOverride = null);
     final engine = FakeEngine()
       ..people = const [
         EngineParticipant(identity: '$_me|A', local: true, micOn: true),
@@ -281,7 +311,13 @@ void main() {
       session: fakeSession,
       engine: engine,
       language: _language,
-      overrides: [mediaDevicesProvider.overrideWith((_) async => const [])],
+      overrides: [
+        mediaDevicesProvider.overrideWith((_) async => const []),
+        microphoneProvider.overrideWithValue(_microphone()),
+        settingsBackendProvider.overrideWithValue(
+          MemorySettingsBackend({'calls.mic_eq_points': '120:-30:3,2500:5:1,9000:-14:0.8'}),
+        ),
+      ],
     );
     tester.view.physicalSize = const Size(1280, 800);
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -323,6 +359,15 @@ void main() {
     await tap(find.text('Me too', findRichText: true).last, buttons: 2);
     await shoot(tester, 'selectmenu');
     await tap(find.text(_t('Cancel selection')));
+    unawaited(
+      showAttachDialog(tester.element(find.byType(AppShell)), [
+        Platform.environment['KOKSHA_PHOTO'] ?? 'assets/tray/tray.png',
+        'notes.pdf',
+      ], fileMax: 1 << 30),
+    );
+    await tester.pumpAndSettle();
+    await shoot(tester, 'attach');
+    await tap(find.text(_t('Cancel')).last);
     await tap(find.byTooltip(_t('Emoji and stickers')));
     await shoot(tester, 'emoji');
     await tap(find.text(_t('Servers')));
@@ -335,6 +380,12 @@ void main() {
     for (final (i, name) in const ['Voice and microphone', 'Appearance', 'Privacy', 'Security', 'Stickers'].indexed) {
       await tap(find.text(_t(name)).first);
       await shoot(tester, 'settings$i');
+      if (i == 0) {
+        final graph = find.byType(AppFrequencyGraph, skipOffstage: false);
+        await tester.ensureVisible(graph);
+        await tester.pump(const Duration(milliseconds: 100));
+        await shoot(tester, 'equalizer');
+      }
     }
     await tap(find.text(_t('Profile')).first);
     await shoot(tester, 'settings');

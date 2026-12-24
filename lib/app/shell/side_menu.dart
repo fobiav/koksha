@@ -11,9 +11,11 @@ import '../../features/calls/ui/leave_guard.dart';
 import '../../features/chats/ui/dialogs.dart';
 import '../../features/chats/ui/room_list.dart';
 import '../../features/contacts/state/contacts_state.dart';
+import '../../features/contacts/ui/address_text.dart';
 import '../../features/contacts/ui/invite_friend.dart';
 import '../../features/contacts/ui/person_avatar.dart';
 import '../../features/contacts/ui/status_menu.dart';
+import '../../features/settings/ui/profile_panel.dart';
 import '../../features/spaces/ui/space_dialogs.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/kit/kit.dart';
@@ -53,7 +55,7 @@ class _SideMenu extends ConsumerWidget {
     final l = L10n.of(context);
     final t = context.tokens;
     final accounts = ref.watch(accountsProvider).value ?? const AccountsState();
-    final me = accounts.currentSession;
+    final me = ref.watch(currentSessionProvider);
     final ctl = ref.read(accountsProvider.notifier);
     final privacy = ref.watch(privacyProvider);
     final status = privacy?.status ?? UserStatus.online;
@@ -75,15 +77,21 @@ class _SideMenu extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PersonAvatar(
-                    address: me?.address ?? '',
-                    name: me?.displayName ?? '',
-                    size: 48,
-                    presence: statusDot(status),
+                  AppPressable(
+                    tooltip: l.profilePhoto,
+                    onPressed: me == null ? null : () => Navigator.of(context).pop(() => showMyPhotoDialog(host, me)),
+                    child: PersonAvatar(
+                      address: me?.address ?? '',
+                      name: me?.displayName ?? '',
+                      size: 48,
+                      presence: statusDot(status),
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  AppText.heading(me?.displayName ?? '', maxLines: 1),
-                  AppText.caption(me?.address ?? '', maxLines: 1),
+                  if (me != null) ...[
+                    AddressText(me.address, child: AppText.heading(me.displayName, maxLines: 1)),
+                    AddressText(me.address, child: AppText.caption(me.address, maxLines: 1)),
+                  ],
                   if (privacy != null) ...[
                     const SizedBox(height: 10),
                     Builder(

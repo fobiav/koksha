@@ -14,6 +14,7 @@ import '../../chats/ui/secret_chat.dart';
 import '../../chats/ui/shared_media.dart';
 import '../../spaces/ui/space_dialogs.dart' show openSpace;
 import '../state/contacts_state.dart';
+import 'address_text.dart';
 import 'contact_actions.dart';
 import 'person_avatar.dart';
 import 'person_note_dialog.dart';
@@ -100,7 +101,7 @@ class PersonCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppText.title(nameWithBirthday(name, birthday, l), maxLines: 2),
-                  AppText.muted(address, maxLines: 1),
+                  AddressText(address),
                   if (presence != null) AppText.caption(presence, maxLines: 1),
                 ],
               ),

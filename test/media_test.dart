@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/features/chats/ui/attachment_view.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
@@ -16,17 +18,19 @@ Future<void> _pump(WidgetTester tester, Widget Function(BuildContext) body) asyn
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: buildThemeData(tokensFor(AppThemeId.dark)),
-      locale: const Locale('en'),
-      supportedLocales: L10n.supportedLocales,
-      localizationsDelegates: const [
-        L10n.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: Scaffold(body: Builder(builder: body)),
+    ProviderScope(
+      child: MaterialApp(
+        theme: buildThemeData(tokensFor(AppThemeId.dark)),
+        locale: const Locale('en'),
+        supportedLocales: L10n.supportedLocales,
+        localizationsDelegates: const [
+          L10n.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(body: Builder(builder: body)),
+      ),
     ),
   );
 }
@@ -89,6 +93,26 @@ void main() {
     expect(result?.paths, [a.path]);
     expect(result?.caption, 'look');
     expect(result?.direct, {a.path});
+  });
+
+  testWidgets('sending files: a picture and a video are large', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('attach');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final a = File('${dir.path}/photo.png')..writeAsBytesSync(List.filled(64, 1));
+    final b = File('${dir.path}/clip.mp4')..writeAsBytesSync(List.filled(64, 1));
+    late BuildContext ctx;
+    await _pump(tester, (c) {
+      ctx = c;
+      return const SizedBox();
+    });
+    showAttachDialog(ctx, [a.path, b.path], fileMax: 1024).ignore();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppMediaBox), findsNWidgets(2));
+    expect(find.byType(VideoView), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove').last);
+    await tester.pumpAndSettle();
+    expect(find.text('clip.mp4'), findsNothing);
+    expect(tester.getSize(find.byType(AppMediaBox)).height, 340);
   });
 
   testWidgets('the player shows the time and reports a press', (tester) async {

@@ -4709,4 +4709,85 @@ class L10nDe extends L10n {
 
   @override
   String get pickTimeWrong => 'Zum Beispiel 18:30';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Hält die Stimme gleich laut und merkt sich die passende Verstärkung für jedes Mikrofon';
+
+  @override
+  String get settingHighPassHz => 'Abschneiden unter';
+
+  @override
+  String get settingHighPassSlope => 'Steilheit';
+
+  @override
+  String get slopeGentle => 'Sanft, 12 dB pro Oktave';
+
+  @override
+  String get slopeSteep => 'Steil, 24 dB pro Oktave';
+
+  @override
+  String get slopeSteepest => 'Sehr steil, 48 dB pro Oktave';
+
+  @override
+  String hertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String milliseconds(String value) {
+    return '$value ms';
+  }
+
+  @override
+  String get settingMicEq => 'Equalizer';
+
+  @override
+  String get settingMicEqDescription =>
+      'Zeigt, welche Frequenzen das Mikrofon gerade aufnimmt, und dämpft die unerwünschten.';
+
+  @override
+  String get micEqSound => 'Mikrofon';
+
+  @override
+  String get micEqResult => 'Was andere hören';
+
+  @override
+  String get micEqNoise => 'Dauerrauschen';
+
+  @override
+  String get micEqHint =>
+      'Klicke in das Diagramm, um einen Punkt zu setzen, und ziehe ihn: nach unten wird die Frequenz leiser, nach oben lauter. Das Mausrad über einem Punkt ändert die Breite, ein Doppelklick entfernt ihn.';
+
+  @override
+  String get micEqWidth => 'Breite';
+
+  @override
+  String get micEqRemove => 'Punkt entfernen';
+
+  @override
+  String get micEqClear => 'Alle Punkte entfernen';
+
+  @override
+  String get settingMicLimiterLevel => 'Limiter-Schwelle';
+
+  @override
+  String get settingMicLimiterLevelDescription =>
+      'Lauter als das wird deine Stimme nicht.';
+
+  @override
+  String get settingMicLimiterRelease => 'Limiter-Erholung';
+
+  @override
+  String get settingMicLimiterReleaseDescription =>
+      'Wie schnell nach einem lauten Geräusch die normale Lautstärke zurückkehrt.';
+
+  @override
+  String get addressCopy => 'Adresse kopieren';
+
+  @override
+  String get addressCopied => 'Adresse kopiert';
+
+  @override
+  String get profilePhoto => 'Profilfoto';
 }

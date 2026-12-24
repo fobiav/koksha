@@ -36,3 +36,24 @@ class AppMediaFrame extends StatelessWidget {
     );
   }
 }
+
+/// A place for a picture or a clip of any shape: [child] is shown whole, the
+/// rest is filled with a calm background.
+class AppMediaBox extends StatelessWidget {
+  const AppMediaBox({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(t.radii.m),
+      child: ColoredBox(
+        color: t.colors.surface,
+        child: SizedBox(height: height, width: double.infinity, child: child),
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ import '../../../core/errors.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import 'address_text.dart';
 
 /// Nickname and note about a person. Only you see them, on all your devices;
 /// the server stores them encrypted.
@@ -21,7 +22,7 @@ Future<void> showPersonNoteDialog(BuildContext context, WidgetRef ref, String ad
     content: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppText.muted(address),
+        AddressText(address),
         const AppGap.m(),
         AppTextField(controller: alias, label: l.personAlias, autofocus: true),
         const AppGap.m(),

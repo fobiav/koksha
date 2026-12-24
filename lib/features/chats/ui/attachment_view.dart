@@ -154,8 +154,8 @@ class _FullVideo extends StatelessWidget {
   final Attachment attachment;
 
   @override
-  Widget build(BuildContext context) => VideoAttachment(
-    attachment: attachment,
+  Widget build(BuildContext context) => VideoView(
+    file: (ref) => namedAttachment(ref, attachment),
     autoplay: true,
     maxSize: const Size(double.infinity, double.infinity),
     fallback: AppText.muted(L10n.of(context).fileUnavailable),
@@ -260,8 +260,9 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
     return _covered(
       GestureDetector(
         onSecondaryTapUp: _menu,
-        child: VideoAttachment(
-          attachment: a,
+        child: VideoView(
+          file: (ref) => namedAttachment(ref, a),
+          preload: a.size.toInt() <= _videoAutoLoad,
           fallback: row,
           onExpand: () => openGallery(context, ref, widget.roomId, a),
         ),
@@ -309,18 +310,23 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
 /// Clips up to this size are downloaded at once to show the first frame.
 const _videoAutoLoad = 15 * 1024 * 1024;
 
-/// Video inside the app. A large clip is downloaded on a press.
-class VideoAttachment extends ConsumerStatefulWidget {
-  const VideoAttachment({
+/// Video inside the app.
+class VideoView extends ConsumerStatefulWidget {
+  const VideoView({
     super.key,
-    required this.attachment,
+    required this.file,
+    this.preload = true,
     required this.fallback,
     this.onExpand,
     this.autoplay = false,
     this.maxSize = const Size(400, 280),
   });
 
-  final Attachment attachment;
+  /// Where the clip is (a sent one is downloaded first).
+  final Future<File> Function(WidgetRef ref) file;
+
+  /// Show the first frame at once; otherwise the file is taken on a press.
+  final bool preload;
 
   /// Instead of a clip the system cannot read.
   final Widget fallback;
@@ -329,10 +335,10 @@ class VideoAttachment extends ConsumerStatefulWidget {
   final Size maxSize;
 
   @override
-  ConsumerState<VideoAttachment> createState() => _VideoAttachmentState();
+  ConsumerState<VideoView> createState() => _VideoViewState();
 }
 
-class _VideoAttachmentState extends ConsumerState<VideoAttachment> {
+class _VideoViewState extends ConsumerState<VideoView> {
   VideoPlayback? _video;
   bool _loading = false;
   bool _broken = false;
@@ -343,7 +349,7 @@ class _VideoAttachmentState extends ConsumerState<VideoAttachment> {
     super.initState();
     if (widget.autoplay) {
       _toggle();
-    } else if (widget.attachment.size.toInt() <= _videoAutoLoad) {
+    } else if (widget.preload) {
       _load();
     }
   }
@@ -358,7 +364,7 @@ class _VideoAttachmentState extends ConsumerState<VideoAttachment> {
     _loading = true;
     VideoPlayback? video;
     try {
-      final file = await namedAttachment(ref, widget.attachment);
+      final file = await widget.file(ref);
       if (!mounted) return;
       // On a scaled monitor there are more pixels than the size on the screen.
       final limit = widget.maxSize * MediaQuery.devicePixelRatioOf(context);

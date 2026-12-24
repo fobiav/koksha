@@ -12,6 +12,7 @@ import '../../../core/messaging/prefs.dart';
 import '../../../core/messaging/presence.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../contacts/ui/address_text.dart';
 import '../../contacts/ui/avatar_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/status_menu.dart';
@@ -39,7 +40,7 @@ class ProfilePanel extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppText.title(s.displayName, maxLines: 1),
-                  AppText.muted(s.address, maxLines: 1),
+                  AddressText(s.address),
                   const AppGap.s(),
                   _AvatarButtons(session: s),
                 ],
@@ -81,6 +82,20 @@ class ProfilePanel extends ConsumerWidget {
     );
   }
 }
+
+/// My photo, large, with buttons to change and remove it.
+Future<void> showMyPhotoDialog(BuildContext context, Session me) => showAppDialog<void>(
+  context,
+  title: L10n.of(context).profilePhoto,
+  width: 360,
+  content: (_) => Column(
+    children: [
+      PersonAvatar(address: me.address, name: me.displayName, size: 200, dot: false),
+      const AppGap.m(),
+      _AvatarButtons(session: me),
+    ],
+  ),
+);
 
 /// "Change photo" and "Remove": everyone who can see the profile sees the
 /// picture.

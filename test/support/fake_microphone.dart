@@ -1,6 +1,7 @@
 // A fake core microphone: calls are recorded in fields.
 
 import 'package:koksha/core/calls/microphone.dart';
+import 'package:koksha/ui/kit/kit.dart' show FrequencyView;
 
 class FakeMicrophone implements Microphone {
   MicEffects? effects;
@@ -42,6 +43,14 @@ class FakeMicrophone implements Microphone {
 
   @override
   double testLevel() => level;
+
+  FrequencyView spectrum = const FrequencyView();
+
+  @override
+  FrequencyView testSpectrum() => spectrum;
+
+  @override
+  List<double> response() => List.filled(spectrum.sound.length, 0);
 
   @override
   Future<void> testStop() async => stopped++;

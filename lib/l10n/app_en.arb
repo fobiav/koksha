@@ -414,7 +414,7 @@
   "settingEchoCancellationDescription": "Needed when others are heard through speakers",
   "settingAutoGain": "Automatic gain",
   "settingAutoGainDescription": "Adjusts voice volume; may change it mid-sentence",
-  "settingHighPass": "Rumble filter",
+  "settingHighPass": "Low-frequency filter",
   "settingHighPassDescription": "Removes low hum and desk knocks",
   "callScreenShare": "Share screen",
   "callScreenStop": "Stop sharing",
@@ -2738,5 +2738,43 @@
   "updateOpenPage": "Open the site",
   "pickTitle": "When to send",
   "pickTime": "Time",
-  "pickTimeWrong": "For example, 18:30"
+  "pickTimeWrong": "For example, 18:30",
+  "settingAutoGainMemory": "Keeps the voice at one volume and remembers the right gain for every microphone",
+  "settingHighPassHz": "Cut below",
+  "settingHighPassSlope": "Steepness of the cut",
+  "slopeGentle": "Gentle, 12 dB per octave",
+  "slopeSteep": "Steep, 24 dB per octave",
+  "slopeSteepest": "Very steep, 48 dB per octave",
+  "hertz": "{value} Hz",
+  "@hertz": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "milliseconds": "{value} ms",
+  "@milliseconds": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingMicEq": "Equalizer",
+  "settingMicEqDescription": "Shows which frequencies the microphone picks up now, and lets you turn down the unwanted ones.",
+  "micEqSound": "Microphone",
+  "micEqResult": "What others hear",
+  "micEqNoise": "Constant noise",
+  "micEqHint": "Press the graph to add a point and drag it: down makes the frequency quieter, up makes it louder. The wheel over a point changes its width, a double click removes it.",
+  "micEqWidth": "Width",
+  "micEqRemove": "Remove the point",
+  "micEqClear": "Remove all points",
+  "settingMicLimiterLevel": "Limiter threshold",
+  "settingMicLimiterLevelDescription": "Your voice will not get louder than this.",
+  "settingMicLimiterRelease": "Limiter recovery",
+  "settingMicLimiterReleaseDescription": "How soon the usual volume comes back after a loud sound.",
+  "addressCopy": "Copy the address",
+  "addressCopied": "Address copied",
+  "profilePhoto": "Profile photo"
 }

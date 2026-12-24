@@ -2,6 +2,7 @@
 // descriptions: a new setting is one entry in the registry.
 
 import '../../l10n/l10n.dart';
+import '../../ui/kit/kit.dart' show EqPoint;
 
 /// An option of a choice setting.
 class SettingOption<T> {
@@ -118,6 +119,7 @@ class RangeSetting extends Setting<double> {
     required this.max,
     required this.format,
     this.disabledBy,
+    this.enabledBy,
     super.description,
     super.visible,
   });
@@ -131,11 +133,54 @@ class RangeSetting extends Setting<double> {
   /// While this setting is on, the slider has no effect.
   final ToggleSetting? disabledBy;
 
+  /// While this setting is off, the slider has no effect.
+  final ToggleSetting? enabledBy;
+
   @override
   String encode(double value) => value.toString();
 
   @override
   double? decode(String raw) => double.tryParse(raw)?.clamp(min, max).toDouble();
+}
+
+/// Points of the microphone equalizer: a graph with live sound.
+class EqualizerSetting extends Setting<List<EqPoint>> {
+  const EqualizerSetting({
+    required super.key,
+    required super.section,
+    required super.title,
+    required this.enabledBy,
+    super.visible,
+  }) : super(defaultValue: const []);
+
+  /// As many as the core takes (`EQ_MAX`).
+  static const maxPoints = 8;
+
+  final ToggleSetting enabledBy;
+
+  @override
+  String encode(List<EqPoint> value) => [for (final p in value) '${p.hz}:${p.gain}:${p.q}'].join(',');
+
+  @override
+  List<EqPoint>? decode(String raw) {
+    if (raw.isEmpty) return const [];
+    final out = <EqPoint>[];
+    for (final part in raw.split(',').take(maxPoints)) {
+      final n = [for (final v in part.split(':')) double.tryParse(v)];
+      if (n case [final hz?, final gain?, final q?]) {
+        out.add(
+          EqPoint(
+            hz.clamp(20, 20000).toDouble(),
+            gain.clamp(EqPoint.minGain, EqPoint.maxGain).toDouble(),
+            q.clamp(EqPoint.minQ, EqPoint.maxQ).toDouble(),
+          ),
+        );
+      } else {
+        return null;
+      }
+    }
+    return out;
+  }
 }
 
 /// Kind of a call device.
