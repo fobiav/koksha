@@ -593,6 +593,9 @@ class L10nEs extends L10n {
   String get themeDark => 'Oscuro';
 
   @override
+  String get themeGray => 'Gris';
+
+  @override
   String get themeNight => 'Noche';
 
   @override
@@ -823,6 +826,13 @@ class L10nEs extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Elimina el ruido de fondo: ventiladores, teclado, calle';
+
+  @override
+  String get settingMicClicks => 'Eliminar clics del ratón y del teclado';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Reconoce la voz y silencia todo lo demás. Entre palabras no se oye nada; al hablar, los clics suenan más bajo. La voz puede sonar un poco menos natural.';
 
   @override
   String get settingMicDenoise => 'Eliminar el ruido grabado';
@@ -2001,11 +2011,6 @@ class L10nEs extends L10n {
 
   @override
   String get callVolume => 'Volumen';
-
-  @override
-  String callVolumeOf(String name) {
-    return 'Volumen: $name';
-  }
 
   @override
   String callVolumePercent(int value) {
@@ -3303,7 +3308,7 @@ class L10nEs extends L10n {
 
   @override
   String get drawMove =>
-      'Seleccionar: mover, cambiar el tamaño y bloquear imágenes y texto';
+      'Seleccionar: mover, cambiar o eliminar cualquier dibujo';
 
   @override
   String get drawLaser =>
@@ -3436,10 +3441,29 @@ class L10nEs extends L10n {
   String get drawSave => 'Guardar dibujo';
 
   @override
-  String get drawSaveChat => 'En el chat de la llamada';
+  String get drawFade => 'Desaparece solo';
 
   @override
-  String get drawSaveFile => 'En un archivo del ordenador';
+  String get drawMoveHandle => 'Mover';
+
+  @override
+  String get drawSaveSnapshot => 'Captura con el dibujo';
+
+  @override
+  String get drawSaveBoard => 'Pizarra con el fondo';
+
+  @override
+  String get drawSaveOnly => 'Solo el dibujo';
+
+  @override
+  String drawSaveToChat(String what) {
+    return '$what: al chat de la llamada';
+  }
+
+  @override
+  String drawSaveToFile(String what) {
+    return '$what: a un archivo';
+  }
 
   @override
   String drawSaved(String path) {
@@ -3723,15 +3747,6 @@ class L10nEs extends L10n {
   @override
   String get codeHintSecret =>
       'Compara estos emojis con la otra persona por otro medio. Si coinciden, solo vosotros dos podéis leer el chat.';
-
-  @override
-  String get volumeVoice => 'Voz';
-
-  @override
-  String get volumeStream => 'Sonido de la transmisión';
-
-  @override
-  String get volumeHint => 'Haz doble clic en el control para volver al 100%.';
 
   @override
   String get windowOpenMini => 'Miniventana encima de todos los programas';
@@ -4224,9 +4239,6 @@ class L10nEs extends L10n {
   @override
   String get personCommonHidden =>
       'Esta persona oculta los grupos y servidores en común';
-
-  @override
-  String get personMore => 'Sobre esta persona…';
 
   @override
   String get privacyHideCommon => 'Ocultar grupos y servidores en común';
@@ -5114,4 +5126,62 @@ class L10nEs extends L10n {
 
   @override
   String get stickerSend => 'Enviar';
+
+  @override
+  String get peopleAdd => 'Añadir personas';
+
+  @override
+  String get peopleAdded => 'Añadido';
+
+  @override
+  String get peopleAllInside => 'Todos tus contactos ya están aquí';
+
+  @override
+  String get peopleNoContacts => 'Aún no tienes contactos';
+
+  @override
+  String get peopleFromContacts => 'De tus contactos';
+
+  @override
+  String get peopleByLink => 'Con un enlace';
+
+  @override
+  String get accountDeletedName => 'Cuenta eliminada';
+
+  @override
+  String get chatPeerDeleted =>
+      'Esta cuenta se eliminó. El chat es de solo lectura.';
+
+  @override
+  String get accountDelete => 'Eliminar cuenta';
+
+  @override
+  String get accountDeleteHint =>
+      'Para siempre y en todos los dispositivos. No se puede recuperar.';
+
+  @override
+  String accountDeleteText(String address) {
+    return 'Se borrarán tu perfil, contactos, ajustes, claves y mensajes guardados, y nadie podrá volver a usar el nombre $address.\n\nLa gente conservará los chats contigo, pero no podrá escribir en ellos. Tus grupos y servidores pasarán al administrador principal o, si no lo hay, al miembro más antiguo; los que no tengan a nadie más se eliminarán.';
+  }
+
+  @override
+  String get accountDeleteErase =>
+      'Borrar también todos mis mensajes y archivos para todos';
+
+  @override
+  String get accountDeleteEraseHint =>
+      'Si no, quedarán firmados como «Cuenta eliminada». Los servidores apagados lo harán al volver. Lo que la gente guardó en su ordenador se queda.';
+
+  @override
+  String get accountDeleteOld =>
+      'El servidor es demasiado antiguo. Actualízalo primero.';
+
+  @override
+  String get callSideBySide => 'Lado a lado';
+
+  @override
+  String get callStripHide => 'Ocultar a los demás';
+
+  @override
+  String get callStripShow => 'Mostrar a los demás';
 }

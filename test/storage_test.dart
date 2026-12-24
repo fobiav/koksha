@@ -21,6 +21,7 @@ RoomItem room(String id, String title, {RoomKind kind = RoomKind.dm, bool muted 
   memberCount: 2,
   unread: 0,
   myRole: Role.member,
+  peerDeleted: false,
   archived: false,
   pinned: false,
   muted: muted,

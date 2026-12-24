@@ -128,6 +128,7 @@ class CallDrawToolbar extends ConsumerWidget {
     final ctl = ref.read(drawingProvider.notifier);
     final shared = board == sharedBoard;
     final content = ctl.board(board);
+    final selected = onScreen ? ref.watch(screenSelectionProvider) : null;
     return ListenableBuilder(
       // The background button shows the current board colour.
       listenable: shared ? content : const AlwaysStoppedAnimation(0),
@@ -135,6 +136,15 @@ class CallDrawToolbar extends ConsumerWidget {
         brush: drawing.brush,
         onBrush: ctl.setBrush,
         onScreen: onScreen,
+        mouse: onScreen && ref.watch(screenMouseProvider),
+        onMouse: ref.read(screenMouseProvider.notifier).set,
+        onDelete: selected == null
+            ? null
+            : () {
+                final s = content.find(selected);
+                if (s != null) ctl.remove(board, s);
+                ref.read(screenSelectionProvider.notifier).set(null);
+              },
         onUndo: () => _undone(context, ctl.undo(board)),
         onClear: () => ctl.clear(board),
         onImage: () => unawaited(_pickImage(context, ref)),
@@ -166,8 +176,8 @@ class CallDrawToolbar extends ConsumerWidget {
 }
 
 /// The drawing as a picture: the board on its background, a stream over its
-/// frame.
-Future<Uint8List?> _picture(WidgetRef ref, String board) async {
+/// frame; [only]: the drawing itself on a transparent background.
+Future<Uint8List?> _picture(WidgetRef ref, String board, {required bool only}) async {
   final content = ref.read(drawingProvider.notifier).board(board);
   final owner = screenBoardOwner(board);
   ui.Image? under;
@@ -182,7 +192,7 @@ Future<Uint8List?> _picture(WidgetRef ref, String board) async {
   final size = under == null
       ? const Size(1080 * boardAspect, 1080)
       : Size(under.width.toDouble(), under.height.toDouble());
-  final image = await renderBoard(content, size, background: owner == null, under: under);
+  final image = await renderBoard(content, size, background: owner == null && !only, under: only ? null : under);
   under?.dispose();
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
@@ -192,13 +202,23 @@ Future<Uint8List?> _picture(WidgetRef ref, String board) async {
 Future<void> _saveMenu(BuildContext context, WidgetRef ref, String board) async {
   final l = L10n.of(context);
   final box = context.findRenderObject()! as RenderBox;
-  final toChat = await showAppMenu<bool>(context, box.localToGlobal(Offset(0, box.size.height)), [
-    AppMenuItem(true, l.drawSaveChat, icon: AppIcons.chat),
-    AppMenuItem(false, l.drawSaveFile, icon: AppIcons.download),
+  final whole = screenBoardOwner(board) == null ? l.drawSaveBoard : l.drawSaveSnapshot;
+  AppMenuItem<(bool, bool)> item(String what, {required bool only, required bool toChat}) => AppMenuItem(
+    (only, toChat),
+    toChat ? l.drawSaveToChat(what) : l.drawSaveToFile(what),
+    icon: toChat ? AppIcons.chat : AppIcons.download,
+  );
+  final picked = await showAppMenu<(bool, bool)>(context, box.localToGlobal(Offset(0, box.size.height)), [
+    item(whole, only: false, toChat: true),
+    item(whole, only: false, toChat: false),
+    const AppMenuItem.divider(),
+    item(l.drawSaveOnly, only: true, toChat: true),
+    item(l.drawSaveOnly, only: true, toChat: false),
   ]);
-  if (toChat == null || !context.mounted) return;
+  if (picked == null || !context.mounted) return;
+  final (only, toChat) = picked;
   try {
-    final png = await _picture(ref, board);
+    final png = await _picture(ref, board, only: only);
     if (png == null) return;
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');

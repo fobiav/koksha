@@ -39,6 +39,7 @@ final themeSetting = ChoiceSetting<AppThemeId>(
   defaultValue: AppThemeId.dark,
   options: [
     SettingOption(AppThemeId.dark, (l) => l.themeDark),
+    SettingOption(AppThemeId.gray, (l) => l.themeGray),
     SettingOption(AppThemeId.night, (l) => l.themeNight),
     SettingOption(AppThemeId.light, (l) => l.themeLight),
   ],
@@ -167,6 +168,16 @@ final noiseSuppressionSetting = ToggleSetting(
   title: (l) => l.settingNoiseSuppression,
   description: (l) => l.settingNoiseSuppressionDescription,
   defaultValue: true,
+);
+
+/// Remove clicks of the mouse and the keyboard (a neural network in the core).
+final micClicksSetting = ToggleSetting(
+  key: 'calls.mic_clicks',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicClicks,
+  description: (l) => l.settingMicClicksDescription,
+  defaultValue: false,
+  visible: () => isWindows,
 );
 
 /// Remove the noise recorded as a sample (see `NoiseSamples`).
@@ -500,6 +511,7 @@ final List<Setting<Object>> appSettings = [
   micThresholdSetting,
   micGainSetting,
   noiseSuppressionSetting,
+  micClicksSetting,
   micDenoiseSetting,
   micDenoiseAmountSetting,
   echoCancellationSetting,

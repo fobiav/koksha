@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../accounts/accounts.dart';
+import '../language.dart';
 import '../log.dart';
 import '../rust/bridge/api/client.dart';
 import '../rust/bridge/client/types.dart';
@@ -36,6 +37,7 @@ final clientProvider = Provider<KokshaClient?>((ref) {
   final dir = ref.watch(dataDirProvider).value;
   if (session == null || dir == null) return null;
   final client = ref.watch(clientFactoryProvider)(session, dir);
+  ref.listen(l10nProvider, (_, l) => client.setDeletedName(name: l.accountDeletedName), fireImmediately: true);
   client.start();
   ref.onDispose(client.stop);
   return client;

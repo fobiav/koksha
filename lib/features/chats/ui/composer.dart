@@ -138,6 +138,15 @@ class _ComposerState extends ConsumerState<Composer> {
     _focus.requestFocus();
   }
 
+  /// The person is going to type. The menu where "Reply" was chosen returns the focus to where it was
+  /// while closing, so ours comes after that.
+  void _takeFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   /// Insert at the cursor (instead of the selection).
   void _insert(String e) {
     final v = _text.value;
@@ -257,9 +266,9 @@ class _ComposerState extends ConsumerState<Composer> {
     ref.listen(composerProvider(_roomId), (prev, next) {
       if (next.editing != null && next.editing != prev?.editing) {
         _text.text = next.editing!.text;
-        _focus.requestFocus();
-      } else if (next.replyTo != null && next.replyTo != prev?.replyTo) {
-        _focus.requestFocus();
+        _takeFocus();
+      } else if (next.replyTo != null) {
+        _takeFocus();
       }
     });
     ref.listen(droppedFilesProvider(_roomId), (_, files) {

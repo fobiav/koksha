@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
@@ -48,9 +50,9 @@ String _nameOf(DrawTool t, L10n l) => switch (t) {
 /// Name of a tool without the explanation that follows it in the tooltip.
 String drawToolName(DrawTool t, L10n l) => _nameOf(t, l).split(RegExp(r'\s*[:：—]')).first;
 
-/// Drawing panel: tools, colour, thickness and opacity (the pointer has a
-/// trail, text has a font and plate), "undo", "clear" and the buttons of
-/// whoever showed it ([trailing]). Collapsed, it is one button with the colour.
+/// Drawing panel. The first part is the same for any tool: folding, tools, "undo", "clear" and the
+/// buttons of whoever showed it ([trailing]). The second is about the chosen tool: colours, always
+/// in the same place, and its settings after them. Folded, it is one button with the colour.
 class AppDrawToolbar extends StatelessWidget {
   const AppDrawToolbar({
     super.key,
@@ -65,6 +67,9 @@ class AppDrawToolbar extends StatelessWidget {
     this.onBackground,
     this.trailing = const [],
     this.onScreen = false,
+    this.mouse = false,
+    this.onMouse,
+    this.onDelete,
   });
 
   final DrawBrush brush;
@@ -81,9 +86,27 @@ class AppDrawToolbar extends StatelessWidget {
   final List<Widget> trailing;
 
   /// In the narrow panel above the screen: without tools that need the
-  /// keyboard, a file picker or room for pop-ups. The ordinary mouse takes the
-  /// place of the selection tool.
+  /// keyboard, a file picker or room for pop-ups.
   final bool onScreen;
+
+  /// On the screen: the ordinary mouse is on, no tool is.
+  final bool mouse;
+  final ValueChanged<bool>? onMouse;
+
+  /// On the screen: delete the selected drawing (`null` if none is).
+  final VoidCallback? onDelete;
+
+  /// Enough for the settings of any tool, so that choosing one does not change the size of the panel.
+  static const _settingsWidth = 720.0;
+
+  void _pick(DrawTool x) {
+    if (onScreen) {
+      // Pressing the chosen tool again returns the ordinary mouse.
+      if (x == brush.tool && !mouse) return onMouse?.call(true);
+      onMouse?.call(false);
+    }
+    onBrush(brush.copyWith(tool: x));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +116,7 @@ class AppDrawToolbar extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          AppIconButton(icon: AppIcons.next, tooltip: l.drawExpand, onPressed: () => onCollapsed(false)),
           AppIconButton(
             icon: _iconOf(brush.tool),
             tooltip: l.drawExpand,
@@ -104,87 +128,117 @@ class AppDrawToolbar extends StatelessWidget {
         ],
       );
     }
-    final tool = brush.tool;
-    final laser = tool == DrawTool.laser;
-    return Wrap(
-      spacing: t.space.m,
-      runSpacing: t.space.xs,
-      alignment: WrapAlignment.center,
+    final tools = Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Wrap(
-          children: [
-            for (final x in DrawTool.values)
-              // A picture is chosen by a button, not drawn.
-              if (x != DrawTool.image && !(onScreen && x == DrawTool.text))
-                AppIconButton(
-                  icon: _iconOf(x),
-                  tooltip: onScreen && x == DrawTool.move ? l.penMouse : _nameOf(x, l),
-                  active: x == tool,
-                  // On the screen: pressing the chosen tool again returns the
-                  // ordinary mouse.
-                  onPressed: () => onBrush(brush.copyWith(tool: onScreen && x == tool ? DrawTool.move : x)),
-                ),
-          ],
-        ),
-        if (tool == DrawTool.text)
-          _TextControls(
-            style: brush.text,
-            color: brush.color,
-            onStyle: (s) => onBrush(brush.copyWith(text: s)),
-            onColor: (c) => onBrush(brush.copyWith(color: c)),
-          )
-        else if (tool != DrawTool.move) ...[
-          if (tool != DrawTool.eraser)
-            _Colors(
-              color: brush.color,
-              onColor: (c) => onBrush(brush.copyWith(color: c)),
-              custom: !onScreen,
+        if (onScreen)
+          AppIconButton(icon: AppIcons.mouse, tooltip: l.penMouse, active: mouse, onPressed: () => onMouse?.call(true))
+        else
+          AppIconButton(icon: AppIcons.prev, tooltip: l.drawCollapse, onPressed: () => onCollapsed(true)),
+        for (final x in DrawTool.values)
+          // A picture is chosen by a button, not drawn.
+          if (x != DrawTool.image && !(onScreen && x == DrawTool.text))
+            AppIconButton(
+              icon: _iconOf(x),
+              tooltip: _nameOf(x, l),
+              active: x == brush.tool && !mouse,
+              onPressed: () => _pick(x),
             ),
-          _Slider(
-            label: l.drawWidth,
-            value: laser ? brush.laserWidth : brush.width,
-            min: 1,
-            max: laser ? 10 : 40,
-            text: '${(laser ? brush.laserWidth : brush.width).round()}',
-            onChanged: (v) {
-              final w = v.roundToDouble();
-              onBrush(laser ? brush.copyWith(laserWidth: w) : brush.copyWith(width: w));
-            },
-          ),
-          if (laser)
-            _Slider(
-              label: l.drawTail,
-              value: brush.tail / 100,
-              min: 2,
-              max: 30,
-              text: l.drawTailSeconds((brush.tail / 1000).toStringAsFixed(1).replaceAll('.', l.decimalPoint)),
-              onChanged: (v) => onBrush(brush.copyWith(tail: v.round() * 100)),
-            )
-          else if (tool != DrawTool.eraser)
-            _Slider(
-              label: l.drawAlpha,
-              value: brush.alpha * 100,
-              min: 10,
-              max: 100,
-              text: '${(brush.alpha * 100).round()}%',
-              onChanged: (v) => onBrush(brush.copyWith(alpha: v.round() / 100)),
-            ),
-        ],
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (background case final bg?) _BackgroundButton(value: bg, onChanged: onBackground!),
-            if (!onScreen) AppIconButton(icon: AppIcons.image, tooltip: l.drawImage, onPressed: onImage),
-            AppIconButton(icon: AppIcons.undo, tooltip: l.callDrawUndo, onPressed: onUndo),
-            AppIconButton(icon: AppIcons.delete, tooltip: l.callDrawClear, onPressed: onClear),
-            ...trailing,
-            if (!onScreen)
-              AppIconButton(icon: AppIcons.collapse, tooltip: l.drawCollapse, onPressed: () => onCollapsed(true)),
-          ],
-        ),
+        SizedBox(width: t.space.m),
+        if (background case final bg?) _BackgroundButton(value: bg, onChanged: onBackground!),
+        if (!onScreen) AppIconButton(icon: AppIcons.image, tooltip: l.drawImage, onPressed: onImage),
+        AppIconButton(icon: AppIcons.undo, tooltip: l.callDrawUndo, onPressed: onUndo),
+        AppIconButton(icon: AppIcons.delete, tooltip: l.callDrawClear, onPressed: onClear),
+        ...trailing,
       ],
     );
+    return LayoutBuilder(
+      builder: (context, box) => Wrap(
+        spacing: t.space.m,
+        runSpacing: t.space.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          tools,
+          ConstrainedBox(
+            constraints: BoxConstraints(minWidth: min(_settingsWidth, box.maxWidth), minHeight: 32),
+            child: Wrap(
+              spacing: t.space.s,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: mouse ? const [] : _settings(l),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _settings(L10n l) {
+    final tool = brush.tool;
+    final laser = tool == DrawTool.laser;
+    final width = laser ? brush.laserWidth : brush.width;
+    return [
+      if (tool == DrawTool.move && onDelete != null)
+        AppIconButton(icon: AppIcons.delete, tooltip: l.msgDelete, danger: true, onPressed: onDelete),
+      if (tool != DrawTool.move && tool != DrawTool.eraser)
+        _Colors(
+          color: brush.color,
+          onColor: (c) => onBrush(brush.copyWith(color: c)),
+          custom: !onScreen,
+        ),
+      if (tool == DrawTool.text)
+        _TextControls(
+          style: brush.text,
+          color: brush.color,
+          onStyle: (s) => onBrush(brush.copyWith(text: s)),
+        )
+      else if (tool != DrawTool.move) ...[
+        _Slider(
+          label: l.drawWidth,
+          value: width,
+          min: 1,
+          max: laser ? 10 : 40,
+          text: '${width.round()}',
+          onChanged: (v) {
+            final w = v.roundToDouble();
+            onBrush(laser ? brush.copyWith(laserWidth: w) : brush.copyWith(width: w));
+          },
+        ),
+        if (laser)
+          _Slider(
+            label: l.drawTail,
+            value: brush.tail / 100,
+            min: 2,
+            max: 30,
+            text: l.drawTailSeconds((brush.tail / 1000).toStringAsFixed(1).replaceAll('.', l.decimalPoint)),
+            onChanged: (v) => onBrush(brush.copyWith(tail: v.round() * 100)),
+          )
+        else if (tool != DrawTool.eraser)
+          _Slider(
+            label: l.drawAlpha,
+            value: brush.alpha * 100,
+            min: 10,
+            max: 100,
+            text: '${(brush.alpha * 100).round()}%',
+            onChanged: (v) => onBrush(brush.copyWith(alpha: v.round() / 100)),
+          ),
+      ],
+      if (DrawBrush.canFade(tool)) ...[
+        AppIconButton(
+          icon: AppIcons.vanish,
+          tooltip: l.drawFade,
+          active: brush.fade > 0,
+          onPressed: () => onBrush(brush.withFade(brush.fade > 0 ? 0 : DrawBrush.fadeDefault)),
+        ),
+        if (brush.fade > 0)
+          _Slider(
+            value: brush.fade.toDouble(),
+            min: 1,
+            max: DrawBrush.fadeMax.toDouble(),
+            text: l.drawTailSeconds('${brush.fade}'),
+            onChanged: (v) => onBrush(brush.withFade(v.round())),
+          ),
+      ],
+    ];
   }
 }
 
@@ -317,7 +371,7 @@ class _ColorPopup extends StatelessWidget {
 
 class _Slider extends StatelessWidget {
   const _Slider({
-    required this.label,
+    this.label,
     required this.value,
     required this.min,
     required this.max,
@@ -325,7 +379,7 @@ class _Slider extends StatelessWidget {
     required this.onChanged,
   });
 
-  final String label;
+  final String? label;
   final double value;
   final double min;
   final double max;
@@ -336,7 +390,7 @@ class _Slider extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Flexible(child: AppText.caption(label, maxLines: 1)),
+      if (label case final label?) Flexible(child: AppText.caption(label, maxLines: 1)),
       SizedBox(
         width: 110,
         // Not taller than the buttons: the board needs the height.
@@ -352,12 +406,11 @@ class _Slider extends StatelessWidget {
 enum _Plate { none, dark, light, color }
 
 class _TextControls extends StatelessWidget {
-  const _TextControls({required this.style, required this.color, required this.onStyle, required this.onColor});
+  const _TextControls({required this.style, required this.color, required this.onStyle});
 
   final DrawTextStyle style;
   final int color;
   final ValueChanged<DrawTextStyle> onStyle;
-  final ValueChanged<int> onColor;
 
   static const _dark = 0xFF000000;
   static const _light = 0xFFFFFFFF;
@@ -377,8 +430,9 @@ class _TextControls extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         SizedBox(
-          width: 150,
+          width: 130,
           child: AppSelect<DrawFont>(
+            dense: true,
             value: style.font,
             options: [
               (DrawFont.sans, l.drawFontSans),
@@ -398,8 +452,9 @@ class _TextControls extends StatelessWidget {
           onPressed: () => onStyle(style.copyWith(bold: !style.bold)),
         ),
         SizedBox(
-          width: 190,
+          width: 140,
           child: AppSelect<_Plate>(
+            dense: true,
             value: plate,
             options: [
               (_Plate.none, l.drawPlateNone),
@@ -427,7 +482,6 @@ class _TextControls extends StatelessWidget {
           text: '${style.size.round()}',
           onChanged: (v) => onStyle(style.copyWith(size: v.roundToDouble())),
         ),
-        _Colors(color: color, onColor: onColor),
       ],
     );
   }
@@ -507,7 +561,7 @@ class _BackgroundButtonState extends State<_BackgroundButton> {
   }
 }
 
-/// Properties of the selected text or picture.
+/// Properties of the selected drawing, also of a text while it is being typed.
 class AppDrawObjectPanel extends StatelessWidget {
   const AppDrawObjectPanel({super.key, required this.stroke, required this.onChange, this.onEdit, this.onDelete});
 
@@ -517,40 +571,63 @@ class AppDrawObjectPanel extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
+  static const maxWidth = 600.0;
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final t = context.tokens;
     final s = stroke;
+    final text = s.tool == DrawTool.text;
     return Material(
       color: t.colors.surface,
       elevation: 8,
       borderRadius: BorderRadius.circular(t.radii.m),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 620),
+        constraints: const BoxConstraints(maxWidth: maxWidth),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Wrap(
-          spacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (s.tool == DrawTool.text && !s.locked)
+            if (text && !s.locked)
               _TextControls(
                 style: s.style,
                 color: s.color,
                 onStyle: (v) => onChange(s, s.copyWith(style: v)),
-                onColor: (c) => onChange(s, s.copyWith(color: c)),
               ),
-            _Slider(
-              label: l.drawAlpha,
-              value: s.alpha * 100,
-              min: 5,
-              max: 100,
-              text: '${(s.alpha * 100).round()}%',
-              onChanged: (v) => onChange(s, s.copyWith(alpha: v.round() / 100)),
+            Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (s.tool != DrawTool.image && !s.locked)
+                  _Colors(
+                    color: s.color,
+                    onColor: (c) => onChange(s, s.copyWith(color: c)),
+                  ),
+                if (!s.isObject && !s.locked)
+                  _Slider(
+                    label: l.drawWidth,
+                    value: s.width.clamp(1, 40),
+                    min: 1,
+                    max: 40,
+                    text: '${s.width.round()}',
+                    onChanged: (v) => onChange(s, s.copyWith(width: v.roundToDouble())),
+                  ),
+                _Slider(
+                  label: l.drawAlpha,
+                  value: s.alpha * 100,
+                  min: 5,
+                  max: 100,
+                  text: '${(s.alpha * 100).round()}%',
+                  onChanged: (v) => onChange(s, s.copyWith(alpha: v.round() / 100)),
+                ),
+                if (onEdit case final edit?)
+                  AppIconButton(icon: AppIcons.edit, tooltip: l.drawTextEdit, onPressed: edit),
+                if (onDelete case final delete?)
+                  AppIconButton(icon: AppIcons.delete, tooltip: l.msgDelete, onPressed: delete),
+              ],
             ),
-            if (onEdit case final edit?) AppIconButton(icon: AppIcons.edit, tooltip: l.drawTextEdit, onPressed: edit),
-            if (onDelete case final delete?)
-              AppIconButton(icon: AppIcons.delete, tooltip: l.msgDelete, onPressed: delete),
           ],
         ),
       ),

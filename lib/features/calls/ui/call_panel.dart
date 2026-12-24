@@ -8,19 +8,18 @@ import '../../../core/errors.dart';
 import '../../../core/messaging/avatars.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/platform.dart';
-import '../../../core/settings/setting.dart';
-import '../../../core/settings/settings_request.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../core/windows/windows.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../chats/ui/selection_bar.dart' show chatHeaderHeight;
 import '../../contacts/ui/person_avatar.dart';
+import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
-import '../../settings/ui/connection_panel.dart';
+import '../../settings/ui/connection_panel.dart' show linkQualityLabel, linkQualityLevel;
 import 'call_actions.dart';
 import 'call_buttons.dart';
 import 'call_volume.dart';
-import 'code_dialog.dart';
 import 'draw_layer.dart';
 import 'remote_surface.dart';
 
@@ -41,13 +40,18 @@ class _Tile {
 /// chat (`compact`) it has its own height, in a voice channel it takes all the
 /// space.
 class CallPanel extends ConsumerStatefulWidget {
-  const CallPanel({super.key, required this.call, this.compact = true, this.maxHeight = double.infinity});
+  const CallPanel({super.key, required this.call, this.compact = true, this.maxHeight = double.infinity, this.title});
 
   final ActiveCall call;
   final bool compact;
 
-  /// The stage never gets higher, even if stretched: the chat is below.
+  /// The stage with the title never gets higher, even if stretched: the chat is
+  /// below.
   final double maxHeight;
+
+  /// Title of the chat ([chatHeaderHeight]): above the stage, or over the
+  /// picture and hiding with the buttons.
+  final Widget Function({required bool over})? title;
 
   @override
   ConsumerState<CallPanel> createState() => _CallPanelState();
@@ -56,6 +60,12 @@ class CallPanel extends ConsumerStatefulWidget {
 class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
   /// The chosen large tile; `null` means it is chosen automatically.
   String? _focus;
+
+  /// All streams and cameras of one size instead of one large.
+  bool _sideBySide = false;
+
+  /// The strip under the large tile is put away.
+  bool _stripHidden = false;
 
   @override
   Widget build(BuildContext context) {
@@ -70,8 +80,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       CallPhase.connecting => l.callConnecting,
       CallPhase.waitingKey => l.callWaitingKey,
       CallPhase.live when people.length <= 1 => l.callWaiting,
-      CallPhase.live => l.callEncrypted,
-      CallPhase.ended => '',
+      CallPhase.live || CallPhase.ended => null,
     };
 
     final drawing = ref.watch(drawingProvider);
@@ -96,9 +105,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         : x.screen
         ? (x.participant.local ? 2 : (x.participant.watching ? 0 : 4))
         : 3;
-    final focus =
-        views.where((x) => x.key == _focus).firstOrNull ??
-        (views.isEmpty ? null : views.reduce((a, b) => rank(b) < rank(a) ? b : a));
+    final sideBySide = _sideBySide && views.length > 1;
+    final focus = sideBySide || views.isEmpty
+        ? null
+        : views.where((x) => x.key == _focus).firstOrNull ?? views.reduce((a, b) => rank(b) < rank(a) ? b : a);
     // What was moved to a separate window only takes up space here.
     final popped = ref.watch(appWindowsProvider).map((o) => o.target).toSet();
     final focusHere =
@@ -114,7 +124,12 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         : null;
     offerDrawTarget(drawTarget);
     // Opened or closed by a hotkey.
-    ref.listen(drawingProvider.select((d) => d.boardOpen), (_, open) => setState(() => _focus = open ? 'board' : null));
+    ref.listen(drawingProvider.select((d) => d.boardOpen), (_, open) {
+      setState(() {
+        _focus = open ? 'board' : null;
+        _sideBySide = false;
+      });
+    });
     final ctlState = ref.watch(remoteControlProvider);
     final remote = ref.read(remoteControlProvider.notifier);
     // An expanded stream of someone else that I watch can be controlled.
@@ -126,6 +141,9 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     // The board in front of me: its button closes it, whoever drew on it.
     final onBoard = focus?.board ?? false;
     final drawingHere = drawTarget != null && drawing.drawingOn == drawTarget && !controllingHere;
+    // A picture takes the whole stage; while I draw or control someone's screen,
+    // nothing may lie over it.
+    final over = focus != null && focusHere && !drawingHere && !controllingHere;
     final rec = ref.watch(recordingProvider);
     final recCtl = ref.read(recordingProvider.notifier);
     String names(List<String> ids) => ids.map(call.nameOf).toSet().join(', ');
@@ -137,11 +155,11 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       if (rec.streamRecorders.isNotEmpty) l.callRecordingStreamBy(names(rec.streamRecorders)),
     ];
 
-    final ping = ref.watch(callStatsProvider.select((s) => s.value?.ping));
     final mutedByAdmin = {
       for (final m in call.call.members)
         if (m.muted) m.user,
     };
+    final mini = ref.read(miniCallProvider.notifier);
     bool canPopOut(_Tile x) => _canPopOut(ref, x);
     void popOut(_Tile x) => _popOut(ref, l, call, x);
 
@@ -150,7 +168,12 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     void full(_Tile x) =>
         ref.read(fullscreenStreamProvider.notifier).set(StreamWindowTarget(x.participant.identity, screen: x.screen));
-    VoidCallback? choose(_Tile x) => x.key != focus?.key && video(x) ? () => setState(() => _focus = x.key) : null;
+    VoidCallback? choose(_Tile x) => x.key != focus?.key && video(x)
+        ? () => setState(() {
+            _focus = x.key;
+            _sideBySide = false;
+          })
+        : null;
 
     AppTileTool drawTool() => AppTileTool(
       icon: AppIcons.draw,
@@ -158,19 +181,26 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       active: drawingHere,
       onPressed: drawTarget == null ? null : () => toggleDrawingOn(context, ref, drawTarget),
     );
+    AppTileTool sideTool() => AppTileTool(
+      icon: AppIcons.sideBySide,
+      tooltip: l.callSideBySide,
+      onPressed: () => setState(() => _sideBySide = true),
+    );
     List<AppTileTool> tools(_Tile x, String name) {
       final p = x.participant;
+      // Drawing and control are about the expanded tile.
+      final large = x.key == focus?.key;
       final waiting = ctlState.pending == p.identity;
       return [
-        if (x.screen && drawTarget != null && !controllingHere) drawTool(),
-        if (x.screen && ownScreen)
+        if (large && x.screen && drawTarget != null && !controllingHere) drawTool(),
+        if (large && x.screen && ownScreen)
           AppTileTool(
             icon: AppIcons.draw,
             tooltip: ref.watch(screenPenProvider) ? l.penStop : l.penStart,
             active: ref.watch(screenPenProvider),
             onPressed: pen.toggle,
           ),
-        if (ctlTarget != null)
+        if (large && ctlTarget != null)
           AppTileTool(
             icon: AppIcons.remoteControl,
             tooltip: controllingHere
@@ -186,10 +216,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 : null,
           ),
         if (!p.local)
-          AppTileTool(
+          AppTileTool.menu(
             icon: AppIcons.voiceChannel,
-            tooltip: l.callVolume,
-            onPressed: () => showVolumeDialog(context, ref, p.user, name, screen: x.screen),
+            tooltip: x.screen ? l.screenVolume : l.callVolume,
+            onMenu: (at) => showVolumeMenu(context, ref, p.user, at),
           ),
         if (canPopOut(x))
           AppTileTool(icon: AppIcons.newWindow, tooltip: l.windowOpenStream, onPressed: () => popOut(x)),
@@ -199,6 +229,9 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             tooltip: l.windowOpenMini,
             onPressed: () => _popOut(ref, l, call, x, mini: true),
           ),
+        if (large && views.length > 1) sideTool(),
+        if (large && mini.available)
+          AppTileTool(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true)),
         AppTileTool(icon: AppIcons.expand, tooltip: l.callFullscreen, onPressed: () => full(x)),
         if (x.screen && !p.local)
           AppTileTool(
@@ -211,18 +244,23 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     Widget tile(_Tile x) {
       final small = focus != null && x.key != focus.key;
+      final edge = over && !small;
+      final top = edge && widget.title != null ? chatHeaderHeight : 0.0;
       if (x.board) {
         return AppVideoTile(
           name: l.callBoard,
           seed: 'board',
           icon: AppIcons.board,
           small: small,
+          edge: edge,
+          top: top,
           video: surface(sharedBoard),
           onTap: choose(x),
           tools: small
               ? const []
               : [
-                  drawTool(),
+                  if (focus != null) drawTool(),
+                  if (focus != null && views.length > 1) sideTool(),
                   AppTileTool(icon: AppIcons.close, tooltip: l.callBoardClose, onPressed: () => draw.openBoard(false)),
                 ],
         );
@@ -266,6 +304,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         seed: p.user,
         image: ref.watch(personImageProvider(p.user)),
         small: small,
+        edge: edge,
+        top: top,
         video: unwatched
             ? null
             : x.screen
@@ -302,11 +342,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 },
               )
             : null,
-        onTap:
-            choose(x) ??
-            // Pressing a person opens their volume.
-            (!video(x) && !p.local ? () => showVolumeDialog(context, ref, p.user, name) : null),
-        onDoubleTap: !small && video(x) && !unwatched && !drawingHere && !controllingHere ? () => full(x) : null,
+        onTap: choose(x),
+        onDoubleTap: focus?.key == x.key && video(x) && !unwatched && !drawingHere && !controllingHere
+            ? () => full(x)
+            : null,
         tools: small || unwatched
             ? const []
             : [
@@ -328,7 +367,9 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 ],
                 if (video(x)) ...tools(x, name),
               ],
-        onMenu: p.local ? null : (at) => _tileMenu(context, x, name, at),
+        onMenu: p.local && !x.screen
+            ? null
+            : (at) => _tileMenu(context, x, name, at, tools: x.screen && !unwatched ? tools(x, name) : const []),
       );
     }
 
@@ -348,53 +389,23 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       for (final x in tiles)
         if (x.key != main?.key && (video(x) || !widget.compact)) x,
     ];
-    final size = main == null ? stageHeightProvider : stageScreenHeightProvider;
-    final height = min(ref.watch(size), widget.maxHeight);
+    final size = main == null && !sideBySide ? stageHeightProvider : stageScreenHeightProvider;
+    final titleHeight = widget.title == null ? 0.0 : chatHeaderHeight;
+    final height = min(ref.watch(size), widget.maxHeight - titleHeight);
 
-    return AppStage(
-      height: widget.compact ? height : null,
+    final stage = AppStage(
+      over: over,
+      title: over ? widget.title?.call(over: true) : null,
+      titleHeight: titleHeight,
+      height: widget.compact ? height + (over ? titleHeight : 0) : null,
       onResize: widget.compact ? (dy) => ref.read(size.notifier).drag(dy, from: height) : null,
       onResizeEnd: ref.read(size.notifier).save,
+      notes: [
+        if (status != null) AppStageNote(status),
+        if (ctlState.controlling case final target?) AppStageNote(l.callControllingHint(call.nameOf(target))),
+        for (final n in recNotes) AppStageNote(n, icon: AppIcons.record, danger: true),
+      ],
       header: [
-        Row(
-          children: [
-            AppIconButton(
-              icon: AppIcons.lock,
-              tooltip: l.codeTitle,
-              size: 24,
-              iconSize: 14,
-              onPressed: ctl.code == null ? null : () => showCodeDialog(context, ctl.code!),
-            ),
-            const AppGap.xs(),
-            Expanded(child: AppText.caption(status, maxLines: 1)),
-            if (ping != null) ...[
-              AppPingChip(
-                ms: ping,
-                label: l.statMs(ping),
-                tooltip: l.statOpen,
-                onTap: () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.connection),
-              ),
-              const AppGap.s(),
-            ],
-            if (ctlState.controlling case final target?) ...[
-              AppText.caption(l.callControllingHint(call.nameOf(target)), maxLines: 1),
-              const AppGap.s(),
-            ],
-            if (recNotes.isNotEmpty) ...[
-              const AppIcon(AppIcons.record, tone: AppIconTone.danger, size: 12),
-              const AppGap.xs(),
-              AppText.caption(recNotes.join(' · '), maxLines: 1),
-            ],
-            if (ref.read(miniCallProvider.notifier).available)
-              AppIconButton(
-                icon: AppIcons.miniWindow,
-                tooltip: l.callMini,
-                size: 24,
-                iconSize: 16,
-                onPressed: () => ref.read(miniCallProvider.notifier).set(true),
-              ),
-          ],
-        ),
         if (ctlState.controlledBy case final by?)
           ask(AppIcons.remoteControl, AppIconTone.warning, l.callControlledBy(call.nameOf(by)), [
             AppButton(label: l.callControlRevoke, variant: AppButtonVariant.danger, onPressed: remote.revoke),
@@ -446,16 +457,49 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           },
         ),
         if (recCtl.supported) CallRecordButton(call: call),
+        if (main == null && mini.available)
+          AppRoundButton(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true)),
         AppRoundButton(icon: AppIcons.callEnd, tooltip: l.callHangUp, tone: AppRoundTone.danger, onPressed: ctl.leave),
       ],
+      buttonsBottom: strip.isEmpty || _stripHidden ? 0 : AppStageFocus.stripHeight,
       child: main == null
-          ? AppStageGrid(children: [for (final x in tiles) tile(x)])
-          : AppStageFocus(main: tile(main), strip: [for (final x in strip) tile(x)]),
+          ? AppStageGrid(
+              maxWidth: sideBySide ? double.infinity : 480,
+              children: [for (final x in sideBySide ? views : tiles) tile(x)],
+            )
+          : AppStageFocus(
+              edge: over,
+              main: tile(main),
+              strip: [for (final x in strip) tile(x)],
+              stripHidden: _stripHidden,
+              stripTooltip: _stripHidden ? l.callStripShow : l.callStripHide,
+              onStrip: () => setState(() => _stripHidden = !_stripHidden),
+            ),
+    );
+    return Column(
+      mainAxisSize: widget.compact ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!over) ?widget.title?.call(over: false),
+        // The same place in the tree with and without the title: the video does
+        // not start anew.
+        if (widget.compact)
+          KeyedSubtree(key: const ValueKey('stage'), child: stage)
+        else
+          Expanded(key: const ValueKey('stage'), child: stage),
+      ],
     );
   }
 
-  /// Menu of someone's tile: the person's volume, "Stop watching" for a stream.
-  Future<void> _tileMenu(BuildContext context, _Tile x, String name, Offset at) async {
+  /// Menu of a tile. For a stream, everything its corner buttons ([tools]) do; for a person, the
+  /// volume and their profile.
+  Future<void> _tileMenu(
+    BuildContext context,
+    _Tile x,
+    String name,
+    Offset at, {
+    required List<AppTileTool> tools,
+  }) async {
     final l = L10n.of(context);
     final ctl = ref.read(activeCallProvider.notifier);
     final p = x.participant;
@@ -465,30 +509,35 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     final room = ref.read(clientProvider)?.room(roomId: call.roomId);
     final canMute = room?.kind == RoomKind.channel && room!.myRole != Role.member;
     final muted = call.call.members.any((m) => m.user == p.user && m.muted);
-    final action = await showAppMenu<_TileAction>(context, at, [
-      AppMenuItem(_TileAction.volume, x.screen ? l.screenVolume : l.callVolume, icon: AppIcons.voiceChannel),
+    final action = await showAppMenu<Object>(context, at, [
+      if (!p.local) ...volumeItems(ref, l, p.user),
+      for (final t in tools)
+        if (t.onPressed != null) AppMenuItem(t, t.tooltip, icon: t.icon),
       if (!x.screen && canMute)
         AppMenuItem(
           _TileAction.mute,
           muted ? l.callUnmuteForAll : l.callMuteForAll,
           icon: muted ? AppIcons.mic : AppIcons.micOff,
         ),
-      if (_canPopOut(ref, x)) AppMenuItem(_TileAction.window, l.windowOpenStream, icon: AppIcons.newWindow),
-      if (_canPopOut(ref, x)) AppMenuItem(_TileAction.mini, l.windowOpenMini, icon: AppIcons.miniWindow),
+      if (tools.isEmpty && _canPopOut(ref, x))
+        AppMenuItem(_TileAction.window, l.windowOpenStream, icon: AppIcons.newWindow),
+      if (tools.isEmpty && _canPopOut(ref, x))
+        AppMenuItem(_TileAction.mini, l.windowOpenMini, icon: AppIcons.miniWindow),
       if (!x.screen && p.listening && p.screenOn) AppMenuItem(_TileAction.watch, l.callWatch, icon: AppIcons.play),
-      if (p.screenSound && !p.listening && (x.screen || p.soundOnly))
+      if (!p.local && p.screenSound && !p.listening && (x.screen || p.soundOnly))
         AppMenuItem(_TileAction.listen, x.screen ? l.callSoundOnly : l.screenListen, icon: AppIcons.headphones),
       if (!x.screen && p.listening) AppMenuItem(_TileAction.unwatch, l.screenUnlisten, icon: AppIcons.headphonesOff),
-      if (x.screen && p.watching) AppMenuItem(_TileAction.unwatch, l.callUnwatch, icon: AppIcons.hideOnline),
       if (!x.screen) ...[
         const AppMenuItem.divider(),
-        AppMenuItem(_TileAction.person, l.personMore, icon: AppIcons.person),
+        AppMenuItem(_TileAction.person, l.personCardTitle, icon: AppIcons.person),
       ],
     ]);
     if (action == null || !context.mounted) return;
     switch (action) {
+      case final AppTileTool t:
+        t.onPressed?.call();
       case _TileAction.person:
-        await showPersonMenu(context, ref, address: p.user, name: name, at: at, room: room);
+        await showPersonCard(context, ref, p.user);
       case _TileAction.window:
         _popOut(ref, l, call, x);
       case _TileAction.mini:
@@ -505,8 +554,6 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       case _TileAction.unwatch:
         if (_focus == x.key) setState(() => _focus = null);
         await ctl.watchScreen(p.identity, ScreenWatch.off);
-      case _TileAction.volume:
-        await showVolumeDialog(context, ref, p.user, name, screen: x.screen);
       case _TileAction.watch:
         setState(() => _focus = 's:${p.identity}');
         await ctl.watchScreen(p.identity, ScreenWatch.full);
@@ -532,7 +579,7 @@ void _popOut(WidgetRef ref, L10n l, ActiveCall call, _Tile x, {bool mini = false
       );
 }
 
-enum _TileAction { person, listen, watch, window, mini, volume, mute, unwatch }
+enum _TileAction { person, listen, watch, window, mini, mute, unwatch }
 
 /// The call goes on without me: who is in it and "Join".
 class CallJoinView extends ConsumerWidget {

@@ -576,6 +576,9 @@ class L10nZh extends L10n {
   String get themeDark => '深色';
 
   @override
+  String get themeGray => '灰色';
+
+  @override
   String get themeNight => '夜间';
 
   @override
@@ -798,6 +801,13 @@ class L10nZh extends L10n {
 
   @override
   String get settingNoiseSuppressionDescription => '去除背景噪音：风扇、键盘、街道';
+
+  @override
+  String get settingMicClicks => '消除鼠标和键盘的点击声';
+
+  @override
+  String get settingMicClicksDescription =>
+      '识别人声并静音其他声音。说话间隙完全听不到点击声，说话时点击声会变小。声音可能略显不自然。';
 
   @override
   String get settingMicDenoise => '去除录制的噪音';
@@ -1920,11 +1930,6 @@ class L10nZh extends L10n {
 
   @override
   String get callVolume => '音量';
-
-  @override
-  String callVolumeOf(String name) {
-    return '音量：$name';
-  }
 
   @override
   String callVolumePercent(int value) {
@@ -3192,7 +3197,7 @@ class L10nZh extends L10n {
   String get micAllSettings => '全部设置和麦克风测试';
 
   @override
-  String get drawMove => '选择：移动、缩放和锁定图片与文字';
+  String get drawMove => '选择：移动、更改或删除任何绘图';
 
   @override
   String get drawLaser => '指针：立即消退的光迹';
@@ -3320,10 +3325,29 @@ class L10nZh extends L10n {
   String get drawSave => '保存绘画';
 
   @override
-  String get drawSaveChat => '到通话的聊天中';
+  String get drawFade => '自动消失';
 
   @override
-  String get drawSaveFile => '到电脑上的文件';
+  String get drawMoveHandle => '移动';
+
+  @override
+  String get drawSaveSnapshot => '带绘图的截图';
+
+  @override
+  String get drawSaveBoard => '带背景的白板';
+
+  @override
+  String get drawSaveOnly => '仅绘图';
+
+  @override
+  String drawSaveToChat(String what) {
+    return '$what：发送到通话聊天';
+  }
+
+  @override
+  String drawSaveToFile(String what) {
+    return '$what：保存为文件';
+  }
 
   @override
   String drawSaved(String path) {
@@ -3597,15 +3621,6 @@ class L10nZh extends L10n {
 
   @override
   String get codeHintSecret => '通过其他方式与对方核对这些表情。如果一样，就只有你们两人能看到聊天内容。';
-
-  @override
-  String get volumeVoice => '语音';
-
-  @override
-  String get volumeStream => '共享的声音';
-
-  @override
-  String get volumeHint => '双击滑块可恢复到 100%。';
 
   @override
   String get windowOpenMini => '置于所有程序之上的小窗口';
@@ -4088,9 +4103,6 @@ class L10nZh extends L10n {
 
   @override
   String get personCommonHidden => '此人隐藏了共同的群组和服务器';
-
-  @override
-  String get personMore => '关于此人…';
 
   @override
   String get privacyHideCommon => '隐藏共同的群组和服务器';
@@ -4931,4 +4943,58 @@ class L10nZh extends L10n {
 
   @override
   String get stickerSend => '发送';
+
+  @override
+  String get peopleAdd => '添加成员';
+
+  @override
+  String get peopleAdded => '已添加';
+
+  @override
+  String get peopleAllInside => '你的所有联系人都已在这里';
+
+  @override
+  String get peopleNoContacts => '你还没有联系人';
+
+  @override
+  String get peopleFromContacts => '从联系人中';
+
+  @override
+  String get peopleByLink => '通过链接';
+
+  @override
+  String get accountDeletedName => '已注销账号';
+
+  @override
+  String get chatPeerDeleted => '该账号已注销，聊天仅可查看。';
+
+  @override
+  String get accountDelete => '注销账号';
+
+  @override
+  String get accountDeleteHint => '在所有设备上永久注销，无法恢复。';
+
+  @override
+  String accountDeleteText(String address) {
+    return '你的个人资料、联系人、设置、密钥和收藏消息都会被清除，$address 这个名字也不能再被任何人使用。\n\n其他人仍保留与你的聊天，但无法再发送消息。你的群组和服务器将转交给高级管理员，若没有则交给最早加入的成员；没有其他人的会被删除。';
+  }
+
+  @override
+  String get accountDeleteErase => '同时为所有人清除我的全部消息和文件';
+
+  @override
+  String get accountDeleteEraseHint =>
+      '否则它们会以“已注销账号”的名义保留。当前离线的服务器会在恢复后执行。他人已保存到电脑的内容不受影响。';
+
+  @override
+  String get accountDeleteOld => '服务器版本过旧，不支持此操作。请先更新。';
+
+  @override
+  String get callSideBySide => '并排显示';
+
+  @override
+  String get callStripHide => '隐藏其他';
+
+  @override
+  String get callStripShow => '显示其他';
 }

@@ -344,6 +344,7 @@ impl Client {
                 self.emit(ClientUpdate::of(UpdateKind::Contacts));
                 self.emit(ClientUpdate::of(UpdateKind::Rooms));
             }
+            Event::Deleted { user, erased } => self.account_deleted(&user, erased)?,
             Event::ServerNotice { .. } => {}
         }
         Ok(())

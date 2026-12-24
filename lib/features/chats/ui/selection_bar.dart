@@ -42,7 +42,7 @@ class SelectedMessages {
   bool get canForward => _forwardable.isNotEmpty;
   bool get canDelete => items.isNotEmpty;
 
-  bool get _forAll => !room.archived && items.every((i) => canDeleteForAll(room, i));
+  bool get _forAll => canWrite(room) && items.every((i) => canDeleteForAll(room, i));
 
   void cancel() => _selection.clear();
 
@@ -126,7 +126,7 @@ class SelectedMessages {
   }
 }
 
-/// Instead of the chat header while messages are selected: forward, delete,
+/// Instead of the chat header (or under the call) while messages are selected: forward, delete,
 /// cancel on the right (and Esc).
 class SelectionBar extends ConsumerStatefulWidget {
   const SelectionBar({super.key, required this.room});

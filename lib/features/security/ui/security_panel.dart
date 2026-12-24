@@ -9,6 +9,7 @@ import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../data/security_repository.dart';
 import '../state/security_state.dart';
+import 'delete_account.dart';
 
 /// The "Security" settings section: recovery phrase, backup server, moving.
 class SecurityPanel extends ConsumerWidget {
@@ -76,6 +77,15 @@ class SecurityPanel extends ConsumerWidget {
                 label: l.moveOpen,
                 variant: AppButtonVariant.secondary,
                 onPressed: () => showMoveDialog(context, ref),
+              ),
+            ),
+            AppSettingRow(
+              title: l.accountDelete,
+              description: l.accountDeleteHint,
+              control: AppButton(
+                label: l.accountDelete,
+                variant: AppButtonVariant.danger,
+                onPressed: () => showDeleteAccountDialog(context, ref),
               ),
             ),
           ],

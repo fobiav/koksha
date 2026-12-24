@@ -11,6 +11,7 @@ import '../../../core/windows/windows.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../chats/ui/add_people.dart';
 import '../../chats/ui/delete_room.dart';
 import '../../chats/ui/dialogs.dart';
 import '../../contacts/ui/avatar_picker.dart';
@@ -178,7 +179,8 @@ Future<void> joinSpace(BuildContext context, WidgetRef ref, String space, String
   }
 }
 
-/// Invite link: show, copy, replace with a new one.
+/// Invite to a server: add contacts at once or send a link (copy it, replace
+/// it with a new one).
 Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceItem s) async {
   final c = ref.read(clientProvider);
   if (c == null) return;
@@ -198,6 +200,12 @@ Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceIte
       builder: (ctx, setState) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          AppText.section(l.peopleFromContacts),
+          const AppGap.xs(),
+          AddFromContacts(room: s.space),
+          const AppGap.m(),
+          AppText.section(l.peopleByLink),
+          const AppGap.xs(),
           AppText.muted(l.spaceInviteText),
           const AppGap.m(),
           AppCard(child: SelectableText(invite.link)),

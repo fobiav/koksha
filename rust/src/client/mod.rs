@@ -109,6 +109,8 @@ struct Inner {
     p2p: Mutex<p2p::Transfers>,
     /// Profiles of known people have already been compared in this run.
     profiles_checked: Mutex<bool>,
+    /// Name of deleted accounts in the language of the interface.
+    deleted_name: Mutex<String>,
 }
 
 /// Folder of the account database: its name does not reveal the address.
@@ -196,6 +198,7 @@ impl Client {
                 prefs_write: tokio::sync::Mutex::new(()),
                 presence: Mutex::new(HashMap::new()),
                 profiles_checked: Mutex::new(false),
+                deleted_name: Mutex::new("Deleted account".into()),
                 idle: Mutex::new(false),
                 privacy: Mutex::new(PrivacySettings::default()),
                 expiry: Mutex::new(HashMap::new()),

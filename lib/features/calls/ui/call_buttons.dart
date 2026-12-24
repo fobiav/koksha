@@ -1,6 +1,6 @@
 import 'dart:async';
 
-// Call buttons with settings: microphone, camera, screen sharing. The arrow on
+// Call buttons with settings: microphone, camera, screen sharing. The gear on
 // the button or the right mouse button opens its settings.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,70 +11,57 @@ import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_request.dart';
+import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import '../../settings/ui/settings_list.dart';
 import 'camera_dialog.dart';
 import 'screen_picker.dart';
 
-class CallMicButton extends ConsumerStatefulWidget {
+class CallMicButton extends ConsumerWidget {
   const CallMicButton({super.key, required this.call});
 
   final ActiveCall call;
 
   @override
-  ConsumerState<CallMicButton> createState() => _CallMicButtonState();
-}
-
-class _CallMicButtonState extends ConsumerState<CallMicButton> {
-  bool _open = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final on = widget.call.micOn;
-    return AppPopup(
-      open: _open,
-      width: 340,
-      height: 460,
-      onClose: () => setState(() => _open = false),
-      popup: (_) => SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SettingsList.only([
-              microphoneSetting,
-              micGainSetting,
-              micAutoSetting,
-              micThresholdSetting,
-              noiseSuppressionSetting,
-              echoCancellationSetting,
-              highPassSetting,
-              autoGainSetting,
-              micCompressSetting,
-              micLimiterSetting,
-              speakerSetting,
-            ]),
-            AppButton(
-              label: l.micAllSettings,
-              icon: AppIcons.settings,
-              onPressed: () {
-                setState(() => _open = false);
-                ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls);
-              },
-            ),
-          ],
-        ),
-      ),
-      child: AppRoundButton(
-        icon: on ? AppIcons.mic : AppIcons.micOff,
-        tooltip: on ? l.callMicOff : l.callMicOn,
-        tone: on ? AppRoundTone.normal : AppRoundTone.active,
-        onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
-        moreTooltip: l.micOptions,
-        onMore: (_) => setState(() => _open = !_open),
-      ),
+    final on = call.micOn;
+    return AppRoundButton(
+      icon: on ? AppIcons.mic : AppIcons.micOff,
+      tooltip: on ? l.callMicOff : l.callMicOn,
+      tone: on ? AppRoundTone.normal : AppRoundTone.active,
+      onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
+      moreTooltip: l.micOptions,
+      onMore: (at) => unawaited(_menu(context, ref, at)),
     );
+  }
+
+  /// Which microphone and speakers; everything else is on the settings page.
+  Future<void> _menu(BuildContext context, WidgetRef ref, Offset at) async {
+    final l = L10n.of(context);
+    final store = ref.read(settingsProvider.notifier);
+    final devices = await ref.read(mediaDevicesProvider.future);
+    if (!context.mounted) return;
+    List<AppMenuItem<VoidCallback>> choice(DeviceSetting setting, IconData icon) => [
+      for (final (id, name) in [
+        ('', l.deviceDefault),
+        for (final d in devices)
+          if (d.kind == setting.kind) (d.id, d.name),
+      ])
+        AppMenuItem(() => store.set(setting, id), name, icon: id == store.valueOf(setting) ? AppIcons.sent : icon),
+    ];
+    final picked = await showAppMenu<VoidCallback>(context, at, [
+      ...choice(microphoneSetting, AppIcons.mic),
+      const AppMenuItem.divider(),
+      ...choice(speakerSetting, AppIcons.headphones),
+      const AppMenuItem.divider(),
+      AppMenuItem(
+        () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls),
+        l.micAllSettings,
+        icon: AppIcons.settings,
+      ),
+    ]);
+    picked?.call();
   }
 }
 

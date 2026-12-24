@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/platform.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/features/chats/ui/attachment_view.dart';
 import 'package:koksha/l10n/l10n.dart';
@@ -159,5 +161,38 @@ void main() {
     expect(find.text('0:07 / 2:03'), findsOneWidget);
     await tester.tap(find.byIcon(AppIcons.play));
     expect(toggled, 1);
+  });
+
+  testWidgets('viewer: the right button on the picture opens a menu with its actions', (tester) async {
+    late BuildContext ctx;
+    await _pump(tester, (c) {
+      ctx = c;
+      return const SizedBox();
+    });
+    var saved = 0;
+    unawaited(
+      showAppLightbox(
+        ctx,
+        count: 1,
+        initial: 0,
+        closeTooltip: 'x',
+        counter: (i) => '',
+        actions: (_) => [AppLightboxAction(icon: AppIcons.download, tooltip: 'Save', onPressed: () => saved++)],
+        itemBuilder: (_, _) => const SizedBox(width: 200, height: 100, child: Text('picture')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('picture'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(saved, 1);
+    expect(find.text('picture'), findsOneWidget);
+  });
+
+  test('Windows 10 is told from 11 by the build', () {
+    expect(isWindows10Version('"Windows 10 Pro" 10.0 (Build 19045)'), isTrue);
+    expect(isWindows10Version('"Windows 10 Pro" 10.0 (Build 22631)'), isFalse);
+    expect(isWindows10Version('Linux 6.1'), isFalse);
   });
 }

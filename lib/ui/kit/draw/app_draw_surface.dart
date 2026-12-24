@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -63,6 +64,9 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
 
   String? _selected;
   DrawStroke? _editing;
+
+  /// Where the properties are; does not change while they are being changed.
+  Offset? _panelAt;
   final _text = TextEditingController();
   final _textFocus = FocusNode();
 
@@ -74,9 +78,6 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
   void initState() {
     super.initState();
     widget.board.addListener(_onBoard);
-    _textFocus.addListener(() {
-      if (!_textFocus.hasFocus) _commitText();
-    });
     _onBoard();
   }
 
@@ -91,17 +92,21 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     if (old.brush.tool != _tool) {
       _pen.finish();
       if (_tool != DrawTool.move && _tool != DrawTool.text) _selected = null;
+      if (_editing != null) _leaveText(widget.actions);
+    } else if (old.brush.color != widget.brush.color || old.brush.text != widget.brush.text) {
+      _restyle(old.brush);
     }
     if (widget.actions == null && old.actions != null) {
       _selected = null;
       _frameOf = null;
-      _editing = null;
+      _leaveText(old.actions);
       _pen.drop();
     }
   }
 
   @override
   void dispose() {
+    _leaveText(widget.actions);
     widget.board.removeListener(_onBoard);
     _ticker.dispose();
     _cache.dispose();
@@ -150,10 +155,6 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     return clamp ? Offset(o.dx.clamp(0, 1), o.dy.clamp(0, 1)) : o;
   }
 
-  DrawStroke? _objectAt(Offset p) => widget.board.strokes.reversed
-      .where((s) => s.isObject && s.done && drawObjectRect(s, _size).contains(p))
-      .firstOrNull;
-
   void _down(PointerDownEvent e) {
     final p = _norm(e.localPosition);
     if (e.buttons == kSecondaryButton) return _pen.finish();
@@ -164,17 +165,17 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     if (_pen.inPath) return _pen.down(p);
     switch (_tool) {
       case DrawTool.move:
-        final hit = _objectAt(e.localPosition);
-        setState(() => _selected = hit?.id);
+        final hit = drawingAt(widget.board, e.localPosition, _size);
+        _select(hit);
         // A locked item can only be selected, so that it can be unlocked.
         if (hit != null && !hit.locked) _drag = (from: hit, at: p, resize: false);
       case DrawTool.text:
-        final hit = _objectAt(e.localPosition);
+        final hit = drawingAt(widget.board, e.localPosition, _size);
         if (hit != null && hit.tool == DrawTool.text) {
-          setState(() => _selected = hit.id);
+          _select(hit);
           if (!hit.locked) _edit(hit);
         } else {
-          setState(() => _selected = null);
+          _select(null);
           _edit(_pen.start(DrawTool.text, [p]).copyWith(style: widget.brush.text));
         }
       default:
@@ -235,6 +236,9 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     if (s.tool == DrawTool.text) {
       final size = (s.style.size * k).clamp(6, 300).roundToDouble();
       widget.actions!.preview(s.copyWith(style: s.style.copyWith(size: size)));
+    } else if (!s.isObject) {
+      final from = _norm(r.topLeft, clamp: false);
+      widget.actions!.preview(s.copyWith(points: [for (final o in s.points) from + (o - from) * k]));
     } else {
       final end = r.topLeft + (r.bottomRight - r.topLeft) * k;
       widget.actions!.preview(s.copyWith(points: [_norm(r.topLeft, clamp: false), _norm(end, clamp: false)]));
@@ -248,37 +252,93 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     if (now == null) return;
     final same = now.style.size == from.style.size && (now.points.first - from.points.first).distance == 0;
     if (!same || now.points.last != from.points.last) widget.actions!.change(from, now);
+    setState(() => _placePanel(now));
+  }
+
+  void _select(DrawStroke? s) => setState(() {
+    if (s != null && s.id != _selected) _placePanel(s);
+    _selected = s?.id;
+  });
+
+  /// The properties go above the drawing, since a text grows down, or under it if there is no room.
+  void _placePanel(DrawStroke s) {
+    final r = drawObjectRect(s, _size);
+    final height = s.tool == DrawTool.text ? 80.0 : 44.0;
+    final above = r.top - 34 - height;
+    final under = max(r.bottom, r.top + 40) + 18;
+    _panelAt = Offset(
+      r.left.clamp(0, max(0, _size.width - AppDrawObjectPanel.maxWidth)).toDouble(),
+      above >= 0 ? above : under.clamp(0, max(0, _size.height - height)).toDouble(),
+    );
+  }
+
+  /// The colour or font was changed on the drawing panel: it is about the text being typed or
+  /// selected too.
+  void _restyle(DrawBrush old) {
+    final b = widget.brush;
+    DrawStroke apply(DrawStroke s) =>
+        s.copyWith(color: b.color == old.color ? null : b.color, style: b.text == old.text ? null : b.text);
+    if (_editing case final s?) {
+      _editing = apply(s);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _textFocus.requestFocus());
+      return;
+    }
+    final s = _selected == null ? null : widget.board.find(_selected!);
+    if (s == null || s.locked || s.tool != DrawTool.text || _tool != DrawTool.text) return;
+    final actions = widget.actions;
+    scheduleMicrotask(() => actions?.change(s, apply(s)));
   }
 
   // ---------- Text ----------
 
+  void _editSelected() {
+    final s = _selected == null ? null : widget.board.find(_selected!);
+    if (s != null && s.tool == DrawTool.text && !s.locked) _edit(s);
+  }
+
   void _edit(DrawStroke s) {
     _text.text = s.text;
     _text.selection = TextSelection.collapsed(offset: s.text.length);
-    setState(() => _editing = s);
+    setState(() {
+      _editing = s;
+      if (s.id != _selected || _panelAt == null) _placePanel(s);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _textFocus.requestFocus());
   }
 
   void _commitText({bool cancel = false}) {
     final s = _editing;
     if (s == null || !mounted) return;
-    final text = _text.text.trimRight();
     setState(() => _editing = null);
-    final a = widget.actions;
-    if (cancel || a == null) return;
-    final old = widget.board.find(s.id);
-    if (text.trim().isEmpty) {
-      if (old != null) a.remove(old);
-      return;
-    }
-    if (old != null) {
-      if (text != old.text) a.change(old, old.copyWith(text: text));
-      return;
-    }
-    a.draw(s.copyWith(text: text, done: true));
+    _focus.requestFocus();
+    if (cancel || widget.actions == null) return;
     // A new text is selected at once: its look can be changed or it can be
     // moved.
-    setState(() => _selected = s.id);
+    if (_storeText(s, widget.actions!, widget.board, _text.text)) setState(() => _selected = s.id);
+  }
+
+  /// Drawing ends while a text is being typed: it stays.
+  void _leaveText(DrawActions? a) {
+    final s = _editing;
+    if (s == null || a == null) return;
+    _editing = null;
+    final text = _text.text;
+    final board = widget.board;
+    // The screen is being rebuilt now.
+    scheduleMicrotask(() => _storeText(s, a, board, text));
+  }
+
+  /// Whether there is something to keep.
+  static bool _storeText(DrawStroke s, DrawActions a, DrawBoard board, String typed) {
+    final text = typed.trimRight();
+    final old = board.find(s.id);
+    if (text.trim().isEmpty) {
+      if (old != null) a.remove(old);
+      return false;
+    }
+    final now = s.copyWith(text: text, done: true);
+    old == null ? a.draw(now) : a.change(old, now);
+    return true;
   }
 
   // ---------- Keys ----------
@@ -344,7 +404,11 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
                   onTap: () {},
                   onSecondaryTap: () {},
                   onPanStart: (_) {},
-                  onDoubleTap: _tool == DrawTool.poly ? _pen.finish : null,
+                  onDoubleTap: switch (_tool) {
+                    DrawTool.poly => _pen.finish,
+                    DrawTool.move => _editSelected,
+                    _ => null,
+                  },
                   child: paint,
                 ),
               ),
@@ -357,9 +421,99 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
   );
 
   List<Widget> _overlays(BuildContext context) {
-    if (_editing case final s?) return [_editor(context, s)];
+    if (_editing case final s?) {
+      return [
+        _editor(context, s),
+        ListenableBuilder(
+          listenable: _text,
+          builder: (context, _) {
+            final r = drawObjectRect(s.copyWith(text: _text.text), _size);
+            return _mover(
+              context,
+              Rect.fromLTWH(r.left, r.top, max(40, r.width), r.height),
+              onStart: (at) => _textFrom = (s, at),
+              onMove: (at) => setState(() {
+                final (from, start) = _textFrom!;
+                _editing = _editing!.copyWith(points: [from.points.first + at - start]);
+              }),
+              onEnd: () {
+                setState(() => _placePanel(_editing!));
+                _textFocus.requestFocus();
+              },
+            );
+          },
+        ),
+        _panel(
+          AppDrawObjectPanel(
+            key: ValueKey(s.id),
+            stroke: s,
+            onChange: (_, to) {
+              setState(() => _editing = to);
+              _textFocus.requestFocus();
+            },
+            onDelete: () {
+              _text.clear();
+              _commitText();
+            },
+          ),
+        ),
+      ];
+    }
     final s = _selected == null ? null : widget.board.find(_selected!);
     return s == null ? const [] : _selection(context, s);
+  }
+
+  Widget _panel(Widget child) => Positioned(
+    left: _panelAt?.dx ?? 0,
+    top: _panelAt?.dy ?? 0,
+    // Presses between the controls are not for the canvas.
+    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: child),
+  );
+
+  (DrawStroke, Offset)? _textFrom;
+
+  /// The handle on top of the frame that moves the drawing.
+  Widget _mover(
+    BuildContext context,
+    Rect r, {
+    required ValueChanged<Offset> onStart,
+    required ValueChanged<Offset> onMove,
+    required VoidCallback onEnd,
+  }) {
+    final c = context.tokens.colors;
+    Offset at(PointerEvent e) {
+      final box = this.context.findRenderObject()! as RenderBox;
+      return _norm(box.globalToLocal(e.position), clamp: false);
+    }
+
+    return Positioned(
+      left: r.center.dx - 13,
+      top: r.top < 30 ? r.top + 4 : r.top - 30,
+      child: Listener(
+        onPointerDown: (e) => onStart(at(e)),
+        onPointerMove: (e) => onMove(at(e)),
+        onPointerUp: (_) => onEnd(),
+        child: GestureDetector(
+          onPanStart: (_) {},
+          child: Tooltip(
+            message: L10n.of(context).drawMoveHandle,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.move,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: c.surfaceRaised,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.accent),
+                ),
+                child: Icon(AppIcons.moveObject, size: 15, color: c.textStrong),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _editor(BuildContext context, DrawStroke s) {
@@ -388,6 +542,8 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
               focusNode: _textFocus,
               maxLines: null,
               maxLength: DrawStroke.textLimit,
+              // The panel with the font and colour is outside too.
+              onTapOutside: (_) {},
               style: style,
               cursorColor: style.color,
               decoration: InputDecoration.collapsed(
@@ -420,7 +576,6 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
         child: child,
       ),
     );
-    final below = r.bottom + 12 + 96 < _size.height;
     return [
       Positioned.fromRect(
         rect: r.inflate(3),
@@ -464,11 +619,20 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
             ),
           ),
         ),
-      Positioned(
-        left: r.left.clamp(0, max(0, _size.width - 340)),
-        top: below ? r.bottom + 16 : null,
-        bottom: below ? null : max(8, _size.height - r.top + 16).clamp(8, max(8, _size.height - 60)).toDouble(),
-        child: AppDrawObjectPanel(
+      if (!s.locked)
+        _mover(
+          context,
+          r,
+          onStart: (at) => _drag = (from: s, at: at, resize: false),
+          onMove: (at) {
+            if (_drag != null) _dragTo(at);
+          },
+          onEnd: () {
+            if (_drag != null) _dragEnd();
+          },
+        ),
+      _panel(
+        AppDrawObjectPanel(
           key: ValueKey(s.id),
           stroke: s,
           onChange: a.change,

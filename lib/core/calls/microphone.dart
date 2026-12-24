@@ -18,6 +18,7 @@ import 'mic_calibration.dart' show micVoicesProvider;
 class MicEffects {
   const MicEffects({
     this.noise,
+    this.clicks = false,
     this.gateDb,
     this.gainDb = 0,
     this.lowCut,
@@ -31,6 +32,9 @@ class MicEffects {
 
   /// The recorded noise to remove and by how much, dB.
   final ({List<double> sample, double reduce})? noise;
+
+  /// Remove clicks of the mouse and the keyboard.
+  final bool clicks;
 
   /// Threshold, dB; `null` means the microphone is always open.
   final double? gateDb;
@@ -110,6 +114,7 @@ class RustMicrophone implements Microphone {
         final n? => bridge.MicNoise(sample: Float32List.fromList(n.sample), reduceDb: n.reduce),
         null => null,
       },
+      clicks: e.clicks,
       gateDb: e.gateDb,
       gainDb: e.gainDb,
       lowCut: switch (e.lowCut) {
@@ -225,6 +230,7 @@ final micEffectsProvider = Provider<void>((ref) {
   final voice = ref.watch(micVoicesProvider)[readSetting(ref, microphoneSetting)];
   final effects = MicEffects(
     noise: noise == null ? null : (sample: noise, reduce: readSetting(ref, micDenoiseAmountSetting)),
+    clicks: readSetting(ref, micClicksSetting),
     gateDb: gate ? threshold : null,
     gainDb: readSetting(ref, micGainSetting),
     lowCut: readSetting(ref, highPassSetting)

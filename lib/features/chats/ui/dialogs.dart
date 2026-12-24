@@ -8,12 +8,12 @@ import '../../../core/messaging/members.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import '../../contacts/state/contacts_state.dart';
 import '../../contacts/ui/avatar_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
 import '../state/chats_state.dart';
+import 'add_people.dart';
 import 'shared_media.dart';
 import 'texts.dart';
 
@@ -159,11 +159,10 @@ Future<void> showEditRoomDialog(BuildContext context, WidgetRef ref, RoomItem ro
 }
 
 /// Members of a group, server or channel: roles, the person menu, adding from
-/// contacts (to a group), leaving.
+/// contacts, leaving.
 Future<void> showMembersDialog(BuildContext context, WidgetRef ref, RoomItem room) async {
   final l = L10n.of(context);
-  // People join channels and servers by an invite link; one does not leave a
-  // single channel.
+  // One does not leave a single channel.
   final canLeave = room.kind != RoomKind.channel;
   await showAppDialog<void>(
     context,
@@ -232,17 +231,19 @@ class _Members extends ConsumerWidget {
       return data.hasError ? AppText.muted(describeError(data.error!, l)) : const Center(child: AppSpinner());
     }
     final me = c?.me();
-    final inRoom = {for (final m in members) m.address};
-    final addable = [
-      if (room.kind == RoomKind.group)
-        for (final p in ref.watch(contactsProvider).value?.contacts ?? const <Person>[])
-          if (!inRoom.contains(p.address)) p,
-    ];
     void menu(MemberItem m, Offset at) =>
         showPersonMenu(context, ref, address: m.address, name: m.displayName, at: at, room: room);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (canAddPeople(room)) ...[
+          AppButton(
+            label: l.peopleAdd,
+            icon: AppIcons.personAdd,
+            onPressed: () => showAddPeopleDialog(context, ref, room),
+          ),
+          const AppGap.s(),
+        ],
         for (final m in members)
           AppListTile(
             dense: true,
@@ -278,28 +279,6 @@ class _Members extends ConsumerWidget {
               ],
             ),
           ),
-        if (addable.isNotEmpty) ...[
-          const AppGap.m(),
-          AppText.heading(l.membersAdd),
-          for (final p in addable)
-            AppListTile(
-              dense: true,
-              leading: PersonAvatar(address: p.address, name: p.displayName, size: 32, dot: false),
-              title: p.displayName,
-              trailing: AppIconButton(
-                icon: AppIcons.personAdd,
-                tooltip: l.membersAdd,
-                onPressed: () async {
-                  try {
-                    await c?.addMember(roomId: room.roomId, address: p.address);
-                    if (context.mounted) ref.invalidate(membersProvider(room.roomId));
-                  } catch (e) {
-                    if (context.mounted) showError(context, e, api: {ErrorCode.forbidden: l.groupCantAdd});
-                  }
-                },
-              ),
-            ),
-        ],
         if (room.kind == RoomKind.group) ...[const AppGap.l(), SharedMedia(roomId: room.roomId)],
       ],
     );

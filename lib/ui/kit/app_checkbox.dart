@@ -27,6 +27,8 @@ class AppCheckbox extends StatelessWidget {
     final box = SizedBox.square(
       dimension: 18,
       child: Checkbox(
+        // The value has just become known: it appears as it is, without the ticking animation.
+        key: ValueKey(onChanged == null),
         value: value,
         onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
         activeColor: c.accent,

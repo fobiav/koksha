@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/accounts/accounts.dart';
 import '../../../core/accounts/profile.dart';
+import '../../../core/calls/calls.dart' show mediaDevicesProvider;
 import '../../../core/settings/setting.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../admin/ui/admin_panel.dart';
+import '../../security/state/security_state.dart';
 import '../../security/ui/security_panel.dart';
 import '../../update/ui/update_views.dart';
 import 'accounts_panel.dart';
@@ -34,9 +37,22 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final me = ref.watch(currentSessionProvider);
+    // Asked for while the window opens and kept until it closes: pages do not fill in before the
+    // eyes when sections are switched.
+    for (final p in <ProviderListenable<Object?>>[
+      discoverableProvider,
+      birthdayProvider,
+      accountStatusProvider,
+      mediaDevicesProvider,
+      cacheSizeProvider,
+      serverFilesProvider,
+    ]) {
+      ref.listen(p, (_, _) {});
+    }
     final admin = ref.watch(myProfileProvider).value?.admin ?? false;
 
     AppNavPage section(SettingsSection s, IconData icon, {Widget? above, Widget? below}) => AppNavPage(
+      id: s.name,
       icon: icon,
       label: s.label(l),
       builder: (_) => Column(
@@ -51,28 +67,45 @@ class SettingsScreen extends ConsumerWidget {
 
     return AppNavPanel(
       title: l.settingsTitle,
-      initial: initial?.label(l),
+      initial: initial?.name,
       pages: [
-        AppNavPage(icon: AppIcons.contacts, label: l.profileTitle, builder: (_) => const ProfilePanel()),
+        AppNavPage(id: 'profile', icon: AppIcons.contacts, label: l.profileTitle, builder: (_) => const ProfilePanel()),
         section(SettingsSection.calls, AppIcons.mic, above: const MicTestPanel()),
         if (visibleSettings(SettingsSection.hotkeys).isNotEmpty)
           section(SettingsSection.hotkeys, AppIcons.keyboard, above: const HotkeysNote()),
         section(SettingsSection.notifications, AppIcons.unmuted, below: const MutedPanel()),
         section(SettingsSection.sounds, AppIcons.volume),
-        AppNavPage(icon: AppIcons.palette, label: l.settingsSectionAppearance, builder: (_) => const AppearancePanel()),
-        AppNavPage(icon: AppIcons.sticker, label: l.panelStickers, builder: (_) => const StickersPanel()),
-        AppNavPage(icon: AppIcons.lock, label: l.privacyTitle, builder: (_) => const PrivacyPanel()),
-        AppNavPage(icon: AppIcons.key, label: l.securityTitle, builder: (_) => const SecurityPanel()),
-        AppNavPage(icon: AppIcons.person, label: l.accountsTitle, builder: (_) => const AccountsPanel()),
+        AppNavPage(
+          id: 'appearance',
+          icon: AppIcons.palette,
+          label: l.settingsSectionAppearance,
+          builder: (_) => const AppearancePanel(),
+        ),
+        AppNavPage(
+          id: 'stickers',
+          icon: AppIcons.sticker,
+          label: l.panelStickers,
+          builder: (_) => const StickersPanel(),
+        ),
+        AppNavPage(id: 'privacy', icon: AppIcons.lock, label: l.privacyTitle, builder: (_) => const PrivacyPanel()),
+        AppNavPage(id: 'security', icon: AppIcons.key, label: l.securityTitle, builder: (_) => const SecurityPanel()),
+        AppNavPage(
+          id: 'accounts',
+          icon: AppIcons.person,
+          label: l.accountsTitle,
+          builder: (_) => const AccountsPanel(),
+        ),
         if (visibleSettings(SettingsSection.desktop).isNotEmpty)
           section(SettingsSection.desktop, AppIcons.window, below: const UpdatePanel()),
         section(SettingsSection.storage, AppIcons.backup, below: const StoragePanel()),
         AppNavPage(
+          id: SettingsSection.connection.name,
           icon: AppIcons.connection,
           label: SettingsSection.connection.label(l),
           builder: (_) => const ConnectionPanel(),
         ),
-        if (admin) AppNavPage(icon: AppIcons.server, label: l.adminTitle, builder: (_) => const AdminPanel()),
+        if (admin)
+          AppNavPage(id: 'admin', icon: AppIcons.server, label: l.adminTitle, builder: (_) => const AdminPanel()),
       ],
       action: me == null
           ? null

@@ -3,7 +3,7 @@
 use flutter_rust_bridge::frb;
 
 use crate::frb_generated::StreamSink;
-use crate::overlay::{self, Patch};
+use crate::overlay::{self, Layer, Patch};
 pub use crate::overlay::{Pointer, PointerKind};
 
 #[frb(mirror(PointerKind))]
@@ -27,29 +27,47 @@ pub fn overlay_supported() -> bool {
     overlay::supported()
 }
 
-/// Show a picture over the shared source. `x`, `y` are offsets from its top left corner in pixels,
-/// `rgba` has premultiplied opacity.
+/// A change of the picture over the shared source.
+#[frb(non_opaque)]
+pub struct OverlayPart {
+    /// Size of the whole picture, that is, of the source in pixels.
+    pub canvas_width: u32,
+    pub canvas_height: u32,
+    /// The changed change.
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+    /// Its pixels, opacity premultiplied.
+    pub rgba: Vec<u8>,
+    /// Nothing is left on the whole picture.
+    pub empty: bool,
+}
+
+/// Change a part of the picture over the shared source.
 #[frb(sync)]
-pub fn overlay_show(
-    source_id: String,
-    window: bool,
-    x: i32,
-    y: i32,
-    width: u32,
-    height: u32,
-    rgba: Vec<u8>,
-) -> bool {
+pub fn overlay_show(source_id: String, window: bool, change: OverlayPart) -> bool {
     overlay::show(
         &source_id,
         window,
-        Patch {
-            x,
-            y,
-            width,
-            height,
-            rgba,
+        Layer {
+            size: (change.canvas_width, change.canvas_height),
+            patch: Patch {
+                x: change.x,
+                y: change.y,
+                width: change.width,
+                height: change.height,
+                rgba: change.rgba,
+            },
+            empty: change.empty,
         },
     )
+}
+
+/// Whether the system keeps the drawings out of the stream.
+#[frb(sync)]
+pub fn overlay_excluded() -> bool {
+    overlay::excluded()
 }
 
 /// Remove the drawings from the screen.

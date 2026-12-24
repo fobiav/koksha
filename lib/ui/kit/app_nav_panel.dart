@@ -8,7 +8,10 @@ import 'app_window_panel.dart';
 
 /// A page in [AppNavPanel].
 class AppNavPage {
-  const AppNavPage({required this.icon, required this.label, required this.builder});
+  const AppNavPage({required this.id, required this.icon, required this.label, required this.builder});
+
+  /// Stays the same in any language, so the open page does too.
+  final String id;
 
   final IconData icon;
   final String label;
@@ -24,7 +27,7 @@ class AppNavPanel extends StatefulWidget {
   final String title;
   final List<AppNavPage> pages;
 
-  /// Title of the page opened at once.
+  /// [AppNavPage.id] of the page opened at once.
   final String? initial;
 
   /// An action at the bottom of the section list ("Log out"), in red.
@@ -49,17 +52,18 @@ class _AppNavPanelState extends State<AppNavPanel> {
     return LayoutBuilder(
       builder: (context, box) {
         final narrow = box.maxWidth < _narrow;
-        final chosen = widget.pages.where((p) => p.label == _page).firstOrNull;
+        final chosen = widget.pages.where((p) => p.id == _page).firstOrNull;
         final page = chosen ?? (narrow ? null : widget.pages.first);
 
         final nav = ColoredBox(
           color: c.surface,
           child: CustomScrollView(
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.all(10),
-                sliver: SliverFillRemaining(
-                  hasScrollBody: false,
+              // The padding is inside: outside it would be added to the full height and scroll.
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 2,
@@ -69,7 +73,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                           icon: p.icon,
                           label: p.label,
                           selected: p == page,
-                          onTap: () => setState(() => _page = p.label),
+                          onTap: () => setState(() => _page = p.id),
                         ),
                       const Spacer(),
                       if (widget.action case final a?)
@@ -84,7 +88,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
         final body = page == null
             ? null
             : ListView(
-                key: ValueKey(page.label),
+                key: ValueKey(page.id),
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 children: [
                   if (!narrow) ...[Text(page.label, style: t.text.title), const SizedBox(height: 14)],

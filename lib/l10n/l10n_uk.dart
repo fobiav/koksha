@@ -593,6 +593,9 @@ class L10nUk extends L10n {
   String get themeDark => 'Темна';
 
   @override
+  String get themeGray => 'Сіра';
+
+  @override
   String get themeNight => 'Нічна';
 
   @override
@@ -822,6 +825,13 @@ class L10nUk extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Прибирає фоновий шум: вентилятори, клавіатуру, вулицю';
+
+  @override
+  String get settingMicClicks => 'Прибирати клацання миші та клавіатури';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Розпізнає голос і глушить усе інше. Між словами клацань зовсім не чути, під час мовлення вони стають тихішими. Голос може звучати трохи менш природно.';
 
   @override
   String get settingMicDenoise => 'Прибирати записаний шум';
@@ -1993,11 +2003,6 @@ class L10nUk extends L10n {
 
   @override
   String get callVolume => 'Гучність';
-
-  @override
-  String callVolumeOf(String name) {
-    return 'Гучність: $name';
-  }
 
   @override
   String callVolumePercent(int value) {
@@ -3296,7 +3301,7 @@ class L10nUk extends L10n {
 
   @override
   String get drawMove =>
-      'Вибір: рухати, змінювати розмір і закріплювати картинки й текст';
+      'Вибір — рухати, змінювати й видаляти будь-який малюнок';
 
   @override
   String get drawLaser => 'Указка: сяйливий слід, що одразу тане';
@@ -3427,10 +3432,29 @@ class L10nUk extends L10n {
   String get drawSave => 'Зберегти малюнок';
 
   @override
-  String get drawSaveChat => 'У чат дзвінка';
+  String get drawFade => 'Зникає саме';
 
   @override
-  String get drawSaveFile => 'У файл на комп\'ютері';
+  String get drawMoveHandle => 'Перемістити';
+
+  @override
+  String get drawSaveSnapshot => 'Знімок трансляції з малюнком';
+
+  @override
+  String get drawSaveBoard => 'Дошка з тлом';
+
+  @override
+  String get drawSaveOnly => 'Лише малюнок';
+
+  @override
+  String drawSaveToChat(String what) {
+    return '$what — у чат дзвінка';
+  }
+
+  @override
+  String drawSaveToFile(String what) {
+    return '$what — у файл';
+  }
 
   @override
   String drawSaved(String path) {
@@ -3712,15 +3736,6 @@ class L10nUk extends L10n {
   @override
   String get codeHintSecret =>
       'Звірте ці емодзі зі співрозмовником іншим способом. Якщо збігаються, чат читаєте лише ви двоє.';
-
-  @override
-  String get volumeVoice => 'Голос';
-
-  @override
-  String get volumeStream => 'Звук трансляції';
-
-  @override
-  String get volumeHint => 'Двічі клацніть повзунок, щоб повернути 100%.';
 
   @override
   String get windowOpenMini => 'Мінівікно поверх усіх програм';
@@ -4212,9 +4227,6 @@ class L10nUk extends L10n {
   @override
   String get personCommonHidden =>
       'Ця людина приховує спільні групи та сервери';
-
-  @override
-  String get personMore => 'Про людину…';
 
   @override
   String get privacyHideCommon => 'Приховати спільні групи та сервери';
@@ -5097,4 +5109,62 @@ class L10nUk extends L10n {
 
   @override
   String get stickerSend => 'Надіслати';
+
+  @override
+  String get peopleAdd => 'Додати людей';
+
+  @override
+  String get peopleAdded => 'Додано';
+
+  @override
+  String get peopleAllInside => 'Усі ваші контакти вже тут';
+
+  @override
+  String get peopleNoContacts => 'У вас поки немає контактів';
+
+  @override
+  String get peopleFromContacts => 'З контактів';
+
+  @override
+  String get peopleByLink => 'За посиланням';
+
+  @override
+  String get accountDeletedName => 'Видалений акаунт';
+
+  @override
+  String get chatPeerDeleted =>
+      'Цей акаунт видалено. Листування можна лише читати.';
+
+  @override
+  String get accountDelete => 'Видалити акаунт';
+
+  @override
+  String get accountDeleteHint =>
+      'Назавжди та на всіх пристроях. Повернути його буде неможливо.';
+
+  @override
+  String accountDeleteText(String address) {
+    return 'Профіль, контакти, налаштування, ключі та «Збережене» зітруться, а ім’я $address більше ніхто не зможе зайняти.\n\nУ людей залишаться чати з вами, але писати туди буде не можна. Ваші групи та сервери перейдуть старшому адміну, а якщо його немає, найдавнішому учаснику; ті, де більше нікого немає, видаляться.';
+  }
+
+  @override
+  String get accountDeleteErase =>
+      'Стерти також усі мої повідомлення та файли в усіх';
+
+  @override
+  String get accountDeleteEraseHint =>
+      'Інакше вони залишаться з підписом «Видалений акаунт». Вимкнені зараз сервери зроблять це, коли увімкнуться. Те, що люди зберегли собі на комп’ютер, залишиться.';
+
+  @override
+  String get accountDeleteOld =>
+      'Сервер застарий і цього не вміє. Спочатку оновіть його.';
+
+  @override
+  String get callSideBySide => 'Показати поруч';
+
+  @override
+  String get callStripHide => 'Сховати інших';
+
+  @override
+  String get callStripShow => 'Показати інших';
 }

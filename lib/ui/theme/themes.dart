@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.dart';
 
 /// Built-in themes.
-enum AppThemeId { dark, night, light }
+enum AppThemeId { dark, gray, night, light }
 
 const _dark = AppColors(
   background: Color(0xFF0E1621),
@@ -41,6 +41,40 @@ const _dark = AppColors(
   sleeping: Color(0xFF8B7CF6),
   scroll: Color(0xFF2F3B48),
   bubbleBase: Color(0xFF0E1621),
+  bubbleShare: 0.6,
+);
+
+/// The same as [_dark] without its blue: everything is neutral gray.
+const _gray = AppColors(
+  background: Color(0xFF161616),
+  surface: Color(0xFF212121),
+  surfaceRaised: Color(0xFF2F2F2F),
+  hover: Color(0xFF2A2A2A),
+  active: Color(0xFF464646),
+  border: Color(0xFF111111),
+  borderStrong: Color(0xFF3B3B3B),
+  text: Color(0xFFEDEDED),
+  textStrong: Color(0xFFFFFFFF),
+  textMuted: Color(0xFF9A9A9A),
+  textFaint: Color(0xFF7C7C7C),
+  accent: Color(0xFF6E6E6E),
+  accentHover: Color(0xFF616161),
+  onAccent: Color(0xFFFFFFFF),
+  link: Color(0xFFCFCFCF),
+  success: Color(0xFF23A55A),
+  danger: Color(0xFFF23F43),
+  warning: Color(0xFFF0B232),
+  bubbleMine: Color(0xFF4A4A4A),
+  bubbleTheirs: Color(0xFF262626),
+  bubbleText: Color(0xFFFFFFFF),
+  bubbleMeta: Color(0xFF919191),
+  bubbleMetaMine: Color(0xFFC4C4C4),
+  read: Color(0xFFFFFFFF),
+  chatBackground: Color(0xFF161616),
+  online: Color(0xFFC4C4C4),
+  sleeping: Color(0xFF8B7CF6),
+  scroll: Color(0xFF3B3B3B),
+  bubbleBase: Color(0xFF161616),
   bubbleShare: 0.6,
 );
 
@@ -113,6 +147,7 @@ const _light = AppColors(
 /// Tokens of a built-in theme.
 AppTokens tokensFor(AppThemeId id) => switch (id) {
   AppThemeId.dark => const AppTokens(colors: _dark),
+  AppThemeId.gray => const AppTokens(colors: _gray),
   AppThemeId.night => const AppTokens(colors: _night),
   AppThemeId.light => const AppTokens(colors: _light, brightness: Brightness.light),
 };

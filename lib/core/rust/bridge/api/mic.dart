@@ -148,6 +148,9 @@ class MicNoise {
 /// Microphone processing (see [`MicSettings`]).
 class MicOptions {
   final MicNoise? noise;
+
+  /// Remove clicks of the mouse and the keyboard.
+  final bool clicks;
   final double? gateDb;
   final double gainDb;
   final MicLowCut? lowCut;
@@ -162,6 +165,7 @@ class MicOptions {
 
   const MicOptions({
     this.noise,
+    required this.clicks,
     this.gateDb,
     required this.gainDb,
     this.lowCut,
@@ -176,6 +180,7 @@ class MicOptions {
   @override
   int get hashCode =>
       noise.hashCode ^
+      clicks.hashCode ^
       gateDb.hashCode ^
       gainDb.hashCode ^
       lowCut.hashCode ^
@@ -192,6 +197,7 @@ class MicOptions {
       other is MicOptions &&
           runtimeType == other.runtimeType &&
           noise == other.noise &&
+          clicks == other.clicks &&
           gateDb == other.gateDb &&
           gainDb == other.gainDb &&
           lowCut == other.lowCut &&

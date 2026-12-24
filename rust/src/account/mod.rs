@@ -15,12 +15,12 @@ pub use flows::{
     set_discoverable, set_display_name, set_hide_common, set_name_color,
 };
 pub use names::{compose_name, set_names};
-pub use recovery::current_auth_secret;
 pub use recovery::{
     AccountData, RoomData, account_status, auto_backup_server, backup_account_data,
     collect_account_data, disable_recovery, enable_recovery, move_to, recover_with_phrase,
     restore_on, set_backup_server, upload_account_data,
 };
+pub use recovery::{current_auth_secret, delete_account};
 pub use types::{
     AccountStatus, InviteLink, LoginInput, MoveOutcome, MyProfile, NameStyle, Names, RegisterInput,
     RestoreSecret, RestoreSecretKind, ServerChoice, Session, SpaceCode,

@@ -35,8 +35,42 @@ TextStyle drawTextStyle(DrawTextStyle style, int color, double size) => TextStyl
   fontWeight: style.bold ? FontWeight.w700 : FontWeight.w400,
 );
 
-/// Place of a text or picture in canvas pixels.
+/// Places along a line or outline, a few pixels apart.
+Iterable<Offset> _along(DrawStroke s, Size size) sync* {
+  final path = _path(s, size, _widthOf(s, size));
+  if (path == null) {
+    yield _at(s.points.first, size);
+    return;
+  }
+  for (final m in path.computeMetrics()) {
+    for (var d = 0.0; d < m.length; d += 4) {
+      yield m.getTangentForOffset(d)!.position;
+    }
+    yield m.getTangentForOffset(m.length)!.position;
+  }
+}
+
+double _widthOf(DrawStroke s, Size size) =>
+    max(1.0, s.width * size.width / 1000) * (s.tool == DrawTool.marker || s.tool == DrawTool.eraser ? 3 : 1);
+
+/// The topmost drawing under the mouse; a line is taken by the line itself.
+DrawStroke? drawingAt(DrawBoard board, Offset at, Size size) => board.strokes.reversed.where((s) {
+  if (!s.done || s.tool == DrawTool.eraser || s.tool == DrawTool.laser) return false;
+  if (s.isObject) return drawObjectRect(s, size).contains(at);
+  final reach = max(8.0, _widthOf(s, size) / 2 + 3);
+  return _along(s, size).any((p) => (p - at).distance <= reach);
+}).firstOrNull;
+
+/// Place of a drawing in canvas pixels.
 Rect drawObjectRect(DrawStroke s, Size size) {
+  if (!s.isObject) {
+    final points = _along(s, size);
+    var r = Rect.fromPoints(points.first, points.first);
+    for (final p in points) {
+      r = r.expandToInclude(Rect.fromPoints(p, p));
+    }
+    return r.inflate(_widthOf(s, size) / 2);
+  }
   if (s.tool == DrawTool.text) {
     final painter = _textPainter(s, size);
     final pad = _textPad(s, size);
@@ -67,8 +101,16 @@ void paintBoard(
   final ready = open < 0 ? board.strokes : board.strokes.take(open);
   void done(Canvas c, {required bool locked}) {
     for (final s in ready) {
-      if (s.id == hidden?.id || s.tool == DrawTool.laser || (s.isObject && s.locked) != locked) continue;
-      paintStroke(c, size, s, image: board.images[s.id], shadow: shadows);
+      if (s.id == hidden?.id || s.tool == DrawTool.laser || s.locked != locked) continue;
+      final seen = board.opacity(s);
+      if (seen == 0) continue;
+      paintStroke(
+        c,
+        size,
+        seen == 1 ? s : s.copyWith(alpha: s.alpha * seen),
+        image: board.images[s.id],
+        shadow: shadows,
+      );
     }
   }
 
@@ -135,7 +177,7 @@ void paintStroke(Canvas canvas, Size size, DrawStroke s, {ui.Image? image, bool 
   }
   final marker = s.tool == DrawTool.marker;
   final eraser = s.tool == DrawTool.eraser;
-  final width = max(1.0, s.width * size.width / 1000) * (marker || eraser ? 3 : 1);
+  final width = _widthOf(s, size);
   final paint = Paint()
     ..color = Color(s.color).withValues(alpha: eraser ? 1 : s.alpha * (marker ? 0.45 : 1))
     ..blendMode = eraser ? BlendMode.dstOut : BlendMode.srcOver
@@ -341,6 +383,8 @@ void paintDrawAuthor(Canvas canvas, Size size, DrawStroke s, String name) {
 }
 
 /// The drawing as a picture: on the board background or over a stream frame.
+///
+/// Without either, only the drawing itself on a transparent background.
 Future<ui.Image> renderBoard(DrawBoard board, Size size, {bool background = false, ui.Image? under}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -357,41 +401,102 @@ Future<ui.Image> renderBoard(DrawBoard board, Size size, {bool background = fals
   }
 }
 
-/// Only the part of the canvas where something is drawn, and its top left
-/// corner; `null` if there are no drawings. The background is transparent.
-Future<(ui.Image, Offset)?> renderBoardPart(DrawBoard board, Size size) async {
-  Rect? box;
-  for (final s in board.strokes) {
-    if (s.tool == DrawTool.eraser) continue;
-    final Rect r;
-    if (s.isObject) {
-      r = drawObjectRect(s, size).inflate(8);
-    } else {
-      var x0 = double.infinity, y0 = double.infinity, x1 = -double.infinity, y1 = -double.infinity;
-      for (final p in s.points) {
-        x0 = min(x0, p.dx);
-        y0 = min(y0, p.dy);
-        x1 = max(x1, p.dx);
-        y1 = max(y1, p.dy);
-      }
-      // Margin for thickness, arrowhead and glow.
-      r = Rect.fromPoints(
-        _at(Offset(x0, y0), size),
-        _at(Offset(x1, y1), size),
-      ).inflate(16 + s.width * size.width / 250);
+/// Draws a board outside the app window piece by piece: every call gives only the part that has
+/// changed since the previous one, so a moving pointer costs little on any screen.
+class BoardPatches {
+  BoardPatches(this.board, this.size);
+
+  final DrawBoard board;
+  final Size size;
+
+  final _known = <String, (DrawStroke, double, bool, Rect)>{};
+  Rect? _frame;
+
+  /// Nothing is drawn now.
+  bool get empty => board.strokes.isEmpty;
+
+  Rect _box(DrawStroke s, {int from = 0}) {
+    if (s.isObject) return drawObjectRect(s, size).inflate(12);
+    final pts = [for (final p in s.points.skip(from)) _at(p, size)];
+    var r = Rect.fromPoints(pts.first, pts.first);
+    for (final p in pts) {
+      r = r.expandToInclude(Rect.fromPoints(p, p));
     }
-    box = box?.expandToInclude(r) ?? r;
+    // Margin for thickness, arrowhead, glow and smoothing.
+    return r.inflate(16 + s.width * size.width / 250);
   }
-  final part = box?.intersect(Offset.zero & size);
-  if (part == null || part.width < 1 || part.height < 1) return null;
-  final at = Offset(part.left.floorToDouble(), part.top.floorToDouble());
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)..translate(-at.dx, -at.dy);
-  paintBoard(canvas, size, board);
-  final picture = recorder.endRecording();
-  try {
-    return (await picture.toImage((part.right - at.dx).ceil(), (part.bottom - at.dy).ceil()), at);
-  } finally {
-    picture.dispose();
+
+  Rect _laser(DrawStroke s) {
+    final times = board.laserTimes[s.id] ?? const [];
+    final now = DrawBoard.now();
+    var from = 0;
+    while (from < min(times.length, s.points.length) - 1 && now - times[from] > s.tail) {
+      from++;
+    }
+    return _box(s, from: max(0, from - 1));
+  }
+
+  /// Where the picture differs from the last time.
+  Rect? _changed(Rect? frame) {
+    Rect? dirty;
+    void add(Rect? r) => dirty = r == null ? dirty : (dirty?.expandToInclude(r) ?? r);
+    final seen = <String>{};
+    for (final s in board.strokes) {
+      seen.add(s.id);
+      final before = _known[s.id];
+      final (alpha, image) = (board.opacity(s), board.images.containsKey(s.id));
+      final laser = s.tool == DrawTool.laser;
+      if (!laser && before != null && identical(before.$1, s) && before.$2 == alpha && before.$3 == image) continue;
+      final box = laser ? _laser(s) : _box(s);
+      final old = before?.$1;
+      if (!laser && old != null && !old.done && s.points.length > old.points.length && _grows(s.tool)) {
+        // Only the end of a line has grown; smoothing touches a little of what was before.
+        add(_box(s, from: max(0, old.points.length - 24)).inflate(size.width * 0.01));
+      } else {
+        add(before?.$4);
+        add(box);
+      }
+      _known[s.id] = (s, alpha, image, box);
+    }
+    for (final id in _known.keys.where((id) => !seen.contains(id)).toList()) {
+      add(_known.remove(id)!.$4);
+    }
+    if (frame != _frame) {
+      add(_frame?.inflate(4));
+      add(frame?.inflate(4));
+      _frame = frame;
+    }
+    return dirty;
+  }
+
+  static bool _grows(DrawTool t) => t == DrawTool.pen || t == DrawTool.marker || t == DrawTool.eraser;
+
+  /// The changed part and its top left corner, `null` if there is none. [selected]: the drawing in a
+  /// frame.
+  Future<(ui.Image, Offset)?> next({DrawStroke? selected, Color frameColor = const Color(0xFF0A84FF)}) async {
+    final frame = selected == null ? null : drawObjectRect(selected, size).inflate(4);
+    final part = _changed(frame)?.intersect(Offset.zero & size);
+    if (part == null || part.width < 1 || part.height < 1) return null;
+    final at = Offset(part.left.floorToDouble(), part.top.floorToDouble());
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..translate(-at.dx, -at.dy);
+    paintBoard(canvas, size, board);
+    if (frame != null) {
+      canvas.drawRect(
+        frame,
+        Paint()
+          ..color = frameColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+    final picture = recorder.endRecording();
+    try {
+      final right = min(size.width, part.right.ceilToDouble());
+      final bottom = min(size.height, part.bottom.ceilToDouble());
+      return (await picture.toImage((right - at.dx).ceil(), (bottom - at.dy).ceil()), at);
+    } finally {
+      picture.dispose();
+    }
   }
 }

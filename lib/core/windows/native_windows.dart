@@ -9,10 +9,11 @@ import 'dart:async';
 import 'package:flutter/src/foundation/_features.dart' as features;
 import 'package:flutter/src/widgets/_window.dart' as fw;
 import 'package:flutter/widgets.dart';
-import 'package:nativeapi/nativeapi.dart' as na show DisplayManager;
+import 'package:nativeapi/nativeapi.dart' as na show DisplayManager, Point, WindowShadow;
 import 'package:window_manager/window_manager.dart' as wm;
 import 'package:window_manager/windowing.dart';
 
+import '../log.dart';
 import '../platform.dart';
 import 'windows.dart';
 
@@ -21,6 +22,9 @@ import 'windows.dart';
 void enableNativeWindows() => features.isWindowingEnabled = true;
 
 bool get nativeWindowsEnabled => features.isWindowingEnabled;
+
+/// A new window appears by itself with its first frame; if it has not by now, it is shown anyway.
+const _shownIn = Duration(milliseconds: 700);
 
 class FlutterWindowBackend implements WindowBackend {
   const FlutterWindowBackend();
@@ -34,7 +38,18 @@ class FlutterWindowBackend implements WindowBackend {
       delegate: _Delegate(onClosed),
     );
     final native = nativeWindowOf(controller);
-    if (native != null) _apply(native, options);
+    if (native != null) {
+      // Not right now, as with the title bar of the main window: the window is opened from a press,
+      // and changing its frame before it has drawn anything may leave it never shown.
+      Timer.run(() {
+        if (!controller.isDestroyed) _apply(native, options);
+      });
+      Timer(_shownIn, () {
+        if (controller.isDestroyed || native.isVisible) return;
+        appLog.add('Windows', 'a separate window was not shown by itself');
+        native.show();
+      });
+    }
     return _FlutterWindow(controller, options.frameless || native == null || !isWindows ? null : _Frame(native));
   }
 }
@@ -136,7 +151,9 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
     // repaints the window at once in response; a frame within a frame breaks
     // the screen.
     Timer.run(() {
-      if (!_disposed) _window.titleBarStyle = wm.TitleBarStyle.hidden;
+      if (_disposed) return;
+      _window.titleBarStyle = wm.TitleBarStyle.hidden;
+      if (isWindows10) _ownShadow();
     });
     // Not a listener of the window: see close_button.dart.
     WidgetsBinding.instance.addObserver(this);
@@ -145,6 +162,21 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
   final wm.Window _window;
   bool _wasMaximized = false;
   bool _disposed = false;
+
+  /// Windows 10 draws a gray line around a window together with its shadow, and
+  /// only on three sides when there is no system title bar. A shadow of our own
+  /// takes the place of both.
+  void _ownShadow() {
+    final shadow = na.WindowShadow.create();
+    if (shadow == null) return;
+    shadow
+      ..setBlurRadius(14)
+      ..setOffset(const na.Point(x: 0, y: 3));
+    if (_window.setCustomShadow(shadow)) _shadowed = true;
+    shadow.dispose();
+  }
+
+  bool _shadowed = false;
 
   @override
   final bool main;
@@ -155,6 +187,12 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
   /// Maximizing and restoring change the size.
   @override
   void didChangeMetrics() {
+    if (_disposed) return;
+    if (_shadowed) {
+      // It would lie on the neighbouring screen.
+      final needed = !_window.isMaximized && !_window.isFullScreen;
+      if (_window.hasShadow != needed) _window.hasShadow = needed;
+    }
     final now = maximized;
     if (now == _wasMaximized) return;
     _wasMaximized = now;

@@ -32,6 +32,7 @@ RoomItem _room({LastMessage? last}) => RoomItem(
   memberCount: 2,
   unread: 0,
   myRole: Role.member,
+  peerDeleted: false,
   archived: false,
   pinned: false,
   muted: false,

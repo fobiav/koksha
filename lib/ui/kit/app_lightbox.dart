@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_menu.dart';
 
 /// Full-screen picture viewer: paging with arrows, the ← → keys and swipes, a
 /// counter; Esc and a click past the picture close it. `itemBuilder` decides what to show.
@@ -33,7 +34,8 @@ Future<void> showAppLightbox(
   );
 }
 
-/// A button in the viewer header (save, open…).
+/// An action with the picture (copy, save…): a button in the viewer header and
+/// an item of the menu on the right button or a long press.
 class AppLightboxAction {
   const AppLightboxAction({required this.icon, required this.tooltip, required this.onPressed});
   final IconData icon;
@@ -81,6 +83,13 @@ class _AppLightboxState extends State<AppLightbox> {
     _pages.animateToPage(next, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
   }
 
+  Future<void> _menu(Offset at) async {
+    final actions = widget.actions?.call(_index) ?? const [];
+    if (actions.isEmpty) return;
+    final chosen = await showAppMenu(context, at, [for (final a in actions) AppMenuItem(a, a.tooltip, icon: a.icon)]);
+    chosen?.onPressed();
+  }
+
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     switch (e.logicalKey) {
@@ -126,6 +135,8 @@ class _AppLightboxState extends State<AppLightbox> {
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {},
+                          onSecondaryTapUp: (d) => _menu(d.globalPosition),
+                          onLongPressStart: (d) => _menu(d.globalPosition),
                           child: widget.itemBuilder(context, i),
                         ),
                       ),

@@ -99,7 +99,9 @@ void main() {
   });
 
   testWidgets('the panel over the screen holds all tools; the chosen one is dropped', (tester) async {
-    DrawBrush? picked;
+    await tester.binding.setSurfaceSize(const Size(1200, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var mouse = false;
     for (final tool in DrawTool.values.where((t) => t != DrawTool.text && t != DrawTool.image)) {
       await tester.pumpWidget(
         MaterialApp(
@@ -114,13 +116,14 @@ void main() {
                 child: PenPanel(
                   toolbar: AppDrawToolbar(
                     brush: DrawBrush(tool: tool),
-                    onBrush: (b) => picked = b,
+                    onBrush: (_) {},
                     onUndo: () {},
                     onClear: () {},
                     onImage: () {},
                     collapsed: false,
                     onCollapsed: (_) {},
                     onScreen: true,
+                    onMouse: (on) => mouse = on,
                   ),
                   onDone: () {},
                 ),
@@ -133,7 +136,7 @@ void main() {
       expect(scroll.position.maxScrollExtent, 0, reason: '$tool');
     }
     await tester.tap(find.byIcon(AppIcons.eraser));
-    expect(picked?.tool, DrawTool.move);
+    expect(mouse, isTrue, reason: 'pressing the chosen tool gives the mouse back');
   });
 
   testWidgets('polyline: clicks place points, Esc finishes', (tester) async {

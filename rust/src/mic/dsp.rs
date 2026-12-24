@@ -1,6 +1,7 @@
 //! Microphone processing on top of WebRTC: noise removal by a sample, low cut, equalizer, sensitivity threshold, compressor,
 //! gain, automatic gain and limiter. Pure sample processing without the system (tested on any platform).
 
+use super::clicks::Clicks;
 use super::filter::{Band, Filters, LowCut};
 use super::noise::{Noise, Remover};
 
@@ -12,6 +13,8 @@ pub const EQ_MAX: usize = 8;
 pub struct MicSettings {
     /// Remove the recorded noise.
     pub noise: Option<Noise>,
+    /// Remove clicks of the mouse and the keyboard.
+    pub clicks: bool,
     /// Below this level (dB) the microphone is silent; `None` for no threshold.
     pub gate_db: Option<f32>,
     /// Gain, dB.
@@ -110,6 +113,7 @@ fn average_db(samples: &[f32]) -> f32 {
 pub struct Chain {
     rate: f32,
     noise: Remover,
+    clicks: Clicks,
     filters: Filters,
     /// The loudest sample after the filters, before the threshold.
     peak: f32,
@@ -142,6 +146,7 @@ impl Chain {
         Self {
             rate: rate as f32,
             noise: Remover::new(rate as f32),
+            clicks: Clicks::new(),
             filters: Filters::new(rate as f32),
             peak: 0.0,
             level_db: -120.0,
@@ -188,6 +193,7 @@ impl Chain {
         }
         // First: the sample is of the untouched sound.
         self.noise.process(samples, settings.noise);
+        self.clicks.process(samples, self.rate, settings.clicks);
         // Before the threshold: noise that is cut out must not open it.
         self.filters.set(settings.low_cut, &settings.eq);
         self.filters.process(samples);

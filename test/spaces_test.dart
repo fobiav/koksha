@@ -26,6 +26,7 @@ RoomItem _room(
   memberCount: 2,
   unread: unread,
   myRole: role,
+  peerDeleted: false,
   archived: false,
   pinned: false,
   muted: false,
@@ -103,14 +104,25 @@ void main() {
     expect(client.calls, containsAll(['move !b@example.org 0', 'move !a@example.org 1']));
   });
 
-  testWidgets('invite: the link and a new link', (tester) async {
-    final client = FakeClient()..spaceList = [_friends()];
+  testWidgets('invite: a contact at once, the link and a new link', (tester) async {
+    final client = FakeClient()
+      ..spaceList = [_friends()]
+      ..contactsView = const ContactsView(
+        contacts: [Person(hideCommon: false, address: 'boris@example.org', displayName: 'Boris')],
+        incoming: [],
+        outgoing: [],
+        blocked: [],
+      );
     await pumpWithClient(tester, client, const HomeScreen());
     await tester.tap(find.text('Servers'));
     await tester.pumpAndSettle();
     await _open(tester);
     await tester.tap(find.byTooltip('Invite'));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('add $_space boris@example.org'));
+    expect(find.text('Added'), findsOneWidget);
     expect(find.textContaining('code=OLD'), findsOneWidget);
     await tester.tap(find.text('New link'));
     await tester.pumpAndSettle();

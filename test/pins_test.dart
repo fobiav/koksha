@@ -20,6 +20,7 @@ FakeClient _client({int unread = 0, int count = 3}) => FakeClient()
       memberCount: 3,
       unread: unread,
       myRole: Role.owner,
+      peerDeleted: false,
       archived: false,
       pinned: false,
       muted: false,

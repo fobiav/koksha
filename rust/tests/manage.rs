@@ -291,3 +291,45 @@ async fn own_profile_and_synced_settings() {
     assert!(anna.server_load().await.expect("load").mem_total > 0);
     assert!(boris.server_load().await.is_err(), "not a server admin");
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deleted_account_with_and_without_messages() {
+    let base = server().await;
+    let (anna_s, anna) = person(&base, "anna").await;
+    for (name, erase) in [("boris", false), ("clara", true)] {
+        let (session, other) = person(&base, name).await;
+        let invite = anna.personal_invite(false).await.expect("invite");
+        other
+            .request_contact(&anna_s.address, None, Some(invite.code))
+            .await
+            .expect("contact");
+        let room = other.open_dm(&anna_s.address).await.expect("dm");
+        other
+            .send_message(&room, "hello", None, None, vec![], SendOptions::default())
+            .expect("send");
+        eventually("message arrives", || {
+            find_item(&anna, &room, |i| i.text == "hello")
+        })
+        .await;
+
+        let wrong = account::delete_account(&session, "not the password", erase).await;
+        assert!(wrong.is_err());
+        account::delete_account(&session, PASSWORD, erase)
+            .await
+            .expect("delete");
+        anna.set_deleted_name("Nobody".into());
+        let item = eventually("the chat is marked", || async {
+            anna.room(&room).ok().flatten().filter(|r| r.peer_deleted)
+        })
+        .await;
+        assert_eq!(item.title, "Nobody");
+        eventually("messages stay or go", || async {
+            let left = find_item(&anna, &room, |i| i.text == "hello")
+                .await
+                .is_some();
+            (left != erase).then_some(())
+        })
+        .await;
+    }
+    assert!(account::account_status(&anna_s).await.is_ok());
+}

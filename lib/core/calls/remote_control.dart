@@ -214,18 +214,20 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   /// Let a participant control my stream (the previous controller is
   /// disconnected).
   Future<void> allow(String identity) async {
-    state = state.copyWith(requests: state.requests.where((r) => r != identity).toList());
+    final requests = state.requests.where((r) => r != identity).toList();
     final source = _call.sharedSource;
     final input = ref.read(remoteInputProvider);
     final area = source == null || !input.supported ? null : input.begin(source);
     if (area == null) {
+      state = state.copyWith(requests: requests);
       await _send({'t': 'deny', 'to': identity, 'why': 'unsupported'});
       return;
     }
     final prev = state.controlledBy;
     if (prev != null && prev != identity) unawaited(_send({'t': 'stop', 'to': prev}));
     _input = input;
-    state = state.copyWith(controlledBy: () => identity);
+    // In one step: the panel on the screen stays the same window.
+    state = state.copyWith(requests: requests, controlledBy: () => identity);
     _stopKey?.cancel();
     _stopKey = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (input.stopPressed()) _endControlled(notify: true);
@@ -390,12 +392,13 @@ final remoteControlProvider = NotifierProvider<RemoteControlController, RemoteCo
   RemoteControlController.new,
 );
 
-/// While my screen is controlled, a panel at the top shows by whom and how to
-/// stop it. Lives as long as the app runs.
+/// While someone asks to control my screen or controls it, a panel at the top of
+/// the screen shows who, with the answer or the way to stop it: the app itself is
+/// usually behind what I am sharing. Lives as long as the app runs.
 final controlPanelProvider = Provider<void>((ref) {
   const panel = PanelWindowTarget(PanelKind.control);
-  ref.listen(remoteControlProvider.select((s) => s.controlledBy), (_, by) {
+  ref.listen(remoteControlProvider.select((s) => s.controlledBy != null || s.requests.isNotEmpty), (_, needed) {
     final windows = ref.read(appWindowsProvider.notifier);
-    by == null ? windows.close(panel) : windows.open(panel, ref.read(l10nProvider).callControlPanel);
+    needed ? windows.open(panel, ref.read(l10nProvider).callControlPanel) : windows.close(panel);
   });
 });

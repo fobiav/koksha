@@ -4,26 +4,48 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/themes.dart';
 import '../theme/tokens.dart';
+import 'app_icon.dart';
+import 'app_idle.dart';
+import 'app_round_button.dart';
 
 /// The call stage: a dark background in any theme, tiles and a row of round
 /// buttons at the bottom. With `onResize` the bottom edge can be dragged.
+///
+/// [over]: a video takes the whole stage, the title and the buttons lie over it
+/// and hide while the mouse rests.
 class AppStage extends StatelessWidget {
   const AppStage({
     super.key,
     required this.child,
+    this.over = false,
+    this.title,
+    this.titleHeight = 0,
     this.header = const [],
+    this.notes = const [],
     this.buttons = const [],
+    this.buttonsBottom = 0,
     this.height,
     this.onResize,
     this.onResizeEnd,
   });
 
   final Widget child;
+  final bool over;
 
-  /// Rows above the tiles: state, requests.
+  /// The title of the chat, shown here only with [over].
+  final Widget? title;
+  final double titleHeight;
+
+  /// Rows above the tiles: requests, drawing tools. They never hide.
   final List<Widget> header;
 
+  /// Short marks in the corner: "Recording". They never hide.
+  final List<AppStageNote> notes;
+
   final List<Widget> buttons;
+
+  /// With [over]: how much the strip of small tiles takes below the buttons.
+  final double buttonsBottom;
 
   /// `null`: all available space.
   final double? height;
@@ -31,45 +53,115 @@ class AppStage extends StatelessWidget {
   final VoidCallback? onResizeEnd;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: buildThemeData(tokensFor(AppThemeId.dark)),
-    child: Container(
-      color: const Color(0xFF0B0D10),
-      height: height,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final h in header) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: h),
-          Expanded(child: child),
-          if (buttons.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.all(onResize == null ? 14 : 8),
-              child: Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 8, children: buttons),
-            ),
-          if (onResize case final resize?)
-            MouseRegion(
-              cursor: SystemMouseCursors.resizeRow,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onVerticalDragUpdate: (d) => resize(d.delta.dy),
-                onVerticalDragEnd: (_) => onResizeEnd?.call(),
-                child: const SizedBox(height: 6),
+  Widget build(BuildContext context) {
+    final row = Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 8, children: buttons);
+    return Theme(
+      data: buildThemeData(tokensFor(AppThemeId.dark)),
+      child: Container(
+        color: over ? const Color(0xFF000000) : const Color(0xFF0B0D10),
+        height: height,
+        child: AppIdle(
+          enabled: over,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final h in header) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: h),
+              Expanded(
+                // The video stays the same widget however the stage looks.
+                key: const ValueKey('stage'),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    child,
+                    if (over && title != null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: titleHeight,
+                        child: AppIdleFade(
+                          child: ColoredBox(color: const Color(0xB3000000), child: title),
+                        ),
+                      ),
+                    if (notes.isNotEmpty)
+                      Builder(
+                        builder: (context) => AnimatedPositioned(
+                          duration: const Duration(milliseconds: 150),
+                          left: 12,
+                          top: 8 + (over && AppIdle.shownOf(context) ? titleHeight : 0),
+                          child: IgnorePointer(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 4,
+                              children: [for (final n in notes) _note(context, n)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (over && buttons.isNotEmpty)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 12 + buttonsBottom,
+                        child: Center(child: AppIdleFade(child: row)),
+                      ),
+                  ],
+                ),
               ),
-            ),
+              if (!over && buttons.isNotEmpty) Padding(padding: EdgeInsets.all(onResize == null ? 14 : 8), child: row),
+              if (onResize case final resize?)
+                MouseRegion(
+                  cursor: SystemMouseCursors.resizeRow,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragUpdate: (d) => resize(d.delta.dy),
+                    onVerticalDragEnd: (_) => onResizeEnd?.call(),
+                    child: const SizedBox(height: 6),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _note(BuildContext context, AppStageNote n) {
+    final t = context.tokens;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: const Color(0xAA000000), borderRadius: BorderRadius.circular(t.radii.s)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          if (n.icon case final icon?) Icon(icon, size: 12, color: n.danger ? t.colors.danger : t.colors.text),
+          Text(n.text, style: t.text.caption.copyWith(color: const Color(0xFFFFFFFF))),
         ],
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// A short mark on the stage.
+class AppStageNote {
+  const AppStageNote(this.text, {this.icon, this.danger = false});
+
+  final String text;
+  final IconData? icon;
+  final bool danger;
 }
 
 /// 16:9 tiles of one size, the largest that fit.
 class AppStageGrid extends StatelessWidget {
-  const AppStageGrid({super.key, required this.children});
+  const AppStageGrid({super.key, required this.children, this.maxWidth = 480});
 
   final List<Widget> children;
 
+  /// Of one tile: people without a picture need no more, streams take all.
+  final double maxWidth;
+
   static const _gap = 8.0;
-  static const _maxWidth = 480.0;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -84,7 +176,7 @@ class AppStageGrid extends StatelessWidget {
           final h = (box.maxHeight - _gap * (rows - 1)) / rows;
           width = max(width, min(w, h * 16 / 9));
         }
-        width = width.clamp(0, _maxWidth).floorToDouble();
+        width = width.clamp(0, maxWidth).floorToDouble();
         return Center(
           child: Wrap(
             spacing: _gap,
@@ -98,23 +190,63 @@ class AppStageGrid extends StatelessWidget {
   );
 }
 
-/// One large tile and a strip of the rest under it.
+/// One large tile and a strip of the rest under it. [edge]: without margins, the
+/// picture takes all the space.
 class AppStageFocus extends StatelessWidget {
-  const AppStageFocus({super.key, required this.main, this.strip = const []});
+  const AppStageFocus({
+    super.key,
+    required this.main,
+    this.strip = const [],
+    this.edge = false,
+    this.stripHidden = false,
+    this.stripTooltip = '',
+    this.onStrip,
+  });
+
+  /// What the strip takes at the bottom.
+  static const stripHeight = 92.0 + 16;
+
+  final bool edge;
 
   final Widget main;
   final List<Widget> strip;
 
+  /// Only the large tile is seen; the arrow in the corner ([onStrip],
+  /// [stripTooltip]) hides the strip and brings it back.
+  final bool stripHidden;
+  final String stripTooltip;
+  final VoidCallback? onStrip;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(8),
+    padding: EdgeInsets.all(edge ? 0 : 8),
     child: Column(
-      spacing: 8,
       children: [
-        Expanded(child: SizedBox.expand(child: main)),
-        if (strip.isNotEmpty)
-          SizedBox(
-            height: 92,
+        Expanded(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              main,
+              if (strip.isNotEmpty && onStrip != null)
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: AppIdleFade(
+                    child: AppRoundButton(
+                      icon: stripHidden ? AppIcons.collapse : AppIcons.chevronDown,
+                      tooltip: stripTooltip,
+                      size: 28,
+                      onPressed: onStrip,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (strip.isNotEmpty && !stripHidden)
+          Container(
+            height: edge ? stripHeight : stripHeight - 8,
+            padding: EdgeInsets.only(top: 8, bottom: edge ? 8 : 0),
             child: Center(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

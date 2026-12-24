@@ -176,3 +176,6 @@ bool isEmojiOnly(String text) {
   final n = _pictographs.allMatches(t).length;
   return n > 0 && n <= 3 && t.replaceAll(_emojiRest, '').isEmpty;
 }
+
+/// Whether messages can be written here.
+bool canWrite(RoomItem room) => !room.archived && !room.peerDeleted;

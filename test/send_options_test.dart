@@ -25,6 +25,7 @@ FakeClient _client() => FakeClient()
       memberCount: 2,
       unread: 0,
       myRole: Role.member,
+      peerDeleted: false,
       archived: false,
       pinned: false,
       muted: false,

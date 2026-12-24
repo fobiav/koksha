@@ -71,7 +71,7 @@ class MessageTile extends ConsumerWidget {
   bool _pinned(WidgetRef ref) => ref.read(pinsProvider(room?.roomId ?? '')).value?.any((p) => p.id == item.id) ?? false;
 
   /// A chat kept from the previous address can only be read.
-  bool get _live => !(room?.archived ?? false);
+  bool get _live => room == null || canWrite(room!);
 
   bool get _canDelete => _live && item.state == SendState.sent && canDeleteForAll(room, item);
 

@@ -21,9 +21,10 @@ import 'package:koksha/features/calls/ui/call_actions.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
+import 'package:koksha/features/calls/ui/stream_view.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart'
-    show AppDrawSurface, AppEqualizer, AppPreviewTile, boardAspect, DrawStroke, DrawTool;
+    show AppDrawSurface, AppEqualizer, AppPreviewTile, AppVideoTile, boardAspect, DrawStroke, DrawTool;
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -258,6 +259,7 @@ void main() {
         memberCount: 2,
         unread: 0,
         myRole: Role.member,
+        peerDeleted: false,
         archived: false,
         pinned: false,
         muted: false,
@@ -324,14 +326,14 @@ void main() {
     await overlay.points.close();
     await flush();
     expect(c.read(screenPenProvider), isTrue);
-    expect(c.read(drawingProvider).brush.tool, ScreenPen.mouse);
+    expect(c.read(screenMouseProvider), isTrue);
     // A tool was chosen: the mouse draws again.
     overlay.points = StreamController();
     c.read(drawingProvider.notifier).setTool(DrawTool.arrow);
     await flush();
     expect(overlay.points.hasListener, isTrue);
     // Dropped by hand: the mouse belongs to the programs under the panel.
-    c.read(drawingProvider.notifier).setTool(ScreenPen.mouse);
+    c.read(screenMouseProvider.notifier).set(true);
     await flush();
     expect(overlay.points.hasListener, isFalse);
     overlay.hotkeys.add(null);
@@ -463,6 +465,7 @@ void main() {
     memberCount: 3,
     unread: 0,
     myRole: role,
+    peerDeleted: false,
     archived: false,
     pinned: false,
     muted: false,
@@ -692,6 +695,36 @@ void main() {
     expect(c.read(recordingProvider).requests, isEmpty);
     await c.read(recordingProvider.notifier).start();
     expect(c.read(recordingProvider).recording, isTrue);
+  });
+
+  test('data of the call still arrives after the account was changed (control)', () async {
+    final c = container();
+    c.listen(remoteControlProvider, (_, _) {});
+    c.invalidate(activeCallProvider);
+    await flush();
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    final call = c.read(activeCallProvider.notifier);
+    await call.join('!r');
+    await call.startScreenShare(const ScreenSource(id: '42', name: 'Notepad', window: true));
+    engine.changesForTest();
+    await flush();
+    engine.receive(
+      '$bob|B',
+      ctlTopic,
+      FakeCipher().seal(engine.connectedKey!, Uint8List.fromList(utf8.encode('{"t":"ask","to":"$me|A"}'))),
+    );
+    await flush();
+    expect(c.read(remoteControlProvider).requests, ['$bob|B']);
   });
 
   test('remote control: the sharer allows it, input comes only from the controller', () async {
@@ -1045,6 +1078,7 @@ void main() {
       unread: 0,
       memberCount: 2,
       myRole: Role.member,
+      peerDeleted: false,
       archived: false,
       pinned: false,
       muted: false,
@@ -1099,6 +1133,125 @@ void main() {
     expect(engine.connected, isTrue);
     await tester.runAsync(() => c.read(activeCallProvider.notifier).leave());
     await step();
+  });
+
+  testWidgets('two streams: one large, the strip hides, side by side', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final two = callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)]);
+    client.onJoin = (_) => JoinedCall(call: two, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, watching: true),
+    ];
+    final c = container();
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.changesForTest();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Material(
+            child: Consumer(
+              builder: (context, ref, _) => CallPanel(
+                call: ref.watch(activeCallProvider)!,
+                compact: false,
+                title: ({required over}) => SizedBox(height: 56, child: Text(over ? 'over' : 'above')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    List<Size> sizes() => [for (final e in find.byType(AppVideoTile).evaluate()) e.size!];
+    expect(find.text('over'), findsOneWidget);
+    // The picture is as wide as the stage.
+    expect(sizes().first.width, 1200);
+    final withStrip = sizes().first.height;
+    expect(sizes().length, greaterThan(1));
+
+    await tester.tap(find.byTooltip('Hide the others'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(sizes().length, 1);
+    expect(sizes().first.height, greaterThan(withStrip));
+    await tester.tap(find.byTooltip('Show the others'));
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.byTooltip('Side by side'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('above'), findsOneWidget);
+    expect(sizes().length, 2);
+    expect(sizes().first, sizes().last);
+    expect(sizes().first.width, greaterThan(500));
+
+    // A click makes one large again.
+    await tester.tapAt(tester.getTopLeft(find.byType(AppVideoTile).last) + const Offset(60, 60));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('over'), findsOneWidget);
+    // Everything over the picture hides while the mouse rests.
+    await tester.pump(const Duration(seconds: 4));
+    final shown = tester.widgetList<AnimatedOpacity>(
+      find.ancestor(of: find.text('over'), matching: find.byType(AnimatedOpacity)),
+    );
+    expect(shown.single.opacity, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('full screen: the same buttons and the volume in the menu', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final two = callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)]);
+    client.onJoin = (_) => JoinedCall(call: two, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, screenSound: true, watching: true),
+    ];
+    final c = container();
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.changesForTest();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const Material(child: FullscreenStreamView(target: StreamWindowTarget('$bob|B', screen: true))),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    for (final tip in ['Stream volume', 'Separate window', 'Exit full screen']) {
+      expect(find.byTooltip(tip), findsOneWidget, reason: tip);
+    }
+    await tester.tapAt(const Offset(500, 400), buttons: 2);
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNWidgets(2));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('share button: choosing a window in the list and starting to share', (tester) async {
@@ -1160,12 +1313,10 @@ void main() {
     expect(engine.watched.keys, ['$bob|B']);
     expect(find.text('Watch'), findsNothing);
 
-    // Right button on Bob's stream: volume.
+    // Right button on Bob's stream: volume right in the menu.
     await tester.tap(find.text('Screen: bob').first, buttons: 2);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Stream volume'));
-    await tester.pumpAndSettle();
-    expect(find.text('STREAM SOUND'), findsOneWidget);
+    expect(find.text('Stream volume'), findsOneWidget);
     // A double click on the slider returns 100 %.
     final slider = find.byType(Slider).last;
     await tester.tapAt(tester.getTopLeft(slider) + const Offset(40, 20));
@@ -1174,7 +1325,7 @@ void main() {
     await tester.tapAt(tester.getTopLeft(slider) + const Offset(40, 20));
     await tester.pumpAndSettle();
     expect(engine.volumes['screen:$bob'], 1);
-    await tester.tap(find.text('Close'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
     // "Sound only": video is not loaded, Bob's tile has an equalizer.
@@ -1219,13 +1370,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.camera, isNull);
 
-    // Microphone: settings right on the button.
+    // Microphone: a short menu on the button.
     await tester.tap(find.byTooltip('Microphone settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Noise suppression'), findsOneWidget);
+    expect(find.text('All settings and microphone test'), findsOneWidget);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
-    expect(find.text('Noise suppression'), findsNothing);
+    expect(find.text('All settings and microphone test'), findsNothing);
 
     // Board: opens expanded, with the tools at once, always 16:9.
     await tester.tap(find.byTooltip('Open the whiteboard'));

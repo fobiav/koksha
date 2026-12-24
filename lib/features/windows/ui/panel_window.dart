@@ -8,7 +8,8 @@ import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../../calls/ui/draw_layer.dart';
 
-/// The panel at the top of the screen while sharing: who controls the screen,
+/// The panel at the top of the screen while sharing: who asks to control the
+/// screen or controls it,
 /// or tools for drawing on the screen. Dragged by any empty place.
 class PanelWindow extends ConsumerWidget {
   const PanelWindow({super.key, required this.kind});
@@ -55,6 +56,18 @@ class _Control extends ConsumerWidget {
     final s = ref.watch(remoteControlProvider);
     final ctl = ref.read(remoteControlProvider.notifier);
     final by = s.controlledBy;
+    // Nobody is let in without an answer, even while another one controls.
+    if (s.requests.firstOrNull case final who?) {
+      return Row(
+        spacing: 10,
+        children: [
+          const AppIcon(AppIcons.remoteControl, tone: AppIconTone.warning),
+          Expanded(child: AppText(l.callControlAsk(call.nameOf(who)), maxLines: 2)),
+          AppButton(label: l.callControlDeny, variant: AppButtonVariant.ghost, onPressed: () => ctl.deny(who)),
+          AppButton(label: l.callControlAllow, variant: AppButtonVariant.primary, onPressed: () => ctl.allow(who)),
+        ],
+      );
+    }
     if (by == null) return const SizedBox.shrink();
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,

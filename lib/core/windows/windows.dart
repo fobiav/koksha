@@ -47,7 +47,7 @@ final class StreamWindowTarget extends WindowTarget {
 }
 
 /// Size of the drawing panel: all tools fit in it.
-const penPanelSize = Size(820, 108);
+const penPanelSize = Size(900, 108);
 
 /// The smallest sizes at which everything fits in the window.
 const mainWindowMinimum = Size(800, 560);

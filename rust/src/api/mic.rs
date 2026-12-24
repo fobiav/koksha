@@ -42,6 +42,8 @@ pub struct MicNoise {
 /// Microphone processing (see [`MicSettings`]).
 pub struct MicOptions {
     pub noise: Option<MicNoise>,
+    /// Remove clicks of the mouse and the keyboard.
+    pub clicks: bool,
     pub gate_db: Option<f32>,
     pub gain_db: f32,
     pub low_cut: Option<MicLowCut>,
@@ -82,6 +84,7 @@ pub fn mic_set(options: MicOptions) {
     });
     mic::set(MicSettings {
         noise,
+        clicks: options.clicks,
         gate_db: options.gate_db,
         gain_db: options.gain_db,
         low_cut: options.low_cut.map(|c| LowCut {

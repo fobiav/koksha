@@ -21,6 +21,7 @@ import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../spaces/state/members_panel.dart';
 import '../state/chats_state.dart';
+import 'add_people.dart';
 import 'composer.dart';
 import 'dialogs.dart';
 import 'message_tile.dart';
@@ -192,6 +193,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             RoomKind.channel when parentTitle != null => parentTitle,
             RoomKind.group when groupOnline > 0 => l.membersCountOnline(l.membersCount(room.memberCount), groupOnline),
             RoomKind.group || RoomKind.space || RoomKind.channel => l.membersCount(room.memberCount),
+            RoomKind.dm when room.peerDeleted => '',
             RoomKind.dm => presenceText(peerPresence, l) ?? room.peer ?? '',
             RoomKind.saved => l.chatSavedHint,
           };
@@ -199,125 +201,128 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final voice = channel && room?.channel?.voice == true;
     final chatOpen = ref.watch(voiceChatProvider);
     final inCall = active != null && active.roomId == widget.roomId;
-    final chat = _chat(context, room, timeline);
-
     final selecting = ref.watch(messageSelectionProvider(widget.roomId).select((s) => s.isNotEmpty));
+    // A call above the messages: the bar goes under it, next to them.
+    final underCall = !solo && (voice || inCall || (ongoing != null && active == null));
+    final chat = _chat(context, room, timeline, selectionBar: selecting && underCall);
 
-    final view = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (room != null && selecting)
-          SelectionBar(room: room)
-        else
-          Container(
-            height: chatHeaderHeight,
-            padding: EdgeInsets.symmetric(horizontal: t.space.l),
-            decoration: BoxDecoration(
+    Widget header({bool over = false}) => Container(
+      height: chatHeaderHeight,
+      padding: EdgeInsets.symmetric(horizontal: t.space.l),
+      decoration: over
+          ? null
+          : BoxDecoration(
               color: t.colors.surface,
               border: Border(bottom: BorderSide(color: t.colors.border)),
             ),
-            child: Row(
-              children: [
-                if (narrow) ...[
-                  AppIconButton(
-                    icon: AppIcons.back,
-                    tooltip: l.back,
-                    onPressed: () => ref.read(selectedRoomProvider.notifier).select(null),
-                  ),
-                  const AppGap.s(),
+      child: Row(
+        children: [
+          if (narrow) ...[
+            AppIconButton(
+              icon: AppIcons.back,
+              tooltip: l.back,
+              onPressed: () => ref.read(selectedRoomProvider.notifier).select(null),
+            ),
+            const AppGap.s(),
+          ],
+          if (room != null) ...[
+            if (channel)
+              AppIcon(room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel, tone: AppIconTone.muted)
+            else
+              RoomAvatar(room: room, title: title, size: 32),
+            const AppGap.s(),
+          ],
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: peer != null && !room!.peerDeleted
+                  ? () => showPersonCard(context, ref, peer)
+                  : room?.kind == RoomKind.group
+                  ? () => showMembersDialog(context, ref, room!)
+                  : null,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
+                  if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
                 ],
-                if (room != null) ...[
-                  if (channel)
-                    AppIcon(
-                      room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel,
-                      tone: AppIconTone.muted,
-                    )
-                  else
-                    RoomAvatar(room: room, title: title, size: 32),
-                  const AppGap.s(),
-                ],
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: peer != null
-                        ? () => showPersonCard(context, ref, peer)
-                        : room?.kind == RoomKind.group
-                        ? () => showMembersDialog(context, ref, room!)
-                        : null,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
-                        if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
-                      ],
-                    ),
-                  ),
-                ),
-                if (peek) ...[
-                  const AppGap.s(),
-                  AppModeChip(
-                    icon: AppIcons.hideOnline,
-                    label: l.peekChip,
-                    tooltip: l.peekHint,
-                    onTap: ref.read(peekRoomProvider.notifier).stop,
-                  ),
-                ],
-                if (solo) ...[const AppGap.s(), _OnTopButton(target: ChatWindowTarget(widget.roomId))],
-                if (!solo && !channel && room != null && room.kind != RoomKind.saved && !room.archived && !inCall) ...[
-                  const AppGap.s(),
-                  AppIconButton(
-                    icon: AppIcons.call,
-                    tooltip: ongoing != null ? l.callJoin : l.callStart,
-                    active: ongoing != null,
-                    onPressed: active == null ? () => callRoom(context, ref, room) : null,
-                  ),
-                ],
-                if (room != null && !channel && room.kind != RoomKind.saved) ...[
-                  const AppGap.s(),
-                  Builder(
-                    builder: (bctx) => AppIconButton(
-                      icon: AppIcons.more,
-                      tooltip: l.chatMore,
-                      onPressed: () {
-                        final box = bctx.findRenderObject()! as RenderBox;
-                        showRoomMenu(
-                          context,
-                          ref,
-                          room,
-                          box.localToGlobal(box.size.bottomLeft(Offset.zero)),
-                          info: true,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                if (voice && !solo) ...[
-                  const AppGap.s(),
-                  AppIconButton(
-                    icon: AppIcons.chat,
-                    tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
-                    active: chatOpen,
-                    onPressed: ref.read(voiceChatProvider.notifier).toggle,
-                  ),
-                ],
-                if (channel && !solo) ...[
-                  const AppGap.s(),
-                  AppIconButton(
-                    icon: AppIcons.group,
-                    tooltip: l.membersTitle,
-                    active: ref.watch(membersPanelProvider).shown(roomy: membersRoomy(context)),
-                    onPressed: () => ref.read(membersPanelProvider.notifier).toggle(roomy: membersRoomy(context)),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
+          if (peek) ...[
+            const AppGap.s(),
+            AppModeChip(
+              icon: AppIcons.hideOnline,
+              label: l.peekChip,
+              tooltip: l.peekHint,
+              onTap: ref.read(peekRoomProvider.notifier).stop,
+            ),
+          ],
+          if (solo) ...[const AppGap.s(), _OnTopButton(target: ChatWindowTarget(widget.roomId))],
+          if (!solo && !channel && room != null && room.kind != RoomKind.saved && canWrite(room) && !inCall) ...[
+            const AppGap.s(),
+            AppIconButton(
+              icon: AppIcons.call,
+              tooltip: ongoing != null ? l.callJoin : l.callStart,
+              active: ongoing != null,
+              onPressed: active == null ? () => callRoom(context, ref, room) : null,
+            ),
+          ],
+          if (!solo && room != null && canAddPeople(room)) ...[
+            const AppGap.s(),
+            AppIconButton(
+              icon: AppIcons.personAdd,
+              tooltip: l.peopleAdd,
+              onPressed: () => showAddPeopleDialog(context, ref, room),
+            ),
+          ],
+          if (room != null && !channel && room.kind != RoomKind.saved) ...[
+            const AppGap.s(),
+            Builder(
+              builder: (bctx) => AppIconButton(
+                icon: AppIcons.more,
+                tooltip: l.chatMore,
+                onPressed: () {
+                  final box = bctx.findRenderObject()! as RenderBox;
+                  showRoomMenu(context, ref, room, box.localToGlobal(box.size.bottomLeft(Offset.zero)), info: true);
+                },
+              ),
+            ),
+          ],
+          if (voice && !solo) ...[
+            const AppGap.s(),
+            AppIconButton(
+              icon: AppIcons.chat,
+              tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
+              active: chatOpen,
+              onPressed: ref.read(voiceChatProvider.notifier).toggle,
+            ),
+          ],
+          if (channel && !solo) ...[
+            const AppGap.s(),
+            AppIconButton(
+              icon: AppIcons.group,
+              tooltip: l.membersTitle,
+              active: ref.watch(membersPanelProvider).shown(roomy: membersRoomy(context)),
+              onPressed: () => ref.read(membersPanelProvider.notifier).toggle(roomy: membersRoomy(context)),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    // In a call the title belongs to the stage: it hides over a stream.
+    final onStage = !solo && inCall;
+    final view = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (room != null && selecting && !underCall) SelectionBar(room: room) else if (!onStage) header(),
         Expanded(
           child: voice && !solo
               ? _VoiceSplit(
                   stage: inCall
-                      ? CallPanel(call: active, compact: false)
+                      ? CallPanel(call: active, compact: false, title: header)
                       : CallJoinView(roomId: widget.roomId, title: title, call: ongoing),
                   chat: chatOpen ? AppChatBackground(child: chat) : null,
                 )
@@ -329,7 +334,11 @@ class _ChatViewState extends ConsumerState<ChatView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (!solo && inCall)
-                          CallPanel(call: active, maxHeight: math.max(_stageMin, box.maxHeight - _chatMin))
+                          CallPanel(
+                            call: active,
+                            title: header,
+                            maxHeight: math.max(_stageMin + chatHeaderHeight, box.maxHeight - _chatMin),
+                          )
                         else if (!solo && ongoing != null && active == null)
                           CallJoinView(roomId: widget.roomId, call: ongoing),
                         Expanded(child: chat),
@@ -354,8 +363,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
     child: child,
   );
 
-  /// Timeline and message field.
-  Widget _chat(BuildContext context, RoomItem? room, AsyncValue<TimelineState> timeline) {
+  /// Timeline and message field. [selectionBar] lies over the top of the
+  /// timeline so that the messages do not move.
+  Widget _chat(BuildContext context, RoomItem? room, AsyncValue<TimelineState> timeline, {required bool selectionBar}) {
     final l = L10n.of(context);
     return FileDropArea(
       hint: l.dropHint,
@@ -381,6 +391,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   AsyncError() => Center(child: AppText.muted(l.timelineError)),
                   _ => const Center(child: AppSpinner()),
                 },
+                if (room != null && selectionBar)
+                  Positioned(left: 0, right: 0, top: 0, child: SelectionBar(room: room)),
                 if (_far)
                   Positioned(
                     right: 18,
@@ -397,7 +409,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ),
           ),
           const SizedBox(height: 8),
-          if (room != null) room.archived ? const _ArchivedNote() : Composer(room: room),
+          if (room != null) canWrite(room) ? Composer(room: room) : _ReadOnlyNote(room: room),
         ],
       ),
     );
@@ -407,14 +419,20 @@ class _ChatViewState extends ConsumerState<ChatView> {
       items.where((i) => i.sender == address).firstOrNull?.senderName ?? address.split('@').first;
 }
 
-/// Instead of the message field in a chat kept from the previous address.
-class _ArchivedNote extends StatelessWidget {
-  const _ArchivedNote();
+/// Instead of the message field in a chat kept from the previous address or
+/// with a deleted account.
+class _ReadOnlyNote extends StatelessWidget {
+  const _ReadOnlyNote({required this.room});
+
+  final RoomItem room;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-    child: AppText.muted(L10n.of(context).chatArchived, align: TextAlign.center),
+    child: AppText.muted(
+      room.archived ? L10n.of(context).chatArchived : L10n.of(context).chatPeerDeleted,
+      align: TextAlign.center,
+    ),
   );
 }
 

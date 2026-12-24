@@ -95,6 +95,21 @@ impl Client {
         super::runtime().spawn(async move { me.show_deletions(&room).await });
     }
 
+    /// Someone's account is deleted (spec 09 §9.5), possibly my own from another device.
+    pub(super) fn account_deleted(&self, user: &str, erased: bool) -> CoreResult<()> {
+        if user == self.inner.me {
+            self.emit(ClientUpdate::of(UpdateKind::LoggedOut));
+            return Ok(());
+        }
+        self.mark_deleted(user)?;
+        if erased {
+            for (room, event) in self.inner.store.erase_sender(user)? {
+                self.message_deleted(&room, &event);
+            }
+        }
+        Ok(())
+    }
+
     /// The timeline update after a deletion will come by itself.
     pub(super) fn deletions_gathered(&self, room_id: &str) -> bool {
         self.deletions().gathered.contains_key(room_id)

@@ -14,6 +14,7 @@ class DrawBrush {
     this.laserWidth = 4,
     this.tail = 200,
     this.text = const DrawTextStyle(),
+    this.fades = const {},
   });
 
   final DrawTool tool;
@@ -28,6 +29,22 @@ class DrawBrush {
   final int tail;
   final DrawTextStyle text;
 
+  /// Tools whose drawings disappear by themselves, and after how many seconds.
+  final Map<DrawTool, int> fades;
+
+  static const fadeDefault = 10;
+  static const fadeMax = 60;
+
+  /// Seconds for the chosen tool, 0: its drawings stay.
+  int get fade => fades[tool] ?? 0;
+
+  DrawBrush withFade(int seconds) =>
+      copyWith(fades: seconds > 0 ? {...fades, tool: seconds} : ({...fades}..remove(tool)));
+
+  /// Whether drawings of the tool can disappear: the pointer always does, and there is nothing to
+  /// disappear after the eraser.
+  static bool canFade(DrawTool t) => t != DrawTool.move && t != DrawTool.laser && t != DrawTool.eraser;
+
   DrawBrush copyWith({
     DrawTool? tool,
     int? color,
@@ -36,6 +53,7 @@ class DrawBrush {
     double? laserWidth,
     int? tail,
     DrawTextStyle? text,
+    Map<DrawTool, int>? fades,
   }) => DrawBrush(
     tool: tool ?? this.tool,
     color: color ?? this.color,
@@ -44,6 +62,7 @@ class DrawBrush {
     laserWidth: laserWidth ?? this.laserWidth,
     tail: tail ?? this.tail,
     text: text ?? this.text,
+    fades: fades ?? this.fades,
   );
 
   Map<String, Object?> toJson() => {
@@ -54,11 +73,13 @@ class DrawBrush {
     'lw': laserWidth,
     'tl': tail,
     's': text.toJson(),
+    'fd': {for (final MapEntry(:key, :value) in fades.entries) key.name: value},
   };
 
   static DrawBrush fromJson(Map<String, Object?> j) {
     const d = DrawBrush();
     final style = j['s'];
+    final fades = j['fd'];
     return DrawBrush(
       tool: DrawTool.values.where((t) => t.name == j['tool'] && t != DrawTool.image).firstOrNull ?? d.tool,
       color: (j['c'] as num?)?.toInt() ?? d.color,
@@ -67,6 +88,11 @@ class DrawBrush {
       laserWidth: ((j['lw'] as num?)?.toDouble() ?? d.laserWidth).clamp(1, 10),
       tail: ((j['tl'] as num?)?.toInt() ?? d.tail).clamp(200, 3000),
       text: style is Map<String, Object?> ? DrawTextStyle.fromJson(style) : d.text,
+      fades: {
+        if (fades is Map<String, Object?>)
+          for (final t in DrawTool.values)
+            if (fades[t.name] case final num s when canFade(t)) t: s.toInt().clamp(1, fadeMax),
+      },
     );
   }
 }
@@ -143,6 +169,7 @@ class DrawPen {
       tail: b.tail,
       points: points,
       done: false,
+      fade: (b.fades[tool] ?? 0) * 1000,
     );
   }
 

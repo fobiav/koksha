@@ -11,25 +11,19 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 bool overlaySupported() =>
     RustLib.instance.api.crateApiOverlayOverlaySupported();
 
-/// Show a picture over the shared source. `x`, `y` are offsets from its top left corner in pixels,
-/// `rgba` has premultiplied opacity.
+/// Change a part of the picture over the shared source.
 bool overlayShow({
   required String sourceId,
   required bool window,
-  required int x,
-  required int y,
-  required int width,
-  required int height,
-  required List<int> rgba,
+  required OverlayPart change,
 }) => RustLib.instance.api.crateApiOverlayOverlayShow(
   sourceId: sourceId,
   window: window,
-  x: x,
-  y: y,
-  width: width,
-  height: height,
-  rgba: rgba,
+  change: change,
 );
+
+/// Whether the system keeps the drawings out of the stream.
+bool overlayExcluded() => RustLib.instance.api.crateApiOverlayOverlayExcluded();
 
 /// Remove the drawings from the screen.
 void overlayHide() => RustLib.instance.api.crateApiOverlayOverlayHide();
@@ -53,6 +47,61 @@ Stream<bool> overlayHotkey() =>
 
 void overlayHotkeyStop() =>
     RustLib.instance.api.crateApiOverlayOverlayHotkeyStop();
+
+/// A change of the picture over the shared source.
+class OverlayPart {
+  /// Size of the whole picture, that is, of the source in pixels.
+  final int canvasWidth;
+  final int canvasHeight;
+
+  /// The changed change.
+  final int x;
+  final int y;
+  final int width;
+  final int height;
+
+  /// Its pixels, opacity premultiplied.
+  final Uint8List rgba;
+
+  /// Nothing is left on the whole picture.
+  final bool empty;
+
+  const OverlayPart({
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    required this.rgba,
+    required this.empty,
+  });
+
+  @override
+  int get hashCode =>
+      canvasWidth.hashCode ^
+      canvasHeight.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      rgba.hashCode ^
+      empty.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverlayPart &&
+          runtimeType == other.runtimeType &&
+          canvasWidth == other.canvasWidth &&
+          canvasHeight == other.canvasHeight &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height &&
+          rgba == other.rgba &&
+          empty == other.empty;
+}
 
 class Pointer {
   final PointerKind kind;

@@ -47,6 +47,10 @@ class SecurityRepository {
   /// Refresh the encrypted copy of contacts and rooms.
   Future<void> backupData(Session s) => core.backupAccountData(session: s);
 
+  /// For good; [eraseMessages]: with all messages and files, for everyone.
+  Future<void> deleteAccount(Session s, String password, {required bool eraseMessages}) =>
+      core.deleteAccount(session: s, password: password, eraseMessages: eraseMessages);
+
   Future<MoveOutcome> move(
     Session old, {
     required String server,

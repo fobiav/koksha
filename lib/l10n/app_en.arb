@@ -345,6 +345,7 @@
   "settingTheme": "Theme",
   "settingThemeDescription": "Colours of the whole app",
   "themeDark": "Dark",
+  "themeGray": "Gray",
   "themeNight": "Night",
   "themeLight": "Light",
   "showcaseTitle": "Component showcase",
@@ -432,6 +433,8 @@
   "soundTooLarge": "The file is too large, up to 10 MB is possible",
   "settingNoiseSuppression": "Noise suppression",
   "settingNoiseSuppressionDescription": "Removes background noise: fans, keyboard, street",
+  "settingMicClicks": "Remove mouse and keyboard clicks",
+  "settingMicClicksDescription": "Recognizes a voice and mutes everything else. Between words nothing is heard, during speech clicks get quieter. The voice may sound a little less natural.",
   "settingMicDenoise": "Remove recorded noise",
   "settingMicDenoiseDescription": "Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Works instead of the usual noise suppression.",
   "settingMicDenoiseAmount": "How strongly to remove",
@@ -1046,14 +1049,6 @@
   "callWatch": "Watch",
   "callUnwatch": "Stop watching",
   "callVolume": "Volume",
-  "callVolumeOf": "Volume: {name}",
-  "@callVolumeOf": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "callVolumePercent": "{value}%",
   "@callVolumePercent": {
     "placeholders": {
@@ -1862,7 +1857,7 @@
   "cameraPreviewAndOn": "Preview and turn on…",
   "micOptions": "Microphone settings",
   "micAllSettings": "All settings and microphone test",
-  "drawMove": "Select: move, resize and lock pictures and text",
+  "drawMove": "Select: move, resize, change or delete any drawing",
   "drawLaser": "Pointer: a glowing trail that fades at once",
   "drawCurve": "Curve: drag a line, then move the mouse to bend it and click",
   "drawPoly": "Polyline: click point by point; finish with the right button, Esc or a double click",
@@ -1911,8 +1906,27 @@
   "drawCollapse": "Collapse the panel",
   "drawExpand": "Show tools",
   "drawSave": "Save drawing",
-  "drawSaveChat": "To the call chat",
-  "drawSaveFile": "To a file on the computer",
+  "drawFade": "Disappears by itself",
+  "drawMoveHandle": "Move",
+  "drawSaveSnapshot": "Snapshot with the drawing",
+  "drawSaveBoard": "Board with the background",
+  "drawSaveOnly": "Only the drawing",
+  "drawSaveToChat": "{what}: to the call chat",
+  "@drawSaveToChat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "drawSaveToFile": "{what}: to a file",
+  "@drawSaveToFile": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
   "drawSaved": "Drawing saved: {path}",
   "@drawSaved": {
     "placeholders": {
@@ -2073,9 +2087,6 @@
   "codeTitle": "Encryption code",
   "codeHintCall": "Compare these emoji with the others by voice. If they match for everyone, only you can hear the conversation.",
   "codeHintSecret": "Compare these emoji with the other person in some other way. If they match, only the two of you can read the chat.",
-  "volumeVoice": "Voice",
-  "volumeStream": "Stream sound",
-  "volumeHint": "Double-click the slider to return to 100%.",
   "windowOpenMini": "Mini window on top of all programs",
   "callMutedByAdmin": "Muted by an admin",
   "callMuteForAll": "Mute for everyone",
@@ -2421,7 +2432,6 @@
   "channelAccessHint": "Only admins and the people you tick see the channel",
   "channelAccessNobody": "The server has only admins so far, they see everything",
   "personCommonHidden": "This person hides groups and servers in common",
-  "personMore": "About this person…",
   "privacyHideCommon": "Hide groups and servers in common",
   "privacyHideCommonDescription": "Others will not see in your profile which groups you share",
   "profileRealName": "First and last name",
@@ -2914,5 +2924,29 @@
   "hotkeyHold": "While held",
   "hotkeyToggle": "On and off",
   "hotkeysModeNote": "Each key either works while you hold it, or a press turns the tool on and the next one brings back what was before.",
-  "stickerSend": "Send"
+  "stickerSend": "Send",
+  "peopleAdd": "Add people",
+  "peopleAdded": "Added",
+  "peopleAllInside": "All your contacts are already here",
+  "peopleNoContacts": "You have no contacts yet",
+  "peopleFromContacts": "From contacts",
+  "peopleByLink": "By link",
+  "accountDeletedName": "Deleted account",
+  "chatPeerDeleted": "This account is deleted. The chat is read-only.",
+  "accountDelete": "Delete account",
+  "accountDeleteHint": "For good, on all devices. It cannot be restored.",
+  "accountDeleteText": "Your profile, contacts, settings, keys and Saved messages are erased, and nobody can take the name {address} again.\n\nPeople keep the chats with you but cannot write there. Your groups and servers go to the senior administrator, or else to the longest-standing member; the ones without other people are deleted.",
+  "@accountDeleteText": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeleteErase": "Also erase all my messages and files for everyone",
+  "accountDeleteEraseHint": "Otherwise they stay, signed “Deleted account”. Servers that are off now do it when they are back. What people saved to their computers stays.",
+  "accountDeleteOld": "The server is too old for this. Update it first.",
+  "callSideBySide": "Side by side",
+  "callStripHide": "Hide the others",
+  "callStripShow": "Show the others"
 }
