@@ -20,6 +20,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+      # The check needs several copies of the program at once.
+      - shell: pwsh
+        run: |
+          $f = "windows/runner/main.cpp"
+          (Get-Content $f -Raw).Replace("if (SendAppLinkToInstance())", "if (false)") | Set-Content $f
+          Select-String -Path $f -Pattern "if \(false\)"
       - run: flutter build windows --release -t tool/calls_smoke.dart
       - name: Check
         shell: pwsh
@@ -36,6 +42,6 @@ jobs:
             if (-not $p.WaitForExit(150000)) { "the program did not exit" }
             Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force
             Get-Content "smoke-$q.txt" -Encoding utf8 -ErrorAction SilentlyContinue
-            foreach ($u in "a", "b") { "== $u"; Get-Content "$env:TEMP\koksha-smoke-$u\koksha.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 25 }
+            foreach ($u in "a", "b") { "== $u"; Get-Content "$env:TEMP\koksha-smoke-$u\koksha.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 40 }
           }
-          Get-Content lk.log -Tail 20
+          Get-Content lk.log -Tail 5

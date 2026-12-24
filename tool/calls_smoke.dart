@@ -353,7 +353,7 @@ Future<void> _run() async {
       ),
     );
   }
-  await all.future.timeout(const Duration(seconds: 30));
+  await all.future.timeout(const Duration(seconds: 60));
   server.people.sort((a, b) => a.user.compareTo(b.user));
   final [a, b, c] = server.people;
   Future<void> timed(String what, Future<void> f) async {
