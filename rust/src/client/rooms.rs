@@ -91,7 +91,8 @@ impl Client {
         let newest = r
             .last_event
             .as_ref()
-            .filter(|e| local.as_ref().is_none_or(|l| l.seq < e.seq) && visible(&e.kind, members));
+            .filter(|e| !e.redacted && visible(&e.kind, members))
+            .filter(|e| local.as_ref().is_none_or(|l| l.seq < e.seq));
         let row = match newest {
             Some(e) => TimelineRow {
                 event_id: e.event_id.clone(),

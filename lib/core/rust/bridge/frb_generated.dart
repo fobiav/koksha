@@ -10773,13 +10773,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MyProfile dco_decode_my_profile(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return MyProfile(
-      color: dco_decode_opt_String(arr[0]),
-      hideCommon: dco_decode_bool(arr[1]),
-      names: dco_decode_names(arr[2]),
-      admin: dco_decode_bool(arr[3]),
+      avatar: dco_decode_opt_String(arr[0]),
+      color: dco_decode_opt_String(arr[1]),
+      hideCommon: dco_decode_bool(arr[2]),
+      names: dco_decode_names(arr[3]),
+      admin: dco_decode_bool(arr[4]),
     );
   }
 
@@ -13525,11 +13526,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   MyProfile sse_decode_my_profile(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_avatar = sse_decode_opt_String(deserializer);
     var var_color = sse_decode_opt_String(deserializer);
     var var_hideCommon = sse_decode_bool(deserializer);
     var var_names = sse_decode_names(deserializer);
     var var_admin = sse_decode_bool(deserializer);
     return MyProfile(
+      avatar: var_avatar,
       color: var_color,
       hideCommon: var_hideCommon,
       names: var_names,
@@ -16514,6 +16517,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_my_profile(MyProfile self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.avatar, serializer);
     sse_encode_opt_String(self.color, serializer);
     sse_encode_bool(self.hideCommon, serializer);
     sse_encode_names(self.names, serializer);

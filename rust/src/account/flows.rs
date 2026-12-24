@@ -378,6 +378,7 @@ pub async fn my_profile(session: &Session) -> CoreResult<MyProfile> {
         .get_json(endpoint(&session.api_url, "me")?, Some(&session.token))
         .await?;
     Ok(MyProfile {
+        avatar: me.profile.avatar.clone(),
         color: me.profile.color.clone(),
         hide_common: me.profile.hide_common,
         names: super::names::from_prefs(&me.prefs, &me.profile.display_name),

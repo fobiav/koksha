@@ -144,6 +144,11 @@ impl Client {
                     s.apply_redact(t)?;
                     // The server unpins a deleted message itself.
                     self.emit(ClientUpdate::pins(&ev.room_id));
+                    self.emit(ClientUpdate {
+                        room_id: Some(ev.room_id.clone()),
+                        body: Some(t.to_owned()),
+                        ..ClientUpdate::of(UpdateKind::MessageDeleted)
+                    });
                 }
             }
             event_type::REACTION => {

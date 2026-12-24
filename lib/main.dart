@@ -21,7 +21,7 @@ Future<void> main(List<String> args) async {
     ..add('Start', Platform.operatingSystemVersion);
   unawaited(appLog.open());
   await RustLib.init();
-  final settings = await PrefsSettingsBackend.open();
+  final settings = ThrottledSettingsBackend(await PrefsSettingsBackend.open());
   // With the --hidden switch (autostart) the window is not shown: on Windows
   // the launcher itself decides (windows/runner), other systems are handled
   // here.

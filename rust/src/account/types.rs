@@ -51,6 +51,8 @@ pub struct Names {
 /// Own things in the profile and open settings.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MyProfile {
+    /// Address of the picture (`koksha-file://…`).
+    pub avatar: Option<String>,
     pub color: Option<String>,
     pub hide_common: bool,
     pub names: Names,

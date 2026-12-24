@@ -57,6 +57,12 @@ class TimelineController extends AsyncNotifier<TimelineState> {
   Future<TimelineState> build() async {
     final c = ref.watch(clientProvider);
     listenUpdates(ref, (u) => u.kind == UpdateKind.timeline && u.roomId == roomId, (_) => reload());
+    // `reload` reads only the latest page, the deleted message may be above it.
+    listenUpdates(ref, (u) => u.kind == UpdateKind.messageDeleted && u.roomId == roomId, (u) {
+      if (state.value case final cur?) {
+        state = AsyncData(cur.copyWith(items: cur.items.where((i) => i.id != u.body).toList()));
+      }
+    });
     if (c == null) return const TimelineState(hasMore: false);
     final page = await c.timeline(roomId: roomId);
     return TimelineState(items: page.items, hasMore: page.hasMore);
