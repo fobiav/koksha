@@ -158,32 +158,6 @@ final callVolumeSetting = RangeSetting(
   format: (l, v) => l.callVolumePercent(v.round()),
 );
 
-/// The microphone is always open (off: it opens by the threshold).
-final micAutoSetting = ToggleSetting(
-  key: 'calls.mic_auto',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicAuto,
-  description: (l) => l.settingMicAutoDescription,
-  defaultValue: true,
-  visible: () => isWindows,
-  advanced: true,
-);
-
-/// Sensitivity threshold, dB: quieter keeps the microphone silent.
-final micThresholdSetting = RangeSetting(
-  key: 'calls.mic_threshold',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicThreshold,
-  description: (l) => l.settingMicThresholdDescription,
-  defaultValue: -50,
-  min: -70,
-  max: -10,
-  format: (l, v) => l.decibels(v.round().toString()),
-  disabledBy: micAutoSetting,
-  visible: () => isWindows,
-  advanced: true,
-);
-
 /// Microphone gain, dB.
 final micGainSetting = RangeSetting(
   key: 'calls.mic_gain',
@@ -192,17 +166,30 @@ final micGainSetting = RangeSetting(
   defaultValue: 0,
   min: -12,
   max: 18,
-  format: (l, v) => l.decibels('${v > 0 ? '+' : ''}${v.round()}'),
+  format: _change,
   visible: () => isWindows,
+  advanced: true,
 );
 
-/// Microphone noise suppression.
+/// Automatic microphone gain: on Windows the app's own, with memory for every
+/// microphone.
+final autoGainSetting = ToggleSetting(
+  // Another name on purpose: everyone starts with the new, gentler one.
+  key: 'calls.mic_auto_gain',
+  section: SettingsSection.calls,
+  title: (l) => l.settingAutoGain,
+  description: (l) => isWindows ? l.settingAutoGainMemory : l.settingAutoGainDescription,
+  defaultValue: true,
+);
+
+/// Microphone noise suppression. A computer microphone sounds best untouched, a
+/// phone is used in noisy places.
 final noiseSuppressionSetting = ToggleSetting(
   key: 'calls.noise_suppression',
   section: SettingsSection.calls,
   title: (l) => l.settingNoiseSuppression,
   description: (l) => l.settingNoiseSuppressionDescription,
-  defaultValue: true,
+  defaultValue: !isWindows,
 );
 
 /// Remove clicks of the mouse and the keyboard (a neural network in the core).
@@ -215,33 +202,6 @@ final micClicksSetting = ToggleSetting(
   visible: () => isWindows,
 );
 
-/// Remove the noise recorded as a sample (see `NoiseSamples`).
-final micDenoiseSetting = ToggleSetting(
-  // Another name on purpose: calibration used to turn it on by itself.
-  key: 'calls.mic_noise_removal',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicDenoise,
-  description: (l) => l.settingMicDenoiseDescription,
-  defaultValue: false,
-  visible: () => isWindows,
-  advanced: true,
-);
-
-/// By how much the recorded noise gets quieter, dB.
-final micDenoiseAmountSetting = RangeSetting(
-  key: 'calls.mic_denoise_amount',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicDenoiseAmount,
-  description: (l) => l.settingMicDenoiseAmountDescription,
-  defaultValue: 24,
-  min: 6,
-  max: 40,
-  format: (l, v) => l.decibels(v.round().toString()),
-  enabledBy: micDenoiseSetting,
-  visible: () => isWindows,
-  advanced: true,
-);
-
 /// Echo cancellation (when the sound comes from speakers, not headphones).
 final echoCancellationSetting = ToggleSetting(
   key: 'calls.echo_cancellation',
@@ -251,42 +211,91 @@ final echoCancellationSetting = ToggleSetting(
   defaultValue: true,
 );
 
-/// Automatic microphone gain: on Windows the app's own, with memory for every
-/// microphone.
-final autoGainSetting = ToggleSetting(
-  key: 'calls.auto_gain',
-  section: SettingsSection.calls,
-  title: (l) => l.settingAutoGain,
-  description: (l) => isWindows ? l.settingAutoGainMemory : l.settingAutoGainDescription,
-  defaultValue: true,
-);
-
-/// Low cut (rumble, desk knocks).
+/// Low cut of the system (rumble, desk knocks); on Windows the voice rack has its
+/// own.
 final highPassSetting = ToggleSetting(
   key: 'calls.high_pass',
   section: SettingsSection.calls,
   title: (l) => l.settingHighPass,
   description: (l) => l.settingHighPassDescription,
   defaultValue: true,
+  visible: () => !isWindows,
   advanced: true,
 );
 
-/// Below which frequency the low cut works, Hz.
-final highPassHzSetting = RangeSetting(
-  key: 'calls.high_pass_hz',
+// The voice rack: modules one after another, like plugins in a sound editor. While it is off, none
+// of them works. They have their own page (`VoiceRack`), so only the main switch is in the list.
+
+String _db(L10n l, double v) => l.decibels(v.round().toString());
+String _change(L10n l, double v) => l.decibels('${v > 0 ? '+' : ''}${v.round()}');
+String _hz(L10n l, double v) => l.hertz(v.round().toString());
+String _ms(L10n l, double v) => l.milliseconds(v.round().toString());
+
+ToggleSetting _module(String key, String Function(L10n l) title, String Function(L10n l) description) => ToggleSetting(
+  key: 'calls.$key',
   section: SettingsSection.calls,
-  title: (l) => l.settingHighPassHz,
-  defaultValue: 100,
-  min: 40,
-  max: 300,
-  format: (l, v) => l.hertz(v.round().toString()),
-  enabledBy: highPassSetting,
+  title: title,
+  description: description,
+  defaultValue: false,
+);
+
+RangeSetting _knob(
+  String key,
+  String Function(L10n l) title,
+  double defaultValue,
+  double min,
+  double max,
+  String Function(L10n l, double v) format, {
+  double step = 1,
+  bool ratio = false,
+}) => RangeSetting(
+  key: 'calls.$key',
+  section: SettingsSection.calls,
+  title: title,
+  defaultValue: defaultValue,
+  min: min,
+  max: max,
+  format: format,
+  step: step,
+  ratio: ratio,
+);
+
+final voiceRackSetting = ToggleSetting(
+  key: 'calls.voice_rack',
+  section: SettingsSection.calls,
+  title: (l) => l.rackOn,
+  description: (l) => l.rackOnNote,
+  defaultValue: false,
   visible: () => isWindows,
   advanced: true,
 );
 
-/// How sharply the low cut works, dB per octave.
-final highPassSlopeSetting = ChoiceSetting<int>(
+/// Remove the noise recorded as a sample (see `NoiseSamples`).
+final micDenoiseSetting = _module(
+  'mic_noise_removal',
+  (l) => l.settingMicDenoise,
+  (l) => l.settingMicDenoiseDescription,
+);
+final micDenoiseAmountSetting = _knob('mic_denoise_amount', (l) => l.rackReduce, 24, 6, 40, _db);
+
+/// Gate: quieter than the threshold the microphone is silent.
+final micGateSetting = _module('mic_gate', (l) => l.rackGate, (l) => l.rackGateNote);
+final micThresholdSetting = _knob('mic_threshold', (l) => l.rackThreshold, -50, -70, -10, _db);
+final micGateReduceSetting = _knob(
+  'mic_gate_reduce',
+  (l) => l.rackReduce,
+  60,
+  6,
+  60,
+  (l, v) => v >= 60 ? l.rackSilence : _db(l, v),
+);
+final micGateHoldSetting = _knob('mic_gate_hold', (l) => l.rackHold, 250, 10, 1000, _ms, step: 10, ratio: true);
+final micGateReleaseSetting = _knob('mic_gate_release', (l) => l.rackRelease, 120, 20, 1000, _ms, step: 5, ratio: true);
+
+/// Low cut and how sharply it works, dB per octave.
+final micLowCutSetting = _module('mic_low_cut', (l) => l.settingHighPass, (l) => l.settingHighPassDescription);
+final micLowCutHzSetting = _knob('high_pass_hz', (l) => l.rackFrequency, 100, 40, 300, _hz, ratio: true);
+final micLowCutSlopeSetting = ChoiceSetting<int>(
   key: 'calls.high_pass_slope',
   section: SettingsSection.calls,
   title: (l) => l.settingHighPassSlope,
@@ -296,103 +305,81 @@ final highPassSlopeSetting = ChoiceSetting<int>(
     SettingOption(24, (l) => l.slopeSteep),
     SettingOption(48, (l) => l.slopeSteepest),
   ],
-  visible: () => isWindows,
-  advanced: true,
 );
 
-/// Whether the equalizer works: off, the points stay for later.
-final micEqSetting = ToggleSetting(
-  key: 'calls.mic_eq',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicEq,
-  description: (l) => l.settingMicEqDescription,
-  defaultValue: true,
-  visible: () => isWindows,
-  advanced: true,
-);
-
+final micEqSetting = _module('mic_eq', (l) => l.settingMicEq, (l) => l.settingMicEqDescription);
 final micEqPointsSetting = EqualizerSetting(
   key: 'calls.mic_eq_points',
   section: SettingsSection.calls,
   title: (l) => l.settingMicEq,
-  enabledBy: micEqSetting,
-  visible: () => isWindows,
-  advanced: true,
 );
 
-/// Compressor: quiet gets louder, loud gets quieter (0 is off).
-final micCompressSetting = RangeSetting(
-  key: 'calls.mic_compress',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicCompress,
-  description: (l) => l.settingMicCompressDescription,
-  defaultValue: 0,
-  min: 0,
-  max: 10,
-  format: (l, v) => v < 1 ? l.settingOff : v.round().toString(),
-  visible: () => isWindows,
-  advanced: true,
+/// De-esser: "s" and "sh" get softer.
+final micDeessSetting = _module('mic_deesser', (l) => l.rackDeesser, (l) => l.settingMicDeessDescription);
+final micDeessHzSetting = _knob(
+  'mic_deesser_hz',
+  (l) => l.rackFrequency,
+  5000,
+  3000,
+  10000,
+  _hz,
+  step: 100,
+  ratio: true,
 );
+final micDeessReduceSetting = _knob('mic_deesser_reduce', (l) => l.rackReduce, 6, 2, 16, _db);
 
-/// De-esser: "s" and "sh" get softer (0 is off).
-final micDeessSetting = RangeSetting(
-  key: 'calls.mic_deess',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicDeess,
-  description: (l) => l.settingMicDeessDescription,
-  defaultValue: 0,
-  min: 0,
-  max: 10,
-  format: (l, v) => v < 1 ? l.settingOff : v.round().toString(),
-  visible: () => isWindows,
-  advanced: true,
+final micCompressorSetting = _module(
+  'mic_compressor',
+  (l) => l.settingMicCompress,
+  (l) => l.settingMicCompressDescription,
 );
+final micCompressorThresholdSetting = _knob('mic_comp_threshold', (l) => l.rackThreshold, -22, -60, 0, _db);
+final micCompressorRatioSetting = _knob(
+  'mic_comp_ratio',
+  (l) => l.rackRatio,
+  3,
+  1,
+  20,
+  (_, v) => '${v.toStringAsFixed(1)}:1',
+  step: 0.1,
+  ratio: true,
+);
+final micCompressorAttackSetting = _knob('mic_comp_attack', (l) => l.rackAttack, 8, 1, 200, _ms, ratio: true);
+final micCompressorReleaseSetting = _knob(
+  'mic_comp_release',
+  (l) => l.rackRelease,
+  150,
+  20,
+  1000,
+  _ms,
+  step: 5,
+  ratio: true,
+);
+final micCompressorKneeSetting = _knob('mic_comp_knee', (l) => l.rackKnee, 8, 0, 24, _db);
+final micCompressorMakeupSetting = _knob('mic_comp_makeup', (l) => l.rackMakeup, 0, 0, 18, _change);
 
 /// Limiter: a shout or a desk hit does not overload the sound.
-final micLimiterSetting = ToggleSetting(
-  key: 'calls.mic_limiter',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicLimiter,
-  description: (l) => l.settingMicLimiterDescription,
-  defaultValue: true,
-  visible: () => isWindows,
-  advanced: true,
+final micLimiterSetting = _module(
+  'mic_rack_limiter',
+  (l) => l.settingMicLimiter,
+  (l) => l.settingMicLimiterDescription,
 );
-
-/// The microphone is never louder than this, dB.
-final micLimiterLevelSetting = RangeSetting(
-  key: 'calls.mic_limiter_level',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicLimiterLevel,
-  description: (l) => l.settingMicLimiterLevelDescription,
-  defaultValue: -3,
-  min: -24,
-  max: -1,
-  format: (l, v) => l.decibels(v.round().toString()),
-  enabledBy: micLimiterSetting,
-  visible: () => isWindows,
-  advanced: true,
-);
-
-/// How fast the volume comes back after a loud sound, ms.
-final micLimiterReleaseSetting = RangeSetting(
-  key: 'calls.mic_limiter_release',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicLimiterRelease,
-  description: (l) => l.settingMicLimiterReleaseDescription,
-  defaultValue: 80,
-  min: 20,
-  max: 1000,
-  format: (l, v) => l.milliseconds(v.round().toString()),
-  enabledBy: micLimiterSetting,
-  visible: () => isWindows,
-  advanced: true,
+final micLimiterLevelSetting = _knob('mic_limiter_level', (l) => l.rackCeiling, -1, -24, -1, _db);
+final micLimiterReleaseSetting = _knob(
+  'mic_limiter_release',
+  (l) => l.rackRelease,
+  80,
+  20,
+  1000,
+  _ms,
+  step: 5,
+  ratio: true,
 );
 
 /// Call sounds: joined, left, microphone click.
 final callSoundsSetting = ToggleSetting(
   key: 'calls.sounds',
-  section: SettingsSection.calls,
+  section: SettingsSection.sounds,
   title: (l) => l.settingCallSounds,
   description: (l) => l.settingCallSoundsDescription,
   defaultValue: true,
@@ -570,31 +557,19 @@ final List<Setting<Object>> appSettings = [
   noticeCardsSetting,
   soundThemeSetting,
   soundVolumeSetting,
+  callSoundsSetting,
   ...soundSettings.values,
   microphoneSetting,
   speakerSetting,
   callVolumeSetting,
   cameraSetting,
-  micAutoSetting,
-  micThresholdSetting,
-  micGainSetting,
   autoGainSetting,
   noiseSuppressionSetting,
   micClicksSetting,
-  micDenoiseSetting,
-  micDenoiseAmountSetting,
   echoCancellationSetting,
+  micGainSetting,
   highPassSetting,
-  highPassHzSetting,
-  highPassSlopeSetting,
-  micEqSetting,
-  micEqPointsSetting,
-  micCompressSetting,
-  micDeessSetting,
-  micLimiterSetting,
-  micLimiterLevelSetting,
-  micLimiterReleaseSetting,
-  callSoundsSetting,
+  voiceRackSetting,
   ...drawHotkeySettings.values,
   closeToTraySetting,
   autostartSetting,

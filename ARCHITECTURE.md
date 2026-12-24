@@ -71,7 +71,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - During a call the client sends `ping` every 30 s. In a direct chat it hangs up after 5 minutes alone.
 - WebRTC options the plugin does not give are set by the core (`rust/src/trials.rs`): stream frames are shown without waiting, and the echo canceller does not mute people who speak at once at the start of a call. It uses objects of the pinned plugin version, so check it with `KOKSHA_SMOKE_TALK` (`tool/calls_smoke.dart`) after an update.
 - Who is speaking: on Windows the core listens to the sound itself (`rust/src/voices.rs`), elsewhere the volume comes from WebRTC reports.
-- The sound of the microphone: processing in `rust/src/mic/`, ready-made presets in `lib/core/calls/mic_presets.dart`. A preset is only a set of values of settings; rare settings are marked `advanced` in the registry.
+- The sound of the microphone: processing in `rust/src/mic/`. The basic settings are few; everything else is the "voice rack" (`lib/core/calls/voice_rack.dart`, `lib/features/settings/ui/voice_rack.dart`): a chain of modules with knobs, off by default. A preset is only a set of values of settings. Settings of the rack are not in `appSettings`: the rack itself shows them.
 
 ## Own server
 

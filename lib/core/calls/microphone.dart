@@ -15,12 +15,49 @@ import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import 'mic_calibration.dart' show MicVoice, micVoicesProvider;
 
+/// The gate: how much quieter pauses get (60 dB is silence), times in ms.
+typedef GateValues = ({double threshold, double reduce, double hold, double release});
+
+/// The de-esser: hissing above `hz` gets quieter by up to `reduce`, dB.
+typedef DeEsserValues = ({double hz, double reduce});
+
+/// The compressor; times in ms.
+typedef CompressorValues = ({
+  double threshold,
+  double ratio,
+  double attack,
+  double release,
+  double knee,
+  double makeup,
+});
+
+/// What every module is doing, dB: peaks of the sound and changes of the volume.
+class VoiceMeters {
+  const VoiceMeters({
+    this.input = -120,
+    this.output = -120,
+    this.gate = 0,
+    this.deess = 0,
+    this.compressorInput = -120,
+    this.compressor = 0,
+    this.limiter = 0,
+  });
+
+  final double input;
+  final double output;
+  final double gate;
+  final double deess;
+  final double compressorInput;
+  final double compressor;
+  final double limiter;
+}
+
 /// What to do with the microphone sound.
 class MicEffects {
   const MicEffects({
     this.noise,
     this.clicks = false,
-    this.gateDb,
+    this.gate,
     this.gainDb = 0,
     this.lowCut,
     this.eq = const [],
@@ -28,8 +65,8 @@ class MicEffects {
     this.whisper,
     this.normal,
     this.shout,
-    this.compress,
     this.deess,
+    this.compressor,
     this.limiter,
   });
 
@@ -39,8 +76,8 @@ class MicEffects {
   /// Remove clicks of the mouse and the keyboard.
   final bool clicks;
 
-  /// Threshold, dB; `null` means the microphone is always open.
-  final double? gateDb;
+  /// `null` means the microphone is always open.
+  final GateValues? gate;
   final double gainDb;
 
   /// Low cut: from which frequency and how sharply (dB per octave).
@@ -51,16 +88,13 @@ class MicEffects {
   final bool autoGain;
 
   /// Volume of the whisper, of the usual voice and of the shout, dB: what the
-  /// automatic gain and the compressor go by (see `MicVoices`).
+  /// automatic gain goes by (see `MicVoices`).
   final double? whisper;
   final double? normal;
   final double? shout;
 
-  /// How strongly to compress the volume, 1…10; `null` means no compression.
-  final double? compress;
-
-  /// How much softer "s" and "sh" get, 1…10; `null` means not at all.
-  final double? deess;
+  final DeEsserValues? deess;
+  final CompressorValues? compressor;
 
   /// Never louder than `ceiling`, dB; recovers in about `release` ms.
   final ({double ceiling, double release})? limiter;
@@ -108,22 +142,24 @@ abstract interface class Microphone {
   /// The equalizer that suits the voice [measureVoice] has just heard.
   Future<List<EqPoint>> voiceTone();
 
-  /// Play the sample over and over, processed as [preview] says.
+  /// Play the sample over and over, processed like the microphone.
   Future<void> samplePlay(String path, {required String speaker});
   void sampleStop();
 
   /// Which part of the sample has been played, 0…1; `null` when it is silent.
   double? samplePosition();
 
-  /// Let the sample be heard with other effects; `null`: with those of the
-  /// microphone.
-  void preview(MicEffects? effects);
-
   /// How much later the voice is heard because of these effects.
   Duration delay(MicEffects effects);
 
   /// Volume since the last call, dB (0 is the maximum).
   double testLevel();
+
+  /// What the modules have been doing since the last call.
+  VoiceMeters testMeters();
+
+  /// How loud a sound of every volume in [levels] comes out of the compressor.
+  List<double> compressorCurve(CompressorValues values, List<double> levels);
 
   /// The sound of the test by frequency, right now, without the curve.
   FrequencyView testSpectrum();
@@ -148,7 +184,15 @@ class RustMicrophone implements Microphone {
       null => null,
     },
     clicks: e.clicks,
-    gateDb: e.gateDb,
+    gate: switch (e.gate) {
+      final g? => bridge.MicGate(
+        thresholdDb: g.threshold,
+        reduceDb: g.reduce >= 60 ? 80 : g.reduce,
+        holdMs: g.hold,
+        releaseMs: g.release,
+      ),
+      null => null,
+    },
     gainDb: e.gainDb,
     lowCut: switch (e.lowCut) {
       final c? => bridge.MicLowCut(hz: c.hz, slope: c.slope),
@@ -159,16 +203,46 @@ class RustMicrophone implements Microphone {
     whisperDb: e.whisper,
     normalDb: e.normal,
     shoutDb: e.shout,
-    compress: e.compress,
-    deess: e.deess,
+    deess: switch (e.deess) {
+      final d? => bridge.MicDeEsser(hz: d.hz, reduceDb: d.reduce),
+      null => null,
+    },
+    compressor: switch (e.compressor) {
+      final c? => _compressor(c),
+      null => null,
+    },
     limiter: switch (e.limiter) {
       final l? => bridge.MicLimiter(ceilingDb: l.ceiling, releaseMs: l.release),
       null => null,
     },
   );
 
+  static bridge.MicCompressor _compressor(CompressorValues c) => bridge.MicCompressor(
+    thresholdDb: c.threshold,
+    ratio: c.ratio,
+    attackMs: c.attack,
+    releaseMs: c.release,
+    kneeDb: c.knee,
+    makeupDb: c.makeup,
+  );
+
   @override
-  void preview(MicEffects? effects) => bridge.micPreview(options: effects == null ? null : _options(effects));
+  List<double> compressorCurve(CompressorValues values, List<double> levels) =>
+      bridge.micCompressorCurve(options: _compressor(values), levels: Float32List.fromList(levels));
+
+  @override
+  VoiceMeters testMeters() {
+    final m = bridge.micTestMeters();
+    return VoiceMeters(
+      input: m.input,
+      output: m.output,
+      gate: m.gate,
+      deess: m.deess,
+      compressorInput: m.compressorInput,
+      compressor: m.compressor,
+      limiter: m.limiter,
+    );
+  }
 
   @override
   Duration delay(MicEffects effects) =>
@@ -274,40 +348,56 @@ class NoiseSamples extends Notifier<Map<String, List<double>>> {
 
 final noiseSamplesProvider = NotifierProvider<NoiseSamples, Map<String, List<double>>>(NoiseSamples.new);
 
-/// The sample that is being removed now: noise removal is on and the current
-/// microphone has one.
+/// The sample that is being removed now: the rack and noise removal are on and
+/// the current microphone has one.
 final activeNoiseProvider = Provider<List<double>?>((ref) {
-  if (!ref.watch(microphoneProvider).supported || !readSetting(ref, micDenoiseSetting)) return null;
+  if (!ref.watch(microphoneProvider).supported) return null;
+  if (!readSetting(ref, voiceRackSetting) || !readSetting(ref, micDenoiseSetting)) return null;
   return ref.watch(noiseSamplesProvider)[readSetting(ref, microphoneSetting)];
 });
 
+/// The compressor as it is set. [read] gives the value of a setting.
+CompressorValues compressorOf(T Function<T extends Object>(Setting<T>) read) => (
+  threshold: read(micCompressorThresholdSetting),
+  ratio: read(micCompressorRatioSetting),
+  attack: read(micCompressorAttackSetting),
+  release: read(micCompressorReleaseSetting),
+  knee: read(micCompressorKneeSetting),
+  makeup: read(micCompressorMakeupSetting),
+);
+
 /// The effects these settings ask for. [read] gives the value of a setting,
 /// [noise] and [voice] are what was recorded and measured with this microphone.
+/// Without the voice rack the voice is left as it is, only at the right volume.
 MicEffects micEffectsOf(
   T Function<T extends Object>(Setting<T>) read, {
   required List<double>? noise,
   required MicVoice? voice,
 }) {
-  double? strength(RangeSetting s) {
-    final v = read(s);
-    return v < 1 ? null : v;
-  }
-
-  final threshold = read(micThresholdSetting);
+  final rack = read(voiceRackSetting);
+  bool on(ToggleSetting module) => rack && read(module);
+  final measured = rack ? voice : null;
   return MicEffects(
-    noise: noise == null || !read(micDenoiseSetting) ? null : (sample: noise, reduce: read(micDenoiseAmountSetting)),
+    noise: noise != null && on(micDenoiseSetting) ? (sample: noise, reduce: read(micDenoiseAmountSetting)) : null,
     clicks: read(micClicksSetting),
-    gateDb: read(micAutoSetting) ? null : threshold,
+    gate: on(micGateSetting)
+        ? (
+            threshold: read(micThresholdSetting),
+            reduce: read(micGateReduceSetting),
+            hold: read(micGateHoldSetting),
+            release: read(micGateReleaseSetting),
+          )
+        : null,
     gainDb: read(micGainSetting),
-    lowCut: read(highPassSetting) ? (hz: read(highPassHzSetting), slope: read(highPassSlopeSetting)) : null,
-    eq: read(micEqSetting) ? read(micEqPointsSetting) : const [],
+    lowCut: on(micLowCutSetting) ? (hz: read(micLowCutHzSetting), slope: read(micLowCutSlopeSetting)) : null,
+    eq: on(micEqSetting) ? read(micEqPointsSetting) : const [],
     autoGain: read(autoGainSetting),
-    whisper: voice?.whisper,
-    normal: voice?.normal,
-    shout: voice?.shout,
-    compress: strength(micCompressSetting),
-    deess: strength(micDeessSetting),
-    limiter: read(micLimiterSetting)
+    whisper: measured?.whisper,
+    normal: measured?.normal,
+    shout: measured?.shout,
+    deess: on(micDeessSetting) ? (hz: read(micDeessHzSetting), reduce: read(micDeessReduceSetting)) : null,
+    compressor: on(micCompressorSetting) ? compressorOf(read) : null,
+    limiter: on(micLimiterSetting)
         ? (ceiling: read(micLimiterLevelSetting), release: read(micLimiterReleaseSetting))
         : null,
   );

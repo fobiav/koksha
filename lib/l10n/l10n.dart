@@ -1628,18 +1628,6 @@ abstract class L10n {
   /// **'Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Works instead of the usual noise suppression.'**
   String get settingMicDenoiseDescription;
 
-  /// No description provided for @settingMicDenoiseAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'How strongly to remove'**
-  String get settingMicDenoiseAmount;
-
-  /// No description provided for @settingMicDenoiseAmountDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Too much makes the voice sound dull.'**
-  String get settingMicDenoiseAmountDescription;
-
   /// No description provided for @micNoiseRecord.
   ///
   /// In en, this message translates to:
@@ -5690,30 +5678,6 @@ abstract class L10n {
   /// **'Who to invite'**
   String get spaceInviteWho;
 
-  /// No description provided for @settingMicAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Microphone always open'**
-  String get settingMicAuto;
-
-  /// No description provided for @settingMicAutoDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Without a threshold: noise suppression takes care of silence. Off: the microphone opens only when the sound is louder than the threshold.'**
-  String get settingMicAutoDescription;
-
-  /// No description provided for @settingMicThreshold.
-  ///
-  /// In en, this message translates to:
-  /// **'Sensitivity threshold'**
-  String get settingMicThreshold;
-
-  /// No description provided for @settingMicThresholdDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Below the mark on the bar the microphone is silent, above it opens'**
-  String get settingMicThresholdDescription;
-
   /// No description provided for @settingCallVolume.
   ///
   /// In en, this message translates to:
@@ -6499,12 +6463,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Makes quiet louder and loud quieter: the voice sounds even.'**
   String get settingMicCompressDescription;
-
-  /// No description provided for @settingOff.
-  ///
-  /// In en, this message translates to:
-  /// **'off'**
-  String get settingOff;
 
   /// No description provided for @settingMicLimiter.
   ///
@@ -9021,12 +8979,6 @@ abstract class L10n {
   /// **'Keeps the voice at one volume and remembers the right gain for every microphone'**
   String get settingAutoGainMemory;
 
-  /// No description provided for @settingHighPassHz.
-  ///
-  /// In en, this message translates to:
-  /// **'Cut below'**
-  String get settingHighPassHz;
-
   /// No description provided for @settingHighPassSlope.
   ///
   /// In en, this message translates to:
@@ -9116,30 +9068,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Remove all points'**
   String get micEqClear;
-
-  /// No description provided for @settingMicLimiterLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Limiter threshold'**
-  String get settingMicLimiterLevel;
-
-  /// No description provided for @settingMicLimiterLevelDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Your voice will not get louder than this.'**
-  String get settingMicLimiterLevelDescription;
-
-  /// No description provided for @settingMicLimiterRelease.
-  ///
-  /// In en, this message translates to:
-  /// **'Limiter recovery'**
-  String get settingMicLimiterRelease;
-
-  /// No description provided for @settingMicLimiterReleaseDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'How soon the usual volume comes back after a loud sound.'**
-  String get settingMicLimiterReleaseDescription;
 
   /// No description provided for @addressCopied.
   ///
@@ -9591,35 +9519,11 @@ abstract class L10n {
   /// **'Advanced settings'**
   String get settingsAdvanced;
 
-  /// No description provided for @settingMicDeess.
-  ///
-  /// In en, this message translates to:
-  /// **'Softer “s” and “sh”'**
-  String get settingMicDeess;
-
   /// No description provided for @settingMicDeessDescription.
   ///
   /// In en, this message translates to:
   /// **'Quietens hissing sounds that stick out of the voice, the rest stays as it is.'**
   String get settingMicDeessDescription;
-
-  /// No description provided for @micPresetsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sound of the voice'**
-  String get micPresetsTitle;
-
-  /// No description provided for @micPresetsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Press ▶ to hear your sample with each option, then choose the one you like. The sample stays on this computer.'**
-  String get micPresetsNote;
-
-  /// No description provided for @micPresetsNoSample.
-  ///
-  /// In en, this message translates to:
-  /// **'Record a sample of your voice to compare the options by ear.'**
-  String get micPresetsNoSample;
 
   /// No description provided for @micSampleRecord.
   ///
@@ -9645,47 +9549,11 @@ abstract class L10n {
   /// **'The sample could not be played. Record it again.'**
   String get micSampleBroken;
 
-  /// No description provided for @micPresetPlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen'**
-  String get micPresetPlay;
-
   /// No description provided for @micPresetStop.
   ///
   /// In en, this message translates to:
   /// **'Stop'**
   String get micPresetStop;
-
-  /// No description provided for @micPresetRecommended.
-  ///
-  /// In en, this message translates to:
-  /// **'recommended'**
-  String get micPresetRecommended;
-
-  /// No description provided for @micPresetOwn.
-  ///
-  /// In en, this message translates to:
-  /// **'Own settings'**
-  String get micPresetOwn;
-
-  /// No description provided for @micPresetOwnNote.
-  ///
-  /// In en, this message translates to:
-  /// **'As you have tuned it by hand.'**
-  String get micPresetOwnNote;
-
-  /// No description provided for @micPresetPlain.
-  ///
-  /// In en, this message translates to:
-  /// **'As it is'**
-  String get micPresetPlain;
-
-  /// No description provided for @micPresetPlainNote.
-  ///
-  /// In en, this message translates to:
-  /// **'No processing, only protection from overload.'**
-  String get micPresetPlainNote;
 
   /// No description provided for @micPresetNatural.
   ///
@@ -9693,23 +9561,11 @@ abstract class L10n {
   /// **'Natural'**
   String get micPresetNatural;
 
-  /// No description provided for @micPresetNaturalNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Your own timbre at the right volume.'**
-  String get micPresetNaturalNote;
-
   /// No description provided for @micPresetEven.
   ///
   /// In en, this message translates to:
   /// **'Even'**
   String get micPresetEven;
-
-  /// No description provided for @micPresetEvenNote.
-  ///
-  /// In en, this message translates to:
-  /// **'A whisper and a shout are heard almost alike, the timbre is slightly corrected.'**
-  String get micPresetEvenNote;
 
   /// No description provided for @micPresetStudio.
   ///
@@ -9717,29 +9573,11 @@ abstract class L10n {
   /// **'Radio host'**
   String get micPresetStudio;
 
-  /// No description provided for @micPresetStudioNote.
-  ///
-  /// In en, this message translates to:
-  /// **'A dense, warm and clear voice.'**
-  String get micPresetStudioNote;
-
   /// No description provided for @micPresetNoisy.
   ///
   /// In en, this message translates to:
   /// **'Noisy room'**
   String get micPresetNoisy;
-
-  /// No description provided for @micPresetNoisyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Removes the keyboard, the mouse and the recorded noise.'**
-  String get micPresetNoisyNote;
-
-  /// No description provided for @micPresetDelayNote.
-  ///
-  /// In en, this message translates to:
-  /// **'On the right: how much later others hear your voice because of the processing.'**
-  String get micPresetDelayNote;
 
   /// No description provided for @startFailed.
   ///
@@ -9752,6 +9590,198 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Install the latest version over this one: your account and chats stay. If that does not help, the log tells why: {file}'**
   String startFailedText(String file);
+
+  /// No description provided for @rackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibration and voice processing'**
+  String get rackTitle;
+
+  /// No description provided for @rackOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Process the voice'**
+  String get rackOn;
+
+  /// No description provided for @rackOnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules one after another, as in sound editors: equalizer, gate, compressor, limiter. While this is off, your voice stays as it is.'**
+  String get rackOnNote;
+
+  /// No description provided for @rackModuleOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get rackModuleOn;
+
+  /// No description provided for @rackModuleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get rackModuleOff;
+
+  /// No description provided for @rackPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get rackPreset;
+
+  /// No description provided for @rackPresetChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by hand'**
+  String get rackPresetChanged;
+
+  /// No description provided for @rackPresetClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean start'**
+  String get rackPresetClean;
+
+  /// No description provided for @rackPresetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a preset'**
+  String get rackPresetSave;
+
+  /// No description provided for @rackPresetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the preset'**
+  String get rackPresetName;
+
+  /// No description provided for @rackPresetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the preset'**
+  String get rackPresetDelete;
+
+  /// No description provided for @rackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get rackSave;
+
+  /// No description provided for @rackCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare two versions'**
+  String get rackCompare;
+
+  /// No description provided for @rackSamplePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play my sample'**
+  String get rackSamplePlay;
+
+  /// No description provided for @rackSampleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample plays with the processing as it is set, so every change is heard at once. It stays on this computer.'**
+  String get rackSampleNote;
+
+  /// No description provided for @rackInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get rackInput;
+
+  /// No description provided for @rackOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get rackOutput;
+
+  /// No description provided for @rackDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'The processing adds {value} of delay.'**
+  String rackDelay(String value);
+
+  /// No description provided for @rackGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate'**
+  String get rackGate;
+
+  /// No description provided for @rackGateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Below the threshold (the mark on the level bar above) the microphone gets quieter.'**
+  String get rackGateNote;
+
+  /// No description provided for @rackDeesser.
+  ///
+  /// In en, this message translates to:
+  /// **'De-esser'**
+  String get rackDeesser;
+
+  /// No description provided for @rackThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold'**
+  String get rackThreshold;
+
+  /// No description provided for @rackReduce.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduction'**
+  String get rackReduce;
+
+  /// No description provided for @rackSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'silence'**
+  String get rackSilence;
+
+  /// No description provided for @rackHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get rackHold;
+
+  /// No description provided for @rackAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get rackAttack;
+
+  /// No description provided for @rackRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get rackRelease;
+
+  /// No description provided for @rackRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratio'**
+  String get rackRatio;
+
+  /// No description provided for @rackKnee.
+  ///
+  /// In en, this message translates to:
+  /// **'Knee'**
+  String get rackKnee;
+
+  /// No description provided for @rackMakeup.
+  ///
+  /// In en, this message translates to:
+  /// **'Makeup'**
+  String get rackMakeup;
+
+  /// No description provided for @rackCeiling.
+  ///
+  /// In en, this message translates to:
+  /// **'Ceiling'**
+  String get rackCeiling;
+
+  /// No description provided for @rackFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get rackFrequency;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -855,13 +855,6 @@ class L10nPt extends L10n {
       'Grave uma vez o ruído constante do ambiente (ventilador, zumbido) e ele será retirado da voz. Funciona no lugar da supressão de ruído comum.';
 
   @override
-  String get settingMicDenoiseAmount => 'Intensidade da remoção';
-
-  @override
-  String get settingMicDenoiseAmountDescription =>
-      'Em excesso, a voz fica abafada.';
-
-  @override
   String get micNoiseRecord => 'Gravar ruído';
 
   @override
@@ -3149,20 +3142,6 @@ class L10nPt extends L10n {
   String get spaceInviteWho => 'Quem convidar';
 
   @override
-  String get settingMicAuto => 'Microfone sempre aberto';
-
-  @override
-  String get settingMicAutoDescription =>
-      'Sem limiar: a supressão de ruído trata do silêncio. Desligado: o microfone só abre quando o som passa do limiar.';
-
-  @override
-  String get settingMicThreshold => 'Limiar de sensibilidade';
-
-  @override
-  String get settingMicThresholdDescription =>
-      'Abaixo da marca o microfone fica mudo, acima ele abre';
-
-  @override
   String get settingCallVolume => 'Volume da chamada';
 
   @override
@@ -3590,9 +3569,6 @@ class L10nPt extends L10n {
   @override
   String get settingMicCompressDescription =>
       'Deixa o baixo mais alto e o alto mais baixo: a voz soa uniforme.';
-
-  @override
-  String get settingOff => 'desligado';
 
   @override
   String get settingMicLimiter => 'Limitador';
@@ -5041,9 +5017,6 @@ class L10nPt extends L10n {
       'Mantém a voz no mesmo volume e lembra o ganho certo para cada microfone';
 
   @override
-  String get settingHighPassHz => 'Cortar abaixo de';
-
-  @override
   String get settingHighPassSlope => 'Inclinação do corte';
 
   @override
@@ -5093,20 +5066,6 @@ class L10nPt extends L10n {
 
   @override
   String get micEqClear => 'Remover todos os pontos';
-
-  @override
-  String get settingMicLimiterLevel => 'Limiar do limitador';
-
-  @override
-  String get settingMicLimiterLevelDescription =>
-      'Sua voz não ficará mais alta que isso.';
-
-  @override
-  String get settingMicLimiterRelease => 'Recuperação do limitador';
-
-  @override
-  String get settingMicLimiterReleaseDescription =>
-      'Em quanto tempo o volume normal volta após um som alto.';
 
   @override
   String get addressCopied => 'Endereço copiado';
@@ -5360,22 +5319,8 @@ class L10nPt extends L10n {
   String get settingsAdvanced => 'Configurações avançadas';
 
   @override
-  String get settingMicDeess => 'Suavizar «s» e «ch»';
-
-  @override
   String get settingMicDeessDescription =>
       'Atenua os sons sibilantes que incomodam; o resto da voz não muda.';
-
-  @override
-  String get micPresetsTitle => 'Som da voz';
-
-  @override
-  String get micPresetsNote =>
-      'Prima ▶ para ouvir a sua amostra em cada opção e escolha a que preferir. A amostra fica neste computador.';
-
-  @override
-  String get micPresetsNoSample =>
-      'Grave uma amostra da sua voz para comparar as opções de ouvido.';
 
   @override
   String get micSampleRecord => 'Gravar uma amostra';
@@ -5392,56 +5337,19 @@ class L10nPt extends L10n {
       'Não foi possível reproduzir a amostra. Grave-a de novo.';
 
   @override
-  String get micPresetPlay => 'Ouvir';
-
-  @override
   String get micPresetStop => 'Parar';
-
-  @override
-  String get micPresetRecommended => 'recomendado';
-
-  @override
-  String get micPresetOwn => 'Configuração própria';
-
-  @override
-  String get micPresetOwnNote => 'Como ajustou à mão.';
-
-  @override
-  String get micPresetPlain => 'Tal como é';
-
-  @override
-  String get micPresetPlainNote =>
-      'Sem processamento, só proteção contra saturação.';
 
   @override
   String get micPresetNatural => 'Natural';
 
   @override
-  String get micPresetNaturalNote => 'O seu próprio timbre no volume certo.';
-
-  @override
   String get micPresetEven => 'Uniforme';
-
-  @override
-  String get micPresetEvenNote =>
-      'O sussurro e o grito ouvem-se quase iguais, com o timbre ligeiramente corrigido.';
 
   @override
   String get micPresetStudio => 'Locutor de rádio';
 
   @override
-  String get micPresetStudioNote => 'Uma voz densa, quente e clara.';
-
-  @override
   String get micPresetNoisy => 'Sala barulhenta';
-
-  @override
-  String get micPresetNoisyNote =>
-      'Remove o teclado, o rato e o ruído gravado.';
-
-  @override
-  String get micPresetDelayNote =>
-      'À direita: quanto mais tarde os outros o ouvem por causa do processamento.';
 
   @override
   String get startFailed => 'O Koksha não conseguiu iniciar';
@@ -5450,4 +5358,105 @@ class L10nPt extends L10n {
   String startFailedText(String file) {
     return 'Instale a versão mais recente por cima desta: sua conta e suas conversas continuam. Se não ajudar, o motivo está no registro: $file';
   }
+
+  @override
+  String get rackTitle => 'Calibração e processamento da voz';
+
+  @override
+  String get rackOn => 'Processar a voz';
+
+  @override
+  String get rackOnNote =>
+      'Módulos um após o outro, como nos editores de som: equalizador, gate, compressor, limitador. Desativado, a voz fica como é.';
+
+  @override
+  String get rackModuleOn => 'Ativar';
+
+  @override
+  String get rackModuleOff => 'Desativar';
+
+  @override
+  String get rackPreset => 'Predefinição';
+
+  @override
+  String get rackPresetChanged => 'Alterado à mão';
+
+  @override
+  String get rackPresetClean => 'Começo limpo';
+
+  @override
+  String get rackPresetSave => 'Salvar como predefinição';
+
+  @override
+  String get rackPresetName => 'Nome da predefinição';
+
+  @override
+  String get rackPresetDelete => 'Excluir a predefinição';
+
+  @override
+  String get rackSave => 'Salvar';
+
+  @override
+  String get rackCompare => 'Comparar duas versões';
+
+  @override
+  String get rackSamplePlay => 'Tocar minha amostra';
+
+  @override
+  String get rackSampleNote =>
+      'A amostra toca com o processamento atual, então cada mudança é ouvida na hora. Fica só neste computador.';
+
+  @override
+  String get rackInput => 'Entrada';
+
+  @override
+  String get rackOutput => 'Saída';
+
+  @override
+  String rackDelay(String value) {
+    return 'O processamento adiciona $value de atraso.';
+  }
+
+  @override
+  String get rackGate => 'Gate';
+
+  @override
+  String get rackGateNote =>
+      'Abaixo do limiar (a marca na barra de nível acima) o microfone fica mais baixo.';
+
+  @override
+  String get rackDeesser => 'De-esser';
+
+  @override
+  String get rackThreshold => 'Limiar';
+
+  @override
+  String get rackReduce => 'Redução';
+
+  @override
+  String get rackSilence => 'silêncio';
+
+  @override
+  String get rackHold => 'Retenção';
+
+  @override
+  String get rackAttack => 'Ataque';
+
+  @override
+  String get rackRelease => 'Liberação';
+
+  @override
+  String get rackRatio => 'Razão';
+
+  @override
+  String get rackKnee => 'Joelho';
+
+  @override
+  String get rackMakeup => 'Ganho';
+
+  @override
+  String get rackCeiling => 'Teto';
+
+  @override
+  String get rackFrequency => 'Frequência';
 }

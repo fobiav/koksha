@@ -7,11 +7,8 @@ import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import 'mic_calibration.dart';
-import 'mic_presets.dart';
 
-/// Microphone test: calibration, the level while the page is open, the threshold
-/// mark and "Hear myself" (the call does not hear me meanwhile).
+/// Microphone test: the level while the page is open, the threshold of the gate and "Hear myself" (the call does not hear me meanwhile).
 class MicTestPanel extends ConsumerWidget {
   const MicTestPanel({super.key});
 
@@ -24,9 +21,6 @@ class MicTestPanel extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const MicCalibrationButton(),
-          const MicPresets(),
-          const SizedBox(height: 14),
           AppText.section(l.micTestTitle),
           const SizedBox(height: 6),
           const MicLevelBar(),
@@ -49,7 +43,7 @@ class MicLevelBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gate = !watchSetting(ref, micAutoSetting);
+    final gate = watchSetting(ref, voiceRackSetting) && watchSetting(ref, micGateSetting);
     final mark = gate ? _share(watchSetting(ref, micThresholdSetting)) : null;
     return ValueListenableBuilder(
       valueListenable: ref.watch(micTestProvider).level,

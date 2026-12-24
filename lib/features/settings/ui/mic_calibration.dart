@@ -5,58 +5,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
 import '../../../core/calls/mic_calibration.dart';
-import '../../../core/calls/mic_presets.dart';
 import '../../../core/calls/microphone.dart';
+import '../../../core/calls/voice_rack.dart';
 import '../../../core/log.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import 'mic_presets.dart';
 import 'mic_test_panel.dart';
 
-/// Offers calibration at the first start and when another microphone is chosen.
-class MicCalibrationOffer extends ConsumerStatefulWidget {
-  const MicCalibrationOffer({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  ConsumerState<MicCalibrationOffer> createState() => _MicCalibrationOfferState();
-}
-
-class _MicCalibrationOfferState extends ConsumerState<MicCalibrationOffer> {
-  bool _open = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _later(ref.read(calibrationOfferProvider));
-  }
-
-  void _later(String? device) {
-    if (device == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || _open || ref.read(calibrationOfferProvider) != device) return;
-      _open = true;
-      try {
-        await showMicCalibration(context, ref);
-      } finally {
-        _open = false;
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    ref.listen(calibrationOfferProvider, (_, device) => _later(device));
-    return widget.child;
-  }
-}
-
-/// The calibration window; closing it means "not now".
+/// The calibration window.
 Future<void> showMicCalibration(BuildContext context, WidgetRef ref) async {
-  final voices = ref.read(micVoicesProvider.notifier);
   final device = ref.read(settingsProvider.notifier).valueOf(microphoneSetting);
   await showAppDialog<void>(
     context,
@@ -64,7 +23,6 @@ Future<void> showMicCalibration(BuildContext context, WidgetRef ref) async {
     width: 520,
     content: (_) => _Calibration(device),
   );
-  voices.skip(device);
 }
 
 /// The button in settings; in a call the others would hear the whisper and the
@@ -275,7 +233,6 @@ class _CalibrationState extends ConsumerState<_Calibration> {
         ],
         if (_problem case final p?) ...[const AppGap.s(), AppText(p, style: AppTextStyle.bodyStrong)],
         if (_step == _Step.done) ...[
-          if (_voice != _nothing) ...[const AppGap.m(), const MicPresets(recorder: false)],
           const AppGap.m(),
           const Row(children: [MicListenButton()]),
         ],

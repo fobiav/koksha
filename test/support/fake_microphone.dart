@@ -57,7 +57,6 @@ class FakeMicrophone implements Microphone {
   final kept = <(String, bool)>[];
   List<EqPoint> tone = const [];
   String? playing;
-  MicEffects? previewed;
 
   @override
   Future<void> sampleKeep(String path, {required bool more}) async => kept.add((path, more));
@@ -74,14 +73,22 @@ class FakeMicrophone implements Microphone {
   @override
   double? samplePosition() => playing == null ? null : 0.5;
 
+  VoiceMeters meters = const VoiceMeters();
+
   @override
-  void preview(MicEffects? effects) => previewed = effects;
+  VoiceMeters testMeters() => meters;
+
+  @override
+  List<double> compressorCurve(CompressorValues values, List<double> levels) => [
+    for (final v in levels)
+      (v <= values.threshold ? v : values.threshold + (v - values.threshold) / values.ratio) + values.makeup,
+  ];
 
   @override
   Duration delay(MicEffects e) => Duration(milliseconds: e.clicks ? 45 : 5);
 
   @override
-  double gainFor(double voice) => -20 - voice;
+  double gainFor(double voice) => -23.5 - voice;
 
   @override
   Future<List<double>> learnNoise() async => noise;

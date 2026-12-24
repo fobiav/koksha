@@ -7,7 +7,8 @@ use flutter_rust_bridge::frb;
 
 use crate::error::{CoreError, CoreErrorKind};
 use crate::mic::{
-    self, Band, EQ_MAX, Limiter, LowCut, MicSettings, NOISE_POINTS, Noise, TestOptions, VoiceRange,
+    self, Band, Compressor, DeEss, EQ_MAX, Gate, Limiter, LowCut, Meters, MicSettings,
+    NOISE_POINTS, Noise, TestOptions, VoiceRange,
 };
 
 /// Whether this system supports the threshold, gain and microphone test.
@@ -29,6 +30,44 @@ pub struct MicBand {
     pub q: f32,
 }
 
+/// Gate: below `threshold_db` the microphone gets quieter by `reduce_db` (60 is silence), `hold_ms`
+/// after the last loud sound and over `release_ms`.
+pub struct MicGate {
+    pub threshold_db: f32,
+    pub reduce_db: f32,
+    pub hold_ms: f32,
+    pub release_ms: f32,
+}
+
+/// De-esser: "s" and "sh" above `hz` get quieter by up to `reduce_db`.
+pub struct MicDeEsser {
+    pub hz: f32,
+    pub reduce_db: f32,
+}
+
+/// Compressor: `ratio` dB above the threshold become one, the start is smooth over `knee_db`, then
+/// everything gets louder by `makeup_db`.
+pub struct MicCompressor {
+    pub threshold_db: f32,
+    pub ratio: f32,
+    pub attack_ms: f32,
+    pub release_ms: f32,
+    pub knee_db: f32,
+    pub makeup_db: f32,
+}
+
+/// What every module is doing, dB: peaks of the sound and changes of the volume.
+pub struct MicMeters {
+    pub input: f32,
+    pub output: f32,
+    pub gate: f32,
+    pub auto_gain: f32,
+    pub deess: f32,
+    pub compressor_input: f32,
+    pub compressor: f32,
+    pub limiter: f32,
+}
+
 /// Limiter: never louder than `ceiling_db`, recovers in about `release_ms`.
 pub struct MicLimiter {
     pub ceiling_db: f32,
@@ -46,7 +85,7 @@ pub struct MicOptions {
     pub noise: Option<MicNoise>,
     /// Remove clicks of the mouse and the keyboard.
     pub clicks: bool,
-    pub gate_db: Option<f32>,
+    pub gate: Option<MicGate>,
     pub gain_db: f32,
     pub low_cut: Option<MicLowCut>,
     pub eq: Vec<MicBand>,
@@ -55,9 +94,8 @@ pub struct MicOptions {
     pub whisper_db: Option<f32>,
     pub normal_db: Option<f32>,
     pub shout_db: Option<f32>,
-    pub compress: Option<f32>,
-    /// Softer "s" and "sh", strength 1…10.
-    pub deess: Option<f32>,
+    pub deess: Option<MicDeEsser>,
+    pub compressor: Option<MicCompressor>,
     pub limiter: Option<MicLimiter>,
 }
 
@@ -72,12 +110,6 @@ pub struct MicSpectrum {
 #[frb(sync)]
 pub fn mic_set(options: MicOptions) {
     mic::set(settings(options));
-}
-
-/// Let the voice sample be heard with other settings; `None`: with those of the microphone.
-#[frb(sync)]
-pub fn mic_preview(options: Option<MicOptions>) {
-    mic::preview(options.map(settings));
 }
 
 /// How much later the voice comes out with these settings, ms.
@@ -106,7 +138,12 @@ fn settings(options: MicOptions) -> MicSettings {
     MicSettings {
         noise,
         clicks: options.clicks,
-        gate_db: options.gate_db,
+        gate: options.gate.map(|g| Gate {
+            threshold_db: g.threshold_db,
+            reduce_db: g.reduce_db,
+            hold: g.hold_ms / 1000.0,
+            release: g.release_ms / 1000.0,
+        }),
         gain_db: options.gain_db,
         low_cut: options.low_cut.map(|c| LowCut {
             hz: c.hz,
@@ -119,13 +156,37 @@ fn settings(options: MicOptions) -> MicSettings {
             normal_db: options.normal_db,
             loud_db: options.shout_db,
         },
-        compress: options.compress,
-        deess: options.deess,
+        compressor: options.compressor.map(compressor),
+        deess: options.deess.map(|d| DeEss {
+            hz: d.hz,
+            reduce_db: d.reduce_db,
+        }),
         limiter: options.limiter.map(|l| Limiter {
             ceiling_db: l.ceiling_db,
             release: l.release_ms / 1000.0,
         }),
     }
+}
+
+fn compressor(c: MicCompressor) -> Compressor {
+    Compressor {
+        threshold_db: c.threshold_db,
+        ratio: c.ratio,
+        attack: c.attack_ms / 1000.0,
+        release: c.release_ms / 1000.0,
+        knee_db: c.knee_db,
+        makeup_db: c.makeup_db,
+    }
+}
+
+/// How loud a sound of every volume in `levels` comes out of the compressor, dB: for its graph.
+#[frb(sync)]
+pub fn mic_compressor_curve(options: MicCompressor, levels: Vec<f32>) -> Vec<f32> {
+    let c = compressor(options);
+    levels
+        .into_iter()
+        .map(|l| l + c.change(l) + c.makeup_db)
+        .collect()
 }
 
 /// How the low cut and the equalizer change every frequency of [`MicSpectrum`], dB.
@@ -212,7 +273,7 @@ pub fn mic_voice_tone() -> Vec<MicBand> {
         .collect()
 }
 
-/// Play the voice sample over and over with the processing (see [`mic_preview`]).
+/// Play the voice sample over and over with the processing of the microphone.
 pub fn mic_sample_play(path: String, speaker: String) -> Result<(), CoreError> {
     mic::sample_play(Path::new(&path), speaker).map_err(broken)
 }
@@ -238,6 +299,31 @@ pub fn mic_test_listen(enabled: bool) {
 #[frb(sync)]
 pub fn mic_test_level() -> f32 {
     mic::test_level()
+}
+
+/// What the modules have been doing since the last call (in the test or while the sample plays).
+#[frb(sync)]
+pub fn mic_test_meters() -> MicMeters {
+    let Meters {
+        input,
+        output,
+        gate,
+        auto_gain,
+        deess,
+        compressor_input,
+        compressor,
+        limiter,
+    } = mic::test_meters();
+    MicMeters {
+        input,
+        output,
+        gate,
+        auto_gain,
+        deess,
+        compressor_input,
+        compressor,
+        limiter,
+    }
 }
 
 /// The sound of the test by frequency, right now (empty: no sound yet).

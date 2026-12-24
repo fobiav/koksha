@@ -9,9 +9,8 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/themes.dart';
 import 'hotkey_row.dart';
-import 'mic_equalizer.dart';
-import 'mic_noise.dart';
 import 'sound_settings.dart';
+import 'voice_rack.dart';
 
 /// Settings of a section visible on this platform.
 List<Setting<Object>> visibleSettings(SettingsSection section) => [
@@ -53,7 +52,7 @@ class SettingsList extends ConsumerWidget {
   static Widget _row(WidgetRef ref, L10n l, Setting<Object> s) {
     final store = ref.read(settingsProvider.notifier);
     return switch (s) {
-      ToggleSetting() when identical(s, micDenoiseSetting) => const MicNoiseRow(),
+      ToggleSetting() when identical(s, voiceRackSetting) => const VoiceRack(),
       ToggleSetting() => AppCheckbox(
         value: store.valueOf(s),
         label: s.title(l),
@@ -62,7 +61,8 @@ class SettingsList extends ConsumerWidget {
       ),
       DeviceSetting() => _DeviceSelect(s),
       RangeSetting() => _RangeRow(s),
-      EqualizerSetting() => MicEqualizer(s),
+      // Only in the voice rack.
+      EqualizerSetting() => const SizedBox.shrink(),
       SoundSetting() => SoundRow(s),
       HotkeySetting() => HotkeyRow(s),
       ChoiceSetting() when identical(s, soundThemeSetting) => const SoundThemeRow(),
@@ -121,8 +121,6 @@ class _RangeRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final value = watchSetting(ref, setting);
-    final (off, on) = (setting.disabledBy, setting.enabledBy);
-    final enabled = (off == null || !watchSetting(ref, off)) && (on == null || watchSetting(ref, on));
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -138,8 +136,8 @@ class _RangeRow extends ConsumerWidget {
             value: value,
             min: setting.min,
             max: setting.max,
-            divisions: (setting.max - setting.min).round(),
-            onChanged: enabled ? (v) => ref.read(settingsProvider.notifier).set(setting, v) : null,
+            divisions: ((setting.max - setting.min) / setting.step).round(),
+            onChanged: (v) => ref.read(settingsProvider.notifier).set(setting, v),
           ),
           if (setting.description?.call(l) case final note?) AppText.caption(note),
         ],

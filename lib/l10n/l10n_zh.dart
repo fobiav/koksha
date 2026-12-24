@@ -829,12 +829,6 @@ class L10nZh extends L10n {
       '录制一次房间里的持续噪音(风扇、嗡嗡声),它就会从语音中去除。启用后代替普通降噪。';
 
   @override
-  String get settingMicDenoiseAmount => '去除强度';
-
-  @override
-  String get settingMicDenoiseAmountDescription => '过强会让声音发闷。';
-
-  @override
   String get micNoiseRecord => '录制噪音';
 
   @override
@@ -3052,18 +3046,6 @@ class L10nZh extends L10n {
   String get spaceInviteWho => '邀请谁';
 
   @override
-  String get settingMicAuto => '麦克风始终开启';
-
-  @override
-  String get settingMicAutoDescription => '不设阈值，静音由降噪负责。关闭后，只有声音高于阈值时麦克风才会打开。';
-
-  @override
-  String get settingMicThreshold => '灵敏度阈值';
-
-  @override
-  String get settingMicThresholdDescription => '音量条低于标记时麦克风静音，高于标记时开启';
-
-  @override
   String get settingCallVolume => '通话音量';
 
   @override
@@ -3474,9 +3456,6 @@ class L10nZh extends L10n {
 
   @override
   String get settingMicCompressDescription => '放大轻声、压低大声：让语音更均匀。';
-
-  @override
-  String get settingOff => '关';
 
   @override
   String get settingMicLimiter => '限幅器';
@@ -4873,9 +4852,6 @@ class L10nZh extends L10n {
   String get settingAutoGainMemory => '让声音保持同一音量，并为每个麦克风记住合适的增益';
 
   @override
-  String get settingHighPassHz => '滤除低于';
-
-  @override
   String get settingHighPassSlope => '滤除陡度';
 
   @override
@@ -4923,18 +4899,6 @@ class L10nZh extends L10n {
 
   @override
   String get micEqClear => '移除所有点';
-
-  @override
-  String get settingMicLimiterLevel => '限幅器阈值';
-
-  @override
-  String get settingMicLimiterLevelDescription => '你的声音不会超过这个音量。';
-
-  @override
-  String get settingMicLimiterRelease => '限幅器恢复';
-
-  @override
-  String get settingMicLimiterReleaseDescription => '大声之后恢复正常音量的快慢。';
 
   @override
   String get addressCopied => '地址已复制';
@@ -5175,19 +5139,7 @@ class L10nZh extends L10n {
   String get settingsAdvanced => '高级设置';
 
   @override
-  String get settingMicDeess => '柔化齿音';
-
-  @override
   String get settingMicDeessDescription => '减弱刺耳的齿音，声音的其他部分保持不变。';
-
-  @override
-  String get micPresetsTitle => '声音效果';
-
-  @override
-  String get micPresetsNote => '按 ▶ 试听每个选项下的录音样本，然后选择喜欢的。样本只保存在这台电脑上。';
-
-  @override
-  String get micPresetsNoSample => '录一段自己的声音，即可试听比较各个选项。';
 
   @override
   String get micSampleRecord => '录制样本';
@@ -5202,52 +5154,19 @@ class L10nZh extends L10n {
   String get micSampleBroken => '无法播放样本，请重新录制。';
 
   @override
-  String get micPresetPlay => '试听';
-
-  @override
   String get micPresetStop => '停止';
-
-  @override
-  String get micPresetRecommended => '推荐';
-
-  @override
-  String get micPresetOwn => '自定义';
-
-  @override
-  String get micPresetOwnNote => '按您手动调整的设置。';
-
-  @override
-  String get micPresetPlain => '原声';
-
-  @override
-  String get micPresetPlainNote => '不做处理，仅防止过载。';
 
   @override
   String get micPresetNatural => '自然';
 
   @override
-  String get micPresetNaturalNote => '保留本来音色，仅调整到合适音量。';
-
-  @override
   String get micPresetEven => '均衡';
-
-  @override
-  String get micPresetEvenNote => '低语和喊叫听起来几乎一样响，音色略作修正。';
 
   @override
   String get micPresetStudio => '电台主播';
 
   @override
-  String get micPresetStudioNote => '厚实、温暖而清晰的声音。';
-
-  @override
   String get micPresetNoisy => '嘈杂房间';
-
-  @override
-  String get micPresetNoisyNote => '去除键盘、鼠标声和已录制的噪声。';
-
-  @override
-  String get micPresetDelayNote => '右侧数字表示处理使对方听到声音晚了多少。';
 
   @override
   String get startFailed => 'Koksha 无法启动';
@@ -5256,4 +5175,102 @@ class L10nZh extends L10n {
   String startFailedText(String file) {
     return '请直接覆盖安装最新版本，账号和聊天记录会保留。如果仍无法启动，原因记录在日志中：$file';
   }
+
+  @override
+  String get rackTitle => '校准与人声处理';
+
+  @override
+  String get rackOn => '处理人声';
+
+  @override
+  String get rackOnNote => '像音频软件一样依次处理的模块：均衡器、噪声门、压缩器、限制器。关闭时声音保持原样。';
+
+  @override
+  String get rackModuleOn => '开启';
+
+  @override
+  String get rackModuleOff => '关闭';
+
+  @override
+  String get rackPreset => '预设';
+
+  @override
+  String get rackPresetChanged => '手动修改';
+
+  @override
+  String get rackPresetClean => '从零开始';
+
+  @override
+  String get rackPresetSave => '另存为预设';
+
+  @override
+  String get rackPresetName => '预设名称';
+
+  @override
+  String get rackPresetDelete => '删除预设';
+
+  @override
+  String get rackSave => '保存';
+
+  @override
+  String get rackCompare => '比较两个版本';
+
+  @override
+  String get rackSamplePlay => '播放我的样本';
+
+  @override
+  String get rackSampleNote => '样本按当前的处理播放，每个改动都能立刻听到。它只保存在这台电脑上。';
+
+  @override
+  String get rackInput => '输入';
+
+  @override
+  String get rackOutput => '输出';
+
+  @override
+  String rackDelay(String value) {
+    return '处理增加 $value 延迟。';
+  }
+
+  @override
+  String get rackGate => '噪声门';
+
+  @override
+  String get rackGateNote => '低于阈值（上方音量条上的标记）时麦克风会变小声。';
+
+  @override
+  String get rackDeesser => '齿音消除';
+
+  @override
+  String get rackThreshold => '阈值';
+
+  @override
+  String get rackReduce => '衰减';
+
+  @override
+  String get rackSilence => '静音';
+
+  @override
+  String get rackHold => '保持';
+
+  @override
+  String get rackAttack => '启动';
+
+  @override
+  String get rackRelease => '释放';
+
+  @override
+  String get rackRatio => '比率';
+
+  @override
+  String get rackKnee => '拐点';
+
+  @override
+  String get rackMakeup => '补偿';
+
+  @override
+  String get rackCeiling => '上限';
+
+  @override
+  String get rackFrequency => '频率';
 }

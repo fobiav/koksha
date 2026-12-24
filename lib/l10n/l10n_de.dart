@@ -862,13 +862,6 @@ class L10nDe extends L10n {
       'Nimm das gleichmäßige Geräusch deines Raums (Lüfter, Brummen) einmal auf, dann wird es aus der Stimme entfernt. Ersetzt die übliche Rauschunterdrückung.';
 
   @override
-  String get settingMicDenoiseAmount => 'Stärke der Entfernung';
-
-  @override
-  String get settingMicDenoiseAmountDescription =>
-      'Zu viel lässt die Stimme dumpf klingen.';
-
-  @override
   String get micNoiseRecord => 'Rauschen aufnehmen';
 
   @override
@@ -3163,20 +3156,6 @@ class L10nDe extends L10n {
   String get spaceInviteWho => 'Wen einladen';
 
   @override
-  String get settingMicAuto => 'Mikrofon immer offen';
-
-  @override
-  String get settingMicAutoDescription =>
-      'Ohne Schwelle: Um die Stille kümmert sich die Rauschunterdrückung. Aus: Das Mikrofon öffnet nur, wenn es lauter als die Schwelle ist.';
-
-  @override
-  String get settingMicThreshold => 'Empfindlichkeitsschwelle';
-
-  @override
-  String get settingMicThresholdDescription =>
-      'Unter der Marke auf dem Balken schweigt das Mikrofon, darüber öffnet es sich';
-
-  @override
   String get settingCallVolume => 'Anruflautstärke';
 
   @override
@@ -3605,9 +3584,6 @@ class L10nDe extends L10n {
   @override
   String get settingMicCompressDescription =>
       'Macht Leises lauter und Lautes leiser: Die Stimme klingt gleichmäßig.';
-
-  @override
-  String get settingOff => 'aus';
 
   @override
   String get settingMicLimiter => 'Limiter';
@@ -5062,9 +5038,6 @@ class L10nDe extends L10n {
       'Hält die Stimme gleich laut und merkt sich die passende Verstärkung für jedes Mikrofon';
 
   @override
-  String get settingHighPassHz => 'Abschneiden unter';
-
-  @override
   String get settingHighPassSlope => 'Steilheit';
 
   @override
@@ -5114,20 +5087,6 @@ class L10nDe extends L10n {
 
   @override
   String get micEqClear => 'Alle Punkte entfernen';
-
-  @override
-  String get settingMicLimiterLevel => 'Limiter-Schwelle';
-
-  @override
-  String get settingMicLimiterLevelDescription =>
-      'Lauter als das wird deine Stimme nicht.';
-
-  @override
-  String get settingMicLimiterRelease => 'Limiter-Erholung';
-
-  @override
-  String get settingMicLimiterReleaseDescription =>
-      'Wie schnell nach einem lauten Geräusch die normale Lautstärke zurückkehrt.';
 
   @override
   String get addressCopied => 'Adresse kopiert';
@@ -5381,22 +5340,8 @@ class L10nDe extends L10n {
   String get settingsAdvanced => 'Erweiterte Einstellungen';
 
   @override
-  String get settingMicDeess => 'Weichere S- und Sch-Laute';
-
-  @override
   String get settingMicDeessDescription =>
       'Dämpft scharfe Zischlaute, der Rest der Stimme bleibt unverändert.';
-
-  @override
-  String get micPresetsTitle => 'Klang der Stimme';
-
-  @override
-  String get micPresetsNote =>
-      'Drücke ▶, um deine Probe mit jeder Variante zu hören, und wähle die passende. Die Probe bleibt auf diesem Computer.';
-
-  @override
-  String get micPresetsNoSample =>
-      'Nimm eine Probe deiner Stimme auf, um die Varianten nach Gehör zu vergleichen.';
 
   @override
   String get micSampleRecord => 'Probe aufnehmen';
@@ -5413,57 +5358,19 @@ class L10nDe extends L10n {
       'Die Probe konnte nicht abgespielt werden. Nimm sie neu auf.';
 
   @override
-  String get micPresetPlay => 'Anhören';
-
-  @override
   String get micPresetStop => 'Stopp';
-
-  @override
-  String get micPresetRecommended => 'empfohlen';
-
-  @override
-  String get micPresetOwn => 'Eigene Einstellungen';
-
-  @override
-  String get micPresetOwnNote => 'So, wie du es von Hand eingestellt hast.';
-
-  @override
-  String get micPresetPlain => 'Unverändert';
-
-  @override
-  String get micPresetPlainNote =>
-      'Keine Bearbeitung, nur Schutz vor Übersteuerung.';
 
   @override
   String get micPresetNatural => 'Natürlich';
 
   @override
-  String get micPresetNaturalNote =>
-      'Deine eigene Klangfarbe in der richtigen Lautstärke.';
-
-  @override
   String get micPresetEven => 'Gleichmäßig';
-
-  @override
-  String get micPresetEvenNote =>
-      'Flüstern und Rufen klingen fast gleich laut, die Klangfarbe ist leicht korrigiert.';
 
   @override
   String get micPresetStudio => 'Radiomoderator';
 
   @override
-  String get micPresetStudioNote => 'Eine dichte, warme und klare Stimme.';
-
-  @override
   String get micPresetNoisy => 'Lautes Zimmer';
-
-  @override
-  String get micPresetNoisyNote =>
-      'Entfernt Tastatur, Maus und das aufgenommene Rauschen.';
-
-  @override
-  String get micPresetDelayNote =>
-      'Rechts: um wie viel später andere deine Stimme durch die Bearbeitung hören.';
 
   @override
   String get startFailed => 'Koksha konnte nicht starten';
@@ -5472,4 +5379,105 @@ class L10nDe extends L10n {
   String startFailedText(String file) {
     return 'Installiere die neueste Version über diese: Konto und Chats bleiben erhalten. Hilft das nicht, steht der Grund im Protokoll: $file';
   }
+
+  @override
+  String get rackTitle => 'Kalibrierung und Stimmbearbeitung';
+
+  @override
+  String get rackOn => 'Stimme bearbeiten';
+
+  @override
+  String get rackOnNote =>
+      'Module hintereinander wie in Audioprogrammen: Equalizer, Gate, Kompressor, Limiter. Solange das aus ist, bleibt die Stimme, wie sie ist.';
+
+  @override
+  String get rackModuleOn => 'Einschalten';
+
+  @override
+  String get rackModuleOff => 'Ausschalten';
+
+  @override
+  String get rackPreset => 'Preset';
+
+  @override
+  String get rackPresetChanged => 'Von Hand geändert';
+
+  @override
+  String get rackPresetClean => 'Leerer Anfang';
+
+  @override
+  String get rackPresetSave => 'Als Preset speichern';
+
+  @override
+  String get rackPresetName => 'Name des Presets';
+
+  @override
+  String get rackPresetDelete => 'Preset löschen';
+
+  @override
+  String get rackSave => 'Speichern';
+
+  @override
+  String get rackCompare => 'Zwei Versionen vergleichen';
+
+  @override
+  String get rackSamplePlay => 'Meine Aufnahme abspielen';
+
+  @override
+  String get rackSampleNote =>
+      'Die Aufnahme läuft mit der aktuellen Bearbeitung, jede Änderung ist sofort zu hören. Sie bleibt auf diesem Computer.';
+
+  @override
+  String get rackInput => 'Eingang';
+
+  @override
+  String get rackOutput => 'Ausgang';
+
+  @override
+  String rackDelay(String value) {
+    return 'Die Bearbeitung verzögert um $value.';
+  }
+
+  @override
+  String get rackGate => 'Gate';
+
+  @override
+  String get rackGateNote =>
+      'Unter der Schwelle (Markierung auf dem Pegel oben) wird das Mikrofon leiser.';
+
+  @override
+  String get rackDeesser => 'De-Esser';
+
+  @override
+  String get rackThreshold => 'Schwelle';
+
+  @override
+  String get rackReduce => 'Absenkung';
+
+  @override
+  String get rackSilence => 'Stille';
+
+  @override
+  String get rackHold => 'Halten';
+
+  @override
+  String get rackAttack => 'Attack';
+
+  @override
+  String get rackRelease => 'Release';
+
+  @override
+  String get rackRatio => 'Ratio';
+
+  @override
+  String get rackKnee => 'Knie';
+
+  @override
+  String get rackMakeup => 'Makeup';
+
+  @override
+  String get rackCeiling => 'Obergrenze';
+
+  @override
+  String get rackFrequency => 'Frequenz';
 }

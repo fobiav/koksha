@@ -833,12 +833,6 @@ class L10nJa extends L10n {
       '部屋の一定のノイズ(ファンやハム音)を一度録音すると、声から取り除かれます。通常のノイズ抑制の代わりに働きます。';
 
   @override
-  String get settingMicDenoiseAmount => '除去の強さ';
-
-  @override
-  String get settingMicDenoiseAmountDescription => '強すぎると声がこもって聞こえます。';
-
-  @override
   String get micNoiseRecord => 'ノイズを録音';
 
   @override
@@ -3077,19 +3071,6 @@ class L10nJa extends L10n {
   String get spaceInviteWho => '招待する人';
 
   @override
-  String get settingMicAuto => 'マイクを常に開いておく';
-
-  @override
-  String get settingMicAutoDescription =>
-      'しきい値なし。静かなときはノイズ抑制が働きます。オフにすると、しきい値より大きい音のときだけマイクが開きます。';
-
-  @override
-  String get settingMicThreshold => '感度のしきい値';
-
-  @override
-  String get settingMicThresholdDescription => 'バーの印より下ではマイクが閉じ、上では開きます';
-
-  @override
   String get settingCallVolume => '通話の音量';
 
   @override
@@ -3503,9 +3484,6 @@ class L10nJa extends L10n {
 
   @override
   String get settingMicCompressDescription => '小さい音を大きく、大きい音を小さくして、声を均一にします。';
-
-  @override
-  String get settingOff => 'オフ';
 
   @override
   String get settingMicLimiter => 'リミッター';
@@ -4915,9 +4893,6 @@ class L10nJa extends L10n {
   String get settingAutoGainMemory => '声を一定の大きさに保ち、マイクごとに適切な増幅量を記憶します';
 
   @override
-  String get settingHighPassHz => 'カットする周波数';
-
-  @override
   String get settingHighPassSlope => 'カットの急さ';
 
   @override
@@ -4966,18 +4941,6 @@ class L10nJa extends L10n {
 
   @override
   String get micEqClear => 'すべての点を消す';
-
-  @override
-  String get settingMicLimiterLevel => 'リミッターのしきい値';
-
-  @override
-  String get settingMicLimiterLevelDescription => '声はこれより大きくなりません。';
-
-  @override
-  String get settingMicLimiterRelease => 'リミッターの戻り';
-
-  @override
-  String get settingMicLimiterReleaseDescription => '大きな音のあと、普段の音量に戻るまでの速さです。';
 
   @override
   String get addressCopied => 'アドレスをコピーしました';
@@ -5224,20 +5187,7 @@ class L10nJa extends L10n {
   String get settingsAdvanced => '詳細設定';
 
   @override
-  String get settingMicDeess => '「さ行」の刺さりを抑える';
-
-  @override
   String get settingMicDeessDescription => '耳に刺さる音だけを抑え、声のほかの部分はそのままです。';
-
-  @override
-  String get micPresetsTitle => '声の聞こえ方';
-
-  @override
-  String get micPresetsNote =>
-      '▶ を押すと、録音した声を各設定で聞き比べられます。気に入ったものを選んでください。録音はこのコンピューターにだけ保存されます。';
-
-  @override
-  String get micPresetsNoSample => '声のサンプルを録音すると、各設定を聞き比べられます。';
 
   @override
   String get micSampleRecord => 'サンプルを録音';
@@ -5253,52 +5203,19 @@ class L10nJa extends L10n {
   String get micSampleBroken => 'サンプルを再生できませんでした。録音し直してください。';
 
   @override
-  String get micPresetPlay => '聞く';
-
-  @override
   String get micPresetStop => '停止';
-
-  @override
-  String get micPresetRecommended => 'おすすめ';
-
-  @override
-  String get micPresetOwn => '自分の設定';
-
-  @override
-  String get micPresetOwnNote => '手動で調整したとおり。';
-
-  @override
-  String get micPresetPlain => 'そのまま';
-
-  @override
-  String get micPresetPlainNote => '加工なし。音割れだけを防ぎます。';
 
   @override
   String get micPresetNatural => 'ナチュラル';
 
   @override
-  String get micPresetNaturalNote => '自分の声色のまま、ちょうどよい音量に。';
-
-  @override
   String get micPresetEven => '均一';
-
-  @override
-  String get micPresetEvenNote => 'ささやきも大声もほぼ同じ音量に。声色も少し整えます。';
 
   @override
   String get micPresetStudio => 'ラジオ風';
 
   @override
-  String get micPresetStudioNote => '厚みがあり、温かくはっきりした声。';
-
-  @override
   String get micPresetNoisy => '騒がしい部屋';
-
-  @override
-  String get micPresetNoisyNote => 'キーボード、マウス、録音したノイズを取り除きます。';
-
-  @override
-  String get micPresetDelayNote => '右側は、加工によって相手に声が届くのが遅れる時間です。';
 
   @override
   String get startFailed => 'Koksha を起動できませんでした';
@@ -5307,4 +5224,104 @@ class L10nJa extends L10n {
   String startFailedText(String file) {
     return '最新版を上書きインストールしてください。アカウントとチャットは残ります。解決しない場合、理由はログに記録されています: $file';
   }
+
+  @override
+  String get rackTitle => '調整と声の加工';
+
+  @override
+  String get rackOn => '声を加工する';
+
+  @override
+  String get rackOnNote =>
+      '音声編集ソフトのようにモジュールが順に働きます：イコライザー、ゲート、コンプレッサー、リミッター。オフの間、声はそのままです。';
+
+  @override
+  String get rackModuleOn => 'オンにする';
+
+  @override
+  String get rackModuleOff => 'オフにする';
+
+  @override
+  String get rackPreset => 'プリセット';
+
+  @override
+  String get rackPresetChanged => '手動で変更済み';
+
+  @override
+  String get rackPresetClean => 'まっさらな状態';
+
+  @override
+  String get rackPresetSave => 'プリセットとして保存';
+
+  @override
+  String get rackPresetName => 'プリセットの名前';
+
+  @override
+  String get rackPresetDelete => 'プリセットを削除';
+
+  @override
+  String get rackSave => '保存';
+
+  @override
+  String get rackCompare => '2つの設定を比べる';
+
+  @override
+  String get rackSamplePlay => 'サンプルを再生';
+
+  @override
+  String get rackSampleNote =>
+      'サンプルは現在の加工で再生され、変更はすぐに聞こえます。このコンピューターにのみ保存されます。';
+
+  @override
+  String get rackInput => '入力';
+
+  @override
+  String get rackOutput => '出力';
+
+  @override
+  String rackDelay(String value) {
+    return '加工による遅延は$valueです。';
+  }
+
+  @override
+  String get rackGate => 'ゲート';
+
+  @override
+  String get rackGateNote => 'しきい値（上の音量バーの印）より小さいとき、マイクの音を下げます。';
+
+  @override
+  String get rackDeesser => 'ディエッサー';
+
+  @override
+  String get rackThreshold => 'しきい値';
+
+  @override
+  String get rackReduce => '減衰量';
+
+  @override
+  String get rackSilence => '無音';
+
+  @override
+  String get rackHold => 'ホールド';
+
+  @override
+  String get rackAttack => 'アタック';
+
+  @override
+  String get rackRelease => 'リリース';
+
+  @override
+  String get rackRatio => 'レシオ';
+
+  @override
+  String get rackKnee => 'ニー';
+
+  @override
+  String get rackMakeup => '補正';
+
+  @override
+  String get rackCeiling => '上限';
+
+  @override
+  String get rackFrequency => '周波数';
 }
