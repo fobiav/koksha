@@ -8,10 +8,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../messaging/messaging.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
-import 'calls.dart';
 import 'microphone.dart';
 
 /// The microphone test: runs while someone watches [micTestProvider].
@@ -21,10 +19,19 @@ class MicTest {
   final Ref _ref;
   final Microphone _mic;
   final _level = ValueNotifier<double>(-120);
+  final _meters = ValueNotifier(const VoiceMeters());
   late (String, String) _started;
 
   /// Volume, dB (0 is the maximum).
   ValueListenable<double> get level => _level;
+
+  /// What every module of the voice rack is doing.
+  ValueListenable<VoiceMeters> get meters => _meters;
+
+  void _dispose() {
+    _level.dispose();
+    _meters.dispose();
+  }
 
   (String, String) _devices() {
     final s = _ref.read(settingsProvider.notifier);
@@ -47,19 +54,22 @@ final micTestProvider = Provider.autoDispose<MicTest>((ref) {
   final mic = ref.read(microphoneProvider);
   final test = MicTest._(ref, mic);
   if (!mic.supported) {
-    ref.onDispose(test._level.dispose);
+    ref.onDispose(test._dispose);
     return test;
   }
   final listening = ref.read(micListeningProvider.notifier);
   unawaited(test.restart());
-  final poll = Timer.periodic(const Duration(milliseconds: 50), (_) => test._level.value = mic.testLevel());
+  final poll = Timer.periodic(const Duration(milliseconds: 50), (_) {
+    test._level.value = mic.testLevel();
+    test._meters.value = mic.testMeters();
+  });
   // Other devices were chosen: start again.
   ref.listen(settingsProvider, (_, _) {
     if (test._devices() != test._started) unawaited(test.restart());
   });
   ref.onDispose(() {
     poll.cancel();
-    test._level.dispose();
+    test._dispose();
     unawaited(mic.testStop());
     // State must not change while the tree is being torn down.
     unawaited(Future(() => listening.set(false)));
@@ -71,8 +81,7 @@ final micTestProvider = Provider.autoDispose<MicTest>((ref) {
 /// step was skipped.
 typedef MicVoice = ({double? normal, double? whisper, double? shout});
 
-/// Measured voices: every microphone has its own, stored on the device. An empty
-/// entry means the person did not want to calibrate this microphone.
+/// Measured voices: every microphone has its own, stored on the device.
 class MicVoices extends Notifier<Map<String, MicVoice>> {
   static const key = 'calls.mic_voices';
 
@@ -99,11 +108,6 @@ class MicVoices extends Notifier<Map<String, MicVoice>> {
     unawaited(ref.read(settingsBackendProvider).save(key, jsonEncode(raw)));
   }
 
-  /// Not now: do not offer again for this microphone. What was measured stays.
-  void skip(String device) {
-    if (!state.containsKey(device)) _save(device, (normal: null, whisper: null, shout: null));
-  }
-
   /// Use the measured voice: the automatic gain is on and starts from it.
   void apply(String device, MicVoice voice) {
     _save(device, voice);
@@ -116,12 +120,3 @@ class MicVoices extends Notifier<Map<String, MicVoice>> {
 }
 
 final micVoicesProvider = NotifierProvider<MicVoices, Map<String, MicVoice>>(MicVoices.new);
-
-/// The microphone (its `id`, empty for the default one) calibration should be
-/// offered for: logged in, no call, not calibrated yet.
-final calibrationOfferProvider = Provider<String?>((ref) {
-  if (!ref.watch(microphoneProvider).supported || ref.watch(clientProvider) == null) return null;
-  if (ref.watch(activeCallProvider.select((c) => c != null))) return null;
-  final device = readSetting(ref, microphoneSetting);
-  return ref.watch(micVoicesProvider).containsKey(device) ? null : device;
-});

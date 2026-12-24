@@ -20,7 +20,7 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
-import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppFrequencyGraph, AppIcons, FrequencyView;
+import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
@@ -340,11 +340,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await shoot(tester, 'calibration');
-    await tap(find.text(_t('Start')));
-    await tap(find.text(_t('Skip step')));
-    await shoot(tester, 'calibration-voice');
-    await tap(find.byTooltip(_t('Close')).last);
     await tap(find.text('Anna'));
     await shoot(tester, 'chat');
     await tap(find.byTooltip(_t('More')));
@@ -410,10 +405,29 @@ void main() {
         await tester.pumpAndSettle();
         await shoot(tester, 'settingsbasic');
         await tap(advanced);
-        final graph = find.byType(AppFrequencyGraph, skipOffstage: false);
-        await tester.ensureVisible(graph);
+        final rack = find.text(_t('Calibration and voice processing'), skipOffstage: false);
+        await tester.ensureVisible(rack);
+        await tester.pumpAndSettle();
+        await shoot(tester, 'settingsadvanced');
+        await tap(rack);
+        final process = find.text(_t('Process the voice'), skipOffstage: false);
+        await tester.ensureVisible(process);
+        await tester.pumpAndSettle();
+        await tap(process);
+        await tester.ensureVisible(find.text(_t('Preset').toUpperCase(), skipOffstage: false));
         await tester.pump(const Duration(milliseconds: 100));
-        await shoot(tester, 'equalizer');
+        await shoot(tester, 'rack');
+        for (final module in const ['Gate', 'Equalizer', 'Compressor']) {
+          final title = find.descendant(
+            of: find.byType(AppRackModule, skipOffstage: false),
+            matching: find.text(_t(module), skipOffstage: false),
+          );
+          await tester.ensureVisible(title);
+          await tester.pumpAndSettle();
+          await tap(title);
+          await tester.pump(const Duration(milliseconds: 100));
+          await shoot(tester, 'rack-${module.split(' ').last.toLowerCase()}');
+        }
       }
     }
     await tap(find.text(_t('Profile')).first);

@@ -850,13 +850,6 @@ class L10nTr extends L10n {
       'Odanızın sürekli gürültüsünü (fan, uğultu) bir kez kaydedin, sesinizden çıkarılsın. Normal gürültü engellemenin yerine çalışır.';
 
   @override
-  String get settingMicDenoiseAmount => 'Ne kadar güçlü kaldırılsın';
-
-  @override
-  String get settingMicDenoiseAmountDescription =>
-      'Fazlası sesi boğuklaştırır.';
-
-  @override
   String get micNoiseRecord => 'Gürültüyü kaydet';
 
   @override
@@ -3142,20 +3135,6 @@ class L10nTr extends L10n {
   String get spaceInviteWho => 'Kim davet edilsin';
 
   @override
-  String get settingMicAuto => 'Mikrofon her zaman açık';
-
-  @override
-  String get settingMicAutoDescription =>
-      'Eşik yok: sessizliği gürültü engelleme sağlar. Kapalıyken mikrofon yalnızca ses eşikten yüksek olunca açılır.';
-
-  @override
-  String get settingMicThreshold => 'Hassasiyet eşiği';
-
-  @override
-  String get settingMicThresholdDescription =>
-      'Çubuktaki işaretin altında mikrofon susar, üstünde açılır';
-
-  @override
   String get settingCallVolume => 'Arama ses düzeyi';
 
   @override
@@ -3576,9 +3555,6 @@ class L10nTr extends L10n {
   @override
   String get settingMicCompressDescription =>
       'Kısık sesi yükseltir, yüksek sesi kısar: konuşma dengeli duyulur.';
-
-  @override
-  String get settingOff => 'kapalı';
 
   @override
   String get settingMicLimiter => 'Sınırlayıcı';
@@ -5024,9 +5000,6 @@ class L10nTr extends L10n {
       'Sesi aynı düzeyde tutar ve her mikrofon için uygun kazancı hatırlar';
 
   @override
-  String get settingHighPassHz => 'Şunun altını kes';
-
-  @override
   String get settingHighPassSlope => 'Kesme dikliği';
 
   @override
@@ -5076,20 +5049,6 @@ class L10nTr extends L10n {
 
   @override
   String get micEqClear => 'Tüm noktaları kaldır';
-
-  @override
-  String get settingMicLimiterLevel => 'Sınırlayıcı eşiği';
-
-  @override
-  String get settingMicLimiterLevelDescription =>
-      'Sesiniz bundan daha yüksek çıkmaz.';
-
-  @override
-  String get settingMicLimiterRelease => 'Sınırlayıcı toparlanması';
-
-  @override
-  String get settingMicLimiterReleaseDescription =>
-      'Yüksek bir sesten sonra normal düzeyin ne kadar çabuk döndüğü.';
 
   @override
   String get addressCopied => 'Adres kopyalandı';
@@ -5340,22 +5299,8 @@ class L10nTr extends L10n {
   String get settingsAdvanced => 'Gelişmiş ayarlar';
 
   @override
-  String get settingMicDeess => 'Daha yumuşak “s” ve “ş”';
-
-  @override
   String get settingMicDeessDescription =>
       'Kulağı tırmalayan ıslıklı sesleri kısar, sesin geri kalanı değişmez.';
-
-  @override
-  String get micPresetsTitle => 'Sesin tınısı';
-
-  @override
-  String get micPresetsNote =>
-      'Örneğinizi her seçenekle dinlemek için ▶ düğmesine basın, sonra beğendiğinizi seçin. Örnek bu bilgisayarda kalır.';
-
-  @override
-  String get micPresetsNoSample =>
-      'Seçenekleri dinleyerek karşılaştırmak için sesinizden bir örnek kaydedin.';
 
   @override
   String get micSampleRecord => 'Örnek kaydet';
@@ -5371,56 +5316,19 @@ class L10nTr extends L10n {
   String get micSampleBroken => 'Örnek çalınamadı. Yeniden kaydedin.';
 
   @override
-  String get micPresetPlay => 'Dinle';
-
-  @override
   String get micPresetStop => 'Durdur';
-
-  @override
-  String get micPresetRecommended => 'önerilir';
-
-  @override
-  String get micPresetOwn => 'Kendi ayarlarım';
-
-  @override
-  String get micPresetOwnNote => 'Elle ayarladığınız gibi.';
-
-  @override
-  String get micPresetPlain => 'Olduğu gibi';
-
-  @override
-  String get micPresetPlainNote =>
-      'İşleme yok, yalnızca aşırı yüklenmeye karşı koruma.';
 
   @override
   String get micPresetNatural => 'Doğal';
 
   @override
-  String get micPresetNaturalNote => 'Kendi tınınız, doğru ses düzeyinde.';
-
-  @override
   String get micPresetEven => 'Dengeli';
-
-  @override
-  String get micPresetEvenNote =>
-      'Fısıltı ve bağırma neredeyse aynı duyulur, tını hafifçe düzeltilir.';
 
   @override
   String get micPresetStudio => 'Radyo sunucusu';
 
   @override
-  String get micPresetStudioNote => 'Dolgun, sıcak ve net bir ses.';
-
-  @override
   String get micPresetNoisy => 'Gürültülü oda';
-
-  @override
-  String get micPresetNoisyNote =>
-      'Klavyeyi, fareyi ve kaydedilen gürültüyü temizler.';
-
-  @override
-  String get micPresetDelayNote =>
-      'Sağda: işleme nedeniyle sesinizin başkalarına ne kadar geç ulaştığı.';
 
   @override
   String get startFailed => 'Koksha başlatılamadı';
@@ -5429,4 +5337,105 @@ class L10nTr extends L10n {
   String startFailedText(String file) {
     return 'En son sürümü bunun üzerine kurun: hesabınız ve sohbetleriniz kalır. İşe yaramazsa nedeni günlükte yazar: $file';
   }
+
+  @override
+  String get rackTitle => 'Kalibrasyon ve ses işleme';
+
+  @override
+  String get rackOn => 'Sesi işle';
+
+  @override
+  String get rackOnNote =>
+      'Ses programlarındaki gibi art arda modüller: ekolayzer, kapı, kompresör, sınırlayıcı. Kapalıyken sesin olduğu gibi kalır.';
+
+  @override
+  String get rackModuleOn => 'Aç';
+
+  @override
+  String get rackModuleOff => 'Kapat';
+
+  @override
+  String get rackPreset => 'Hazır ayar';
+
+  @override
+  String get rackPresetChanged => 'Elle değiştirildi';
+
+  @override
+  String get rackPresetClean => 'Boş başlangıç';
+
+  @override
+  String get rackPresetSave => 'Hazır ayar olarak kaydet';
+
+  @override
+  String get rackPresetName => 'Hazır ayarın adı';
+
+  @override
+  String get rackPresetDelete => 'Hazır ayarı sil';
+
+  @override
+  String get rackSave => 'Kaydet';
+
+  @override
+  String get rackCompare => 'İki sürümü karşılaştır';
+
+  @override
+  String get rackSamplePlay => 'Örneğimi çal';
+
+  @override
+  String get rackSampleNote =>
+      'Örnek geçerli işlemeyle çalar, her değişiklik anında duyulur. Yalnızca bu bilgisayarda kalır.';
+
+  @override
+  String get rackInput => 'Giriş';
+
+  @override
+  String get rackOutput => 'Çıkış';
+
+  @override
+  String rackDelay(String value) {
+    return 'İşleme $value gecikme ekler.';
+  }
+
+  @override
+  String get rackGate => 'Kapı';
+
+  @override
+  String get rackGateNote =>
+      'Eşiğin altında (yukarıdaki seviye çubuğundaki işaret) mikrofon kısılır.';
+
+  @override
+  String get rackDeesser => 'De-esser';
+
+  @override
+  String get rackThreshold => 'Eşik';
+
+  @override
+  String get rackReduce => 'Azaltma';
+
+  @override
+  String get rackSilence => 'sessizlik';
+
+  @override
+  String get rackHold => 'Tutma';
+
+  @override
+  String get rackAttack => 'Atak';
+
+  @override
+  String get rackRelease => 'Bırakma';
+
+  @override
+  String get rackRatio => 'Oran';
+
+  @override
+  String get rackKnee => 'Diz';
+
+  @override
+  String get rackMakeup => 'Telafi';
+
+  @override
+  String get rackCeiling => 'Tavan';
+
+  @override
+  String get rackFrequency => 'Frekans';
 }

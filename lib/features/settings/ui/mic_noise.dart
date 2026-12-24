@@ -6,10 +6,10 @@ import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import 'mic_test_panel.dart';
+import 'voice_rack.dart' show RackKnob;
 
-/// Noise removal by a sample: the switch and the recording. The sound comes from
-/// the microphone test, which [MicTestPanel] runs on the same page.
+/// Noise removal by a sample: the recording and how strongly to remove it. The sound comes from
+/// the microphone test, which runs on the same page.
 class MicNoiseRow extends ConsumerStatefulWidget {
   const MicNoiseRow({super.key});
 
@@ -53,12 +53,6 @@ class _MicNoiseRowState extends ConsumerState<MicNoiseRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppCheckbox(
-          value: watchSetting(ref, micDenoiseSetting),
-          label: micDenoiseSetting.title(l),
-          description: micDenoiseSetting.description!(l),
-          onChanged: (v) => ref.read(settingsProvider.notifier).set(micDenoiseSetting, v),
-        ),
         AppButton(
           label: recorded ? l.micNoiseRecordAgain : l.micNoiseRecord,
           icon: AppIcons.mic,
@@ -67,7 +61,8 @@ class _MicNoiseRowState extends ConsumerState<MicNoiseRow> {
         ),
         const SizedBox(height: 6),
         AppText.caption(note),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+        RackKnob(micDenoiseAmountSetting),
       ],
     );
   }

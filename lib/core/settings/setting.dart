@@ -131,8 +131,8 @@ class RangeSetting extends Setting<double> {
     required this.min,
     required this.max,
     required this.format,
-    this.disabledBy,
-    this.enabledBy,
+    this.step = 1,
+    this.ratio = false,
     super.description,
     super.visible,
     super.advanced,
@@ -141,14 +141,13 @@ class RangeSetting extends Setting<double> {
   final double min;
   final double max;
 
-  /// The value shown next to the title; the slider step is one.
+  /// The value shown next to the title.
   final String Function(L10n l10n, double value) format;
 
-  /// While this setting is on, the slider has no effect.
-  final ToggleSetting? disabledBy;
+  final double step;
 
-  /// While this setting is off, the slider has no effect.
-  final ToggleSetting? enabledBy;
+  /// Equal turns multiply the value (time and frequency) instead of adding to it.
+  final bool ratio;
 
   @override
   String encode(double value) => value.toString();
@@ -163,15 +162,12 @@ class EqualizerSetting extends Setting<List<EqPoint>> {
     required super.key,
     required super.section,
     required super.title,
-    required this.enabledBy,
     super.visible,
     super.advanced,
   }) : super(defaultValue: const []);
 
   /// As many as the core takes (`EQ_MAX`).
   static const maxPoints = 8;
-
-  final ToggleSetting enabledBy;
 
   @override
   String encode(List<EqPoint> value) => [for (final p in value) '${p.hz}:${p.gain}:${p.q}'].join(',');

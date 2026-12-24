@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `broken`, `settings`
+// These functions are ignored because they are not marked as `pub`: `broken`, `compressor`, `settings`
 
 /// Whether this system supports the threshold, gain and microphone test.
 bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
@@ -17,13 +17,18 @@ bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
 void micSet({required MicOptions options}) =>
     RustLib.instance.api.crateApiMicMicSet(options: options);
 
-/// Let the voice sample be heard with other settings; `None`: with those of the microphone.
-void micPreview({MicOptions? options}) =>
-    RustLib.instance.api.crateApiMicMicPreview(options: options);
-
 /// How much later the voice comes out with these settings, ms.
 double micDelay({required MicOptions options}) =>
     RustLib.instance.api.crateApiMicMicDelay(options: options);
+
+/// How loud a sound of every volume in `levels` comes out of the compressor, dB: for its graph.
+Float32List micCompressorCurve({
+  required MicCompressor options,
+  required List<double> levels,
+}) => RustLib.instance.api.crateApiMicMicCompressorCurve(
+  options: options,
+  levels: levels,
+);
 
 /// How the low cut and the equalizer change every frequency of [`MicSpectrum`], dB.
 Float32List micResponse() => RustLib.instance.api.crateApiMicMicResponse();
@@ -78,7 +83,7 @@ Future<void> micSampleKeep({required String path, required bool more}) =>
 Future<List<MicBand>> micVoiceTone() =>
     RustLib.instance.api.crateApiMicMicVoiceTone();
 
-/// Play the voice sample over and over with the processing (see [`mic_preview`]).
+/// Play the voice sample over and over with the processing of the microphone.
 Future<void> micSamplePlay({required String path, required String speaker}) =>
     RustLib.instance.api.crateApiMicMicSamplePlay(path: path, speaker: speaker);
 
@@ -94,6 +99,9 @@ void micTestListen({required bool enabled}) =>
 
 /// Microphone volume since the last call, dB (0 is the maximum).
 double micTestLevel() => RustLib.instance.api.crateApiMicMicTestLevel();
+
+/// What the modules have been doing since the last call (in the test or while the sample plays).
+MicMeters micTestMeters() => RustLib.instance.api.crateApiMicMicTestMeters();
 
 /// The sound of the test by frequency, right now (empty: no sound yet).
 MicSpectrum micTestSpectrum() =>
@@ -120,6 +128,99 @@ class MicBand {
           hz == other.hz &&
           gainDb == other.gainDb &&
           q == other.q;
+}
+
+/// Compressor: `ratio` dB above the threshold become one, the start is smooth over `knee_db`, then
+/// everything gets louder by `makeup_db`.
+class MicCompressor {
+  final double thresholdDb;
+  final double ratio;
+  final double attackMs;
+  final double releaseMs;
+  final double kneeDb;
+  final double makeupDb;
+
+  const MicCompressor({
+    required this.thresholdDb,
+    required this.ratio,
+    required this.attackMs,
+    required this.releaseMs,
+    required this.kneeDb,
+    required this.makeupDb,
+  });
+
+  @override
+  int get hashCode =>
+      thresholdDb.hashCode ^
+      ratio.hashCode ^
+      attackMs.hashCode ^
+      releaseMs.hashCode ^
+      kneeDb.hashCode ^
+      makeupDb.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicCompressor &&
+          runtimeType == other.runtimeType &&
+          thresholdDb == other.thresholdDb &&
+          ratio == other.ratio &&
+          attackMs == other.attackMs &&
+          releaseMs == other.releaseMs &&
+          kneeDb == other.kneeDb &&
+          makeupDb == other.makeupDb;
+}
+
+/// De-esser: "s" and "sh" above `hz` get quieter by up to `reduce_db`.
+class MicDeEsser {
+  final double hz;
+  final double reduceDb;
+
+  const MicDeEsser({required this.hz, required this.reduceDb});
+
+  @override
+  int get hashCode => hz.hashCode ^ reduceDb.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicDeEsser &&
+          runtimeType == other.runtimeType &&
+          hz == other.hz &&
+          reduceDb == other.reduceDb;
+}
+
+/// Gate: below `threshold_db` the microphone gets quieter by `reduce_db` (60 is silence), `hold_ms`
+/// after the last loud sound and over `release_ms`.
+class MicGate {
+  final double thresholdDb;
+  final double reduceDb;
+  final double holdMs;
+  final double releaseMs;
+
+  const MicGate({
+    required this.thresholdDb,
+    required this.reduceDb,
+    required this.holdMs,
+    required this.releaseMs,
+  });
+
+  @override
+  int get hashCode =>
+      thresholdDb.hashCode ^
+      reduceDb.hashCode ^
+      holdMs.hashCode ^
+      releaseMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicGate &&
+          runtimeType == other.runtimeType &&
+          thresholdDb == other.thresholdDb &&
+          reduceDb == other.reduceDb &&
+          holdMs == other.holdMs &&
+          releaseMs == other.releaseMs;
 }
 
 /// Limiter: never louder than `ceiling_db`, recovers in about `release_ms`.
@@ -160,6 +261,54 @@ class MicLowCut {
           slope == other.slope;
 }
 
+/// What every module is doing, dB: peaks of the sound and changes of the volume.
+class MicMeters {
+  final double input;
+  final double output;
+  final double gate;
+  final double autoGain;
+  final double deess;
+  final double compressorInput;
+  final double compressor;
+  final double limiter;
+
+  const MicMeters({
+    required this.input,
+    required this.output,
+    required this.gate,
+    required this.autoGain,
+    required this.deess,
+    required this.compressorInput,
+    required this.compressor,
+    required this.limiter,
+  });
+
+  @override
+  int get hashCode =>
+      input.hashCode ^
+      output.hashCode ^
+      gate.hashCode ^
+      autoGain.hashCode ^
+      deess.hashCode ^
+      compressorInput.hashCode ^
+      compressor.hashCode ^
+      limiter.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicMeters &&
+          runtimeType == other.runtimeType &&
+          input == other.input &&
+          output == other.output &&
+          gate == other.gate &&
+          autoGain == other.autoGain &&
+          deess == other.deess &&
+          compressorInput == other.compressorInput &&
+          compressor == other.compressor &&
+          limiter == other.limiter;
+}
+
 /// Noise to remove: a sample from [`mic_learn_noise`] and by how many dB to lower it.
 class MicNoise {
   final Float32List sample;
@@ -185,7 +334,7 @@ class MicOptions {
 
   /// Remove clicks of the mouse and the keyboard.
   final bool clicks;
-  final double? gateDb;
+  final MicGate? gate;
   final double gainDb;
   final MicLowCut? lowCut;
   final List<MicBand> eq;
@@ -195,16 +344,14 @@ class MicOptions {
   final double? whisperDb;
   final double? normalDb;
   final double? shoutDb;
-  final double? compress;
-
-  /// Softer "s" and "sh", strength 1…10.
-  final double? deess;
+  final MicDeEsser? deess;
+  final MicCompressor? compressor;
   final MicLimiter? limiter;
 
   const MicOptions({
     this.noise,
     required this.clicks,
-    this.gateDb,
+    this.gate,
     required this.gainDb,
     this.lowCut,
     required this.eq,
@@ -212,8 +359,8 @@ class MicOptions {
     this.whisperDb,
     this.normalDb,
     this.shoutDb,
-    this.compress,
     this.deess,
+    this.compressor,
     this.limiter,
   });
 
@@ -221,7 +368,7 @@ class MicOptions {
   int get hashCode =>
       noise.hashCode ^
       clicks.hashCode ^
-      gateDb.hashCode ^
+      gate.hashCode ^
       gainDb.hashCode ^
       lowCut.hashCode ^
       eq.hashCode ^
@@ -229,8 +376,8 @@ class MicOptions {
       whisperDb.hashCode ^
       normalDb.hashCode ^
       shoutDb.hashCode ^
-      compress.hashCode ^
       deess.hashCode ^
+      compressor.hashCode ^
       limiter.hashCode;
 
   @override
@@ -240,7 +387,7 @@ class MicOptions {
           runtimeType == other.runtimeType &&
           noise == other.noise &&
           clicks == other.clicks &&
-          gateDb == other.gateDb &&
+          gate == other.gate &&
           gainDb == other.gainDb &&
           lowCut == other.lowCut &&
           eq == other.eq &&
@@ -248,8 +395,8 @@ class MicOptions {
           whisperDb == other.whisperDb &&
           normalDb == other.normalDb &&
           shoutDb == other.shoutDb &&
-          compress == other.compress &&
           deess == other.deess &&
+          compressor == other.compressor &&
           limiter == other.limiter;
 }
 

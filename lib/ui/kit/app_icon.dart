@@ -30,6 +30,8 @@ abstract final class AppIcons {
   static const IconData reply = LucideIcons.reply;
   static const IconData delete = LucideIcons.trash2;
   static const IconData copy = LucideIcons.copy;
+  static const IconData power = LucideIcons.power;
+  static const IconData save = LucideIcons.save;
   static const IconData emoji = LucideIcons.smile;
   static const IconData sticker = LucideIcons.sticker;
   static const IconData youtube = LucideIcons.play;

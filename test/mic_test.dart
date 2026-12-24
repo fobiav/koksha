@@ -1,14 +1,14 @@
 // Threshold, gain and microphone test.
 
 import 'dart:io';
-import 'dart:ui' show Size;
+import 'dart:ui' show PointerDeviceKind, Size;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/mic_calibration.dart';
-import 'package:koksha/core/calls/mic_presets.dart';
 import 'package:koksha/core/calls/microphone.dart';
+import 'package:koksha/core/calls/voice_rack.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
@@ -30,6 +30,20 @@ Future<void> _unfold(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+/// Opens the voice rack in the advanced settings.
+Future<void> _openRack(WidgetTester tester) async {
+  await _unfold(tester);
+  await _press(tester, find.text('Calibration and voice processing'));
+}
+
+Future<void> _press(WidgetTester tester, Finder what) async {
+  await tester.ensureVisible(what);
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.tap(what);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
   late FakeMicrophone mic;
 
@@ -48,37 +62,70 @@ void main() {
     expect(version, '1.7.0');
   });
 
-  test('threshold and gain from settings go to the core', () async {
+  test('without the rack the voice stays as it is, only at the right volume', () async {
+    final c = ProviderContainer(
+      overrides: [
+        microphoneProvider.overrideWithValue(mic),
+        settingsBackendProvider.overrideWithValue(
+          // Left by the presets of earlier versions.
+          MemorySettingsBackend({'calls.mic_eq': '1', 'calls.mic_eq_points': '120:-30:3', 'calls.auto_gain': '0'}),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(micEffectsProvider, (_, _) {});
+    c.read(micVoicesProvider.notifier).apply('', (normal: -35, whisper: -50, shout: -15));
+    await c.pump();
+    final e = mic.effects!;
+    expect((e.autoGain, e.clicks, e.gainDb), (true, false, 0));
+    expect((e.gate, e.lowCut, e.deess, e.compressor, e.limiter), (null, null, null, null, null));
+    expect((e.eq, e.normal, e.whisper), (const <EqPoint>[], null, null));
+    expect(c.read(settingsProvider.notifier).valueOf(noiseSuppressionSetting), isFalse);
+  });
+
+  test('the modules of the rack go to the core with their numbers', () async {
     final c = ProviderContainer(overrides: [microphoneProvider.overrideWithValue(mic)]);
     addTearDown(c.dispose);
     c.listen(micEffectsProvider, (_, _) {});
-    expect((mic.effects!.gateDb, mic.effects!.gainDb), (null, 0.0));
-    expect(mic.effects!.lowCut, (hz: 100.0, slope: 12));
-    expect(mic.effects!.limiter, (ceiling: -3.0, release: 80.0));
-    final store = c.read(settingsProvider.notifier);
-    store.set(micGainSetting, 6.0);
-    store.set(micThresholdSetting, -40.0);
+    final store = c.read(settingsProvider.notifier)
+      ..set(voiceRackSetting, true)
+      ..set(micGateSetting, true)
+      ..set(micThresholdSetting, -40.0)
+      ..set(micLowCutSetting, true)
+      ..set(micLowCutHzSetting, 180.0)
+      ..set(micLowCutSlopeSetting, 48)
+      ..set(micDeessSetting, true)
+      ..set(micCompressorSetting, true)
+      ..set(micCompressorRatioSetting, 4.0)
+      ..set(micLimiterSetting, true)
+      ..set(micLimiterLevelSetting, -12.0);
     await c.pump();
-    expect((mic.effects!.gateDb, mic.effects!.gainDb), (null, 6.0), reason: 'sensitivity is automatic: no threshold');
-    store.set(micAutoSetting, false);
-    await c.pump();
-    expect((mic.effects!.gateDb, mic.effects!.gainDb), (-40.0, 6.0));
+    expect(mic.effects!.gate, (threshold: -40.0, reduce: 60.0, hold: 250.0, release: 120.0));
+    expect(mic.effects!.lowCut, (hz: 180.0, slope: 48));
+    expect(mic.effects!.deess, (hz: 5000.0, reduce: 6.0));
+    expect(mic.effects!.compressor, (
+      threshold: -22.0,
+      ratio: 4.0,
+      attack: 8.0,
+      release: 150.0,
+      knee: 8.0,
+      makeup: 0.0,
+    ));
+    expect(mic.effects!.limiter, (ceiling: -12.0, release: 80.0));
     expect(micThresholdSetting.decode('-500'), -70);
 
-    store.set(highPassHzSetting, 180.0);
-    store.set(highPassSlopeSetting, 48);
-    store.set(micLimiterLevelSetting, -12.0);
     const points = [EqPoint(50, -36, 8), EqPoint(3000, 4.5)];
-    store.set(micEqPointsSetting, points);
+    store
+      ..set(micEqPointsSetting, points)
+      ..set(micLimiterSetting, false);
     await c.pump();
-    expect(mic.effects!.lowCut, (hz: 180.0, slope: 48));
-    expect(mic.effects!.limiter!.ceiling, -12);
+    expect((mic.effects!.eq, mic.effects!.limiter), (const <EqPoint>[], null));
+    store.set(micEqSetting, true);
+    await c.pump();
     expect(mic.effects!.eq, points);
-    store.set(micEqSetting, false);
-    store.set(highPassSetting, false);
-    store.set(micLimiterSetting, false);
+    store.set(voiceRackSetting, false);
     await c.pump();
-    expect((mic.effects!.eq, mic.effects!.lowCut, mic.effects!.limiter), (const <EqPoint>[], null, null));
+    expect((mic.effects!.eq, mic.effects!.compressor), (const <EqPoint>[], null), reason: 'the main switch');
     expect(store.valueOf(micEqPointsSetting), points, reason: 'the points stay for later');
     expect(micEqPointsSetting.decode('1:2'), isNull);
   });
@@ -96,7 +143,9 @@ void main() {
 
     final c = app();
     final store = c.read(settingsProvider.notifier);
-    store.set(micDenoiseSetting, true);
+    store
+      ..set(voiceRackSetting, true)
+      ..set(micDenoiseSetting, true);
     await c.pump();
     expect(mic.effects!.noise, isNull, reason: 'nothing is recorded yet');
     expect(await c.read(noiseSamplesProvider.notifier).record(), isFalse, reason: 'nothing was heard');
@@ -130,7 +179,9 @@ void main() {
     );
     await tester.tap(find.text('Voice and microphone'));
     await tester.pump(const Duration(milliseconds: 200));
-    await _unfold(tester);
+    c.read(settingsProvider.notifier).set(voiceRackSetting, true);
+    await _openRack(tester);
+    await _press(tester, find.text('Remove recorded noise'));
     final button = find.text('Record noise', skipOffstage: false);
     await tester.ensureVisible(button);
     await tester.pump(const Duration(milliseconds: 100));
@@ -200,7 +251,11 @@ void main() {
     );
     await tester.tap(find.text('Voice and microphone'));
     await tester.pump(const Duration(milliseconds: 200));
-    await _unfold(tester);
+    c.read(settingsProvider.notifier)
+      ..set(voiceRackSetting, true)
+      ..set(micEqSetting, true);
+    await _openRack(tester);
+    await _press(tester, find.text('Equalizer'));
     final graph = find.byType(AppFrequencyGraph, skipOffstage: false);
     await tester.ensureVisible(graph);
     await tester.pump(const Duration(milliseconds: 100));
@@ -233,13 +288,16 @@ void main() {
     expect(mic.stopped, 1);
   });
 
-  testWidgets('calibration is offered once per microphone and tunes the gain', (tester) async {
+  testWidgets('calibration is started by hand and tunes the gain', (tester) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     mic.noise = [-80, -90];
     mic.voices.addAll([-35, -33, null, -52, -15]);
     final c = await pumpWithClient(
       tester,
       FakeClient(),
-      const MicCalibrationOffer(child: AppText('')),
+      const MicCalibrationButton(),
       session: fakeSession,
       overrides: [microphoneProvider.overrideWithValue(mic), dataDirProvider.overrideWith((ref) async => '/data')],
     );
@@ -249,7 +307,8 @@ void main() {
     }
 
     await tester.pumpAndSettle();
-    expect(find.text('Microphone calibration'), findsOneWidget);
+    expect(find.text('Microphone calibration'), findsNothing, reason: 'nobody is asked at the start');
+    await tap('Calibrate microphone');
     expect(mic.started, isEmpty, reason: 'the microphone is not touched before "Start"');
     await tap('Start');
     expect(mic.started, isNotEmpty);
@@ -274,41 +333,42 @@ void main() {
     expect(mic.kept, [
       for (final more in [false, true, true]) ('/data/voice/$file', more),
     ], reason: 'one sample of all');
-    expect(find.text('Even (recommended)'), findsOneWidget, reason: 'the presets are offered at once');
     await tester.ensureVisible(find.text('Finish'));
     await tap('Finish');
     expect(c.read(micVoicesProvider)[''], (normal: -35.0, whisper: -52.0, shout: -15.0));
-    expect(mic.learned, 15);
-    expect(c.read(calibrationOfferProvider), isNull);
+    expect(mic.learned, 11.5);
     expect(mic.stopped, 1);
-
-    // Another microphone: offered again, "Not now" is remembered.
-    c.read(settingsProvider.notifier).set(microphoneSetting, 'usb');
-    await tester.pumpAndSettle();
-    await tap('Not now');
-    expect(find.text('Microphone calibration'), findsNothing);
-    expect(c.read(calibrationOfferProvider), isNull);
-    expect(c.read(micVoicesProvider)['usb'], (normal: null, whisper: null, shout: null));
+    expect(find.text('Usual voice: -35 dB, automatic gain +12 dB'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
   });
 
   test('presets are values of settings and depend on the microphone', () {
-    final even = micPresetValues(MicPreset.even);
+    final even = factoryValues(FactoryPreset.even);
     expect(even[micEqSetting], isFalse, reason: 'nothing is known about the voice');
     const tone = [EqPoint(125, -2), EqPoint(4000, 3)];
-    final studio = micPresetValues(MicPreset.studio, sample: const VoiceSample('v.wav', tone));
+    final studio = factoryValues(FactoryPreset.studio, sample: const VoiceSample('v.wav', tone));
     expect(studio[micEqPointsSetting], const [EqPoint(125, 0.5), EqPoint(4000, 5), EqPoint(8000, 2)]);
-    expect(micPresetValues(MicPreset.noisy)[micAutoSetting], isTrue, reason: 'a threshold would be a guess');
-    final noisy = micPresetValues(MicPreset.noisy, voice: (normal: -30, whisper: -45, shout: null), noise: true);
-    expect((noisy[micAutoSetting], noisy[micThresholdSetting], noisy[micDenoiseSetting]), (false, -49.0, true));
-    expect(noisy.containsKey(micGainSetting), isFalse, reason: 'the manual gain stays');
+    expect(factoryValues(FactoryPreset.noisy)[micGateSetting], isFalse, reason: 'a threshold would be a guess');
+    final noisy = factoryValues(
+      FactoryPreset.noisy,
+      level: -30,
+      voice: (normal: -30, whisper: -45, shout: null),
+      noise: true,
+    );
+    expect((noisy[micGateSetting], noisy[micThresholdSetting], noisy[micDenoiseSetting]), (true, -49.0, true));
+    expect(noisy[micCompressorThresholdSetting], -28, reason: 'follows the volume of the voice');
+    for (final s in [autoGainSetting, noiseSuppressionSetting, micClicksSetting, micGainSetting]) {
+      expect(noisy.containsKey(s), isFalse, reason: 'the basic settings are not touched');
+    }
   });
 
-  testWidgets('presets are listened to on the sample and chosen; the own tuning is not lost', (tester) async {
+  testWidgets('the rack: presets, an own one, A/B, the sample, knobs and meters', (tester) async {
     tester.view.physicalSize = const Size(1400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     mic
       ..voices.addAll([null, -30])
+      ..meters = const VoiceMeters(input: -12, output: -18, compressor: -6, compressorInput: -10)
       ..tone = const [EqPoint(125, 2)];
     final c = await pumpWithClient(
       tester,
@@ -321,50 +381,64 @@ void main() {
         dataDirProvider.overrideWith((ref) async => '/data'),
       ],
     );
-    final store = c.read(settingsProvider.notifier)..set(micCompressSetting, 9.0);
+    final store = c.read(settingsProvider.notifier);
     await tester.tap(find.text('Voice and microphone'));
     await tester.pump(const Duration(milliseconds: 200));
-    AppPresetTile tile(String title) =>
-        tester.widget(find.ancestor(of: find.textContaining(title), matching: find.byType(AppPresetTile)));
-    expect(tile('Own settings').selected, isTrue);
-    expect(tile('Radio host').onPlay, isNull, reason: 'there is no sample yet');
-    expect(tile('Noisy room').hint, '+45 ms');
+    await _openRack(tester);
+    expect(find.byType(AppRackModule), findsNothing, reason: 'off by default');
+    await _press(tester, find.text('Process the voice'));
+    expect(find.byType(AppRackModule), findsNWidgets(rackModules.length));
+    expect(find.text('Natural'), findsOneWidget, reason: 'the first time it starts with a preset');
+    expect(store.valueOf(micCompressorSetting), isTrue);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text('-12 dB'), findsOneWidget);
+    expect(find.text('-6 dB'), findsOneWidget, reason: 'the compressor shows its work');
 
-    Future<void> tap(String text) async {
-      final target = find.text(text);
-      await tester.ensureVisible(target);
-      await tester.pump();
-      await tester.tap(target);
-      await tester.pump();
-      await tester.pump();
-    }
+    // The compressor: its curve and a knob.
+    await _press(tester, find.text('Compressor'));
+    expect(tester.widget<AppCompressorGraph>(find.byType(AppCompressorGraph)).input.value, -10);
+    final ratio = find.widgetWithText(AppKnob, 'Ratio');
+    await tester.drag(ratio, const Offset(0, -60), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(store.valueOf(micCompressorRatioSetting), greaterThan(4));
+    expect(find.text('Changed by hand'), findsOneWidget);
 
-    await tap('Record a sample');
+    // B starts as a copy, A comes back untouched.
+    final mine = store.valueOf(micCompressorRatioSetting);
+    await _press(tester, find.text('B'));
+    await _press(tester, find.text('Changed by hand'));
+    await tester.tap(find.text('Radio host').last);
+    await tester.pumpAndSettle();
+    expect(store.valueOf(micCompressorRatioSetting), 4);
+    await _press(tester, find.text('A'));
+    expect(store.valueOf(micCompressorRatioSetting), mine);
+
+    // An own preset: saved, chosen, deleted.
+    await _press(tester, find.byTooltip('Save as a preset'));
+    await tester.enterText(find.byType(AppTextField).last, 'My voice');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('My voice'), findsOneWidget);
+    final saved = c.read(ownPresetsProvider)['My voice']!;
+    expect(saved[micCompressorRatioSetting], mine);
+    store.set(micCompressorRatioSetting, 2.5);
+    await tester.pump();
+    expect(find.text('Changed by hand'), findsOneWidget);
+    store.set(micCompressorRatioSetting, mine);
+    await tester.pump();
+    c.invalidate(ownPresetsProvider);
+    await tester.pump();
+    expect(find.text('My voice'), findsOneWidget, reason: 'kept on the device');
+    await _press(tester, find.byTooltip('Delete the preset'));
+    expect(c.read(ownPresetsProvider), isEmpty);
+
+    // The sample plays with the settings as they are.
+    expect(find.text('Play my sample'), findsNothing);
+    await _press(tester, find.text('Record a sample'));
     expect(find.textContaining('No voice was heard'), findsOneWidget);
-    await tap('Record a sample');
-    expect(mic.kept.single.$2, isFalse);
-    expect(find.text('Record the sample again'), findsOneWidget);
-
-    tile('Radio host').onPlay!();
-    await tester.pump();
-    await tester.pump();
+    await _press(tester, find.text('Record a sample'));
+    await _press(tester, find.text('Play my sample'));
     expect(mic.playing, mic.kept.single.$1);
-    expect(mic.previewed!.compress, 7);
-    expect(tile('Radio host').playing, isTrue);
-    expect(store.valueOf(micCompressSetting), 9, reason: 'only listened to');
-    // Another one takes over without a pause.
-    tile('Own settings').onPlay!();
-    await tester.pump();
-    expect((mic.playing != null, mic.previewed), (true, null), reason: 'follows the settings');
-
-    await tap('Even (recommended)');
-    expect(tile('Even').selected, isTrue);
-    expect(tile('Even').playing, isTrue);
-    expect(store.valueOf(micCompressSetting), 5);
-    expect(store.valueOf(micEqPointsSetting), const [EqPoint(125, 2)]);
-    await tap('Own settings');
-    expect(store.valueOf(micCompressSetting), 9);
-    expect(tile('Own settings').selected, isTrue);
 
     // Left the page: silence.
     await tester.tap(find.text('Notifications'));
@@ -390,24 +464,25 @@ void main() {
     AppLevelMeter meter() => tester.widget(find.byType(AppLevelMeter));
     expect(meter().level, closeTo(0.5, 0.001));
     expect(meter().mark, isNull);
-    expect(find.byType(AppSlider, skipOffstage: false), findsNWidgets(2), reason: 'the rest is folded');
+    // The basic settings are few, the rest is folded.
+    for (final label in ['Automatic gain', 'Remove mouse and keyboard clicks']) {
+      expect(find.text(label, skipOffstage: false), findsOneWidget);
+    }
+    for (final label in ['MICROPHONE GAIN', 'Call sounds', 'Calibration and voice processing']) {
+      expect(find.text(label, skipOffstage: false), findsNothing);
+    }
     await _unfold(tester);
-    AppSlider slider(int i) => tester.widget(find.byType(AppSlider, skipOffstage: false).at(i));
-    expect(slider(2).onChanged, isNull, reason: 'the threshold does not work while sensitivity is automatic');
+    expect(find.text('MICROPHONE GAIN', skipOffstage: false), findsOneWidget);
+    expect(find.text('LOW-FREQUENCY FILTER', skipOffstage: false), findsNothing, reason: 'the rack has its own');
 
-    // What calibration has found out, and what the automatic gain does about it.
-    expect(find.textContaining('automatic gain'), findsNothing);
-    c.read(micVoicesProvider.notifier).apply('', (normal: -35, whisper: null, shout: -15));
+    final store = c.read(settingsProvider.notifier)
+      ..set(micGateSetting, true)
+      ..set(micThresholdSetting, -50.0);
     await tester.pump();
-    expect(find.text('Usual voice: -35 dB, automatic gain +15 dB'), findsOneWidget);
-    expect(find.textContaining('Whisper:'), findsNothing);
-
-    final store = c.read(settingsProvider.notifier);
-    store.set(micAutoSetting, false);
+    expect(meter().mark, isNull, reason: 'the rack is off');
+    store.set(voiceRackSetting, true);
     await tester.pump();
     expect(meter().mark, closeTo(20 / 70, 0.001));
-    expect(slider(2).onChanged, isNotNull);
-    expect(find.text('-50 dB', skipOffstage: false), findsOneWidget);
 
     store.set(microphoneSetting, 'usb');
     await tester.pump();
@@ -417,7 +492,7 @@ void main() {
     await tester.tap(find.text('Hear myself').first);
     await tester.pump();
     expect(mic.listening, isTrue);
-    expect(find.text('Stop'), findsNWidgets(2), reason: 'also next to the equalizer');
+    expect(find.text('Stop'), findsOneWidget);
 
     // Left the page: the microphone is released.
     await tester.tap(find.text('Notifications'));

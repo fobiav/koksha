@@ -853,13 +853,6 @@ class L10nUk extends L10n {
       'Запишіть один раз постійний шум кімнати (вентилятор, гул), і його буде вирізано з голосу. Працює замість звичайного шумозаглушення.';
 
   @override
-  String get settingMicDenoiseAmount => 'Наскільки сильно прибирати';
-
-  @override
-  String get settingMicDenoiseAmountDescription =>
-      'Якщо занадто сильно, голос звучить глухо.';
-
-  @override
   String get micNoiseRecord => 'Записати шум';
 
   @override
@@ -3146,20 +3139,6 @@ class L10nUk extends L10n {
   String get spaceInviteWho => 'Кого запросити';
 
   @override
-  String get settingMicAuto => 'Мікрофон завжди відкритий';
-
-  @override
-  String get settingMicAutoDescription =>
-      'Порога немає, тишу забезпечує шумозаглушення. Без галочки мікрофон відкривається, лише коли звук гучніший за поріг.';
-
-  @override
-  String get settingMicThreshold => 'Поріг чутливості';
-
-  @override
-  String get settingMicThresholdDescription =>
-      'Нижче позначки на смужці мікрофон мовчить, вище — відкривається';
-
-  @override
   String get settingCallVolume => 'Гучність дзвінка';
 
   @override
@@ -3583,9 +3562,6 @@ class L10nUk extends L10n {
   @override
   String get settingMicCompressDescription =>
       'Тихе робить гучнішим, а гучне тихішим: голос звучить рівно.';
-
-  @override
-  String get settingOff => 'вимк.';
 
   @override
   String get settingMicLimiter => 'Лімітер';
@@ -5032,9 +5008,6 @@ class L10nUk extends L10n {
       'Тримає голос на одній гучності й запам\'ятовує потрібне підсилення для кожного мікрофона';
 
   @override
-  String get settingHighPassHz => 'Зрізати нижче';
-
-  @override
   String get settingHighPassSlope => 'Крутизна зрізу';
 
   @override
@@ -5084,20 +5057,6 @@ class L10nUk extends L10n {
 
   @override
   String get micEqClear => 'Прибрати всі точки';
-
-  @override
-  String get settingMicLimiterLevel => 'Поріг лімітера';
-
-  @override
-  String get settingMicLimiterLevelDescription =>
-      'Гучніше за це голос не стане.';
-
-  @override
-  String get settingMicLimiterRelease => 'Відновлення лімітера';
-
-  @override
-  String get settingMicLimiterReleaseDescription =>
-      'Як швидко після гучного звуку повертається звичайна гучність.';
 
   @override
   String get addressCopied => 'Адресу скопійовано';
@@ -5350,22 +5309,8 @@ class L10nUk extends L10n {
   String get settingsAdvanced => 'Розширені налаштування';
 
   @override
-  String get settingMicDeess => 'Пом’якшення «с» і «ш»';
-
-  @override
   String get settingMicDeessDescription =>
       'Приглушує свистячі, що ріжуть слух, решту голосу не змінює.';
-
-  @override
-  String get micPresetsTitle => 'Звучання голосу';
-
-  @override
-  String get micPresetsNote =>
-      'Натисніть ▶, щоб послухати свій зразок у кожному варіанті, і виберіть той, що подобається. Зразок зберігається лише на цьому комп’ютері.';
-
-  @override
-  String get micPresetsNoSample =>
-      'Запишіть зразок свого голосу, щоб порівняти варіанти на слух.';
 
   @override
   String get micSampleRecord => 'Записати зразок';
@@ -5382,56 +5327,19 @@ class L10nUk extends L10n {
       'Зразок не вдалося відтворити. Запишіть його знову.';
 
   @override
-  String get micPresetPlay => 'Послухати';
-
-  @override
   String get micPresetStop => 'Зупинити';
-
-  @override
-  String get micPresetRecommended => 'рекомендовано';
-
-  @override
-  String get micPresetOwn => 'Власне налаштування';
-
-  @override
-  String get micPresetOwnNote => 'Так, як ви налаштували вручну.';
-
-  @override
-  String get micPresetPlain => 'Як є';
-
-  @override
-  String get micPresetPlainNote =>
-      'Без обробки, лише захист від перевантаження.';
 
   @override
   String get micPresetNatural => 'Природний';
 
   @override
-  String get micPresetNaturalNote =>
-      'Ваш тембр без змін, лише потрібна гучність.';
-
-  @override
   String get micPresetEven => 'Рівний';
-
-  @override
-  String get micPresetEvenNote =>
-      'Шепіт і крик чути майже однаково, тембр трохи вирівняно.';
 
   @override
   String get micPresetStudio => 'Як у ведучого';
 
   @override
-  String get micPresetStudioNote => 'Щільний, теплий і чіткий голос.';
-
-  @override
   String get micPresetNoisy => 'Гучна кімната';
-
-  @override
-  String get micPresetNoisyNote => 'Прибирає клавіатуру, мишу й записаний шум.';
-
-  @override
-  String get micPresetDelayNote =>
-      'Праворуч указано, наскільки пізніше співрозмовники почують голос через обробку.';
 
   @override
   String get startFailed => 'Koksha не змогла запуститися';
@@ -5440,4 +5348,105 @@ class L10nUk extends L10n {
   String startFailedText(String file) {
     return 'Встановіть останню версію поверх цієї: акаунт і листування залишаться. Якщо не допоможе, причину записано в журналі: $file';
   }
+
+  @override
+  String get rackTitle => 'Калібрування та обробка голосу';
+
+  @override
+  String get rackOn => 'Обробляти голос';
+
+  @override
+  String get rackOnNote =>
+      'Модулі один за одним, як у звукових редакторах: еквалайзер, гейт, компресор, лімітер. Поки вимкнено, голос лишається як є.';
+
+  @override
+  String get rackModuleOn => 'Увімкнути';
+
+  @override
+  String get rackModuleOff => 'Вимкнути';
+
+  @override
+  String get rackPreset => 'Пресет';
+
+  @override
+  String get rackPresetChanged => 'Змінено вручну';
+
+  @override
+  String get rackPresetClean => 'З чистого аркуша';
+
+  @override
+  String get rackPresetSave => 'Зберегти як пресет';
+
+  @override
+  String get rackPresetName => 'Назва пресета';
+
+  @override
+  String get rackPresetDelete => 'Видалити пресет';
+
+  @override
+  String get rackSave => 'Зберегти';
+
+  @override
+  String get rackCompare => 'Порівняти два варіанти';
+
+  @override
+  String get rackSamplePlay => 'Відтворити мій зразок';
+
+  @override
+  String get rackSampleNote =>
+      'Зразок звучить із поточною обробкою, тож кожну зміну чути одразу. Зберігається лише на цьому комп’ютері.';
+
+  @override
+  String get rackInput => 'Вхід';
+
+  @override
+  String get rackOutput => 'Вихід';
+
+  @override
+  String rackDelay(String value) {
+    return 'Обробка додає затримку $value.';
+  }
+
+  @override
+  String get rackGate => 'Гейт';
+
+  @override
+  String get rackGateNote =>
+      'Тихіше за поріг (позначка на смужці гучності вище) мікрофон приглушується.';
+
+  @override
+  String get rackDeesser => 'Де-есер';
+
+  @override
+  String get rackThreshold => 'Поріг';
+
+  @override
+  String get rackReduce => 'Послаблення';
+
+  @override
+  String get rackSilence => 'тиша';
+
+  @override
+  String get rackHold => 'Утримання';
+
+  @override
+  String get rackAttack => 'Атака';
+
+  @override
+  String get rackRelease => 'Спад';
+
+  @override
+  String get rackRatio => 'Ступінь';
+
+  @override
+  String get rackKnee => 'Коліно';
+
+  @override
+  String get rackMakeup => 'Підйом';
+
+  @override
+  String get rackCeiling => 'Стеля';
+
+  @override
+  String get rackFrequency => 'Частота';
 }

@@ -13,10 +13,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use super::dsp::{Chain, voice_level};
+use super::dsp::{Chain, Meters, voice_level};
 use super::noise::{Learner, NOISE_POINTS};
 use super::spectrum::{Analyzer, Spectrum};
-use super::{AUTO_DB, PREVIEW, TestOptions, auto_gain_db, gain_for, sample, settings};
+use super::{AUTO_DB, TestOptions, auto_gain_db, gain_for, sample, settings};
 use crate::plugin;
 use crate::record::mix::Queue;
 use wasapi::{
@@ -177,6 +177,8 @@ static TEST: Mutex<Option<Test>> = Mutex::new(None);
 static LISTEN: AtomicBool = AtomicBool::new(false);
 /// The loudest sample since the last poll (`f32` as bits).
 static PEAK: AtomicU32 = AtomicU32::new(0);
+/// What the modules have been doing since the last poll.
+static METERS: Mutex<Option<Meters>> = Mutex::new(None);
 /// The noise sample being recorded.
 static LEARNER: Mutex<Option<Learner>> = Mutex::new(None);
 /// The voice being measured: volumes of its pieces, dB, and the untouched sound.
@@ -205,6 +207,7 @@ pub fn test_stop() {
     }
     LISTEN.store(false, Ordering::Relaxed);
     PEAK.store(0, Ordering::Relaxed);
+    *lock(&METERS) = None;
     lock(&ANALYZER).clear();
 }
 
@@ -244,6 +247,18 @@ pub fn test_listen(on: bool) {
 
 pub fn test_peak() -> f32 {
     f32::from_bits(PEAK.swap(0, Ordering::Relaxed))
+}
+
+pub fn test_meters() -> Meters {
+    lock(&METERS).take().unwrap_or(Meters::SILENCE)
+}
+
+/// Show what the chain did with the last chunk.
+fn show(chain: &Chain) {
+    PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
+    lock(&METERS)
+        .get_or_insert(*chain.meters())
+        .join(chain.meters());
 }
 
 pub fn test_spectrum() -> Spectrum {
@@ -334,7 +349,7 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
         }
         if shown {
             lock(&ANALYZER).after.push(&samples);
-            PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
+            show(&chain);
         }
 
         let Some((render, client)) = &output else {
@@ -426,19 +441,19 @@ fn run_sample(sound: &[f32], speaker: &str, stop: &AtomicBool) -> Result<(), was
     let mut queue = VecDeque::<u8>::new();
     while !stop.load(Ordering::Relaxed) {
         // As at the start of a call: the gain is the one for the usual voice.
-        let voice = lock(&PREVIEW).unwrap_or_else(|| *settings()).voice;
+        let voice = settings().voice;
         let start = voice.normal_db.map_or_else(auto_gain_db, gain_for);
         let mut chain = Chain::new(sample::RATE, start);
         for (i, piece) in sound.chunks(PIECE).enumerate() {
             if stop.load(Ordering::Relaxed) {
                 break;
             }
-            let now = lock(&PREVIEW).unwrap_or_else(|| *settings());
+            let now = *settings();
             let mut piece = piece.to_vec();
             lock(&ANALYZER).before.push(&piece);
             chain.process(&mut piece, 1.0, now);
             lock(&ANALYZER).after.push(&piece);
-            PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
+            show(&chain);
             PLAYED.store((i * PIECE) as u32, Ordering::Relaxed);
             queue.extend(
                 piece

@@ -34,7 +34,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
-pub use dsp::{EQ_MAX, Limiter, MicSettings, VoiceRange};
+pub use deess::DeEss;
+pub use dsp::{Compressor, EQ_MAX, Gate, Limiter, Meters, MicSettings, VoiceRange};
 pub use filter::{Band, LowCut};
 pub use noise::{NOISE_POINTS, Noise};
 pub use spectrum::Spectrum;
@@ -42,7 +43,7 @@ pub use spectrum::Spectrum;
 static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
     noise: None,
     clicks: false,
-    gate_db: None,
+    gate: None,
     gain_db: 0.0,
     low_cut: None,
     eq: [None; EQ_MAX],
@@ -52,13 +53,10 @@ static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
         normal_db: None,
         loud_db: None,
     },
-    compress: None,
+    compressor: None,
     deess: None,
     limiter: None,
 });
-
-/// Other settings for the sample only: the person is choosing.
-static PREVIEW: Mutex<Option<MicSettings>> = Mutex::new(None);
 
 /// The automatic gain found for the call microphone, dB (`f32` as bits).
 static AUTO_DB: AtomicU32 = AtomicU32::new(0);
@@ -91,12 +89,6 @@ pub fn hold_volume(on: bool) {
 
 fn settings() -> MutexGuard<'static, MicSettings> {
     SETTINGS.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-/// Let the sample be heard with these settings, the microphone keeps its own. `None`: with the same
-/// ones as the microphone.
-pub fn preview(other: Option<MicSettings>) {
-    *PREVIEW.lock().unwrap_or_else(|e| e.into_inner()) = other;
 }
 
 /// How much later the voice comes out with these settings, seconds.
@@ -193,7 +185,7 @@ pub fn voice_tone() -> Vec<Band> {
     sample::tone(&taken)
 }
 
-/// Play the sample over and over, processed like the microphone (see [`preview`]).
+/// Play the sample over and over, processed like the microphone.
 pub fn sample_play(path: &Path, speaker: String) -> std::io::Result<()> {
     let sound = sample::load(path)?;
     #[cfg(windows)]
@@ -236,6 +228,18 @@ pub fn test_level() -> f32 {
     #[cfg(not(windows))]
     let peak = 0.0;
     dsp::to_db(peak)
+}
+
+/// What every module of the test or of the sample has been doing since the last call.
+pub fn test_meters() -> Meters {
+    #[cfg(windows)]
+    {
+        windows::test_meters()
+    }
+    #[cfg(not(windows))]
+    {
+        Meters::SILENCE
+    }
 }
 
 /// The microphone sound of the test by frequency, right now.
