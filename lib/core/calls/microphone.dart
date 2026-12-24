@@ -3,6 +3,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +16,7 @@ import '../settings/settings_store.dart';
 /// What to do with the microphone sound.
 class MicEffects {
   const MicEffects({
+    this.noise,
     this.gateDb,
     this.gainDb = 0,
     this.lowCut,
@@ -23,6 +25,9 @@ class MicEffects {
     this.compress,
     this.limiter,
   });
+
+  /// The recorded noise to remove and by how much, dB.
+  final ({List<double> sample, double reduce})? noise;
 
   /// Threshold, dB; `null` means the microphone is always open.
   final double? gateDb;
@@ -62,6 +67,10 @@ abstract interface class Microphone {
   Future<void> testStart({required String microphone, required String speaker});
   void testListen(bool on);
 
+  /// Record the noise of the running test for about 4 seconds; empty if nothing
+  /// is heard.
+  Future<List<double>> learnNoise();
+
   /// Volume since the last call, dB (0 is the maximum).
   double testLevel();
 
@@ -82,6 +91,10 @@ class RustMicrophone implements Microphone {
   @override
   void setEffects(MicEffects e) => bridge.micSet(
     options: bridge.MicOptions(
+      noise: switch (e.noise) {
+        final n? => bridge.MicNoise(sample: Float32List.fromList(n.sample), reduceDb: n.reduce),
+        null => null,
+      },
       gateDb: e.gateDb,
       gainDb: e.gainDb,
       lowCut: switch (e.lowCut) {
@@ -118,6 +131,9 @@ class RustMicrophone implements Microphone {
   void testListen(bool on) => bridge.micTestListen(enabled: on);
 
   @override
+  Future<List<double>> learnNoise() => bridge.micLearnNoise();
+
+  @override
   double testLevel() => bridge.micTestLevel();
 
   @override
@@ -135,13 +151,56 @@ class RustMicrophone implements Microphone {
 
 final microphoneProvider = Provider<Microphone>((ref) => const RustMicrophone());
 
+/// Recorded noise samples: every microphone has its own (device → loudness by
+/// frequency), stored on the device next to the settings.
+class NoiseSamples extends Notifier<Map<String, List<double>>> {
+  static const key = 'calls.mic_noise_samples';
+
+  @override
+  Map<String, List<double>> build() {
+    try {
+      final raw = jsonDecode(ref.watch(settingsBackendProvider).load()[key] ?? '{}') as Map<String, dynamic>;
+      return {
+        for (final e in raw.entries) e.key: [for (final v in e.value as List) (v as num).toDouble()],
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Record the noise of the chosen microphone; `false` if nothing was heard.
+  Future<bool> record() async {
+    final device = ref.read(settingsProvider.notifier).valueOf(microphoneSetting);
+    final sample = await ref.read(microphoneProvider).learnNoise();
+    if (sample.isEmpty || !ref.mounted) return false;
+    // A tenth of a decibel is more than enough.
+    state = {
+      ...state,
+      device: [for (final v in sample) (v * 10).round() / 10],
+    };
+    unawaited(ref.read(settingsBackendProvider).save(key, jsonEncode(state)));
+    return true;
+  }
+}
+
+final noiseSamplesProvider = NotifierProvider<NoiseSamples, Map<String, List<double>>>(NoiseSamples.new);
+
+/// The sample that is being removed now: noise removal is on and the current
+/// microphone has one.
+final activeNoiseProvider = Provider<List<double>?>((ref) {
+  if (!ref.watch(microphoneProvider).supported || !readSetting(ref, micDenoiseSetting)) return null;
+  return ref.watch(noiseSamplesProvider)[readSetting(ref, microphoneSetting)];
+});
+
 /// Keeps the processing in the core equal to the settings; lives as long as the
 /// app runs.
 final micEffectsProvider = Provider<void>((ref) {
   final gate = !readSetting(ref, micAutoSetting);
   final threshold = readSetting(ref, micThresholdSetting);
   final compress = readSetting(ref, micCompressSetting);
+  final noise = ref.watch(activeNoiseProvider);
   final effects = MicEffects(
+    noise: noise == null ? null : (sample: noise, reduce: readSetting(ref, micDenoiseAmountSetting)),
     gateDb: gate ? threshold : null,
     gainDb: readSetting(ref, micGainSetting),
     lowCut: readSetting(ref, highPassSetting)

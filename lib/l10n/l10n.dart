@@ -1562,6 +1562,66 @@ abstract class L10n {
   /// **'Removes background noise: fans, keyboard, street'**
   String get settingNoiseSuppressionDescription;
 
+  /// No description provided for @settingMicDenoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove recorded noise'**
+  String get settingMicDenoise;
+
+  /// No description provided for @settingMicDenoiseDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Works instead of the usual noise suppression.'**
+  String get settingMicDenoiseDescription;
+
+  /// No description provided for @settingMicDenoiseAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'How strongly to remove'**
+  String get settingMicDenoiseAmount;
+
+  /// No description provided for @settingMicDenoiseAmountDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Too much makes the voice sound dull.'**
+  String get settingMicDenoiseAmountDescription;
+
+  /// No description provided for @micNoiseRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record noise'**
+  String get micNoiseRecord;
+
+  /// No description provided for @micNoiseRecordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Record noise again'**
+  String get micNoiseRecordAgain;
+
+  /// No description provided for @micNoiseRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, keep quiet for 4 seconds…'**
+  String get micNoiseRecording;
+
+  /// No description provided for @micNoiseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was heard. Check that the right microphone is chosen and try again.'**
+  String get micNoiseFailed;
+
+  /// No description provided for @micNoiseReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The noise of this microphone is recorded. Record it again if the noise or the microphone volume has changed.'**
+  String get micNoiseReady;
+
+  /// No description provided for @micNoiseMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No noise recorded for this microphone yet. Press the button and keep quiet for 4 seconds.'**
+  String get micNoiseMissing;
+
   /// No description provided for @settingEchoCancellation.
   ///
   /// In en, this message translates to:

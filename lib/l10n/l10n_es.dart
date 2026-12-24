@@ -819,6 +819,41 @@ class L10nEs extends L10n {
       'Elimina el ruido de fondo: ventiladores, teclado, calle';
 
   @override
+  String get settingMicDenoise => 'Eliminar el ruido grabado';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      'Graba una vez el ruido constante de tu habitación (ventilador, zumbido) y se eliminará de la voz. Funciona en lugar de la supresión de ruido habitual.';
+
+  @override
+  String get settingMicDenoiseAmount => 'Intensidad de la eliminación';
+
+  @override
+  String get settingMicDenoiseAmountDescription =>
+      'Si es excesiva, la voz suena apagada.';
+
+  @override
+  String get micNoiseRecord => 'Grabar ruido';
+
+  @override
+  String get micNoiseRecordAgain => 'Grabar ruido de nuevo';
+
+  @override
+  String get micNoiseRecording => 'Grabando, guarda silencio 4 segundos…';
+
+  @override
+  String get micNoiseFailed =>
+      'No se oyó nada. Comprueba que has elegido el micrófono correcto e inténtalo de nuevo.';
+
+  @override
+  String get micNoiseReady =>
+      'El ruido de este micrófono está grabado. Grábalo de nuevo si cambia el ruido o el volumen del micrófono.';
+
+  @override
+  String get micNoiseMissing =>
+      'Aún no hay ruido grabado para este micrófono. Pulsa el botón y guarda silencio 4 segundos.';
+
+  @override
   String get settingEchoCancellation => 'Cancelación de eco';
 
   @override

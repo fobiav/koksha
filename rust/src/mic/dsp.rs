@@ -1,7 +1,8 @@
-//! Microphone processing on top of WebRTC: low cut, equalizer, sensitivity threshold, compressor,
+//! Microphone processing on top of WebRTC: noise removal by a sample, low cut, equalizer, sensitivity threshold, compressor,
 //! gain, automatic gain and limiter. Pure sample processing without the system (tested on any platform).
 
 use super::filter::{Band, Filters, LowCut};
+use super::noise::{Noise, Remover};
 
 /// How many equalizer points there may be.
 pub const EQ_MAX: usize = 8;
@@ -9,6 +10,8 @@ pub const EQ_MAX: usize = 8;
 /// What to do with the microphone sound.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct MicSettings {
+    /// Remove the recorded noise.
+    pub noise: Option<Noise>,
     /// Below this level (dB) the microphone is silent; `None` for no threshold.
     pub gate_db: Option<f32>,
     /// Gain, dB.
@@ -56,6 +59,7 @@ pub fn to_db(level: f32) -> f32 {
 #[derive(Debug, Clone)]
 pub struct Chain {
     rate: f32,
+    noise: Remover,
     filters: Filters,
     /// The loudest sample after the filters, before the threshold.
     peak: f32,
@@ -80,6 +84,7 @@ impl Chain {
         let auto_db = auto_db.clamp(AUTO_RANGE.0, AUTO_RANGE.1);
         Self {
             rate: rate as f32,
+            noise: Remover::new(rate as f32),
             filters: Filters::new(rate as f32),
             peak: 0.0,
             envelope: 0.0,
@@ -115,6 +120,8 @@ impl Chain {
         for s in samples.iter_mut() {
             *s /= full;
         }
+        // First: the sample is of the untouched sound.
+        self.noise.process(samples, settings.noise);
         // Before the threshold: noise that is cut out must not open it.
         self.filters.set(settings.low_cut, &settings.eq);
         self.filters.process(samples);

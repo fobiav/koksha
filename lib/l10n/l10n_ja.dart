@@ -798,6 +798,37 @@ class L10nJa extends L10n {
   String get settingNoiseSuppressionDescription => 'ファン、キーボード、街の音などの雑音を取り除きます';
 
   @override
+  String get settingMicDenoise => '録音したノイズを除去';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      '部屋の一定のノイズ(ファンやハム音)を一度録音すると、声から取り除かれます。通常のノイズ抑制の代わりに働きます。';
+
+  @override
+  String get settingMicDenoiseAmount => '除去の強さ';
+
+  @override
+  String get settingMicDenoiseAmountDescription => '強すぎると声がこもって聞こえます。';
+
+  @override
+  String get micNoiseRecord => 'ノイズを録音';
+
+  @override
+  String get micNoiseRecordAgain => 'ノイズを録音し直す';
+
+  @override
+  String get micNoiseRecording => '録音中です。4秒間静かにしてください…';
+
+  @override
+  String get micNoiseFailed => '何も聞こえませんでした。正しいマイクが選ばれているか確認して、もう一度お試しください。';
+
+  @override
+  String get micNoiseReady => 'このマイクのノイズは録音済みです。ノイズやマイクの音量が変わったら録音し直してください。';
+
+  @override
+  String get micNoiseMissing => 'このマイクのノイズはまだ録音されていません。ボタンを押して4秒間静かにしてください。';
+
+  @override
   String get settingEchoCancellation => 'エコー除去';
 
   @override

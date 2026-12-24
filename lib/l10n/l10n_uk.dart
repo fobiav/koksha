@@ -818,6 +818,41 @@ class L10nUk extends L10n {
       'Прибирає фоновий шум: вентилятори, клавіатуру, вулицю';
 
   @override
+  String get settingMicDenoise => 'Прибирати записаний шум';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      'Запишіть один раз постійний шум кімнати (вентилятор, гул), і його буде вирізано з голосу. Працює замість звичайного шумозаглушення.';
+
+  @override
+  String get settingMicDenoiseAmount => 'Наскільки сильно прибирати';
+
+  @override
+  String get settingMicDenoiseAmountDescription =>
+      'Якщо занадто сильно, голос звучить глухо.';
+
+  @override
+  String get micNoiseRecord => 'Записати шум';
+
+  @override
+  String get micNoiseRecordAgain => 'Записати шум знову';
+
+  @override
+  String get micNoiseRecording => 'Триває запис, помовчіть 4 секунди…';
+
+  @override
+  String get micNoiseFailed =>
+      'Нічого не чути. Перевірте, чи вибрано потрібний мікрофон, і спробуйте ще раз.';
+
+  @override
+  String get micNoiseReady =>
+      'Шум цього мікрофона записано. Запишіть знову, якщо шум або гучність мікрофона змінилися.';
+
+  @override
+  String get micNoiseMissing =>
+      'Для цього мікрофона шум ще не записано. Натисніть кнопку й помовчіть 4 секунди.';
+
+  @override
   String get settingEchoCancellation => 'Приглушення луни';
 
   @override

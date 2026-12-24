@@ -815,6 +815,41 @@ class L10nEn extends L10n {
       'Removes background noise: fans, keyboard, street';
 
   @override
+  String get settingMicDenoise => 'Remove recorded noise';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      'Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Works instead of the usual noise suppression.';
+
+  @override
+  String get settingMicDenoiseAmount => 'How strongly to remove';
+
+  @override
+  String get settingMicDenoiseAmountDescription =>
+      'Too much makes the voice sound dull.';
+
+  @override
+  String get micNoiseRecord => 'Record noise';
+
+  @override
+  String get micNoiseRecordAgain => 'Record noise again';
+
+  @override
+  String get micNoiseRecording => 'Recording, keep quiet for 4 seconds…';
+
+  @override
+  String get micNoiseFailed =>
+      'Nothing was heard. Check that the right microphone is chosen and try again.';
+
+  @override
+  String get micNoiseReady =>
+      'The noise of this microphone is recorded. Record it again if the noise or the microphone volume has changed.';
+
+  @override
+  String get micNoiseMissing =>
+      'No noise recorded for this microphone yet. Press the button and keep quiet for 4 seconds.';
+
+  @override
   String get settingEchoCancellation => 'Echo cancellation';
 
   @override

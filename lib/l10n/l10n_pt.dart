@@ -820,6 +820,41 @@ class L10nPt extends L10n {
       'Remove ruído de fundo: ventiladores, teclado, rua';
 
   @override
+  String get settingMicDenoise => 'Remover o ruído gravado';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      'Grave uma vez o ruído constante do ambiente (ventilador, zumbido) e ele será retirado da voz. Funciona no lugar da supressão de ruído comum.';
+
+  @override
+  String get settingMicDenoiseAmount => 'Intensidade da remoção';
+
+  @override
+  String get settingMicDenoiseAmountDescription =>
+      'Em excesso, a voz fica abafada.';
+
+  @override
+  String get micNoiseRecord => 'Gravar ruído';
+
+  @override
+  String get micNoiseRecordAgain => 'Gravar ruído novamente';
+
+  @override
+  String get micNoiseRecording => 'Gravando, fique em silêncio por 4 segundos…';
+
+  @override
+  String get micNoiseFailed =>
+      'Nada foi ouvido. Verifique se o microfone certo está selecionado e tente de novo.';
+
+  @override
+  String get micNoiseReady =>
+      'O ruído deste microfone está gravado. Grave novamente se o ruído ou o volume do microfone mudar.';
+
+  @override
+  String get micNoiseMissing =>
+      'Ainda não há ruído gravado para este microfone. Pressione o botão e fique em silêncio por 4 segundos.';
+
+  @override
   String get settingEchoCancellation => 'Cancelamento de eco';
 
   @override

@@ -2,7 +2,9 @@
 
 use flutter_rust_bridge::frb;
 
-use crate::mic::{self, Band, EQ_MAX, Limiter, LowCut, MicSettings, TestOptions};
+use crate::mic::{
+    self, Band, EQ_MAX, Limiter, LowCut, MicSettings, NOISE_POINTS, Noise, TestOptions,
+};
 
 /// Whether this system supports the threshold, gain and microphone test.
 #[frb(sync)]
@@ -29,8 +31,15 @@ pub struct MicLimiter {
     pub release_ms: f32,
 }
 
+/// Noise to remove: a sample from [`mic_learn_noise`] and by how many dB to lower it.
+pub struct MicNoise {
+    pub sample: Vec<f32>,
+    pub reduce_db: f32,
+}
+
 /// Microphone processing (see [`MicSettings`]).
 pub struct MicOptions {
+    pub noise: Option<MicNoise>,
     pub gate_db: Option<f32>,
     pub gain_db: f32,
     pub low_cut: Option<MicLowCut>,
@@ -58,7 +67,16 @@ pub fn mic_set(options: MicOptions) {
             q: b.q,
         });
     }
+    let noise = options.noise.and_then(|n| {
+        // A damaged sample is as good as none.
+        let sample = <[f32; NOISE_POINTS]>::try_from(n.sample).ok()?;
+        Some(Noise {
+            sample,
+            reduce_db: n.reduce_db,
+        })
+    });
     mic::set(MicSettings {
+        noise,
         gate_db: options.gate_db,
         gain_db: options.gain_db,
         low_cut: options.low_cut.map(|c| LowCut {
@@ -111,6 +129,12 @@ pub fn mic_test_start(microphone: String, speaker: String) {
         microphone,
         speaker,
     });
+}
+
+/// Record the noise of the room from the running test (about 4 seconds, nobody speaks): loudness by
+/// frequency, dB. Empty: the test is not running or nothing is heard.
+pub fn mic_learn_noise() -> Vec<f32> {
+    mic::learn_noise().map(Vec::from).unwrap_or_default()
 }
 
 /// "Hear myself".

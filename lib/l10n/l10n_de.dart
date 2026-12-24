@@ -827,6 +827,42 @@ class L10nDe extends L10n {
       'Entfernt Hintergrundgeräusche: Lüfter, Tastatur, Straße';
 
   @override
+  String get settingMicDenoise => 'Aufgenommenes Rauschen entfernen';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      'Nimm das gleichmäßige Geräusch deines Raums (Lüfter, Brummen) einmal auf, dann wird es aus der Stimme entfernt. Ersetzt die übliche Rauschunterdrückung.';
+
+  @override
+  String get settingMicDenoiseAmount => 'Stärke der Entfernung';
+
+  @override
+  String get settingMicDenoiseAmountDescription =>
+      'Zu viel lässt die Stimme dumpf klingen.';
+
+  @override
+  String get micNoiseRecord => 'Rauschen aufnehmen';
+
+  @override
+  String get micNoiseRecordAgain => 'Rauschen neu aufnehmen';
+
+  @override
+  String get micNoiseRecording =>
+      'Aufnahme läuft, bitte 4 Sekunden still sein…';
+
+  @override
+  String get micNoiseFailed =>
+      'Es war nichts zu hören. Prüfe, ob das richtige Mikrofon gewählt ist, und versuche es erneut.';
+
+  @override
+  String get micNoiseReady =>
+      'Das Rauschen dieses Mikrofons ist aufgenommen. Nimm es neu auf, wenn sich das Rauschen oder die Mikrofonlautstärke geändert hat.';
+
+  @override
+  String get micNoiseMissing =>
+      'Für dieses Mikrofon ist noch kein Rauschen aufgenommen. Drücke die Taste und sei 4 Sekunden still.';
+
+  @override
   String get settingEchoCancellation => 'Echounterdrückung';
 
   @override

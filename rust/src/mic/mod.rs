@@ -10,6 +10,8 @@ mod dsp;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod filter;
 #[cfg_attr(not(windows), allow(dead_code))]
+mod noise;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod spectrum;
 #[cfg(windows)]
 mod volume;
@@ -21,9 +23,11 @@ use std::sync::{Mutex, MutexGuard};
 
 pub use dsp::{EQ_MAX, Limiter, MicSettings};
 pub use filter::{Band, LowCut};
+pub use noise::{NOISE_POINTS, Noise};
 pub use spectrum::Spectrum;
 
 static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
+    noise: None,
     gate_db: None,
     gain_db: 0.0,
     low_cut: None,
@@ -97,6 +101,19 @@ pub fn test_start(options: TestOptions) {
     windows::test_start(options);
     #[cfg(not(windows))]
     drop(options);
+}
+
+/// Listen to the noise of the running test for a few seconds (nobody speaks) and make a sample of
+/// it. `None`: the test is not running or nothing is heard.
+pub fn learn_noise() -> Option<[f32; NOISE_POINTS]> {
+    #[cfg(windows)]
+    {
+        windows::learn_noise()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
 }
 
 /// Whether to play the own voice to the headphones.

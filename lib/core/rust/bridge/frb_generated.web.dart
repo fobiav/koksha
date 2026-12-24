@@ -247,6 +247,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MicLowCut dco_decode_box_autoadd_mic_low_cut(dynamic raw);
 
   @protected
+  MicNoise dco_decode_box_autoadd_mic_noise(dynamic raw);
+
+  @protected
   MicOptions dco_decode_box_autoadd_mic_options(dynamic raw);
 
   @protected
@@ -538,6 +541,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MicLowCut dco_decode_mic_low_cut(dynamic raw);
 
   @protected
+  MicNoise dco_decode_mic_noise(dynamic raw);
+
+  @protected
   MicOptions dco_decode_mic_options(dynamic raw);
 
   @protected
@@ -647,6 +653,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicLowCut? dco_decode_opt_box_autoadd_mic_low_cut(dynamic raw);
+
+  @protected
+  MicNoise? dco_decode_opt_box_autoadd_mic_noise(dynamic raw);
 
   @protected
   Outage? dco_decode_opt_box_autoadd_outage(dynamic raw);
@@ -1104,6 +1113,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MicLowCut sse_decode_box_autoadd_mic_low_cut(SseDeserializer deserializer);
 
   @protected
+  MicNoise sse_decode_box_autoadd_mic_noise(SseDeserializer deserializer);
+
+  @protected
   MicOptions sse_decode_box_autoadd_mic_options(SseDeserializer deserializer);
 
   @protected
@@ -1441,6 +1453,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MicLowCut sse_decode_mic_low_cut(SseDeserializer deserializer);
 
   @protected
+  MicNoise sse_decode_mic_noise(SseDeserializer deserializer);
+
+  @protected
   MicOptions sse_decode_mic_options(SseDeserializer deserializer);
 
   @protected
@@ -1582,6 +1597,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MicLowCut? sse_decode_opt_box_autoadd_mic_low_cut(
     SseDeserializer deserializer,
   );
+
+  @protected
+  MicNoise? sse_decode_opt_box_autoadd_mic_noise(SseDeserializer deserializer);
 
   @protected
   Outage? sse_decode_opt_box_autoadd_outage(SseDeserializer deserializer);
@@ -2147,6 +2165,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_mic_noise(
+    MicNoise self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_mic_options(
     MicOptions self,
     SseSerializer serializer,
@@ -2591,6 +2615,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_mic_low_cut(MicLowCut self, SseSerializer serializer);
 
   @protected
+  void sse_encode_mic_noise(MicNoise self, SseSerializer serializer);
+
+  @protected
   void sse_encode_mic_options(MicOptions self, SseSerializer serializer);
 
   @protected
@@ -2769,6 +2796,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_mic_low_cut(
     MicLowCut? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_mic_noise(
+    MicNoise? self,
     SseSerializer serializer,
   );
 

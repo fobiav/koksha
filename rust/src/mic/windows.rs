@@ -11,8 +11,10 @@ use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use super::dsp::Chain;
+use super::noise::{Learner, NOISE_POINTS};
 use super::spectrum::{Analyzer, Spectrum};
 use super::{AUTO_DB, TestOptions, auto_gain_db, settings};
 use crate::plugin;
@@ -130,6 +132,8 @@ static TEST: Mutex<Option<Test>> = Mutex::new(None);
 static LISTEN: AtomicBool = AtomicBool::new(false);
 /// The loudest sample since the last poll (`f32` as bits).
 static PEAK: AtomicU32 = AtomicU32::new(0);
+/// The noise sample being recorded.
+static LEARNER: Mutex<Option<Learner>> = Mutex::new(None);
 /// The last sound before and after processing.
 static ANALYZER: Mutex<Analyzer> = Mutex::new(Analyzer::new());
 
@@ -153,6 +157,23 @@ pub fn test_stop() {
     LISTEN.store(false, Ordering::Relaxed);
     PEAK.store(0, Ordering::Relaxed);
     lock(&ANALYZER).clear();
+}
+
+pub fn learn_noise() -> Option<[f32; NOISE_POINTS]> {
+    /// Longer than the sample takes: the test has stopped.
+    const WAIT: Duration = Duration::from_secs(6);
+
+    *lock(&LEARNER) = Some(Learner::new(RATE as f32));
+    let start = Instant::now();
+    while start.elapsed() < WAIT && !lock(&LEARNER).as_ref().is_none_or(Learner::done) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let learner = lock(&LEARNER).take()?;
+    if learner.done() {
+        learner.sample()
+    } else {
+        None
+    }
 }
 
 pub fn test_listen(on: bool) {
@@ -235,6 +256,9 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
         }
         let now = *settings();
         lock(&ANALYZER).before.push(&samples);
+        if let Some(l) = lock(&LEARNER).as_mut() {
+            l.push(&samples);
+        }
         chain.process(&mut samples, 1.0, now);
         lock(&ANALYZER).after.push(&samples);
         // Positive `f32` compare like their bits.
