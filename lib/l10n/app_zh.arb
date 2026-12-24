@@ -1202,6 +1202,7 @@
   "stickerTelegramLink": "贴纸包链接",
   "stickerTelegramImport": "导入",
   "stickerRecent": "最近使用",
+  "stickerRecentRemove": "从最近使用中移除",
   "stickerFavorites": "收藏",
   "stickerFavoriteAdd": "添加到收藏",
   "stickerFavoriteRemove": "从收藏中移除",

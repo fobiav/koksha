@@ -4029,6 +4029,9 @@ class L10nTr extends L10n {
   String get stickerRecent => 'Son kullanılanlar';
 
   @override
+  String get stickerRecentRemove => 'Son kullanılanlardan çıkar';
+
+  @override
   String get stickerFavorites => 'Favoriler';
 
   @override

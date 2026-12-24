@@ -3915,6 +3915,9 @@ class L10nZh extends L10n {
   String get stickerRecent => '最近使用';
 
   @override
+  String get stickerRecentRemove => '从最近使用中移除';
+
+  @override
   String get stickerFavorites => '收藏';
 
   @override

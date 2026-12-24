@@ -4034,6 +4034,9 @@ class L10nUk extends L10n {
   String get stickerRecent => 'Недавні';
 
   @override
+  String get stickerRecentRemove => 'Прибрати з недавніх';
+
+  @override
   String get stickerFavorites => 'Вибране';
 
   @override

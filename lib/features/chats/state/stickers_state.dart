@@ -56,6 +56,14 @@ typedef PackSticker = ({StickerPackRef pack, Sticker sticker});
 
 const _recentMax = 24;
 
+/// One of the files, or of the pack: its earlier versions held other files, and what is in it is
+/// unknown once it is gone from the server.
+bool _isOf(PackSticker r, Set<String> sha256s, StickerPackRef? pack) =>
+    sha256s.contains(r.sticker.file.sha256) || (pack != null && _samePack(r.pack, pack));
+
+/// The address changes when a pack is edited, the name of an own one stays.
+bool _samePack(StickerPackRef a, StickerPackRef b) => a.uri == b.uri || (a.own && b.own && a.name == b.name);
+
 /// Recent stickers, newest first, the same on all devices.
 class RecentStickers extends Notifier<List<PackSticker>> {
   static const _key = 'recent_stickers';
@@ -71,9 +79,9 @@ class RecentStickers extends Notifier<List<PackSticker>> {
     ref.read(clientPrefProvider(_key).notifier).set(jsonEncode([for (final r in next) _toJson(r)])).ignore();
   }
 
-  /// Take out the stickers of a deleted pack.
-  Future<void> removeFiles(Set<String> sha256s) async {
-    final next = state.where((r) => !sha256s.contains(r.sticker.file.sha256)).toList();
+  /// Take out these stickers and everything of a deleted pack.
+  Future<void> removeFiles(Set<String> sha256s, {StickerPackRef? pack}) async {
+    final next = state.where((r) => !_isOf(r, sha256s, pack)).toList();
     if (next.length == state.length) return;
     await ref.read(clientPrefProvider(_key).notifier).set(jsonEncode([for (final r in next) _toJson(r)]));
   }
@@ -161,8 +169,8 @@ class FavoriteStickers extends Notifier<List<PackSticker>> {
 
   Future<void> remove(String sha256) => removeFiles({sha256});
 
-  Future<void> removeFiles(Set<String> sha256s) async {
-    final next = state.where((r) => !sha256s.contains(r.sticker.file.sha256)).toList();
+  Future<void> removeFiles(Set<String> sha256s, {StickerPackRef? pack}) async {
+    final next = state.where((r) => !_isOf(r, sha256s, pack)).toList();
     if (next.length != state.length) await _set(next);
   }
 
@@ -245,8 +253,8 @@ Future<void> deletePackCompletely(WidgetRef ref, StickerPackRef pack) async {
   final content = await ref.read(stickerPackProvider(pack).future).then<StickerPack?>((p) => p).catchError((_) => null);
   await client.deleteStickerPack(pack: pack);
   final files = {for (final s in content?.stickers ?? const <Sticker>[]) s.file.sha256};
-  await recent.removeFiles(files);
-  await favorites.removeFiles(files);
+  await recent.removeFiles(files, pack: pack);
+  await favorites.removeFiles(files, pack: pack);
   await cached.forget(files);
 }
 

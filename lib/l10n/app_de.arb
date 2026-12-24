@@ -1202,6 +1202,7 @@
   "stickerTelegramLink": "Link zum Paket",
   "stickerTelegramImport": "Importieren",
   "stickerRecent": "Zuletzt verwendet",
+  "stickerRecentRemove": "Aus „Zuletzt verwendet“ entfernen",
   "stickerFavorites": "Favoriten",
   "stickerFavoriteAdd": "Zu Favoriten hinzufügen",
   "stickerFavoriteRemove": "Aus Favoriten entfernen",

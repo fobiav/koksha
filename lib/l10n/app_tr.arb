@@ -1202,6 +1202,7 @@
   "stickerTelegramLink": "Paketin bağlantısı",
   "stickerTelegramImport": "İçe aktar",
   "stickerRecent": "Son kullanılanlar",
+  "stickerRecentRemove": "Son kullanılanlardan çıkar",
   "stickerFavorites": "Favoriler",
   "stickerFavoriteAdd": "Favorilere ekle",
   "stickerFavoriteRemove": "Favorilerden çıkar",

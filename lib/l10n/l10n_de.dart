@@ -4057,6 +4057,9 @@ class L10nDe extends L10n {
   String get stickerRecent => 'Zuletzt verwendet';
 
   @override
+  String get stickerRecentRemove => 'Aus „Zuletzt verwendet“ entfernen';
+
+  @override
   String get stickerFavorites => 'Favoriten';
 
   @override

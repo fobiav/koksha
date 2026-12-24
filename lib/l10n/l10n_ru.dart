@@ -4034,6 +4034,9 @@ class L10nRu extends L10n {
   String get stickerRecent => 'Недавние';
 
   @override
+  String get stickerRecentRemove => 'Убрать из недавних';
+
+  @override
   String get stickerFavorites => 'Избранное';
 
   @override

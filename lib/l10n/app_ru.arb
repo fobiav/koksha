@@ -1202,6 +1202,7 @@
   "stickerTelegramLink": "Ссылка на набор",
   "stickerTelegramImport": "Перенести",
   "stickerRecent": "Недавние",
+  "stickerRecentRemove": "Убрать из недавних",
   "stickerFavorites": "Избранное",
   "stickerFavoriteAdd": "Добавить в избранное",
   "stickerFavoriteRemove": "Убрать из избранного",

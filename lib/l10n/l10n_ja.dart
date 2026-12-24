@@ -3945,6 +3945,9 @@ class L10nJa extends L10n {
   String get stickerRecent => '最近使ったもの';
 
   @override
+  String get stickerRecentRemove => '最近使ったものから外す';
+
+  @override
   String get stickerFavorites => 'お気に入り';
 
   @override

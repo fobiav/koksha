@@ -1202,6 +1202,7 @@
   "stickerTelegramLink": "セットへのリンク",
   "stickerTelegramImport": "取り込む",
   "stickerRecent": "最近使ったもの",
+  "stickerRecentRemove": "最近使ったものから外す",
   "stickerFavorites": "お気に入り",
   "stickerFavoriteAdd": "お気に入りに追加",
   "stickerFavoriteRemove": "お気に入りから外す",

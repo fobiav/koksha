@@ -4032,6 +4032,9 @@ class L10nEn extends L10n {
   String get stickerRecent => 'Recent';
 
   @override
+  String get stickerRecentRemove => 'Remove from recent';
+
+  @override
   String get stickerFavorites => 'Favorites';
 
   @override

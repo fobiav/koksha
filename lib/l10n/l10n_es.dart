@@ -4045,6 +4045,9 @@ class L10nEs extends L10n {
   String get stickerRecent => 'Recientes';
 
   @override
+  String get stickerRecentRemove => 'Quitar de recientes';
+
+  @override
   String get stickerFavorites => 'Favoritos';
 
   @override

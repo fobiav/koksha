@@ -7322,6 +7322,12 @@ abstract class L10n {
   /// **'Recent'**
   String get stickerRecent;
 
+  /// No description provided for @stickerRecentRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from recent'**
+  String get stickerRecentRemove;
+
   /// No description provided for @stickerFavorites.
   ///
   /// In en, this message translates to:
