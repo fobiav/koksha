@@ -4,7 +4,7 @@ on:
     branches: [claude/project-thread-q66qki]
 jobs:
   click:
-    runs-on: windows-2022
+    runs-on: windows-2025
     strategy:
       fail-fast: false
       matrix:
