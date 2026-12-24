@@ -917,7 +917,7 @@ abstract class L10n {
   /// No description provided for @authInviteWrong.
   ///
   /// In en, this message translates to:
-  /// **'Wrong invite code'**
+  /// **'The invite code is wrong or already used'**
   String get authInviteWrong;
 
   /// No description provided for @authBadInput.
@@ -1595,7 +1595,7 @@ abstract class L10n {
   /// No description provided for @serversCopyInvite.
   ///
   /// In en, this message translates to:
-  /// **'Copy invite code'**
+  /// **'Copy code'**
   String get serversCopyInvite;
 
   /// No description provided for @serversInviteCopied.
@@ -2075,7 +2075,7 @@ abstract class L10n {
   /// No description provided for @serversInvite.
   ///
   /// In en, this message translates to:
-  /// **'Invite code: {code}'**
+  /// **'Code for the first account: {code}'**
   String serversInvite(String code);
 
   /// No description provided for @serversBackupSaved.
@@ -2546,17 +2546,11 @@ abstract class L10n {
   /// **'Stop'**
   String get hostStop;
 
-  /// No description provided for @hostCopyLink.
+  /// No description provided for @hostInviteHint.
   ///
   /// In en, this message translates to:
-  /// **'Copy invite'**
-  String get hostCopyLink;
-
-  /// No description provided for @hostLinkCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite link copied'**
-  String get hostLinkCopied;
+  /// **'Sign up on it first, then invite friends with one-time links: menu → Invite a friend.'**
+  String get hostInviteHint;
 
   /// No description provided for @hostLine.
   ///
@@ -7979,13 +7973,13 @@ abstract class L10n {
   /// No description provided for @setInvite.
   ///
   /// In en, this message translates to:
-  /// **'Invite code'**
+  /// **'Server code'**
   String get setInvite;
 
   /// No description provided for @setInviteHelp.
   ///
   /// In en, this message translates to:
-  /// **'Needed to sign up by code.'**
+  /// **'The first account signs up with it. Other people come with one-time invites.'**
   String get setInviteHelp;
 
   /// No description provided for @setFileMax.
@@ -8282,6 +8276,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Each link works for one person: they sign up with it and appear in your contacts right away. People you invite cannot invite others.'**
   String get inviteOnceText;
+
+  /// No description provided for @inviteOnceAdminText.
+  ///
+  /// In en, this message translates to:
+  /// **'Each link works for one person: they sign up with it and appear in your contacts right away. The people you invite can invite others the same way, but their guests cannot.'**
+  String get inviteOnceAdminText;
 
   /// No description provided for @inviteOnceCreate.
   ///

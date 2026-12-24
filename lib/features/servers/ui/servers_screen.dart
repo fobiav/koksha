@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -73,7 +72,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       AppMenuItem('update', l.serversUpdate, icon: AppIcons.update),
       AppMenuItem('status', l.serversStatus, icon: AppIcons.check),
       AppMenuItem('backup', l.serversBackup, icon: AppIcons.backup),
-      if (s.invite.isNotEmpty) AppMenuItem('invite', l.serversCopyInvite, icon: AppIcons.copy),
       AppMenuItem('remove', l.serversRemove, icon: AppIcons.delete, danger: true),
     ]);
     if (!mounted) return;
@@ -86,9 +84,6 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         await _run(s, DeployAction.status);
       case 'backup':
         await _run(s, DeployAction.backup);
-      case 'invite':
-        await Clipboard.setData(ClipboardData(text: s.invite));
-        if (mounted) showAppToast(context, l.serversInviteCopied, tone: AppStatusTone.success);
       case 'remove':
         await _remove(s);
     }

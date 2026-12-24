@@ -462,7 +462,7 @@ class L10nEn extends L10n {
   String get authNameTaken => 'This name is taken';
 
   @override
-  String get authInviteWrong => 'Wrong invite code';
+  String get authInviteWrong => 'The invite code is wrong or already used';
 
   @override
   String get authBadInput => 'Check the name and password';
@@ -834,7 +834,7 @@ class L10nEn extends L10n {
   String get serversBackup => 'Back up';
 
   @override
-  String get serversCopyInvite => 'Copy invite code';
+  String get serversCopyInvite => 'Copy code';
 
   @override
   String get serversInviteCopied => 'Code copied';
@@ -1090,7 +1090,7 @@ class L10nEn extends L10n {
 
   @override
   String serversInvite(String code) {
-    return 'Invite code: $code';
+    return 'Code for the first account: $code';
   }
 
   @override
@@ -1356,10 +1356,8 @@ class L10nEn extends L10n {
   String get hostStop => 'Stop';
 
   @override
-  String get hostCopyLink => 'Copy invite';
-
-  @override
-  String get hostLinkCopied => 'Invite link copied';
+  String get hostInviteHint =>
+      'Sign up on it first, then invite friends with one-time links: menu → Invite a friend.';
 
   @override
   String hostLine(String domain, String url) {
@@ -4421,10 +4419,11 @@ class L10nEn extends L10n {
   String get setRegistrationHelp => 'Who can create an account on the server.';
 
   @override
-  String get setInvite => 'Invite code';
+  String get setInvite => 'Server code';
 
   @override
-  String get setInviteHelp => 'Needed to sign up by code.';
+  String get setInviteHelp =>
+      'The first account signs up with it. Other people come with one-time invites.';
 
   @override
   String get setFileMax => 'Largest file, MB';
@@ -4598,6 +4597,10 @@ class L10nEn extends L10n {
   @override
   String get inviteOnceText =>
       'Each link works for one person: they sign up with it and appear in your contacts right away. People you invite cannot invite others.';
+
+  @override
+  String get inviteOnceAdminText =>
+      'Each link works for one person: they sign up with it and appear in your contacts right away. The people you invite can invite others the same way, but their guests cannot.';
 
   @override
   String get inviteOnceCreate => 'Create a one-time link';

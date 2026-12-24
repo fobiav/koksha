@@ -455,7 +455,7 @@ class L10nZh extends L10n {
   String get authNameTaken => '该名字已被占用';
 
   @override
-  String get authInviteWrong => '邀请码错误';
+  String get authInviteWrong => '邀请码错误或已被使用';
 
   @override
   String get authBadInput => '请检查名字和密码';
@@ -812,7 +812,7 @@ class L10nZh extends L10n {
   String get serversBackup => '备份';
 
   @override
-  String get serversCopyInvite => '复制邀请码';
+  String get serversCopyInvite => '复制代码';
 
   @override
   String get serversInviteCopied => '邀请码已复制';
@@ -1062,7 +1062,7 @@ class L10nZh extends L10n {
 
   @override
   String serversInvite(String code) {
-    return '邀请码：$code';
+    return '首个账号的注册码：$code';
   }
 
   @override
@@ -1316,10 +1316,7 @@ class L10nZh extends L10n {
   String get hostStop => '停止';
 
   @override
-  String get hostCopyLink => '复制邀请';
-
-  @override
-  String get hostLinkCopied => '邀请链接已复制';
+  String get hostInviteHint => '请先自己注册，然后用一次性链接邀请好友：菜单 →“邀请朋友”。';
 
   @override
   String hostLine(String domain, String url) {
@@ -4303,10 +4300,10 @@ class L10nZh extends L10n {
   String get setRegistrationHelp => '谁可以在服务器上创建账号。';
 
   @override
-  String get setInvite => '邀请码';
+  String get setInvite => '服务器代码';
 
   @override
-  String get setInviteHelp => '凭邀请码注册时需要。';
+  String get setInviteHelp => '首个账号用它注册，其他人通过一次性邀请加入。';
 
   @override
   String get setFileMax => '最大文件，MB';
@@ -4465,6 +4462,10 @@ class L10nZh extends L10n {
 
   @override
   String get inviteOnceText => '每个链接只供一人使用：对方用它注册后会立即出现在你的联系人中。你邀请的人不能再邀请别人。';
+
+  @override
+  String get inviteOnceAdminText =>
+      '每个链接只供一人使用：对方用它注册后会立即出现在你的联系人中。你邀请的人也能这样邀请别人，但他们的客人不能。';
 
   @override
   String get inviteOnceCreate => '创建一次性链接';

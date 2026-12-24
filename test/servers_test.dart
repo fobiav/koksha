@@ -208,7 +208,7 @@ void main() {
     expect(deploy.lastOptions!.domain, '1-2-3-4.sslip.io');
     expect(deploy.lastOptions!.image, isNull);
     expect(find.text('The server is running: https://1-2-3-4.sslip.io'), findsOneWidget);
-    expect(find.text('Invite code: abc123'), findsOneWidget);
+    expect(find.text('Code for the first account: abc123'), findsOneWidget);
 
     await tester.tap(find.text('Sign up on it'));
     await tester.pumpAndSettle();

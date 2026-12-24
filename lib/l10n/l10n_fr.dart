@@ -464,7 +464,8 @@ class L10nFr extends L10n {
   String get authNameTaken => 'Ce nom est déjà pris';
 
   @override
-  String get authInviteWrong => 'Code d\'invitation incorrect';
+  String get authInviteWrong =>
+      'Le code d\'invitation est incorrect ou déjà utilisé';
 
   @override
   String get authBadInput => 'Vérifiez le nom et le mot de passe';
@@ -841,7 +842,7 @@ class L10nFr extends L10n {
   String get serversBackup => 'Sauvegarder';
 
   @override
-  String get serversCopyInvite => 'Copier le code d\'invitation';
+  String get serversCopyInvite => 'Copier le code';
 
   @override
   String get serversInviteCopied => 'Code copié';
@@ -1099,7 +1100,7 @@ class L10nFr extends L10n {
 
   @override
   String serversInvite(String code) {
-    return 'Code d\'invitation : $code';
+    return 'Code pour le premier compte : $code';
   }
 
   @override
@@ -1370,10 +1371,8 @@ class L10nFr extends L10n {
   String get hostStop => 'Arrêter';
 
   @override
-  String get hostCopyLink => 'Copier l\'invitation';
-
-  @override
-  String get hostLinkCopied => 'Lien d\'invitation copié';
+  String get hostInviteHint =>
+      'Inscrivez-vous d\'abord, puis invitez vos amis avec des liens à usage unique : menu → « Inviter un ami ».';
 
   @override
   String hostLine(String domain, String url) {
@@ -4457,10 +4456,11 @@ class L10nFr extends L10n {
   String get setRegistrationHelp => 'Qui peut créer un compte sur le serveur.';
 
   @override
-  String get setInvite => 'Code d\'invitation';
+  String get setInvite => 'Code du serveur';
 
   @override
-  String get setInviteHelp => 'Nécessaire pour s\'inscrire avec un code.';
+  String get setInviteHelp =>
+      'Le premier compte s\'inscrit avec. Les autres arrivent avec des invitations à usage unique.';
 
   @override
   String get setFileMax => 'Taille maximale d\'un fichier, Mo';
@@ -4637,6 +4637,10 @@ class L10nFr extends L10n {
   @override
   String get inviteOnceText =>
       'Chaque lien sert à une seule personne : elle s\'inscrit avec et apparaît aussitôt dans vos contacts. Vos invités ne pourront inviter personne.';
+
+  @override
+  String get inviteOnceAdminText =>
+      'Chaque lien sert à une seule personne : elle s\'inscrit avec et apparaît aussitôt dans vos contacts. Vos invités pourront inviter de la même façon, mais pas leurs invités.';
 
   @override
   String get inviteOnceCreate => 'Créer un lien à usage unique';

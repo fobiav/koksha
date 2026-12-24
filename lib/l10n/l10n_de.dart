@@ -466,7 +466,8 @@ class L10nDe extends L10n {
   String get authNameTaken => 'Dieser Name ist vergeben';
 
   @override
-  String get authInviteWrong => 'Falscher Einladungscode';
+  String get authInviteWrong =>
+      'Der Einladungscode ist falsch oder schon benutzt';
 
   @override
   String get authBadInput => 'Prüfe Name und Passwort';
@@ -845,7 +846,7 @@ class L10nDe extends L10n {
   String get serversBackup => 'Sichern';
 
   @override
-  String get serversCopyInvite => 'Einladungscode kopieren';
+  String get serversCopyInvite => 'Code kopieren';
 
   @override
   String get serversInviteCopied => 'Code kopiert';
@@ -1103,7 +1104,7 @@ class L10nDe extends L10n {
 
   @override
   String serversInvite(String code) {
-    return 'Einladungscode: $code';
+    return 'Code für das erste Konto: $code';
   }
 
   @override
@@ -1371,10 +1372,8 @@ class L10nDe extends L10n {
   String get hostStop => 'Stoppen';
 
   @override
-  String get hostCopyLink => 'Einladung kopieren';
-
-  @override
-  String get hostLinkCopied => 'Einladungslink kopiert';
+  String get hostInviteHint =>
+      'Registriere dich zuerst selbst und lade dann Freunde mit Einmal-Links ein: Menü → „Freund einladen“.';
 
   @override
   String hostLine(String domain, String url) {
@@ -4449,10 +4448,11 @@ class L10nDe extends L10n {
       'Wer auf dem Server ein Konto erstellen darf.';
 
   @override
-  String get setInvite => 'Einladungscode';
+  String get setInvite => 'Servercode';
 
   @override
-  String get setInviteHelp => 'Nötig für die Registrierung mit Code.';
+  String get setInviteHelp =>
+      'Damit registriert sich das erste Konto. Alle anderen kommen mit Einmal-Einladungen.';
 
   @override
   String get setFileMax => 'Größte Datei, MB';
@@ -4629,6 +4629,10 @@ class L10nDe extends L10n {
   @override
   String get inviteOnceText =>
       'Jeder Link gilt für eine Person: Sie registriert sich damit und erscheint sofort in deinen Kontakten. Deine Gäste können niemanden einladen.';
+
+  @override
+  String get inviteOnceAdminText =>
+      'Jeder Link gilt für eine Person: Sie registriert sich damit und erscheint sofort in deinen Kontakten. Deine Gäste können genauso andere einladen, deren Gäste aber nicht.';
 
   @override
   String get inviteOnceCreate => 'Einmal-Link erstellen';

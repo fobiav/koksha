@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +10,7 @@ import '../../../ui/theme/tokens.dart';
 import '../data/host_repository.dart';
 import '../state/host_server.dart';
 
-/// "Server on this computer": create, start, stop, invite people.
+/// "Server on this computer": create, start, stop, sign up.
 class HostCard extends ConsumerWidget {
   const HostCard({super.key, required this.onRegister});
 
@@ -60,6 +59,7 @@ class HostCard extends ConsumerWidget {
             AppText.muted(info != null ? l.hostLine(choice.domain, info.url) : l.hostDomain(choice.domain)),
             AppText.caption(choice.relay != null ? l.hostViaRelay(choice.relay!) : l.hostLocalOnly),
             if (info != null && info.relayed) _DirectLine(direct: info.direct),
+            if (info != null) AppText.caption(l.hostInviteHint),
             if (st?.error case final e?) ...[
               const AppGap.s(),
               AppStatus(tone: AppStatusTone.danger, text: describeError(e, l)),
@@ -77,15 +77,6 @@ class HostCard extends ConsumerWidget {
                     onPressed: ctl.start,
                   )
                 else ...[
-                  AppButton(
-                    label: l.hostCopyLink,
-                    icon: AppIcons.copy,
-                    variant: AppButtonVariant.secondary,
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: info.inviteLink));
-                      if (context.mounted) showAppToast(context, l.hostLinkCopied, tone: AppStatusTone.success);
-                    },
-                  ),
                   AppButton(
                     label: l.serversRegister,
                     icon: AppIcons.personAdd,

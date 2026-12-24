@@ -462,7 +462,8 @@ class L10nEs extends L10n {
   String get authNameTaken => 'Este nombre está ocupado';
 
   @override
-  String get authInviteWrong => 'Código de invitación incorrecto';
+  String get authInviteWrong =>
+      'El código de invitación es incorrecto o ya se usó';
 
   @override
   String get authBadInput => 'Comprueba el nombre y la contraseña';
@@ -837,7 +838,7 @@ class L10nEs extends L10n {
   String get serversBackup => 'Hacer copia';
 
   @override
-  String get serversCopyInvite => 'Copiar código de invitación';
+  String get serversCopyInvite => 'Copiar código';
 
   @override
   String get serversInviteCopied => 'Código copiado';
@@ -1095,7 +1096,7 @@ class L10nEs extends L10n {
 
   @override
   String serversInvite(String code) {
-    return 'Código de invitación: $code';
+    return 'Código para la primera cuenta: $code';
   }
 
   @override
@@ -1365,10 +1366,8 @@ class L10nEs extends L10n {
   String get hostStop => 'Detener';
 
   @override
-  String get hostCopyLink => 'Copiar invitación';
-
-  @override
-  String get hostLinkCopied => 'Enlace de invitación copiado';
+  String get hostInviteHint =>
+      'Regístrate primero tú y luego invita a tus amigos con enlaces de un solo uso: menú → «Invitar a un amigo».';
 
   @override
   String hostLine(String domain, String url) {
@@ -4439,10 +4438,11 @@ class L10nEs extends L10n {
       'Quién puede crear una cuenta en el servidor.';
 
   @override
-  String get setInvite => 'Código de invitación';
+  String get setInvite => 'Código del servidor';
 
   @override
-  String get setInviteHelp => 'Necesario para registrarse con código.';
+  String get setInviteHelp =>
+      'Con él se registra la primera cuenta. Los demás llegan con invitaciones de un solo uso.';
 
   @override
   String get setFileMax => 'Archivo más grande, MB';
@@ -4618,6 +4618,10 @@ class L10nEs extends L10n {
   @override
   String get inviteOnceText =>
       'Cada enlace sirve para una persona: se registra con él y aparece enseguida en tus contactos. Quienes invites no podrán invitar a otros.';
+
+  @override
+  String get inviteOnceAdminText =>
+      'Cada enlace sirve para una persona: se registra con él y aparece enseguida en tus contactos. Quienes invites podrán invitar a otros igual, pero sus invitados no.';
 
   @override
   String get inviteOnceCreate => 'Crear un enlace de un solo uso';

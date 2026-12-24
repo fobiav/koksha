@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/accounts/profile.dart';
 import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
@@ -100,17 +101,17 @@ class _PersonalState extends State<_Personal> {
 
 /// Links for one person each: a new one is copied at once, unused ones can be
 /// copied again or cancelled.
-class _OneTime extends StatefulWidget {
+class _OneTime extends ConsumerStatefulWidget {
   const _OneTime({required this.client, required this.unused});
 
   final KokshaClient client;
   final List<OneTimeInviteLink> unused;
 
   @override
-  State<_OneTime> createState() => _OneTimeState();
+  ConsumerState<_OneTime> createState() => _OneTimeState();
 }
 
-class _OneTimeState extends State<_OneTime> {
+class _OneTimeState extends ConsumerState<_OneTime> {
   late var _unused = widget.unused;
   var _busy = false;
 
@@ -146,11 +147,13 @@ class _OneTimeState extends State<_OneTime> {
 
   @override
   Widget build(BuildContext context) {
+    final admin = ref.watch(myProfileProvider).value?.admin ?? false;
     final l = L10n.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppText.muted(l.inviteOnceText),
+        // Guests of an administrator may invite too.
+        AppText.muted(admin ? l.inviteOnceAdminText : l.inviteOnceText),
         const AppGap.m(),
         Align(
           alignment: Alignment.centerLeft,
