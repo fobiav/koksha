@@ -825,6 +825,97 @@ class L10nZh extends L10n {
   String get micNoiseMissing => '此麦克风尚未录制噪音。请按下按钮并保持安静 4 秒。';
 
   @override
+  String get micCalTitle => '麦克风校准';
+
+  @override
+  String get micCalOpen => '校准麦克风';
+
+  @override
+  String get micCalNote => '录制房间噪音,并根据您的正常说话、耳语和大喊调整音量。';
+
+  @override
+  String get micCalInCall => '通话期间不可用。';
+
+  @override
+  String get micCalIntro =>
+      '应用将了解您的麦克风:先录制房间噪音,然后您用正常声音、耳语和大声朗读一段短文。大约需要一分钟。您随时可以在“语音和麦克风”中重新校准。';
+
+  @override
+  String get micCalStart => '开始';
+
+  @override
+  String get micCalLater => '以后再说';
+
+  @override
+  String micCalStep(int step, int total) {
+    return '第 $step 步,共 $total 步';
+  }
+
+  @override
+  String get micCalQuiet => '安静';
+
+  @override
+  String get micCalQuietText => '请保持安静 4 秒:将录制房间噪音并从语音中去除。';
+
+  @override
+  String get micCalNormal => '正常声音';
+
+  @override
+  String get micCalNormalText => '按“录制”,像平时和朋友聊天那样朗读。';
+
+  @override
+  String get micCalReadNormal =>
+      '那天早晨,城市里很安静。商店刚刚开门,街上飘着新鲜面包的香味。我端着咖啡坐在窗边,看着路上的行人,心想美好的一天总是从一次愉快的聊天开始。';
+
+  @override
+  String get micCalWhisper => '耳语';
+
+  @override
+  String get micCalWhisperText => '现在用耳语朗读,就像旁边有人在睡觉。';
+
+  @override
+  String get micCalReadWhisper => '请小声一点,孩子们已经睡着了。我们轻声说话,把走廊的灯也关掉吧。';
+
+  @override
+  String get micCalShout => '大喊';
+
+  @override
+  String get micCalShoutText => '大声说出来,就像游戏正激烈的时候。';
+
+  @override
+  String get micCalReadShout => '快过来!我们赢了!真不敢相信,我们真的赢了!';
+
+  @override
+  String get micCalDone => '完成';
+
+  @override
+  String get micCalDoneText => '麦克风已调好,自动增益已开启。请听听自己的声音,最好戴上耳机。';
+
+  @override
+  String get micCalFinish => '结束';
+
+  @override
+  String get micCalSkip => '跳过此步';
+
+  @override
+  String get micCalRecord => '录制';
+
+  @override
+  String get micCalAgain => '再试一次';
+
+  @override
+  String get micCalListening => '正在聆听…';
+
+  @override
+  String get micCalNothing => '没有听到说话声。请靠近麦克风,或检查是否选择了正确的麦克风。';
+
+  @override
+  String get micCalTooLoud => '几乎和正常声音一样大。请试着更轻地耳语。';
+
+  @override
+  String get micCalTooQuiet => '几乎和正常声音一样小。请试着更大声。';
+
+  @override
   String get settingEchoCancellation => '回声消除';
 
   @override

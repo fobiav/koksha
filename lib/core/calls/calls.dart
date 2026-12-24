@@ -273,6 +273,11 @@ const keySwitchDelay = Duration(milliseconds: 600);
 /// How long to wait for someone in a direct chat or group before hanging up.
 const aloneLimit = Duration(minutes: 5);
 
+/// What the call should hear from me and play to me.
+final _selfProvider = Provider<(bool, bool)>(
+  (ref) => (ref.watch(micOpenProvider), ref.watch(selfAudioProvider.select((x) => x.deafened))),
+);
+
 class ActiveCallController extends Notifier<ActiveCall?> {
   CallEngine? _engine;
   StreamSubscription<void>? _engineSub;
@@ -309,8 +314,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         unawaited(_engine?.setDevices(devices).catchError((Object _) {}));
       }
     });
-    ref.listen(selfAudioProvider, (_, next) => unawaited(_applySelf(next)));
-    ref.listen(micListeningProvider, (_, _) => unawaited(_applySelf(ref.read(selfAudioProvider))));
+    // One subscription to both: turning the sound off changes the microphone too.
+    ref.listen(_selfProvider, (_, _) => unawaited(_applySelf(ref.read(selfAudioProvider))));
     ref.onDispose(_teardown);
     ref.onDispose(_callData.close);
     return null;
@@ -505,7 +510,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       // While I listen to myself in the microphone test, the call does not hear
       // me. When a voice channel admin has muted me, I stay silent until they
       // unmute.
-      final on = self.mic && !ref.read(micListeningProvider) && !mutedByAdmin;
+      final on = ref.read(micOpenProvider) && !mutedByAdmin;
       if (state?.micOn != on) await e.setMicrophone(on);
       state = state?.copyWith(micOn: on);
     } catch (_) {

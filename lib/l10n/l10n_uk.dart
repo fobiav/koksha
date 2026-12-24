@@ -853,6 +853,107 @@ class L10nUk extends L10n {
       'Для цього мікрофона шум ще не записано. Натисніть кнопку й помовчіть 4 секунди.';
 
   @override
+  String get micCalTitle => 'Калібрування мікрофона';
+
+  @override
+  String get micCalOpen => 'Відкалібрувати мікрофон';
+
+  @override
+  String get micCalNote =>
+      'Запише шум кімнати й підлаштує гучність під ваш звичайний голос, шепіт і крик.';
+
+  @override
+  String get micCalInCall => 'Під час дзвінка недоступно.';
+
+  @override
+  String get micCalIntro =>
+      'Програма дізнається, як звучить ваш мікрофон: запише шум кімнати, потім ви прочитаєте короткий текст звичайним голосом, пошепки та голосно. Це займе близько хвилини. Пройти знову можна будь-коли в розділі «Голос і мікрофон».';
+
+  @override
+  String get micCalStart => 'Почати';
+
+  @override
+  String get micCalLater => 'Не зараз';
+
+  @override
+  String micCalStep(int step, int total) {
+    return 'Крок $step з $total';
+  }
+
+  @override
+  String get micCalQuiet => 'Тиша';
+
+  @override
+  String get micCalQuietText =>
+      'Помовчіть 4 секунди: шум кімнати запишеться й буде прибраний із голосу.';
+
+  @override
+  String get micCalNormal => 'Звичайний голос';
+
+  @override
+  String get micCalNormalText =>
+      'Натисніть «Записати» і прочитайте текст так, як зазвичай говорите з друзями.';
+
+  @override
+  String get micCalReadNormal =>
+      'Того ранку в місті було тихо. Крамниці щойно відчинялися, а вулицею линув запах свіжого хліба. Я взяв каву, сів біля вікна й подумав, що гарний день починається з гарної розмови.';
+
+  @override
+  String get micCalWhisper => 'Шепіт';
+
+  @override
+  String get micCalWhisperText =>
+      'Тепер прочитайте це пошепки, ніби поруч хтось спить.';
+
+  @override
+  String get micCalReadWhisper =>
+      'Тихіше, будь ласка, діти вже сплять. Говорімо пошепки й вимкнімо світло в коридорі.';
+
+  @override
+  String get micCalShout => 'Крик';
+
+  @override
+  String get micCalShoutText => 'Скажіть це голосно, як у розпал гри.';
+
+  @override
+  String get micCalReadShout =>
+      'Швидше сюди! Ми перемогли! Не можу повірити, ми справді перемогли!';
+
+  @override
+  String get micCalDone => 'Готово';
+
+  @override
+  String get micCalDoneText =>
+      'Мікрофон налаштовано, автопідсилення ввімкнено. Послухайте себе, краще в навушниках.';
+
+  @override
+  String get micCalFinish => 'Завершити';
+
+  @override
+  String get micCalSkip => 'Пропустити крок';
+
+  @override
+  String get micCalRecord => 'Записати';
+
+  @override
+  String get micCalAgain => 'Спробувати ще раз';
+
+  @override
+  String get micCalListening => 'Слухаю…';
+
+  @override
+  String get micCalNothing =>
+      'Голосу не чути. Говоріть ближче до мікрофона або перевірте, чи вибрано потрібний.';
+
+  @override
+  String get micCalTooLoud =>
+      'Це майже так само голосно, як звичайний голос. Спробуйте шепотіти тихіше.';
+
+  @override
+  String get micCalTooQuiet =>
+      'Це майже так само тихо, як звичайний голос. Спробуйте голосніше.';
+
+  @override
   String get settingEchoCancellation => 'Приглушення луни';
 
   @override

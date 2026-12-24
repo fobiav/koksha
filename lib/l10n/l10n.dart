@@ -1622,6 +1622,180 @@ abstract class L10n {
   /// **'No noise recorded for this microphone yet. Press the button and keep quiet for 4 seconds.'**
   String get micNoiseMissing;
 
+  /// No description provided for @micCalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone calibration'**
+  String get micCalTitle;
+
+  /// No description provided for @micCalOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrate microphone'**
+  String get micCalOpen;
+
+  /// No description provided for @micCalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Records the noise of the room and tunes the volume to your usual voice, whisper and shout.'**
+  String get micCalNote;
+
+  /// No description provided for @micCalInCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available during a call.'**
+  String get micCalInCall;
+
+  /// No description provided for @micCalIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The app will learn how your microphone sounds: it will record the noise of the room, then you will read a short text in your usual voice, whisper and shout. It takes about a minute. You can do it again at any time in “Voice and microphone”.'**
+  String get micCalIntro;
+
+  /// No description provided for @micCalStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get micCalStart;
+
+  /// No description provided for @micCalLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get micCalLater;
+
+  /// No description provided for @micCalStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String micCalStep(int step, int total);
+
+  /// No description provided for @micCalQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence'**
+  String get micCalQuiet;
+
+  /// No description provided for @micCalQuietText.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.'**
+  String get micCalQuietText;
+
+  /// No description provided for @micCalNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual voice'**
+  String get micCalNormal;
+
+  /// No description provided for @micCalNormalText.
+  ///
+  /// In en, this message translates to:
+  /// **'Press “Record” and read the text the way you usually talk to friends.'**
+  String get micCalNormalText;
+
+  /// No description provided for @micCalReadNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'It was quiet in the city that morning. Shops were just opening, and the smell of fresh bread drifted down the street. I took my coffee, sat by the window and thought that a good day starts with a good talk.'**
+  String get micCalReadNormal;
+
+  /// No description provided for @micCalWhisper.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper'**
+  String get micCalWhisper;
+
+  /// No description provided for @micCalWhisperText.
+  ///
+  /// In en, this message translates to:
+  /// **'Now read this in a whisper, as if someone is asleep nearby.'**
+  String get micCalWhisperText;
+
+  /// No description provided for @micCalReadWhisper.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet, please, the children are asleep. Let us talk softly and switch off the light in the hall.'**
+  String get micCalReadWhisper;
+
+  /// No description provided for @micCalShout.
+  ///
+  /// In en, this message translates to:
+  /// **'Shout'**
+  String get micCalShout;
+
+  /// No description provided for @micCalShoutText.
+  ///
+  /// In en, this message translates to:
+  /// **'Say this loudly, the way you do when a game gets heated.'**
+  String get micCalShoutText;
+
+  /// No description provided for @micCalReadShout.
+  ///
+  /// In en, this message translates to:
+  /// **'Come here, quick! We won! I can\'t believe it, we really won!'**
+  String get micCalReadShout;
+
+  /// No description provided for @micCalDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get micCalDone;
+
+  /// No description provided for @micCalDoneText.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is tuned, automatic gain is on. Listen to yourself, preferably in headphones.'**
+  String get micCalDoneText;
+
+  /// No description provided for @micCalFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get micCalFinish;
+
+  /// No description provided for @micCalSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip step'**
+  String get micCalSkip;
+
+  /// No description provided for @micCalRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get micCalRecord;
+
+  /// No description provided for @micCalAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get micCalAgain;
+
+  /// No description provided for @micCalListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get micCalListening;
+
+  /// No description provided for @micCalNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No voice was heard. Speak closer to the microphone or check that the right one is chosen.'**
+  String get micCalNothing;
+
+  /// No description provided for @micCalTooLoud.
+  ///
+  /// In en, this message translates to:
+  /// **'That was almost as loud as your usual voice. Try a quieter whisper.'**
+  String get micCalTooLoud;
+
+  /// No description provided for @micCalTooQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'That was almost as quiet as your usual voice. Try louder.'**
+  String get micCalTooQuiet;
+
   /// No description provided for @settingEchoCancellation.
   ///
   /// In en, this message translates to:

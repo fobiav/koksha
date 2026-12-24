@@ -850,6 +850,108 @@ class L10nTr extends L10n {
       'Bu mikrofon için henüz gürültü kaydedilmedi. Düğmeye basın ve 4 saniye sessiz olun.';
 
   @override
+  String get micCalTitle => 'Mikrofon kalibrasyonu';
+
+  @override
+  String get micCalOpen => 'Mikrofonu kalibre et';
+
+  @override
+  String get micCalNote =>
+      'Odanın gürültüsünü kaydeder ve sesi normal konuşmanıza, fısıltınıza ve bağırmanıza göre ayarlar.';
+
+  @override
+  String get micCalInCall => 'Arama sırasında kullanılamaz.';
+
+  @override
+  String get micCalIntro =>
+      'Uygulama mikrofonunuzun nasıl ses verdiğini öğrenecek: odanın gürültüsünü kaydedecek, ardından kısa bir metni normal sesle, fısıldayarak ve bağırarak okuyacaksınız. Yaklaşık bir dakika sürer. “Ses ve mikrofon” bölümünden istediğiniz zaman yeniden yapabilirsiniz.';
+
+  @override
+  String get micCalStart => 'Başla';
+
+  @override
+  String get micCalLater => 'Şimdi değil';
+
+  @override
+  String micCalStep(int step, int total) {
+    return 'Adım $step/$total';
+  }
+
+  @override
+  String get micCalQuiet => 'Sessizlik';
+
+  @override
+  String get micCalQuietText =>
+      '4 saniye sessiz olun: odanın gürültüsü kaydedilip sesinizden çıkarılacak.';
+
+  @override
+  String get micCalNormal => 'Normal ses';
+
+  @override
+  String get micCalNormalText =>
+      '“Kaydet”e basın ve metni arkadaşlarınızla konuştuğunuz gibi okuyun.';
+
+  @override
+  String get micCalReadNormal =>
+      'O sabah şehir sessizdi. Dükkânlar yeni açılıyor, sokağa taze ekmek kokusu yayılıyordu. Kahvemi aldım, pencerenin yanına oturdum ve güzel bir günün güzel bir sohbetle başladığını düşündüm.';
+
+  @override
+  String get micCalWhisper => 'Fısıltı';
+
+  @override
+  String get micCalWhisperText =>
+      'Şimdi bunu yakında biri uyuyormuş gibi fısıldayarak okuyun.';
+
+  @override
+  String get micCalReadWhisper =>
+      'Sessiz ol lütfen, çocuklar uyudu. Fısıltıyla konuşalım ve koridorun ışığını kapatalım.';
+
+  @override
+  String get micCalShout => 'Bağırma';
+
+  @override
+  String get micCalShoutText =>
+      'Bunu oyunun en heyecanlı anındaki gibi yüksek sesle söyleyin.';
+
+  @override
+  String get micCalReadShout =>
+      'Çabuk buraya gel! Kazandık! İnanamıyorum, gerçekten kazandık!';
+
+  @override
+  String get micCalDone => 'Hazır';
+
+  @override
+  String get micCalDoneText =>
+      'Mikrofon ayarlandı, otomatik kazanç açık. Kendinizi dinleyin, tercihen kulaklıkla.';
+
+  @override
+  String get micCalFinish => 'Bitir';
+
+  @override
+  String get micCalSkip => 'Adımı atla';
+
+  @override
+  String get micCalRecord => 'Kaydet';
+
+  @override
+  String get micCalAgain => 'Yeniden dene';
+
+  @override
+  String get micCalListening => 'Dinleniyor…';
+
+  @override
+  String get micCalNothing =>
+      'Ses duyulmadı. Mikrofona daha yakın konuşun veya doğru mikrofonun seçildiğini kontrol edin.';
+
+  @override
+  String get micCalTooLoud =>
+      'Neredeyse normal sesiniz kadar yüksekti. Daha alçak fısıldayın.';
+
+  @override
+  String get micCalTooQuiet =>
+      'Neredeyse normal sesiniz kadar alçaktı. Daha yüksek deneyin.';
+
+  @override
   String get settingEchoCancellation => 'Yankı engelleme';
 
   @override

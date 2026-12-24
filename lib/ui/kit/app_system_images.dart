@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _red = Color(0xFFED4245);
 const _green = Color(0xFF23A55A);
+const _dark = Color(0xFF1E1B45);
 const _white = Color(0xFFFFFFFF);
 
 Future<Uint8List> _png(int size, void Function(Canvas canvas, double s) paint) async {
@@ -42,8 +43,48 @@ Future<Uint8List> unreadBadgePng(int count) => _png(32, (canvas, s) {
   _letters(canvas, text, s * (text.length > 2 ? 0.46 : (text.length > 1 ? 0.6 : 0.75)), Offset(s / 2, s / 2));
 });
 
-/// Tray icon: [talking] is a green frame, [dot] a red dot in the corner.
-Future<Uint8List> trayPng({required bool talking, required bool dot}) async {
+/// A microphone over the whole picture: small icons are shown at 16 pixels. Off,
+/// it is crossed out.
+void _mic(Canvas canvas, double s, {required bool on}) {
+  Paint line(Color c, double w) => Paint()
+    ..color = c
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeWidth = s * w;
+  final back = on ? _green : _dark;
+  canvas
+    ..drawCircle(Offset(s / 2, s / 2), s / 2, Paint()..color = back)
+    ..drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(s * 0.37, s * 0.13, s * 0.26, s * 0.43), Radius.circular(s * 0.13)),
+      Paint()..color = _white,
+    )
+    ..drawArc(Rect.fromCircle(center: Offset(s / 2, s * 0.45), radius: s * 0.24), 0.1, 2.94, false, line(_white, 0.075))
+    ..drawLine(Offset(s / 2, s * 0.7), Offset(s / 2, s * 0.85), line(_white, 0.08));
+  if (on) return;
+  final from = Offset(s * 0.22, s * 0.2), to = Offset(s * 0.78, s * 0.8);
+  canvas
+    ..drawLine(from, to, line(back, 0.26))
+    ..drawLine(from, to, line(_red, 0.13));
+}
+
+/// A red dot in the corner; its white rim is visible on any icon.
+void _dot(Canvas canvas, double s) {
+  final r = s * 0.2;
+  final at = Offset(s - r, s - r);
+  canvas
+    ..drawCircle(at, r, Paint()..color = _white)
+    ..drawCircle(at, r * 0.82, Paint()..color = _red);
+}
+
+/// The taskbar in a call: the microphone, [dot] for unread messages.
+Future<Uint8List> callBadgePng({required bool mic, required bool dot}) => _png(32, (canvas, s) {
+  _mic(canvas, s, on: mic);
+  if (dot) _dot(canvas, s);
+});
+
+/// Tray icon: [talking] is a green frame, [dot] a red dot in the corner, [muted]
+/// a crossed-out microphone.
+Future<Uint8List> trayPng({required bool talking, required bool dot, bool muted = false}) async {
   final data = await rootBundle.load('assets/tray/tray_64.png');
   final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
   final icon = (await codec.getNextFrame()).image;
@@ -54,6 +95,7 @@ Future<Uint8List> trayPng({required bool talking, required bool dot}) async {
       final from = Rect.fromLTWH(0, 0, icon.width.toDouble(), icon.height.toDouble());
       final inner = talking ? all.deflate(s * 0.1) : all;
       canvas.drawImageRect(icon, from, inner, Paint()..filterQuality = FilterQuality.high);
+      if (muted) _mic(canvas, s, on: false);
       if (talking) {
         final w = s * 0.12;
         canvas.drawCircle(
@@ -65,14 +107,7 @@ Future<Uint8List> trayPng({required bool talking, required bool dot}) async {
             ..strokeWidth = w,
         );
       }
-      if (dot) {
-        final r = s * 0.2;
-        final at = Offset(s - r, s - r);
-        // A white rim, so the dot is visible on any icon.
-        canvas
-          ..drawCircle(at, r, Paint()..color = _white)
-          ..drawCircle(at, r * 0.82, Paint()..color = _red);
-      }
+      if (dot) _dot(canvas, s);
     });
   } finally {
     icon.dispose();

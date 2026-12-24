@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use super::dsp::Chain;
+use super::dsp::{Chain, voice_level};
 use super::noise::{Learner, NOISE_POINTS};
 use super::spectrum::{Analyzer, Spectrum};
 use super::{AUTO_DB, TestOptions, auto_gain_db, settings};
@@ -134,6 +134,8 @@ static LISTEN: AtomicBool = AtomicBool::new(false);
 static PEAK: AtomicU32 = AtomicU32::new(0);
 /// The noise sample being recorded.
 static LEARNER: Mutex<Option<Learner>> = Mutex::new(None);
+/// Volumes of the pieces of the voice being measured, dB.
+static PIECES: Mutex<Option<Vec<f32>>> = Mutex::new(None);
 /// The last sound before and after processing.
 static ANALYZER: Mutex<Analyzer> = Mutex::new(Analyzer::new());
 
@@ -174,6 +176,13 @@ pub fn learn_noise() -> Option<[f32; NOISE_POINTS]> {
     } else {
         None
     }
+}
+
+pub fn measure_voice(time: Duration) -> Option<f32> {
+    *lock(&PIECES) = Some(Vec::new());
+    std::thread::sleep(time);
+    let pieces = lock(&PIECES).take()?;
+    voice_level(&pieces)
 }
 
 pub fn test_listen(on: bool) {
@@ -261,6 +270,11 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
         }
         chain.process(&mut samples, 1.0, now);
         lock(&ANALYZER).after.push(&samples);
+        if let Some(p) = lock(&PIECES).as_mut()
+            && !samples.is_empty()
+        {
+            p.push(chain.level_db());
+        }
         // Positive `f32` compare like their bits.
         PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
 

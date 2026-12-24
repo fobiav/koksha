@@ -1,9 +1,11 @@
 //! Filters, sensitivity threshold, gain and microphone test (a thin layer over [`crate::mic`]).
 
+use std::time::Duration;
+
 use flutter_rust_bridge::frb;
 
 use crate::mic::{
-    self, Band, EQ_MAX, Limiter, LowCut, MicSettings, NOISE_POINTS, Noise, TestOptions,
+    self, Band, EQ_MAX, Limiter, LowCut, MicSettings, NOISE_POINTS, Noise, TestOptions, VoiceRange,
 };
 
 /// Whether this system supports the threshold, gain and microphone test.
@@ -45,6 +47,9 @@ pub struct MicOptions {
     pub low_cut: Option<MicLowCut>,
     pub eq: Vec<MicBand>,
     pub auto_gain: bool,
+    /// Volume of the whisper and of the shout measured by [`mic_measure_voice`], dB.
+    pub whisper_db: Option<f32>,
+    pub shout_db: Option<f32>,
     pub compress: Option<f32>,
     pub limiter: Option<MicLimiter>,
 }
@@ -85,6 +90,10 @@ pub fn mic_set(options: MicOptions) {
         }),
         eq,
         auto_gain: options.auto_gain,
+        voice: VoiceRange {
+            quiet_db: options.whisper_db,
+            loud_db: options.shout_db,
+        },
         compress: options.compress,
         limiter: options.limiter.map(|l| Limiter {
             ceiling_db: l.ceiling_db,
@@ -111,6 +120,12 @@ pub fn mic_set_auto_gain(db: f32) {
     mic::set_auto_gain_db(db);
 }
 
+/// The gain that brings a voice of this volume to the usual one, dB.
+#[frb(sync)]
+pub fn mic_gain_for(voice_db: f32) -> f32 {
+    mic::gain_for(voice_db)
+}
+
 /// Hold the system volume of microphones (during a call).
 #[frb(sync)]
 pub fn mic_hold_volume(enabled: bool) {
@@ -135,6 +150,12 @@ pub fn mic_test_start(microphone: String, speaker: String) {
 /// frequency, dB. Empty: the test is not running or nothing is heard.
 pub fn mic_learn_noise() -> Vec<f32> {
     mic::learn_noise().map(Vec::from).unwrap_or_default()
+}
+
+/// Volume of the voice in the running test over the next `ms` milliseconds, dB. `None`: nobody
+/// spoke.
+pub fn mic_measure_voice(ms: u32) -> Option<f32> {
+    mic::measure_voice(Duration::from_millis(ms.into()))
 }
 
 /// "Hear myself".

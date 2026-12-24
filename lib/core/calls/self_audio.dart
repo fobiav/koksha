@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../sound/sounds.dart';
+import 'microphone.dart' show micListeningProvider;
 
 class SelfAudio {
   const SelfAudio({this.mic = true, this.deafened = false});
@@ -26,6 +27,12 @@ class SelfAudioController extends Notifier<SelfAudio> {
   SelfAudio build() => const SelfAudio();
 
   void toggleMic() {
+    // "Hear myself" keeps the microphone off: turning it on ends the listening.
+    if (state.mic && ref.read(micListeningProvider)) {
+      ref.read(micListeningProvider.notifier).set(false);
+      _click(true);
+      return;
+    }
     _micBefore = null;
     state = SelfAudio(mic: !state.mic, deafened: state.deafened);
     _click(state.mic);
@@ -49,5 +56,11 @@ class SelfAudioController extends Notifier<SelfAudio> {
     ref.read(soundPlayerProvider).play(on ? AppSound.switchOn : AppSound.switchOff);
   }
 }
+
+/// Whether a call hears my microphone, as far as it depends on me: it does not
+/// while I listen to myself.
+final micOpenProvider = Provider<bool>(
+  (ref) => ref.watch(selfAudioProvider.select((s) => s.mic)) && !ref.watch(micListeningProvider),
+);
 
 final selfAudioProvider = NotifierProvider<SelfAudioController, SelfAudio>(SelfAudioController.new);

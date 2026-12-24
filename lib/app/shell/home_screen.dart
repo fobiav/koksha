@@ -9,6 +9,7 @@ import '../../features/chats/ui/chat_view.dart';
 import '../../features/chats/ui/secret_chat.dart';
 import '../../features/contacts/state/birthdays.dart';
 import '../../features/contacts/ui/contact_actions.dart';
+import '../../features/settings/ui/mic_calibration.dart';
 import '../../features/spaces/state/members_panel.dart';
 import '../../features/spaces/ui/members_column.dart';
 import '../../features/spaces/ui/space_dialogs.dart';
@@ -80,54 +81,57 @@ class HomeScreen extends ConsumerWidget {
         : selected != null
         ? ChatView(key: ValueKey(selected), roomId: selected)
         : null;
-    return ColoredBox(
-      color: t.colors.background,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          if (box.maxWidth < _narrow) return open ?? const Sidebar(narrow: true);
-          final width = ref.watch(sidebarWidthProvider).clamp(sidebarMinWidth, box.maxWidth * 0.46);
-          final panel = ref.watch(membersPanelProvider);
-          final roomy = membersRoomy(context);
-          final beside = box.maxWidth > 1100;
-          return Stack(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(width: width, child: const Sidebar()),
-                  Expanded(
-                    child: AppThemeSpot(
-                      AppThemePart.chat,
-                      child: open ?? AppChatBackground(child: Center(child: AppText.muted(L10n.of(context).chatPick))),
+    return MicCalibrationOffer(
+      child: ColoredBox(
+        color: t.colors.background,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth < _narrow) return open ?? const Sidebar(narrow: true);
+            final width = ref.watch(sidebarWidthProvider).clamp(sidebarMinWidth, box.maxWidth * 0.46);
+            final panel = ref.watch(membersPanelProvider);
+            final roomy = membersRoomy(context);
+            final beside = box.maxWidth > 1100;
+            return Stack(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: width, child: const Sidebar()),
+                    Expanded(
+                      child: AppThemeSpot(
+                        AppThemePart.chat,
+                        child:
+                            open ?? AppChatBackground(child: Center(child: AppText.muted(L10n.of(context).chatPick))),
+                      ),
+                    ),
+                    if (parent != null && panel.shown(roomy: roomy) && (roomy || beside))
+                      MembersColumn(spaceId: parent, wide: panel.wide && beside),
+                  ],
+                ),
+                // In a medium window the list with names lies above the chat.
+                if (parent != null && panel.wide && !beside)
+                  Positioned(right: 0, top: 0, bottom: 0, child: MembersColumn(spaceId: parent, wide: true)),
+                // The stream being watched is visible in other chats too.
+                const Positioned.fill(child: FloatingStream()),
+                // The edge of the list, it can be dragged.
+                Positioned(
+                  left: width - 3,
+                  top: 0,
+                  bottom: 0,
+                  width: 6,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.resizeColumn,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragUpdate: (d) => ref.read(sidebarWidthProvider.notifier).drag(d.delta.dx),
+                      onHorizontalDragEnd: (_) => ref.read(sidebarWidthProvider.notifier).save(),
                     ),
                   ),
-                  if (parent != null && panel.shown(roomy: roomy) && (roomy || beside))
-                    MembersColumn(spaceId: parent, wide: panel.wide && beside),
-                ],
-              ),
-              // In a medium window the list with names lies above the chat.
-              if (parent != null && panel.wide && !beside)
-                Positioned(right: 0, top: 0, bottom: 0, child: MembersColumn(spaceId: parent, wide: true)),
-              // The stream being watched is visible in other chats too.
-              const Positioned.fill(child: FloatingStream()),
-              // The edge of the list, it can be dragged.
-              Positioned(
-                left: width - 3,
-                top: 0,
-                bottom: 0,
-                width: 6,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeColumn,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onHorizontalDragUpdate: (d) => ref.read(sidebarWidthProvider.notifier).drag(d.delta.dx),
-                    onHorizontalDragEnd: (_) => ref.read(sidebarWidthProvider.notifier).save(),
-                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

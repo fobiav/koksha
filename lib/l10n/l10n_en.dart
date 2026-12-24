@@ -850,6 +850,108 @@ class L10nEn extends L10n {
       'No noise recorded for this microphone yet. Press the button and keep quiet for 4 seconds.';
 
   @override
+  String get micCalTitle => 'Microphone calibration';
+
+  @override
+  String get micCalOpen => 'Calibrate microphone';
+
+  @override
+  String get micCalNote =>
+      'Records the noise of the room and tunes the volume to your usual voice, whisper and shout.';
+
+  @override
+  String get micCalInCall => 'Not available during a call.';
+
+  @override
+  String get micCalIntro =>
+      'The app will learn how your microphone sounds: it will record the noise of the room, then you will read a short text in your usual voice, whisper and shout. It takes about a minute. You can do it again at any time in “Voice and microphone”.';
+
+  @override
+  String get micCalStart => 'Start';
+
+  @override
+  String get micCalLater => 'Not now';
+
+  @override
+  String micCalStep(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get micCalQuiet => 'Silence';
+
+  @override
+  String get micCalQuietText =>
+      'Keep quiet for 4 seconds: the noise of the room will be recorded and removed from your voice.';
+
+  @override
+  String get micCalNormal => 'Usual voice';
+
+  @override
+  String get micCalNormalText =>
+      'Press “Record” and read the text the way you usually talk to friends.';
+
+  @override
+  String get micCalReadNormal =>
+      'It was quiet in the city that morning. Shops were just opening, and the smell of fresh bread drifted down the street. I took my coffee, sat by the window and thought that a good day starts with a good talk.';
+
+  @override
+  String get micCalWhisper => 'Whisper';
+
+  @override
+  String get micCalWhisperText =>
+      'Now read this in a whisper, as if someone is asleep nearby.';
+
+  @override
+  String get micCalReadWhisper =>
+      'Quiet, please, the children are asleep. Let us talk softly and switch off the light in the hall.';
+
+  @override
+  String get micCalShout => 'Shout';
+
+  @override
+  String get micCalShoutText =>
+      'Say this loudly, the way you do when a game gets heated.';
+
+  @override
+  String get micCalReadShout =>
+      'Come here, quick! We won! I can\'t believe it, we really won!';
+
+  @override
+  String get micCalDone => 'Done';
+
+  @override
+  String get micCalDoneText =>
+      'The microphone is tuned, automatic gain is on. Listen to yourself, preferably in headphones.';
+
+  @override
+  String get micCalFinish => 'Finish';
+
+  @override
+  String get micCalSkip => 'Skip step';
+
+  @override
+  String get micCalRecord => 'Record';
+
+  @override
+  String get micCalAgain => 'Try again';
+
+  @override
+  String get micCalListening => 'Listening…';
+
+  @override
+  String get micCalNothing =>
+      'No voice was heard. Speak closer to the microphone or check that the right one is chosen.';
+
+  @override
+  String get micCalTooLoud =>
+      'That was almost as loud as your usual voice. Try a quieter whisper.';
+
+  @override
+  String get micCalTooQuiet =>
+      'That was almost as quiet as your usual voice. Try louder.';
+
+  @override
   String get settingEchoCancellation => 'Echo cancellation';
 
   @override

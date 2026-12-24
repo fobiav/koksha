@@ -24,6 +24,10 @@ double micAutoGain() => RustLib.instance.api.crateApiMicMicAutoGain();
 void micSetAutoGain({required double db}) =>
     RustLib.instance.api.crateApiMicMicSetAutoGain(db: db);
 
+/// The gain that brings a voice of this volume to the usual one, dB.
+double micGainFor({required double voiceDb}) =>
+    RustLib.instance.api.crateApiMicMicGainFor(voiceDb: voiceDb);
+
 /// Hold the system volume of microphones (during a call).
 void micHoldVolume({required bool enabled}) =>
     RustLib.instance.api.crateApiMicMicHoldVolume(enabled: enabled);
@@ -44,6 +48,11 @@ Future<void> micTestStart({
 /// frequency, dB. Empty: the test is not running or nothing is heard.
 Future<Float32List> micLearnNoise() =>
     RustLib.instance.api.crateApiMicMicLearnNoise();
+
+/// Volume of the voice in the running test over the next `ms` milliseconds, dB. `None`: nobody
+/// spoke.
+Future<double?> micMeasureVoice({required int ms}) =>
+    RustLib.instance.api.crateApiMicMicMeasureVoice(ms: ms);
 
 /// "Hear myself".
 void micTestListen({required bool enabled}) =>
@@ -144,6 +153,10 @@ class MicOptions {
   final MicLowCut? lowCut;
   final List<MicBand> eq;
   final bool autoGain;
+
+  /// Volume of the whisper and of the shout measured by [`mic_measure_voice`], dB.
+  final double? whisperDb;
+  final double? shoutDb;
   final double? compress;
   final MicLimiter? limiter;
 
@@ -154,6 +167,8 @@ class MicOptions {
     this.lowCut,
     required this.eq,
     required this.autoGain,
+    this.whisperDb,
+    this.shoutDb,
     this.compress,
     this.limiter,
   });
@@ -166,6 +181,8 @@ class MicOptions {
       lowCut.hashCode ^
       eq.hashCode ^
       autoGain.hashCode ^
+      whisperDb.hashCode ^
+      shoutDb.hashCode ^
       compress.hashCode ^
       limiter.hashCode;
 
@@ -180,6 +197,8 @@ class MicOptions {
           lowCut == other.lowCut &&
           eq == other.eq &&
           autoGain == other.autoGain &&
+          whisperDb == other.whisperDb &&
+          shoutDb == other.shoutDb &&
           compress == other.compress &&
           limiter == other.limiter;
 }

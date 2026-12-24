@@ -43,6 +43,15 @@ class FakeMicrophone implements Microphone {
 
   List<double> noise = const [];
 
+  /// What the next measurements of the voice give.
+  final voices = <double?>[];
+
+  @override
+  Future<double?> measureVoice(Duration time) async => voices.removeAt(0);
+
+  @override
+  double gainFor(double voice) => -23 - voice;
+
   @override
   Future<List<double>> learnNoise() async => noise;
 

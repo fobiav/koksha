@@ -288,6 +288,7 @@ class _UserPanel extends ConsumerWidget {
     if (me == null) return const SizedBox.shrink();
     final status = ref.watch(privacyProvider)?.status ?? UserStatus.online;
     final self = ref.watch(selfAudioProvider);
+    final mic = ref.watch(micOpenProvider);
     return Container(
       height: 56,
       padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
@@ -323,9 +324,9 @@ class _UserPanel extends ConsumerWidget {
             ),
           ),
           AppIconButton(
-            icon: self.mic ? AppIcons.mic : AppIcons.micOff,
-            tooltip: self.mic ? l.callMicOff : l.callMicOn,
-            danger: !self.mic,
+            icon: mic ? AppIcons.mic : AppIcons.micOff,
+            tooltip: mic ? l.callMicOff : l.callMicOn,
+            danger: !mic,
             onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
           ),
           AppIconButton(
