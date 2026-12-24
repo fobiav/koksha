@@ -403,19 +403,24 @@ class _CallPanelState extends ConsumerState<CallPanel> {
             AppButton(label: l.callControlAllow, variant: AppButtonVariant.primary, onPressed: () => remote.allow(who)),
           ]),
         for (final r in rec.requests)
-          ask(AppIcons.record, AppIconTone.danger, l.callRecordAsk(call.nameOf(r.identity)), [
-            AppButton(
-              label: l.callRecordDeny,
-              variant: AppButtonVariant.ghost,
-              onPressed: () => recCtl.answer(r, false),
-            ),
-            const AppGap.xs(),
-            AppButton(
-              label: l.callRecordAllow,
-              variant: AppButtonVariant.primary,
-              onPressed: () => recCtl.answer(r, true),
-            ),
-          ]),
+          ask(
+            AppIcons.record,
+            AppIconTone.danger,
+            r.voice ? l.callRecordAskVoice(call.nameOf(r.identity)) : l.callRecordAsk(call.nameOf(r.identity)),
+            [
+              AppButton(
+                label: l.callRecordDeny,
+                variant: AppButtonVariant.ghost,
+                onPressed: () => recCtl.answer(r, false),
+              ),
+              const AppGap.xs(),
+              AppButton(
+                label: l.callRecordAllow,
+                variant: AppButtonVariant.primary,
+                onPressed: () => recCtl.answer(r, true),
+              ),
+            ],
+          ),
         if (drawingHere) CallDrawToolbar(board: drawTarget),
       ],
       buttons: [

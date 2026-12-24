@@ -2,8 +2,7 @@
 // code sees only [CallEngine]; LiveKit lives in `livekit_engine.dart`, tests
 // use a fake.
 
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show Widget;
 
 import '../settings/setting.dart' show MediaKind;
@@ -166,16 +165,13 @@ class CallDevices {
 
 /// What can be shared: a screen or a window.
 class ScreenSource {
-  const ScreenSource({required this.id, required this.name, required this.window, this.thumbnail});
+  const ScreenSource({required this.id, required this.name, required this.window});
 
   final String id;
   final String name;
 
   /// A window (otherwise a whole screen).
   final bool window;
-
-  /// JPEG preview.
-  final Uint8List? thumbnail;
 }
 
 /// A participant's message on the call data channel.
@@ -217,6 +213,13 @@ abstract interface class CallEngine {
 
   /// Screens and windows that can be shared (computers only).
   Future<List<ScreenSource>> screenSources();
+
+  /// Pictures (JPEG) of [screenSources] by id. The system draws them one by one,
+  /// so they come after the list.
+  ValueListenable<Map<String, Uint8List>> get screenPreviews;
+
+  /// Asks for a fresh picture of a source; it comes to [screenPreviews].
+  Future<void> refreshScreenPreview(String id);
 
   /// Share a screen or window (sound on Windows: a screen gives everything
   /// except this app, a window gives only the sound of its program). "Sound
@@ -293,6 +296,9 @@ abstract interface class CallEngine {
   ScreenTracks? screenTracks(String identity);
 
   /// The current frame of the stream (PNG) or `null`.
+  /// The sound track of a participant's microphone (for recording).
+  String? voiceTrack(String identity);
+
   Future<Uint8List?> captureScreen(String identity);
 }
 

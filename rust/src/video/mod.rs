@@ -159,6 +159,26 @@ fn encode(frames: &[(i64, usize, usize, Vec<u8>)], quality: f32, step: usize) ->
     Some(enc.finalize(end).ok()?.to_vec())
 }
 
+/// The sound of a clip into its own file (`.m4a`), without recompressing when it is AAC already.
+/// `false`: no sound or it cannot be read.
+pub fn sound(path: &str, to: &str) -> bool {
+    #[cfg(windows)]
+    {
+        // Under another name until it is whole.
+        let part = format!("{to}.part.m4a");
+        let ok = windows::sound(&part, path) && std::fs::rename(&part, to).is_ok();
+        if !ok {
+            let _ = std::fs::remove_file(&part);
+        }
+        ok
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (path, to);
+        false
+    }
+}
+
 /// An open clip. Frames are read in order and ahead, seeking is [`Player::seek`].
 pub struct Player {
     #[cfg(windows)]

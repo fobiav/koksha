@@ -11,6 +11,11 @@ pub fn video_supported() -> bool {
     video::supported()
 }
 
+/// Writes the sound of a clip to its own file `to` (`.m4a`); `false` if there is none.
+pub fn video_sound(path: String, to: String) -> bool {
+    video::sound(&path, &to)
+}
+
 /// A picture (RGBA) → WebP for a sticker, within the server limit.
 pub fn sticker_picture(width: u32, height: u32, rgba: Vec<u8>) -> Option<Vec<u8>> {
     video::picture_webp(width, height, rgba)

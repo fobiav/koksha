@@ -45,6 +45,22 @@ impl Queue {
         self.push(samples);
     }
 
+    /// Mono sound with full scale `full`, any rate.
+    pub fn push_mono(&mut self, samples: &[f32], full: f32, rate: u32) {
+        if samples.is_empty() || rate == 0 {
+            return;
+        }
+        let out = (samples.len() as u64 * u64::from(RATE) / u64::from(rate)) as usize;
+        let step = f64::from(rate) / f64::from(RATE);
+        self.push((0..out).flat_map(|i| {
+            let pos = i as f64 * step;
+            let a = (pos as usize).min(samples.len() - 1);
+            let b = (a + 1).min(samples.len() - 1);
+            let v = samples[a] + (samples[b] - samples[a]) * (pos - a as f64) as f32;
+            [v / full; 2]
+        }));
+    }
+
     /// Add to `out`; what is missing is silence.
     pub fn mix_into(&mut self, out: &mut [f32], audible: bool) {
         let n = out.len().min(self.0.len());
@@ -71,6 +87,15 @@ mod tests {
     fn mono_16k_becomes_stereo_48k() {
         let mut q = Queue::default();
         q.push_pcm16(&[16_384; 160], 16_000, 1);
+        let mut out = vec![0.0; 960];
+        q.mix_into(&mut out, true);
+        assert!(out.iter().all(|s| (s - 0.5).abs() < 1e-6));
+    }
+
+    #[test]
+    fn microphone_of_webrtc_becomes_stereo_48k() {
+        let mut q = Queue::default();
+        q.push_mono(&[16_384.0; 160], 32_768.0, 16_000);
         let mut out = vec![0.0; 960];
         q.mix_into(&mut out, true);
         assert!(out.iter().all(|s| (s - 0.5).abs() < 1e-6));

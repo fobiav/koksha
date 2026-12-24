@@ -9,13 +9,16 @@ use windows::Win32::Graphics::Direct3D11::{
     D3D11CreateDevice, ID3D11Multithread,
 };
 use windows::Win32::Media::MediaFoundation::{
-    IMFDXGIDeviceManager, IMFMediaType, IMFSourceReader, MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_SIZE,
-    MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE, MF_PD_DURATION, MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
-    MF_SOURCE_READER_ALL_STREAMS, MF_SOURCE_READER_D3D_MANAGER,
-    MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, MF_SOURCE_READER_FIRST_VIDEO_STREAM,
+    IMFDXGIDeviceManager, IMFMediaType, IMFSample, IMFSourceReader, MF_MT_AUDIO_BITS_PER_SAMPLE,
+    MF_MT_AUDIO_NUM_CHANNELS, MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_DEFAULT_STRIDE,
+    MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE, MF_PD_DURATION,
+    MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, MF_SOURCE_READER_ALL_STREAMS,
+    MF_SOURCE_READER_D3D_MANAGER, MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING,
+    MF_SOURCE_READER_FIRST_AUDIO_STREAM, MF_SOURCE_READER_FIRST_VIDEO_STREAM,
     MF_SOURCE_READER_MEDIASOURCE, MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED,
-    MF_SOURCE_READERF_ENDOFSTREAM, MF_VERSION, MFCreateAttributes, MFCreateDXGIDeviceManager,
-    MFCreateMediaType, MFCreateSourceReaderFromURL, MFMediaType_Video, MFSTARTUP_LITE, MFStartup,
+    MF_SOURCE_READERF_ENDOFSTREAM, MF_VERSION, MFAudioFormat_AAC, MFAudioFormat_PCM,
+    MFCreateAttributes, MFCreateDXGIDeviceManager, MFCreateMediaType, MFCreateSinkWriterFromURL,
+    MFCreateSourceReaderFromURL, MFMediaType_Audio, MFMediaType_Video, MFSTARTUP_LITE, MFStartup,
     MFVideoFormat_RGB32,
 };
 use windows::Win32::System::Com::StructuredStorage::{PROPVARIANT, PropVariantToInt64};
@@ -24,6 +27,7 @@ use windows::core::{Error, GUID, HSTRING, Interface, Result};
 
 use super::ahead::Source;
 use super::{Frame, Info};
+use crate::record::{RATE, SoundFile};
 
 const VIDEO: u32 = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
 /// Media Foundation time units (100 ns) in a millisecond.
@@ -244,6 +248,186 @@ impl Source for Reader {
             let _ = self
                 .reader
                 .SetCurrentPosition(&GUID::zeroed(), &PROPVARIANT::from(ms.max(0) * TICKS));
+        }
+    }
+}
+
+// --- Sound ---
+
+const AUDIO: u32 = MF_SOURCE_READER_FIRST_AUDIO_STREAM.0 as u32;
+
+/// Writes the sound of the clip `path` to `to`.
+pub fn sound(to: &str, path: &str) -> bool {
+    // SAFETY: starts COM and Media Foundation in our own thread.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        if MFStartup(MF_VERSION, MFSTARTUP_LITE).is_err() {
+            return false;
+        }
+    }
+    let Ok(reader) = open_sound(path) else {
+        return false;
+    };
+    copy_aac(&reader, to).is_ok()
+        || open_sound(path).is_ok_and(|reader| encode_aac(&reader, to).is_ok())
+}
+
+fn open_sound(path: &str) -> Result<IMFSourceReader> {
+    // SAFETY: an ordinary Media Foundation sequence.
+    unsafe {
+        let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path), None)?;
+        reader.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false)?;
+        reader.SetStreamSelection(AUDIO, true)?;
+        Ok(reader)
+    }
+}
+
+/// Every piece of sound up to the end of the clip.
+fn each_sample(
+    reader: &IMFSourceReader,
+    mut take: impl FnMut(IMFSample) -> Result<()>,
+) -> Result<()> {
+    loop {
+        let (mut flags, mut sample) = (0u32, None);
+        // SAFETY: output values are our own variables.
+        unsafe {
+            reader.ReadSample(AUDIO, 0, None, Some(&mut flags), None, Some(&mut sample))?;
+        }
+        if let Some(s) = sample {
+            take(s)?;
+        }
+        if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+            return Ok(());
+        }
+    }
+}
+
+/// AAC goes to the new file as it is: quick and without loss.
+fn copy_aac(reader: &IMFSourceReader, to: &str) -> Result<()> {
+    // SAFETY: an ordinary Media Foundation sequence; all objects live while used.
+    unsafe {
+        let native = reader.GetNativeMediaType(AUDIO, 0)?;
+        if native.GetGUID(&MF_MT_SUBTYPE)? != MFAudioFormat_AAC {
+            return Err(Error::empty());
+        }
+        reader.SetCurrentMediaType(AUDIO, None, &native)?;
+        let writer = MFCreateSinkWriterFromURL(&HSTRING::from(to), None, None)?;
+        let stream = writer.AddStream(&native)?;
+        writer.SetInputMediaType(stream, &native, None)?;
+        writer.BeginWriting()?;
+        each_sample(reader, |s| writer.WriteSample(stream, &s))?;
+        writer.Finalize()
+    }
+}
+
+/// Any other sound is decoded and compressed again.
+fn encode_aac(reader: &IMFSourceReader, to: &str) -> std::result::Result<(), String> {
+    let e = |e: Error| e.to_string();
+    // SAFETY: see above; the buffer is held (`Lock`) while copying.
+    unsafe {
+        let pcm = MFCreateMediaType().map_err(e)?;
+        pcm.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)
+            .map_err(e)?;
+        pcm.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM).map_err(e)?;
+        for (key, value) in [
+            (&MF_MT_AUDIO_BITS_PER_SAMPLE, 16),
+            (&MF_MT_AUDIO_SAMPLES_PER_SECOND, RATE),
+            (&MF_MT_AUDIO_NUM_CHANNELS, 2),
+        ] {
+            pcm.SetUINT32(key, value).map_err(e)?;
+        }
+        reader.SetCurrentMediaType(AUDIO, None, &pcm).map_err(e)?;
+        let mut file = SoundFile::create(to)?;
+        let mut failed = None;
+        each_sample(reader, |s| {
+            let buffer = s.ConvertToContiguousBuffer()?;
+            let (mut data, mut len) = (std::ptr::null_mut(), 0u32);
+            buffer.Lock(&mut data, None, Some(&mut len))?;
+            let bytes = std::slice::from_raw_parts(data, len as usize);
+            if let Err(text) = file.write(bytes) {
+                failed.get_or_insert(text);
+            }
+            buffer.Unlock()
+        })
+        .map_err(e)?;
+        failed.map_or(Ok(()), Err)?;
+        file.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use windows_capture::encoder::{
+        AudioSettingsBuilder, ContainerSettingsBuilder, VideoEncoder, VideoSettingsBuilder,
+        VideoSettingsSubType,
+    };
+
+    use super::*;
+
+    /// A clip of three seconds, as the app itself records streams.
+    fn clip(path: &str) {
+        let video = VideoSettingsBuilder::new(320, 240)
+            .sub_type(VideoSettingsSubType::H264)
+            .bitrate(500_000)
+            .frame_rate(30);
+        let audio = AudioSettingsBuilder::new()
+            .sample_rate(RATE)
+            .channel_count(2)
+            .bit_per_sample(16)
+            .bitrate(160_000);
+        let mut e = VideoEncoder::new(video, audio, ContainerSettingsBuilder::new(), path)
+            .expect("encoder");
+        for i in 0..90u32 {
+            e.send_frame_buffer(&vec![(i * 2) as u8; 320 * 240 * 4], i64::from(i) * 333_333)
+                .expect("frame");
+            let tone: Vec<u8> = (0..RATE / 30)
+                .flat_map(|n| {
+                    let v = ((n as f32 * 0.06).sin() * 8000.0) as i16;
+                    [v.to_le_bytes(), v.to_le_bytes()].concat()
+                })
+                .collect();
+            e.send_audio_buffer(&tone, 0).expect("sound");
+        }
+        e.finish().expect("file");
+    }
+
+    #[test]
+    fn clip_is_read_to_the_end_and_its_sound_is_taken_out() {
+        let dir = std::env::temp_dir().join("koksha-video-test");
+        std::fs::create_dir_all(&dir).expect("folder");
+        let at = |n: &str| dir.join(n).to_string_lossy().into_owned();
+        let path = at("clip.mp4");
+        clip(&path);
+        let mut r = Reader::open(&path, 320, 240).expect("clip");
+        assert!(r.info.duration_ms > 2500, "{:?}", r.info);
+        let mut frames = 0;
+        let mut last = -1;
+        while let Some(f) = Source::next(&mut r, 0) {
+            assert!(f.ts > last);
+            last = f.ts;
+            frames += 1;
+        }
+        assert!(frames > 80, "{frames} frames, the last at {last} ms");
+        r.seek(1000);
+        assert!(Source::next(&mut r, 1000).is_some());
+
+        for (name, copy) in [("copy.m4a", true), ("again.m4a", false)] {
+            let to = at(name);
+            let reader = open_sound(&path).expect("sound");
+            if copy {
+                copy_aac(&reader, &to).expect("copy");
+            } else {
+                encode_aac(&reader, &to).expect("encode");
+            }
+            // SAFETY: asks a live reader.
+            let length = unsafe {
+                let r = open_sound(&to).expect("sound file");
+                r.GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE.0 as u32, &MF_PD_DURATION)
+                    .and_then(|v| PropVariantToInt64(&v))
+                    .expect("duration")
+                    / TICKS
+            };
+            assert!((2500..3500).contains(&length), "{name}: {length} ms");
         }
     }
 }

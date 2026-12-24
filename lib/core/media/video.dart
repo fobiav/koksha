@@ -3,6 +3,7 @@
 // clip.
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../log.dart';
 import '../platform.dart';
 import '../rust/bridge/api/video.dart' as bridge;
 
@@ -65,13 +67,17 @@ class CoreVideoBackend implements VideoBackend {
 
   @override
   Future<SoundTrack?> sound(String path) async {
+    // The player gets a file with sound alone: with the clip itself it may stand
+    // still, waiting for somebody to take the picture.
+    final sound = File('$path.sound.m4a');
+    if (!sound.existsSync() && !await bridge.videoSound(path: path, to: sound.path)) return null;
     final p = AudioPlayer();
     try {
       await p.setReleaseMode(ReleaseMode.stop);
-      await p.setSourceDeviceFile(path);
+      await p.setSourceDeviceFile(sound.path);
       return _PlayerSound(p);
-    } catch (_) {
-      // A clip without an audio track.
+    } catch (e) {
+      appLog.error('video: sound did not open', e);
       await p.dispose();
       return null;
     }
@@ -133,9 +139,7 @@ final videoBackendProvider = Provider<VideoBackend>((ref) => const CoreVideoBack
 
 /// An open clip. One plays at a time: a new one stops the previous.
 class VideoPlayback extends ChangeNotifier {
-  VideoPlayback._(this._backend, this._frames, this._sound) {
-    _positions = _sound?.positions.listen(_correct);
-  }
+  VideoPlayback._(this._backend, this._frames);
 
   /// Open and show the first frame; `null` if the system cannot read it.
   static Future<VideoPlayback?> open(
@@ -145,9 +149,27 @@ class VideoPlayback extends ChangeNotifier {
   }) async {
     final frames = await backend.frames(path, limit);
     if (frames == null) return null;
-    final v = VideoPlayback._(backend, frames, await backend.sound(path));
+    final v = VideoPlayback._(backend, frames);
     await v._show(0, v._generation);
+    unawaited(v._openSound(path));
     return v;
+  }
+
+  /// The picture does not wait for the sound: it joins when it is ready.
+  Future<void> _openSound(String path) async {
+    SoundTrack? sound;
+    try {
+      sound = await _backend.sound(path);
+    } catch (e) {
+      appLog.error('video: no sound', e);
+    }
+    if (sound == null) return;
+    if (_disposed) return sound.close();
+    _sound = sound;
+    _positions = sound.positions.listen(_correct);
+    if (_volume != 1) await sound.setVolume(_volume);
+    if (position > Duration.zero) await sound.seek(position);
+    if (_playing) await sound.play();
   }
 
   static VideoPlayback? _active;
@@ -157,7 +179,7 @@ class VideoPlayback extends ChangeNotifier {
 
   final VideoBackend _backend;
   final FrameSource _frames;
-  final SoundTrack? _sound;
+  SoundTrack? _sound;
   StreamSubscription<Duration>? _positions;
 
   ui.Image? _image;
@@ -188,8 +210,14 @@ class VideoPlayback extends ChangeNotifier {
   bool _disposed = false;
   bool _ended = false;
 
+  Duration? _heard;
+
+  /// The time follows the sound only while the sound goes: if it stands still
+  /// (no speakers, a broken track), the picture plays on by the clock.
   void _correct(Duration heard) {
-    if (!_playing) return;
+    final before = _heard;
+    _heard = heard;
+    if (!_playing || before == null || heard <= before) return;
     final drift = (heard - position).inMilliseconds.abs();
     if (drift < 120 || drift > 5000) return;
     _from = heard;
@@ -225,6 +253,7 @@ class VideoPlayback extends ChangeNotifier {
     final gen = ++_generation;
     _ended = false;
     _from = to;
+    _heard = null;
     _clock.reset();
     notifyListeners();
     _sound?.seek(to).ignore();

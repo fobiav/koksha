@@ -1,5 +1,6 @@
-// Sticker packs and recent emoji.
+// Sticker packs, favorite and recent stickers, recent emoji.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,17 +50,17 @@ class RecentEmoji extends Notifier<List<String>> {
 
 final recentEmojiProvider = NotifierProvider<RecentEmoji, List<String>>(RecentEmoji.new);
 
-/// A recently sent sticker and its pack.
-typedef RecentSticker = ({StickerPackRef pack, Sticker sticker});
+/// A sticker and its pack: a recent or a favorite one.
+typedef PackSticker = ({StickerPackRef pack, Sticker sticker});
 
 const _recentMax = 24;
 
 /// Recent stickers, newest first, the same on all devices.
-class RecentStickers extends Notifier<List<RecentSticker>> {
+class RecentStickers extends Notifier<List<PackSticker>> {
   static const _key = 'recent_stickers';
 
   @override
-  List<RecentSticker> build() => _parse(ref.watch(clientPrefProvider(_key)));
+  List<PackSticker> build() => _parse(ref.watch(clientPrefProvider(_key)));
 
   void use(StickerPackRef pack, Sticker sticker) {
     final next = [
@@ -69,7 +70,7 @@ class RecentStickers extends Notifier<List<RecentSticker>> {
     ref.read(clientPrefProvider(_key).notifier).set(jsonEncode([for (final r in next) _toJson(r)])).ignore();
   }
 
-  static List<RecentSticker> _parse(String? json) {
+  static List<PackSticker> _parse(String? json) {
     if (json == null) return const [];
     try {
       return [for (final j in jsonDecode(json) as List) _fromJson(j as Map<String, dynamic>)];
@@ -79,7 +80,7 @@ class RecentStickers extends Notifier<List<RecentSticker>> {
     }
   }
 
-  static Map<String, Object?> _toJson(RecentSticker r) => {
+  static Map<String, Object?> _toJson(PackSticker r) => {
     'pack': {'uri': r.pack.uri, 'key': r.pack.key, 'sha256': r.pack.sha256, 'name': r.pack.name, 'own': r.pack.own},
     'id': r.sticker.id,
     'emoji': r.sticker.emoji,
@@ -93,7 +94,7 @@ class RecentStickers extends Notifier<List<RecentSticker>> {
     },
   };
 
-  static RecentSticker _fromJson(Map<String, dynamic> j) {
+  static PackSticker _fromJson(Map<String, dynamic> j) {
     final p = j['pack'] as Map<String, dynamic>;
     final f = j['file'] as Map<String, dynamic>;
     return (
@@ -120,4 +121,126 @@ class RecentStickers extends Notifier<List<RecentSticker>> {
   }
 }
 
-final recentStickersProvider = NotifierProvider<RecentStickers, List<RecentSticker>>(RecentStickers.new);
+final recentStickersProvider = NotifierProvider<RecentStickers, List<PackSticker>>(RecentStickers.new);
+
+/// Where a sticker goes when it is sent: its pack may have been changed since it
+/// was remembered, and then the old link leads nowhere.
+StickerPackRef currentPack(List<StickerPackRef> packs, StickerPackRef saved) =>
+    packs.where((p) => p.uri == saved.uri).firstOrNull ??
+    packs.where((p) => p.own && saved.own && p.name == saved.name).firstOrNull ??
+    saved;
+
+/// Favorite stickers from different packs, newest first, the same on all
+/// devices.
+class FavoriteStickers extends Notifier<List<PackSticker>> {
+  static const _key = 'favorite_stickers';
+
+  /// How many fit into the account settings.
+  static const max = 120;
+
+  @override
+  List<PackSticker> build() => _parse(ref.watch(clientPrefProvider(_key)));
+
+  bool contains(String sha256) => state.any((r) => r.sticker.file.sha256 == sha256);
+
+  /// `false`: there is no more room.
+  Future<bool> add(StickerPackRef pack, Sticker sticker) async {
+    if (contains(sticker.file.sha256)) return true;
+    if (state.length >= max) return false;
+    await _set([(pack: pack, sticker: sticker), ...state]);
+    return true;
+  }
+
+  Future<void> remove(String sha256) => _set([
+    for (final r in state)
+      if (r.sticker.file.sha256 != sha256) r,
+  ]);
+
+  Future<void> _set(List<PackSticker> next) =>
+      ref.read(clientPrefProvider(_key).notifier).set(next.isEmpty ? null : _encode(next));
+
+  /// Packs are written once: the account settings have limited room.
+  static String _encode(List<PackSticker> list) {
+    final packs = {for (final r in list) r.pack.uri: r.pack}.values.toList();
+    return jsonEncode({
+      'packs': [
+        for (final p in packs) [p.uri, p.key, p.sha256, p.name, p.own],
+      ],
+      'items': [
+        for (final (pack: p, sticker: Sticker(:id, :emoji, :file)) in list)
+          [
+            packs.indexWhere((x) => x.uri == p.uri),
+            id,
+            emoji,
+            file.uri,
+            file.name,
+            file.mime,
+            file.size.toInt(),
+            file.key,
+            file.sha256,
+          ],
+      ],
+    });
+  }
+
+  static List<PackSticker> _parse(String? json) {
+    if (json == null) return const [];
+    try {
+      final j = jsonDecode(json) as Map<String, dynamic>;
+      final packs = [
+        for (final p in j['packs'] as List)
+          if (p case [final String uri, final String key, final String sha, final String name, final bool own, ...])
+            StickerPackRef(uri: uri, key: key, sha256: sha, name: name, own: own),
+      ];
+      return [
+        for (final i in j['items'] as List)
+          if (i case [
+            final int pack,
+            final String id,
+            final String? emoji,
+            final String uri,
+            final String name,
+            final String mime,
+            final int size,
+            final String key,
+            final String sha,
+            ...,
+          ])
+            (
+              pack: packs[pack],
+              sticker: Sticker(
+                id: id,
+                emoji: emoji,
+                file: Attachment(uri: uri, name: name, mime: mime, size: BigInt.from(size), key: key, sha256: sha),
+              ),
+            ),
+      ];
+    } catch (_) {
+      // Written by another version of the app.
+      return const [];
+    }
+  }
+}
+
+final favoriteStickersProvider = NotifierProvider<FavoriteStickers, List<PackSticker>>(FavoriteStickers.new);
+
+/// How long after startup packs from Telegram are checked.
+const telegramCheckDelay = Duration(minutes: 1);
+
+/// How often to see whether it is time to check; the core asks Telegram about a
+/// pack once a day.
+const telegramCheckEvery = Duration(hours: 1);
+
+/// Keeps own packs imported from Telegram the same as there, while the account
+/// is open.
+final telegramPacksProvider = Provider<void>((ref) {
+  final c = ref.watch(clientProvider);
+  if (c == null) return;
+  void run() => unawaited(c.updateTelegramPacks().catchError((_) {}));
+  final soon = Timer(telegramCheckDelay, run);
+  final hourly = Timer.periodic(telegramCheckEvery, (_) => run());
+  ref.onDispose(() {
+    soon.cancel();
+    hourly.cancel();
+  });
+});

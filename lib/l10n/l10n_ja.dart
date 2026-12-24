@@ -2016,6 +2016,11 @@ class L10nJa extends L10n {
   }
 
   @override
+  String callRecordAskVoice(String name) {
+    return '$name さんが配信を録画しています。あなたの声も録音してよいですか？';
+  }
+
+  @override
   String get callRecordAllow => '許可';
 
   @override
@@ -3864,6 +3869,32 @@ class L10nJa extends L10n {
 
   @override
   String get stickerRecent => '最近使ったもの';
+
+  @override
+  String get stickerFavorites => 'お気に入り';
+
+  @override
+  String get stickerFavoriteAdd => 'お気に入りに追加';
+
+  @override
+  String get stickerFavoriteRemove => 'お気に入りから外す';
+
+  @override
+  String get stickerFavoritesEmpty => 'ここやチャットでスタンプを右クリックすると、お気に入りに追加できます。';
+
+  @override
+  String stickerFavoritesFull(int max) {
+    return 'お気に入りは $max 個までです。追加するには不要なものを外してください。';
+  }
+
+  @override
+  String get stickerTelegramUpdate => 'Telegram から更新';
+
+  @override
+  String get stickerTelegramUpdated => 'セットを更新しました';
+
+  @override
+  String get stickerTelegramSame => 'Telegram のセットに変更はありません';
 
   @override
   String get stickerAdd => 'スタンプを追加';

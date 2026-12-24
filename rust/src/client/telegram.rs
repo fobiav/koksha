@@ -1,9 +1,9 @@
 //! A Telegram sticker pack by link: the server fetches it with its bot, here an own pack is made of
 //! it (spec 03 §3.4.3).
 
-use koksha_proto::telegram::{TelegramStickerKind, TelegramStickerSet};
+use koksha_proto::telegram::{TelegramSticker, TelegramStickerKind, TelegramStickerSet};
 
-use super::stickers::NewSticker;
+use super::stickers::{NewSticker, PackPart, StickerFile, TelegramSource};
 use super::{Client, StickerPackRef};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 
@@ -21,55 +21,224 @@ pub fn set_name(link: &str) -> Option<String> {
     .then(|| name.to_owned())
 }
 
+fn bad(msg: &str) -> CoreError {
+    CoreError::api(ErrorCode::BadRequest, msg)
+}
+
+/// By what the same sticker is recognised later.
+fn identity(s: &TelegramSticker) -> &str {
+    // Servers before 0.1.7 do not send the constant one.
+    if s.unique_id.is_empty() {
+        &s.file_id
+    } else {
+        &s.unique_id
+    }
+}
+
+fn source(set: &TelegramStickerSet) -> TelegramSource {
+    TelegramSource {
+        set: set.name.clone(),
+        title: set.title.clone(),
+        seen: set
+            .stickers
+            .iter()
+            .map(|s| identity(s).to_owned())
+            .collect(),
+    }
+}
+
+/// What to do for an updated pack: take a sticker that is already there or download a new one.
+#[derive(Debug, PartialEq)]
+enum Plan {
+    Keep(usize, Option<String>),
+    Download(usize),
+}
+
+/// Compare a pack with the set. `have` is what is in the pack now: the Telegram identity and
+/// whether it is an own sticker of the person. `None`: nothing has changed.
+fn plan(
+    have: &[(Option<&str>, bool)],
+    seen: &[String],
+    set: &[(&str, &str)],
+    emoji: &[Option<&str>],
+) -> Option<Vec<Plan>> {
+    let mut plan = Vec::new();
+    for (i, (id, mark)) in set.iter().enumerate() {
+        match have.iter().position(|(h, _)| *h == Some(id)) {
+            Some(at) => plan.push(Plan::Keep(
+                at,
+                Some((*mark).to_owned()).filter(|m| !m.is_empty()),
+            )),
+            // The person has removed it from the pack.
+            None if seen.iter().any(|s| s == id) => {}
+            None => plan.push(Plan::Download(i)),
+        }
+    }
+    // Stickers the person has added stay, at the end.
+    let own = have.iter().enumerate().filter(|(_, (_, own))| *own);
+    plan.extend(own.map(|(at, _)| Plan::Keep(at, emoji[at].map(str::to_owned))));
+    let same = plan.len() == have.len()
+        && plan
+            .iter()
+            .enumerate()
+            .all(|(i, p)| *p == Plan::Keep(i, emoji[i].map(str::to_owned)));
+    (!same).then_some(plan)
+}
+
 impl Client {
-    /// Download a Telegram pack and add it as an own pack. Video stickers are re-encoded if the
-    /// system can; if that fails, such a sticker is skipped.
-    pub async fn import_telegram_pack(&self, link: &str) -> CoreResult<StickerPackRef> {
-        let bad = |m: &str| CoreError::api(ErrorCode::BadRequest, m);
-        let name = set_name(link).ok_or_else(|| bad("this is not a sticker pack link"))?;
-        let set: TelegramStickerSet = self
+    async fn telegram_set(&self, name: &str) -> CoreResult<TelegramStickerSet> {
+        self.inner
+            .api
+            .get(&["telegram", "stickers", name], &[])
+            .await
+    }
+
+    /// Download sticker number `i` of a set. Video stickers are re-encoded if the system can;
+    /// `None` if that fails.
+    async fn telegram_sticker(
+        &self,
+        set: &str,
+        i: usize,
+        s: &TelegramSticker,
+    ) -> CoreResult<Option<NewSticker>> {
+        let data = self
             .inner
             .api
-            .get(&["telegram", "stickers", &name], &[])
+            .download(&["telegram", "files", &s.file_id])
             .await?;
-        let mut add = Vec::new();
-        for (i, s) in set.stickers.into_iter().enumerate() {
-            let data = self
-                .inner
-                .api
-                .download(&["telegram", "files", &s.file_id])
-                .await?;
-            let (ext, data) = match s.kind {
-                TelegramStickerKind::Image => ("webp", data),
-                TelegramStickerKind::Animated => ("tgs", data),
-                TelegramStickerKind::Video => {
-                    let made =
-                        tokio::task::spawn_blocking(move || crate::video::sticker_webp(&data))
-                            .await
-                            .ok()
-                            .flatten();
-                    match made {
-                        Some(webp) => ("webp", webp),
-                        None => continue,
-                    }
+        let (ext, data) = match s.kind {
+            TelegramStickerKind::Image => ("webp", data),
+            TelegramStickerKind::Animated => ("tgs", data),
+            TelegramStickerKind::Video => {
+                let made = tokio::task::spawn_blocking(move || crate::video::sticker_webp(&data))
+                    .await
+                    .ok()
+                    .flatten();
+                match made {
+                    Some(webp) => ("webp", webp),
+                    None => return Ok(None),
                 }
-            };
-            add.push(NewSticker {
-                file_name: format!("{name}-{i}.{ext}"),
-                data,
-                emoji: Some(s.emoji).filter(|e| !e.is_empty()),
-            });
+            }
+        };
+        Ok(Some(NewSticker {
+            file_name: format!("{set}-{i}.{ext}"),
+            data,
+            emoji: Some(s.emoji.clone()).filter(|e| !e.is_empty()),
+            telegram: Some(identity(s).to_owned()),
+        }))
+    }
+
+    /// Download a Telegram pack and add it as an own pack.
+    pub async fn import_telegram_pack(&self, link: &str) -> CoreResult<StickerPackRef> {
+        let name = set_name(link).ok_or_else(|| bad("this is not a sticker pack link"))?;
+        let set = self.telegram_set(&name).await?;
+        let mut add = Vec::new();
+        for (i, s) in set.stickers.iter().enumerate() {
+            add.extend(self.telegram_sticker(&name, i, s).await?);
         }
         if add.is_empty() {
             return Err(bad("the pack has no stickers that can be shown"));
         }
-        self.new_sticker_pack(&set.title, add).await
+        self.new_sticker_pack(&set.title, add, Some(source(&set)))
+            .await
+    }
+
+    /// Bring a pack imported from Telegram up to date; `false` if nothing has changed there.
+    pub async fn update_telegram_pack(&self, pack: &StickerPackRef) -> CoreResult<bool> {
+        let file = self.pack_file(pack).await?;
+        let name = file
+            .telegram_set()
+            .ok_or_else(|| bad("the pack is not from Telegram"))?;
+        let set = self.telegram_set(&name).await?;
+        let have: Vec<_> = file
+            .stickers
+            .iter()
+            // Packs of older versions know only the name of the picture.
+            .map(|s| {
+                let own = s.telegram.is_none() && s.imported_from() != Some(&name);
+                (s.telegram.as_deref(), own)
+            })
+            .collect();
+        let emoji: Vec<_> = file.stickers.iter().map(|s| s.emoji.as_deref()).collect();
+        let now: Vec<_> = set
+            .stickers
+            .iter()
+            .map(|s| (identity(s), s.emoji.as_str()))
+            .collect();
+        let before = file.telegram.clone();
+        let seen = before.as_ref().map_or(&[][..], |t| &t.seen);
+        let plan = plan(&have, seen, &now, &emoji);
+        let renamed = before.as_ref().is_some_and(|t| t.title != set.title);
+        if plan.is_none() && !renamed {
+            return Ok(false);
+        }
+        let mut parts = Vec::new();
+        for p in plan.unwrap_or_else(|| {
+            (0..file.stickers.len())
+                .map(|i| Plan::Keep(i, file.stickers[i].emoji.clone()))
+                .collect()
+        }) {
+            match p {
+                Plan::Keep(at, emoji) => parts.push(PackPart::Ready(StickerFile {
+                    emoji,
+                    ..file.stickers[at].clone()
+                })),
+                Plan::Download(i) => parts.extend(
+                    self.telegram_sticker(&name, i, &set.stickers[i])
+                        .await?
+                        .map(PackPart::New),
+                ),
+            }
+        }
+        if parts.is_empty() {
+            return Err(bad("the pack has no stickers that can be shown"));
+        }
+        // A name given by the person stays.
+        let title = match &before {
+            Some(t) if t.title == file.name => &set.title,
+            _ => &file.name,
+        };
+        self.update_pack(pack, title, parts, source(&set)).await?;
+        Ok(true)
+    }
+
+    /// Update every pack from Telegram, at most once a day. One that fails does not stop the
+    /// others.
+    pub async fn update_telegram_packs(&self) -> CoreResult<()> {
+        const KEY: &str = "sticker.telegram.checked";
+        const DAY: u64 = 24 * 3600;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let last = self
+            .inner
+            .store
+            .kv_get(KEY)?
+            .and_then(|b| String::from_utf8(b).ok()?.parse::<u64>().ok());
+        if last.is_some_and(|t| t <= now && now - t < DAY) {
+            return Ok(());
+        }
+        let mut reached = true;
+        for pack in self.sticker_packs().iter().filter(|p| p.own) {
+            let known = self
+                .pack_file(pack)
+                .await
+                .is_ok_and(|f| f.telegram_set().is_some());
+            if known && self.update_telegram_pack(pack).await.is_err() {
+                reached = false;
+            }
+        }
+        // Without a connection the next attempt is sooner.
+        if reached {
+            self.inner.store.kv_set(KEY, now.to_string().as_bytes())?;
+        }
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::set_name;
+    use super::{Plan, plan, set_name};
 
     #[test]
     fn names_from_links() {
@@ -82,5 +251,26 @@ mod tests {
             assert_eq!(set_name(s).as_deref(), Some("Cats_by_bot"), "{s}");
         }
         assert_eq!(set_name("https://example.com/x y"), None);
+    }
+
+    #[test]
+    fn update_follows_the_set_and_respects_the_person() {
+        let keep = |i: usize, e: &str| Plan::Keep(i, Some(e.to_owned()));
+        let have = [(Some("a"), false), (Some("b"), false), (None, true)];
+        let emoji = [Some("1"), Some("2"), Some("9")];
+        let seen = ["a", "b", "x"].map(String::from);
+        // "x" was removed by the person: that is not a change.
+        let set = [("a", "1"), ("b", "2"), ("x", "3")];
+        assert_eq!(plan(&have, &seen, &set, &emoji), None);
+        // "a" is gone, "c" is new, "b" has another emoji, the own sticker stays.
+        assert_eq!(
+            plan(&have, &seen, &[("c", "4"), ("b", "5")], &emoji),
+            Some(vec![Plan::Download(0), keep(1, "5"), keep(2, "9")])
+        );
+        // A pack of an older version: everything is taken anew.
+        assert_eq!(
+            plan(&[(None, false)], &[], &[("a", "1")], &[Some("1")]),
+            Some(vec![Plan::Download(0)])
+        );
     }
 }

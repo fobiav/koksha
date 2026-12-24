@@ -49,7 +49,7 @@ class AppPreviewTile extends StatelessWidget {
                 child: ColoredBox(
                   color: c.background,
                   child: image != null && image!.isNotEmpty
-                      ? Image.memory(image!, fit: BoxFit.contain, gaplessPlayback: true)
+                      ? Image.memory(image!, fit: BoxFit.contain, gaplessPlayback: true, cacheWidth: 480)
                       : Center(child: AppIcon(icon, size: 32)),
                 ),
               ),

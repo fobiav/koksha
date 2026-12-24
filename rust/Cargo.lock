@@ -2184,8 +2184,8 @@ dependencies = [
 
 [[package]]
 name = "koksha-deploy"
-version = "0.1.6"
-source = "git+https://github.com/fobiav/koksha_server?branch=main#1a26c6c7d479ebdaae863d9285cc94b4f1849888"
+version = "0.1.7"
+source = "git+https://github.com/fobiav/koksha_server?branch=main#d7c5361fa4bb7b547f118a26014b286c4ff76496"
 dependencies = [
  "serde",
  "serde_json",
@@ -2193,8 +2193,8 @@ dependencies = [
 
 [[package]]
 name = "koksha-proto"
-version = "0.1.6"
-source = "git+https://github.com/fobiav/koksha_server?branch=main#1a26c6c7d479ebdaae863d9285cc94b4f1849888"
+version = "0.1.7"
+source = "git+https://github.com/fobiav/koksha_server?branch=main#d7c5361fa4bb7b547f118a26014b286c4ff76496"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
@@ -2206,8 +2206,8 @@ dependencies = [
 
 [[package]]
 name = "koksha-server"
-version = "0.1.6"
-source = "git+https://github.com/fobiav/koksha_server?branch=main#1a26c6c7d479ebdaae863d9285cc94b4f1849888"
+version = "0.1.7"
+source = "git+https://github.com/fobiav/koksha_server?branch=main#d7c5361fa4bb7b547f118a26014b286c4ff76496"
 dependencies = [
  "argon2",
  "axum",
@@ -2245,7 +2245,7 @@ dependencies = [
 
 [[package]]
 name = "koksha_core"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "arboard",
  "argon2",

@@ -85,6 +85,54 @@ void main() {
     expect(client.calls, contains('sticker $_dm cat'));
   });
 
+  testWidgets('favorite stickers: added by right click, have a tab, kept with the account', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_room()]
+      ..packs = {
+        _mine: [Sticker(id: 'cat', emoji: '😺', file: _file)],
+      };
+    await _open(tester, client);
+    await tester.tap(find.byTooltip('Emoji and stickers'));
+    await _pump(tester);
+    await tester.tap(find.text('Stickers'));
+    await _pump(tester);
+    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await _pump(tester);
+    await tester.tap(find.text('Add to favorites'));
+    await _pump(tester);
+    expect(client.prefs['favorite_stickers'], contains(_file.uri));
+
+    await tester.tap(find.text('Favorites'));
+    await _pump(tester);
+    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await _pump(tester);
+    await tester.tap(find.text('Remove from favorites'));
+    await _pump(tester);
+    expect(find.byTooltip('😺'), findsNothing);
+    expect(client.prefs['favorite_stickers'], isNull);
+  });
+
+  testWidgets('a pack from Telegram is updated from its menu', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_room()]
+      ..telegramPacks = {_mine.uri: 'cats'}
+      ..packs = {
+        _mine: [Sticker(id: 'cat', emoji: '😺', file: _file)],
+      };
+    await _open(tester, client);
+    await tester.tap(find.byTooltip('Emoji and stickers'));
+    await _pump(tester);
+    await tester.tap(find.text('Stickers'));
+    await _pump(tester);
+    await tester.tap(find.text('Mine'), buttons: kSecondaryButton);
+    await _pump(tester);
+    await tester.tap(find.text('Update from Telegram'));
+    await _pump(tester);
+    expect(client.calls, contains('update pack Mine'));
+    expect(find.text('The pack is updated'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
   testWidgets('a received sticker: preview, adding the pack; the YouTube card', (tester) async {
     final client = FakeClient()
       ..roomList = [

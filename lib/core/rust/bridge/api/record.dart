@@ -25,16 +25,23 @@ void recordStreamStart({
   required String video,
   required RecordSoundKind sound,
   required String soundId,
+  required bool micOn,
 }) => RustLib.instance.api.crateApiRecordRecordStreamStart(
   path: path,
   video: video,
   sound: sound,
   soundId: soundId,
+  micOn: micOn,
 );
 
 /// Whether to record the own microphone.
 void recordSetMic({required bool enabled}) =>
     RustLib.instance.api.crateApiRecordRecordSetMic(enabled: enabled);
+
+/// Whose voices are in the recording of a stream (`id` of their sound tracks): only of those who
+/// agreed.
+void recordStreamVoices({required List<String> ids}) =>
+    RustLib.instance.api.crateApiRecordRecordStreamVoices(ids: ids);
 
 /// Stop recording; `false` if there was none.
 Future<bool> recordCallStop() =>

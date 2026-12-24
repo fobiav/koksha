@@ -65,6 +65,12 @@ class _Pack extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: AppText.heading(pack.name, maxLines: 1)),
+            if (pack.own && content.value?.telegram != null)
+              AppIconButton(
+                icon: AppIcons.retry,
+                tooltip: l.stickerTelegramUpdate,
+                onPressed: () => updateFromTelegram(context, ref, pack),
+              ),
             if (pack.own)
               AppIconButton(
                 icon: AppIcons.edit,

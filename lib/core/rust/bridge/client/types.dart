@@ -1508,10 +1508,17 @@ class StickerPack {
   final StickerPackRef pack;
   final List<Sticker> stickers;
 
-  const StickerPack({required this.pack, required this.stickers});
+  /// The Telegram set it was imported from.
+  final String? telegram;
+
+  const StickerPack({
+    required this.pack,
+    required this.stickers,
+    this.telegram,
+  });
 
   @override
-  int get hashCode => pack.hashCode ^ stickers.hashCode;
+  int get hashCode => pack.hashCode ^ stickers.hashCode ^ telegram.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1519,7 +1526,8 @@ class StickerPack {
       other is StickerPack &&
           runtimeType == other.runtimeType &&
           pack == other.pack &&
-          stickers == other.stickers;
+          stickers == other.stickers &&
+          telegram == other.telegram;
 }
 
 /// A reference to a sticker pack (spec 03 §3.4.3). `own` ones can be edited.

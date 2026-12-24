@@ -2070,6 +2070,11 @@ class L10nTr extends L10n {
   }
 
   @override
+  String callRecordAskVoice(String name) {
+    return '$name bir yayını kaydediyor. Sesiniz de kaydedilsin mi?';
+  }
+
+  @override
   String get callRecordAllow => 'İzin ver';
 
   @override
@@ -3950,6 +3955,33 @@ class L10nTr extends L10n {
 
   @override
   String get stickerRecent => 'Son kullanılanlar';
+
+  @override
+  String get stickerFavorites => 'Favoriler';
+
+  @override
+  String get stickerFavoriteAdd => 'Favorilere ekle';
+
+  @override
+  String get stickerFavoriteRemove => 'Favorilerden çıkar';
+
+  @override
+  String get stickerFavoritesEmpty =>
+      'Bir çıkartmayı favorilere eklemek için burada veya sohbette sağ tıklayın.';
+
+  @override
+  String stickerFavoritesFull(int max) {
+    return 'En fazla $max favori çıkartma sığar. Yenilerini eklemek için bazılarını çıkarın.';
+  }
+
+  @override
+  String get stickerTelegramUpdate => 'Telegram\'dan güncelle';
+
+  @override
+  String get stickerTelegramUpdated => 'Paket güncellendi';
+
+  @override
+  String get stickerTelegramSame => 'Paket Telegram\'da değişmemiş';
 
   @override
   String get stickerAdd => 'Çıkartma ekle';

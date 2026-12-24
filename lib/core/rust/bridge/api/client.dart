@@ -484,6 +484,12 @@ abstract class KokshaClient implements RustOpaqueInterface {
     required String key,
   });
 
+  /// Bring a pack from Telegram up to date; `false` if nothing has changed there.
+  Future<bool> updateTelegramPack({required StickerPackRef pack});
+
+  /// Update all packs from Telegram, at most once a day.
+  Future<void> updateTelegramPacks();
+
   /// Stream of changes for the interface.
   Stream<ClientUpdate> updates();
 

@@ -1103,6 +1103,14 @@
       }
     }
   },
+  "callRecordAskVoice": "{name} is recording a stream. May your voice be in it?",
+  "@callRecordAskVoice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "callRecordAllow": "Allow",
   "callRecordDeny": "Forbid",
   "callRecordSaved": "Recording saved: Downloads → KokshaDownloads → Recordings",
@@ -2203,6 +2211,21 @@
   "stickerTelegramLink": "Pack link",
   "stickerTelegramImport": "Import",
   "stickerRecent": "Recent",
+  "stickerFavorites": "Favorites",
+  "stickerFavoriteAdd": "Add to favorites",
+  "stickerFavoriteRemove": "Remove from favorites",
+  "stickerFavoritesEmpty": "Right-click a sticker here or in a chat to add it to favorites.",
+  "stickerFavoritesFull": "There is room for {max} favorite stickers. Remove some to add new ones.",
+  "@stickerFavoritesFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "stickerTelegramUpdate": "Update from Telegram",
+  "stickerTelegramUpdated": "The pack is updated",
+  "stickerTelegramSame": "The pack has not changed in Telegram",
   "stickerAdd": "Add stickers",
   "statusBusyFeminine": "Busy",
   "contactRequestTitle": "Contact request: {name}",
