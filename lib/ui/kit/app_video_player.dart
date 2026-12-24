@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -60,6 +61,26 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
   bool _hover = false;
   double _before = 1;
 
+  /// The mouse is over the sound button or the slider above it.
+  bool _volumeHover = false;
+
+  /// The volume is being dragged: the mouse may leave the video.
+  bool _held = false;
+
+  /// Below this width the volume slider stands above its button.
+  static const _wide = 380.0;
+  static const _button = 32.0;
+
+  /// From the bottom edge to the top of the buttons.
+  static const _barHeight = 42.0;
+
+  Widget _volume() => Listener(
+    onPointerDown: (_) => setState(() => _held = true),
+    onPointerUp: (_) => setState(() => _held = false),
+    onPointerCancel: (_) => setState(() => _held = false),
+    child: AppSlider(value: widget.volume, onChanged: widget.onVolume),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -73,57 +94,57 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: w.onToggle,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const ColoredBox(color: Colors.black),
-            if (w.frame != null) RawImage(image: w.frame, fit: BoxFit.contain, filterQuality: FilterQuality.low),
-            if (w.busy)
-              const Center(child: AppSpinner())
-            else if (!w.playing)
-              Center(
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), shape: BoxShape.circle),
-                  child: const Icon(AppIcons.play, color: Colors.white, size: 26),
-                ),
-              ),
-            if (!w.started && total > 0)
-              Positioned(
-                left: 8,
-                bottom: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(t.radii.s),
-                  ),
-                  child: Text(clockText(w.duration), style: white),
-                ),
-              ),
-            if (w.started && (_hover || !w.playing))
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                // Clicks on the bar do not stop the video.
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
+        child: LayoutBuilder(
+          builder: (context, video) => Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Colors.black),
+              if (w.frame != null) RawImage(image: w.frame, fit: BoxFit.contain, filterQuality: FilterQuality.low),
+              if (w.busy)
+                const Center(child: AppSpinner())
+              else if (!w.playing)
+                Center(
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), shape: BoxShape.circle),
+                    child: const Icon(AppIcons.play, color: Colors.white, size: 26),
+                  ),
+                ),
+              if (!w.started && total > 0)
+                Positioned(
+                  left: 8,
+                  bottom: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.black.withValues(alpha: 0), Colors.black.withValues(alpha: 0.7)],
-                      ),
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(t.radii.s),
                     ),
-                    child: IconTheme.merge(
-                      data: const IconThemeData(color: Colors.white),
-                      child: LayoutBuilder(
-                        builder: (context, box) => Row(
+                    child: Text(clockText(w.duration), style: white),
+                  ),
+                ),
+              if (w.started && (_hover || _held || !w.playing)) ...[
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  // Clicks on the bar do not stop the video.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {},
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.black.withValues(alpha: 0), Colors.black.withValues(alpha: 0.7)],
+                        ),
+                      ),
+                      child: IconTheme.merge(
+                        data: const IconThemeData(color: Colors.white),
+                        child: Row(
                           children: [
                             AppIconButton(
                               icon: w.playing ? AppIcons.pause : AppIcons.play,
@@ -138,19 +159,19 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                               ),
                             ),
                             Text('${clockText(w.position)} / ${clockText(w.duration)}', style: white),
-                            AppIconButton(
-                              icon: w.volume > 0 ? AppIcons.volume : AppIcons.volumeOff,
-                              tooltip: w.volumeTooltip,
-                              onPressed: () {
-                                if (w.volume > 0) _before = w.volume;
-                                w.onVolume(w.volume > 0 ? 0 : _before);
-                              },
-                            ),
-                            if (box.maxWidth > 380)
-                              SizedBox(
-                                width: 80,
-                                child: AppSlider(value: w.volume, onChanged: w.onVolume),
+                            MouseRegion(
+                              onEnter: (_) => setState(() => _volumeHover = true),
+                              onExit: (_) => setState(() => _volumeHover = false),
+                              child: AppIconButton(
+                                icon: w.volume > 0 ? AppIcons.volume : AppIcons.volumeOff,
+                                tooltip: w.volumeTooltip,
+                                onPressed: () {
+                                  if (w.volume > 0) _before = w.volume;
+                                  w.onVolume(w.volume > 0 ? 0 : _before);
+                                },
                               ),
+                            ),
+                            if (video.maxWidth > _wide) SizedBox(width: 80, child: _volume()),
                             if (w.onExpand != null)
                               AppIconButton(icon: AppIcons.expand, tooltip: w.expandTooltip, onPressed: w.onExpand),
                           ],
@@ -159,8 +180,32 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                     ),
                   ),
                 ),
-              ),
-          ],
+                if (video.maxWidth <= _wide && (_volumeHover || _held))
+                  Positioned(
+                    right: 4 + (w.onExpand == null ? 0 : _button),
+                    bottom: _barHeight,
+                    width: _button,
+                    height: max(40, min(110, video.maxHeight - _barHeight - 4)),
+                    child: MouseRegion(
+                      onEnter: (_) => setState(() => _volumeHover = true),
+                      onExit: (_) => setState(() => _volumeHover = false),
+                      // A click past the slider does not stop the video.
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {},
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(t.radii.s),
+                          ),
+                          child: RotatedBox(quarterTurns: 3, child: _volume()),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
         ),
       ),
     );

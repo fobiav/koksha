@@ -68,6 +68,32 @@ void main() {
     expect(find.text('1 of 3'), findsNothing);
   });
 
+  testWidgets('viewer: a click past the picture closes it, on the picture does not', (tester) async {
+    late BuildContext ctx;
+    await _pump(tester, (c) {
+      ctx = c;
+      return const SizedBox();
+    });
+    unawaited(
+      showAppLightbox(
+        ctx,
+        count: 1,
+        initial: 0,
+        closeTooltip: 'x',
+        counter: (i) => '${i + 1} of 1',
+        itemBuilder: (_, _) => const SizedBox(width: 200, height: 100, child: Text('picture')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final picture = tester.getRect(find.byType(InteractiveViewer)).center;
+    await tester.tapAt(picture + const Offset(80, 30));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 1'), findsOneWidget);
+    await tester.tapAt(picture + const Offset(130, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 1'), findsNothing);
+  });
+
   testWidgets('sending files: remove an extra one, a caption', (tester) async {
     final dir = Directory.systemTemp.createTempSync('attach');
     addTearDown(() => dir.deleteSync(recursive: true));

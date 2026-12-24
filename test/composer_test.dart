@@ -15,6 +15,7 @@ import 'package:koksha/features/chats/ui/sticker_maker.dart';
 import 'package:koksha/features/chats/ui/texts.dart';
 import 'package:koksha/features/chats/ui/youtube_card.dart';
 import 'package:koksha/ui/kit/kit.dart';
+import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
@@ -270,6 +271,70 @@ void main() {
     await tester.tap(find.byTooltip('Close').last);
     await tester.pumpAndSettle();
     expect(web.closed, isTrue);
+  });
+
+  testWidgets('volume of a narrow video: a slider above the sound button', (tester) async {
+    var volume = 1.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildThemeData(tokensFor(AppThemeId.dark)),
+        home: Material(
+          child: Center(
+            child: SizedBox(
+              width: 280,
+              height: 200,
+              child: StatefulBuilder(
+                builder: (_, setState) => AppVideoPlayer(
+                  frame: null,
+                  playing: true,
+                  position: Duration.zero,
+                  duration: const Duration(seconds: 5),
+                  volume: volume,
+                  onToggle: () => fail('the video must go on'),
+                  onSeek: (_) {},
+                  onVolume: (v) => setState(() => volume = v),
+                  onExpand: () {},
+                  playTooltip: 'Play',
+                  pauseTooltip: 'Pause',
+                  volumeTooltip: 'Sound',
+                  expandTooltip: 'Expand',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.byType(AppVideoPlayer)));
+    await tester.pump();
+    // Only the position until the mouse is over the sound.
+    expect(find.byType(AppSlider), findsOneWidget);
+    final sound = tester.getCenter(find.byTooltip('Sound'));
+    await mouse.moveTo(sound);
+    await tester.pump();
+    expect(find.byType(AppSlider), findsNWidgets(2));
+    final slider = tester.getRect(find.byType(AppSlider).last);
+    // The way from the button to the slider has no gap.
+    for (var y = sound.dy; y > slider.center.dy; y -= 4) {
+      await mouse.moveTo(Offset(sound.dx, y));
+      await tester.pump();
+    }
+    expect(find.byType(AppSlider), findsNWidgets(2));
+    await mouse.moveTo(slider.center);
+    await mouse.down(slider.center);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(volume, closeTo(0.5, 0.05));
+    // Down is quieter; dragging goes on outside the video.
+    await mouse.moveTo(slider.center + const Offset(0, 5));
+    await mouse.moveTo(const Offset(5, 320));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(volume, inExclusiveRange(0, 0.45));
+    await mouse.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AppSlider), findsNothing);
   });
 
   testWidgets('video: the first frame, running time, the end, seeking', (tester) async {
