@@ -1,6 +1,7 @@
 // The desktop app: tray icon, closing to the tray, autostart. The only place
 // where the app touches the window and the tray.
 
+import 'dart:async' show unawaited;
 import 'dart:convert' show base64Encode;
 import 'dart:io' show Platform;
 import 'dart:typed_data';
@@ -18,6 +19,7 @@ import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../update/update.dart';
 import '../windows/windows.dart';
+import 'close_button.dart';
 
 /// Command line switch: start without a window (used by autostart).
 const hiddenArg = '--hidden';
@@ -47,12 +49,7 @@ class DesktopShell {
     final l = texts();
     _window = WindowManager.instance.getCurrent();
     _window?.minimumSize = mainWindowMinimum.toNative();
-    _window?.addListener((e) {
-      if (e is WindowCloseRequestedEvent && !_quitting && closeToTray()) {
-        e.request.cancel();
-        _window?.hide();
-      }
-    });
+    if (_window case final w?) onCloseButton(w, keep: () => !_quitting && closeToTray(), hide: w.hide);
 
     final icon = tray.TrayIcon.create();
     if (icon == null) return;
@@ -176,7 +173,7 @@ class DesktopShell {
   void quit() {
     _quitting = true;
     dispose();
-    _window?.close();
+    if (_window case final w?) unawaited(closeWindow(w));
   }
 
   void dispose() {
