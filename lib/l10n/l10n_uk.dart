@@ -741,6 +741,76 @@ class L10nUk extends L10n {
   String get settingsSectionCalls => 'Голос і мікрофон';
 
   @override
+  String get settingsSectionSounds => 'Звуки';
+
+  @override
+  String get soundThemeTitle => 'Звукова тема';
+
+  @override
+  String get soundThemeHint =>
+      'Тема змінює всі звуки, крім ваших власних файлів. Нижче кожен можна вибрати окремо.';
+
+  @override
+  String get soundThemeCalm => 'Спокійна';
+
+  @override
+  String get soundThemeNewYear => 'Новий рік';
+
+  @override
+  String get soundThemeAlien => 'Інопланетна';
+
+  @override
+  String get soundThemeRetro => '8 біт';
+
+  @override
+  String get soundThemeDrops => 'Краплі й птахи';
+
+  @override
+  String get soundThemePiano => 'Піаніно';
+
+  @override
+  String get soundVolume => 'Гучність звуків програми';
+
+  @override
+  String get soundMessage => 'Нове повідомлення';
+
+  @override
+  String get soundRing => 'Вхідний дзвінок';
+
+  @override
+  String get soundRingback => 'Гудки: чекаємо на відповідь';
+
+  @override
+  String get soundJoin => 'Хтось увійшов у дзвінок';
+
+  @override
+  String get soundLeave => 'Хтось вийшов із дзвінка';
+
+  @override
+  String get soundSwitchOn => 'Мікрофон або звук увімкнено';
+
+  @override
+  String get soundSwitchOff => 'Мікрофон або звук вимкнено';
+
+  @override
+  String get soundUpdate => 'Оновлення готове';
+
+  @override
+  String get soundAsTheme => 'Як у темі';
+
+  @override
+  String get soundNone => 'Без звуку';
+
+  @override
+  String get soundPickFile => 'Вибрати свій файл…';
+
+  @override
+  String get soundListen => 'Прослухати';
+
+  @override
+  String get soundTooLarge => 'Файл завеликий, можна до 10 МБ';
+
+  @override
   String get settingNoiseSuppression => 'Шумозаглушення';
 
   @override

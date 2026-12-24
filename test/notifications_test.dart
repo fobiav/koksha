@@ -32,7 +32,10 @@ class FakeSounds implements SoundPlayer {
   void play(AppSound sound) => played.add(sound);
 
   @override
-  void loop(LoopSound sound, bool on) {}
+  void preview(AppSound sound) => played.add(sound);
+
+  @override
+  void loop(AppSound sound, bool on) {}
 }
 
 ClientUpdate msg(String room, {String? body = 'hello'}) =>

@@ -738,6 +738,76 @@ class L10nTr extends L10n {
   String get settingsSectionCalls => 'Ses ve mikrofon';
 
   @override
+  String get settingsSectionSounds => 'Sesler';
+
+  @override
+  String get soundThemeTitle => 'Ses teması';
+
+  @override
+  String get soundThemeHint =>
+      'Tema, kendi dosyalarınız dışındaki tüm sesleri değiştirir. Aşağıda her biri ayrı ayrı seçilebilir.';
+
+  @override
+  String get soundThemeCalm => 'Sakin';
+
+  @override
+  String get soundThemeNewYear => 'Yılbaşı';
+
+  @override
+  String get soundThemeAlien => 'Uzaylı';
+
+  @override
+  String get soundThemeRetro => '8 bit';
+
+  @override
+  String get soundThemeDrops => 'Damlalar ve kuşlar';
+
+  @override
+  String get soundThemePiano => 'Piyano';
+
+  @override
+  String get soundVolume => 'Uygulama seslerinin düzeyi';
+
+  @override
+  String get soundMessage => 'Yeni mesaj';
+
+  @override
+  String get soundRing => 'Gelen arama';
+
+  @override
+  String get soundRingback => 'Yanıt bekleniyor';
+
+  @override
+  String get soundJoin => 'Biri aramaya katıldı';
+
+  @override
+  String get soundLeave => 'Biri aramadan ayrıldı';
+
+  @override
+  String get soundSwitchOn => 'Mikrofon veya ses açık';
+
+  @override
+  String get soundSwitchOff => 'Mikrofon veya ses kapalı';
+
+  @override
+  String get soundUpdate => 'Güncelleme hazır';
+
+  @override
+  String get soundAsTheme => 'Temadaki gibi';
+
+  @override
+  String get soundNone => 'Ses yok';
+
+  @override
+  String get soundPickFile => 'Dosya seç…';
+
+  @override
+  String get soundListen => 'Dinle';
+
+  @override
+  String get soundTooLarge => 'Dosya çok büyük, en fazla 10 MB olabilir';
+
+  @override
   String get settingNoiseSuppression => 'Gürültü engelleme';
 
   @override

@@ -55,6 +55,7 @@ class SettingsScreen extends ConsumerWidget {
         AppNavPage(icon: AppIcons.contacts, label: l.profileTitle, builder: (_) => const ProfilePanel()),
         section(SettingsSection.calls, AppIcons.mic, above: const MicTestPanel()),
         section(SettingsSection.notifications, AppIcons.unmuted, below: const MutedPanel()),
+        section(SettingsSection.sounds, AppIcons.volume),
         AppNavPage(icon: AppIcons.palette, label: l.settingsSectionAppearance, builder: (_) => const AppearancePanel()),
         AppNavPage(icon: AppIcons.sticker, label: l.panelStickers, builder: (_) => const StickersPanel()),
         AppNavPage(icon: AppIcons.lock, label: l.privacyTitle, builder: (_) => const PrivacyPanel()),

@@ -3,6 +3,8 @@
 
 import '../../l10n/l10n.dart';
 import '../../ui/kit/kit.dart' show EqPoint;
+import '../sound/sound_choice.dart';
+import '../sound/sound_themes.dart' show AppSound;
 
 /// An option of a choice setting.
 class SettingOption<T> {
@@ -15,6 +17,7 @@ class SettingOption<T> {
 enum SettingsSection {
   appearance,
   notifications,
+  sounds,
   calls,
   desktop,
   storage,
@@ -23,6 +26,7 @@ enum SettingsSection {
   String label(L10n l) => switch (this) {
     SettingsSection.appearance => l.settingsSectionAppearance,
     SettingsSection.notifications => l.settingsSectionNotifications,
+    SettingsSection.sounds => l.settingsSectionSounds,
     SettingsSection.calls => l.settingsSectionCalls,
     SettingsSection.desktop => l.settingsSectionDesktop,
     SettingsSection.storage => l.settingsSectionStorage,
@@ -181,6 +185,20 @@ class EqualizerSetting extends Setting<List<EqPoint>> {
     }
     return out;
   }
+}
+
+/// What one app sound is: as in the theme, from another one, an own file.
+class SoundSetting extends Setting<SoundChoice> {
+  SoundSetting(this.sound, {required super.title})
+    : super(key: 'sounds.${sound.name}', section: SettingsSection.sounds, defaultValue: const SoundAsTheme());
+
+  final AppSound sound;
+
+  @override
+  String encode(SoundChoice value) => value.encode();
+
+  @override
+  SoundChoice? decode(String raw) => SoundChoice.decode(raw);
 }
 
 /// Kind of a call device.

@@ -738,6 +738,76 @@ class L10nEn extends L10n {
   String get settingsSectionCalls => 'Voice and microphone';
 
   @override
+  String get settingsSectionSounds => 'Sounds';
+
+  @override
+  String get soundThemeTitle => 'Sound theme';
+
+  @override
+  String get soundThemeHint =>
+      'A theme changes all sounds except your own files. Below, each one can be chosen separately.';
+
+  @override
+  String get soundThemeCalm => 'Calm';
+
+  @override
+  String get soundThemeNewYear => 'New Year';
+
+  @override
+  String get soundThemeAlien => 'Alien';
+
+  @override
+  String get soundThemeRetro => '8-bit';
+
+  @override
+  String get soundThemeDrops => 'Drops and birds';
+
+  @override
+  String get soundThemePiano => 'Piano';
+
+  @override
+  String get soundVolume => 'Volume of the app sounds';
+
+  @override
+  String get soundMessage => 'New message';
+
+  @override
+  String get soundRing => 'Incoming call';
+
+  @override
+  String get soundRingback => 'Waiting for an answer';
+
+  @override
+  String get soundJoin => 'Someone joined a call';
+
+  @override
+  String get soundLeave => 'Someone left a call';
+
+  @override
+  String get soundSwitchOn => 'Microphone or sound on';
+
+  @override
+  String get soundSwitchOff => 'Microphone or sound off';
+
+  @override
+  String get soundUpdate => 'An update is ready';
+
+  @override
+  String get soundAsTheme => 'As in the theme';
+
+  @override
+  String get soundNone => 'No sound';
+
+  @override
+  String get soundPickFile => 'Choose a file…';
+
+  @override
+  String get soundListen => 'Listen';
+
+  @override
+  String get soundTooLarge => 'The file is too large, up to 10 MB is possible';
+
+  @override
   String get settingNoiseSuppression => 'Noise suppression';
 
   @override

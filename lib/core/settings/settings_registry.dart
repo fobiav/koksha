@@ -4,6 +4,7 @@ import '../../l10n/l10n.dart';
 import '../../ui/theme/themes.dart';
 import '../calls/call_engine.dart';
 import '../platform.dart';
+import '../sound/sound_themes.dart';
 import 'setting.dart';
 
 /// Interface language; empty means as in the system. Every language names
@@ -392,6 +393,52 @@ final cacheLimitSetting = ChoiceSetting<int>(
   ],
 );
 
+/// The theme of all app sounds.
+final soundThemeSetting = ChoiceSetting<SoundTheme>(
+  key: 'sounds.theme',
+  section: SettingsSection.sounds,
+  title: (l) => l.soundThemeTitle,
+  defaultValue: SoundTheme.koksha,
+  options: [
+    SettingOption(SoundTheme.koksha, (l) => l.appName),
+    SettingOption(SoundTheme.calm, (l) => l.soundThemeCalm),
+    SettingOption(SoundTheme.newYear, (l) => l.soundThemeNewYear),
+    SettingOption(SoundTheme.alien, (l) => l.soundThemeAlien),
+    SettingOption(SoundTheme.retro, (l) => l.soundThemeRetro),
+    SettingOption(SoundTheme.drops, (l) => l.soundThemeDrops),
+    SettingOption(SoundTheme.piano, (l) => l.soundThemePiano),
+  ],
+);
+
+/// Volume of the app sounds, not of people in calls.
+final soundVolumeSetting = RangeSetting(
+  key: 'sounds.volume',
+  section: SettingsSection.sounds,
+  title: (l) => l.soundVolume,
+  defaultValue: 100,
+  min: 0,
+  max: 200,
+  format: (l, v) => '${v.round()}%',
+);
+
+/// Every sound separately.
+final Map<AppSound, SoundSetting> soundSettings = {
+  for (final s in AppSound.values)
+    s: SoundSetting(
+      s,
+      title: (l) => switch (s) {
+        AppSound.message => l.soundMessage,
+        AppSound.ring => l.soundRing,
+        AppSound.ringback => l.soundRingback,
+        AppSound.join => l.soundJoin,
+        AppSound.leave => l.soundLeave,
+        AppSound.switchOn => l.soundSwitchOn,
+        AppSound.switchOff => l.soundSwitchOff,
+        AppSound.update => l.soundUpdate,
+      },
+    ),
+};
+
 /// All settings in display order.
 final List<Setting<Object>> appSettings = [
   languageSetting,
@@ -401,6 +448,9 @@ final List<Setting<Object>> appSettings = [
   notificationPreviewSetting,
   messageSoundSetting,
   noticeCardsSetting,
+  soundThemeSetting,
+  soundVolumeSetting,
+  ...soundSettings.values,
   microphoneSetting,
   speakerSetting,
   cameraSetting,

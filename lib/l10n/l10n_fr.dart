@@ -745,6 +745,77 @@ class L10nFr extends L10n {
   String get settingsSectionCalls => 'Voix et micro';
 
   @override
+  String get settingsSectionSounds => 'Sons';
+
+  @override
+  String get soundThemeTitle => 'Thème sonore';
+
+  @override
+  String get soundThemeHint =>
+      'Le thème change tous les sons, sauf vos propres fichiers. Plus bas, chacun peut être choisi séparément.';
+
+  @override
+  String get soundThemeCalm => 'Calme';
+
+  @override
+  String get soundThemeNewYear => 'Nouvel An';
+
+  @override
+  String get soundThemeAlien => 'Extraterrestre';
+
+  @override
+  String get soundThemeRetro => '8 bits';
+
+  @override
+  String get soundThemeDrops => 'Gouttes et oiseaux';
+
+  @override
+  String get soundThemePiano => 'Piano';
+
+  @override
+  String get soundVolume => 'Volume des sons de l\'application';
+
+  @override
+  String get soundMessage => 'Nouveau message';
+
+  @override
+  String get soundRing => 'Appel entrant';
+
+  @override
+  String get soundRingback => 'En attente de réponse';
+
+  @override
+  String get soundJoin => 'Quelqu\'un a rejoint l\'appel';
+
+  @override
+  String get soundLeave => 'Quelqu\'un a quitté l\'appel';
+
+  @override
+  String get soundSwitchOn => 'Micro ou son activé';
+
+  @override
+  String get soundSwitchOff => 'Micro ou son coupé';
+
+  @override
+  String get soundUpdate => 'Mise à jour prête';
+
+  @override
+  String get soundAsTheme => 'Comme dans le thème';
+
+  @override
+  String get soundNone => 'Aucun son';
+
+  @override
+  String get soundPickFile => 'Choisir un fichier…';
+
+  @override
+  String get soundListen => 'Écouter';
+
+  @override
+  String get soundTooLarge =>
+      'Le fichier est trop volumineux, 10 Mo au maximum';
+
+  @override
   String get settingNoiseSuppression => 'Suppression du bruit';
 
   @override

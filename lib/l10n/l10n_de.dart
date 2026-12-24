@@ -749,6 +749,77 @@ class L10nDe extends L10n {
   String get settingsSectionCalls => 'Stimme und Mikrofon';
 
   @override
+  String get settingsSectionSounds => 'Töne';
+
+  @override
+  String get soundThemeTitle => 'Tonschema';
+
+  @override
+  String get soundThemeHint =>
+      'Das Schema ändert alle Töne außer deinen eigenen Dateien. Unten lässt sich jeder einzeln wählen.';
+
+  @override
+  String get soundThemeCalm => 'Ruhig';
+
+  @override
+  String get soundThemeNewYear => 'Neujahr';
+
+  @override
+  String get soundThemeAlien => 'Außerirdisch';
+
+  @override
+  String get soundThemeRetro => '8 Bit';
+
+  @override
+  String get soundThemeDrops => 'Tropfen und Vögel';
+
+  @override
+  String get soundThemePiano => 'Klavier';
+
+  @override
+  String get soundVolume => 'Lautstärke der App-Töne';
+
+  @override
+  String get soundMessage => 'Neue Nachricht';
+
+  @override
+  String get soundRing => 'Eingehender Anruf';
+
+  @override
+  String get soundRingback => 'Warten auf Antwort';
+
+  @override
+  String get soundJoin => 'Jemand ist dem Anruf beigetreten';
+
+  @override
+  String get soundLeave => 'Jemand hat den Anruf verlassen';
+
+  @override
+  String get soundSwitchOn => 'Mikrofon oder Ton an';
+
+  @override
+  String get soundSwitchOff => 'Mikrofon oder Ton aus';
+
+  @override
+  String get soundUpdate => 'Update ist bereit';
+
+  @override
+  String get soundAsTheme => 'Wie im Schema';
+
+  @override
+  String get soundNone => 'Kein Ton';
+
+  @override
+  String get soundPickFile => 'Datei auswählen…';
+
+  @override
+  String get soundListen => 'Anhören';
+
+  @override
+  String get soundTooLarge =>
+      'Die Datei ist zu groß, möglich sind bis zu 10 MB';
+
+  @override
   String get settingNoiseSuppression => 'Rauschunterdrückung';
 
   @override

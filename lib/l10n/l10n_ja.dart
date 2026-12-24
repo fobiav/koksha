@@ -723,6 +723,75 @@ class L10nJa extends L10n {
   String get settingsSectionCalls => '音声とマイク';
 
   @override
+  String get settingsSectionSounds => 'サウンド';
+
+  @override
+  String get soundThemeTitle => 'サウンドテーマ';
+
+  @override
+  String get soundThemeHint => 'テーマは、自分のファイル以外のすべての音を変更します。下で一つずつ選ぶこともできます。';
+
+  @override
+  String get soundThemeCalm => '穏やか';
+
+  @override
+  String get soundThemeNewYear => 'お正月';
+
+  @override
+  String get soundThemeAlien => 'エイリアン';
+
+  @override
+  String get soundThemeRetro => '8ビット';
+
+  @override
+  String get soundThemeDrops => '水滴と鳥';
+
+  @override
+  String get soundThemePiano => 'ピアノ';
+
+  @override
+  String get soundVolume => 'アプリの音の音量';
+
+  @override
+  String get soundMessage => '新しいメッセージ';
+
+  @override
+  String get soundRing => '着信';
+
+  @override
+  String get soundRingback => '応答待ち';
+
+  @override
+  String get soundJoin => '誰かが通話に参加';
+
+  @override
+  String get soundLeave => '誰かが通話から退出';
+
+  @override
+  String get soundSwitchOn => 'マイクまたは音声オン';
+
+  @override
+  String get soundSwitchOff => 'マイクまたは音声オフ';
+
+  @override
+  String get soundUpdate => 'アップデートの準備完了';
+
+  @override
+  String get soundAsTheme => 'テーマに合わせる';
+
+  @override
+  String get soundNone => '音なし';
+
+  @override
+  String get soundPickFile => 'ファイルを選択…';
+
+  @override
+  String get soundListen => '試聴';
+
+  @override
+  String get soundTooLarge => 'ファイルが大きすぎます。最大10 MBです';
+
+  @override
   String get settingNoiseSuppression => 'ノイズ除去';
 
   @override

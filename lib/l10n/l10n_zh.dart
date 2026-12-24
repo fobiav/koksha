@@ -719,6 +719,75 @@ class L10nZh extends L10n {
   String get settingsSectionCalls => '语音和麦克风';
 
   @override
+  String get settingsSectionSounds => '声音';
+
+  @override
+  String get soundThemeTitle => '声音主题';
+
+  @override
+  String get soundThemeHint => '主题会更改除您自己的文件以外的所有声音。您也可以在下方逐一选择。';
+
+  @override
+  String get soundThemeCalm => '平静';
+
+  @override
+  String get soundThemeNewYear => '新年';
+
+  @override
+  String get soundThemeAlien => '外星人';
+
+  @override
+  String get soundThemeRetro => '8 位';
+
+  @override
+  String get soundThemeDrops => '水滴与鸟鸣';
+
+  @override
+  String get soundThemePiano => '钢琴';
+
+  @override
+  String get soundVolume => '应用声音的音量';
+
+  @override
+  String get soundMessage => '新消息';
+
+  @override
+  String get soundRing => '来电';
+
+  @override
+  String get soundRingback => '等待接听';
+
+  @override
+  String get soundJoin => '有人加入通话';
+
+  @override
+  String get soundLeave => '有人离开通话';
+
+  @override
+  String get soundSwitchOn => '麦克风或声音已开启';
+
+  @override
+  String get soundSwitchOff => '麦克风或声音已关闭';
+
+  @override
+  String get soundUpdate => '更新已就绪';
+
+  @override
+  String get soundAsTheme => '与主题相同';
+
+  @override
+  String get soundNone => '无声音';
+
+  @override
+  String get soundPickFile => '选择文件…';
+
+  @override
+  String get soundListen => '试听';
+
+  @override
+  String get soundTooLarge => '文件过大，最大 10 MB';
+
+  @override
   String get settingNoiseSuppression => '降噪';
 
   @override

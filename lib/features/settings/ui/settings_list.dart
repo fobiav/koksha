@@ -9,6 +9,7 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/themes.dart';
 import 'mic_equalizer.dart';
+import 'sound_settings.dart';
 
 /// Settings of a section visible on this platform.
 List<Setting<Object>> visibleSettings(SettingsSection section) => [
@@ -44,6 +45,8 @@ class SettingsList extends ConsumerWidget {
             DeviceSetting() => _DeviceSelect(s),
             RangeSetting() => _RangeRow(s),
             EqualizerSetting() => MicEqualizer(s),
+            SoundSetting() => SoundRow(s),
+            ChoiceSetting() when identical(s, soundThemeSetting) => const SoundThemeRow(),
             ChoiceSetting() => Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Column(

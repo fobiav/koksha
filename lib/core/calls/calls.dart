@@ -130,8 +130,8 @@ final incomingRingProvider = Provider<void>((ref) {
     incomingCallProvider.select((c) => c == null ? null : ref.read(clientProvider)?.room(roomId: c.roomId)?.muted),
   );
   if (!ringing || quiet || muted == true) return;
-  player.loop(LoopSound.ring, true);
-  ref.onDispose(() => player.loop(LoopSound.ring, false));
+  player.loop(AppSound.ring, true);
+  ref.onDispose(() => player.loop(AppSound.ring, false));
 });
 
 /// Volume of people in calls (address → 0…2) and separately of their streams,
@@ -741,7 +741,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     if (on == _ringing) return;
     _ringing = on;
     if (on) _tone = ref.read(soundPlayerProvider);
-    _tone?.loop(LoopSound.ringback, on);
+    _tone?.loop(AppSound.ringback, on);
   }
 }
 

@@ -263,7 +263,7 @@ void main() {
     final c = container();
     final ctl = c.read(activeCallProvider.notifier);
     await ctl.join('!r');
-    expect(sounds.looping, {LoopSound.ringback});
+    expect(sounds.looping, {AppSound.ringback});
 
     client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)])));
     await flush();

@@ -1412,6 +1412,144 @@ abstract class L10n {
   /// **'Voice and microphone'**
   String get settingsSectionCalls;
 
+  /// No description provided for @settingsSectionSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get settingsSectionSounds;
+
+  /// No description provided for @soundThemeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound theme'**
+  String get soundThemeTitle;
+
+  /// No description provided for @soundThemeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A theme changes all sounds except your own files. Below, each one can be chosen separately.'**
+  String get soundThemeHint;
+
+  /// No description provided for @soundThemeCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get soundThemeCalm;
+
+  /// No description provided for @soundThemeNewYear.
+  ///
+  /// In en, this message translates to:
+  /// **'New Year'**
+  String get soundThemeNewYear;
+
+  /// No description provided for @soundThemeAlien.
+  ///
+  /// In en, this message translates to:
+  /// **'Alien'**
+  String get soundThemeAlien;
+
+  /// No description provided for @soundThemeRetro.
+  ///
+  /// In en, this message translates to:
+  /// **'8-bit'**
+  String get soundThemeRetro;
+
+  /// No description provided for @soundThemeDrops.
+  ///
+  /// In en, this message translates to:
+  /// **'Drops and birds'**
+  String get soundThemeDrops;
+
+  /// No description provided for @soundThemePiano.
+  ///
+  /// In en, this message translates to:
+  /// **'Piano'**
+  String get soundThemePiano;
+
+  /// No description provided for @soundVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume of the app sounds'**
+  String get soundVolume;
+
+  /// No description provided for @soundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get soundMessage;
+
+  /// No description provided for @soundRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get soundRing;
+
+  /// No description provided for @soundRingback.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get soundRingback;
+
+  /// No description provided for @soundJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone joined a call'**
+  String get soundJoin;
+
+  /// No description provided for @soundLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone left a call'**
+  String get soundLeave;
+
+  /// No description provided for @soundSwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone or sound on'**
+  String get soundSwitchOn;
+
+  /// No description provided for @soundSwitchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone or sound off'**
+  String get soundSwitchOff;
+
+  /// No description provided for @soundUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'An update is ready'**
+  String get soundUpdate;
+
+  /// No description provided for @soundAsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the theme'**
+  String get soundAsTheme;
+
+  /// No description provided for @soundNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No sound'**
+  String get soundNone;
+
+  /// No description provided for @soundPickFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file…'**
+  String get soundPickFile;
+
+  /// No description provided for @soundListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get soundListen;
+
+  /// No description provided for @soundTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too large, up to 10 MB is possible'**
+  String get soundTooLarge;
+
   /// No description provided for @settingNoiseSuppression.
   ///
   /// In en, this message translates to:
