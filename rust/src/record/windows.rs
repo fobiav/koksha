@@ -633,7 +633,9 @@ fn capture_source(source: &Source, queue: &Shared, stop: &AtomicBool) -> Result<
         let samples: Vec<u8> = bytes.drain(..whole).collect();
         lock(queue).push(
             samples
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
         );
     }

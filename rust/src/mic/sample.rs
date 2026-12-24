@@ -73,8 +73,10 @@ pub fn load(path: &Path) -> io::Result<Vec<f32>> {
     }
     let sound = bytes.get(44..).ok_or_else(damaged)?;
     Ok(sound
-        .chunks_exact(4)
-        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| f32::from_le_bytes(*b))
         .map(|s| if s.is_finite() { s } else { 0.0 })
         .collect())
 }
@@ -100,7 +102,7 @@ pub fn tone(sound: &[f32]) -> Vec<Band> {
 
     let mut power = vec![0.0f32; SIZE / 2];
     let mut im = vec![0.0; SIZE];
-    for frame in trim(sound).chunks_exact(SIZE) {
+    for frame in trim(sound).as_chunks::<SIZE>().0 {
         let mut re: Vec<f32> = frame
             .iter()
             .enumerate()

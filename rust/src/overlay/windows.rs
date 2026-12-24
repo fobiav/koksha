@@ -220,8 +220,10 @@ impl Canvas {
             let at = (p.y as usize + y) * stride + p.x as usize * 4;
             // RGBA → BGRA, opacity already multiplied.
             for (dst, src) in out[at..at + row]
-                .chunks_exact_mut(4)
-                .zip(src.chunks_exact(4))
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(src.as_chunks::<4>().0)
             {
                 dst.copy_from_slice(&[src[2], src[1], src[0], src[3]]);
             }
