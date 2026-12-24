@@ -461,7 +461,7 @@ class L10nTr extends L10n {
   String get authNameTaken => 'Bu ad alınmış';
 
   @override
-  String get authInviteWrong => 'Davet kodu yanlış';
+  String get authInviteWrong => 'Davet kodu yanlış ya da zaten kullanılmış';
 
   @override
   String get authBadInput => 'Adı ve parolayı kontrol et';
@@ -835,7 +835,7 @@ class L10nTr extends L10n {
   String get serversBackup => 'Yedekle';
 
   @override
-  String get serversCopyInvite => 'Davet kodunu kopyala';
+  String get serversCopyInvite => 'Kodu kopyala';
 
   @override
   String get serversInviteCopied => 'Kod kopyalandı';
@@ -1091,7 +1091,7 @@ class L10nTr extends L10n {
 
   @override
   String serversInvite(String code) {
-    return 'Davet kodu: $code';
+    return 'İlk hesap için kod: $code';
   }
 
   @override
@@ -1357,10 +1357,8 @@ class L10nTr extends L10n {
   String get hostStop => 'Durdur';
 
   @override
-  String get hostCopyLink => 'Daveti kopyala';
-
-  @override
-  String get hostLinkCopied => 'Davet bağlantısı kopyalandı';
+  String get hostInviteHint =>
+      'Önce kendin kaydol, sonra arkadaşlarını tek kullanımlık bağlantılarla davet et: menü → “Arkadaşını davet et”.';
 
   @override
   String hostLine(String domain, String url) {
@@ -4418,10 +4416,11 @@ class L10nTr extends L10n {
   String get setRegistrationHelp => 'Sunucuda kimler hesap oluşturabilir.';
 
   @override
-  String get setInvite => 'Davet kodu';
+  String get setInvite => 'Sunucu kodu';
 
   @override
-  String get setInviteHelp => 'Kodla kayıt için gerekir.';
+  String get setInviteHelp =>
+      'İlk hesap onunla kaydolur. Diğerleri tek kullanımlık davetlerle gelir.';
 
   @override
   String get setFileMax => 'En büyük dosya, MB';
@@ -4595,6 +4594,10 @@ class L10nTr extends L10n {
   @override
   String get inviteOnceText =>
       'Her bağlantı bir kişi içindir: onunla kaydolur ve hemen kişilerinde görünür. Davet ettiklerin başkalarını davet edemez.';
+
+  @override
+  String get inviteOnceAdminText =>
+      'Her bağlantı bir kişi içindir: onunla kaydolur ve hemen kişilerinde görünür. Davet ettiklerin de aynı şekilde davet edebilir, ama onların misafirleri edemez.';
 
   @override
   String get inviteOnceCreate => 'Tek kullanımlık bağlantı oluştur';

@@ -464,7 +464,8 @@ class L10nPt extends L10n {
   String get authNameTaken => 'Este nome já está em uso';
 
   @override
-  String get authInviteWrong => 'Código de convite incorreto';
+  String get authInviteWrong =>
+      'O código de convite está errado ou já foi usado';
 
   @override
   String get authBadInput => 'Verifique o nome e a senha';
@@ -839,7 +840,7 @@ class L10nPt extends L10n {
   String get serversBackup => 'Fazer backup';
 
   @override
-  String get serversCopyInvite => 'Copiar código de convite';
+  String get serversCopyInvite => 'Copiar código';
 
   @override
   String get serversInviteCopied => 'Código copiado';
@@ -1097,7 +1098,7 @@ class L10nPt extends L10n {
 
   @override
   String serversInvite(String code) {
-    return 'Código de convite: $code';
+    return 'Código para a primeira conta: $code';
   }
 
   @override
@@ -1362,10 +1363,8 @@ class L10nPt extends L10n {
   String get hostStop => 'Parar';
 
   @override
-  String get hostCopyLink => 'Copiar convite';
-
-  @override
-  String get hostLinkCopied => 'Link de convite copiado';
+  String get hostInviteHint =>
+      'Cadastre-se primeiro e depois convide os amigos com links de uso único: menu → «Convidar um amigo».';
 
   @override
   String hostLine(String domain, String url) {
@@ -4433,10 +4432,11 @@ class L10nPt extends L10n {
   String get setRegistrationHelp => 'Quem pode criar uma conta no servidor.';
 
   @override
-  String get setInvite => 'Código de convite';
+  String get setInvite => 'Código do servidor';
 
   @override
-  String get setInviteHelp => 'Necessário para se cadastrar com código.';
+  String get setInviteHelp =>
+      'A primeira conta é criada com ele. Os demais entram com convites de uso único.';
 
   @override
   String get setFileMax => 'Maior arquivo, MB';
@@ -4611,6 +4611,10 @@ class L10nPt extends L10n {
   @override
   String get inviteOnceText =>
       'Cada link serve para uma pessoa: ela cria a conta com ele e aparece na hora nos seus contatos. Quem você convidar não poderá convidar outros.';
+
+  @override
+  String get inviteOnceAdminText =>
+      'Cada link serve para uma pessoa: ela cria a conta com ele e aparece na hora nos seus contatos. Quem você convidar poderá convidar outros do mesmo jeito, mas os convidados deles não.';
 
   @override
   String get inviteOnceCreate => 'Criar um link de uso único';

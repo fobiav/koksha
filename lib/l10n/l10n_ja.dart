@@ -456,7 +456,7 @@ class L10nJa extends L10n {
   String get authNameTaken => 'この名前は使われています';
 
   @override
-  String get authInviteWrong => '招待コードが違います';
+  String get authInviteWrong => '招待コードが違うか、すでに使われています';
 
   @override
   String get authBadInput => '名前とパスワードを確認してください';
@@ -816,7 +816,7 @@ class L10nJa extends L10n {
   String get serversBackup => 'バックアップ';
 
   @override
-  String get serversCopyInvite => '招待コードをコピー';
+  String get serversCopyInvite => 'コードをコピー';
 
   @override
   String get serversInviteCopied => 'コードをコピーしました';
@@ -1067,7 +1067,7 @@ class L10nJa extends L10n {
 
   @override
   String serversInvite(String code) {
-    return '招待コード：$code';
+    return '最初のアカウント用コード：$code';
   }
 
   @override
@@ -1328,10 +1328,8 @@ class L10nJa extends L10n {
   String get hostStop => '停止';
 
   @override
-  String get hostCopyLink => '招待をコピー';
-
-  @override
-  String get hostLinkCopied => '招待リンクをコピーしました';
+  String get hostInviteHint =>
+      'まず自分で登録し、その後は1回限りのリンクで友だちを招待してください：メニュー →「友だちを招待」。';
 
   @override
   String hostLine(String domain, String url) {
@@ -4334,10 +4332,10 @@ class L10nJa extends L10n {
   String get setRegistrationHelp => 'サーバーにアカウントを作れる人。';
 
   @override
-  String get setInvite => '招待コード';
+  String get setInvite => 'サーバーコード';
 
   @override
-  String get setInviteHelp => 'コードでの登録に必要です。';
+  String get setInviteHelp => '最初のアカウントの登録に使います。ほかの人は1回限りの招待で登録します。';
 
   @override
   String get setFileMax => 'ファイルの最大サイズ（MB）';
@@ -4501,6 +4499,10 @@ class L10nJa extends L10n {
   @override
   String get inviteOnceText =>
       'リンク1つにつき1人だけ登録でき、登録するとすぐにあなたの連絡先に現れます。招待された人は他の人を招待できません。';
+
+  @override
+  String get inviteOnceAdminText =>
+      'リンク1つにつき1人だけ登録でき、登録するとすぐにあなたの連絡先に現れます。招待した人も同じ方法で招待できますが、その人たちの招待客はできません。';
 
   @override
   String get inviteOnceCreate => '1回限りのリンクを作成';

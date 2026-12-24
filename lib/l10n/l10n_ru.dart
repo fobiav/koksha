@@ -465,7 +465,7 @@ class L10nRu extends L10n {
   String get authNameTaken => 'Это имя уже занято';
 
   @override
-  String get authInviteWrong => 'Неверный код приглашения';
+  String get authInviteWrong => 'Код приглашения неверный или уже использован';
 
   @override
   String get authBadInput => 'Проверьте имя и пароль';
@@ -837,7 +837,7 @@ class L10nRu extends L10n {
   String get serversBackup => 'Сделать бэкап';
 
   @override
-  String get serversCopyInvite => 'Скопировать код приглашения';
+  String get serversCopyInvite => 'Скопировать код';
 
   @override
   String get serversInviteCopied => 'Код скопирован';
@@ -1093,7 +1093,7 @@ class L10nRu extends L10n {
 
   @override
   String serversInvite(String code) {
-    return 'Код приглашения: $code';
+    return 'Код для первого аккаунта: $code';
   }
 
   @override
@@ -1359,10 +1359,8 @@ class L10nRu extends L10n {
   String get hostStop => 'Остановить';
 
   @override
-  String get hostCopyLink => 'Скопировать приглашение';
-
-  @override
-  String get hostLinkCopied => 'Ссылка-приглашение скопирована';
+  String get hostInviteHint =>
+      'Сначала зарегистрируйтесь на нём сами, потом зовите друзей одноразовыми ссылками: меню → «Пригласить друга».';
 
   @override
   String hostLine(String domain, String url) {
@@ -4423,10 +4421,11 @@ class L10nRu extends L10n {
   String get setRegistrationHelp => 'Кто может создать аккаунт на сервере.';
 
   @override
-  String get setInvite => 'Код приглашения';
+  String get setInvite => 'Код сервера';
 
   @override
-  String get setInviteHelp => 'Нужен для регистрации по коду.';
+  String get setInviteHelp =>
+      'По нему регистрируется первый аккаунт. Остальные приходят по одноразовым приглашениям.';
 
   @override
   String get setFileMax => 'Наибольший файл, МБ';
@@ -4601,6 +4600,10 @@ class L10nRu extends L10n {
   @override
   String get inviteOnceText =>
       'Каждая ссылка — для одного человека: он зарегистрируется по ней и сразу окажется у вас в контактах. Приглашать других ваши гости не смогут.';
+
+  @override
+  String get inviteOnceAdminText =>
+      'Каждая ссылка — для одного человека: он зарегистрируется по ней и сразу окажется у вас в контактах. Ваши гости тоже смогут приглашать одноразовыми ссылками, а их гости уже нет.';
 
   @override
   String get inviteOnceCreate => 'Создать одноразовую ссылку';

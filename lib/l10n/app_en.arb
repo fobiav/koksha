@@ -273,7 +273,7 @@
   "authPasswordWarning": "The password encrypts your key and never leaves this device. It cannot be recovered, so remember it.",
   "authCreate": "Create account",
   "authNameTaken": "This name is taken",
-  "authInviteWrong": "Wrong invite code",
+  "authInviteWrong": "The invite code is wrong or already used",
   "authBadInput": "Check the name and password",
   "authLoginField": "Name or address",
   "authLoginHint": "name or name@{server}",
@@ -442,7 +442,7 @@
   "serversUpdate": "Update",
   "serversStatus": "Check",
   "serversBackup": "Back up",
-  "serversCopyInvite": "Copy invite code",
+  "serversCopyInvite": "Copy code",
   "serversInviteCopied": "Code copied",
   "serversRemove": "Remove from the list",
   "serversRemoveText": "The server keeps running on the VPS, the app will simply forget about it.",
@@ -543,7 +543,7 @@
       }
     }
   },
-  "serversInvite": "Invite code: {code}",
+  "serversInvite": "Code for the first account: {code}",
   "@serversInvite": {
     "placeholders": {
       "code": {
@@ -691,8 +691,7 @@
   "hostStopped": "Stopped",
   "hostStart": "Start",
   "hostStop": "Stop",
-  "hostCopyLink": "Copy invite",
-  "hostLinkCopied": "Invite link copied",
+  "hostInviteHint": "Sign up on it first, then invite friends with one-time links: menu → Invite a friend.",
   "hostLine": "{domain} · {url}",
   "@hostLine": {
     "placeholders": {
@@ -2585,8 +2584,8 @@
   "setNameHelp": "Users see it.",
   "setRegistration": "Sign-up",
   "setRegistrationHelp": "Who can create an account on the server.",
-  "setInvite": "Invite code",
-  "setInviteHelp": "Needed to sign up by code.",
+  "setInvite": "Server code",
+  "setInviteHelp": "The first account signs up with it. Other people come with one-time invites.",
   "setFileMax": "Largest file, MB",
   "setFileMaxHelp": "Larger files are sent directly between people.",
   "setFileQuota": "Space per person, MB",
@@ -2683,6 +2682,7 @@
     }
   },
   "inviteOnceText": "Each link works for one person: they sign up with it and appear in your contacts right away. People you invite cannot invite others.",
+  "inviteOnceAdminText": "Each link works for one person: they sign up with it and appear in your contacts right away. The people you invite can invite others the same way, but their guests cannot.",
   "inviteOnceCreate": "Create a one-time link",
   "inviteOnceUnused": "Not used yet",
   "inviteOnceDelete": "Cancel the link",
