@@ -8,11 +8,19 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Whether this system can draw over the screen.
-bool overlaySupported() => RustLib.instance.api.crateApiOverlayOverlaySupported();
+bool overlaySupported() =>
+    RustLib.instance.api.crateApiOverlayOverlaySupported();
 
 /// Change a part of the picture over the shared source.
-bool overlayShow({required String sourceId, required bool window, required OverlayPart change}) =>
-    RustLib.instance.api.crateApiOverlayOverlayShow(sourceId: sourceId, window: window, change: change);
+bool overlayShow({
+  required String sourceId,
+  required bool window,
+  required OverlayPart change,
+}) => RustLib.instance.api.crateApiOverlayOverlayShow(
+  sourceId: sourceId,
+  window: window,
+  change: change,
+);
 
 /// Whether the system keeps the drawings out of the stream.
 bool overlayExcluded() => RustLib.instance.api.crateApiOverlayOverlayExcluded();
@@ -22,15 +30,23 @@ void overlayHide() => RustLib.instance.api.crateApiOverlayOverlayHide();
 
 /// Draw with the mouse right on the shared screen: a stream of mouse events that always ends with
 /// `Stop`.
-Stream<Pointer> overlayPointer({required String sourceId, required bool window}) =>
-    RustLib.instance.api.crateApiOverlayOverlayPointer(sourceId: sourceId, window: window);
+Stream<Pointer> overlayPointer({
+  required String sourceId,
+  required bool window,
+}) => RustLib.instance.api.crateApiOverlayOverlayPointer(
+  sourceId: sourceId,
+  window: window,
+);
 
-void overlayPointerStop() => RustLib.instance.api.crateApiOverlayOverlayPointerStop();
+void overlayPointerStop() =>
+    RustLib.instance.api.crateApiOverlayOverlayPointerStop();
 
 /// Ctrl+Shift+D in any program (while sharing).
-Stream<bool> overlayHotkey() => RustLib.instance.api.crateApiOverlayOverlayHotkey();
+Stream<bool> overlayHotkey() =>
+    RustLib.instance.api.crateApiOverlayOverlayHotkey();
 
-void overlayHotkeyStop() => RustLib.instance.api.crateApiOverlayOverlayHotkeyStop();
+void overlayHotkeyStop() =>
+    RustLib.instance.api.crateApiOverlayOverlayHotkeyStop();
 
 /// A change of the picture over the shared source.
 class OverlayPart {
@@ -100,7 +116,11 @@ class Pointer {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Pointer && runtimeType == other.runtimeType && kind == other.kind && x == other.x && y == other.y;
+      other is Pointer &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          x == other.x &&
+          y == other.y;
 }
 
 enum PointerKind { down, move, up, stop }

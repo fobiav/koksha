@@ -9,13 +9,15 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
-bool setCaptureProtection({required bool on_}) => RustLib.instance.api.crateApiAppSetCaptureProtection(on_: on_);
+bool setCaptureProtection({required bool on_}) =>
+    RustLib.instance.api.crateApiAppSetCaptureProtection(on_: on_);
 
 /// Flash the app button on the taskbar (Windows) until the window is looked at.
 void flashWindow() => RustLib.instance.api.crateApiAppFlashWindow();
 
 /// The mouse is over the "maximise" button drawn by the app (Windows).
-bool mouseOverMaximizeButton() => RustLib.instance.api.crateApiAppMouseOverMaximizeButton();
+bool mouseOverMaximizeButton() =>
+    RustLib.instance.api.crateApiAppMouseOverMaximizeButton();
 
 /// The system draws the shadow of a window without a system frame (Windows). `window`: its HWND.
 void systemWindowShadow({required PlatformInt64 window}) =>

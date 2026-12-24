@@ -12,11 +12,22 @@ bool inputSupported() => RustLib.instance.api.crateApiInputInputSupported();
 
 /// Start accepting input for the shared source (`id` from the sharing list).
 InputArea? inputBegin({required String sourceId, required bool window}) =>
-    RustLib.instance.api.crateApiInputInputBegin(sourceId: sourceId, window: window);
+    RustLib.instance.api.crateApiInputInputBegin(
+      sourceId: sourceId,
+      window: window,
+    );
 
 /// Size of a screen or window from the sharing list in pixels.
 InputArea? sourceSize({required String sourceId, required bool window}) =>
-    RustLib.instance.api.crateApiInputSourceSize(sourceId: sourceId, window: window);
+    RustLib.instance.api.crateApiInputSourceSize(
+      sourceId: sourceId,
+      window: window,
+    );
+
+/// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
+/// not be told.
+bool markAsScreen({required String trackId}) =>
+    RustLib.instance.api.crateApiInputMarkAsScreen(trackId: trackId);
 
 /// End control and release everything pressed.
 void inputEnd() => RustLib.instance.api.crateApiInputInputEnd();
@@ -25,21 +36,24 @@ void inputEnd() => RustLib.instance.api.crateApiInputInputEnd();
 bool inputStopPressed() => RustLib.instance.api.crateApiInputInputStopPressed();
 
 /// Cursor to a point: fractions 0…1 of the source.
-void inputMove({required double x, required double y}) => RustLib.instance.api.crateApiInputInputMove(x: x, y: y);
+void inputMove({required double x, required double y}) =>
+    RustLib.instance.api.crateApiInputInputMove(x: x, y: y);
 
 /// Mouse button: 0 left, 1 right, 2 middle.
 void inputButton({required int button, required bool down}) =>
     RustLib.instance.api.crateApiInputInputButton(button: button, down: down);
 
 /// Wheel: clicks, up is positive.
-void inputWheel({required int notches}) => RustLib.instance.api.crateApiInputInputWheel(notches: notches);
+void inputWheel({required int notches}) =>
+    RustLib.instance.api.crateApiInputInputWheel(notches: notches);
 
 /// A key by its USB HID code.
 void inputKey({required int hid, required bool down}) =>
     RustLib.instance.api.crateApiInputInputKey(hid: hid, down: down);
 
 /// Which keys (USB HID codes) are held now, in any program: hotkeys above other programs.
-List<bool> keysDown({required List<int> hids}) => RustLib.instance.api.crateApiInputKeysDown(hids: hids);
+List<bool> keysDown({required List<int> hids}) =>
+    RustLib.instance.api.crateApiInputKeysDown(hids: hids);
 
 /// Size of the shared source in pixels.
 class InputArea {
@@ -54,5 +68,8 @@ class InputArea {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is InputArea && runtimeType == other.runtimeType && width == other.width && height == other.height;
+      other is InputArea &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height;
 }

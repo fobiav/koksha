@@ -16,8 +16,13 @@ int hostDefaultPort() => RustLib.instance.api.crateApiHostHostDefaultPort();
 String hostNewInvite() => RustLib.instance.api.crateApiHostHostNewInvite();
 
 /// Domain of a future server behind a relay (`pc-<key hash>.<relay domain>`).
-Future<String> hostRelayDomain({required String dataDir, required String relay}) =>
-    RustLib.instance.api.crateApiHostHostRelayDomain(dataDir: dataDir, relay: relay);
+Future<String> hostRelayDomain({
+  required String dataDir,
+  required String relay,
+}) => RustLib.instance.api.crateApiHostHostRelayDomain(
+  dataDir: dataDir,
+  relay: relay,
+);
 
 /// Start the server (if already running, return its information).
 Future<HostInfo> hostStart({required HostSettings settings}) =>

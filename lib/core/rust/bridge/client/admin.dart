@@ -70,10 +70,15 @@ class KnownServerList {
   /// Own users that have a backup server.
   final int backedUp;
 
-  const KnownServerList({required this.servers, required this.mirrorsHere, required this.backedUp});
+  const KnownServerList({
+    required this.servers,
+    required this.mirrorsHere,
+    required this.backedUp,
+  });
 
   @override
-  int get hashCode => servers.hashCode ^ mirrorsHere.hashCode ^ backedUp.hashCode;
+  int get hashCode =>
+      servers.hashCode ^ mirrorsHere.hashCode ^ backedUp.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -98,7 +103,10 @@ class ServerSettingChange {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ServerSettingChange && runtimeType == other.runtimeType && key == other.key && value == other.value;
+      other is ServerSettingChange &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          value == other.value;
 }
 
 /// A server setting that can be changed from the app.
@@ -122,7 +130,13 @@ class ServerSettingItem {
   });
 
   @override
-  int get hashCode => key.hashCode ^ help.hashCode ^ kind.hashCode ^ value.hashCode ^ set_.hashCode ^ choices.hashCode;
+  int get hashCode =>
+      key.hashCode ^
+      help.hashCode ^
+      kind.hashCode ^
+      value.hashCode ^
+      set_.hashCode ^
+      choices.hashCode;
 
   @override
   bool operator ==(Object other) =>

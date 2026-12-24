@@ -23,5 +23,8 @@ class Outage {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Outage && runtimeType == other.runtimeType && since == other.since && backup == other.backup;
+      other is Outage &&
+          runtimeType == other.runtimeType &&
+          since == other.since &&
+          backup == other.backup;
 }

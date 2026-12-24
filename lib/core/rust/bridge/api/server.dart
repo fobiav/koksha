@@ -9,10 +9,12 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// The protocol version this client understands.
-int clientProtocolVersion() => RustLib.instance.api.crateApiServerClientProtocolVersion();
+int clientProtocolVersion() =>
+    RustLib.instance.api.crateApiServerClientProtocolVersion();
 
 /// Asks for `/api/info` and checks that it is a compatible Koksha server.
-Future<ServerCheck> checkServer({required String url}) => RustLib.instance.api.crateApiServerCheckServer(url: url);
+Future<ServerCheck> checkServer({required String url}) =>
+    RustLib.instance.api.crateApiServerCheckServer(url: url);
 
 class RelayInfo {
   final String domain;
@@ -24,7 +26,10 @@ class RelayInfo {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || other is RelayInfo && runtimeType == other.runtimeType && domain == other.domain;
+      identical(this, other) ||
+      other is RelayInfo &&
+          runtimeType == other.runtimeType &&
+          domain == other.domain;
 }
 
 /// Result of checking a server.
@@ -36,7 +41,11 @@ class ServerCheck {
   /// Whether the protocol version matches the client's.
   final bool compatible;
 
-  const ServerCheck({required this.url, required this.info, required this.compatible});
+  const ServerCheck({
+    required this.url,
+    required this.info,
+    required this.compatible,
+  });
 
   @override
   int get hashCode => url.hashCode ^ info.hashCode ^ compatible.hashCode;

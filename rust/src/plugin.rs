@@ -121,3 +121,37 @@ pub fn track(id: &str) -> Option<Ref> {
         Ref::from_raw(out)
     }
 }
+
+/// Tells the encoder that a local video track is a screen (`ContentHint::kDetailed`). The plugin
+/// marks nothing, and the encoder takes the screen for a camera: it smooths out the "noise" and
+/// lowers the resolution by itself. `false`: it did not work out, the stream goes on as it was.
+/// Call from the interface thread, before the track is published.
+pub fn mark_as_screen(id: &str) -> bool {
+    type Hint = unsafe extern "system" fn(*mut c_void) -> i32;
+    type SetHint = unsafe extern "system" fn(*mut c_void, i32);
+    // The libwebrtc track (`VideoTrackImpl`): after the methods of `RTCVideoTrack`.
+    const RTC_TRACK: usize = 10;
+    // `webrtc::VideoTrackInterface`, m150 (`api/media_stream_interface.h`).
+    const CONTENT_HINT: usize = 11;
+    const SET_CONTENT_HINT: usize = 12;
+    const NONE: i32 = 0;
+    const DETAILED: i32 = 2;
+    let Some(track) = track(id) else {
+        return false;
+    };
+    let mut inner = ptr::null_mut();
+    // SAFETY: the numbers match the pinned version of the plugin. `rtc_track()` returns a counted
+    // `scoped_refptr`; both hint methods can be called from any thread.
+    unsafe {
+        method::<Getter>(track.as_ptr(), RTC_TRACK)(track.as_ptr(), &mut inner);
+        let Some(inner) = Ref::from_raw(inner) else {
+            return false;
+        };
+        let hint = method::<Hint>(inner.as_ptr(), CONTENT_HINT);
+        if hint(inner.as_ptr()) != NONE {
+            return false;
+        }
+        method::<SetHint>(inner.as_ptr(), SET_CONTENT_HINT)(inner.as_ptr(), DETAILED);
+        hint(inner.as_ptr()) == DETAILED
+    }
+}

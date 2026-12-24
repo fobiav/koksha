@@ -1,0 +1,41 @@
+# Temporary: what the stream looks like on a real Windows. Removed before the merge.
+name: Windows stream check
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: [.github/workflows/windows-stream-check.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: flutter build windows --release -t tool/calls_smoke.dart
+      - name: Check
+        shell: pwsh
+        run: |
+          curl.exe -sSL -o lk.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
+          Expand-Archive lk.zip lk
+          Start-Process lk\livekit-server.exe -ArgumentList "--dev","--bind","127.0.0.1" -RedirectStandardError lk.log
+          Start-Sleep 3
+          $env:KOKSHA_SMOKE_STREAM = "1"
+          foreach ($q in "smooth", "sharp") {
+            $env:KOKSHA_SMOKE_QUALITY = $q
+            $env:KOKSHA_SMOKE_OUT = "$PWD\smoke-$q.txt"
+            $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+            if (-not $p.WaitForExit(150000)) { "the program did not exit" }
+            Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force
+            Get-Content "smoke-$q.txt" -Encoding utf8 -ErrorAction SilentlyContinue
+            foreach ($u in "a", "b") { "== $u"; Get-Content "$env:TEMP\koksha-smoke-$u\koksha.log" -Encoding utf8 -ErrorAction SilentlyContinue | Select-Object -Last 25 }
+          }
+          Get-Content lk.log -Tail 20

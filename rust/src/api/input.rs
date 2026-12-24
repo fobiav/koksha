@@ -30,6 +30,19 @@ pub fn source_size(source_id: String, window: bool) -> Option<InputArea> {
     input::source_size(&source_id, window).map(|(width, height)| InputArea { width, height })
 }
 
+/// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
+/// not be told.
+#[frb(sync)]
+pub fn mark_as_screen(track_id: String) -> bool {
+    #[cfg(windows)]
+    return crate::plugin::mark_as_screen(&track_id);
+    #[cfg(not(windows))]
+    {
+        let _ = track_id;
+        false
+    }
+}
+
 /// End control and release everything pressed.
 #[frb(sync)]
 pub fn input_end() {

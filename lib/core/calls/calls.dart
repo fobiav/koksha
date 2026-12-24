@@ -546,8 +546,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _lastStats = now;
     if (now == null || last == null) return;
     final s = now.since(last, _streamLogPeriod.inMilliseconds / 1000);
-    if (s.videoOut case final v?) appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s');
-    if (s.videoIn case final v?) appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s');
+    final link = '${s.path}, ping ${s.ping} ms, loss ${s.loss?.toStringAsFixed(1)} %';
+    if (s.videoOut case final v?) appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s ($link)');
+    if (s.videoIn case final v?) appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s ($link)');
   }
 
   bool _comingBack = false;

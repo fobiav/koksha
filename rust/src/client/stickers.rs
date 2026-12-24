@@ -331,9 +331,7 @@ impl Client {
         };
         let bytes = serde_json::to_vec(&file).map_err(|_| bad("pack"))?;
         let att = self.upload_bytes(PACK_FILE.into(), bytes.clone()).await?;
-        self.inner
-            .store
-            .kv_set(&pack_cache(&att.sha256), &bytes)?;
+        self.inner.store.kv_set(&pack_cache(&att.sha256), &bytes)?;
         Ok(PackLink {
             uri: att.uri,
             key: att.key,
@@ -497,7 +495,10 @@ impl Client {
     pub async fn add_sticker_pack(&self, pack: &StickerPackRef) -> CoreResult<StickerPackRef> {
         let full = self.sticker_pack(pack).await?;
         // An own pack that was removed from the panel comes back as an own one.
-        let own = self.own_uploads().await.is_ok_and(|f| f.contains(&pack.uri));
+        let own = self
+            .own_uploads()
+            .await
+            .is_ok_and(|f| f.contains(&pack.uri));
         let link = PackLink {
             own,
             ..PackLink::from(&full.pack)

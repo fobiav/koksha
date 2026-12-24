@@ -13,79 +13,120 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 List<String> seedServers() => RustLib.instance.api.crateApiAccountSeedServers();
 
 /// Default name of this device (seen in the list of sessions).
-String defaultDeviceName() => RustLib.instance.api.crateApiAccountDefaultDeviceName();
+String defaultDeviceName() =>
+    RustLib.instance.api.crateApiAccountDefaultDeviceName();
 
 /// The first available server from the default list.
-Future<ServerChoice> pickServer() => RustLib.instance.api.crateApiAccountPickServer();
+Future<ServerChoice> pickServer() =>
+    RustLib.instance.api.crateApiAccountPickServer();
 
 /// Server address and code from an invite link; `None` if it is not a link.
-InviteLink? parseInviteLink({required String text}) => RustLib.instance.api.crateApiAccountParseInviteLink(text: text);
+InviteLink? parseInviteLink({required String text}) =>
+    RustLib.instance.api.crateApiAccountParseInviteLink(text: text);
 
 /// A server by the domain or address the person typed.
 Future<ServerChoice> resolveServer({required String input}) =>
     RustLib.instance.api.crateApiAccountResolveServer(input: input);
 
-Future<Session> register({required RegisterInput input}) => RustLib.instance.api.crateApiAccountRegister(input: input);
+Future<Session> register({required RegisterInput input}) =>
+    RustLib.instance.api.crateApiAccountRegister(input: input);
 
-Future<Session> login({required LoginInput input}) => RustLib.instance.api.crateApiAccountLogin(input: input);
+Future<Session> login({required LoginInput input}) =>
+    RustLib.instance.api.crateApiAccountLogin(input: input);
 
-Future<void> logout({required Session session}) => RustLib.instance.api.crateApiAccountLogout(session: session);
+Future<void> logout({required Session session}) =>
+    RustLib.instance.api.crateApiAccountLogout(session: session);
 
 /// The own birthday from the profile (`MM-DD`).
-Future<String?> birthday({required Session session}) => RustLib.instance.api.crateApiAccountBirthday(session: session);
+Future<String?> birthday({required Session session}) =>
+    RustLib.instance.api.crateApiAccountBirthday(session: session);
 
 /// Set (`MM-DD`) or remove (`None`) the birthday.
 Future<void> setBirthday({required Session session, String? birthday}) =>
-    RustLib.instance.api.crateApiAccountSetBirthday(session: session, birthday: birthday);
+    RustLib.instance.api.crateApiAccountSetBirthday(
+      session: session,
+      birthday: birthday,
+    );
 
 /// Set (PNG, JPEG or WebP up to 1 MB) or remove (`None`) the own avatar.
-Future<void> setAvatar({required Session session, Uint8List? image}) =>
-    RustLib.instance.api.crateApiAccountSetAvatar(session: session, image: image);
+Future<void> setAvatar({required Session session, Uint8List? image}) => RustLib
+    .instance
+    .api
+    .crateApiAccountSetAvatar(session: session, image: image);
 
 /// Own things in the profile: name colour, first and last name, whether I am a server admin.
 Future<MyProfile> myProfile({required Session session}) =>
     RustLib.instance.api.crateApiAccountMyProfile(session: session);
 
 /// Name colour `#rrggbb` (`None` for the usual one).
-Future<void> setNameColor({required Session session, String? color}) =>
-    RustLib.instance.api.crateApiAccountSetNameColor(session: session, color: color);
+Future<void> setNameColor({required Session session, String? color}) => RustLib
+    .instance
+    .api
+    .crateApiAccountSetNameColor(session: session, color: color);
 
 /// Whether to ask not to show groups and servers in common to others.
 Future<void> setHideCommon({required Session session, required bool enabled}) =>
-    RustLib.instance.api.crateApiAccountSetHideCommon(session: session, enabled: enabled);
+    RustLib.instance.api.crateApiAccountSetHideCommon(
+      session: session,
+      enabled: enabled,
+    );
 
 /// Save the nickname, first and last name and how they are shown. Returns the session with the new
 /// name.
 Future<Session> setNames({required Session session, required Names names}) =>
-    RustLib.instance.api.crateApiAccountSetNames(session: session, names: names);
+    RustLib.instance.api.crateApiAccountSetNames(
+      session: session,
+      names: names,
+    );
 
 /// The name others will see.
-String composeName({required Names names}) => RustLib.instance.api.crateApiAccountComposeName(names: names);
+String composeName({required Names names}) =>
+    RustLib.instance.api.crateApiAccountComposeName(names: names);
 
 /// Whether this account can be found by name (from other servers too).
 Future<bool> discoverable({required Session session}) =>
     RustLib.instance.api.crateApiAccountDiscoverable(session: session);
 
 /// Allow or forbid search by name.
-Future<void> setDiscoverable({required Session session, required bool enabled}) =>
-    RustLib.instance.api.crateApiAccountSetDiscoverable(session: session, enabled: enabled);
+Future<void> setDiscoverable({
+  required Session session,
+  required bool enabled,
+}) => RustLib.instance.api.crateApiAccountSetDiscoverable(
+  session: session,
+  enabled: enabled,
+);
 
 /// Recovery phrase and backup server of the account.
 Future<AccountStatus> accountStatus({required Session session}) =>
     RustLib.instance.api.crateApiAccountAccountStatus(session: session);
 
 /// Turn on or replace the recovery phrase. Returns 12 words to be shown once.
-Future<String> enableRecovery({required Session session, required String password}) =>
-    RustLib.instance.api.crateApiAccountEnableRecovery(session: session, password: password);
+Future<String> enableRecovery({
+  required Session session,
+  required String password,
+}) => RustLib.instance.api.crateApiAccountEnableRecovery(
+  session: session,
+  password: password,
+);
 
-Future<void> disableRecovery({required Session session, required String password}) =>
-    RustLib.instance.api.crateApiAccountDisableRecovery(session: session, password: password);
+Future<void> disableRecovery({
+  required Session session,
+  required String password,
+}) => RustLib.instance.api.crateApiAccountDisableRecovery(
+  session: session,
+  password: password,
+);
 
 /// Delete the account for good, possibly with all its messages.
-Future<void> deleteAccount({required Session session, required String password, required bool eraseMessages}) => RustLib
-    .instance
-    .api
-    .crateApiAccountDeleteAccount(session: session, password: password, eraseMessages: eraseMessages);
+Future<void> deleteAccount({
+  required Session session,
+  required String password,
+  required bool eraseMessages,
+}) => RustLib.instance.api.crateApiAccountDeleteAccount(
+  session: session,
+  password: password,
+  eraseMessages: eraseMessages,
+);
 
 /// "Forgot password?": a new password by the phrase and login on this device.
 Future<Session> recoverWithPhrase({
@@ -104,15 +145,25 @@ Future<Session> recoverWithPhrase({
 
 /// Choose a backup server (`None` gives it up).
 Future<void> setBackupServer({required Session session, String? server}) =>
-    RustLib.instance.api.crateApiAccountSetBackupServer(session: session, server: server);
+    RustLib.instance.api.crateApiAccountSetBackupServer(
+      session: session,
+      server: server,
+    );
 
 /// Let the home server pick a backup server by itself.
 Future<void> autoBackupServer({required Session session}) =>
     RustLib.instance.api.crateApiAccountAutoBackupServer(session: session);
 
 /// After a move: keep conversations of the old address readable on this device.
-Future<void> keepHistory({required Session old, required Session new_, required String dataDir}) =>
-    RustLib.instance.api.crateApiAccountKeepHistory(old: old, new_: new_, dataDir: dataDir);
+Future<void> keepHistory({
+  required Session old,
+  required Session new_,
+  required String dataDir,
+}) => RustLib.instance.api.crateApiAccountKeepHistory(
+  old: old,
+  new_: new_,
+  dataDir: dataDir,
+);
 
 /// Refresh the encrypted copy of account data (contacts, blocks, rooms).
 Future<void> backupAccountData({required Session session}) =>

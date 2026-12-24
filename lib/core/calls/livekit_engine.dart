@@ -685,6 +685,10 @@ class LiveKitEngine implements CallEngine {
     ScreenShareOptions options,
   ) async {
     final q = options.quality;
+    final trackId = video.mediaStreamTrack.id;
+    if (isWindows && (trackId == null || !bridge.markAsScreen(trackId: trackId))) {
+      appLog.add('Stream', 'the encoder does not know that this is a screen');
+    }
     final svc = options.codec == ScreenCodec.vp9 || options.codec == ScreenCodec.av1;
     await me.publishVideoTrack(
       video,

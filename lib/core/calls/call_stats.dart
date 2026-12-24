@@ -11,6 +11,7 @@ class VideoStats {
     required this.height,
     required this.fps,
     this.codec = '',
+    this.screen = false,
     this.limitedBy = '',
     this.freezes = 0,
   });
@@ -19,6 +20,9 @@ class VideoStats {
   final int height;
   final int fps;
   final String codec;
+
+  /// Encoded as a screen, not as a camera.
+  final bool screen;
 
   /// Why the own picture is worse than chosen: `cpu`, `bandwidth` or nothing.
   final String limitedBy;
@@ -31,6 +35,7 @@ class VideoStats {
     '${width}x$height',
     '$fps fps',
     codec,
+    if (screen) 'screen content',
     if (limitedBy.isNotEmpty) 'limited by $limitedBy',
     if (freezes > 0) 'freezes: $freezes',
   ].join(', ');
@@ -42,6 +47,7 @@ class CallStats {
     this.loss,
     this.jitter,
     this.codec,
+    this.path,
     this.sendKbps,
     this.receiveKbps,
     this.videoOut,
@@ -61,6 +67,9 @@ class CallStats {
   /// Sound codec.
   final String? codec;
 
+  /// How the sound and the picture go: `udp`, `tcp` or `relay`.
+  final String? path;
+
   /// Known from the second measurement.
   final int? sendKbps;
   final int? receiveKbps;
@@ -77,6 +86,7 @@ class CallStats {
     loss: loss,
     jitter: jitter,
     codec: codec,
+    path: path,
     sendKbps: _kbps(bytesSent - prev.bytesSent, seconds),
     receiveKbps: _kbps(bytesReceived - prev.bytesReceived, seconds),
     videoOut: videoOut,
@@ -111,7 +121,7 @@ class StatEntry {
 CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, LinkQuality quality) {
   double? pingOut, pingIn, lossOut, jitter;
   var sent = 0.0, received = 0.0, lost = 0.0, got = 0.0;
-  String? codec;
+  String? codec, path;
   VideoStats? videoOut, videoIn;
   VideoStats? video(StatEntry e, Map<String, StatEntry> all) {
     final w = e.number('frameWidth'), h = e.number('frameHeight');
@@ -121,6 +131,7 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
       height: h.round(),
       fps: (e.number('framesPerSecond') ?? 0).round(),
       codec: all[e.text('codecId')]?.text('mimeType')?.split('/').last ?? '',
+      screen: e.text('contentType') == 'screenshare',
       limitedBy: switch (e.text('qualityLimitationReason')) {
         null || 'none' => '',
         final reason => reason,
@@ -138,6 +149,8 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
           final rtt = e.number('currentRoundTripTime');
           if (rtt == null || e.text('state') != 'succeeded' || e.text('nominated') == 'false') continue;
           local ? pingOut = rtt * 1000 : pingIn = rtt * 1000;
+          final mine = all[e.text('localCandidateId')];
+          path ??= mine?.text('candidateType') == 'relay' ? 'relay' : mine?.text('protocol');
         case 'outbound-rtp':
           sent += e.number('bytesSent') ?? 0;
           if (!audio) videoOut = video(e, all) ?? videoOut;
@@ -168,6 +181,7 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
     loss: loss.isEmpty ? null : loss.reduce((a, b) => a > b ? a : b),
     jitter: jitter?.round(),
     codec: codec,
+    path: path,
     videoOut: videoOut,
     videoIn: videoIn,
     quality: quality,

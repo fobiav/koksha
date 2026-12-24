@@ -8,10 +8,12 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// A picture from the clipboard.
-Future<ClipboardImage?> clipboardImage() => RustLib.instance.api.crateApiClipboardClipboardImage();
+Future<ClipboardImage?> clipboardImage() =>
+    RustLib.instance.api.crateApiClipboardClipboardImage();
 
 /// Paths of copied files (folders are skipped).
-Future<List<String>> clipboardFiles() => RustLib.instance.api.crateApiClipboardClipboardFiles();
+Future<List<String>> clipboardFiles() =>
+    RustLib.instance.api.crateApiClipboardClipboardFiles();
 
 /// Copy a picture.
 Future<bool> clipboardSetImage({required ClipboardImage image}) =>
@@ -23,7 +25,11 @@ class ClipboardImage {
   final int height;
   final Uint8List rgba;
 
-  const ClipboardImage({required this.width, required this.height, required this.rgba});
+  const ClipboardImage({
+    required this.width,
+    required this.height,
+    required this.rgba,
+  });
 
   @override
   int get hashCode => width.hashCode ^ height.hashCode ^ rgba.hashCode;

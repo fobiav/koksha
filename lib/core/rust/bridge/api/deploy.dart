@@ -16,11 +16,15 @@ InstallOptions deploySimpleOptions({required String host}) =>
     RustLib.instance.api.crateApiDeployDeploySimpleOptions(host: host);
 
 /// Server settings available in the advanced mode.
-List<ServerParam> deployServerParams() => RustLib.instance.api.crateApiDeployDeployServerParams();
+List<ServerParam> deployServerParams() =>
+    RustLib.instance.api.crateApiDeployDeployServerParams();
 
 /// Steps of a task in order (for the progress bar).
 List<String> deploySteps({required Action action, required bool ownImage}) =>
-    RustLib.instance.api.crateApiDeployDeploySteps(action: action, ownImage: ownImage);
+    RustLib.instance.api.crateApiDeployDeploySteps(
+      action: action,
+      ownImage: ownImage,
+    );
 
 /// Fingerprint of the server key before login, to show the person for confirmation.
 Future<String> deployHostKey({required String host, required int port}) =>
@@ -28,12 +32,26 @@ Future<String> deployHostKey({required String host, required int port}) =>
 
 /// Install, update, check or back up. The stream ends with `Done` (with the result) or `Failed`
 /// (with the error).
-Stream<DeployEvent> deployRun({required SshLogin login, required Action action, InstallOptions? options}) =>
-    RustLib.instance.api.crateApiDeployDeployRun(login: login, action: action, options: options);
+Stream<DeployEvent> deployRun({
+  required SshLogin login,
+  required Action action,
+  InstallOptions? options,
+}) => RustLib.instance.api.crateApiDeployDeployRun(
+  login: login,
+  action: action,
+  options: options,
+);
 
 /// Download a backup archive from the VPS to `local_path`.
-Future<BigInt> deployDownload({required SshLogin login, required String remotePath, required String localPath}) =>
-    RustLib.instance.api.crateApiDeployDeployDownload(login: login, remotePath: remotePath, localPath: localPath);
+Future<BigInt> deployDownload({
+  required SshLogin login,
+  required String remotePath,
+  required String localPath,
+}) => RustLib.instance.api.crateApiDeployDeployDownload(
+  login: login,
+  remotePath: remotePath,
+  localPath: localPath,
+);
 
 enum Action { install, update, backup, status }
 
@@ -49,7 +67,10 @@ class BackedUp {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is BackedUp && runtimeType == other.runtimeType && backup == other.backup && size == other.size;
+      other is BackedUp &&
+          runtimeType == other.runtimeType &&
+          backup == other.backup &&
+          size == other.size;
 }
 
 /// Progress of a task.
@@ -59,10 +80,16 @@ class DeployEvent {
   final DeployOutcome? outcome;
   final CoreError? error;
 
-  const DeployEvent({required this.kind, required this.text, this.outcome, this.error});
+  const DeployEvent({
+    required this.kind,
+    required this.text,
+    this.outcome,
+    this.error,
+  });
 
   @override
-  int get hashCode => kind.hashCode ^ text.hashCode ^ outcome.hashCode ^ error.hashCode;
+  int get hashCode =>
+      kind.hashCode ^ text.hashCode ^ outcome.hashCode ^ error.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -190,7 +217,12 @@ class Installed {
   });
 
   @override
-  int get hashCode => url.hashCode ^ domain.hashCode ^ registration.hashCode ^ invite.hashCode ^ calls.hashCode;
+  int get hashCode =>
+      url.hashCode ^
+      domain.hashCode ^
+      registration.hashCode ^
+      invite.hashCode ^
+      calls.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -223,7 +255,12 @@ class ServerParam {
   });
 
   @override
-  int get hashCode => env.hashCode ^ defaultValue.hashCode ^ help.hashCode ^ kind.hashCode ^ choices.hashCode;
+  int get hashCode =>
+      env.hashCode ^
+      defaultValue.hashCode ^
+      help.hashCode ^
+      kind.hashCode ^
+      choices.hashCode;
 
   @override
   bool operator ==(Object other) =>

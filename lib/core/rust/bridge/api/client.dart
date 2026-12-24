@@ -23,11 +23,15 @@ Uint8List openCallData({required List<int> key, required List<int> data}) =>
     RustLib.instance.api.crateApiClientOpenCallData(key: key, data: data);
 
 /// Verification code of call encryption: five emoji, the same for all participants.
-List<String> callCode({required List<int> key}) => RustLib.instance.api.crateApiClientCallCode(key: key);
+List<String> callCode({required List<int> key}) =>
+    RustLib.instance.api.crateApiClientCallCode(key: key);
 
 /// Deletes local account data (after logging out).
 void deleteLocalData({required String dataDir, required String address}) =>
-    RustLib.instance.api.crateApiClientDeleteLocalData(dataDir: dataDir, address: address);
+    RustLib.instance.api.crateApiClientDeleteLocalData(
+      dataDir: dataDir,
+      address: address,
+    );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<KokshaClient>>
 abstract class KokshaClient implements RustOpaqueInterface {
@@ -56,7 +60,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<List<ServerUserItem>> adminUsers();
 
-  Future<void> answerProposal({required String roomId, required String user, required bool accept});
+  Future<void> answerProposal({
+    required String roomId,
+    required String user,
+    required bool accept,
+  });
 
   /// A person's avatar address (`koksha-file://…`) from the profile cache.
   String? avatarOf({required String address});
@@ -99,25 +107,38 @@ abstract class KokshaClient implements RustOpaqueInterface {
     required List<String> members,
   });
 
-  Future<String> createGroup({required String name, required List<String> members});
+  Future<String> createGroup({
+    required String name,
+    required List<String> members,
+  });
 
   Future<String> createSpace({required String name});
 
   /// Create an own pack from PNG, WebP or GIF pictures (up to 512 KB).
-  Future<StickerPackRef> createStickerPack({required String name, required List<String> paths});
+  Future<StickerPackRef> createStickerPack({
+    required String name,
+    required List<String> paths,
+  });
 
   Future<void> declineCall({required String roomId, required String callId});
 
   Future<void> declineRequest({required String id});
 
   /// Delete a direct chat for both, a group, channel or server for everyone (with the password).
-  Future<void> deleteChatForAll({required Session session, required String roomId, required String password});
+  Future<void> deleteChatForAll({
+    required Session session,
+    required String roomId,
+    required String password,
+  });
 
   /// Delete the chat only for myself.
   Future<void> deleteChatForMe({required String roomId});
 
   /// Delete messages: they leave the timeline at once.
-  Future<void> deleteMessages({required String roomId, required List<String> eventIds});
+  Future<void> deleteMessages({
+    required String roomId,
+    required List<String> eventIds,
+  });
 
   Future<void> deleteOneTimeInvite({required String code});
 
@@ -138,9 +159,16 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// Download and decrypt a file into memory.
   Future<Uint8List> downloadBlob({required Attachment attachment});
 
-  Future<void> downloadFile({required Attachment attachment, required String dest});
+  Future<void> downloadFile({
+    required Attachment attachment,
+    required String dest,
+  });
 
-  Future<void> editMessage({required String roomId, required String eventId, required String text});
+  Future<void> editMessage({
+    required String roomId,
+    required String eventId,
+    required String text,
+  });
 
   /// Change an own pack: a new name, keep `keep`, add pictures.
   Future<StickerPackRef> editStickerPack({
@@ -154,7 +182,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<BigInt> fileMax();
 
   /// Forward messages to a room; returns how many went to the queue.
-  int forwardMessages({required String roomId, required List<String> eventIds, required bool hideAuthor});
+  int forwardMessages({
+    required String roomId,
+    required List<String> eventIds,
+    required bool hideAuthor,
+  });
 
   /// A Telegram sticker pack by link, as an own pack.
   Future<StickerPackRef> importTelegramPack({required String link});
@@ -178,11 +210,18 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<List<MemberItem>> members({required String roomId});
 
   /// A disappearing message was opened; returns when it disappears (ms).
-  Future<PlatformInt64> messageViewed({required String roomId, required String eventId});
+  Future<PlatformInt64> messageViewed({
+    required String roomId,
+    required String eventId,
+  });
 
   Future<void> moveChannel({required String channel, required int position});
 
-  Future<void> muteInCall({required String roomId, required String user, required bool enabled});
+  Future<void> muteInCall({
+    required String roomId,
+    required String user,
+    required bool enabled,
+  });
 
   /// Whether I forbid recording calls with me (shared by all devices).
   bool noRec();
@@ -190,8 +229,13 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<List<OneTimeInviteLink>> oneTimeInvites();
 
   /// Opens the local database of the account; `data_dir` is the app data folder.
-  static KokshaClient open({required Session session, required String dataDir}) =>
-      RustLib.instance.api.crateApiClientKokshaClientOpen(session: session, dataDir: dataDir);
+  static KokshaClient open({
+    required Session session,
+    required String dataDir,
+  }) => RustLib.instance.api.crateApiClientKokshaClientOpen(
+    session: session,
+    dataDir: dataDir,
+  );
 
   Future<String> openDm({required String address});
 
@@ -200,7 +244,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   void p2PCancel({required String fileId});
 
-  Future<void> p2PDownload({required String roomId, required String eventId, required String dir});
+  Future<void> p2PDownload({
+    required String roomId,
+    required String eventId,
+    required String dir,
+  });
 
   Future<void> p2PSetSeeding({required String fileId, required bool enabled});
 
@@ -211,7 +259,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<PersonalInviteLink> personalInvite({required bool renew});
 
   /// Pin or unpin a message.
-  Future<void> pinMessage({required String roomId, required String eventId, required bool on_});
+  Future<void> pinMessage({
+    required String roomId,
+    required String eventId,
+    required bool on_,
+  });
 
   Future<void> pingCall({required String roomId});
 
@@ -228,7 +280,10 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<void> proposeMember({required String roomId, required String user});
 
   /// Who read the message and when.
-  Future<List<ReaderItem>> readers({required String roomId, required String eventId});
+  Future<List<ReaderItem>> readers({
+    required String roomId,
+    required String eventId,
+  });
 
   /// A person with a fresh profile (for the card).
   Future<Person> refreshPerson({required String address});
@@ -245,7 +300,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<void> renameGroup({required String roomId, required String name});
 
   /// `true`: the request was accepted at once.
-  Future<bool> requestContact({required String address, String? note, String? code});
+  Future<bool> requestContact({
+    required String address,
+    String? note,
+    String? code,
+  });
 
   void retrySend({required String txnId});
 
@@ -286,7 +345,12 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<String> secretOpen({required String peer});
 
-  Future<SecretMessage> secretSend({required String chatId, required String text, int? ttl, String? file});
+  Future<SecretMessage> secretSend({
+    required String chatId,
+    required String text,
+    int? ttl,
+    String? file,
+  });
 
   Future<void> secretViewed({required String chatId, required String id});
 
@@ -311,15 +375,26 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   /// Send a file directly, without uploading to the server. A large file is first read whole,
   /// which takes long (hashes of the pieces).
-  Future<String> sendP2PFile({required String roomId, required String path, required String caption});
+  Future<String> sendP2PFile({
+    required String roomId,
+    required String path,
+    required String caption,
+  });
 
   Future<void> sendScheduledNow({required String id, required String roomId});
 
   /// Invite a person to a server: a direct message with the link.
-  Future<String> sendSpaceInvite({required String space, required String address});
+  Future<String> sendSpaceInvite({
+    required String space,
+    required String address,
+  });
 
   /// Send a sticker; returns `txn_id`.
-  String sendSticker({required String roomId, required StickerPackRef pack, required Sticker sticker});
+  String sendSticker({
+    required String roomId,
+    required StickerPackRef pack,
+    required Sticker sticker,
+  });
 
   void sendTyping({required String roomId, required bool active});
 
@@ -338,7 +413,12 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<void> setAdminSettings({required List<ServerSettingChange> changes});
 
   /// `null` keeps the right or the access as it is.
-  Future<void> setAdminUser({required String username, bool? admin, bool? disabled, bool? canInvite});
+  Future<void> setAdminUser({
+    required String username,
+    bool? admin,
+    bool? disabled,
+    bool? canInvite,
+  });
 
   Future<void> setAlias({required String address, String? alias});
 
@@ -348,9 +428,17 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> setBlocked({required String address, required bool blocked});
 
-  Future<void> setChannelAccess({required String channel, required bool private, required List<String> members});
+  Future<void> setChannelAccess({
+    required String channel,
+    required bool private,
+    required List<String> members,
+  });
 
-  Future<void> setChannelsRight({required String roomId, required String user, required bool enabled});
+  Future<void> setChannelsRight({
+    required String roomId,
+    required String user,
+    required bool enabled,
+  });
 
   Future<void> setClientPref({required String key, String? value});
 
@@ -360,7 +448,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// The device has been idle for long ("sleeping") or the person is back.
   void setIdle({required bool idle});
 
-  Future<void> setInviteRight({required String roomId, required String user, required bool enabled});
+  Future<void> setInviteRight({
+    required String roomId,
+    required String user,
+    required bool enabled,
+  });
 
   void setLocalValue({required String key, required String value});
 
@@ -377,12 +469,19 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> setPrivacy({required PrivacySettings settings});
 
-  Future<void> setRole({required String roomId, required String user, required Role role});
+  Future<void> setRole({
+    required String roomId,
+    required String user,
+    required Role role,
+  });
 
   /// Set or remove the picture of a group or server.
   Future<void> setRoomAvatar({required String roomId, Uint8List? image});
 
-  Future<SpaceInviteLink> spaceInvite({required String space, required bool renew});
+  Future<SpaceInviteLink> spaceInvite({
+    required String space,
+    required bool renew,
+  });
 
   List<SpaceItem> spaces();
 
@@ -400,9 +499,16 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// Send new room keys to the backup (before logging out).
   Future<void> syncKeyBackup();
 
-  Future<TimelinePage> timeline({required String roomId, PlatformInt64? before});
+  Future<TimelinePage> timeline({
+    required String roomId,
+    PlatformInt64? before,
+  });
 
-  Future<void> toggleReaction({required String roomId, required String eventId, required String key});
+  Future<void> toggleReaction({
+    required String roomId,
+    required String eventId,
+    required String key,
+  });
 
   /// Bring a pack from Telegram up to date; `false` if nothing has changed there.
   Future<bool> updateTelegramPack({required StickerPackRef pack});
@@ -414,7 +520,10 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Stream<ClientUpdate> updates();
 
   /// Upload data from memory as an encrypted file.
-  Future<Attachment> uploadBlob({required String name, required List<int> data});
+  Future<Attachment> uploadBlob({
+    required String name,
+    required List<int> data,
+  });
 
   Future<Attachment> uploadFile({required String path});
 }
@@ -425,10 +534,16 @@ class ChannelInfo {
   final bool private;
   final int position;
 
-  const ChannelInfo({required this.parent, required this.voice, required this.private, required this.position});
+  const ChannelInfo({
+    required this.parent,
+    required this.voice,
+    required this.private,
+    required this.position,
+  });
 
   @override
-  int get hashCode => parent.hashCode ^ voice.hashCode ^ private.hashCode ^ position.hashCode;
+  int get hashCode =>
+      parent.hashCode ^ voice.hashCode ^ private.hashCode ^ position.hashCode;
 
   @override
   bool operator ==(Object other) =>

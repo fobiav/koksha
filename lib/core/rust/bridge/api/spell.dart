@@ -7,10 +7,12 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-Future<List<SpellError>> spellCheck({required String text}) => RustLib.instance.api.crateApiSpellSpellCheck(text: text);
+Future<List<SpellError>> spellCheck({required String text}) =>
+    RustLib.instance.api.crateApiSpellSpellCheck(text: text);
 
 /// No longer count the word as a mistake.
-Future<void> spellLearn({required String word}) => RustLib.instance.api.crateApiSpellSpellLearn(word: word);
+Future<void> spellLearn({required String word}) =>
+    RustLib.instance.api.crateApiSpellSpellLearn(word: word);
 
 /// A misspelled word: its place in the text (UTF-16) and suggestions.
 class SpellError {
@@ -18,7 +20,11 @@ class SpellError {
   final int end;
   final List<String> suggestions;
 
-  const SpellError({required this.start, required this.end, required this.suggestions});
+  const SpellError({
+    required this.start,
+    required this.end,
+    required this.suggestions,
+  });
 
   @override
   int get hashCode => start.hashCode ^ end.hashCode ^ suggestions.hashCode;

@@ -28,7 +28,13 @@ class Attachment {
   });
 
   @override
-  int get hashCode => uri.hashCode ^ name.hashCode ^ mime.hashCode ^ size.hashCode ^ key.hashCode ^ sha256.hashCode;
+  int get hashCode =>
+      uri.hashCode ^
+      name.hashCode ^
+      mime.hashCode ^
+      size.hashCode ^
+      key.hashCode ^
+      sha256.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -60,7 +66,12 @@ class CallInfo {
   });
 
   @override
-  int get hashCode => callId.hashCode ^ roomId.hashCode ^ startedBy.hashCode ^ startedAt.hashCode ^ members.hashCode;
+  int get hashCode =>
+      callId.hashCode ^
+      roomId.hashCode ^
+      startedBy.hashCode ^
+      startedAt.hashCode ^
+      members.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -94,7 +105,12 @@ class CallKey {
 
   @override
   int get hashCode =>
-      roomId.hashCode ^ callId.hashCode ^ key.hashCode ^ index.hashCode ^ sender.hashCode ^ senderDevice.hashCode;
+      roomId.hashCode ^
+      callId.hashCode ^
+      key.hashCode ^
+      index.hashCode ^
+      sender.hashCode ^
+      senderDevice.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -138,7 +154,12 @@ class CallLogItem {
 
   @override
   int get hashCode =>
-      by.hashCode ^ byName.hashCode ^ duration.hashCode ^ missed.hashCode ^ mine.hashCode ^ attended.hashCode;
+      by.hashCode ^
+      byName.hashCode ^
+      duration.hashCode ^
+      missed.hashCode ^
+      mine.hashCode ^
+      attended.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -177,7 +198,12 @@ class CallMemberInfo {
 
   @override
   int get hashCode =>
-      user.hashCode ^ name.hashCode ^ deviceId.hashCode ^ joinedAt.hashCode ^ muted.hashCode ^ me.hashCode;
+      user.hashCode ^
+      name.hashCode ^
+      deviceId.hashCode ^
+      joinedAt.hashCode ^
+      muted.hashCode ^
+      me.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -251,10 +277,16 @@ class CommonRoom {
   final String title;
   final String? avatar;
 
-  const CommonRoom({required this.roomId, required this.kind, required this.title, this.avatar});
+  const CommonRoom({
+    required this.roomId,
+    required this.kind,
+    required this.title,
+    this.avatar,
+  });
 
   @override
-  int get hashCode => roomId.hashCode ^ kind.hashCode ^ title.hashCode ^ avatar.hashCode;
+  int get hashCode =>
+      roomId.hashCode ^ kind.hashCode ^ title.hashCode ^ avatar.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -273,10 +305,19 @@ class ContactsView {
   final List<RequestItem> outgoing;
   final List<Person> blocked;
 
-  const ContactsView({required this.contacts, required this.incoming, required this.outgoing, required this.blocked});
+  const ContactsView({
+    required this.contacts,
+    required this.incoming,
+    required this.outgoing,
+    required this.blocked,
+  });
 
   @override
-  int get hashCode => contacts.hashCode ^ incoming.hashCode ^ outgoing.hashCode ^ blocked.hashCode;
+  int get hashCode =>
+      contacts.hashCode ^
+      incoming.hashCode ^
+      outgoing.hashCode ^
+      blocked.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -295,7 +336,11 @@ class Forwarded {
   final String fromName;
   final PlatformInt64 ts;
 
-  const Forwarded({required this.from, required this.fromName, required this.ts});
+  const Forwarded({
+    required this.from,
+    required this.fromName,
+    required this.ts,
+  });
 
   @override
   int get hashCode => from.hashCode ^ fromName.hashCode ^ ts.hashCode;
@@ -364,7 +409,12 @@ class JoinedCall {
   });
 
   @override
-  int get hashCode => call.hashCode ^ url.hashCode ^ livekitRoom.hashCode ^ token.hashCode ^ identity.hashCode;
+  int get hashCode =>
+      call.hashCode ^
+      url.hashCode ^
+      livekitRoom.hashCode ^
+      token.hashCode ^
+      identity.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -502,7 +552,11 @@ class OneTimeInviteLink {
   final String link;
   final PlatformInt64 createdAt;
 
-  const OneTimeInviteLink({required this.code, required this.link, required this.createdAt});
+  const OneTimeInviteLink({
+    required this.code,
+    required this.link,
+    required this.createdAt,
+  });
 
   @override
   int get hashCode => code.hashCode ^ link.hashCode ^ createdAt.hashCode;
@@ -524,10 +578,16 @@ class P2pFile {
   final String mime;
   final BigInt size;
 
-  const P2pFile({required this.id, required this.name, required this.mime, required this.size});
+  const P2pFile({
+    required this.id,
+    required this.name,
+    required this.mime,
+    required this.size,
+  });
 
   @override
-  int get hashCode => id.hashCode ^ name.hashCode ^ mime.hashCode ^ size.hashCode;
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ mime.hashCode ^ size.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -571,10 +631,16 @@ class P2pTransfer {
   /// Where the finished file lies.
   final String? path;
 
-  const P2pTransfer({required this.state, required this.done, required this.peers, this.path});
+  const P2pTransfer({
+    required this.state,
+    required this.done,
+    required this.peers,
+    this.path,
+  });
 
   @override
-  int get hashCode => state.hashCode ^ done.hashCode ^ peers.hashCode ^ path.hashCode;
+  int get hashCode =>
+      state.hashCode ^ done.hashCode ^ peers.hashCode ^ path.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -601,11 +667,21 @@ class Person {
   /// Asks not to show groups and servers in common to others.
   final bool hideCommon;
 
-  const Person({required this.address, required this.displayName, this.birthday, this.color, required this.hideCommon});
+  const Person({
+    required this.address,
+    required this.displayName,
+    this.birthday,
+    this.color,
+    required this.hideCommon,
+  });
 
   @override
   int get hashCode =>
-      address.hashCode ^ displayName.hashCode ^ birthday.hashCode ^ color.hashCode ^ hideCommon.hashCode;
+      address.hashCode ^
+      displayName.hashCode ^
+      birthday.hashCode ^
+      color.hashCode ^
+      hideCommon.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -625,7 +701,11 @@ class PersonalInviteLink {
   final String link;
   final InviteRight right;
 
-  const PersonalInviteLink({required this.code, required this.link, required this.right});
+  const PersonalInviteLink({
+    required this.code,
+    required this.link,
+    required this.right,
+  });
 
   @override
   int get hashCode => code.hashCode ^ link.hashCode ^ right.hashCode;
@@ -660,10 +740,16 @@ class PresenceInfo {
   /// Only when offline and the time is not hidden, ms.
   final PlatformInt64? lastSeen;
 
-  const PresenceInfo({required this.user, required this.activity, this.status, this.lastSeen});
+  const PresenceInfo({
+    required this.user,
+    required this.activity,
+    this.status,
+    this.lastSeen,
+  });
 
   @override
-  int get hashCode => user.hashCode ^ activity.hashCode ^ status.hashCode ^ lastSeen.hashCode;
+  int get hashCode =>
+      user.hashCode ^ activity.hashCode ^ status.hashCode ^ lastSeen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -695,7 +781,11 @@ class PrivacySettings {
   });
 
   @override
-  int get hashCode => status.hashCode ^ showOnline.hashCode ^ showOnlineAllow.hashCode ^ receipts.hashCode;
+  int get hashCode =>
+      status.hashCode ^
+      showOnline.hashCode ^
+      showOnlineAllow.hashCode ^
+      receipts.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -725,7 +815,12 @@ class ProposalItem {
   });
 
   @override
-  int get hashCode => address.hashCode ^ name.hashCode ^ by.hashCode ^ byName.hashCode ^ at.hashCode;
+  int get hashCode =>
+      address.hashCode ^
+      name.hashCode ^
+      by.hashCode ^
+      byName.hashCode ^
+      at.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -747,10 +842,16 @@ class ReactionGroup {
   /// The first who reacted (up to three), for the avatars on the plate.
   final List<ReactionUser> users;
 
-  const ReactionGroup({required this.key, required this.count, required this.mine, required this.users});
+  const ReactionGroup({
+    required this.key,
+    required this.count,
+    required this.mine,
+    required this.users,
+  });
 
   @override
-  int get hashCode => key.hashCode ^ count.hashCode ^ mine.hashCode ^ users.hashCode;
+  int get hashCode =>
+      key.hashCode ^ count.hashCode ^ mine.hashCode ^ users.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -776,7 +877,10 @@ class ReactionUser {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ReactionUser && runtimeType == other.runtimeType && address == other.address && name == other.name;
+      other is ReactionUser &&
+          runtimeType == other.runtimeType &&
+          address == other.address &&
+          name == other.name;
 }
 
 /// Who read the message and when.
@@ -824,7 +928,12 @@ class ReplyPreview {
   });
 
   @override
-  int get hashCode => eventId.hashCode ^ senderName.hashCode ^ text.hashCode ^ quoted.hashCode ^ disappearing.hashCode;
+  int get hashCode =>
+      eventId.hashCode ^
+      senderName.hashCode ^
+      text.hashCode ^
+      quoted.hashCode ^
+      disappearing.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -845,10 +954,16 @@ class RequestItem {
   final String? note;
   final PlatformInt64 createdAt;
 
-  const RequestItem({required this.id, required this.person, this.note, required this.createdAt});
+  const RequestItem({
+    required this.id,
+    required this.person,
+    this.note,
+    required this.createdAt,
+  });
 
   @override
-  int get hashCode => id.hashCode ^ person.hashCode ^ note.hashCode ^ createdAt.hashCode;
+  int get hashCode =>
+      id.hashCode ^ person.hashCode ^ note.hashCode ^ createdAt.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -990,7 +1105,12 @@ class ScheduledItem {
   });
 
   @override
-  int get hashCode => id.hashCode ^ roomId.hashCode ^ sendAt.hashCode ^ text.hashCode ^ hasAttachments.hashCode;
+  int get hashCode =>
+      id.hashCode ^
+      roomId.hashCode ^
+      sendAt.hashCode ^
+      text.hashCode ^
+      hasAttachments.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1078,7 +1198,13 @@ class SecretMessage {
 
   @override
   int get hashCode =>
-      id.hashCode ^ mine.hashCode ^ text.hashCode ^ ts.hashCode ^ file.hashCode ^ ttl.hashCode ^ expiresAt.hashCode;
+      id.hashCode ^
+      mine.hashCode ^
+      text.hashCode ^
+      ts.hashCode ^
+      file.hashCode ^
+      ttl.hashCode ^
+      expiresAt.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1295,10 +1421,16 @@ class SpaceInviteCard {
   /// There is nothing but the link in the message.
   final bool alone;
 
-  const SpaceInviteCard({required this.space, required this.code, required this.name, required this.alone});
+  const SpaceInviteCard({
+    required this.space,
+    required this.code,
+    required this.name,
+    required this.alone,
+  });
 
   @override
-  int get hashCode => space.hashCode ^ code.hashCode ^ name.hashCode ^ alone.hashCode;
+  int get hashCode =>
+      space.hashCode ^ code.hashCode ^ name.hashCode ^ alone.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1326,7 +1458,10 @@ class SpaceInviteLink {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is SpaceInviteLink && runtimeType == other.runtimeType && code == other.code && link == other.link;
+      other is SpaceInviteLink &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          link == other.link;
 }
 
 /// A server with channels (spec 03 §3.9) and its channels in order.
@@ -1337,7 +1472,11 @@ class SpaceItem {
   /// Unread in all channels (muted ones do not count).
   final int unread;
 
-  const SpaceItem({required this.space, required this.channels, required this.unread});
+  const SpaceItem({
+    required this.space,
+    required this.channels,
+    required this.unread,
+  });
 
   @override
   int get hashCode => space.hashCode ^ channels.hashCode ^ unread.hashCode;
@@ -1379,10 +1518,16 @@ class StickerInfo {
   final String? emoji;
   final bool added;
 
-  const StickerInfo({required this.pack, required this.id, this.emoji, required this.added});
+  const StickerInfo({
+    required this.pack,
+    required this.id,
+    this.emoji,
+    required this.added,
+  });
 
   @override
-  int get hashCode => pack.hashCode ^ id.hashCode ^ emoji.hashCode ^ added.hashCode;
+  int get hashCode =>
+      pack.hashCode ^ id.hashCode ^ emoji.hashCode ^ added.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1403,7 +1548,11 @@ class StickerPack {
   /// The Telegram set it was imported from.
   final String? telegram;
 
-  const StickerPack({required this.pack, required this.stickers, this.telegram});
+  const StickerPack({
+    required this.pack,
+    required this.stickers,
+    this.telegram,
+  });
 
   @override
   int get hashCode => pack.hashCode ^ stickers.hashCode ^ telegram.hashCode;
@@ -1435,7 +1584,12 @@ class StickerPackRef {
   });
 
   @override
-  int get hashCode => uri.hashCode ^ key.hashCode ^ sha256.hashCode ^ name.hashCode ^ own.hashCode;
+  int get hashCode =>
+      uri.hashCode ^
+      key.hashCode ^
+      sha256.hashCode ^
+      name.hashCode ^
+      own.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1617,7 +1771,10 @@ class TimelinePage {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is TimelinePage && runtimeType == other.runtimeType && items == other.items && hasMore == other.hasMore;
+      other is TimelinePage &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          hasMore == other.hasMore;
 }
 
 /// Kind of change.

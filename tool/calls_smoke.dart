@@ -305,6 +305,8 @@ Future<void> _participant(String user, int port) async {
 
 /// Waits until everyone in the call hears everyone else, for a second without a break.
 Future<void> _heard(String what, _Server server, {int limit = 15}) async {
+  // A build machine with Windows has no sound devices, only the stream is checked there.
+  if (Platform.isWindows) return;
   final clock = Stopwatch()..start();
   int? since;
   var missing = '';
