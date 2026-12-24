@@ -5,11 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
 import '../../../core/calls/mic_calibration.dart';
+import '../../../core/calls/mic_presets.dart';
 import '../../../core/calls/microphone.dart';
+import '../../../core/log.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import 'mic_presets.dart';
 import 'mic_test_panel.dart';
 
 /// Offers calibration at the first start and when another microphone is chosen.
@@ -166,7 +169,8 @@ class _CalibrationState extends ConsumerState<_Calibration> {
   _Step _step = _Step.intro;
   bool _running = false;
   String? _problem;
-  MicVoice _voice = (normal: null, whisper: null, shout: null);
+  static const MicVoice _nothing = (normal: null, whisper: null, shout: null);
+  MicVoice _voice = _nothing;
 
   Future<void> _run() async {
     final l = L10n.of(context);
@@ -209,12 +213,19 @@ class _CalibrationState extends ConsumerState<_Calibration> {
         _voice = (normal: v.normal, whisper: v.whisper, shout: level);
       default:
     }
+    // The usual voice, the whisper and the shout make one sample.
+    try {
+      await ref.read(voiceSamplesProvider.notifier).keep(widget.device, more: _step != _Step.normal && v != _nothing);
+    } catch (e) {
+      // Calibration does not need the sample.
+      appLog.error('Microphone (sample)', e);
+    }
     return null;
   }
 
   void _next() {
     final step = _step.next;
-    if (step == _Step.done && _voice != (normal: null, whisper: null, shout: null)) {
+    if (step == _Step.done && _voice != _nothing) {
       ref.read(micVoicesProvider.notifier).apply(widget.device, _voice);
       // "Hear myself" must sound the way a call will.
       unawaited(ref.read(micTestProvider).restart());
@@ -264,6 +275,7 @@ class _CalibrationState extends ConsumerState<_Calibration> {
         ],
         if (_problem case final p?) ...[const AppGap.s(), AppText(p, style: AppTextStyle.bodyStrong)],
         if (_step == _Step.done) ...[
+          if (_voice != _nothing) ...[const AppGap.m(), const MicPresets(recorder: false)],
           const AppGap.m(),
           const Row(children: [MicListenButton()]),
         ],

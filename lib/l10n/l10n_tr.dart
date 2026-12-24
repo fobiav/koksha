@@ -1029,6 +1029,12 @@ class L10nTr extends L10n {
   String get callScreenNone => 'Paylaşılacak bir şey yok';
 
   @override
+  String get callScreenMinimized => 'Simge durumunda';
+
+  @override
+  String get callScreenWillOpen => 'Yayın başlayınca pencere açılacak.';
+
+  @override
   String get callScreenStart => 'Paylaş';
 
   @override
@@ -3136,11 +3142,11 @@ class L10nTr extends L10n {
   String get spaceInviteWho => 'Kim davet edilsin';
 
   @override
-  String get settingMicAuto => 'Hassasiyeti otomatik belirle';
+  String get settingMicAuto => 'Mikrofon her zaman açık';
 
   @override
   String get settingMicAutoDescription =>
-      'Mikrofon hep açıktır, sessizliği gürültü engelleme giderir';
+      'Eşik yok: sessizliği gürültü engelleme sağlar. Kapalıyken mikrofon yalnızca ses eşikten yüksek olunca açılır.';
 
   @override
   String get settingMicThreshold => 'Hassasiyet eşiği';
@@ -3338,7 +3344,7 @@ class L10nTr extends L10n {
   String get micOptions => 'Mikrofon ayarları';
 
   @override
-  String get micAllSettings => 'Tüm ayarlar ve mikrofon testi';
+  String get micAllSettings => 'Tüm mikrofon ayarları…';
 
   @override
   String get drawMove => 'Seçim: herhangi bir çizimi taşı, değiştir veya sil';
@@ -5326,4 +5332,90 @@ class L10nTr extends L10n {
   @override
   String get updateFailedPhone =>
       'Güncellenemedi. Yeniden deneyin ya da yeni sürümü siteden indirin.';
+
+  @override
+  String get settingsAdvanced => 'Gelişmiş ayarlar';
+
+  @override
+  String get settingMicDeess => 'Daha yumuşak “s” ve “ş”';
+
+  @override
+  String get settingMicDeessDescription =>
+      'Kulağı tırmalayan ıslıklı sesleri kısar, sesin geri kalanı değişmez.';
+
+  @override
+  String get micPresetsTitle => 'Sesin tınısı';
+
+  @override
+  String get micPresetsNote =>
+      'Örneğinizi her seçenekle dinlemek için ▶ düğmesine basın, sonra beğendiğinizi seçin. Örnek bu bilgisayarda kalır.';
+
+  @override
+  String get micPresetsNoSample =>
+      'Seçenekleri dinleyerek karşılaştırmak için sesinizden bir örnek kaydedin.';
+
+  @override
+  String get micSampleRecord => 'Örnek kaydet';
+
+  @override
+  String get micSampleAgain => 'Örneği yeniden kaydet';
+
+  @override
+  String get micSampleRecording =>
+      '10 saniye boyunca aramadaki gibi konuşun: önce normal sesinizle, sonra bir cümle fısıltıyla ve bir cümle yüksek sesle.';
+
+  @override
+  String get micSampleBroken => 'Örnek çalınamadı. Yeniden kaydedin.';
+
+  @override
+  String get micPresetPlay => 'Dinle';
+
+  @override
+  String get micPresetStop => 'Durdur';
+
+  @override
+  String get micPresetRecommended => 'önerilir';
+
+  @override
+  String get micPresetOwn => 'Kendi ayarlarım';
+
+  @override
+  String get micPresetOwnNote => 'Elle ayarladığınız gibi.';
+
+  @override
+  String get micPresetPlain => 'Olduğu gibi';
+
+  @override
+  String get micPresetPlainNote =>
+      'İşleme yok, yalnızca aşırı yüklenmeye karşı koruma.';
+
+  @override
+  String get micPresetNatural => 'Doğal';
+
+  @override
+  String get micPresetNaturalNote => 'Kendi tınınız, doğru ses düzeyinde.';
+
+  @override
+  String get micPresetEven => 'Dengeli';
+
+  @override
+  String get micPresetEvenNote =>
+      'Fısıltı ve bağırma neredeyse aynı duyulur, tını hafifçe düzeltilir.';
+
+  @override
+  String get micPresetStudio => 'Radyo sunucusu';
+
+  @override
+  String get micPresetStudioNote => 'Dolgun, sıcak ve net bir ses.';
+
+  @override
+  String get micPresetNoisy => 'Gürültülü oda';
+
+  @override
+  String get micPresetNoisyNote =>
+      'Klavyeyi, fareyi ve kaydedilen gürültüyü temizler.';
+
+  @override
+  String get micPresetDelayNote =>
+      'Sağda: işleme nedeniyle sesinizin başkalarına ne kadar geç ulaştığı.';
 }

@@ -17,7 +17,9 @@
 //! - [`spell`]: spelling with the system dictionary;
 //! - [`web`]: a web page inside a window (YouTube clips);
 //! - [`update`]: a newer version of the app is found, downloaded and installed;
+//! - [`trials`]: hidden options of WebRTC;
 //! - [`video`]: frames of clips and video stickers;
+//! - [`voices`]: who is speaking in a call;
 //! - [`error`]: the single error type of the core.
 
 pub mod account;
@@ -34,6 +36,7 @@ pub mod input;
 #[allow(clippy::all, clippy::unwrap_used, clippy::pedantic)]
 mod frb_generated;
 pub mod mic;
+pub mod minimized;
 pub mod net;
 pub mod overlay;
 pub mod p2p;
@@ -43,6 +46,8 @@ pub mod protect;
 pub mod record;
 pub mod spell;
 pub mod store;
+mod trials;
 pub mod update;
 pub mod video;
+pub mod voices;
 pub mod web;

@@ -1037,6 +1037,12 @@ class L10nFr extends L10n {
   String get callScreenNone => 'Rien à partager';
 
   @override
+  String get callScreenMinimized => 'Réduite';
+
+  @override
+  String get callScreenWillOpen => 'La fenêtre s\'ouvrira au début du partage.';
+
+  @override
   String get callScreenStart => 'Partager';
 
   @override
@@ -3159,11 +3165,11 @@ class L10nFr extends L10n {
   String get spaceInviteWho => 'Qui inviter';
 
   @override
-  String get settingMicAuto => 'Détecter la sensibilité automatiquement';
+  String get settingMicAuto => 'Micro toujours ouvert';
 
   @override
   String get settingMicAutoDescription =>
-      'Le micro est toujours ouvert, la suppression du bruit élimine le silence';
+      'Sans seuil : la suppression du bruit s’occupe du silence. Désactivé : le micro ne s’ouvre que lorsque le son dépasse le seuil.';
 
   @override
   String get settingMicThreshold => 'Seuil de sensibilité';
@@ -3361,7 +3367,7 @@ class L10nFr extends L10n {
   String get micOptions => 'Paramètres du micro';
 
   @override
-  String get micAllSettings => 'Tous les paramètres et test du micro';
+  String get micAllSettings => 'Tous les réglages du micro…';
 
   @override
   String get drawMove =>
@@ -5372,4 +5378,91 @@ class L10nFr extends L10n {
   @override
   String get updateFailedPhone =>
       'Mise à jour impossible. Réessayez ou téléchargez la nouvelle version depuis le site.';
+
+  @override
+  String get settingsAdvanced => 'Paramètres avancés';
+
+  @override
+  String get settingMicDeess => 'Adoucir les « s » et « ch »';
+
+  @override
+  String get settingMicDeessDescription =>
+      'Atténue les sifflantes trop fortes, le reste de la voix ne change pas.';
+
+  @override
+  String get micPresetsTitle => 'Son de la voix';
+
+  @override
+  String get micPresetsNote =>
+      'Appuyez sur ▶ pour écouter votre échantillon avec chaque option, puis choisissez. L’échantillon reste sur cet ordinateur.';
+
+  @override
+  String get micPresetsNoSample =>
+      'Enregistrez un échantillon de votre voix pour comparer les options à l’oreille.';
+
+  @override
+  String get micSampleRecord => 'Enregistrer un échantillon';
+
+  @override
+  String get micSampleAgain => 'Réenregistrer l’échantillon';
+
+  @override
+  String get micSampleRecording =>
+      'Parlez 10 secondes comme en appel : d’abord normalement, puis une phrase en chuchotant et une à voix haute.';
+
+  @override
+  String get micSampleBroken =>
+      'Impossible de lire l’échantillon. Réenregistrez-le.';
+
+  @override
+  String get micPresetPlay => 'Écouter';
+
+  @override
+  String get micPresetStop => 'Arrêter';
+
+  @override
+  String get micPresetRecommended => 'recommandé';
+
+  @override
+  String get micPresetOwn => 'Réglages personnels';
+
+  @override
+  String get micPresetOwnNote => 'Comme vous l’avez réglé à la main.';
+
+  @override
+  String get micPresetPlain => 'Tel quel';
+
+  @override
+  String get micPresetPlainNote =>
+      'Aucun traitement, seulement une protection contre la saturation.';
+
+  @override
+  String get micPresetNatural => 'Naturel';
+
+  @override
+  String get micPresetNaturalNote => 'Votre propre timbre, au bon volume.';
+
+  @override
+  String get micPresetEven => 'Régulier';
+
+  @override
+  String get micPresetEvenNote =>
+      'Le chuchotement et le cri s’entendent presque pareil, le timbre est légèrement corrigé.';
+
+  @override
+  String get micPresetStudio => 'Animateur radio';
+
+  @override
+  String get micPresetStudioNote => 'Une voix dense, chaude et claire.';
+
+  @override
+  String get micPresetNoisy => 'Pièce bruyante';
+
+  @override
+  String get micPresetNoisyNote =>
+      'Supprime le clavier, la souris et le bruit enregistré.';
+
+  @override
+  String get micPresetDelayNote =>
+      'À droite : le retard que le traitement ajoute à votre voix.';
 }

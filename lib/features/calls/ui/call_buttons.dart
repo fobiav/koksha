@@ -1,7 +1,7 @@
-import 'dart:async';
-
 // Call buttons with settings: microphone, camera, screen sharing. The gear on
 // the button or the right mouse button opens its settings.
+
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +11,9 @@ import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_request.dart';
+import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import '../../settings/ui/settings_list.dart';
 import 'camera_dialog.dart';
 import 'screen_picker.dart';
 
@@ -36,48 +36,59 @@ class CallMicButton extends ConsumerWidget {
     );
   }
 
-  /// What is changed during a call; everything else is on the settings page.
-  Future<void> _menu(BuildContext context, WidgetRef ref, Rect button) => showAppPanelAbove(
-    context,
-    button,
-    child: _MicPanel(onAllSettings: () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls)),
-  );
-}
-
-/// Volumes, noise suppression and the devices right in a call.
-class _MicPanel extends StatelessWidget {
-  const _MicPanel({required this.onAllSettings});
-
-  final VoidCallback onAllSettings;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SettingsList.only([
-        callVolumeSetting,
-        micGainSetting,
-        autoGainSetting,
-        noiseSuppressionSetting,
-        micClicksSetting,
-        micDenoiseSetting,
-        micDenoiseAmountSetting,
-        microphoneSetting,
-        speakerSetting,
-      ], brief: true),
-      AppButton(
-        label: L10n.of(context).micAllSettings,
-        icon: AppIcons.settings,
-        variant: AppButtonVariant.ghost,
-        onPressed: () {
-          Navigator.of(context).pop();
-          onAllSettings();
-        },
+  /// As short as the menu of the camera: the device, what is switched most and
+  /// the way to the rest.
+  Future<void> _menu(BuildContext context, WidgetRef ref, Rect button) async {
+    final l = L10n.of(context);
+    final store = ref.read(settingsProvider.notifier);
+    final devices = await ref.read(mediaDevicesProvider.future);
+    if (!context.mounted) return;
+    List<(String, String)> of(MediaKind kind) => [
+      ('', l.deviceDefault),
+      for (final d in devices)
+        if (d.kind == kind) (d.id, d.name),
+    ];
+    final (mic, speaker) = (store.valueOf(microphoneSetting), store.valueOf(speakerSetting));
+    final speakers = of(MediaKind.speaker);
+    Widget toggle(ToggleSetting s) => Consumer(
+      builder: (_, ref, _) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: AppCheckbox(value: watchSetting(ref, s), label: s.title(l), onChanged: (v) => store.set(s, v)),
       ),
-    ],
-  );
+    );
+    final picked = await showAppMenuAbove<Object>(context, button, [
+      for (final (id, name) in of(MediaKind.microphone))
+        AppMenuItem(id, name, icon: id == mic ? AppIcons.sent : AppIcons.mic),
+      const AppMenuItem.divider(),
+      AppMenuItem(
+        _MicMenu.speakers,
+        speaker.isEmpty
+            ? l.settingSpeaker
+            : speakers.firstWhere((s) => s.$1 == speaker, orElse: () => ('', l.deviceMissing)).$2,
+        icon: AppIcons.headphones,
+      ),
+      const AppMenuItem.divider(),
+      AppMenuItem.child(toggle(noiseSuppressionSetting)),
+      AppMenuItem.child(toggle(autoGainSetting)),
+      const AppMenuItem.divider(),
+      AppMenuItem(_MicMenu.settings, l.micAllSettings, icon: AppIcons.settings),
+    ]);
+    switch (picked) {
+      case final String id:
+        store.set(microphoneSetting, id);
+      case _MicMenu.settings:
+        ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls);
+      case _MicMenu.speakers when context.mounted:
+        final id = await showAppMenuAbove<String>(context, button, [
+          for (final (id, name) in speakers)
+            AppMenuItem(id, name, icon: id == speaker ? AppIcons.sent : AppIcons.headphones),
+        ]);
+        if (id != null) store.set(speakerSetting, id);
+    }
+  }
 }
+
+enum _MicMenu { speakers, settings }
 
 class CallCameraButton extends ConsumerWidget {
   const CallCameraButton({super.key, required this.call});

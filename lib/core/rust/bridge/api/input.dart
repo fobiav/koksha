@@ -24,6 +24,14 @@ InputArea? sourceSize({required String sourceId, required bool window}) =>
       window: window,
     );
 
+/// Minimized windows of other programs: they are not in the sharing list until opened (Windows).
+List<MinimizedWindow> minimizedWindows() =>
+    RustLib.instance.api.crateApiInputMinimizedWindows();
+
+/// Opens a minimized window; it gets into the sharing list a moment later.
+void openWindow({required String id}) =>
+    RustLib.instance.api.crateApiInputOpenWindow(id: id);
+
 /// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
 /// not be told.
 bool markAsScreen({required String trackId}) =>
@@ -123,4 +131,22 @@ class InputCursor {
           y == other.y &&
           shape == other.shape &&
           own == other.own;
+}
+
+class MinimizedWindow {
+  final String id;
+  final String title;
+
+  const MinimizedWindow({required this.id, required this.title});
+
+  @override
+  int get hashCode => id.hashCode ^ title.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MinimizedWindow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title;
 }

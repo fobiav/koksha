@@ -176,13 +176,16 @@ class CallDevices {
 
 /// What can be shared: a screen or a window.
 class ScreenSource {
-  const ScreenSource({required this.id, required this.name, required this.window});
+  const ScreenSource({required this.id, required this.name, required this.window, this.minimized = false});
 
   final String id;
   final String name;
 
   /// A window (otherwise a whole screen).
   final bool window;
+
+  /// Has to be opened before it is shared, see [CallEngine.openWindow].
+  final bool minimized;
 }
 
 /// A participant's message on the call data channel.
@@ -227,6 +230,12 @@ abstract interface class CallEngine {
 
   /// Screens and windows that can be shared (computers only).
   Future<List<ScreenSource>> screenSources();
+
+  /// What is there now, after [screenSources]: cheap, pictures are not drawn anew.
+  Future<List<ScreenSource>> refreshScreenSources();
+
+  /// Opens a minimized window and waits until it can be shared.
+  Future<void> openWindow(ScreenSource source);
 
   /// Pictures (JPEG) of [screenSources] by id. The system draws them one by one,
   /// so they come after the list.

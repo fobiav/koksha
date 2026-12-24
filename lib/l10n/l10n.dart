@@ -1934,6 +1934,18 @@ abstract class L10n {
   /// **'Nothing to share'**
   String get callScreenNone;
 
+  /// No description provided for @callScreenMinimized.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimized'**
+  String get callScreenMinimized;
+
+  /// No description provided for @callScreenWillOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The window will open when the stream starts.'**
+  String get callScreenWillOpen;
+
   /// No description provided for @callScreenStart.
   ///
   /// In en, this message translates to:
@@ -5681,13 +5693,13 @@ abstract class L10n {
   /// No description provided for @settingMicAuto.
   ///
   /// In en, this message translates to:
-  /// **'Detect sensitivity automatically'**
+  /// **'Microphone always open'**
   String get settingMicAuto;
 
   /// No description provided for @settingMicAutoDescription.
   ///
   /// In en, this message translates to:
-  /// **'The microphone is always open, noise suppression removes silence'**
+  /// **'Without a threshold: noise suppression takes care of silence. Off: the microphone opens only when the sound is louder than the threshold.'**
   String get settingMicAutoDescription;
 
   /// No description provided for @settingMicThreshold.
@@ -6053,7 +6065,7 @@ abstract class L10n {
   /// No description provided for @micAllSettings.
   ///
   /// In en, this message translates to:
-  /// **'All settings and microphone test'**
+  /// **'All microphone settings…'**
   String get micAllSettings;
 
   /// No description provided for @drawMove.
@@ -9566,6 +9578,162 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Could not update. Try again or download the new version from the site.'**
   String get updateFailedPhone;
+
+  /// No description provided for @settingsAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings'**
+  String get settingsAdvanced;
+
+  /// No description provided for @settingMicDeess.
+  ///
+  /// In en, this message translates to:
+  /// **'Softer “s” and “sh”'**
+  String get settingMicDeess;
+
+  /// No description provided for @settingMicDeessDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Quietens hissing sounds that stick out of the voice, the rest stays as it is.'**
+  String get settingMicDeessDescription;
+
+  /// No description provided for @micPresetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound of the voice'**
+  String get micPresetsTitle;
+
+  /// No description provided for @micPresetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Press ▶ to hear your sample with each option, then choose the one you like. The sample stays on this computer.'**
+  String get micPresetsNote;
+
+  /// No description provided for @micPresetsNoSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a sample of your voice to compare the options by ear.'**
+  String get micPresetsNoSample;
+
+  /// No description provided for @micSampleRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a sample'**
+  String get micSampleRecord;
+
+  /// No description provided for @micSampleAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the sample again'**
+  String get micSampleAgain;
+
+  /// No description provided for @micSampleRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak for 10 seconds the way you do in calls: first in your usual voice, then a phrase in a whisper and one loudly.'**
+  String get micSampleRecording;
+
+  /// No description provided for @micSampleBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample could not be played. Record it again.'**
+  String get micSampleBroken;
+
+  /// No description provided for @micPresetPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get micPresetPlay;
+
+  /// No description provided for @micPresetStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get micPresetStop;
+
+  /// No description provided for @micPresetRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'recommended'**
+  String get micPresetRecommended;
+
+  /// No description provided for @micPresetOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own settings'**
+  String get micPresetOwn;
+
+  /// No description provided for @micPresetOwnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'As you have tuned it by hand.'**
+  String get micPresetOwnNote;
+
+  /// No description provided for @micPresetPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'As it is'**
+  String get micPresetPlain;
+
+  /// No description provided for @micPresetPlainNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No processing, only protection from overload.'**
+  String get micPresetPlainNote;
+
+  /// No description provided for @micPresetNatural.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural'**
+  String get micPresetNatural;
+
+  /// No description provided for @micPresetNaturalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own timbre at the right volume.'**
+  String get micPresetNaturalNote;
+
+  /// No description provided for @micPresetEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Even'**
+  String get micPresetEven;
+
+  /// No description provided for @micPresetEvenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A whisper and a shout are heard almost alike, the timbre is slightly corrected.'**
+  String get micPresetEvenNote;
+
+  /// No description provided for @micPresetStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio host'**
+  String get micPresetStudio;
+
+  /// No description provided for @micPresetStudioNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A dense, warm and clear voice.'**
+  String get micPresetStudioNote;
+
+  /// No description provided for @micPresetNoisy.
+  ///
+  /// In en, this message translates to:
+  /// **'Noisy room'**
+  String get micPresetNoisy;
+
+  /// No description provided for @micPresetNoisyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the keyboard, the mouse and the recorded noise.'**
+  String get micPresetNoisyNote;
+
+  /// No description provided for @micPresetDelayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'On the right: how much later others hear your voice because of the processing.'**
+  String get micPresetDelayNote;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

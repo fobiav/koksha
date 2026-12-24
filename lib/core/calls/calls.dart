@@ -435,7 +435,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       // On Windows the app has its own automatic gain with memory per
       // microphone; a second one would interfere.
       autoGain: s.valueOf(autoGainSetting) && !ref.read(microphoneProvider).supported,
-      highPass: s.valueOf(highPassSetting),
+      // The same with the low cut: the one of WebRTC does not know the chosen frequency.
+      highPass: s.valueOf(highPassSetting) && !ref.read(microphoneProvider).supported,
     );
   }
 
@@ -930,6 +931,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final what =
         '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';
     try {
+      if (source.minimized) await e.openWindow(source);
       await e.startScreenShare(source, options);
       appLog.add('Stream', '${_shared == null ? 'started' : 'changed'}: $what');
     } catch (err) {

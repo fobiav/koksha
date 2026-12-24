@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_text.dart';
 
 /// A selectable tile with a picture and caption (screens and windows to share).
 class AppPreviewTile extends StatelessWidget {
@@ -15,6 +16,7 @@ class AppPreviewTile extends StatelessWidget {
     required this.onTap,
     this.image,
     this.icon = AppIcons.monitor,
+    this.note,
   });
 
   final String label;
@@ -24,6 +26,9 @@ class AppPreviewTile extends StatelessWidget {
   /// A picture (PNG/JPEG); without it [icon] is shown.
   final Uint8List? image;
   final IconData icon;
+
+  /// Why there is no picture, under [icon].
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +56,10 @@ class AppPreviewTile extends StatelessWidget {
                   color: c.background,
                   child: image != null && image!.isNotEmpty
                       ? Image.memory(image!, fit: BoxFit.contain, gaplessPlayback: true, cacheWidth: 480)
-                      : Center(child: AppIcon(icon, size: 32)),
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [AppIcon(icon, size: 32), if (note case final note?) AppText.caption(note)],
+                        ),
                 ),
               ),
             ),

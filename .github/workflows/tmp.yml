@@ -37,7 +37,9 @@ jobs:
         run: |
           Start-Process lk\livekit-server.exe -ArgumentList "--dev","--bind","127.0.0.1" -RedirectStandardError lk.log
           $s = New-Object System.Media.SoundPlayer "$PWD\tone.wav"; $s.PlayLooping()
-          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"; $env:KOKSHA_SMOKE_SOUND = "1"
+          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"; $env:KOKSHA_SMOKE_SOUND = "1"; $env:KOKSHA_SMOKE_WINDOW = "KokshaTest"
+          cmd /c 'start "KokshaTest" /min cmd /k "title KokshaTest & ping -t 127.0.0.1"'
+
           Start-Sleep 3
           $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
           if (-not $p.WaitForExit(150000)) { $p.Kill(); echo "did not exit"; }

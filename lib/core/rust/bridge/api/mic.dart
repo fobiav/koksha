@@ -3,9 +3,12 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../error.dart';
 import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
+// These functions are ignored because they are not marked as `pub`: `broken`, `settings`
 
 /// Whether this system supports the threshold, gain and microphone test.
 bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
@@ -13,6 +16,14 @@ bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
 /// Takes effect at once.
 void micSet({required MicOptions options}) =>
     RustLib.instance.api.crateApiMicMicSet(options: options);
+
+/// Let the voice sample be heard with other settings; `None`: with those of the microphone.
+void micPreview({MicOptions? options}) =>
+    RustLib.instance.api.crateApiMicMicPreview(options: options);
+
+/// How much later the voice comes out with these settings, ms.
+double micDelay({required MicOptions options}) =>
+    RustLib.instance.api.crateApiMicMicDelay(options: options);
 
 /// How the low cut and the equalizer change every frequency of [`MicSpectrum`], dB.
 Float32List micResponse() => RustLib.instance.api.crateApiMicMicResponse();
@@ -56,6 +67,26 @@ Future<Float32List> micLearnNoise() =>
 /// spoke.
 Future<double?> micMeasureVoice({required int ms}) =>
     RustLib.instance.api.crateApiMicMicMeasureVoice(ms: ms);
+
+/// Keep the voice that [`mic_measure_voice`] has just heard as the sample; `more`: after what is
+/// already in the file.
+Future<void> micSampleKeep({required String path, required bool more}) =>
+    RustLib.instance.api.crateApiMicMicSampleKeep(path: path, more: more);
+
+/// The equalizer that suits the voice [`mic_measure_voice`] has just heard; empty: nothing to
+/// correct.
+Future<List<MicBand>> micVoiceTone() =>
+    RustLib.instance.api.crateApiMicMicVoiceTone();
+
+/// Play the voice sample over and over with the processing (see [`mic_preview`]).
+Future<void> micSamplePlay({required String path, required String speaker}) =>
+    RustLib.instance.api.crateApiMicMicSamplePlay(path: path, speaker: speaker);
+
+void micSampleStop() => RustLib.instance.api.crateApiMicMicSampleStop();
+
+/// Which part of the sample has been played, 0…1; `None`: it is not playing.
+double? micSamplePosition() =>
+    RustLib.instance.api.crateApiMicMicSamplePosition();
 
 /// "Hear myself".
 void micTestListen({required bool enabled}) =>
@@ -160,10 +191,14 @@ class MicOptions {
   final List<MicBand> eq;
   final bool autoGain;
 
-  /// Volume of the whisper and of the shout measured by [`mic_measure_voice`], dB.
+  /// Volume of the whisper, of the usual voice and of the shout measured by [`mic_measure_voice`], dB.
   final double? whisperDb;
+  final double? normalDb;
   final double? shoutDb;
   final double? compress;
+
+  /// Softer "s" and "sh", strength 1…10.
+  final double? deess;
   final MicLimiter? limiter;
 
   const MicOptions({
@@ -175,8 +210,10 @@ class MicOptions {
     required this.eq,
     required this.autoGain,
     this.whisperDb,
+    this.normalDb,
     this.shoutDb,
     this.compress,
+    this.deess,
     this.limiter,
   });
 
@@ -190,8 +227,10 @@ class MicOptions {
       eq.hashCode ^
       autoGain.hashCode ^
       whisperDb.hashCode ^
+      normalDb.hashCode ^
       shoutDb.hashCode ^
       compress.hashCode ^
+      deess.hashCode ^
       limiter.hashCode;
 
   @override
@@ -207,8 +246,10 @@ class MicOptions {
           eq == other.eq &&
           autoGain == other.autoGain &&
           whisperDb == other.whisperDb &&
+          normalDb == other.normalDb &&
           shoutDb == other.shoutDb &&
           compress == other.compress &&
+          deess == other.deess &&
           limiter == other.limiter;
 }
 

@@ -166,6 +166,7 @@ final micAutoSetting = ToggleSetting(
   description: (l) => l.settingMicAutoDescription,
   defaultValue: true,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// Sensitivity threshold, dB: quieter keeps the microphone silent.
@@ -180,6 +181,7 @@ final micThresholdSetting = RangeSetting(
   format: (l, v) => l.decibels(v.round().toString()),
   disabledBy: micAutoSetting,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// Microphone gain, dB.
@@ -222,6 +224,7 @@ final micDenoiseSetting = ToggleSetting(
   description: (l) => l.settingMicDenoiseDescription,
   defaultValue: false,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// By how much the recorded noise gets quieter, dB.
@@ -236,6 +239,7 @@ final micDenoiseAmountSetting = RangeSetting(
   format: (l, v) => l.decibels(v.round().toString()),
   enabledBy: micDenoiseSetting,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// Echo cancellation (when the sound comes from speakers, not headphones).
@@ -264,6 +268,7 @@ final highPassSetting = ToggleSetting(
   title: (l) => l.settingHighPass,
   description: (l) => l.settingHighPassDescription,
   defaultValue: true,
+  advanced: true,
 );
 
 /// Below which frequency the low cut works, Hz.
@@ -277,6 +282,7 @@ final highPassHzSetting = RangeSetting(
   format: (l, v) => l.hertz(v.round().toString()),
   enabledBy: highPassSetting,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// How sharply the low cut works, dB per octave.
@@ -291,6 +297,7 @@ final highPassSlopeSetting = ChoiceSetting<int>(
     SettingOption(48, (l) => l.slopeSteepest),
   ],
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// Whether the equalizer works: off, the points stay for later.
@@ -301,6 +308,7 @@ final micEqSetting = ToggleSetting(
   description: (l) => l.settingMicEqDescription,
   defaultValue: true,
   visible: () => isWindows,
+  advanced: true,
 );
 
 final micEqPointsSetting = EqualizerSetting(
@@ -309,6 +317,7 @@ final micEqPointsSetting = EqualizerSetting(
   title: (l) => l.settingMicEq,
   enabledBy: micEqSetting,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// Compressor: quiet gets louder, loud gets quieter (0 is off).
@@ -322,6 +331,21 @@ final micCompressSetting = RangeSetting(
   max: 10,
   format: (l, v) => v < 1 ? l.settingOff : v.round().toString(),
   visible: () => isWindows,
+  advanced: true,
+);
+
+/// De-esser: "s" and "sh" get softer (0 is off).
+final micDeessSetting = RangeSetting(
+  key: 'calls.mic_deess',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicDeess,
+  description: (l) => l.settingMicDeessDescription,
+  defaultValue: 0,
+  min: 0,
+  max: 10,
+  format: (l, v) => v < 1 ? l.settingOff : v.round().toString(),
+  visible: () => isWindows,
+  advanced: true,
 );
 
 /// Limiter: a shout or a desk hit does not overload the sound.
@@ -332,6 +356,7 @@ final micLimiterSetting = ToggleSetting(
   description: (l) => l.settingMicLimiterDescription,
   defaultValue: true,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// The microphone is never louder than this, dB.
@@ -346,6 +371,7 @@ final micLimiterLevelSetting = RangeSetting(
   format: (l, v) => l.decibels(v.round().toString()),
   enabledBy: micLimiterSetting,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// How fast the volume comes back after a loud sound, ms.
@@ -360,6 +386,7 @@ final micLimiterReleaseSetting = RangeSetting(
   format: (l, v) => l.milliseconds(v.round().toString()),
   enabledBy: micLimiterSetting,
   visible: () => isWindows,
+  advanced: true,
 );
 
 /// Call sounds: joined, left, microphone click.
@@ -563,6 +590,7 @@ final List<Setting<Object>> appSettings = [
   micEqSetting,
   micEqPointsSetting,
   micCompressSetting,
+  micDeessSetting,
   micLimiterSetting,
   micLimiterLevelSetting,
   micLimiterReleaseSetting,

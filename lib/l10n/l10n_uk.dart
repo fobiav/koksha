@@ -1031,6 +1031,13 @@ class L10nUk extends L10n {
   String get callScreenNone => 'Немає що показувати';
 
   @override
+  String get callScreenMinimized => 'Згорнуто';
+
+  @override
+  String get callScreenWillOpen =>
+      'Вікно розгорнеться, коли почнеться трансляція.';
+
+  @override
   String get callScreenStart => 'Показати';
 
   @override
@@ -3139,11 +3146,11 @@ class L10nUk extends L10n {
   String get spaceInviteWho => 'Кого запросити';
 
   @override
-  String get settingMicAuto => 'Визначати чутливість автоматично';
+  String get settingMicAuto => 'Мікрофон завжди відкритий';
 
   @override
   String get settingMicAutoDescription =>
-      'Мікрофон завжди відкритий, тишу прибирає шумозаглушення';
+      'Порога немає, тишу забезпечує шумозаглушення. Без галочки мікрофон відкривається, лише коли звук гучніший за поріг.';
 
   @override
   String get settingMicThreshold => 'Поріг чутливості';
@@ -3342,7 +3349,7 @@ class L10nUk extends L10n {
   String get micOptions => 'Налаштування мікрофона';
 
   @override
-  String get micAllSettings => 'Усі налаштування та перевірка мікрофона';
+  String get micAllSettings => 'Усі налаштування мікрофона…';
 
   @override
   String get drawMove =>
@@ -5335,4 +5342,91 @@ class L10nUk extends L10n {
   @override
   String get updateFailedPhone =>
       'Не вдалося оновити. Спробуйте ще раз або завантажте нову версію із сайту.';
+
+  @override
+  String get settingsAdvanced => 'Розширені налаштування';
+
+  @override
+  String get settingMicDeess => 'Пом’якшення «с» і «ш»';
+
+  @override
+  String get settingMicDeessDescription =>
+      'Приглушує свистячі, що ріжуть слух, решту голосу не змінює.';
+
+  @override
+  String get micPresetsTitle => 'Звучання голосу';
+
+  @override
+  String get micPresetsNote =>
+      'Натисніть ▶, щоб послухати свій зразок у кожному варіанті, і виберіть той, що подобається. Зразок зберігається лише на цьому комп’ютері.';
+
+  @override
+  String get micPresetsNoSample =>
+      'Запишіть зразок свого голосу, щоб порівняти варіанти на слух.';
+
+  @override
+  String get micSampleRecord => 'Записати зразок';
+
+  @override
+  String get micSampleAgain => 'Записати зразок знову';
+
+  @override
+  String get micSampleRecording =>
+      'Говоріть 10 секунд, як у дзвінку: спочатку звичайним голосом, потім фразу пошепки й фразу голосно.';
+
+  @override
+  String get micSampleBroken =>
+      'Зразок не вдалося відтворити. Запишіть його знову.';
+
+  @override
+  String get micPresetPlay => 'Послухати';
+
+  @override
+  String get micPresetStop => 'Зупинити';
+
+  @override
+  String get micPresetRecommended => 'рекомендовано';
+
+  @override
+  String get micPresetOwn => 'Власне налаштування';
+
+  @override
+  String get micPresetOwnNote => 'Так, як ви налаштували вручну.';
+
+  @override
+  String get micPresetPlain => 'Як є';
+
+  @override
+  String get micPresetPlainNote =>
+      'Без обробки, лише захист від перевантаження.';
+
+  @override
+  String get micPresetNatural => 'Природний';
+
+  @override
+  String get micPresetNaturalNote =>
+      'Ваш тембр без змін, лише потрібна гучність.';
+
+  @override
+  String get micPresetEven => 'Рівний';
+
+  @override
+  String get micPresetEvenNote =>
+      'Шепіт і крик чути майже однаково, тембр трохи вирівняно.';
+
+  @override
+  String get micPresetStudio => 'Як у ведучого';
+
+  @override
+  String get micPresetStudioNote => 'Щільний, теплий і чіткий голос.';
+
+  @override
+  String get micPresetNoisy => 'Гучна кімната';
+
+  @override
+  String get micPresetNoisyNote => 'Прибирає клавіатуру, мишу й записаний шум.';
+
+  @override
+  String get micPresetDelayNote =>
+      'Праворуч указано, наскільки пізніше співрозмовники почують голос через обробку.';
 }

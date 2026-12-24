@@ -48,6 +48,7 @@ export 'app_notice.dart';
 export 'app_pin_bar.dart';
 export 'app_pointer.dart';
 export 'app_popup.dart';
+export 'app_preset_tile.dart';
 export 'app_pressable.dart';
 export 'app_preview_tile.dart';
 export 'app_progress.dart';

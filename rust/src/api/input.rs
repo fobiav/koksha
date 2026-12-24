@@ -1,11 +1,13 @@
 //! Remote control: the controller's input into the shared screen or window (a thin layer over
-//! [`crate::input`]).
+//! [`crate::input`]), and what is shared.
 
 use flutter_rust_bridge::frb;
 
 use crate::input::{self, Button};
+use crate::minimized;
 
 pub use crate::input::CursorShape;
+pub use crate::minimized::MinimizedWindow;
 
 /// Size of the shared source in pixels.
 #[frb(non_opaque)]
@@ -30,6 +32,24 @@ pub fn input_begin(source_id: String, window: bool) -> Option<InputArea> {
 #[frb(sync)]
 pub fn source_size(source_id: String, window: bool) -> Option<InputArea> {
     input::source_size(&source_id, window).map(|(width, height)| InputArea { width, height })
+}
+
+#[frb(mirror(MinimizedWindow), non_opaque)]
+pub struct _MinimizedWindow {
+    pub id: String,
+    pub title: String,
+}
+
+/// Minimized windows of other programs: they are not in the sharing list until opened (Windows).
+#[frb(sync)]
+pub fn minimized_windows() -> Vec<MinimizedWindow> {
+    minimized::list()
+}
+
+/// Opens a minimized window; it gets into the sharing list a moment later.
+#[frb(sync)]
+pub fn open_window(id: String) {
+    minimized::open(&id);
 }
 
 /// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could

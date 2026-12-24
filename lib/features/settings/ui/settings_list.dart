@@ -19,73 +19,103 @@ List<Setting<Object>> visibleSettings(SettingsSection section) => [
     if (s.section == section && s.isVisible) s,
 ];
 
-/// Settings of a section from the registry or ([only]) a few chosen ones, for
-/// example the microphone right in a call.
+/// Settings of a section from the registry (those for fine tuning are folded) or
+/// a few chosen ones.
 class SettingsList extends ConsumerWidget {
-  const SettingsList(SettingsSection this.section, {super.key}) : only = const [], brief = false;
-  const SettingsList.only(this.only, {super.key, this.brief = false}) : section = null;
+  const SettingsList(SettingsSection this.section, {super.key}) : only = const [];
+  const SettingsList.only(this.only, {super.key}) : section = null;
 
   final SettingsSection? section;
   final List<Setting<Object>> only;
-
-  /// Without explanations: for a small panel.
-  final bool brief;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     ref.watch(settingsProvider);
-    final store = ref.read(settingsProvider.notifier);
+    final chosen = section == null;
+    final all = chosen ? [...only.where((s) => s.isVisible)] : visibleSettings(section!);
+    Widget rows({required bool advanced}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in all)
+          if (chosen || s.advanced == advanced) _row(ref, l, s),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final s in section == null ? only.where((s) => s.isVisible) : visibleSettings(section!))
-          switch (s) {
-            // Recording needs the microphone test, which only the full page runs.
-            ToggleSetting() when identical(s, micDenoiseSetting) && section != null => const MicNoiseRow(),
-            ToggleSetting() => AppCheckbox(
-              value: store.valueOf(s),
-              label: s.title(l),
-              description: brief ? '' : s.description?.call(l) ?? '',
-              onChanged: (v) => store.set(s, v),
-            ),
-            DeviceSetting() => _DeviceSelect(s),
-            RangeSetting() => _RangeRow(s, brief: brief),
-            EqualizerSetting() => MicEqualizer(s),
-            SoundSetting() => SoundRow(s),
-            HotkeySetting() => HotkeyRow(s),
-            ChoiceSetting() when identical(s, soundThemeSetting) => const SoundThemeRow(),
-            ChoiceSetting() => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppText.section(s.title(l)),
-                  const SizedBox(height: 6),
-                  if (identical(s, themeSetting))
-                    const _ThemeCards()
-                  else
-                    AppSelect<Object>(
-                      value: store.valueOf(s),
-                      options: [for (final o in s.options) (o.value, o.label(l))],
-                      onChanged: (v) => store.set(s, v),
-                    ),
-                  if (s.description?.call(l) case final note?) ...[const SizedBox(height: 6), AppText.caption(note)],
-                ],
-              ),
-            ),
-          },
+        rows(advanced: false),
+        if (!chosen && all.any((s) => s.advanced)) _Advanced(() => rows(advanced: true)),
       ],
     );
   }
+
+  static Widget _row(WidgetRef ref, L10n l, Setting<Object> s) {
+    final store = ref.read(settingsProvider.notifier);
+    return switch (s) {
+      ToggleSetting() when identical(s, micDenoiseSetting) => const MicNoiseRow(),
+      ToggleSetting() => AppCheckbox(
+        value: store.valueOf(s),
+        label: s.title(l),
+        description: s.description?.call(l) ?? '',
+        onChanged: (v) => store.set(s, v),
+      ),
+      DeviceSetting() => _DeviceSelect(s),
+      RangeSetting() => _RangeRow(s),
+      EqualizerSetting() => MicEqualizer(s),
+      SoundSetting() => SoundRow(s),
+      HotkeySetting() => HotkeyRow(s),
+      ChoiceSetting() when identical(s, soundThemeSetting) => const SoundThemeRow(),
+      ChoiceSetting() => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppText.section(s.title(l)),
+            const SizedBox(height: 6),
+            if (identical(s, themeSetting))
+              const _ThemeCards()
+            else
+              AppSelect<Object>(
+                value: store.valueOf(s),
+                options: [for (final o in s.options) (o.value, o.label(l))],
+                onChanged: (v) => store.set(s, v),
+              ),
+            if (s.description?.call(l) case final note?) ...[const SizedBox(height: 6), AppText.caption(note)],
+          ],
+        ),
+      ),
+    };
+  }
+}
+
+/// Settings most people never need; unfolded only while the page is open.
+class _Advanced extends StatefulWidget {
+  const _Advanced(this.rows);
+
+  final Widget Function() rows;
+
+  @override
+  State<_Advanced> createState() => _AdvancedState();
+}
+
+class _AdvancedState extends State<_Advanced> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => AppFold(
+    title: L10n.of(context).settingsAdvanced,
+    open: _open,
+    onToggle: () => setState(() => _open = !_open),
+    children: [if (_open) widget.rows()],
+  );
 }
 
 /// A slider: title, value and explanation.
 class _RangeRow extends ConsumerWidget {
-  const _RangeRow(this.setting, {this.brief = false});
+  const _RangeRow(this.setting);
 
   final RangeSetting setting;
-  final bool brief;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,9 +123,8 @@ class _RangeRow extends ConsumerWidget {
     final value = watchSetting(ref, setting);
     final (off, on) = (setting.disabledBy, setting.enabledBy);
     final enabled = (off == null || !watchSetting(ref, off)) && (on == null || watchSetting(ref, on));
-    if (brief && !enabled) return const SizedBox.shrink();
     return Padding(
-      padding: EdgeInsets.only(bottom: brief ? 4 : 14),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -112,8 +141,7 @@ class _RangeRow extends ConsumerWidget {
             divisions: (setting.max - setting.min).round(),
             onChanged: enabled ? (v) => ref.read(settingsProvider.notifier).set(setting, v) : null,
           ),
-          if (!brief)
-            if (setting.description?.call(l) case final note?) AppText.caption(note),
+          if (setting.description?.call(l) case final note?) AppText.caption(note),
         ],
       ),
     );

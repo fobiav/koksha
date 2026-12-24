@@ -18,7 +18,9 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/call_service.dart';
 import 'package:koksha/core/notifications/notifications.dart';
 import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/settings/setting.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
+import 'package:koksha/core/settings/settings_request.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/core/windows/windows.dart';
@@ -28,14 +30,13 @@ import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
-import 'package:koksha/features/settings/ui/settings_list.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart'
     show
+        AppButton,
         AppDrawSurface,
         AppEqualizer,
         AppPreviewTile,
-        AppSelect,
         AppSlider,
         AppVideoTile,
         DrawStroke,
@@ -575,7 +576,8 @@ void main() {
       ..set(screenQualitySetting, ScreenQuality.sharp)
       ..set(screenQualitySetting, ScreenQuality.smooth);
     // Without stopping: another window and other settings.
-    await ctl.startScreenShare(const ScreenSource(id: '43', name: 'Editor', window: true));
+    await ctl.startScreenShare(const ScreenSource(id: '43', name: 'Editor', window: true, minimized: true));
+    expect(engine.openedWindows, ['43'], reason: 'a minimized window is opened first');
     expect(engine.sharing?.id, '43');
     expect(c.read(activeCallProvider)?.sharedId, '43');
     expect(engine.shareOptions?.mode, ScreenMode.sound);
@@ -1594,11 +1596,16 @@ void main() {
         'frameWidth': 1280,
         'frameHeight': 720,
         'framesPerSecond': 30,
+        'jitterBufferDelay': 1.5,
+        'jitterBufferEmittedCount': 100,
       }),
     ];
     final s = readCallStats([(local: false, entries: entries)], LinkQuality.good);
     expect((s.ping, s.loss, s.jitter, s.codec), (42, 5.0, 10, 'opus'));
     expect((s.videoIn!.width, s.videoIn!.fps), (1280, 30));
+    expect('${s.videoIn}', contains('buffer 15.0 ms'));
+    const before = VideoStats(width: 1, height: 1, fps: 1, work: {'buffer': (time: 1.4, count: 50)});
+    expect('${s.videoIn!.since(before)}', contains('buffer 2.0 ms'));
     expect(s.receiveKbps, isNull);
     expect(s.since(const CallStats(), 2).receiveKbps, 40);
     expect(
@@ -1924,6 +1931,21 @@ void main() {
     engine.screenPreviews.value = {'42': _png};
     await tester.pump();
     expect(picture(), _png);
+
+    // Windows opened, minimized and closed meanwhile show up by themselves.
+    engine.sources = [...engine.sources, const ScreenSource(id: '77', name: 'Notes', window: true, minimized: true)];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('Minimized'), findsOneWidget);
+    await tester.tap(find.text('Notes'));
+    await tester.pump();
+    expect(find.text('The window will open when the stream starts.'), findsOneWidget);
+    expect(engine.askedPreviews, isNot(contains('77')));
+    engine.sources = [...engine.sources.where((s) => s.id != '77')];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('Notes'), findsNothing);
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, 'Share')).onPressed, isNull);
     await tester.tap(find.text('Browser'));
     await tester.pump();
     await tester.tap(find.text('Share'));
@@ -2000,22 +2022,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.camera, isNull);
 
-    // Microphone: a small panel above the button, applied at once, the devices
-    // in drop-down lists.
+    // Microphone: a short menu like the one of the camera.
     await tester.tap(find.byTooltip('Microphone settings'));
     await tester.pumpAndSettle();
-    expect(find.text('All settings and microphone test'), findsOneWidget);
-    final panel = find.ancestor(of: find.byType(SettingsList), matching: find.byType(SingleChildScrollView)).first;
+    final all = find.text('All microphone settings…');
+    expect(all, findsOneWidget);
     final gear = tester.getRect(find.byTooltip('Microphone settings').first);
-    expect(tester.getRect(panel).overlaps(gear), isFalse, reason: 'the panel is beside the button');
-    expect(tester.getRect(panel).bottom, lessThanOrEqualTo(600));
-    expect(find.byType(AppSelect<String>), findsNWidgets(2));
-    tester.widget<AppSlider>(find.byType(AppSlider).first).onChanged!(50);
+    final menu = tester.getRect(all).expandToInclude(tester.getRect(find.text('Noise suppression')));
+    expect(menu.overlaps(gear), isFalse, reason: 'the menu is beside the button');
+    expect(menu.bottom, lessThanOrEqualTo(600));
+    expect(find.byType(AppSlider), findsNothing, reason: 'fine tuning is in the settings');
+    final settings = c.read(settingsProvider.notifier);
+    final denoise = settings.valueOf(noiseSuppressionSetting);
+    await tester.tap(find.text('Noise suppression'));
     await tester.pumpAndSettle();
-    expect(engine.master, 0.5);
-    await tester.tapAt(const Offset(5, 5));
+    expect(settings.valueOf(noiseSuppressionSetting), !denoise);
+    expect(all, findsOneWidget, reason: 'the menu stays');
+    await tester.tap(all);
     await tester.pumpAndSettle();
-    expect(find.text('All settings and microphone test'), findsNothing);
+    expect(all, findsNothing);
+    expect(c.read(settingsRequestProvider), SettingsSection.calls);
 
     // Board: opens expanded, with the tools at once, always 16:9.
     await tester.tap(find.byTooltip('Open the whiteboard'));

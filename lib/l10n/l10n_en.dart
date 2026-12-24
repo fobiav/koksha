@@ -1028,6 +1028,13 @@ class L10nEn extends L10n {
   String get callScreenNone => 'Nothing to share';
 
   @override
+  String get callScreenMinimized => 'Minimized';
+
+  @override
+  String get callScreenWillOpen =>
+      'The window will open when the stream starts.';
+
+  @override
   String get callScreenStart => 'Share';
 
   @override
@@ -3135,11 +3142,11 @@ class L10nEn extends L10n {
   String get spaceInviteWho => 'Who to invite';
 
   @override
-  String get settingMicAuto => 'Detect sensitivity automatically';
+  String get settingMicAuto => 'Microphone always open';
 
   @override
   String get settingMicAutoDescription =>
-      'The microphone is always open, noise suppression removes silence';
+      'Without a threshold: noise suppression takes care of silence. Off: the microphone opens only when the sound is louder than the threshold.';
 
   @override
   String get settingMicThreshold => 'Sensitivity threshold';
@@ -3338,7 +3345,7 @@ class L10nEn extends L10n {
   String get micOptions => 'Microphone settings';
 
   @override
-  String get micAllSettings => 'All settings and microphone test';
+  String get micAllSettings => 'All microphone settings…';
 
   @override
   String get drawMove => 'Select: move, resize, change or delete any drawing';
@@ -5331,4 +5338,91 @@ class L10nEn extends L10n {
   @override
   String get updateFailedPhone =>
       'Could not update. Try again or download the new version from the site.';
+
+  @override
+  String get settingsAdvanced => 'Advanced settings';
+
+  @override
+  String get settingMicDeess => 'Softer “s” and “sh”';
+
+  @override
+  String get settingMicDeessDescription =>
+      'Quietens hissing sounds that stick out of the voice, the rest stays as it is.';
+
+  @override
+  String get micPresetsTitle => 'Sound of the voice';
+
+  @override
+  String get micPresetsNote =>
+      'Press ▶ to hear your sample with each option, then choose the one you like. The sample stays on this computer.';
+
+  @override
+  String get micPresetsNoSample =>
+      'Record a sample of your voice to compare the options by ear.';
+
+  @override
+  String get micSampleRecord => 'Record a sample';
+
+  @override
+  String get micSampleAgain => 'Record the sample again';
+
+  @override
+  String get micSampleRecording =>
+      'Speak for 10 seconds the way you do in calls: first in your usual voice, then a phrase in a whisper and one loudly.';
+
+  @override
+  String get micSampleBroken =>
+      'The sample could not be played. Record it again.';
+
+  @override
+  String get micPresetPlay => 'Listen';
+
+  @override
+  String get micPresetStop => 'Stop';
+
+  @override
+  String get micPresetRecommended => 'recommended';
+
+  @override
+  String get micPresetOwn => 'Own settings';
+
+  @override
+  String get micPresetOwnNote => 'As you have tuned it by hand.';
+
+  @override
+  String get micPresetPlain => 'As it is';
+
+  @override
+  String get micPresetPlainNote =>
+      'No processing, only protection from overload.';
+
+  @override
+  String get micPresetNatural => 'Natural';
+
+  @override
+  String get micPresetNaturalNote => 'Your own timbre at the right volume.';
+
+  @override
+  String get micPresetEven => 'Even';
+
+  @override
+  String get micPresetEvenNote =>
+      'A whisper and a shout are heard almost alike, the timbre is slightly corrected.';
+
+  @override
+  String get micPresetStudio => 'Radio host';
+
+  @override
+  String get micPresetStudioNote => 'A dense, warm and clear voice.';
+
+  @override
+  String get micPresetNoisy => 'Noisy room';
+
+  @override
+  String get micPresetNoisyNote =>
+      'Removes the keyboard, the mouse and the recorded noise.';
+
+  @override
+  String get micPresetDelayNote =>
+      'On the right: how much later others hear your voice because of the processing.';
 }

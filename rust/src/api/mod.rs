@@ -17,4 +17,5 @@ pub mod server;
 pub mod spell;
 pub mod update;
 pub mod video;
+pub mod voices;
 pub mod web;

@@ -997,6 +997,12 @@ class L10nJa extends L10n {
   String get callScreenNone => '共有できるものがありません';
 
   @override
+  String get callScreenMinimized => '最小化中';
+
+  @override
+  String get callScreenWillOpen => '配信を始めるとウィンドウが開きます。';
+
+  @override
   String get callScreenStart => '共有';
 
   @override
@@ -3071,10 +3077,11 @@ class L10nJa extends L10n {
   String get spaceInviteWho => '招待する人';
 
   @override
-  String get settingMicAuto => '感度を自動で判定';
+  String get settingMicAuto => 'マイクを常に開いておく';
 
   @override
-  String get settingMicAutoDescription => 'マイクは常に開いていて、ノイズ除去が無音部分を取り除きます';
+  String get settingMicAutoDescription =>
+      'しきい値なし。静かなときはノイズ抑制が働きます。オフにすると、しきい値より大きい音のときだけマイクが開きます。';
 
   @override
   String get settingMicThreshold => '感度のしきい値';
@@ -3267,7 +3274,7 @@ class L10nJa extends L10n {
   String get micOptions => 'マイクの設定';
 
   @override
-  String get micAllSettings => 'すべての設定とマイクテスト';
+  String get micAllSettings => 'マイクの全設定…';
 
   @override
   String get drawMove => '選択: どの描画も移動・変更・削除';
@@ -5209,4 +5216,84 @@ class L10nJa extends L10n {
   @override
   String get updateFailedPhone =>
       '更新できませんでした。もう一度試すか、サイトから新しいバージョンをダウンロードしてください。';
+
+  @override
+  String get settingsAdvanced => '詳細設定';
+
+  @override
+  String get settingMicDeess => '「さ行」の刺さりを抑える';
+
+  @override
+  String get settingMicDeessDescription => '耳に刺さる音だけを抑え、声のほかの部分はそのままです。';
+
+  @override
+  String get micPresetsTitle => '声の聞こえ方';
+
+  @override
+  String get micPresetsNote =>
+      '▶ を押すと、録音した声を各設定で聞き比べられます。気に入ったものを選んでください。録音はこのコンピューターにだけ保存されます。';
+
+  @override
+  String get micPresetsNoSample => '声のサンプルを録音すると、各設定を聞き比べられます。';
+
+  @override
+  String get micSampleRecord => 'サンプルを録音';
+
+  @override
+  String get micSampleAgain => 'サンプルを録音し直す';
+
+  @override
+  String get micSampleRecording =>
+      '通話のときのように10秒間話してください。まず普通の声で、次にささやき声と大きな声で一言ずつ。';
+
+  @override
+  String get micSampleBroken => 'サンプルを再生できませんでした。録音し直してください。';
+
+  @override
+  String get micPresetPlay => '聞く';
+
+  @override
+  String get micPresetStop => '停止';
+
+  @override
+  String get micPresetRecommended => 'おすすめ';
+
+  @override
+  String get micPresetOwn => '自分の設定';
+
+  @override
+  String get micPresetOwnNote => '手動で調整したとおり。';
+
+  @override
+  String get micPresetPlain => 'そのまま';
+
+  @override
+  String get micPresetPlainNote => '加工なし。音割れだけを防ぎます。';
+
+  @override
+  String get micPresetNatural => 'ナチュラル';
+
+  @override
+  String get micPresetNaturalNote => '自分の声色のまま、ちょうどよい音量に。';
+
+  @override
+  String get micPresetEven => '均一';
+
+  @override
+  String get micPresetEvenNote => 'ささやきも大声もほぼ同じ音量に。声色も少し整えます。';
+
+  @override
+  String get micPresetStudio => 'ラジオ風';
+
+  @override
+  String get micPresetStudioNote => '厚みがあり、温かくはっきりした声。';
+
+  @override
+  String get micPresetNoisy => '騒がしい部屋';
+
+  @override
+  String get micPresetNoisyNote => 'キーボード、マウス、録音したノイズを取り除きます。';
+
+  @override
+  String get micPresetDelayNote => '右側は、加工によって相手に声が届くのが遅れる時間です。';
 }

@@ -48,6 +48,7 @@ sealed class Setting<T extends Object> {
     required this.defaultValue,
     this.description,
     this.visible,
+    this.advanced = false,
   });
 
   /// Key for storage and syncing between devices.
@@ -61,6 +62,9 @@ sealed class Setting<T extends Object> {
   final bool Function()? visible;
 
   bool get isVisible => visible?.call() ?? true;
+
+  /// For fine tuning: folded away under the usual settings of the section.
+  final bool advanced;
 
   /// Value to a string for storage and back (`null` if not recognised).
   String encode(T value);
@@ -77,6 +81,7 @@ class ChoiceSetting<T extends Object> extends Setting<T> {
     required this.options,
     super.description,
     super.visible,
+    super.advanced,
   });
 
   final List<SettingOption<T>> options;
@@ -102,6 +107,7 @@ class ToggleSetting extends Setting<bool> {
     required super.defaultValue,
     super.description,
     super.visible,
+    super.advanced,
   });
 
   @override
@@ -129,6 +135,7 @@ class RangeSetting extends Setting<double> {
     this.enabledBy,
     super.description,
     super.visible,
+    super.advanced,
   });
 
   final double min;
@@ -158,6 +165,7 @@ class EqualizerSetting extends Setting<List<EqPoint>> {
     required super.title,
     required this.enabledBy,
     super.visible,
+    super.advanced,
   }) : super(defaultValue: const []);
 
   /// As many as the core takes (`EQ_MAX`).
