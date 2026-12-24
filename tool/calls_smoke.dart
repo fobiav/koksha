@@ -609,6 +609,9 @@ Future<void> main() async {
   }
   _over = true;
   if (Platform.environment['KOKSHA_SMOKE_OUT'] case final path?) await File(path).writeAsString(_log.toString());
-  if (Platform.environment['KOKSHA_SMOKE_CLOSE'] != null) return WindowManager.instance.getCurrent()?.close();
+  if (Platform.environment['KOKSHA_SMOKE_CLOSE'] != null) {
+    WindowManager.instance.getCurrent()?.close();
+    return;
+  }
   exit(_failed ? 1 : 0);
 }
