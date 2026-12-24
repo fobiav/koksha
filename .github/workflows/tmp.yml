@@ -3,47 +3,26 @@ on:
   push:
     branches: [claude/project-thread-q66qki]
 jobs:
-  smoke:
+  look:
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.3
-          channel: stable
-          cache: true
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-      - run: flutter build windows --release -t tool/windows_smoke.dart
       - shell: pwsh
         run: |
-          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"
+          [System.Environment]::OSVersion.Version
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          Add-Type @"
-          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
-          public class W { delegate bool E(IntPtr h, IntPtr l);
-          [DllImport("user32.dll")] static extern bool EnumWindows(E e, IntPtr l);
-          [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-          [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
-          [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-          [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-          [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
-          [StructLayout(LayoutKind.Sequential)] public struct R { public int a,b,c,d; }
-          [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
-          public static List<string> All(uint pid) { var o = new List<string>(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h, out p); if (p==pid) { var t=new StringBuilder(200); var c=new StringBuilder(200); GetWindowText(h,t,200); GetClassName(h,c,200); R r; GetWindowRect(h,out r); o.Add(c+" | "+t+" | visible "+IsWindowVisible(h)+" | "+r.a+","+r.b+" "+r.c+","+r.d+" | style "+GetWindowLong(h,-16).ToString("x")+" ex "+GetWindowLong(h,-20).ToString("x")); } return true; }, IntPtr.Zero); return o; } }
-          "@
-          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
-          foreach ($i in 1..5) { Start-Sleep 3; echo "--- $($i*3) s"; [W]::All($p.Id) }
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
-          $bmp.Save("$PWD\shot.png")
-          if (-not $p.WaitForExit(40000)) { $p.Kill(); echo "did not exit"; }
-          Get-Content smoke.txt -Encoding utf8
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shot
-          path: shot.png
+          foreach ($v in '0.1.11','0.1.12') {
+            Invoke-WebRequest "https://github.com/fobiav/koksha/releases/download/v$v/koksha-windows-x64-portable.zip" -OutFile "$v.zip"
+            Expand-Archive "$v.zip" $v
+            $exe = (Get-ChildItem $v -Recurse -Filter koksha.exe)[0].FullName
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 15
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+            $s = New-Object System.Drawing.Bitmap $bmp, 800, ([int](800 * $b.Height / $b.Width))
+            $m = New-Object System.IO.MemoryStream
+            $s.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            echo "SHOT $v exited=$($p.HasExited)"
+            [Convert]::ToBase64String($m.ToArray()) -split '(.{4000})' | ? { $_ } | % { "B64 $v $_" }
+            $p.Kill(); Start-Sleep 2
+          }
