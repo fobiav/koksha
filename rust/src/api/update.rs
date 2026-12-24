@@ -82,3 +82,9 @@ pub async fn update_download(release: AppRelease, dir: String, sink: StreamSink<
 pub fn update_install(path: String) -> Result<(), CoreError> {
     update::install(Path::new(&path))
 }
+
+/// The app is closing: end it if it has not closed in `ms`.
+#[frb(sync)]
+pub fn exit_within(ms: u32) {
+    update::exit_within(std::time::Duration::from_millis(ms.into()));
+}

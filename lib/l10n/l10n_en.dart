@@ -5425,4 +5425,12 @@ class L10nEn extends L10n {
   @override
   String get micPresetDelayNote =>
       'On the right: how much later others hear your voice because of the processing.';
+
+  @override
+  String get startFailed => 'Koksha could not start';
+
+  @override
+  String startFailedText(String file) {
+    return 'Install the latest version over this one: your account and chats stay. If that does not help, the log tells why: $file';
+  }
 }

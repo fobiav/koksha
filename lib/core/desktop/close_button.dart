@@ -10,6 +10,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../rust/bridge/api/update.dart' show exitWithin;
+
 const _channel = MethodChannel('koksha/close');
 
 /// Calls [hide] instead of closing [window] while [keep] is true.
@@ -29,8 +31,14 @@ void onCloseButton(Window window, {required bool Function() keep, required void 
   _channel.invokeMethod<void>('ask', true);
 }
 
-/// Closes [window] for real, without asking.
+/// How long the app may take to close.
+const _closing = Duration(seconds: 6);
+
+/// Closes [window] for real, without asking. Drivers and libraries sometimes
+/// never let go; such an app would stay in memory without a window, and it could
+/// not be started again or updated. So it is ended when the time is over.
 Future<void> closeWindow(Window window) async {
+  exitWithin(ms: _closing.inMilliseconds);
   if (Platform.isWindows) await _channel.invokeMethod<void>('ask', false);
   window.close();
 }

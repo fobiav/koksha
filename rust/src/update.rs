@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
-use std::io;
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -42,7 +42,11 @@ const EXE: &str = if cfg!(windows) {
 } else {
     "koksha"
 };
-const EXIT_WAIT: Duration = Duration::from_secs(60);
+/// The old app says goodbye to a call and closes in a second or two. If it takes longer, it hangs and
+/// is ended.
+const EXIT_WAIT: Duration = Duration::from_secs(15);
+/// An ended process is gone at once.
+const KILL_WAIT: Duration = Duration::from_secs(5);
 /// An antivirus can hold a file for a moment.
 const FILE_WAIT: Duration = Duration::from_secs(10);
 
@@ -281,17 +285,33 @@ pub fn apply(args: impl Iterator<Item = OsString>) -> i32 {
     else {
         return 2;
     };
-    let exited = pid
-        .to_str()
-        .and_then(|p| p.parse().ok())
-        .is_some_and(|p| wait_exit(p, EXIT_WAIT));
+    let mut killed = false;
+    let exited = pid.to_str().and_then(|p| p.parse().ok()).is_some_and(|p| {
+        wait_exit(p, EXIT_WAIT) || {
+            killed = end_process(p, &folder.join(EXE));
+            wait_exit(p, KILL_WAIT)
+        }
+    });
     let swapped = if exited {
         swap(&from, &folder)
     } else {
         Err(io::Error::other("the old app did not exit"))
     };
-    if let Some(log) = from.parent().map(|d| d.join("update.log")) {
-        let _ = fs::write(log, format!("{}: {swapped:?}\n", from.display()));
+    // Unpacked into `<data folder>/update/<version>`, the log of the app is in the data folder.
+    if let Some(log) = from.ancestors().nth(2).map(|d| d.join("koksha.log")) {
+        let result = match &swapped {
+            Ok(()) => "installed".to_owned(),
+            Err(e) => format!("not installed: {e}"),
+        };
+        let hung = if killed {
+            " (the old app hung and was ended)"
+        } else {
+            ""
+        };
+        let _ = fs::OpenOptions::new()
+            .append(true)
+            .open(log)
+            .and_then(|mut f| writeln!(f, "{}  Update: {CURRENT} {result}{hung}", local_time()));
     }
     if swapped.is_ok() {
         note_version();
@@ -299,6 +319,24 @@ pub fn apply(args: impl Iterator<Item = OsString>) -> i32 {
     // Whatever happened, the person gets their app back.
     let started = Command::new(folder.join(EXE)).current_dir(&folder).spawn();
     i32::from(swapped.is_err() || started.is_err())
+}
+
+/// `2026-01-31T12:00:00.000`, like in the log of the app.
+#[cfg(windows)]
+fn local_time() -> String {
+    // SAFETY: only returns the time.
+    let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}",
+        t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds
+    )
+}
+
+#[cfg(not(windows))]
+fn local_time() -> String {
+    let out = Command::new("date").arg("+%FT%T.%3N").output();
+    out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .unwrap_or_default()
 }
 
 /// The list of installed apps shows the new version, if the app came from the installer
@@ -431,6 +469,73 @@ fn wait_exit(pid: u32, limit: Duration) -> bool {
         std::thread::sleep(Duration::from_millis(100));
     }
     true
+}
+
+/// Ends the process if it still is the app at this path: the number could have gone to another one.
+#[cfg(windows)]
+fn end_process(pid: u32, app: &Path) -> bool {
+    use windows::Win32::Foundation::{CloseHandle, MAX_PATH};
+    use windows::Win32::System::Threading::{
+        OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
+        QueryFullProcessImageNameW, TerminateProcess,
+    };
+    use windows::core::PWSTR;
+    let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE;
+    let mut name = vec![0u16; 4 * MAX_PATH as usize];
+    let mut len = name.len() as u32;
+    // SAFETY: the handle comes from OpenProcess and is closed once; the buffer is ours and its length
+    // is passed.
+    unsafe {
+        let Ok(process) = OpenProcess(access, false, pid) else {
+            return false;
+        };
+        let known = QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(name.as_mut_ptr()),
+            &mut len,
+        )
+        .is_ok();
+        let path = PathBuf::from(String::from_utf16_lossy(&name[..len as usize]));
+        let same =
+            known && matches!((path.canonicalize(), app.canonicalize()), (Ok(a), Ok(b)) if a == b);
+        let ended = same && TerminateProcess(process, 0).is_ok();
+        let _ = CloseHandle(process);
+        ended
+    }
+}
+
+#[cfg(not(windows))]
+fn end_process(pid: u32, app: &Path) -> bool {
+    let same = fs::read_link(format!("/proc/{pid}/exe")).is_ok_and(|p| p == app);
+    same && Command::new("kill")
+        .args(["-9", &pid.to_string()])
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// The app is closing: if it has not in this time, it hangs (a driver or a library does not let go)
+/// and is ended. A hung app cannot be started again or updated. Everything is saved by now.
+pub fn exit_within(limit: Duration) {
+    std::thread::spawn(move || {
+        std::thread::sleep(limit);
+        end_self();
+    });
+}
+
+/// At once, without the clean-up of libraries: it is what hangs.
+#[cfg(windows)]
+fn end_self() {
+    use windows::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+    // SAFETY: ends this very process.
+    unsafe {
+        let _ = TerminateProcess(GetCurrentProcess(), 0);
+    }
+}
+
+#[cfg(not(windows))]
+fn end_self() {
+    std::process::abort();
 }
 
 /// Called by the launcher (`windows/runner`, `linux/runner`) before the interface starts.

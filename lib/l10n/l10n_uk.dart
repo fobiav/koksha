@@ -5429,4 +5429,12 @@ class L10nUk extends L10n {
   @override
   String get micPresetDelayNote =>
       'Праворуч указано, наскільки пізніше співрозмовники почують голос через обробку.';
+
+  @override
+  String get startFailed => 'Koksha не змогла запуститися';
+
+  @override
+  String startFailedText(String file) {
+    return 'Встановіть останню версію поверх цієї: акаунт і листування залишаться. Якщо не допоможе, причину записано в журналі: $file';
+  }
 }

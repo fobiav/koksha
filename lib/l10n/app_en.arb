@@ -3095,5 +3095,8 @@
   "micPresetStudioNote": "A dense, warm and clear voice.",
   "micPresetNoisy": "Noisy room",
   "micPresetNoisyNote": "Removes the keyboard, the mouse and the recorded noise.",
-  "micPresetDelayNote": "On the right: how much later others hear your voice because of the processing."
+  "micPresetDelayNote": "On the right: how much later others hear your voice because of the processing.",
+  "startFailed": "Koksha could not start",
+  "startFailedText": "Install the latest version over this one: your account and chats stay. If that does not help, the log tells why: {file}",
+  "@startFailedText": { "placeholders": { "file": { "type": "String" } } }
 }

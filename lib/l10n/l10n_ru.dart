@@ -5426,4 +5426,12 @@ class L10nRu extends L10n {
   @override
   String get micPresetDelayNote =>
       'Справа указано, на сколько позже собеседники услышат голос из-за обработки.';
+
+  @override
+  String get startFailed => 'Koksha не смогла запуститься';
+
+  @override
+  String startFailedText(String file) {
+    return 'Поставьте последнюю версию поверх этой: аккаунт и переписка останутся. Если не поможет, причина записана в журнале: $file';
+  }
 }

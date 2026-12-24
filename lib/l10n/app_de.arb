@@ -1602,5 +1602,7 @@
   "micPresetStudioNote": "Eine dichte, warme und klare Stimme.",
   "micPresetNoisy": "Lautes Zimmer",
   "micPresetNoisyNote": "Entfernt Tastatur, Maus und das aufgenommene Rauschen.",
-  "micPresetDelayNote": "Rechts: um wie viel später andere deine Stimme durch die Bearbeitung hören."
+  "micPresetDelayNote": "Rechts: um wie viel später andere deine Stimme durch die Bearbeitung hören.",
+  "startFailed": "Koksha konnte nicht starten",
+  "startFailedText": "Installiere die neueste Version über diese: Konto und Chats bleiben erhalten. Hilft das nicht, steht der Grund im Protokoll: {file}"
 }

@@ -1602,5 +1602,7 @@
   "micPresetStudioNote": "Une voix dense, chaude et claire.",
   "micPresetNoisy": "Pièce bruyante",
   "micPresetNoisyNote": "Supprime le clavier, la souris et le bruit enregistré.",
-  "micPresetDelayNote": "À droite : le retard que le traitement ajoute à votre voix."
+  "micPresetDelayNote": "À droite : le retard que le traitement ajoute à votre voix.",
+  "startFailed": "Koksha n’a pas pu démarrer",
+  "startFailedText": "Installez la dernière version par-dessus celle-ci : votre compte et vos discussions restent. Si cela ne suffit pas, la raison est dans le journal : {file}"
 }

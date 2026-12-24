@@ -5461,4 +5461,12 @@ class L10nDe extends L10n {
   @override
   String get micPresetDelayNote =>
       'Rechts: um wie viel später andere deine Stimme durch die Bearbeitung hören.';
+
+  @override
+  String get startFailed => 'Koksha konnte nicht starten';
+
+  @override
+  String startFailedText(String file) {
+    return 'Installiere die neueste Version über diese: Konto und Chats bleiben erhalten. Hilft das nicht, steht der Grund im Protokoll: $file';
+  }
 }

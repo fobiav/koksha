@@ -1602,5 +1602,7 @@
   "micPresetStudioNote": "厚实、温暖而清晰的声音。",
   "micPresetNoisy": "嘈杂房间",
   "micPresetNoisyNote": "去除键盘、鼠标声和已录制的噪声。",
-  "micPresetDelayNote": "右侧数字表示处理使对方听到声音晚了多少。"
+  "micPresetDelayNote": "右侧数字表示处理使对方听到声音晚了多少。",
+  "startFailed": "Koksha 无法启动",
+  "startFailedText": "请直接覆盖安装最新版本，账号和聊天记录会保留。如果仍无法启动，原因记录在日志中：{file}"
 }

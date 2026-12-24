@@ -1602,5 +1602,7 @@
   "micPresetStudioNote": "Dolgun, sıcak ve net bir ses.",
   "micPresetNoisy": "Gürültülü oda",
   "micPresetNoisyNote": "Klavyeyi, fareyi ve kaydedilen gürültüyü temizler.",
-  "micPresetDelayNote": "Sağda: işleme nedeniyle sesinizin başkalarına ne kadar geç ulaştığı."
+  "micPresetDelayNote": "Sağda: işleme nedeniyle sesinizin başkalarına ne kadar geç ulaştığı.",
+  "startFailed": "Koksha başlatılamadı",
+  "startFailedText": "En son sürümü bunun üzerine kurun: hesabınız ve sohbetleriniz kalır. İşe yaramazsa nedeni günlükte yazar: {file}"
 }

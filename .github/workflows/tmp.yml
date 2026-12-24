@@ -3,41 +3,110 @@ on:
   push:
     branches: [claude/project-thread-q66qki]
 jobs:
-  click:
-    runs-on: windows-2025
-    strategy:
-      fail-fast: false
-      matrix:
-        sound: ["yes", "no"]
+  app:
+    runs-on: windows-2022
     steps:
-      - if: matrix.sound == 'yes'
-        shell: pwsh
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - shell: bash
         run: |
-          git clone -q --depth 1 https://github.com/LABSN/sound-ci-helpers
-          powershell sound-ci-helpers/windows/setup_sound.ps1 | Select-Object -Last 2
-          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
+          flutter build windows --release
+          mkdir www && cd www
+          7z a -tzip koksha-windows-x64-portable.zip ../build/windows/x64/runner/Release/* | tail -2
+          python - <<'T'
+          import hashlib,json,os
+          n='koksha-windows-x64-portable.zip'; d=open(n,'rb').read()
+          j=json.dumps({'version':'0.1.18','files':{'windows-x64':{'name':n,'size':len(d),'sha256':hashlib.sha256(d).hexdigest()}}})
+          for p in ('latest/download','download/v0.1.18'):
+              os.makedirs(p); open(p+'/latest.json','w').write(j); open(p+'/'+n,'wb').write(d)
+          T
       - shell: pwsh
         run: |
           curl.exe -sSLo old.exe "https://github.com/fobiav/koksha/releases/download/v0.1.16/koksha-windows-x64-setup.exe"
+          Start-Process python -ArgumentList "-m","http.server","8099","-d","www" -WindowStyle Hidden
+          $env:KOKSHA_UPDATE_URL = "http://localhost:8099"
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-          Add-Type 'using System;using System.Runtime.InteropServices;public class M{[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);public static void Click(int x,int y){SetCursorPos(x,y);System.Threading.Thread.Sleep(300);mouse_event(2,0,0,0,UIntPtr.Zero);System.Threading.Thread.Sleep(60);mouse_event(4,0,0,0,UIntPtr.Zero);}}'
+          Add-Type 'using System;using System.Runtime.InteropServices;public class M{[DllImport("ntdll.dll")]public static extern int NtSuspendProcess(IntPtr h);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);public static void Click(int x,int y){SetCursorPos(x,y);System.Threading.Thread.Sleep(300);mouse_event(2,0,0,0,UIntPtr.Zero);System.Threading.Thread.Sleep(60);mouse_event(4,0,0,0,UIntPtr.Zero);}}'
           function Shot($name) {
             $b = New-Object System.Drawing.Bitmap 1024,768
             $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size)
             $s = New-Object System.Drawing.Bitmap $b,512,384
             $m = New-Object IO.MemoryStream; $s.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg)
-            echo "SHOT $name-${{ matrix.sound }} $([Convert]::ToBase64String($m.ToArray()))"
+            echo "SHOT $name $([Convert]::ToBase64String($m.ToArray()))"
           }
           $dir = "$env:LOCALAPPDATA\Programs\space.koksha"
-          foreach ($n in 1..3) {
-            Start-Process .\old.exe -ArgumentList "/S" -Wait
-            $p = Start-Process "$dir\koksha.exe" -PassThru
-            Start-Sleep 14; Shot "before$n"
-            [M]::Click(690, 440)
-            foreach ($t in 1..5) { Start-Sleep 4; echo "$n +$($t*4)s: $((Get-Process koksha -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) resp=$($_.Responding) $($_.Path)" }) -join '; ')" }
-            Shot "after$n"
-            Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force
-            Start-Sleep 2
+          $data = "$env:APPDATA\space.koksha\koksha"
+          function State($name) {
+            $c = (Get-FileHash "$dir\koksha_core.dll").Hash -eq (Get-FileHash build\windows\x64\runner\Release\koksha_core.dll).Hash
+            echo "== $name; new files: $c; processes: $((Get-Process koksha -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) resp=$($_.Responding)" }) -join '; ')"; Shot $name
           }
-          Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA -Recurse -Include koksha.log,update.log -ErrorAction SilentlyContinue | ForEach-Object { echo $_.FullName; Get-Content $_.FullName -Tail 30 }
-          Get-WinEvent -FilterHashtable @{LogName="Application"; Level=2} -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+          function Stop { Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          Start-Process .\old.exe -ArgumentList "/S" -Wait
+          Start-Process "$dir\koksha.exe"; Start-Sleep 14; Shot "ask"
+          [M]::Click(690, 440); Start-Sleep 15; State "button"
+          Stop; Start-Process .\old.exe -ArgumentList "/S" -Wait
+          $p = Start-Process "$dir\koksha.exe" -PassThru; Start-Sleep 14
+          [M]::NtSuspendProcess($p.Handle) | Out-Null
+          Start-Process "$data\update\0.1.18\koksha.exe" -WorkingDirectory "$data\update\0.1.18" -ArgumentList "--apply-update","`"$dir`"","$($p.Id)"
+          Start-Sleep 32; State "hung-update"
+          $q = Get-Process koksha | Select-Object -First 1; [M]::NtSuspendProcess($q.Handle) | Out-Null
+          echo "suspended $($q.Id)"; Start-Process "$dir\koksha.exe"; Start-Sleep 14; State "hung-start"
+          Start-Process "$dir\koksha.exe"; Start-Sleep 4; State "second-start"
+          Stop; Set-Content "$data\settings.json" '{"a":"b' -NoNewline; Set-Content "$data\settings.json.old" '' -NoNewline
+          Start-Process "$dir\koksha.exe"; Start-Sleep 10; State "broken-settings"
+          Get-ChildItem $data; Get-Content "$data\koksha.log" -Tail 40
+  close:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - shell: pwsh
+        run: |
+          git clone -q --depth 1 https://github.com/LABSN/sound-ci-helpers
+          powershell sound-ci-helpers/windows/setup_sound.ps1 | Select-Object -Last 2
+      - shell: bash
+        run: |
+          curl -sSLo lk.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
+          7z x -y -olk lk.zip | tail -1
+          python - <<'T'
+          import wave,struct,math
+          w=wave.open('tone.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
+          w.writeframes(b''.join(struct.pack('<hh',*([int(9000*math.sin(i*2*math.pi*(300+(i//4800%10)*200)/48000))]*2)) for i in range(48000*10)))
+          T
+          flutter build windows --release -t tool/calls_smoke.dart
+      - shell: pwsh
+        run: |
+          Start-Process lk\livekit-server.exe -ArgumentList "--dev","--bind","127.0.0.1" -RedirectStandardError lk.log
+          $s = New-Object System.Media.SoundPlayer "$PWD\tone.wav"; $s.PlayLooping()
+          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"; $env:KOKSHA_SMOKE_CLOSE = "1"
+          $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"; Test-Path $cdb
+          foreach ($mode in "sound","sound","all") {
+            if ($mode -eq "sound") { $env:KOKSHA_SMOKE_SOUND = "1" } else { Remove-Item env:KOKSHA_SMOKE_SOUND }
+            Remove-Item smoke.txt -ErrorAction SilentlyContinue
+            $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+            foreach ($i in 1..200) { Start-Sleep 1; if ((Test-Path smoke.txt) -or $p.HasExited) { break } }
+            $c = [Diagnostics.Stopwatch]::StartNew()
+            $done = $p.WaitForExit(15000)
+            echo "== $mode exited: $done in $($c.ElapsedMilliseconds) ms, code $($p.ExitCode)"
+            if (Test-Path smoke.txt) { Get-Content smoke.txt -Encoding utf8 -Tail 12 }
+            if (-not $done) {
+              if (Test-Path $cdb) { & $cdb -p $p.Id -c "~*kn 40; qd" | Select-Object -First 400 }
+              $p.Kill()
+            }
+          }

@@ -5418,4 +5418,12 @@ class L10nTr extends L10n {
   @override
   String get micPresetDelayNote =>
       'Sağda: işleme nedeniyle sesinizin başkalarına ne kadar geç ulaştığı.';
+
+  @override
+  String get startFailed => 'Koksha başlatılamadı';
+
+  @override
+  String startFailedText(String file) {
+    return 'En son sürümü bunun üzerine kurun: hesabınız ve sohbetleriniz kalır. İşe yaramazsa nedeni günlükte yazar: $file';
+  }
 }

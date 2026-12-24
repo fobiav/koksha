@@ -6,6 +6,7 @@
 
 #include "app_links/app_links_plugin_c_api.h"
 #include "flutter_window.h"
+#include "hung_instance.h"
 #include "utils.h"
 #include "webrtc_audio.h"
 
@@ -19,6 +20,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       : nullptr;
     return apply ? apply() : EXIT_FAILURE;
   }
+  EndHungInstance();
   // A koksha:// link goes to the app if it is already running, no second window opens.
   if (SendAppLinkToInstance()) {
     return EXIT_SUCCESS;

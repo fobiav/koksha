@@ -1602,5 +1602,7 @@
   "micPresetStudioNote": "厚みがあり、温かくはっきりした声。",
   "micPresetNoisy": "騒がしい部屋",
   "micPresetNoisyNote": "キーボード、マウス、録音したノイズを取り除きます。",
-  "micPresetDelayNote": "右側は、加工によって相手に声が届くのが遅れる時間です。"
+  "micPresetDelayNote": "右側は、加工によって相手に声が届くのが遅れる時間です。",
+  "startFailed": "Koksha を起動できませんでした",
+  "startFailedText": "最新版を上書きインストールしてください。アカウントとチャットは残ります。解決しない場合、理由はログに記録されています: {file}"
 }

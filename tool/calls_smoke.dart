@@ -14,6 +14,8 @@
 //
 // The microphone must give some sound (for example, a tone in a PulseAudio null sink). The result
 // goes to the file from KOKSHA_SMOKE_OUT; the exit code is 0 or 1.
+// With `KOKSHA_SMOKE_CLOSE=1` the window is closed at the end like the one of the app, with all the
+// libraries cleaning up: the process has to end by itself.
 
 import 'dart:async';
 import 'dart:convert';
@@ -36,6 +38,7 @@ import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:window_manager/window_manager.dart' show WindowManager;
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
@@ -606,5 +609,6 @@ Future<void> main() async {
   }
   _over = true;
   if (Platform.environment['KOKSHA_SMOKE_OUT'] case final path?) await File(path).writeAsString(_log.toString());
+  if (Platform.environment['KOKSHA_SMOKE_CLOSE'] != null) return WindowManager.instance.getCurrent()?.close();
   exit(_failed ? 1 : 0);
 }

@@ -1602,5 +1602,7 @@
   "micPresetStudioNote": "Una voz densa, cálida y clara.",
   "micPresetNoisy": "Habitación ruidosa",
   "micPresetNoisyNote": "Elimina el teclado, el ratón y el ruido grabado.",
-  "micPresetDelayNote": "A la derecha: cuánto más tarde te oyen los demás por el procesado."
+  "micPresetDelayNote": "A la derecha: cuánto más tarde te oyen los demás por el procesado.",
+  "startFailed": "Koksha no pudo iniciarse",
+  "startFailedText": "Instala la última versión sobre esta: tu cuenta y tus chats se conservan. Si no ayuda, el motivo está en el registro: {file}"
 }

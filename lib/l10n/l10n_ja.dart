@@ -5296,4 +5296,12 @@ class L10nJa extends L10n {
 
   @override
   String get micPresetDelayNote => '右側は、加工によって相手に声が届くのが遅れる時間です。';
+
+  @override
+  String get startFailed => 'Koksha を起動できませんでした';
+
+  @override
+  String startFailedText(String file) {
+    return '最新版を上書きインストールしてください。アカウントとチャットは残ります。解決しない場合、理由はログに記録されています: $file';
+  }
 }

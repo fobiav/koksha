@@ -8,6 +8,7 @@ project(runner LANGUAGES CXX)
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
+  "hung_instance.cpp"
   "main.cpp"
   "utils.cpp"
   "webrtc_audio.cpp"
