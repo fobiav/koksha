@@ -3,6 +3,7 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
 
 #include <memory>
 
@@ -28,6 +29,12 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Closing the window (see lib/core/desktop/close_button.dart).
+  std::unique_ptr<flutter::MethodChannel<>> close_channel_;
+
+  // The app decides itself what the close button does.
+  bool ask_before_close_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

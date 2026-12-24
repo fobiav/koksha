@@ -2,6 +2,9 @@
 
 #include <optional>
 #include <cwchar>
+#include <variant>
+
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -26,6 +29,20 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  close_channel_ = std::make_unique<flutter::MethodChannel<>>(
+      flutter_controller_->engine()->messenger(), "koksha/close",
+      &flutter::StandardMethodCodec::GetInstance());
+  close_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<>& call,
+             std::unique_ptr<flutter::MethodResult<>> result) {
+        const bool* ask = std::get_if<bool>(call.arguments());
+        if (call.method_name() != "ask" || !ask) {
+          result->NotImplemented();
+          return;
+        }
+        ask_before_close_ = *ask;
+        result->Success();
+      });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   // With --hidden (autostart) the window is not shown: the app stays in the tray until it is
@@ -44,6 +61,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  close_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -55,6 +73,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == WM_CLOSE && ask_before_close_ && close_channel_) {
+    close_channel_->InvokeMethod("requested", nullptr);
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

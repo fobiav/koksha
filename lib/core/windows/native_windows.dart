@@ -130,7 +130,7 @@ wm.Window? nativeWindowAt(BuildContext context) {
   return (frame: frame, dispose: frame.dispose);
 }
 
-class _Frame extends ChangeNotifier implements WindowFrame {
+class _Frame extends ChangeNotifier with WidgetsBindingObserver implements WindowFrame {
   _Frame(this._window, {this.main = false}) {
     // Not right now: the frame is created during drawing, and the system
     // repaints the window at once in response; a frame within a frame breaks
@@ -138,13 +138,12 @@ class _Frame extends ChangeNotifier implements WindowFrame {
     Timer.run(() {
       if (!_disposed) _window.titleBarStyle = wm.TitleBarStyle.hidden;
     });
-    _listener = _window.addListener((e) {
-      if (e is wm.WindowMaximizedEvent || e is wm.WindowRestoredEvent) notifyListeners();
-    });
+    // Not a listener of the window: see close_button.dart.
+    WidgetsBinding.instance.addObserver(this);
   }
 
   final wm.Window _window;
-  late final wm.ListenerId _listener;
+  bool _wasMaximized = false;
   bool _disposed = false;
 
   @override
@@ -152,6 +151,15 @@ class _Frame extends ChangeNotifier implements WindowFrame {
 
   @override
   bool get maximized => !_disposed && _window.isMaximized;
+
+  /// Maximizing and restoring change the size.
+  @override
+  void didChangeMetrics() {
+    final now = maximized;
+    if (now == _wasMaximized) return;
+    _wasMaximized = now;
+    notifyListeners();
+  }
 
   @override
   void minimize() => _window.minimize();
@@ -172,7 +180,7 @@ class _Frame extends ChangeNotifier implements WindowFrame {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _window.removeListener(_listener);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 }
