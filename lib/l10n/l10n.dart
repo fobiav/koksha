@@ -9594,7 +9594,7 @@ abstract class L10n {
   /// No description provided for @rackTitle.
   ///
   /// In en, this message translates to:
-  /// **'Calibration and voice processing'**
+  /// **'Presets and calibration'**
   String get rackTitle;
 
   /// No description provided for @rackOn.
@@ -9632,6 +9632,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Changed by hand'**
   String get rackPresetChanged;
+
+  /// No description provided for @rackPresetNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No processing'**
+  String get rackPresetNone;
 
   /// No description provided for @rackPresetClean.
   ///

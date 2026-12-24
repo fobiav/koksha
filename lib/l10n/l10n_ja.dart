@@ -5226,7 +5226,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get rackTitle => '調整と声の加工';
+  String get rackTitle => 'プリセットと調整';
 
   @override
   String get rackOn => '声を加工する';
@@ -5246,6 +5246,9 @@ class L10nJa extends L10n {
 
   @override
   String get rackPresetChanged => '手動で変更済み';
+
+  @override
+  String get rackPresetNone => '加工なし';
 
   @override
   String get rackPresetClean => 'まっさらな状態';

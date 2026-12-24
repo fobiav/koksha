@@ -405,17 +405,18 @@ void main() {
         await tester.pumpAndSettle();
         await shoot(tester, 'settingsbasic');
         await tap(advanced);
-        final rack = find.text(_t('Calibration and voice processing'), skipOffstage: false);
-        await tester.ensureVisible(rack);
+        final presets = find.text(_t('Presets and calibration'), skipOffstage: false);
+        await tester.ensureVisible(presets);
         await tester.pumpAndSettle();
         await shoot(tester, 'settingsadvanced');
-        await tap(rack);
+        await tap(presets);
+        await tester.ensureVisible(find.text(_t('Preset').toUpperCase(), skipOffstage: false));
+        await tester.pump(const Duration(milliseconds: 100));
+        await shoot(tester, 'presets');
         final process = find.text(_t('Process the voice'), skipOffstage: false);
         await tester.ensureVisible(process);
         await tester.pumpAndSettle();
         await tap(process);
-        await tester.ensureVisible(find.text(_t('Preset').toUpperCase(), skipOffstage: false));
-        await tester.pump(const Duration(milliseconds: 100));
         await shoot(tester, 'rack');
         for (final module in const ['Gate', 'Equalizer', 'Compressor']) {
           final title = find.descendant(

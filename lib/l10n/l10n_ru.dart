@@ -5347,7 +5347,7 @@ class L10nRu extends L10n {
   }
 
   @override
-  String get rackTitle => 'Калибровка и обработка голоса';
+  String get rackTitle => 'Пресеты и калибровка';
 
   @override
   String get rackOn => 'Обрабатывать голос';
@@ -5367,6 +5367,9 @@ class L10nRu extends L10n {
 
   @override
   String get rackPresetChanged => 'Изменено вручную';
+
+  @override
+  String get rackPresetNone => 'Без обработки';
 
   @override
   String get rackPresetClean => 'С чистого листа';

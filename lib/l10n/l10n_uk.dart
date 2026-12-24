@@ -5350,7 +5350,7 @@ class L10nUk extends L10n {
   }
 
   @override
-  String get rackTitle => 'Калібрування та обробка голосу';
+  String get rackTitle => 'Пресети та калібрування';
 
   @override
   String get rackOn => 'Обробляти голос';
@@ -5370,6 +5370,9 @@ class L10nUk extends L10n {
 
   @override
   String get rackPresetChanged => 'Змінено вручну';
+
+  @override
+  String get rackPresetNone => 'Без обробки';
 
   @override
   String get rackPresetClean => 'З чистого аркуша';

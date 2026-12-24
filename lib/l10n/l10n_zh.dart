@@ -5177,7 +5177,7 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get rackTitle => '校准与人声处理';
+  String get rackTitle => '预设与校准';
 
   @override
   String get rackOn => '处理人声';
@@ -5196,6 +5196,9 @@ class L10nZh extends L10n {
 
   @override
   String get rackPresetChanged => '手动修改';
+
+  @override
+  String get rackPresetNone => '不处理';
 
   @override
   String get rackPresetClean => '从零开始';

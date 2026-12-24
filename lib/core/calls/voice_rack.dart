@@ -329,16 +329,39 @@ final rackProvider = Provider<RackState>((ref) {
   );
 });
 
-void loadRack(WidgetRef ref, RackValues values) => values.forEach(ref.read(settingsProvider.notifier).set);
+/// The rack with these values; it is turned on.
+void loadRack(WidgetRef ref, RackValues values) {
+  final store = ref.read(settingsProvider.notifier);
+  values.forEach(store.set);
+  store.set(voiceRackSetting, true);
+}
 
 /// Turn the rack on or off. The first time it starts with a preset: an empty rack
 /// would not change anything.
 void switchRack(WidgetRef ref, {required bool on}) {
-  final modules = rackModules.any((m) => ref.read(settingsProvider.notifier).valueOf(m.on));
+  final store = ref.read(settingsProvider.notifier);
+  final modules = rackModules.any((m) => m.on != micLowCutSetting && store.valueOf(m.on));
   if (on && !modules) {
     loadRack(ref, ref.read(rackProvider).presets[const ReadyPreset(FactoryPreset.natural)]!);
   }
-  ref.read(settingsProvider.notifier).set(voiceRackSetting, on);
+  store.set(voiceRackSetting, on);
+}
+
+/// Whether a module works now. The low cut does not depend on the rack.
+bool moduleOn(T Function<T extends Object>(Setting<T>) read, RackModule module) =>
+    read(module.on) && (module.on == micLowCutSetting || read(voiceRackSetting));
+
+/// Turn one module on or off. While the rack is off its modules are off, so the first one turned on
+/// turns the rack on and works alone.
+void switchModule(WidgetRef ref, RackModule module) {
+  final store = ref.read(settingsProvider.notifier);
+  if (module.on == micLowCutSetting || store.valueOf(voiceRackSetting)) {
+    return store.set(module.on, !store.valueOf(module.on));
+  }
+  for (final m in rackModules) {
+    if (m.on != micLowCutSetting) store.set(m.on, m == module);
+  }
+  store.set(voiceRackSetting, true);
 }
 
 /// Two versions of the rack to compare: A and B. The one that is not heard waits

@@ -368,7 +368,8 @@ CompressorValues compressorOf(T Function<T extends Object>(Setting<T>) read) => 
 
 /// The effects these settings ask for. [read] gives the value of a setting,
 /// [noise] and [voice] are what was recorded and measured with this microphone.
-/// Without the voice rack the voice is left as it is, only at the right volume.
+/// Without the voice rack the voice is left as it is, only at the right volume and without the lows if
+/// asked.
 MicEffects micEffectsOf(
   T Function<T extends Object>(Setting<T>) read, {
   required List<double>? noise,
@@ -389,7 +390,7 @@ MicEffects micEffectsOf(
           )
         : null,
     gainDb: read(micGainSetting),
-    lowCut: on(micLowCutSetting) ? (hz: read(micLowCutHzSetting), slope: read(micLowCutSlopeSetting)) : null,
+    lowCut: read(micLowCutSetting) ? (hz: read(micLowCutHzSetting), slope: read(micLowCutSlopeSetting)) : null,
     eq: on(micEqSetting) ? read(micEqPointsSetting) : const [],
     autoGain: read(autoGainSetting),
     whisper: measured?.whisper,

@@ -3079,13 +3079,14 @@
       }
     }
   },
-  "rackTitle": "Calibration and voice processing",
+  "rackTitle": "Presets and calibration",
   "rackOn": "Process the voice",
   "rackOnNote": "Modules one after another, as in sound editors: equalizer, gate, compressor, limiter. While this is off, your voice stays as it is.",
   "rackModuleOn": "Turn on",
   "rackModuleOff": "Turn off",
   "rackPreset": "Preset",
   "rackPresetChanged": "Changed by hand",
+  "rackPresetNone": "No processing",
   "rackPresetClean": "Clean start",
   "rackPresetSave": "Save as a preset",
   "rackPresetName": "Name of the preset",
