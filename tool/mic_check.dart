@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:koksha/app/app_root.dart';
@@ -101,34 +102,57 @@ class _StepsState extends ConsumerState<_Steps> {
 
   Future<void> _voice(String name) async => File('$_out.play').writeAsStringSync(name);
 
+  /// A click on the first text like this.
+  Future<void> _tap(String text) async {
+    Element? found;
+    void visit(Element e) {
+      if (found != null) return;
+      if (e.widget case RichText(text: final t) when t.toPlainText().contains(text)) {
+        found = e;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    _key.currentContext!.visitChildElements(visit);
+    if (found == null) return _say('FAIL no text $text');
+    await Scrollable.ensureVisible(found!, alignment: 0.5);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final box = found!.renderObject! as RenderBox;
+    final at = box.localToGlobal(box.size.center(Offset.zero));
+    GestureBinding.instance.handlePointerEvent(PointerDownEvent(pointer: 77, position: at));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    GestureBinding.instance.handlePointerEvent(PointerUpEvent(pointer: 77, position: at));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+
   Future<void> _run() async {
     final store = ref.read(settingsProvider.notifier);
     try {
       await Future<void>.delayed(const Duration(seconds: 2));
-      for (final voice in ['quiet', 'usual', 'loud', 'quiet']) {
-        await _voice(voice);
-        await Future<void>.delayed(const Duration(seconds: 12));
-        await _measure('default, $voice voice');
-      }
-      store.set(autoGainSetting, false);
-      await Future<void>.delayed(const Duration(seconds: 1));
-      await _measure('no auto gain, quiet');
       await _voice('usual');
-      store.set(voiceRackSetting, true);
-      for (final p in FactoryPreset.values) {
-        loadRack(ref, ref.read(rackProvider).presets[ReadyPreset(p)]!);
-        await Future<void>.delayed(const Duration(seconds: 2));
-        await _measure('preset ${p.name}', seconds: 6);
-      }
-      _say('sample recorded: ${await ref.read(voiceSamplesProvider.notifier).record()}');
+      await Future<void>.delayed(const Duration(seconds: 10));
+      await _tap('Advanced settings');
+      await _tap('Calibration and voice processing');
+      await _tap('Process the voice');
+      await _tap('Compressor');
+      await _shot('rack');
+      await _tap('Record a sample');
+      await Future<void>.delayed(const Duration(seconds: 5));
+      await _shot('recording');
+      await Future<void>.delayed(const Duration(seconds: 7));
       await _voice('silence');
       await Future<void>.delayed(const Duration(seconds: 2));
-      await ref.read(samplePlayerProvider.notifier).play();
+      await _measure('silence', seconds: 1);
+      await _tap('Play my sample');
       await Future<void>.delayed(const Duration(seconds: 2));
       _say('sample position: ${ref.read(microphoneProvider).samplePosition()}');
       await _measure('the sample plays', seconds: 3);
-      ref.read(samplePlayerProvider.notifier).stop();
-      await _shot('page');
+      await _shot('playing');
+      await _tap('Compressor');
+      await _tap('Hear myself');
+      await Future<void>.delayed(const Duration(seconds: 1));
+      _say('hearing: ${ref.read(micListeningProvider)}, sample: ${ref.read(samplePlayerProvider)}');
     } catch (e, s) {
       _say('FAIL $e\n$s');
     }

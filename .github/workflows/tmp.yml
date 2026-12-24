@@ -25,7 +25,7 @@ jobs:
       - shell: pwsh
         run: |
           Add-Type -AssemblyName System.Speech
-          foreach ($v in @("quiet", 12), @("usual", 45), @("loud", 100)) {
+          foreach ($v in ,@("usual", 45)) {
             $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Volume = $v[1]
             $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(48000, "Sixteen", "Mono")
             $s.SetOutputToWaveFile("$PWD\$($v[0]).wav", $f)
