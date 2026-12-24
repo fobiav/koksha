@@ -169,73 +169,76 @@ class _ThemeEditorWindowState extends ConsumerState<ThemeEditorWindow> {
         ? screen.height * 0.5
         : (screen.height - 80).clamp(200.0, 640.0);
 
-    final window = AppToolWindow(
-      title: l.themeEditor,
-      minimized: _minimized,
-      onMinimize: () => setState(() => _minimized = !_minimized),
-      onClose: () => _close(keep: false),
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        spacing: 8,
-        children: [
-          AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => _close(keep: false)),
-          AppButton(label: l.themeEditorDone, variant: AppButtonVariant.primary, onPressed: () => _close(keep: true)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppText.caption(l.themeEditorHint),
-          const AppGap.s(),
-          for (final (part, title, names) in themeColorGroups(l))
-            AppFold(
-              title: title,
-              open: _open == part,
-              onToggle: () => _toggle(part),
-              onHover: () => AppThemeSpots.flash(part),
+    final window = AppBack(
+      onBack: () => _close(keep: false),
+      child: AppToolWindow(
+        title: l.themeEditor,
+        minimized: _minimized,
+        onMinimize: () => setState(() => _minimized = !_minimized),
+        onClose: () => _close(keep: false),
+        footer: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          spacing: 8,
+          children: [
+            AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => _close(keep: false)),
+            AppButton(label: l.themeEditorDone, variant: AppButtonVariant.primary, onPressed: () => _close(keep: true)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppText.caption(l.themeEditorHint),
+            const AppGap.s(),
+            for (final (part, title, names) in themeColorGroups(l))
+              AppFold(
+                title: title,
+                open: _open == part,
+                onToggle: () => _toggle(part),
+                onHover: () => AppThemeSpots.flash(part),
+                children: [
+                  if (part == AppThemePart.palette) ...[AppText.caption(l.themeGroupPaletteHint), const AppGap.s()],
+                  AppThemePreview(part),
+                  for (final name in names) ..._colorRow(l, custom, name, colors[name]!),
+                ],
+              ),
+            AppSettingRow(
+              title: l.themeRadius,
+              control: SizedBox(
+                width: 150,
+                child: AppSlider(
+                  value: custom.radius ?? base.radii.base,
+                  min: CustomTheme.minRadius,
+                  max: CustomTheme.maxRadius,
+                  divisions: 20,
+                  label: '${(custom.radius ?? base.radii.base).round()}',
+                  onChanged: (v) => _store.set(custom.withRadius(v)),
+                ),
+              ),
+            ),
+            const AppGap.s(),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                if (part == AppThemePart.palette) ...[AppText.caption(l.themeGroupPaletteHint), const AppGap.s()],
-                AppThemePreview(part),
-                for (final name in names) ..._colorRow(l, custom, name, colors[name]!),
+                AppButton(
+                  label: l.themeCopy,
+                  icon: AppIcons.copy,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: custom.encode(shared: true)));
+                    if (context.mounted) showAppToast(context, l.themeCopied);
+                  },
+                ),
+                AppButton(label: l.themePaste, variant: AppButtonVariant.secondary, onPressed: _paste),
+                AppButton(
+                  label: l.themeResetAll,
+                  variant: AppButtonVariant.ghost,
+                  onPressed: custom.isEmpty ? null : () => _store.set(const CustomTheme()),
+                ),
               ],
             ),
-          AppSettingRow(
-            title: l.themeRadius,
-            control: SizedBox(
-              width: 150,
-              child: AppSlider(
-                value: custom.radius ?? base.radii.base,
-                min: CustomTheme.minRadius,
-                max: CustomTheme.maxRadius,
-                divisions: 20,
-                label: '${(custom.radius ?? base.radii.base).round()}',
-                onChanged: (v) => _store.set(custom.withRadius(v)),
-              ),
-            ),
-          ),
-          const AppGap.s(),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              AppButton(
-                label: l.themeCopy,
-                icon: AppIcons.copy,
-                variant: AppButtonVariant.secondary,
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: custom.encode(shared: true)));
-                  if (context.mounted) showAppToast(context, l.themeCopied);
-                },
-              ),
-              AppButton(label: l.themePaste, variant: AppButtonVariant.secondary, onPressed: _paste),
-              AppButton(
-                label: l.themeResetAll,
-                variant: AppButtonVariant.ghost,
-                onPressed: custom.isEmpty ? null : () => _store.set(const CustomTheme()),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
     if (narrow) {

@@ -177,11 +177,7 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
           child: Row(
             children: [
               if (narrow) ...[
-                AppIconButton(
-                  icon: AppIcons.back,
-                  tooltip: l.back,
-                  onPressed: () => ref.read(selectedSecretProvider.notifier).select(null),
-                ),
+                AppBackButton(tooltip: l.back, onPressed: () => ref.read(selectedSecretProvider.notifier).select(null)),
                 const AppGap.s(),
               ],
               PersonAvatar(address: chat.peer, name: chat.peerName, size: 32),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_back.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
@@ -110,11 +111,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                 child: Row(
                   children: [
                     if (narrow && page != null) ...[
-                      AppIconButton(
-                        icon: AppIcons.back,
-                        tooltip: l.authBack,
-                        onPressed: () => setState(() => _page = null),
-                      ),
+                      AppBackButton(tooltip: l.authBack, onPressed: () => setState(() => _page = null)),
                       const SizedBox(width: 8),
                     ],
                     Expanded(

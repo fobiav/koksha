@@ -6,6 +6,7 @@
 
 export 'app_audio_player.dart';
 export 'app_avatar.dart';
+export 'app_back.dart';
 export 'app_badge.dart';
 export 'app_bubble.dart';
 export 'app_button.dart';
@@ -51,6 +52,7 @@ export 'app_progress.dart';
 export 'app_pulse.dart';
 export 'app_quality_bars.dart';
 export 'app_round_button.dart';
+export 'app_safe_frame.dart';
 export 'app_scaffold.dart';
 export 'app_segmented.dart';
 export 'app_select.dart';

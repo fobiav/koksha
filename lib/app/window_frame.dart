@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/calls/calls.dart';
+import '../core/platform.dart';
 import '../core/windows/windows.dart';
 import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
@@ -29,6 +30,7 @@ class WindowFrameHost extends ConsumerWidget {
     final f = frame;
     final media = MediaQuery.of(context);
     final bar = f != null && !(f.main && ref.watch(fullscreenStreamProvider) != null);
+    if (f == null && isAndroid) return AppSafeFrame(child: child);
     final l = L10n.of(context);
     return Column(
       children: [

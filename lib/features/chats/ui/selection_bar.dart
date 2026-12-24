@@ -163,34 +163,37 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
     final count = ref.watch(messageSelectionProvider(roomId)).length;
     ref.watch(timelineProvider(roomId));
     final selected = SelectedMessages(ref, widget.room);
-    return Focus(
-      focusNode: _focus,
-      child: Container(
-        height: chatHeaderHeight,
-        padding: EdgeInsets.symmetric(horizontal: t.space.l),
-        decoration: BoxDecoration(
-          color: t.colors.surface,
-          border: Border(bottom: BorderSide(color: t.colors.border)),
-        ),
-        child: Row(
-          children: [
-            AppButton(
-              label: l.msgForward,
-              icon: AppIcons.forward,
-              variant: AppButtonVariant.primary,
-              onPressed: selected.canForward ? () => selected.forward(context) : null,
-            ),
-            const AppGap.s(),
-            AppButton(
-              label: l.msgDelete,
-              icon: AppIcons.delete,
-              variant: AppButtonVariant.danger,
-              onPressed: selected.canDelete ? () => selected.delete(context) : null,
-            ),
-            const AppGap.m(),
-            Expanded(child: AppText.muted(l.msgSelectedCount(count), maxLines: 1)),
-            AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: selected.cancel),
-          ],
+    return AppBack(
+      onBack: ref.read(messageSelectionProvider(roomId).notifier).clear,
+      child: Focus(
+        focusNode: _focus,
+        child: Container(
+          height: chatHeaderHeight,
+          padding: EdgeInsets.symmetric(horizontal: t.space.l),
+          decoration: BoxDecoration(
+            color: t.colors.surface,
+            border: Border(bottom: BorderSide(color: t.colors.border)),
+          ),
+          child: Row(
+            children: [
+              AppButton(
+                label: l.msgForward,
+                icon: AppIcons.forward,
+                variant: AppButtonVariant.primary,
+                onPressed: selected.canForward ? () => selected.forward(context) : null,
+              ),
+              const AppGap.s(),
+              AppButton(
+                label: l.msgDelete,
+                icon: AppIcons.delete,
+                variant: AppButtonVariant.danger,
+                onPressed: selected.canDelete ? () => selected.delete(context) : null,
+              ),
+              const AppGap.m(),
+              Expanded(child: AppText.muted(l.msgSelectedCount(count), maxLines: 1)),
+              AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: selected.cancel),
+            ],
+          ),
         ),
       ),
     );

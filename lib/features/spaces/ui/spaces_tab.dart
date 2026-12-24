@@ -102,8 +102,7 @@ class _ChannelList extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              AppIconButton(
-                icon: AppIcons.back,
+              AppBackButton(
                 tooltip: l.spacesBack,
                 onPressed: () => ref.read(selectedSpaceProvider.notifier).select(null),
               ),

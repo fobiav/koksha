@@ -218,11 +218,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
       child: Row(
         children: [
           if (narrow) ...[
-            AppIconButton(
-              icon: AppIcons.back,
-              tooltip: l.back,
-              onPressed: () => ref.read(selectedRoomProvider.notifier).select(null),
-            ),
+            AppBackButton(tooltip: l.back, onPressed: () => ref.read(selectedRoomProvider.notifier).select(null)),
             const AppGap.s(),
           ],
           if (room != null) ...[
