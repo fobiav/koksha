@@ -70,6 +70,65 @@ void main() {
     expect(micEqPointsSetting.decode('1:2'), isNull);
   });
 
+  test('recorded noise is kept per microphone and replaces the usual suppression', () async {
+    final settings = MemorySettingsBackend();
+    ProviderContainer app() {
+      final c = ProviderContainer(
+        overrides: [microphoneProvider.overrideWithValue(mic), settingsBackendProvider.overrideWithValue(settings)],
+      );
+      addTearDown(c.dispose);
+      c.listen(micEffectsProvider, (_, _) {});
+      return c;
+    }
+
+    final c = app();
+    final store = c.read(settingsProvider.notifier);
+    store.set(micDenoiseSetting, true);
+    await c.pump();
+    expect(mic.effects!.noise, isNull, reason: 'nothing is recorded yet');
+    expect(await c.read(noiseSamplesProvider.notifier).record(), isFalse, reason: 'nothing was heard');
+
+    mic.noise = [-80.123, -90];
+    expect(await c.read(noiseSamplesProvider.notifier).record(), isTrue);
+    await c.pump();
+    expect(mic.effects!.noise!.sample, [-80.1, -90]);
+    expect(mic.effects!.noise!.reduce, 24);
+
+    store.set(microphoneSetting, 'usb');
+    await c.pump();
+    expect(mic.effects!.noise, isNull, reason: 'another microphone has its own noise');
+    store.set(microphoneSetting, '');
+    await c.pump();
+
+    expect(app().read(activeNoiseProvider), [-80.1, -90], reason: 'kept after a restart');
+  });
+
+  testWidgets('the noise is recorded with a button and removal turns on', (tester) async {
+    mic.noise = [-80, -90];
+    final c = await pumpWithClient(
+      tester,
+      FakeClient(),
+      const SettingsScreen(),
+      session: fakeSession,
+      overrides: [
+        microphoneProvider.overrideWithValue(mic),
+        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+      ],
+    );
+    await tester.tap(find.text('Voice and microphone'));
+    await tester.pump(const Duration(milliseconds: 200));
+    final button = find.text('Record noise', skipOffstage: false);
+    await tester.ensureVisible(button);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Record noise again', skipOffstage: false), findsOneWidget);
+    expect(c.read(settingsProvider.notifier).valueOf(micDenoiseSetting), isTrue);
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+  });
+
   test('in a call the processing is attached, and "Hear yourself" turns the microphone off', () async {
     const me = 'me@a';
     final client = FakeClient();

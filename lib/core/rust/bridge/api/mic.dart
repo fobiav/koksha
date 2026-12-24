@@ -40,6 +40,11 @@ Future<void> micTestStart({
   speaker: speaker,
 );
 
+/// Record the noise of the room from the running test (about 4 seconds, nobody speaks): loudness by
+/// frequency, dB. Empty: the test is not running or nothing is heard.
+Future<Float32List> micLearnNoise() =>
+    RustLib.instance.api.crateApiMicMicLearnNoise();
+
 /// "Hear myself".
 void micTestListen({required bool enabled}) =>
     RustLib.instance.api.crateApiMicMicTestListen(enabled: enabled);
@@ -112,8 +117,28 @@ class MicLowCut {
           slope == other.slope;
 }
 
+/// Noise to remove: a sample from [`mic_learn_noise`] and by how many dB to lower it.
+class MicNoise {
+  final Float32List sample;
+  final double reduceDb;
+
+  const MicNoise({required this.sample, required this.reduceDb});
+
+  @override
+  int get hashCode => sample.hashCode ^ reduceDb.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicNoise &&
+          runtimeType == other.runtimeType &&
+          sample == other.sample &&
+          reduceDb == other.reduceDb;
+}
+
 /// Microphone processing (see [`MicSettings`]).
 class MicOptions {
+  final MicNoise? noise;
   final double? gateDb;
   final double gainDb;
   final MicLowCut? lowCut;
@@ -123,6 +148,7 @@ class MicOptions {
   final MicLimiter? limiter;
 
   const MicOptions({
+    this.noise,
     this.gateDb,
     required this.gainDb,
     this.lowCut,
@@ -134,6 +160,7 @@ class MicOptions {
 
   @override
   int get hashCode =>
+      noise.hashCode ^
       gateDb.hashCode ^
       gainDb.hashCode ^
       lowCut.hashCode ^
@@ -147,6 +174,7 @@ class MicOptions {
       identical(this, other) ||
       other is MicOptions &&
           runtimeType == other.runtimeType &&
+          noise == other.noise &&
           gateDb == other.gateDb &&
           gainDb == other.gainDb &&
           lowCut == other.lowCut &&

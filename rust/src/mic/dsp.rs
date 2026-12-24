@@ -1,7 +1,8 @@
-//! Microphone processing on top of WebRTC: low cut, equalizer, sensitivity threshold, compressor,
+//! Microphone processing on top of WebRTC: noise removal by a sample, low cut, equalizer, sensitivity threshold, compressor,
 //! gain, automatic gain and limiter. Pure sample processing without the system (tested on any platform).
 
 use super::filter::{Band, Filters, LowCut};
+use super::noise::{Noise, Remover};
 
 /// How many equalizer points there may be.
 pub const EQ_MAX: usize = 8;
@@ -9,6 +10,8 @@ pub const EQ_MAX: usize = 8;
 /// What to do with the microphone sound.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct MicSettings {
+    /// Remove the recorded noise.
+    pub noise: Option<Noise>,
     /// Below this level (dB) the microphone is silent; `None` for no threshold.
     pub gate_db: Option<f32>,
     /// Gain, dB.
@@ -37,6 +40,17 @@ const AUTO_TARGET: f32 = -23.0;
 const AUTO_RANGE: (f32, f32) = (-24.0, 18.0);
 /// Quieter than this is not speech.
 const SPEECH_FLOOR: f32 = -58.0;
+/// The background: the lowest it may be, dB, and how fast the guess of it grows, dB per second.
+const FLOOR_MIN: f32 = -75.0;
+const FLOOR_START: f32 = -50.0;
+const FLOOR_UP: f32 = 2.0;
+/// A voice is louder than the background by this much, dB…
+const VOICE_ABOVE: f32 = 9.0;
+/// …for at least this long, seconds: to be raised and to be measured.
+const VOICE_OPEN: f32 = 0.025;
+const VOICE_LEARN: f32 = 0.06;
+/// After the last word the gain stays for this long, seconds.
+const VOICE_HOLD: f32 = 0.5;
 /// Without the limiter: after gain the sound never gets louder than this (slightly below the
 /// maximum, to avoid crackling).
 const CEILING: f32 = 0.95;
@@ -56,6 +70,7 @@ pub fn to_db(level: f32) -> f32 {
 #[derive(Debug, Clone)]
 pub struct Chain {
     rate: f32,
+    noise: Remover,
     filters: Filters,
     /// The loudest sample after the filters, before the threshold.
     peak: f32,
@@ -69,6 +84,11 @@ pub struct Chain {
     /// Average speech volume; `None` if nothing heard yet.
     speech_db: Option<f32>,
     heard: u32,
+    /// Background noise, dB; how long the sound has been louder than it and how long the gain
+    /// still stays, seconds.
+    floor_db: f32,
+    loud: f32,
+    speaking: f32,
     auto_now: f32,
     limit: f32,
 }
@@ -80,6 +100,7 @@ impl Chain {
         let auto_db = auto_db.clamp(AUTO_RANGE.0, AUTO_RANGE.1);
         Self {
             rate: rate as f32,
+            noise: Remover::new(rate as f32),
             filters: Filters::new(rate as f32),
             peak: 0.0,
             envelope: 0.0,
@@ -90,7 +111,10 @@ impl Chain {
             auto_db,
             speech_db: None,
             heard: 0,
-            auto_now: from_db(auto_db),
+            floor_db: FLOOR_START,
+            loud: 0.0,
+            speaking: 0.0,
+            auto_now: from_db(auto_db.min(0.0)),
             limit: 1.0,
         }
     }
@@ -115,6 +139,8 @@ impl Chain {
         for s in samples.iter_mut() {
             *s /= full;
         }
+        // First: the sample is of the untouched sound.
+        self.noise.process(samples, settings.noise);
         // Before the threshold: noise that is cut out must not open it.
         self.filters.set(settings.low_cut, &settings.eq);
         self.filters.process(samples);
@@ -194,17 +220,38 @@ impl Chain {
         }
     }
 
+    /// How long (seconds) the sound has been clearly louder than the background. Clicks are short
+    /// and the noise of a room is even, so neither counts as a voice.
+    fn voice(&mut self, db: f32, seconds: f32) -> f32 {
+        let step = if db < self.floor_db {
+            (db - self.floor_db) * (seconds / 0.05).min(1.0)
+        } else {
+            // Speech has pauses, noise does not.
+            (db - self.floor_db).min(FLOOR_UP * seconds)
+        };
+        self.floor_db = (self.floor_db + step).max(FLOOR_MIN);
+        if db > self.floor_db + VOICE_ABOVE {
+            self.loud += seconds;
+        } else {
+            self.loud = 0.0;
+        }
+        self.loud
+    }
+
     /// Adjusts to speech once per chunk (10 ms): raises quiet people smoothly, lowers loud ones
-    /// quickly.
+    /// quickly. Between words the background is not raised.
     fn auto(&mut self, samples: &mut [f32], gate_db: Option<f32>) {
         if samples.is_empty() {
             return;
         }
+        let seconds = samples.len() as f32 / self.rate;
         let power = samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32;
         let db = 10.0 * (power + 1e-12).log10();
-        if db >= SPEECH_FLOOR.max(gate_db.map_or(SPEECH_FLOOR, |g| g - 6.0)) {
+        let voice = self.voice(db, seconds);
+        let audible = db >= SPEECH_FLOOR.max(gate_db.map_or(SPEECH_FLOOR, |g| g - 6.0));
+        if audible && voice >= VOICE_LEARN {
             // The numbers are for 100 ms, chunks here are shorter.
-            let part = samples.len() as f32 / self.rate / 0.1;
+            let part = seconds / 0.1;
             let known = self.speech_db.unwrap_or(db);
             let mut level = known + (db - known) * (0.08 * part);
             if db + self.auto_db > AUTO_TARGET + 8.0 {
@@ -222,7 +269,18 @@ impl Chain {
             let down = if want < self.auto_db - 3.0 { 2.0 } else { 0.5 };
             self.auto_db += (want - self.auto_db).clamp(-down * part, up * part);
         }
-        let (target, k) = (from_db(self.auto_db), self.step(0.08));
+        if audible && voice >= VOICE_OPEN {
+            self.speaking = VOICE_HOLD;
+        } else {
+            self.speaking = (self.speaking - seconds).max(0.0);
+        }
+        let target = if self.speaking > 0.0 {
+            self.auto_db
+        } else {
+            self.auto_db.min(0.0)
+        };
+        let target = from_db(target);
+        let k = self.step(if self.speaking > 0.0 { 0.03 } else { 0.25 });
         for s in samples {
             self.auto_now += k * (target - self.auto_now);
             *s *= self.auto_now;
@@ -352,10 +410,14 @@ mod tests {
         let run = |level: f32, start: f32| {
             let mut chain = Chain::new(RATE, start);
             let mut out = 0.0;
-            for _ in 0..800 {
-                let mut s = tone(level, 0.01, 400.0);
+            for i in 0..1_000 {
+                // Words with pauses, like speech.
+                let word = i % 50 < 40;
+                let mut s = tone(if word { level } else { 0.0 }, 0.01, 400.0);
                 chain.process(&mut s, 1.0, settings);
-                out = peak(&s);
+                if i % 50 == 39 {
+                    out = peak(&s);
+                }
             }
             (to_db(out), chain.auto_db())
         };
@@ -365,11 +427,37 @@ mod tests {
         assert!((quiet - (AUTO_TARGET + 3.0)).abs() < 1.5, "{quiet}");
         assert!((loud - (AUTO_TARGET + 3.0)).abs() < 1.5, "{loud}");
         // With a remembered gain the volume is right at once.
-        let mut s = tone(0.02, 0.05, 400.0);
-        Chain::new(RATE, found).process(&mut s, 1.0, settings);
-        assert!((to_db(peak(&s)) - quiet).abs() < 1.5);
+        let mut s = tone(0.02, 0.2, 400.0);
+        let mut chain = Chain::new(RATE, found);
+        for part in s.chunks_mut(480) {
+            chain.process(part, 1.0, settings);
+        }
+        assert!((to_db(peak(&s[7_200..])) - quiet).abs() < 1.5);
         // Silence does not wind the gain up.
         assert_eq!(run(0.0005, 5.0).1, 5.0);
+    }
+
+    #[test]
+    fn auto_gain_leaves_background_and_clicks_alone() {
+        let settings = MicSettings {
+            auto_gain: true,
+            ..MicSettings::default()
+        };
+        for start in [0.0, 15.0] {
+            let mut chain = Chain::new(RATE, start);
+            let mut out = 0.0;
+            // Hum at -45 dB, a click of 20 ms every half a second, for 30 seconds.
+            for i in 0..3_000 {
+                let click = i % 50 < 2;
+                let mut s = tone(if click { 0.1 } else { 0.008 }, 0.01, 400.0);
+                chain.process(&mut s, 1.0, settings);
+                if !click {
+                    out = peak(&s);
+                }
+            }
+            assert_eq!(chain.auto_db(), start);
+            assert!((out - 0.008).abs() < 0.0005, "{out}");
+        }
     }
 
     #[test]

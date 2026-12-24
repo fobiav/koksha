@@ -168,6 +168,30 @@ final noiseSuppressionSetting = ToggleSetting(
   defaultValue: true,
 );
 
+/// Remove the noise recorded as a sample (see `NoiseSamples`).
+final micDenoiseSetting = ToggleSetting(
+  key: 'calls.mic_denoise',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicDenoise,
+  description: (l) => l.settingMicDenoiseDescription,
+  defaultValue: false,
+  visible: () => isWindows,
+);
+
+/// By how much the recorded noise gets quieter, dB.
+final micDenoiseAmountSetting = RangeSetting(
+  key: 'calls.mic_denoise_amount',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicDenoiseAmount,
+  description: (l) => l.settingMicDenoiseAmountDescription,
+  defaultValue: 24,
+  min: 6,
+  max: 40,
+  format: (l, v) => l.decibels(v.round().toString()),
+  enabledBy: micDenoiseSetting,
+  visible: () => isWindows,
+);
+
 /// Echo cancellation (when the sound comes from speakers, not headphones).
 final echoCancellationSetting = ToggleSetting(
   key: 'calls.echo_cancellation',
@@ -458,6 +482,8 @@ final List<Setting<Object>> appSettings = [
   micThresholdSetting,
   micGainSetting,
   noiseSuppressionSetting,
+  micDenoiseSetting,
+  micDenoiseAmountSetting,
   echoCancellationSetting,
   autoGainSetting,
   highPassSetting,

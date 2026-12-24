@@ -815,6 +815,41 @@ class L10nTr extends L10n {
       'Arka plan gürültüsünü giderir: fan, klavye, sokak';
 
   @override
+  String get settingMicDenoise => 'Kaydedilen gürültüyü kaldır';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      'Odanızın sürekli gürültüsünü (fan, uğultu) bir kez kaydedin, sesinizden çıkarılsın. Normal gürültü engellemenin yerine çalışır.';
+
+  @override
+  String get settingMicDenoiseAmount => 'Ne kadar güçlü kaldırılsın';
+
+  @override
+  String get settingMicDenoiseAmountDescription =>
+      'Fazlası sesi boğuklaştırır.';
+
+  @override
+  String get micNoiseRecord => 'Gürültüyü kaydet';
+
+  @override
+  String get micNoiseRecordAgain => 'Gürültüyü yeniden kaydet';
+
+  @override
+  String get micNoiseRecording => 'Kaydediliyor, 4 saniye sessiz olun…';
+
+  @override
+  String get micNoiseFailed =>
+      'Hiçbir şey duyulmadı. Doğru mikrofonun seçildiğini kontrol edip yeniden deneyin.';
+
+  @override
+  String get micNoiseReady =>
+      'Bu mikrofonun gürültüsü kaydedildi. Gürültü veya mikrofon seviyesi değiştiyse yeniden kaydedin.';
+
+  @override
+  String get micNoiseMissing =>
+      'Bu mikrofon için henüz gürültü kaydedilmedi. Düğmeye basın ve 4 saniye sessiz olun.';
+
+  @override
   String get settingEchoCancellation => 'Yankı engelleme';
 
   @override

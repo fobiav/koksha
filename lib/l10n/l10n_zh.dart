@@ -794,6 +794,37 @@ class L10nZh extends L10n {
   String get settingNoiseSuppressionDescription => '去除背景噪音：风扇、键盘、街道';
 
   @override
+  String get settingMicDenoise => '去除录制的噪音';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      '录制一次房间里的持续噪音(风扇、嗡嗡声),它就会从语音中去除。启用后代替普通降噪。';
+
+  @override
+  String get settingMicDenoiseAmount => '去除强度';
+
+  @override
+  String get settingMicDenoiseAmountDescription => '过强会让声音发闷。';
+
+  @override
+  String get micNoiseRecord => '录制噪音';
+
+  @override
+  String get micNoiseRecordAgain => '重新录制噪音';
+
+  @override
+  String get micNoiseRecording => '正在录制,请保持安静 4 秒…';
+
+  @override
+  String get micNoiseFailed => '没有听到声音。请检查是否选择了正确的麦克风,然后重试。';
+
+  @override
+  String get micNoiseReady => '已录制此麦克风的噪音。如果噪音或麦克风音量有变化,请重新录制。';
+
+  @override
+  String get micNoiseMissing => '此麦克风尚未录制噪音。请按下按钮并保持安静 4 秒。';
+
+  @override
   String get settingEchoCancellation => '回声消除';
 
   @override

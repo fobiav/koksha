@@ -9,6 +9,7 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/themes.dart';
 import 'mic_equalizer.dart';
+import 'mic_noise.dart';
 import 'sound_settings.dart';
 
 /// Settings of a section visible on this platform.
@@ -36,6 +37,8 @@ class SettingsList extends ConsumerWidget {
       children: [
         for (final s in section == null ? only.where((s) => s.isVisible) : visibleSettings(section!))
           switch (s) {
+            // Recording needs the microphone test, which only the full page runs.
+            ToggleSetting() when identical(s, micDenoiseSetting) && section != null => const MicNoiseRow(),
             ToggleSetting() => AppCheckbox(
               value: store.valueOf(s),
               label: s.title(l),

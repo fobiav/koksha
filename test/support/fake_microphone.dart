@@ -41,6 +41,11 @@ class FakeMicrophone implements Microphone {
   @override
   void testListen(bool on) => listening = on;
 
+  List<double> noise = const [];
+
+  @override
+  Future<List<double>> learnNoise() async => noise;
+
   @override
   double testLevel() => level;
 

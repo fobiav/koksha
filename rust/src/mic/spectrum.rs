@@ -108,10 +108,12 @@ impl Analyzer {
     }
 }
 
-/// Fast Fourier transform in place.
-fn fourier(re: &mut [f32; SIZE], im: &mut [f32; SIZE]) {
-    let bits = SIZE.trailing_zeros();
-    for i in 0..SIZE {
+/// Fast Fourier transform in place
+/// (the size is a power of two).
+pub fn fourier(re: &mut [f32], im: &mut [f32]) {
+    let size = re.len();
+    let bits = size.trailing_zeros();
+    for i in 0..size {
         let j = i.reverse_bits() >> (usize::BITS - bits);
         if i < j {
             re.swap(i, j);
@@ -119,10 +121,10 @@ fn fourier(re: &mut [f32; SIZE], im: &mut [f32; SIZE]) {
         }
     }
     let mut half = 1;
-    while half < SIZE {
+    while half < size {
         for k in 0..half {
             let (sin, cos) = (-PI * k as f32 / half as f32).sin_cos();
-            for a in (k..SIZE).step_by(half * 2) {
+            for a in (k..size).step_by(half * 2) {
                 let b = a + half;
                 let (x, y) = (re[b] * cos - im[b] * sin, re[b] * sin + im[b] * cos);
                 (re[b], im[b]) = (re[a] - x, im[a] - y);

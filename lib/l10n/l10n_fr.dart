@@ -823,6 +823,42 @@ class L10nFr extends L10n {
       'Élimine le bruit de fond : ventilateurs, clavier, rue';
 
   @override
+  String get settingMicDenoise => 'Supprimer le bruit enregistré';
+
+  @override
+  String get settingMicDenoiseDescription =>
+      'Enregistrez une fois le bruit constant de la pièce (ventilateur, bourdonnement) et il sera retiré de la voix. Remplace la réduction de bruit habituelle.';
+
+  @override
+  String get settingMicDenoiseAmount => 'Intensité de la suppression';
+
+  @override
+  String get settingMicDenoiseAmountDescription =>
+      'Trop forte, elle rend la voix sourde.';
+
+  @override
+  String get micNoiseRecord => 'Enregistrer le bruit';
+
+  @override
+  String get micNoiseRecordAgain => 'Réenregistrer le bruit';
+
+  @override
+  String get micNoiseRecording =>
+      'Enregistrement, gardez le silence 4 secondes…';
+
+  @override
+  String get micNoiseFailed =>
+      'Rien n’a été entendu. Vérifiez que le bon micro est choisi et réessayez.';
+
+  @override
+  String get micNoiseReady =>
+      'Le bruit de ce micro est enregistré. Réenregistrez-le si le bruit ou le volume du micro a changé.';
+
+  @override
+  String get micNoiseMissing =>
+      'Aucun bruit enregistré pour ce micro. Appuyez sur le bouton et gardez le silence 4 secondes.';
+
+  @override
   String get settingEchoCancellation => 'Annulation de l\'écho';
 
   @override
