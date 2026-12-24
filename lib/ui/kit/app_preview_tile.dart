@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// A selectable tile with a picture and caption (screens and windows to share).
@@ -28,7 +29,7 @@ class AppPreviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return InkWell(
+    return AppInk(
       borderRadius: BorderRadius.circular(t.radii.m),
       onTap: onTap,
       child: AnimatedContainer(

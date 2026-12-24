@@ -288,8 +288,7 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
         FutureBuilder<File>(
           future: _image,
           builder: (context, snap) => switch (snap) {
-            AsyncSnapshot(:final data?) => MouseRegion(
-              cursor: SystemMouseCursors.click,
+            AsyncSnapshot(:final data?) => AppHover(
               child: GestureDetector(
                 onTap: () => openGallery(context, ref, widget.roomId, a),
                 onSecondaryTapUp: _menu,

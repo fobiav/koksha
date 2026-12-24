@@ -1,4 +1,6 @@
-//! Links in message text: YouTube clips for cards (spec 03 §3.4.3).
+//! Links in message text: YouTube clips for cards (spec 03 §3.4.3) and invites to spaces (§3.9).
+
+use super::SpaceInviteCard;
 
 /// How many YouTube cards to show for one message.
 const YOUTUBE_MAX: usize = 3;
@@ -20,6 +22,21 @@ pub fn youtube_ids(text: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// The first invite to a space in the text.
+pub fn space_invite(text: &str) -> Option<SpaceInviteCard> {
+    text.split_whitespace().find_map(|word| {
+        let code = crate::account::parse_invite(word)?.space?;
+        Some(SpaceInviteCard {
+            name: code
+                .name
+                .unwrap_or_else(|| code.space.rsplit('@').next().unwrap_or_default().to_owned()),
+            space: code.space,
+            code: code.code,
+            alone: word.len() == text.trim().len(),
+        })
+    })
 }
 
 fn youtube_id(word: &str) -> Option<String> {
@@ -61,6 +78,16 @@ fn youtube_id(word: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_an_invite_to_a_space() {
+        let link = "https://a.org/join#space=%21s%40a.org&code=X&name=Good+friends";
+        let i = space_invite(link).expect("invite");
+        assert_eq!((i.name.as_str(), i.alone), ("Good friends", true));
+        let i = space_invite("come https://a.org/join#space=%21s%40a.org&code=X").expect("invite");
+        assert_eq!((i.name.as_str(), i.alone), ("a.org", false));
+        assert_eq!(space_invite("https://a.org/join#invite=X"), None);
+    }
 
     #[test]
     fn finds_youtube_links() {

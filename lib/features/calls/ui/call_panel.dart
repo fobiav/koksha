@@ -261,6 +261,11 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
               : [
                   if (focus != null) drawTool(),
                   if (focus != null && views.length > 1) sideTool(),
+                  AppTileTool(
+                    icon: AppIcons.expand,
+                    tooltip: l.callFullscreen,
+                    onPressed: () => ref.read(fullscreenStreamProvider.notifier).set(boardTarget),
+                  ),
                   AppTileTool(icon: AppIcons.close, tooltip: l.callBoardClose, onPressed: () => draw.openBoard(false)),
                 ],
         );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_long_press.dart';
 
 /// A square icon button with a tooltip.
 class AppIconButton extends StatefulWidget {
@@ -50,6 +51,13 @@ class _AppIconButtonState extends State<AppIconButton> {
     final t = context.tokens;
     final c = t.colors;
     final enabled = widget.onPressed != null;
+    // A finger needs more room; small marks next to text grow a little.
+    final size = !t.touch
+        ? widget.size
+        : widget.size < 32
+        ? widget.size + 8
+        : t.tapHeight(widget.size, 44);
+    final iconSize = t.touch ? widget.iconSize * 1.15 : widget.iconSize;
     final bg = widget.active ? c.active : (_hover && enabled ? c.hover : c.hover.withValues(alpha: 0));
     final fg = widget.danger
         ? c.danger
@@ -68,16 +76,18 @@ class _AppIconButtonState extends State<AppIconButton> {
           cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
           onEnter: (_) => setState(() => _hover = true),
           onExit: (_) => setState(() => _hover = false),
-          child: GestureDetector(
-            onTap: widget.onPressed,
-            onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-            onLongPressStart: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              width: widget.size,
-              height: widget.size,
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.radii.s)),
-              child: Icon(widget.icon, size: widget.iconSize, color: fg),
+          child: AppLongPress(
+            onMenu: widget.onMenu,
+            child: GestureDetector(
+              onTap: widget.onPressed,
+              onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: size,
+                height: size,
+                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.touch ? size : t.radii.s)),
+                child: Icon(widget.icon, size: iconSize, color: fg),
+              ),
             ),
           ),
         ),

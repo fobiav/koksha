@@ -17,6 +17,7 @@ import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/errors.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/messaging/outage.dart';
+import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/rust/bridge/client/admin.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/features/security/state/security_state.dart';
@@ -299,6 +300,12 @@ class FakeClient extends Fake implements KokshaClient {
   // --- calls ---
   List<CallInfo> callList = [];
   JoinedCall Function(String roomId)? onJoin;
+
+  /// What the server says about the call.
+  CallInfo? serverCall;
+
+  @override
+  Future<CallInfo?> call({required String roomId}) async => serverCall;
   final sentKeys = <({String callId, List<int> key, int index, List<String> to})>[];
 
   @override
@@ -362,6 +369,15 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   Future<StickerPack> stickerPack({required StickerPackRef pack}) async =>
       StickerPack(pack: pack, stickers: packs[pack] ?? const [], telegram: telegramPacks[pack.uri]);
+
+  /// The import from Telegram ends when the test says so.
+  Completer<StickerPackRef>? telegramImport;
+
+  @override
+  Future<StickerPackRef> importTelegramPack({required String link}) {
+    calls.add('import $link');
+    return telegramImport!.future;
+  }
 
   /// Packs imported from Telegram: uri → the name of the set.
   Map<String, String> telegramPacks = {};
@@ -511,6 +527,12 @@ class FakeClient extends Fake implements KokshaClient {
   }
 
   @override
+  Future<String> sendSpaceInvite({required String space, required String address}) async {
+    calls.add('invite $space $address');
+    return '!dm';
+  }
+
+  @override
   Future<String> joinSpace({required String space, required String code}) async {
     calls.add('join $space $code');
     return space;
@@ -637,6 +659,7 @@ TimelineItem message(
   bool silent = false,
   StickerInfo? sticker,
   List<String> youtube = const [],
+  SpaceInviteCard? spaceInvite,
   List<Attachment> attachments = const [],
   P2pFile? p2p,
   bool spoiler = false,
@@ -663,6 +686,7 @@ TimelineItem message(
   silent: silent,
   sticker: sticker,
   youtube: youtube,
+  spaceInvite: spaceInvite,
 );
 
 /// A screen inside the app with a fake client.
@@ -705,6 +729,13 @@ Future<ProviderContainer> pumpWithClient(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildThemeData(tokensFor(AppThemeId.dark)),
+        // A test may turn the screen into a phone on the way.
+        builder: (_, child) => LayoutBuilder(
+          builder: (_, _) => Theme(
+            data: buildThemeData(tokensFor(AppThemeId.dark).copyWith(touch: isAndroid)),
+            child: child!,
+          ),
+        ),
         locale: Locale(language),
         supportedLocales: L10n.supportedLocales,
         localizationsDelegates: const [

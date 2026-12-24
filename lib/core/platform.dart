@@ -10,7 +10,12 @@ bool? _desktopOverride;
 /// A desktop app (tray, autostart, closing to the tray).
 bool get isDesktop => _desktopOverride ?? (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
 
-bool get isAndroid => !kIsWeb && Platform.isAndroid;
+bool? _phoneOverride;
+
+bool get isAndroid => _phoneOverride ?? (!kIsWeb && Platform.isAndroid);
+
+@visibleForTesting
+set debugPhoneOverride(bool? v) => _phoneOverride = v;
 
 @visibleForTesting
 set debugDesktopOverride(bool? v) => _desktopOverride = v;

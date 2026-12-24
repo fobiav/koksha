@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_back.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_window_panel.dart';
@@ -109,11 +111,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                 child: Row(
                   children: [
                     if (narrow && page != null) ...[
-                      AppIconButton(
-                        icon: AppIcons.back,
-                        tooltip: l.authBack,
-                        onPressed: () => setState(() => _page = null),
-                      ),
+                      AppBackButton(tooltip: l.authBack, onPressed: () => setState(() => _page = null)),
                       const SizedBox(width: 8),
                     ],
                     Expanded(
@@ -172,20 +170,19 @@ class _NavRow extends StatelessWidget {
     return Material(
       color: selected ? c.active : c.active.withValues(alpha: 0),
       borderRadius: radius,
-      child: InkWell(
+      child: AppInk(
         borderRadius: radius,
-        hoverColor: c.hover,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10, vertical: t.touch ? 14 : 8),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 10),
+              Icon(icon, size: t.touch ? 23 : 18, color: color),
+              SizedBox(width: t.touch ? 20 : 10),
               Expanded(
                 child: Text(
                   label,
-                  style: t.text.muted.copyWith(color: color, fontWeight: FontWeight.w500),
+                  style: (t.touch ? t.text.body : t.text.muted).copyWith(color: color, fontWeight: FontWeight.w500),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

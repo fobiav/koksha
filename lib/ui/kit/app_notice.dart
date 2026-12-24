@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_progress.dart';
 
 /// A card at the top right: a message from another chat. Goes away after
 /// [life]; stays while being looked at (the mouse is on it).
@@ -18,6 +20,7 @@ class AppNoticeCard extends StatefulWidget {
     required this.onTap,
     required this.onClose,
     this.life = const Duration(seconds: 6),
+    this.flat = false,
   });
 
   static const width = 340.0;
@@ -28,6 +31,10 @@ class AppNoticeCard extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback onClose;
   final Duration life;
+
+  /// Fills the place it is given, with square corners and no shadow: a window of
+  /// its own.
+  final bool flat;
 
   @override
   State<AppNoticeCard> createState() => _AppNoticeCardState();
@@ -57,7 +64,7 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final radius = BorderRadius.circular(t.radii.l);
+    final radius = widget.flat ? BorderRadius.zero : BorderRadius.circular(t.radii.l);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 1, end: 0),
       duration: const Duration(milliseconds: 200),
@@ -70,11 +77,12 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
         onEnter: (_) => _timer?.cancel(),
         onExit: (_) => _arm(),
         child: Container(
-          width: AppNoticeCard.width,
+          width: widget.flat ? null : AppNoticeCard.width,
           decoration: BoxDecoration(
             borderRadius: radius,
             boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
+              if (!widget.flat)
+                BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
             ],
           ),
           child: Material(
@@ -83,9 +91,8 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
               borderRadius: radius,
               side: BorderSide(color: c.borderStrong),
             ),
-            child: InkWell(
+            child: AppInk(
               borderRadius: radius,
-              hoverColor: c.hover,
               onTap: widget.onTap,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -107,6 +114,60 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A card of the same look about work in the background: stays until it is done
+/// and does not take presses meant for what is under it.
+class AppProgressCard extends StatelessWidget {
+  const AppProgressCard({super.key, required this.icon, required this.title, required this.text, required this.value});
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  /// From 0 to 1, `null` while unknown.
+  final double? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    return IgnorePointer(
+      child: Container(
+        width: AppNoticeCard.width,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(t.radii.l),
+          border: Border.all(color: c.borderStrong),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
+          ],
+        ),
+        child: DefaultTextStyle(
+          style: t.text.body,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  AppIcon(icon, tone: AppIconTone.muted, size: 18),
+                  Expanded(
+                    child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
+                  ),
+                  Text(text, style: t.text.muted),
+                ],
+              ),
+              AppProgress(value: value),
+            ],
           ),
         ),
       ),

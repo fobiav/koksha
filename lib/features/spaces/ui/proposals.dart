@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors.dart';
-import '../../../core/messaging/members.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
@@ -93,9 +92,17 @@ Future<void> showProposalsDialog(BuildContext context, WidgetRef ref, SpaceItem 
             await c.answerProposal(roomId: room, user: p.address, accept: accept);
             if (!ctx.mounted) return;
             setState(() => list = [...list.where((x) => x.address != p.address)]);
-            if (accept) ref.invalidate(membersProvider(room));
+            if (!accept) return;
+            try {
+              await c.sendSpaceInvite(space: room, address: p.address);
+              if (ctx.mounted) showAppToast(ctx, l.spaceInviteSent, tone: AppStatusTone.success);
+            } catch (_) {
+              // Only the one who suggested them knows this person.
+              await c.sendSpaceInvite(space: room, address: p.by);
+              if (ctx.mounted) showAppToast(ctx, l.proposalForward(p.byName));
+            }
           } catch (e) {
-            if (ctx.mounted) showError(ctx, e, api: {ErrorCode.forbidden: l.proposalFailed(p.byName)});
+            if (ctx.mounted) showError(ctx, e);
           }
         }
 

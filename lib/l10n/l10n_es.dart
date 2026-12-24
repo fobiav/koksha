@@ -1869,6 +1869,14 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Añadiendo stickers';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done de $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'Paquete «$name» añadido';
   }
@@ -3118,6 +3126,9 @@ class L10nEs extends L10n {
       'Por debajo de la marca el micrófono calla, por encima se abre';
 
   @override
+  String get settingCallVolume => 'Volumen de la llamada';
+
+  @override
   String get settingMicGain => 'Ganancia del micrófono';
 
   @override
@@ -4211,11 +4222,6 @@ class L10nEs extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'No se pudo añadir: esta persona no es contacto tuyo ni de quien la propuso ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Menú del servidor · propuestas: $count';
   }
@@ -5184,4 +5190,34 @@ class L10nEs extends L10n {
 
   @override
   String get callStripShow => 'Mostrar a los demás';
+
+  @override
+  String get settingPopups => 'Avisos propios de Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'En la esquina de la pantalla, sea cual sea la configuración de Windows. Si se desactiva, los muestra Windows.';
+
+  @override
+  String get spaceInviteTitle => 'Invitación a un servidor';
+
+  @override
+  String get spaceInviteOpen => 'Abrir servidor';
+
+  @override
+  String get spaceInviteSent => 'Invitación enviada';
+
+  @override
+  String proposalForward(String name) {
+    return 'No conoces a esta persona: la invitación se envió a $name, que puede reenviarla';
+  }
+
+  @override
+  String get msgSelectText => 'Seleccionar texto';
+
+  @override
+  String get attachMedia => 'Foto o vídeo';
+
+  @override
+  String get attachFile => 'Archivo';
 }

@@ -3422,6 +3422,18 @@ abstract class L10n {
   /// **'Add pack “{name}”'**
   String stickerAddPack(String name);
 
+  /// No description provided for @stickerImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding stickers'**
+  String get stickerImporting;
+
+  /// No description provided for @stickerImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String stickerImported(int done, int total);
+
   /// No description provided for @stickerAdded.
   ///
   /// In en, this message translates to:
@@ -5636,6 +5648,12 @@ abstract class L10n {
   /// **'Below the mark on the bar the microphone is silent, above it opens'**
   String get settingMicThresholdDescription;
 
+  /// No description provided for @settingCallVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Call volume'**
+  String get settingCallVolume;
+
   /// No description provided for @settingMicGain.
   ///
   /// In en, this message translates to:
@@ -7592,12 +7610,6 @@ abstract class L10n {
   /// **'Suggested by {name}'**
   String proposalBy(String name);
 
-  /// No description provided for @proposalFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not add: this person is not a contact of yours or of the one who suggested them ({name})'**
-  String proposalFailed(String name);
-
   /// No description provided for @spaceMenuProposals.
   ///
   /// In en, this message translates to:
@@ -9272,6 +9284,60 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Show the others'**
   String get callStripShow;
+
+  /// No description provided for @settingPopups.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop-ups drawn by Koksha'**
+  String get settingPopups;
+
+  /// No description provided for @settingPopupsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.'**
+  String get settingPopupsDescription;
+
+  /// No description provided for @spaceInviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server invite'**
+  String get spaceInviteTitle;
+
+  /// No description provided for @spaceInviteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open server'**
+  String get spaceInviteOpen;
+
+  /// No description provided for @spaceInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent'**
+  String get spaceInviteSent;
+
+  /// No description provided for @proposalForward.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not acquainted with this person, so the invite went to {name}: let them forward it'**
+  String proposalForward(String name);
+
+  /// No description provided for @msgSelectText.
+  ///
+  /// In en, this message translates to:
+  /// **'Select text'**
+  String get msgSelectText;
+
+  /// No description provided for @attachMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo or video'**
+  String get attachMedia;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFile;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

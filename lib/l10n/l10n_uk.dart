@@ -1863,6 +1863,14 @@ class L10nUk extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Додаю стікери';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done з $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'Набір «$name» додано';
   }
@@ -3111,6 +3119,9 @@ class L10nUk extends L10n {
       'Нижче позначки на смужці мікрофон мовчить, вище — відкривається';
 
   @override
+  String get settingCallVolume => 'Гучність дзвінка';
+
+  @override
   String get settingMicGain => 'Підсилення мікрофона';
 
   @override
@@ -4199,11 +4210,6 @@ class L10nUk extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Не вдалося додати: людини немає ні у ваших контактах, ні в контактах того, хто запропонував ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Меню сервера · пропозицій: $count';
   }
@@ -5167,4 +5173,34 @@ class L10nUk extends L10n {
 
   @override
   String get callStripShow => 'Показати інших';
+
+  @override
+  String get settingPopups => 'Спливаючі віконця самої Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'У куті екрана, хоч би що стояло в налаштуваннях сповіщень Windows. Якщо вимкнути, сповіщення показує сама Windows.';
+
+  @override
+  String get spaceInviteTitle => 'Запрошення на сервер';
+
+  @override
+  String get spaceInviteOpen => 'Відкрити сервер';
+
+  @override
+  String get spaceInviteSent => 'Запрошення надіслано';
+
+  @override
+  String proposalForward(String name) {
+    return 'Ви не знайомі з цією людиною, тому запрошення отримує $name і може його переслати';
+  }
+
+  @override
+  String get msgSelectText => 'Виділити текст';
+
+  @override
+  String get attachMedia => 'Фото або відео';
+
+  @override
+  String get attachFile => 'Файл';
 }

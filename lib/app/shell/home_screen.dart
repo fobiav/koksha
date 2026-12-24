@@ -86,7 +86,9 @@ class HomeScreen extends ConsumerWidget {
         color: t.colors.background,
         child: LayoutBuilder(
           builder: (context, box) {
-            if (box.maxWidth < _narrow) return open ?? const Sidebar(narrow: true);
+            if (box.maxWidth < _narrow) {
+              return t.touch ? _PhonePages(page: open) : open ?? const Sidebar(narrow: true);
+            }
             final width = ref.watch(sidebarWidthProvider).clamp(sidebarMinWidth, box.maxWidth * 0.46);
             final panel = ref.watch(membersPanelProvider);
             final roomy = membersRoomy(context);
@@ -135,4 +137,34 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A phone: the chat slides over the list, which stays below as it was.
+class _PhonePages extends StatelessWidget {
+  const _PhonePages({this.page});
+
+  final Widget? page;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ExcludeFocus(
+        excluding: page != null,
+        child: ExcludeSemantics(excluding: page != null, child: const Sidebar(narrow: true)),
+      ),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        transitionBuilder: (child, animation) => SlideTransition(
+          position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(animation),
+          child: child,
+        ),
+        // Nothing open: touches go to the list.
+        child: page ?? const IgnorePointer(key: ValueKey('list'), child: SizedBox.expand()),
+      ),
+    ],
+  );
 }

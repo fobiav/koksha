@@ -4,7 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 /// Hides the controls over a video while the mouse rests or is elsewhere
-/// ([AppIdleFade] inside). A finger shows them by a touch.
+/// ([AppIdleFade] inside). A finger shows them by a touch. They stay while a menu
+/// or a window is open over the page.
 class AppIdle extends StatefulWidget {
   const AppIdle({super.key, required this.child, this.enabled = true});
 
@@ -28,12 +29,27 @@ class _AppIdleState extends State<AppIdle> {
 
   /// The mouse is on a control: it stays.
   bool _held = false;
+
+  /// A menu opened from the controls takes the mouse: they wait for it.
+  bool _covered = false;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _wake();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (_covered && !covered) {
+      _held = false;
+      _shown = true;
+      _wake();
+    }
+    _covered = covered;
   }
 
   @override
@@ -61,7 +77,7 @@ class _AppIdleState extends State<AppIdle> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = _shown || !widget.enabled;
+    final shown = _shown || _covered || !widget.enabled;
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: _wake,

@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_drag_select.dart';
+import 'app_hover.dart';
 import 'app_theme_spot.dart';
 
-/// Message bubble. Own ones differ by colour, all stand on the left.
+/// Message bubble. Own ones differ by colour, all stand on the left; on a phone
+/// own ones stand on the right.
 class AppBubble extends StatelessWidget {
   const AppBubble({
     super.key,
@@ -50,12 +52,19 @@ class AppBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           border: highlighted ? Border.all(color: c.warning, width: 2) : null,
-          borderRadius: BorderRadius.only(
-            topLeft: first ? r : joined,
-            topRight: r,
-            bottomLeft: last ? tail : joined,
-            bottomRight: r,
-          ),
+          borderRadius: t.touch && mine
+              ? BorderRadius.only(
+                  topLeft: r,
+                  topRight: first ? r : joined,
+                  bottomLeft: r,
+                  bottomRight: last ? tail : joined,
+                )
+              : BorderRadius.only(
+                  topLeft: first ? r : joined,
+                  topRight: r,
+                  bottomLeft: last ? tail : joined,
+                  bottomRight: r,
+                ),
           boxShadow: [BoxShadow(color: c.border.withValues(alpha: 0.4), offset: const Offset(0, 1), blurRadius: 1)],
         ),
         child: DefaultTextStyle.merge(
@@ -113,8 +122,9 @@ class AppHiddenMessage extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.click,
+  Widget build(BuildContext context) => AppHover(
+    borderRadius: BorderRadius.circular(context.tokens.radii.s),
+    padding: const EdgeInsets.symmetric(horizontal: 6),
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onOpen,
@@ -440,8 +450,8 @@ class AppBubbleQuote extends StatelessWidget {
       ),
     );
     if (onTap == null) return quote;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
+    return AppHover(
+      borderRadius: BorderRadius.circular(context.tokens.radii.s),
       child: GestureDetector(onTap: onTap, child: quote),
     );
   }

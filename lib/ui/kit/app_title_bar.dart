@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -17,6 +19,7 @@ class AppTitleBar extends StatelessWidget {
     required this.onClose,
     required this.dragArea,
     required this.maximizeArea,
+    this.overMaximize,
   });
 
   static const height = 34.0;
@@ -35,6 +38,10 @@ class AppTitleBar extends StatelessWidget {
 
   /// The "maximise" button: Windows shows window layouts at it.
   final Widget Function(Widget child) maximizeArea;
+
+  /// Whether the mouse is over the "maximise" button now. Windows takes that
+  /// button for its own and says the mouse has left right after it came.
+  final bool Function()? overMaximize;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +100,7 @@ class AppTitleBar extends StatelessWidget {
                 icon: maximized ? AppIcons.windowRestore : AppIcons.windowMaximize,
                 label: labels.maximize,
                 onPressed: onMaximize,
+                stillOver: overMaximize,
               ),
             ),
             _CaptionButton(icon: AppIcons.close, label: labels.close, onPressed: onClose, danger: true),
@@ -104,12 +112,19 @@ class AppTitleBar extends StatelessWidget {
 }
 
 class _CaptionButton extends StatefulWidget {
-  const _CaptionButton({required this.icon, required this.label, required this.onPressed, this.danger = false});
+  const _CaptionButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.danger = false,
+    this.stillOver,
+  });
 
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
   final bool danger;
+  final bool Function()? stillOver;
 
   @override
   State<_CaptionButton> createState() => _CaptionButtonState();
@@ -117,6 +132,30 @@ class _CaptionButton extends StatefulWidget {
 
 class _CaptionButtonState extends State<_CaptionButton> {
   bool _hover = false;
+  Timer? _watch;
+
+  void _enter() {
+    _watch?.cancel();
+    if (!_hover) setState(() => _hover = true);
+  }
+
+  void _exit() {
+    _watch?.cancel();
+    final over = widget.stillOver;
+    if (over == null || !over()) return setState(() => _hover = false);
+    // The system will not tell when the mouse leaves for real.
+    _watch = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+      if (over()) return;
+      timer.cancel();
+      setState(() => _hover = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _watch?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -126,8 +165,8 @@ class _CaptionButtonState extends State<_CaptionButton> {
       button: true,
       label: widget.label,
       child: MouseRegion(
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
+        onEnter: (_) => _enter(),
+        onExit: (_) => _exit(),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onPressed,

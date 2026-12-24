@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_back.dart';
 
 /// A panel popping up above an element ([child]) or below it at its right edge:
 /// emoji and stickers above the message field. A press outside or Esc calls
@@ -55,41 +56,45 @@ class _AppPopupState extends State<AppPopup> {
   @override
   Widget build(BuildContext context) => TapRegion(
     groupId: this,
-    child: CompositedTransformTarget(
-      link: _link,
-      child: OverlayPortal(
-        controller: _portal,
-        overlayChildBuilder: (ctx) {
-          final t = context.tokens;
-          final size = MediaQuery.sizeOf(ctx);
-          return Align(
-            alignment: Alignment.topLeft,
-            child: CompositedTransformFollower(
-              link: _link,
-              targetAnchor: widget.below ? Alignment.bottomRight : Alignment.topRight,
-              followerAnchor: widget.below ? Alignment.topRight : Alignment.bottomRight,
-              offset: Offset(0, widget.below ? 8 : -8),
-              child: TapRegion(
-                groupId: this,
-                onTapOutside: (_) => widget.onClose(),
-                child: Material(
-                  color: t.colors.surface,
-                  elevation: 12,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(t.radii.l),
-                    side: BorderSide(color: t.colors.border),
-                  ),
-                  child: SizedBox(
-                    width: widget.width.clamp(0, size.width - 24),
-                    height: widget.height.clamp(0, size.height - 140),
-                    child: Padding(padding: EdgeInsets.all(t.space.m), child: widget.popup(ctx)),
+    child: AppBack(
+      onBack: widget.onClose,
+      enabled: widget.open,
+      child: CompositedTransformTarget(
+        link: _link,
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (ctx) {
+            final t = context.tokens;
+            final size = MediaQuery.sizeOf(ctx);
+            return Align(
+              alignment: Alignment.topLeft,
+              child: CompositedTransformFollower(
+                link: _link,
+                targetAnchor: widget.below ? Alignment.bottomRight : Alignment.topRight,
+                followerAnchor: widget.below ? Alignment.topRight : Alignment.bottomRight,
+                offset: Offset(0, widget.below ? 8 : -8),
+                child: TapRegion(
+                  groupId: this,
+                  onTapOutside: (_) => widget.onClose(),
+                  child: Material(
+                    color: t.colors.surface,
+                    elevation: 12,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(t.radii.l),
+                      side: BorderSide(color: t.colors.border),
+                    ),
+                    child: SizedBox(
+                      width: widget.width.clamp(0, size.width - 24),
+                      height: widget.height.clamp(0, size.height - 140),
+                      child: Padding(padding: EdgeInsets.all(t.space.m), child: widget.popup(ctx)),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
-        child: widget.child,
+            );
+          },
+          child: widget.child,
+        ),
       ),
     ),
   );

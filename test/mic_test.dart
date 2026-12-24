@@ -285,13 +285,13 @@ void main() {
     expect(meter().level, closeTo(0.5, 0.001));
     expect(meter().mark, isNull);
     AppSlider slider(int i) => tester.widget(find.byType(AppSlider, skipOffstage: false).at(i));
-    expect(slider(0).onChanged, isNull, reason: 'the threshold does not work while sensitivity is automatic');
+    expect(slider(1).onChanged, isNull, reason: 'the threshold does not work while sensitivity is automatic');
 
     final store = c.read(settingsProvider.notifier);
     store.set(micAutoSetting, false);
     await tester.pump();
     expect(meter().mark, closeTo(20 / 70, 0.001));
-    expect(slider(0).onChanged, isNotNull);
+    expect(slider(1).onChanged, isNotNull);
     expect(find.text('-50 dB', skipOffstage: false), findsOneWidget);
 
     store.set(microphoneSetting, 'usb');

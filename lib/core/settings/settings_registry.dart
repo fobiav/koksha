@@ -63,6 +63,17 @@ final notificationsSetting = ToggleSetting(
   defaultValue: true,
 );
 
+/// Notifications in windows of our own instead of the system ones: Windows 10
+/// silently drops those of the system in many cases.
+final popupsSetting = ToggleSetting(
+  key: 'notifications.popups',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingPopups,
+  description: (l) => l.settingPopupsDescription,
+  defaultValue: isWindows10,
+  visible: () => isWindows,
+);
+
 /// Show message text in notifications.
 final notificationPreviewSetting = ToggleSetting(
   key: 'notifications.preview',
@@ -123,6 +134,18 @@ final cameraSetting = DeviceSetting(
   section: SettingsSection.calls,
   title: (l) => l.settingCamera,
   kind: MediaKind.camera,
+);
+
+/// Everything heard in calls: people and streams together, on top of the volume
+/// of each.
+final callVolumeSetting = RangeSetting(
+  key: 'calls.volume',
+  section: SettingsSection.calls,
+  title: (l) => l.settingCallVolume,
+  defaultValue: 100,
+  min: 0,
+  max: 200,
+  format: (l, v) => l.callVolumePercent(v.round()),
 );
 
 /// The microphone is always open (off: it opens by the threshold).
@@ -498,6 +521,7 @@ final List<Setting<Object>> appSettings = [
   themeSetting,
   notifyModeSetting,
   notificationsSetting,
+  popupsSetting,
   notificationPreviewSetting,
   messageSoundSetting,
   noticeCardsSetting,
@@ -506,6 +530,7 @@ final List<Setting<Object>> appSettings = [
   ...soundSettings.values,
   microphoneSetting,
   speakerSetting,
+  callVolumeSetting,
   cameraSetting,
   micAutoSetting,
   micThresholdSetting,

@@ -1860,6 +1860,14 @@ class L10nTr extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Çıkartmalar ekleniyor';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return '“$name” paketi eklendi';
   }
@@ -3108,6 +3116,9 @@ class L10nTr extends L10n {
       'Çubuktaki işaretin altında mikrofon susar, üstünde açılır';
 
   @override
+  String get settingCallVolume => 'Arama ses düzeyi';
+
+  @override
   String get settingMicGain => 'Mikrofon kazancı';
 
   @override
@@ -4195,11 +4206,6 @@ class L10nTr extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Eklenemedi: bu kişi ne senin ne de $name adlı kişinin kişilerinde';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Sunucu menüsü · öneriler: $count';
   }
@@ -5159,4 +5165,34 @@ class L10nTr extends L10n {
 
   @override
   String get callStripShow => 'Diğerlerini göster';
+
+  @override
+  String get settingPopups => 'Koksha’nın kendi açılır pencereleri';
+
+  @override
+  String get settingPopupsDescription =>
+      'Windows bildirim ayarlarından bağımsız olarak ekranın köşesinde. Kapalıyken bildirimleri Windows gösterir.';
+
+  @override
+  String get spaceInviteTitle => 'Sunucu daveti';
+
+  @override
+  String get spaceInviteOpen => 'Sunucuyu aç';
+
+  @override
+  String get spaceInviteSent => 'Davet gönderildi';
+
+  @override
+  String proposalForward(String name) {
+    return 'Bu kişiyi tanımıyorsunuz; davet, iletmesi için $name kişisine gönderildi';
+  }
+
+  @override
+  String get msgSelectText => 'Metin seç';
+
+  @override
+  String get attachMedia => 'Fotoğraf veya video';
+
+  @override
+  String get attachFile => 'Dosya';
 }

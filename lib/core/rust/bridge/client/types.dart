@@ -1412,11 +1412,42 @@ class ServerLoad {
 /// To whom to show "online" and the last visit.
 enum ShowOnlineTo { all, contacts, nobody }
 
+/// An invite to a space in a message.
+class SpaceInviteCard {
+  final String space;
+  final String code;
+  final String name;
+
+  /// There is nothing but the link in the message.
+  final bool alone;
+
+  const SpaceInviteCard({
+    required this.space,
+    required this.code,
+    required this.name,
+    required this.alone,
+  });
+
+  @override
+  int get hashCode =>
+      space.hashCode ^ code.hashCode ^ name.hashCode ^ alone.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpaceInviteCard &&
+          runtimeType == other.runtimeType &&
+          space == other.space &&
+          code == other.code &&
+          name == other.name &&
+          alone == other.alone;
+}
+
 /// Invite to a server with channels: the code and a link to send.
 class SpaceInviteLink {
   final String code;
 
-  /// `https://<owning server>/join#space=…&code=…`.
+  /// `https://<owning server>/join#space=…&code=…&name=…`.
   final String link;
 
   const SpaceInviteLink({required this.code, required this.link});
@@ -1618,6 +1649,9 @@ class TimelineItem {
   /// Ids of YouTube clips from links in the text (for cards), in order.
   final List<String> youtube;
 
+  /// An invite to a space from a link in the text.
+  final SpaceInviteCard? spaceInvite;
+
   /// A file for direct transfer (spec 03 §3.11), its state is `p2p_transfer`.
   final P2pFile? p2P;
 
@@ -1652,6 +1686,7 @@ class TimelineItem {
     required this.silent,
     this.sticker,
     required this.youtube,
+    this.spaceInvite,
     this.p2P,
     required this.spoiler,
     this.call,
@@ -1683,6 +1718,7 @@ class TimelineItem {
       silent.hashCode ^
       sticker.hashCode ^
       youtube.hashCode ^
+      spaceInvite.hashCode ^
       p2P.hashCode ^
       spoiler.hashCode ^
       call.hashCode;
@@ -1716,6 +1752,7 @@ class TimelineItem {
           silent == other.silent &&
           sticker == other.sticker &&
           youtube == other.youtube &&
+          spaceInvite == other.spaceInvite &&
           p2P == other.p2P &&
           spoiler == other.spoiler &&
           call == other.call;
@@ -1808,6 +1845,10 @@ enum UpdateKind {
 
   /// Personal app settings changed (see `client_pref`).
   clientPrefs,
+
+  /// A pack is being imported from Telegram by the link `room_id`: `title` is its name, `body` is
+  /// how many stickers are done, `done/total`.
+  stickerImport,
 }
 
 /// A status the person chose.

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
+import 'app_long_press.dart';
 
 /// A small plate button (reaction, label). `selected` means own/chosen.
 class AppChip extends StatelessWidget {
@@ -17,20 +19,22 @@ class AppChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return GestureDetector(
-      onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
-      onLongPressStart: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(t.radii.pill),
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: 2),
-          decoration: BoxDecoration(
-            color: selected ? c.accent.withValues(alpha: 0.18) : c.surfaceRaised,
-            borderRadius: BorderRadius.circular(t.radii.pill),
-            border: Border.all(color: selected ? c.accent : c.border),
+    return AppLongPress(
+      onMenu: onMenu,
+      child: GestureDetector(
+        onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
+        child: AppInk(
+          borderRadius: BorderRadius.circular(t.radii.pill),
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: 2),
+            decoration: BoxDecoration(
+              color: selected ? c.accent.withValues(alpha: 0.18) : c.surfaceRaised,
+              borderRadius: BorderRadius.circular(t.radii.pill),
+              border: Border.all(color: selected ? c.accent : c.border),
+            ),
+            child: Text(label, style: t.text.caption.copyWith(color: c.text)),
           ),
-          child: Text(label, style: t.text.caption.copyWith(color: c.text)),
         ),
       ),
     );
@@ -56,7 +60,7 @@ class AppModeChip extends StatelessWidget {
       child: Material(
         color: c.accent.withValues(alpha: 0.18),
         borderRadius: radius,
-        child: InkWell(
+        child: AppInk(
           borderRadius: radius,
           onTap: onTap,
           child: Padding(

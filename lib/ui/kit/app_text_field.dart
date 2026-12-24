@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_menu.dart';
 import 'app_selection_bar.dart';
@@ -237,9 +238,9 @@ class _AppTextFieldState extends State<AppTextField> {
                 suffixIcon: w.password
                     ? Tooltip(
                         message: L10n.of(context).fieldShowPassword,
-                        child: InkResponse(
+                        child: AppInk(
                           onTap: () => setState(() => _reveal = !_reveal),
-                          radius: 18,
+                          circle: true,
                           child: Icon(
                             _reveal ? AppIcons.hideOnline : AppIcons.showOnline,
                             size: 18,

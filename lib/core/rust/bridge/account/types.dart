@@ -372,20 +372,24 @@ class Session {
 
 /// A server with channels and an invite code to it.
 class SpaceCode {
+  /// Name of the space, if the link has it.
+  final String? name;
+
   /// `room_id` of the server with channels.
   final String space;
   final String code;
 
-  const SpaceCode({required this.space, required this.code});
+  const SpaceCode({this.name, required this.space, required this.code});
 
   @override
-  int get hashCode => space.hashCode ^ code.hashCode;
+  int get hashCode => name.hashCode ^ space.hashCode ^ code.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SpaceCode &&
           runtimeType == other.runtimeType &&
+          name == other.name &&
           space == other.space &&
           code == other.code;
 }

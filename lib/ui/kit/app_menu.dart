@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -20,6 +22,12 @@ class AppMenuItem<T> {
   final Widget? child;
 }
 
+/// Marks the routes of menus: the title bar closes them.
+const _menuRoute = RouteSettings(name: 'menu');
+
+/// Closes the menus on top, leaving dialogs and screens open.
+void closeAppMenus(NavigatorState navigator) => navigator.popUntil((r) => r.settings.name != _menuRoute.name);
+
 /// A context menu at [position]. Returns the chosen value. The item under the
 /// mouse is filled with the accent (a dangerous one with red).
 ///
@@ -38,6 +46,7 @@ Future<T?> showAppMenu<T>(
   final at = overlay.globalToLocal(position);
   return showMenu<T>(
     context: context,
+    routeSettings: _menuRoute,
     color: c.menu,
     elevation: 12,
     menuPadding: const EdgeInsets.all(6),
@@ -63,6 +72,109 @@ Future<T?> showAppMenu<T>(
           _MenuChild<T>(child)
         else
           PopupMenuItem<T>(value: i.value, height: 34, padding: EdgeInsets.zero, child: _MenuRow(i)),
+    ],
+  );
+}
+
+/// The same menu above the button [anchor] (or below, where there is more room),
+/// never over it.
+Future<T?> showAppMenuAbove<T>(BuildContext context, Rect anchor, List<AppMenuItem<T>> items) => _showAbove<T>(
+  context,
+  anchor,
+  (context) => IntrinsicWidth(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 200, maxWidth: 320),
+      child: _MenuItems<T>(items: items, onPicked: (v) => Navigator.of(context).pop(v)),
+    ),
+  ),
+);
+
+/// A small panel with settings at the same place. A press outside closes it.
+Future<void> showAppPanelAbove(BuildContext context, Rect anchor, {required Widget child, double width = 340}) =>
+    _showAbove<void>(
+      context,
+      anchor,
+      (_) => SizedBox(
+        width: width,
+        child: Padding(padding: const EdgeInsets.all(8), child: child),
+      ),
+    );
+
+Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builder) {
+  final t = context.tokens;
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  final at = overlay.globalToLocal(anchor.topLeft) & anchor.size;
+  return showGeneralDialog<T>(
+    context: context,
+    useRootNavigator: false,
+    routeSettings: _menuRoute,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: const Color(0x00000000),
+    transitionDuration: Duration.zero,
+    pageBuilder: (context, _, _) => CustomSingleChildLayout(
+      delegate: _AboveLayout(at),
+      child: Material(
+        color: t.colors.menu,
+        elevation: 12,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radii.m),
+          side: BorderSide(color: t.colors.border),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(6),
+          child: Builder(builder: builder),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Centred over the anchor and inside the window: above it, or below if there is
+/// more room there. What does not fit scrolls.
+class _AboveLayout extends SingleChildLayoutDelegate {
+  const _AboveLayout(this.anchor);
+
+  final Rect anchor;
+
+  static const _gap = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints(
+    maxWidth: max(0, constraints.maxWidth - 2 * _gap),
+    maxHeight: max(0, max(anchor.top, constraints.maxHeight - anchor.bottom) - 2 * _gap),
+  );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    (anchor.center.dx - childSize.width / 2).clamp(_gap, max(_gap, size.width - childSize.width - _gap)),
+    childSize.height + 2 * _gap <= anchor.top ? anchor.top - _gap - childSize.height : anchor.bottom + _gap,
+  );
+
+  @override
+  bool shouldRelayout(_AboveLayout old) => old.anchor != anchor;
+}
+
+/// Menu items in a column.
+class _MenuItems<T> extends StatelessWidget {
+  const _MenuItems({required this.items, required this.onPicked});
+
+  final List<AppMenuItem<T>> items;
+  final ValueChanged<T> onPicked;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final i in items)
+        if (i.divider)
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: context.tokens.colors.border)
+        else if (i.child case final child?)
+          child
+        else
+          GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onPicked(i.value as T), child: _MenuRow(i)),
     ],
   );
 }
@@ -95,23 +207,7 @@ class AppMenuPanel<T> extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.all(6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final i in items)
-                  if (i.divider)
-                    Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: t.colors.border)
-                  else if (i.child case final child?)
-                    child
-                  else
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onPicked(i.value as T),
-                      child: _MenuRow(i),
-                    ),
-              ],
-            ),
+            child: _MenuItems<T>(items: items, onPicked: onPicked),
           ),
         ),
       ),
@@ -165,21 +261,24 @@ class _MenuRowState extends State<_MenuRow> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        height: t.tapHeight(34, 46),
+        padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10),
         decoration: BoxDecoration(
           color: _hover ? (i.danger ? c.danger : c.accent) : null,
           borderRadius: BorderRadius.circular(t.radii.s),
         ),
         child: Row(
           children: [
-            if (i.icon != null) ...[Icon(i.icon, size: 18, color: fg), SizedBox(width: t.space.s)],
+            if (i.icon != null) ...[
+              Icon(i.icon, size: t.touch ? 22 : 18, color: fg),
+              SizedBox(width: t.touch ? 16 : t.space.s),
+            ],
             Expanded(
               child: Text(
                 i.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: t.text.muted.copyWith(color: fg, height: 1.2),
+                style: (t.touch ? t.text.body : t.text.muted).copyWith(color: fg, height: 1.2),
               ),
             ),
           ],

@@ -89,7 +89,7 @@ Future<void> showNewSpaceDialog(BuildContext context, WidgetRef ref) async {
             // it again.
             if (image case final i?) await c.setRoomAvatar(roomId: id, image: i);
             for (final address in chosen) {
-              await c.addMember(roomId: id, address: address);
+              await c.sendSpaceInvite(space: id, address: address);
             }
           } catch (e) {
             if (context.mounted) showError(context, e, api: {ErrorCode.forbidden: l.groupCantAdd});
@@ -179,7 +179,7 @@ Future<void> joinSpace(BuildContext context, WidgetRef ref, String space, String
   }
 }
 
-/// Invite to a server: add contacts at once or send a link (copy it, replace
+/// Invite to a server: contacts get a message, others a link (copy it, replace
 /// it with a new one).
 Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceItem s) async {
   final c = ref.read(clientProvider);

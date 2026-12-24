@@ -17,6 +17,7 @@ import '../../calls/ui/call_actions.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
+import '../../spaces/ui/space_invite_card.dart';
 import '../state/chats_state.dart';
 import '../state/stickers_state.dart';
 import 'attachment_view.dart';
@@ -39,6 +40,7 @@ enum _Action {
   quote,
   forward,
   select,
+  selectText,
   edit,
   copy,
   copyImage,
@@ -100,6 +102,9 @@ class MessageTile extends ConsumerWidget {
       if (sent && isMessage && item.ttl == null && _live && canPin(room))
         AppMenuItem(_Action.pin, pinned ? l.msgUnpin : l.msgPin, icon: AppIcons.pin),
       if (isMessage && item.text.isNotEmpty && !closed) AppMenuItem(_Action.copy, l.msgCopy, icon: AppIcons.copy),
+      // With a mouse the text is selected right in the message.
+      if (context.tokens.touch && isMessage && item.text.isNotEmpty && !closed)
+        AppMenuItem(_Action.selectText, l.msgSelectText, icon: AppIcons.quote),
       if (keep && isImage(file)) AppMenuItem(_Action.copyImage, l.imageCopy, icon: AppIcons.image),
       if (keep) AppMenuItem(_Action.saveFile, l.fileSaveAs, icon: AppIcons.download),
       if (keep && isImage(file)) AppMenuItem(_Action.makeSticker, l.stickerMake, icon: AppIcons.sticker),
@@ -141,6 +146,12 @@ class MessageTile extends ConsumerWidget {
           await showForwardDialog(context, ref, [item.id]);
         case _Action.select:
           ref.read(messageSelectionProvider(roomId).notifier).toggle(item.id);
+        case _Action.selectText:
+          await showAppDialog<void>(
+            context,
+            title: l.msgSelectText,
+            content: (_) => AppRichText(messageParts(item), selectable: true),
+          );
         case _Action.edit:
           ref.read(composerProvider(roomId).notifier).edit(item);
         case _Action.copyImage:
@@ -226,7 +237,8 @@ class MessageTile extends ConsumerWidget {
         selecting: ref.watch(messageSelectionProvider(room?.roomId ?? '').select((s) => s.isNotEmpty)),
         selectable: false,
         sideTime: formatTime(item.ts),
-        avatar: PersonAvatar(address: log.by, name: log.byName, size: 36, dot: false),
+        mine: item.mine,
+        avatar: t.touch ? null : PersonAvatar(address: log.by, name: log.byName, size: 36, dot: false),
         child: AppBubble(
           mine: item.mine,
           first: true,
@@ -236,7 +248,9 @@ class MessageTile extends ConsumerWidget {
             note: [formatTime(item.ts), if (!log.missed) callDuration(log.duration, l)].join(' · '),
             missed: log.missed,
             again: l.callLogAgain,
-            onAgain: room == null || ref.watch(activeCallProvider) != null ? null : () => callRoom(context, ref, room!),
+            onAgain: room == null || ref.watch(activeCallProvider.select((c) => c?.roomId)) == room!.roomId
+                ? null
+                : () => callRoom(context, ref, room!),
           ),
         ),
       );
@@ -259,13 +273,22 @@ class MessageTile extends ConsumerWidget {
     final flat = room?.kind == RoomKind.channel;
     final saved = room?.kind == RoomKind.saved;
     final group = room?.kind.shared ?? false;
-    final parts = item.kind == ItemKind.message && item.spans.isNotEmpty ? messageParts(item) : null;
+    // The card takes the place of a link sent alone.
+    final onlyInvite = item.spaceInvite?.alone ?? false;
+    final parts = item.kind == ItemKind.message && item.spans.isNotEmpty && !onlyInvite ? messageParts(item) : null;
     final hasText = item.kind != ItemKind.message || parts != null;
     final closed = isClosed(item);
     final bigEmoji = parts != null && item.attachments.isEmpty && isEmojiOnly(messagePlain(item));
     final tapToSelect = selecting && item.state == SendState.sent
         ? () => ref.read(messageSelectionProvider(roomId).notifier).toggle(item.id)
         : null;
+
+    // On a phone, as in Telegram: a long press selects, avatars are only of
+    // others and only where there are several of them.
+    final hold = t.touch && !selecting && item.state == SendState.sent
+        ? () => ref.read(messageSelectionProvider(roomId).notifier).toggle(item.id)
+        : null;
+    final faces = !t.touch || flat || (group && !item.mine);
 
     void personMenu(Offset at) =>
         showPersonMenu(context, ref, address: item.sender, name: item.senderName, at: at, room: room);
@@ -321,13 +344,16 @@ class MessageTile extends ConsumerWidget {
               titleColor: item.mine && !flat ? null : t.colors.link,
             ),
           if (item.sticker case final st?)
-            GestureDetector(
-              onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
-              child: Tooltip(
-                message: st.emoji ?? st.pack.name,
-                child: item.attachments.isEmpty
-                    ? const AppIcon(AppIcons.sticker)
-                    : StickerImage(file: item.attachments.first, size: 160),
+            AppHover(
+              borderRadius: BorderRadius.circular(t.radii.m),
+              child: GestureDetector(
+                onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
+                child: Tooltip(
+                  message: st.emoji ?? st.pack.name,
+                  child: item.attachments.isEmpty
+                      ? const AppIcon(AppIcons.sticker)
+                      : StickerImage(file: item.attachments.first, size: 160),
+                ),
               ),
             )
           else
@@ -338,7 +364,11 @@ class MessageTile extends ConsumerWidget {
                   attachment: a,
                   roomId: roomId,
                   spoiler: item.spoiler,
-                  onMenu: selecting ? null : (at) => _menu(context, ref, at, file: a),
+                  onMenu: selecting
+                      ? null
+                      : hold != null
+                      ? (_) => hold()
+                      : (at) => _menu(context, ref, at, file: a),
                 ),
               ),
           if (item.p2P case final f?)
@@ -347,12 +377,13 @@ class MessageTile extends ConsumerWidget {
               child: P2pFileView(file: f, item: item, roomId: roomId),
             ),
           for (final id in item.youtube) YoutubeCard(videoId: id),
+          if (item.spaceInvite case final i?) SpaceInviteView(invite: i, item: item),
           if (bigEmoji)
             AppBigEmoji(messagePlain(item).trim())
           else if (parts != null)
             AppRichText(
               parts,
-              selectable: !selecting,
+              selectable: !selecting && !t.touch,
               onSelectionChanged: (text) => ref.read(selectedTextProvider(roomId).notifier).set(item.id, text),
               onLink: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
             )
@@ -405,11 +436,20 @@ class MessageTile extends ConsumerWidget {
       selected: picked,
       selectable: item.state == SendState.sent,
       sideTime: formatTime(item.ts),
-      avatar: GestureDetector(
-        onTap: item.mine || selecting ? tapToSelect : () => showPersonCard(context, ref, item.sender),
-        onSecondaryTapUp: selecting ? null : (d) => personMenu(d.globalPosition),
-        child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
-      ),
+      mine: item.mine,
+      onHold: hold,
+      onReply: reactable && !selecting ? () => ref.read(composerProvider(roomId).notifier).reply(item) : null,
+      avatar: !faces
+          ? null
+          : AppHover(
+              circle: true,
+              enabled: !item.mine || selecting,
+              child: GestureDetector(
+                onTap: item.mine || selecting ? tapToSelect : () => showPersonCard(context, ref, item.sender),
+                onSecondaryTapUp: selecting ? null : (d) => personMenu(d.globalPosition),
+                child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
+              ),
+            ),
       hoverAction: reactable
           ? Builder(
               builder: (bctx) => AppIconButton(
@@ -425,7 +465,9 @@ class MessageTile extends ConsumerWidget {
             )
           : null,
       onTap: tapToSelect,
-      onMenu: (at) => selecting ? SelectedMessages(ref, room!).menu(context, at, item) : _menu(context, ref, at),
+      onMenu: (at) => selecting
+          ? SelectedMessages(ref, room!).menu(context, at, item)
+          : _menu(context, ref, at, file: t.touch && item.sticker == null ? item.attachments.singleOrNull : null),
       child: flat
           ? DefaultTextStyle.merge(
               style: t.text.body,

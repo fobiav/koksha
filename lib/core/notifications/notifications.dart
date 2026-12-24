@@ -54,7 +54,7 @@ final appActiveProvider = NotifierProvider<AppActive, bool>(AppActive.new);
 final roomOnScreenProvider = Provider<String?>((ref) {
   return switch (ref.watch(activeWindowProvider)) {
     ChatWindowTarget(:final roomId) => roomId,
-    StreamWindowTarget() || PanelWindowTarget() => null,
+    StreamWindowTarget() || PanelWindowTarget() || PopupWindowTarget() => null,
     null => ref.watch(appActiveProvider) ? ref.watch(selectedRoomProvider) : null,
   };
 });
@@ -120,6 +120,8 @@ final messageNotificationsProvider = Provider<void>((ref) {
     ref.read(onNotificationTapProvider)();
   });
 
+  bool popups() => setting(popupsSetting) && ref.read(appWindowsProvider.notifier).available;
+
   Future<void> tell({
     required String payload,
     required String address,
@@ -135,6 +137,10 @@ final messageNotificationsProvider = Provider<void>((ref) {
     }
     ref.read(flashWindowProvider)();
     if (!setting(notificationsSetting)) return;
+    if (popups()) {
+      ref.read(popupsProvider.notifier).add(payload: payload, address: address, title: title, text: text);
+      return;
+    }
     // The title also has the group after the name; its beginning is enough for
     // the letter.
     final image = address.isEmpty ? null : await ref.read(notificationAvatarProvider)(address, title);
@@ -143,11 +149,24 @@ final messageNotificationsProvider = Provider<void>((ref) {
 
   // Incoming call while the window is not in front.
   ref.listen(incomingCallProvider, (prev, next) async {
+    if (prev != null && prev.callId != next?.callId) ref.read(popupsProvider.notifier).clearFor(prev.roomId);
     if (next == null || prev?.callId == next.callId) return;
     if (ref.read(appActiveProvider)) return;
     ref.read(flashWindowProvider)();
     if (!setting(notificationsSetting)) return;
     final caller = next.members.where((m) => m.user == next.startedBy).firstOrNull?.name ?? next.startedBy;
+    if (popups()) {
+      ref
+          .read(popupsProvider.notifier)
+          .add(
+            payload: next.roomId,
+            address: next.startedBy,
+            title: caller,
+            text: l().callIncoming,
+            life: Notice.callLife,
+          );
+      return;
+    }
     final image = await ref.read(notificationAvatarProvider)(next.startedBy, caller);
     await sys.show(
       id: next.roomId.hashCode & 0x7fffffff,
@@ -189,6 +208,10 @@ final messageNotificationsProvider = Provider<void>((ref) {
         text: setting(notificationPreviewSetting) ? (u.body ?? fallback) : fallback,
       ),
     );
+  });
+  // The app is in front again: everything is seen in it.
+  ref.listen(appActiveProvider, (_, on) {
+    if (on) ref.read(popupsProvider.notifier).clear();
   });
   // The chat was opened by the person: remove its cards.
   ref.listen(roomOnScreenProvider, (_, id) {

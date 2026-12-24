@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_back.dart';
 
 /// A section above the chat (contacts, settings): a window in the centre on a
 /// dimmed background; on a narrow screen it takes the whole window. Closed by
@@ -24,40 +25,43 @@ class AppWindowPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
-      child: Focus(
-        autofocus: true,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final full = box.maxWidth < width + 40;
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(
-                  child: GestureDetector(
-                    onTap: onClose,
-                    child: ColoredBox(color: Colors.black.withValues(alpha: 0.73)),
-                  ),
-                ),
-                Padding(
-                  padding: full ? EdgeInsets.zero : EdgeInsets.all(t.space.xl),
-                  child: ConstrainedBox(
-                    constraints: full
-                        ? const BoxConstraints.expand()
-                        : BoxConstraints(maxWidth: width, maxHeight: height ?? double.infinity),
-                    child: Material(
-                      color: t.colors.window,
-                      clipBehavior: Clip.antiAlias,
-                      elevation: full ? 0 : 24,
-                      borderRadius: BorderRadius.circular(full ? 0 : t.radii.l),
-                      child: _PanelScope(onClose: onClose, child: child),
+    return AppBack(
+      onBack: onClose,
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
+        child: Focus(
+          autofocus: true,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final full = box.maxWidth < width + 40;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: onClose,
+                      child: ColoredBox(color: Colors.black.withValues(alpha: 0.73)),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
+                  Padding(
+                    padding: full ? EdgeInsets.zero : EdgeInsets.all(t.space.xl),
+                    child: ConstrainedBox(
+                      constraints: full
+                          ? const BoxConstraints.expand()
+                          : BoxConstraints(maxWidth: width, maxHeight: height ?? double.infinity),
+                      child: Material(
+                        color: t.colors.window,
+                        clipBehavior: Clip.antiAlias,
+                        elevation: full ? 0 : 24,
+                        borderRadius: BorderRadius.circular(full ? 0 : t.radii.l),
+                        child: _PanelScope(onClose: onClose, child: child),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

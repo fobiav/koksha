@@ -149,11 +149,28 @@ impl Client {
         } else {
             format!("https://{owner}")
         };
-        let frag: String = url::form_urlencoded::Serializer::new(String::new())
-            .append_pair("space", space)
-            .append_pair("code", code)
-            .finish();
+        let mut frag = url::form_urlencoded::Serializer::new(String::new());
+        frag.append_pair("space", space).append_pair("code", code);
+        if let Some(name) = self.room(space).ok().flatten().map(|r| r.title) {
+            frag.append_pair("name", &name);
+        }
+        let frag = frag.finish();
         format!("{base}/join#{frag}")
+    }
+
+    /// Invite a person: a direct message with the link. Returns the direct chat.
+    pub async fn send_space_invite(&self, space: &str, address: &str) -> CoreResult<String> {
+        let invite = self.space_invite(space, false).await?;
+        let dm = self.open_dm(address).await?;
+        self.send_message(
+            &dm,
+            &invite.link,
+            None,
+            None,
+            Vec::new(),
+            Default::default(),
+        )?;
+        Ok(dm)
     }
 
     /// Join a server with channels by a code. Returns the server id.

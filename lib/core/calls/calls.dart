@@ -72,30 +72,36 @@ class KnownCalls extends Notifier<Map<String, CallInfo>> {
 
 final knownCallsProvider = NotifierProvider<KnownCalls, Map<String, CallInfo>>(KnownCalls.new);
 
-/// Calls declined on this device (by `call_id`).
-class DeclinedCalls extends Notifier<Set<String>> {
+/// Calls that no longer ring (by `call_id`): declined here, or I have already
+/// been in them from any device.
+class SilentCalls extends Notifier<Set<String>> {
   @override
   Set<String> build() {
-    ref.watch(clientProvider);
-    return const {};
+    final me = ref.watch(clientProvider)?.me();
+    Iterable<String> mine(Map<String, CallInfo> calls) =>
+        calls.values.where((c) => c.members.any((m) => m.user == me)).map((c) => c.callId);
+    ref.listen(knownCallsProvider, (_, calls) => mine(calls).forEach(add));
+    return {...mine(ref.read(knownCallsProvider))};
   }
 
-  void add(String callId) => state = {...state, callId};
+  void add(String callId) {
+    if (!state.contains(callId)) state = {...state, callId};
+  }
 }
 
-final declinedCallsProvider = NotifierProvider<DeclinedCalls, Set<String>>(DeclinedCalls.new);
+final silentCallsProvider = NotifierProvider<SilentCalls, Set<String>>(SilentCalls.new);
 
 /// Incoming call: it is on, I am not in it from any device, I have not declined
-/// it and am not in another call. Voice channels of servers do not ring: people
+/// it, have not left it and am not in another call. Voice channels of servers do not ring: people
 /// enter them on their own.
 final incomingCallProvider = Provider<CallInfo?>((ref) {
   final client = ref.watch(clientProvider);
   final me = client?.me();
   final active = ref.watch(activeCallProvider);
-  final declined = ref.watch(declinedCallsProvider);
+  final silent = ref.watch(silentCallsProvider);
   if (me == null || active != null) return null;
   for (final call in ref.watch(knownCallsProvider).values) {
-    if (declined.contains(call.callId) || call.startedBy == me) continue;
+    if (silent.contains(call.callId) || call.startedBy == me) continue;
     if (call.members.any((m) => m.user == me)) continue;
     if (client?.room(roomId: call.roomId)?.kind == RoomKind.channel) continue;
     return call;
@@ -256,8 +262,8 @@ class ActiveCall {
 
 /// The device that keeps the key: the one in the call with the smallest
 /// `joined_at`.
-CallMemberInfo? keyHolder(CallInfo call) {
-  final list = [...call.members]
+CallMemberInfo? keyHolder(Iterable<CallMemberInfo> members) {
+  final list = [...members]
     ..sort((a, b) {
       final t = a.joinedAt.compareTo(b.joinedAt);
       return t != 0 ? t : '${a.user}|${a.deviceId}'.compareTo('${b.user}|${b.deviceId}');
@@ -270,6 +276,15 @@ String _id(CallMemberInfo m) => '${m.user}|${m.deviceId}';
 /// How long to wait for the others to get the new key before encrypting with
 /// it.
 const keySwitchDelay = Duration(milliseconds: 600);
+
+/// How often a device without the key asks the others for it, and after how many
+/// requests the first device of those present makes a key itself.
+const keyAskPeriod = Duration(seconds: 2);
+const _keyAsks = 5;
+
+/// Requests for the key: the only messages that go without encryption, there is
+/// nothing in them.
+const _keyTopic = 'key';
 
 /// How long to wait for someone in a direct chat or group before hanging up.
 const aloneLimit = Duration(minutes: 5);
@@ -291,6 +306,14 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// The previous call key: messages sent before the change are still arriving.
   Uint8List? _prevKey;
   Timer? _ping;
+  Timer? _askKey;
+
+  /// Changes of participants are handled one by one: a device that joins while
+  /// the key is being changed gets the new key.
+  Future<void> _keyWork = Future.value();
+
+  /// The last hang-up is still on its way to the server.
+  Future<void>? _leaving;
   Timer? _alone;
   Uint8List? _key;
   int _keyIndex = 0;
@@ -317,6 +340,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         _devices = devices;
         unawaited(_engine?.setDevices(devices).catchError((Object _) {}));
       }
+      _applyMaster();
     });
     // One subscription to both: turning the sound off changes the microphone too.
     ref.listen(_selfProvider, (_, _) => unawaited(_applySelf(ref.read(selfAudioProvider))));
@@ -329,6 +353,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// Holds the system microphone volume while the call is on.
   Microphone? _held;
   CallDevices? _devices;
+
+  void _applyMaster() {
+    final volume = ref.read(settingsProvider.notifier).valueOf(callVolumeSetting) / 100;
+    unawaited(_engine?.setMasterVolume(volume).catchError((Object _) {}));
+  }
 
   CallDevices _callDevices() {
     final s = ref.read(settingsProvider.notifier);
@@ -362,14 +391,15 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final c = _client;
     if (c == null || state != null) return;
     appLog.add('Call', 'joining');
+    await _leaving;
+    if (state != null) return;
     final joined = await c.joinCall(roomId: roomId);
+    ref.read(silentCallsProvider.notifier).add(joined.call.callId);
     final engine = ref.read(callEngineFactoryProvider)();
     _engine = engine;
     final alone = joined.call.members.length == 1;
-    if (alone) {
-      _key = _newKey();
-      _keyIndex = 0;
-    }
+    _key = alone ? _newKey() : null;
+    _keyIndex = 0;
     final self = ref.read(selfAudioProvider);
     state = ActiveCall(
       roomId: roomId,
@@ -418,8 +448,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       'connected, participants: ${joined.call.members.length}, key: ${_key == null ? 'waiting' : 'ready'}',
     );
     if (_key != null && state != null) state = state!.copyWith(phase: CallPhase.live);
+    _requestKey();
     _checkAlone();
     _applyMuted();
+    _applyMaster();
     // Volumes of people from previous calls.
     for (final MapEntry(:key, value: v) in ref.read(callVolumesProvider).entries) {
       final (user, screen) = CallVolumes.parse(key);
@@ -441,6 +473,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   }
 
   void _onData(EngineData d) {
+    if (d.topic == _keyTopic) {
+      unawaited(_answerKey(d.identity));
+      return;
+    }
     final cipher = ref.read(callCipherProvider);
     for (final key in [_key, _prevKey]) {
       if (key == null) continue;
@@ -453,6 +489,50 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       } catch (_) {
         // Not this key: try the previous one.
       }
+    }
+  }
+
+  /// Usually the keeper sends the key by itself. It does not when it has not
+  /// noticed that this device joined: the app was restarted or lost the network,
+  /// and the server still counted it as being in the call.
+  void _requestKey() {
+    if (state == null || _key != null) return;
+    var asked = 0;
+    void ask() {
+      final call = state?.call;
+      if (call == null || _key != null) return _askKey?.cancel();
+      if (asked++ < _keyAsks) {
+        unawaited(_engine?.sendData(_keyTopic, Uint8List(1)).catchError((Object _) {}));
+      } else if (_firstPresent()?.me ?? false) {
+        appLog.add('Call', 'nobody has the key, making a new one');
+        _distributeLater(call, call, keeperGone: true);
+      }
+    }
+
+    _askKey = Timer.periodic(keyAskPeriod, (_) => ask());
+    ask();
+  }
+
+  /// The keeper of those who are really connected ([except] aside): the server
+  /// notices the gone ones late.
+  CallMemberInfo? _firstPresent({String? except}) {
+    final call = state?.call;
+    if (call == null) return null;
+    final present = {for (final p in _engine?.participants ?? const <EngineParticipant>[]) p.identity};
+    return keyHolder(call.members.where((m) => _id(m) != except && (m.me || present.contains(_id(m)))));
+  }
+
+  /// Someone in the call has no key. The core gives it only to devices of the
+  /// call, over an encrypted channel.
+  Future<void> _answerKey(String identity) async {
+    await _keyWork;
+    final s = state;
+    final key = _key;
+    if (s == null || key == null || !(_firstPresent(except: identity)?.me ?? false)) return;
+    try {
+      await _client?.sendCallKey(roomId: s.roomId, callId: s.call.callId, key: key, index: _keyIndex, to: [identity]);
+    } catch (_) {
+      // They will ask again.
     }
   }
 
@@ -484,7 +564,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// Do not answer.
   Future<void> decline(CallInfo call) async {
-    ref.read(declinedCallsProvider.notifier).add(call.callId);
+    ref.read(silentCallsProvider.notifier).add(call.callId);
     await _client?.declineCall(roomId: call.roomId, callId: call.callId);
   }
 
@@ -496,11 +576,16 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     appLog.add('Call', 'left');
     final c = _client;
     _sound(AppSound.leave);
-    await _teardown();
+    final done = Completer<void>();
+    _leaving = done.future;
     try {
+      await _teardown();
       await c?.leaveCall(roomId: s.roomId);
     } catch (_) {
       // The server removes the device by itself once pings stop.
+    } finally {
+      _leaving = null;
+      done.complete();
     }
   }
 
@@ -613,7 +698,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _held = null;
     _ping?.cancel();
     _alone?.cancel();
-    _ping = _alone = null;
+    _askKey?.cancel();
+    _ping = _alone = _askKey = null;
     await _engineSub?.cancel();
     await _dataSub?.cancel();
     _engineSub = null;
@@ -651,14 +737,13 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       case UpdateKind.call:
         final call = u.call;
         if (call == null || call.callId != s.call.callId || !call.members.any((m) => m.me)) {
-          // The call ended or the server removed this device.
-          unawaited(leave());
+          unawaited(_checkRemoved(s));
           return;
         }
         final old = s.call;
         state = s.copyWith(call: call);
         _membersChanged(old, call);
-        unawaited(_distributeKey(old, call));
+        _distributeLater(old, call);
         _checkAlone();
       case UpdateKind.callKey:
         final k = u.callKey;
@@ -699,12 +784,30 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     unawaited(_engine?.setSilenced(muted).catchError((Object _) {}));
   }
 
+  /// The call ended or the server removed this device. Or it is late news of the
+  /// hang-up before this call: the server knows.
+  Future<void> _checkRemoved(ActiveCall s) async {
+    try {
+      final now = await _client?.call(roomId: s.roomId);
+      if (now != null && now.callId == s.call.callId && now.members.any((m) => m.me)) return;
+    } catch (_) {
+      // No answer: trust the news.
+    }
+    if (state?.call.callId == s.call.callId) await leave();
+  }
+
+  void _distributeLater(CallInfo old, CallInfo now, {bool keeperGone = false}) =>
+      unawaited(_keyWork = _keyWork.then((_) => _distributeKey(old, now, keeperGone: keeperGone)));
+
   /// The keeper hands out the key: the current one to new devices, a new one to
   /// everyone after someone leaves.
-  Future<void> _distributeKey(CallInfo old, CallInfo now) async {
+  /// [keeperGone]: nobody answers, see [_requestKey].
+  Future<void> _distributeKey(CallInfo old, CallInfo now, {bool keeperGone = false}) async {
     final c = _client;
-    final holder = keyHolder(now);
-    if (c == null || holder == null || !holder.me) return;
+    bool gone() => state?.call.callId != now.callId;
+    if (c == null || gone()) return;
+    final holder = keeperGone ? _firstPresent() : keyHolder(now.members);
+    if (holder == null || !holder.me) return;
     final before = old.members.map(_id).toSet();
     final after = now.members.map(_id).toSet();
     final left = before.difference(after);
@@ -717,6 +820,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         final index = _key == null ? 0 : (_keyIndex + 1) % 16;
         await c.sendCallKey(roomId: now.roomId, callId: now.callId, key: key, index: index, to: const []);
         await Future<void>.delayed(keySwitchDelay);
+        if (gone()) return;
         _useKey(key, index);
         await _engine?.setKey(key, index);
         if (state != null) state = state!.copyWith(phase: CallPhase.live);

@@ -377,6 +377,12 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> sendScheduledNow({required String id, required String roomId});
 
+  /// Invite a person to a server: a direct message with the link.
+  Future<String> sendSpaceInvite({
+    required String space,
+    required String address,
+  });
+
   /// Send a sticker; returns `txn_id`.
   String sendSticker({
     required String roomId,

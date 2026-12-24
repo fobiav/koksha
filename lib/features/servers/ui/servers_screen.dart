@@ -107,10 +107,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     final list = servers.value ?? const <MyServer>[];
     return AppScaffold(
       title: l.serversTitle,
-      actions: [
-        if (widget.onClose != null)
-          AppIconButton(icon: AppIcons.back, tooltip: l.serversBack, onPressed: widget.onClose),
-      ],
+      actions: [if (widget.onClose case final close?) AppBackButton(tooltip: l.serversBack, onPressed: close)],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

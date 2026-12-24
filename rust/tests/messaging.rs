@@ -805,6 +805,20 @@ async fn spaces_with_channels() {
     })
     .await;
 
+    // An invite to a person is a message with a card.
+    let dm = anna
+        .send_space_invite(&space, boris.me())
+        .await
+        .expect("send the invite");
+    eventually("invite at Boris", || {
+        find_item(&boris, &dm, |i| {
+            i.space_invite
+                .as_ref()
+                .is_some_and(|s| s.space == space && s.name == "Friends" && s.alone)
+        })
+    })
+    .await;
+
     // A channel message is encrypted for all server members.
     boris
         .send_message(&general, "hi all", None, None, vec![], Default::default())

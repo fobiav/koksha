@@ -1,9 +1,14 @@
 // Cards at the top right: messages from other chats while the app window is in
 // front.
 
+import 'dart:math';
+import 'dart:ui' show Size;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../messaging/messaging.dart';
+import '../settings/settings_store.dart';
+import '../windows/windows.dart';
 
 class Notice {
   const Notice({
@@ -12,7 +17,13 @@ class Notice {
     required this.address,
     required this.title,
     required this.text,
+    this.life = messageLife,
   });
+
+  static const messageLife = Duration(seconds: 6);
+
+  /// A call rings for longer than a message is read.
+  static const callLife = Duration(seconds: 40);
 
   final int id;
 
@@ -23,6 +34,9 @@ class Notice {
   final String address;
   final String title;
   final String text;
+
+  /// How long the card stays.
+  final Duration life;
 }
 
 class Notices extends Notifier<List<Notice>> {
@@ -36,8 +50,14 @@ class Notices extends Notifier<List<Notice>> {
     return const [];
   }
 
-  void add({required String payload, required String address, required String title, required String text}) {
-    final n = Notice(id: _next++, payload: payload, address: address, title: title, text: text);
+  void add({
+    required String payload,
+    required String address,
+    required String title,
+    required String text,
+    Duration life = Notice.messageLife,
+  }) {
+    final n = Notice(id: _next++, payload: payload, address: address, title: title, text: text, life: life);
     state = [n, ...state.take(max - 1)];
   }
 
@@ -51,6 +71,29 @@ class Notices extends Notifier<List<Notice>> {
     for (final n in state)
       if (n.payload != payload) n,
   ];
+
+  void clear() => state = const [];
 }
 
 final noticesProvider = NotifierProvider<Notices, List<Notice>>(Notices.new);
+
+/// The same cards in a small window in the corner of the screen, while the app
+/// is not in front (`popupsSetting`).
+final popupsProvider = NotifierProvider<Notices, List<Notice>>(Notices.new);
+
+/// Height of one card in that window.
+const popupHeight = 88.0;
+
+/// The window of [popupsProvider]: open while there are cards, as high as they
+/// are. Lives as long as the app runs.
+final popupWindowProvider = Provider<void>((ref) {
+  void fit() {
+    final windows = ref.read(appWindowsProvider.notifier);
+    final count = ref.read(popupsProvider).length;
+    if (count == 0) return windows.close(const PopupWindowTarget());
+    final height = popupHeight * count * max(1, ref.read(customThemeProvider).textScale);
+    windows.openPopup(Size(popupWidth, height));
+  }
+
+  ref.listen(popupsProvider, (_, _) => fit());
+});

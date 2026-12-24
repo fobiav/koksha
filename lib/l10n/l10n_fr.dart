@@ -1875,6 +1875,14 @@ class L10nFr extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Ajout des stickers';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done sur $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'Pack « $name » ajouté';
   }
@@ -3131,6 +3139,9 @@ class L10nFr extends L10n {
       'Sous le repère de la barre le micro se tait, au-dessus il s\'ouvre';
 
   @override
+  String get settingCallVolume => 'Volume de l\'appel';
+
+  @override
   String get settingMicGain => 'Gain du micro';
 
   @override
@@ -4230,11 +4241,6 @@ class L10nFr extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Ajout impossible : cette personne n\'est ni votre contact ni celui de la personne qui l\'a proposée ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Menu du serveur · propositions : $count';
   }
@@ -5203,4 +5209,34 @@ class L10nFr extends L10n {
 
   @override
   String get callStripShow => 'Afficher les autres';
+
+  @override
+  String get settingPopups => 'Fenêtres propres à Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'Dans le coin de l’écran, quels que soient les réglages de Windows. Désactivé, c’est Windows qui affiche les notifications.';
+
+  @override
+  String get spaceInviteTitle => 'Invitation à un serveur';
+
+  @override
+  String get spaceInviteOpen => 'Ouvrir le serveur';
+
+  @override
+  String get spaceInviteSent => 'Invitation envoyée';
+
+  @override
+  String proposalForward(String name) {
+    return 'Vous ne connaissez pas cette personne : l’invitation est allée à $name, qui peut la transférer';
+  }
+
+  @override
+  String get msgSelectText => 'Sélectionner le texte';
+
+  @override
+  String get attachMedia => 'Photo ou vidéo';
+
+  @override
+  String get attachFile => 'Fichier';
 }

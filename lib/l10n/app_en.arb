@@ -978,6 +978,18 @@
       }
     }
   },
+  "stickerImporting": "Adding stickers",
+  "stickerImported": "{done} of {total}",
+  "@stickerImported": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "stickerAdded": "Pack “{name}” added",
   "@stickerAdded": {
     "placeholders": {
@@ -1778,6 +1790,7 @@
   "settingMicAutoDescription": "The microphone is always open, noise suppression removes silence",
   "settingMicThreshold": "Sensitivity threshold",
   "settingMicThresholdDescription": "Below the mark on the bar the microphone is silent, above it opens",
+  "settingCallVolume": "Call volume",
   "settingMicGain": "Microphone gain",
   "decibels": "{value} dB",
   "@decibels": {
@@ -2404,14 +2417,6 @@
       }
     }
   },
-  "proposalFailed": "Could not add: this person is not a contact of yours or of the one who suggested them ({name})",
-  "@proposalFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "spaceMenuProposals": "Server menu · suggestions: {count}",
   "@spaceMenuProposals": {
     "placeholders": {
@@ -2948,5 +2953,21 @@
   "accountDeleteOld": "The server is too old for this. Update it first.",
   "callSideBySide": "Side by side",
   "callStripHide": "Hide the others",
-  "callStripShow": "Show the others"
+  "callStripShow": "Show the others",
+  "settingPopups": "Pop-ups drawn by Koksha",
+  "settingPopupsDescription": "In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.",
+  "spaceInviteTitle": "Server invite",
+  "spaceInviteOpen": "Open server",
+  "spaceInviteSent": "Invite sent",
+  "proposalForward": "You are not acquainted with this person, so the invite went to {name}: let them forward it",
+  "@proposalForward": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msgSelectText": "Select text",
+  "attachMedia": "Photo or video",
+  "attachFile": "File"
 }

@@ -14,3 +14,11 @@ bool setCaptureProtection({required bool on_}) =>
 
 /// Flash the app button on the taskbar (Windows) until the window is looked at.
 void flashWindow() => RustLib.instance.api.crateApiAppFlashWindow();
+
+/// The mouse is over the "maximise" button drawn by the app (Windows).
+bool mouseOverMaximizeButton() =>
+    RustLib.instance.api.crateApiAppMouseOverMaximizeButton();
+
+/// The system draws the shadow of a window without a system frame (Windows). `window`: its HWND.
+void systemWindowShadow({required PlatformInt64 window}) =>
+    RustLib.instance.api.crateApiAppSystemWindowShadow(window: window);

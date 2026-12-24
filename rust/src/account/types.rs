@@ -63,6 +63,8 @@ pub struct MyProfile {
 /// A server with channels and an invite code to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpaceCode {
+    /// Name of the space, if the link has it.
+    pub name: Option<String>,
     /// `room_id` of the server with channels.
     pub space: String,
     pub code: String,

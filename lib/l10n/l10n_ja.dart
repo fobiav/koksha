@@ -1812,6 +1812,14 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get stickerImporting => 'ステッカーを追加中';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'セット「$name」を追加しました';
   }
@@ -3040,6 +3048,9 @@ class L10nJa extends L10n {
   String get settingMicThresholdDescription => 'バーの印より下ではマイクが閉じ、上では開きます';
 
   @override
+  String get settingCallVolume => '通話の音量';
+
+  @override
   String get settingMicGain => 'マイクの増幅';
 
   @override
@@ -4106,11 +4117,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return '追加できません：あなたの連絡先にも $name さんの連絡先にもいない人です';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'サーバーメニュー · 提案：$count';
   }
@@ -5041,4 +5047,34 @@ class L10nJa extends L10n {
 
   @override
   String get callStripShow => 'ほかを表示';
+
+  @override
+  String get settingPopups => 'Koksha 独自のポップアップ';
+
+  @override
+  String get settingPopupsDescription =>
+      'Windows の通知設定に関係なく画面の隅に表示します。オフにすると Windows が通知を表示します。';
+
+  @override
+  String get spaceInviteTitle => 'サーバーへの招待';
+
+  @override
+  String get spaceInviteOpen => 'サーバーを開く';
+
+  @override
+  String get spaceInviteSent => '招待を送信しました';
+
+  @override
+  String proposalForward(String name) {
+    return 'この人とは知り合いではないため、招待は $name に送信されました。転送してもらってください';
+  }
+
+  @override
+  String get msgSelectText => 'テキストを選択';
+
+  @override
+  String get attachMedia => '写真または動画';
+
+  @override
+  String get attachFile => 'ファイル';
 }

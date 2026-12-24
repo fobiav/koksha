@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 
 /// A button in [AppVoicePanel].
@@ -50,7 +51,7 @@ class AppVoicePanel extends StatelessWidget {
         child: Material(
           color: bg ?? c.surfaceRaised,
           borderRadius: radius,
-          child: InkWell(
+          child: AppInk(
             borderRadius: radius,
             onTap: onTap,
             child: SizedBox(
@@ -76,8 +77,9 @@ class AppVoicePanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
+                child: AppHover(
+                  borderRadius: BorderRadius.circular(t.radii.s),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onOpen,

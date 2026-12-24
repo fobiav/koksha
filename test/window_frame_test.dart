@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_root.dart';
@@ -26,6 +27,9 @@ class _Frame extends ChangeNotifier implements WindowFrame {
   Widget dragArea(Widget child) => child;
   @override
   Widget maximizeArea(Widget child) => child;
+  bool over = false;
+  @override
+  bool overMaximize() => over;
 }
 
 void main() {
@@ -56,5 +60,29 @@ void main() {
     showAppMenu<int>(inner, const Offset(100, 200), const [AppMenuItem(1, 'Item')]).ignore();
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Item')).dy, closeTo(215, 15));
+    // The window is grabbed by the title: the menu closes, a dialog would stay.
+    await tester.tapAt(const Offset(300, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Item'), findsNothing);
+
+    // Windows reports that the mouse left "maximise" while it is still there.
+    Color? fill() => tester
+        .widget<Container>(
+          find.ancestor(of: find.byIcon(AppIcons.windowRestore), matching: find.byType(Container)).first,
+        )
+        .color;
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(300, 300));
+    await mouse.moveTo(tester.getCenter(find.byIcon(AppIcons.windowRestore)));
+    await tester.pump();
+    expect(fill(), isNotNull);
+    frame.over = true;
+    await mouse.moveTo(const Offset(300, 300));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(fill(), isNotNull);
+    frame.over = false;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(fill(), isNull);
+    await mouse.removePointer();
   });
 }

@@ -81,7 +81,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   else
                     Row(
                       children: [
-                        AppIconButton(icon: AppIcons.back, tooltip: l.authBack, onPressed: () => _go(_Mode.login)),
+                        AppBackButton(tooltip: l.authBack, onPressed: () => _go(_Mode.login)),
                         const AppGap.s(),
                         Expanded(child: AppText.heading(_mode == _Mode.recover ? l.recoverTitle : l.restoreTitle)),
                       ],

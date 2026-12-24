@@ -109,7 +109,7 @@ class _YoutubeCardState extends ConsumerState<YoutubeCard> with AutomaticKeepAli
       padding: EdgeInsets.only(top: t.space.xs),
       child: Tooltip(
         message: l.audioPlay,
-        child: InkWell(
+        child: AppInk(
           onTap: _play,
           borderRadius: BorderRadius.circular(t.radii.m),
           child: ClipRRect(

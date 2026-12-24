@@ -102,8 +102,7 @@ class _ChannelList extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              AppIconButton(
-                icon: AppIcons.back,
+              AppBackButton(
                 tooltip: l.spacesBack,
                 onPressed: () => ref.read(selectedSpaceProvider.notifier).select(null),
               ),
@@ -162,7 +161,7 @@ class _ChannelList extends ConsumerWidget {
         selected: ch.roomId == ref.watch(selectedRoomProvider),
         trailing: _ChannelTrailing(channel: ch),
         onTap: () => ch.channel?.voice == true
-            ? enterVoiceChannel(context, ref, ch.roomId)
+            ? startCall(context, ref, ch.roomId)
             : ref.read(selectedRoomProvider.notifier).select(ch.roomId),
         onMenu: (at) => showChannelMenu(context, ref, space, ch, at),
       ),
@@ -190,18 +189,6 @@ List<CallMemberInfo> _uniqueUsers(CallInfo? call) {
     for (final m in call.members)
       if (seen.add(m.user)) m,
   ];
-}
-
-/// Enter a voice channel: open it and join the call. If another call is on,
-/// leave it first.
-Future<void> enterVoiceChannel(BuildContext context, WidgetRef ref, String roomId) async {
-  final active = ref.read(activeCallProvider);
-  if (active?.roomId == roomId) {
-    ref.read(selectedRoomProvider.notifier).select(roomId);
-    return;
-  }
-  if (active != null) await ref.read(activeCallProvider.notifier).leave();
-  if (context.mounted) await startCall(context, ref, roomId);
 }
 
 class _ChannelTrailing extends ConsumerWidget {

@@ -217,6 +217,12 @@ impl KokshaClient {
         on_core(async move { c.space_invite(&space, renew).await }).await
     }
 
+    /// Invite a person to a server: a direct message with the link.
+    pub async fn send_space_invite(&self, space: String, address: String) -> R<String> {
+        let c = self.0.clone();
+        on_core(async move { c.send_space_invite(&space, &address).await }).await
+    }
+
     pub async fn join_space(&self, space: String, code: String) -> R<String> {
         let c = self.0.clone();
         on_core(async move { c.join_space(&space, &code).await }).await

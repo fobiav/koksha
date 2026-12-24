@@ -199,6 +199,9 @@ async fn rights_proposals_and_readers() {
     anna.answer_proposal(&group, &vera_s.address, true)
         .await
         .expect("answer");
+    // Accepting adds nobody without their consent: Vera joins by the invite.
+    assert!(my(&vera).is_none());
+    vera.join_space(&group, &link.code).await.expect("join");
     eventually("server at Vera", || async { my(&vera) }).await;
 
     anna.set_role(&group, &boris_s.address, Role::Admin)

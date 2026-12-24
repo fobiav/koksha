@@ -343,6 +343,7 @@ void paintDrawBackground(Canvas canvas, Size size, DrawBackground bg) {
     ..strokeWidth = max(0.6, k);
   switch (bg.pattern) {
     case DrawPattern.none:
+      break;
     case DrawPattern.dots:
       ink
         ..strokeWidth = 2.4 * k

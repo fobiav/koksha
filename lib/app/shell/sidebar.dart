@@ -81,13 +81,17 @@ class _SidebarState extends ConsumerState<Sidebar> {
     _onQuery('');
   }
 
-  Future<void> _compose(Offset at) async {
+  /// [button]: the round one in the corner, the menu opens above it.
+  Future<void> _compose({Offset at = Offset.zero, Rect? button}) async {
     final l = L10n.of(context);
-    final v = await showAppMenu<_New>(context, at, [
+    final items = [
       AppMenuItem(_New.dm, l.sideNewDm, icon: AppIcons.chat),
       AppMenuItem(_New.group, l.sideNewGroup, icon: AppIcons.group),
       AppMenuItem(_New.find, l.sideFindPerson, icon: AppIcons.search),
-    ]);
+    ];
+    final v = button == null
+        ? await showAppMenu<_New>(context, at, items)
+        : await showAppMenuAbove<_New>(context, button, items);
     if (!mounted) return;
     switch (v) {
       case _New.dm:
@@ -141,17 +145,17 @@ class _SidebarState extends ConsumerState<Sidebar> {
                         onChanged: _onQuery,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    if (searching || !t.touch) const SizedBox(width: 10),
                     if (searching)
                       AppIconButton(icon: AppIcons.close, tooltip: l.authCancel, onPressed: _clear)
-                    else
+                    else if (!t.touch)
                       Builder(
                         builder: (bctx) => AppIconButton(
                           icon: AppIcons.compose,
                           tooltip: l.sideCompose,
                           onPressed: () {
                             final box = bctx.findRenderObject()! as RenderBox;
-                            _compose(box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                            _compose(at: box.localToGlobal(box.size.bottomLeft(Offset.zero)));
                           },
                         ),
                       ),
@@ -174,6 +178,27 @@ class _SidebarState extends ConsumerState<Sidebar> {
                   ? _Found(query: _query.text.trim(), people: _people, onOpened: _clear)
                   : tab == AppSection.spaces
                   ? SpacesTab(autoOpen: !widget.narrow)
+                  : t.touch
+                  ? Stack(
+                      children: [
+                        const Positioned.fill(child: RoomList()),
+                        Positioned(
+                          right: 16,
+                          bottom: 16,
+                          child: Builder(
+                            builder: (bctx) => AppFloatingButton(
+                              main: true,
+                              icon: AppIcons.compose,
+                              tooltip: l.sideCompose,
+                              onPressed: () {
+                                final box = bctx.findRenderObject()! as RenderBox;
+                                _compose(button: box.localToGlobal(Offset.zero) & box.size);
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
                   : const RoomList(),
             ),
             const AppThemeSpot(AppThemePart.panel, child: _CallStatus()),

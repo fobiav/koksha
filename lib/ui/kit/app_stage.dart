@@ -54,9 +54,18 @@ class AppStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 8, children: buttons);
+    // On a phone always one row, smaller when it does not fit.
+    final row = context.tokens.touch
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, spacing: 14, children: buttons),
+            ),
+          )
+        : Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 8, children: buttons);
     return Theme(
-      data: buildThemeData(tokensFor(AppThemeId.dark)),
+      data: buildThemeData(tokensFor(AppThemeId.dark).copyWith(touch: context.tokens.touch)),
       child: Container(
         color: over ? const Color(0xFF000000) : const Color(0xFF0B0D10),
         height: height,
@@ -116,7 +125,7 @@ class AppStage extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onVerticalDragUpdate: (d) => resize(d.delta.dy),
                     onVerticalDragEnd: (_) => onResizeEnd?.call(),
-                    child: const SizedBox(height: 6),
+                    child: SizedBox(height: context.tokens.touch ? 18 : 6),
                   ),
                 ),
             ],

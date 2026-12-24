@@ -155,6 +155,35 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
     super.dispose();
   }
 
+  /// A phone: only icons fit.
+  Widget _icons(BuildContext context, SelectedMessages selected, int count) {
+    final l = L10n.of(context);
+    final one = selected.items.length == 1 ? selected.items.single : null;
+    final mode = ref.read(composerProvider(widget.room.roomId).notifier);
+    void then(void Function(TimelineItem) act) {
+      act(one!);
+      selected.cancel();
+    }
+
+    return Row(
+      children: [
+        AppIconButton(icon: AppIcons.close, tooltip: l.commonCancel, onPressed: selected.cancel),
+        const AppGap.m(),
+        Expanded(child: AppText.heading('$count', maxLines: 1)),
+        if (one != null && one.kind == ItemKind.message && canWrite(widget.room)) ...[
+          AppIconButton(icon: AppIcons.reply, tooltip: l.msgReply, onPressed: () => then(mode.reply)),
+          if (canEdit(one)) AppIconButton(icon: AppIcons.edit, tooltip: l.msgEdit, onPressed: () => then(mode.edit)),
+        ],
+        if (selected.canCopy)
+          AppIconButton(icon: AppIcons.copy, tooltip: l.msgCopy, onPressed: () => selected.copy(context)),
+        if (selected.canForward)
+          AppIconButton(icon: AppIcons.forward, tooltip: l.msgForward, onPressed: () => selected.forward(context)),
+        if (selected.canDelete)
+          AppIconButton(icon: AppIcons.delete, tooltip: l.msgDelete, onPressed: () => selected.delete(context)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
@@ -163,34 +192,39 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
     final count = ref.watch(messageSelectionProvider(roomId)).length;
     ref.watch(timelineProvider(roomId));
     final selected = SelectedMessages(ref, widget.room);
-    return Focus(
-      focusNode: _focus,
-      child: Container(
-        height: chatHeaderHeight,
-        padding: EdgeInsets.symmetric(horizontal: t.space.l),
-        decoration: BoxDecoration(
-          color: t.colors.surface,
-          border: Border(bottom: BorderSide(color: t.colors.border)),
-        ),
-        child: Row(
-          children: [
-            AppButton(
-              label: l.msgForward,
-              icon: AppIcons.forward,
-              variant: AppButtonVariant.primary,
-              onPressed: selected.canForward ? () => selected.forward(context) : null,
-            ),
-            const AppGap.s(),
-            AppButton(
-              label: l.msgDelete,
-              icon: AppIcons.delete,
-              variant: AppButtonVariant.danger,
-              onPressed: selected.canDelete ? () => selected.delete(context) : null,
-            ),
-            const AppGap.m(),
-            Expanded(child: AppText.muted(l.msgSelectedCount(count), maxLines: 1)),
-            AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: selected.cancel),
-          ],
+    return AppBack(
+      onBack: ref.read(messageSelectionProvider(roomId).notifier).clear,
+      child: Focus(
+        focusNode: _focus,
+        child: Container(
+          height: chatHeaderHeight,
+          padding: EdgeInsets.symmetric(horizontal: t.touch ? 6 : t.space.l),
+          decoration: BoxDecoration(
+            color: t.colors.surface,
+            border: Border(bottom: BorderSide(color: t.colors.border)),
+          ),
+          child: t.touch
+              ? _icons(context, selected, count)
+              : Row(
+                  children: [
+                    AppButton(
+                      label: l.msgForward,
+                      icon: AppIcons.forward,
+                      variant: AppButtonVariant.primary,
+                      onPressed: selected.canForward ? () => selected.forward(context) : null,
+                    ),
+                    const AppGap.s(),
+                    AppButton(
+                      label: l.msgDelete,
+                      icon: AppIcons.delete,
+                      variant: AppButtonVariant.danger,
+                      onPressed: selected.canDelete ? () => selected.delete(context) : null,
+                    ),
+                    const AppGap.m(),
+                    Expanded(child: AppText.muted(l.msgSelectedCount(count), maxLines: 1)),
+                    AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: selected.cancel),
+                  ],
+                ),
         ),
       ),
     );

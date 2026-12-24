@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 
@@ -113,9 +114,8 @@ class AppFold extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InkWell(
+            AppInk(
               borderRadius: radius,
-              hoverColor: t.colors.hover,
               onTap: onToggle,
               onHover: (on) => on ? onHover?.call() : null,
               child: Padding(

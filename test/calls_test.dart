@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import 'package:koksha/core/calls/call_stats.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
+import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
@@ -19,12 +21,23 @@ import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/calls/ui/call_actions.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
+import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
+import 'package:koksha/features/settings/ui/settings_list.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart'
-    show AppDrawSurface, AppEqualizer, AppPreviewTile, AppVideoTile, boardAspect, DrawStroke, DrawTool;
+    show
+        AppDrawSurface,
+        AppEqualizer,
+        AppPreviewTile,
+        AppSelect,
+        AppSlider,
+        AppVideoTile,
+        DrawStroke,
+        DrawTool,
+        boardAspect;
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -106,6 +119,7 @@ void main() {
         callRecorderProvider.overrideWithValue(recorder),
         remoteInputProvider.overrideWithValue(input),
         miniWindowProvider.overrideWithValue(mini.add),
+        desktopShellProvider.overrideWithValue(null),
         windowBackendProvider.overrideWithValue(windows),
         screenOverlayProvider.overrideWithValue(overlay ?? FakeOverlay()),
         recordingsDirProvider.overrideWithValue(() async => Directory.systemTemp.createTempSync('rec')),
@@ -131,7 +145,7 @@ void main() {
 
   test('the key keeper is the device that joined before all others', () {
     final call = callOf([member(bob, 'B', 20), member(me, 'A', 10, self: true)]);
-    expect(keyHolder(call)?.user, me);
+    expect(keyHolder(call.members)?.user, me);
   });
 
   test('the first in the call makes the key and hands it to those who join, a new one after someone leaves', () async {
@@ -191,6 +205,96 @@ void main() {
     expect(client.calls, contains('leave !r'));
   });
 
+  ClientUpdate keyUpdate(Uint8List key, int index) => ClientUpdate(
+    kind: UpdateKind.callKey,
+    roomId: '!r',
+    users: const [],
+    callKey: CallKey(roomId: '!r', callId: 'c1', key: key, index: index, sender: bob, senderDevice: 'B'),
+  );
+
+  EngineParticipant present(String identity) => EngineParticipant(
+    identity: identity,
+    local: identity.startsWith(me),
+    speaking: false,
+    micOn: true,
+    cameraOn: false,
+    screenOn: false,
+  );
+
+  test('came back to the call unnoticed: asks for the key until it comes', () async {
+    final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) =>
+        JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    expect(engine.sent.single.$1, 'key');
+    await Future<void>.delayed(keyAskPeriod + const Duration(milliseconds: 100));
+    expect(engine.sent, hasLength(2));
+
+    client.push(keyUpdate(Uint8List(32), 4));
+    await flush();
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+    await Future<void>.delayed(keyAskPeriod + const Duration(milliseconds: 100));
+    expect(engine.sent, hasLength(2), reason: 'no more questions');
+  });
+
+  test('the key is given to those who ask, by the first of those present', () async {
+    const eve = 'eve@example.org';
+    final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true), member(eve, 'E', 30)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [present('$me|A'), present('$bob|B'), present('$eve|E')];
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(keyUpdate(Uint8List(32), 4));
+    await flush();
+
+    engine.receive('$eve|E', 'key', Uint8List(1));
+    await flush();
+    expect(client.sentKeys, isEmpty, reason: 'Bob is the keeper');
+
+    engine.receive('$bob|B', 'key', Uint8List(1));
+    await flush();
+    expect(client.sentKeys.single.to, ['$bob|B']);
+    expect(client.sentKeys.single.index, 4);
+
+    // Bob is gone, the server has not noticed yet.
+    engine.people = [present('$me|A'), present('$eve|E')];
+    engine.receive('$eve|E', 'key', Uint8List(1));
+    await flush();
+    expect(client.sentKeys.last.to, ['$eve|E']);
+  });
+
+  test('left and came back while the key was being changed: gets the new key', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)])));
+    await flush();
+    client.push(callUpdate(alone));
+    await flush();
+    client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 30)])));
+    await Future<void>.delayed(keySwitchDelay + const Duration(milliseconds: 100));
+    expect(client.sentKeys.last.to, ['$bob|B']);
+    expect(client.sentKeys.last.index, 1);
+    expect(client.sentKeys.last.key, engine.keys.single.$1);
+  });
+
+  test('late news of the previous hang-up does not end the call', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.serverCall = alone;
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(callUpdate(null));
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider), isNotNull);
+  });
+
   test('an incoming call is shown, declining hides it', () async {
     final c = container();
     client.push(callUpdate(callOf([member(bob, 'B', 10)], startedBy: bob)));
@@ -201,6 +305,29 @@ void main() {
     await c.read(activeCallProvider.notifier).decline(incoming!);
     expect(c.read(incomingCallProvider), isNull);
     expect(client.calls, contains('decline c1'));
+  });
+
+  test('a call I have left does not ring again, also when I was in it from another device', () async {
+    final both = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) =>
+        JoinedCall(call: both, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    c.listen(incomingCallProvider, (_, _) {});
+    await c.read(activeCallProvider.notifier).join('!r');
+    await c.read(activeCallProvider.notifier).leave();
+    final left = callOf([member(bob, 'B', 10)], startedBy: bob);
+    client.push(callUpdate(left));
+    await flush();
+    expect(c.read(incomingCallProvider), isNull);
+    expect(c.read(knownCallsProvider), contains('!r'), reason: 'the way back stays in the chat');
+
+    final other = container();
+    other.listen(incomingCallProvider, (_, _) {});
+    client.push(callUpdate(callOf([member(bob, 'B', 10), member(me, 'Phone', 20)], startedBy: bob)));
+    await flush();
+    client.push(callUpdate(left));
+    await flush();
+    expect(other.read(incomingCallProvider), isNull);
   });
 
   test('microphone processing from settings, sharing a window with sound', () async {
@@ -1125,11 +1252,20 @@ void main() {
     await tester.runAsync(() => c.read(activeCallProvider.notifier).leave());
     await step();
 
+    // From a voice channel straight to the call: the channel is left by itself.
     client.push(callUpdate(callOf([member(bob, 'B', 10)], startedBy: bob)));
     await step();
-    await tester.tap(find.text('call'));
+    unawaited(c.read(activeCallProvider.notifier).join('!voice'));
+    await step();
+    expect(c.read(activeCallProvider)?.roomId, '!voice');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('call'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
     await step();
     expect(find.text('Call?'), findsNothing);
+    expect(client.calls, contains('leave !voice'));
+    expect(c.read(activeCallProvider)?.roomId, '!r');
     expect(engine.connected, isTrue);
     await tester.runAsync(() => c.read(activeCallProvider.notifier).leave());
     await step();
@@ -1246,11 +1382,86 @@ void main() {
     for (final tip in ['Stream volume', 'Separate window', 'Exit full screen']) {
       expect(find.byTooltip(tip), findsOneWidget, reason: tip);
     }
+    // Holding the left button on "Hang up" is a press that has not ended: no
+    // menu, and moving away cancels it.
+    final mouse = await tester.startGesture(tester.getCenter(find.byTooltip('Hang up')), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(Slider), findsNothing);
+    await mouse.moveBy(const Offset(0, -200));
+    await mouse.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(Slider), findsNothing);
+    expect(c.read(activeCallProvider), isNotNull);
+    // The same on the picture itself.
+    final held = await tester.startGesture(const Offset(500, 400), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    await held.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(Slider), findsNothing);
     await tester.tapAt(const Offset(500, 400), buttons: 2);
     await tester.pumpAndSettle();
     expect(find.byType(Slider), findsNWidgets(2));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the shared board in full screen: the drawing tools, Esc and the closed board', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true)];
+    final c = container();
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.changesForTest();
+    c.read(drawingProvider.notifier).openBoard(true);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Material(
+            child: Consumer(
+              builder: (_, ref, _) => ref.watch(fullscreenStreamProvider) == boardTarget
+                  ? const FullscreenBoardView()
+                  : CallPanel(call: ref.watch(activeCallProvider)!),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Full screen').first);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FullscreenBoardView), findsOneWidget);
+    expect(find.byType(CallDrawToolbar), findsOneWidget);
+    // Nothing lies over the board while drawing.
+    final board = tester.getRect(find.byType(AppDrawSurface));
+    expect(board.overlaps(tester.getRect(find.byTooltip('Hang up'))), isFalse);
+    expect(board.overlaps(tester.getRect(find.byType(CallDrawToolbar))), isFalse);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(FullscreenBoardView), findsNothing);
+
+    // The closed board returns the window by itself.
+    c.read(fullscreenStreamProvider.notifier).set(boardTarget);
+    c.read(drawingProvider.notifier).openBoard(false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.read(fullscreenStreamProvider), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -1370,10 +1581,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.camera, isNull);
 
-    // Microphone: a short menu on the button.
+    // Microphone: a small panel above the button, applied at once, the devices
+    // in drop-down lists.
     await tester.tap(find.byTooltip('Microphone settings'));
     await tester.pumpAndSettle();
     expect(find.text('All settings and microphone test'), findsOneWidget);
+    final panel = find.ancestor(of: find.byType(SettingsList), matching: find.byType(SingleChildScrollView)).first;
+    final gear = tester.getRect(find.byTooltip('Microphone settings').first);
+    expect(tester.getRect(panel).overlaps(gear), isFalse, reason: 'the panel is beside the button');
+    expect(tester.getRect(panel).bottom, lessThanOrEqualTo(600));
+    expect(find.byType(AppSelect<String>), findsNWidgets(2));
+    tester.widget<AppSlider>(find.byType(AppSlider).first).onChanged!(50);
+    await tester.pumpAndSettle();
+    expect(engine.master, 0.5);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.text('All settings and microphone test'), findsNothing);

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/windows/ui/panel_window.dart';
 import 'package:koksha/l10n/l10n.dart';
+import 'package:koksha/ui/kit/draw/draw_painter.dart';
 import 'package:koksha/ui/kit/draw/draw_smooth.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
@@ -42,6 +43,17 @@ class _Local implements DrawActions {
 }
 
 void main() {
+  test('a board without a pattern is one colour', () {
+    int points(DrawPattern pattern) {
+      final canvas = TestRecordingCanvas();
+      paintDrawBackground(canvas, const Size(320, 180), DrawBackground(pattern: pattern));
+      return canvas.invocations.length;
+    }
+
+    expect(points(DrawPattern.none), 1);
+    expect(points(DrawPattern.dots), 2);
+  });
+
   late DrawBoard board;
   late _Local actions;
 

@@ -160,7 +160,8 @@ class RoomList extends ConsumerWidget {
     final others = rooms.where((r) => r.kind != RoomKind.saved).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(6),
+      // On a phone the last chat is not under the round button.
+      padding: t.touch ? const EdgeInsets.only(bottom: 84) : const EdgeInsets.all(6),
       children: [
         for (final r in requests)
           ContactRequestCard(

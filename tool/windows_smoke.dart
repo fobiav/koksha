@@ -14,10 +14,12 @@ import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_windows_host.dart';
 import 'package:koksha/core/accounts/accounts.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/notifications/notifications.dart';
 import 'package:koksha/core/windows/native_windows.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nativeapi/nativeapi.dart' as na;
 
 final _log = StringBuffer();
 var _failed = false;
@@ -29,33 +31,64 @@ void _check(String what, bool ok) {
 
 Future<void> _pause([int ms = 1500]) => Future<void>.delayed(Duration(milliseconds: ms));
 
+int _count<T extends Widget>() {
+  var n = 0;
+  void visit(Element e) {
+    if (e.widget is T) n++;
+    e.visitChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(visit);
+  return n;
+}
+
 Future<void> _run(ProviderContainer c) async {
   const chat = ChatWindowTarget('!smoke');
   const stream = StreamWindowTarget('smoke|A', screen: true);
   final windows = c.read(appWindowsProvider.notifier);
-  OpenWindow? find(WindowTarget t) => c.read(appWindowsProvider).where((o) => o.target == t).firstOrNull;
+  OpenWindow? opened(WindowTarget t) => c.read(appWindowsProvider).where((o) => o.target == t).firstOrNull;
   int views() => WidgetsBinding.instance.platformDispatcher.views.length;
 
   await _pause();
   _check('separate windows are available', windows.available);
   _check('one window at first', views() == 1);
+
+  // Notifications in the corner, with the main window in the tray.
+  const popup = PopupWindowTarget();
+  c.listen(popupWindowProvider, (_, _) {});
+  final main = na.WindowManager.instance.getCurrent();
+  main?.hide();
+  await _pause();
+  final popups = c.read(popupsProvider.notifier);
+  popups.add(payload: '!1', address: '', title: 'Anna', text: 'Hello');
+  await _pause(500);
+  _check('notification window is open', views() == 2 && opened(popup) != null);
+  popups.add(payload: '!2', address: '', title: 'Boris', text: 'Hi');
+  await _pause();
+  _check('both cards are drawn', _count<AppNoticeCard>() == 2);
+  _check('notifications do not take the focus', !(opened(popup)?.active ?? true));
+  await _pause(6500);
+  _check('notifications go away by themselves', views() == 1 && opened(popup) == null);
+  main?.show();
+  await _pause();
+
   windows.open(chat, 'Chat');
   await _pause();
-  _check('chat window is open', views() == 2 && find(chat) != null);
-  _check('chat window has focus', find(chat)?.active ?? false);
+  _check('chat window is open', views() == 2 && opened(chat) != null);
+  _check('chat window has focus', opened(chat)?.active ?? false);
   windows.setOnTop(chat, true);
   windows.open(stream, 'Stream');
   await _pause();
   _check('stream window is open', views() == 3);
-  _check('focus moved to the stream', (find(stream)?.active ?? false) && !(find(chat)?.active ?? true));
+  _check('focus moved to the stream', (opened(stream)?.active ?? false) && !(opened(chat)?.active ?? true));
   windows.open(chat, 'Chat');
   await _pause();
-  _check('opening again brings the window forward', views() == 3 && (find(chat)?.active ?? false));
+  _check('opening again brings the window forward', views() == 3 && (opened(chat)?.active ?? false));
   // A pause for a screenshot.
   await _pause(6000);
   windows.close(stream);
   await _pause();
-  _check('stream is closed', views() == 2 && find(stream) == null);
+  _check('stream is closed', views() == 2 && opened(stream) == null);
   windows.close(chat);
   await _pause();
   _check('chat is closed, the main window stays', views() == 1 && c.read(appWindowsProvider).isEmpty);

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_badge.dart';
 import 'app_icon.dart';
+import 'app_long_press.dart';
 
 /// A row of the chat and server list: a 48 avatar, name and time, preview and
 /// counter. The selected one is filled with the accent.
@@ -74,88 +75,101 @@ class _AppChatRowState extends State<AppChatRow> {
       cursor: w.onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: w.onTap,
-        onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-        onLongPressStart: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-        child: Container(
-          height: t.compact ? 48 : 64,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: on ? c.rowActive : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
-            borderRadius: BorderRadius.circular(t.radii.m * 1.25),
-          ),
-          child: Row(
-            children: [
-              t.compact ? SizedBox.square(dimension: 38, child: FittedBox(child: w.avatar)) : w.avatar,
-              SizedBox(width: t.space.m),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      children: [
-                        if (w.titleIcon != null) ...[
-                          Icon(
-                            w.titleIcon,
-                            size: 15,
-                            color: on ? c.onAccent : (w.accentTitle ? c.success : c.textMuted),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Expanded(
-                          child: Text(
-                            w.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.text.bodyStrong.copyWith(color: titleColor, height: 1.3),
-                          ),
-                        ),
-                        if (w.muted) ...[const SizedBox(width: 4), Icon(AppIcons.muted, size: 13, color: faint)],
-                        if (w.ticks != null) ...[
-                          const SizedBox(width: 6),
-                          Icon(w.ticks, size: 13, color: on ? c.onAccent : c.textMuted),
-                        ],
-                        if (w.time != null) ...[
-                          const SizedBox(width: 5),
-                          Text(w.time!, style: t.text.caption.copyWith(color: soft)),
-                        ],
-                        if (w.mark != null) ...[const SizedBox(width: 6), Icon(w.mark, size: 15, color: c.warning)],
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                if (w.previewLabel case final label?)
-                                  TextSpan(
-                                    text: '$label ',
-                                    style: TextStyle(color: on ? c.onAccent : c.danger),
-                                  ),
-                                TextSpan(text: w.preview),
-                              ],
+      child: AppLongPress(
+        onMenu: w.onMenu,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: w.onTap,
+          onTapDown: t.touch ? (_) => setState(() => _hover = true) : null,
+          onTapUp: t.touch ? (_) => setState(() => _hover = false) : null,
+          onTapCancel: t.touch ? () => setState(() => _hover = false) : null,
+          onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
+          child: Container(
+            height: t.compact ? t.tapHeight(48, 56) : t.tapHeight(64, 72),
+            padding: EdgeInsets.symmetric(horizontal: t.touch ? 12 : 10),
+            decoration: BoxDecoration(
+              color: on ? c.rowActive : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
+              borderRadius: t.touch ? null : BorderRadius.circular(t.radii.m * 1.25),
+            ),
+            child: Row(
+              children: [
+                if (t.compact)
+                  SizedBox.square(
+                    dimension: t.touch ? 44 : 38,
+                    child: FittedBox(child: w.avatar),
+                  )
+                else if (t.touch)
+                  SizedBox.square(dimension: 54, child: FittedBox(child: w.avatar))
+                else
+                  w.avatar,
+                SizedBox(width: t.space.m),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        children: [
+                          if (w.titleIcon != null) ...[
+                            Icon(
+                              w.titleIcon,
+                              size: 15,
+                              color: on ? c.onAccent : (w.accentTitle ? c.success : c.textMuted),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: (t.compact ? t.text.caption : t.text.muted).copyWith(color: soft),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              w.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.text.bodyStrong.copyWith(color: titleColor, height: 1.3),
+                            ),
                           ),
-                        ),
-                        if (w.unread > 0 || w.markedUnread) ...[
-                          const SizedBox(width: 6),
-                          AppBadge(count: w.unread, muted: w.muted, inverted: on),
-                        ] else if (w.pinned) ...[
-                          const SizedBox(width: 6),
-                          Transform.rotate(angle: 0.61, child: Icon(AppIcons.pin, size: 14, color: faint)),
+                          if (w.muted) ...[const SizedBox(width: 4), Icon(AppIcons.muted, size: 13, color: faint)],
+                          if (w.ticks != null) ...[
+                            const SizedBox(width: 6),
+                            Icon(w.ticks, size: 13, color: on ? c.onAccent : c.textMuted),
+                          ],
+                          if (w.time != null) ...[
+                            const SizedBox(width: 5),
+                            Text(w.time!, style: t.text.caption.copyWith(color: soft)),
+                          ],
+                          if (w.mark != null) ...[const SizedBox(width: 6), Icon(w.mark, size: 15, color: c.warning)],
                         ],
-                      ],
-                    ),
-                  ],
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  if (w.previewLabel case final label?)
+                                    TextSpan(
+                                      text: '$label ',
+                                      style: TextStyle(color: on ? c.onAccent : c.danger),
+                                    ),
+                                  TextSpan(text: w.preview),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: (t.compact ? t.text.caption : t.text.muted).copyWith(color: soft),
+                            ),
+                          ),
+                          if (w.unread > 0 || w.markedUnread) ...[
+                            const SizedBox(width: 6),
+                            AppBadge(count: w.unread, muted: w.muted, inverted: on),
+                          ] else if (w.pinned) ...[
+                            const SizedBox(width: 6),
+                            Transform.rotate(angle: 0.61, child: Icon(AppIcons.pin, size: 14, color: faint)),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

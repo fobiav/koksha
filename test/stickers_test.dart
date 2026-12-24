@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/notice_stack.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/features/chats/ui/youtube_card.dart';
+import 'package:koksha/features/settings/ui/stickers_panel.dart';
 import 'package:koksha/ui/kit/kit.dart';
+import 'package:material_ui/material_ui.dart' show Positioned, SingleChildScrollView, Stack;
 
 import 'support/fake_client.dart';
 
@@ -111,6 +116,47 @@ void main() {
     await _pump(tester);
     expect(find.byTooltip('😺'), findsNothing);
     expect(client.prefs['favorite_stickers'], isNull);
+  });
+
+  testWidgets('a pack from Telegram is added in the background, with progress', (tester) async {
+    final done = Completer<StickerPackRef>();
+    final client = FakeClient()
+      ..roomList = [_room()]
+      ..packs = {_mine: const []}
+      ..telegramImport = done;
+    await pumpWithClient(
+      tester,
+      client,
+      const Stack(
+        children: [
+          SingleChildScrollView(child: StickersPanel()),
+          Positioned(top: 0, right: 0, child: NoticeStack()),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Pack from Telegram'));
+    await _pump(tester);
+    await tester.enterText(find.byType(AppTextField).last, 't.me/addstickers/cats');
+    await tester.tap(find.text('Import').last);
+    await _pump(tester);
+    // The window is gone, the card shows how it goes.
+    expect(find.text('Stickers from Telegram'), findsNothing);
+    expect(find.text('Adding stickers'), findsOneWidget);
+    client.push(
+      const ClientUpdate(
+        kind: UpdateKind.stickerImport,
+        roomId: 't.me/addstickers/cats',
+        users: [],
+        title: 'Cats',
+        body: '30/60',
+      ),
+    );
+    await _pump(tester);
+    expect(find.text('30 of 60'), findsOneWidget);
+    expect(tester.widget<AppProgress>(find.byType(AppProgress)).value, 0.5);
+    done.complete(_mine);
+    await _pump(tester);
+    expect(find.byType(AppProgress), findsNothing);
   });
 
   testWidgets('a pack from Telegram is updated from its menu', (tester) async {

@@ -1858,6 +1858,14 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get stickerImporting => 'Adding stickers';
+
+  @override
+  String stickerImported(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
   String stickerAdded(String name) {
     return 'Pack “$name” added';
   }
@@ -3107,6 +3115,9 @@ class L10nEn extends L10n {
       'Below the mark on the bar the microphone is silent, above it opens';
 
   @override
+  String get settingCallVolume => 'Call volume';
+
+  @override
   String get settingMicGain => 'Microphone gain';
 
   @override
@@ -4197,11 +4208,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Could not add: this person is not a contact of yours or of the one who suggested them ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Server menu · suggestions: $count';
   }
@@ -5163,4 +5169,34 @@ class L10nEn extends L10n {
 
   @override
   String get callStripShow => 'Show the others';
+
+  @override
+  String get settingPopups => 'Pop-ups drawn by Koksha';
+
+  @override
+  String get settingPopupsDescription =>
+      'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.';
+
+  @override
+  String get spaceInviteTitle => 'Server invite';
+
+  @override
+  String get spaceInviteOpen => 'Open server';
+
+  @override
+  String get spaceInviteSent => 'Invite sent';
+
+  @override
+  String proposalForward(String name) {
+    return 'You are not acquainted with this person, so the invite went to $name: let them forward it';
+  }
+
+  @override
+  String get msgSelectText => 'Select text';
+
+  @override
+  String get attachMedia => 'Photo or video';
+
+  @override
+  String get attachFile => 'File';
 }

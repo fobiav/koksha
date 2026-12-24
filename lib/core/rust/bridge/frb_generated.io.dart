@@ -296,6 +296,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpaceCode dco_decode_box_autoadd_space_code(dynamic raw);
 
   @protected
+  SpaceInviteCard dco_decode_box_autoadd_space_invite_card(dynamic raw);
+
+  @protected
   SshLogin dco_decode_box_autoadd_ssh_login(dynamic raw);
 
   @protected
@@ -689,6 +692,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpaceCode? dco_decode_opt_box_autoadd_space_code(dynamic raw);
 
   @protected
+  SpaceInviteCard? dco_decode_opt_box_autoadd_space_invite_card(dynamic raw);
+
+  @protected
   StickerInfo? dco_decode_opt_box_autoadd_sticker_info(dynamic raw);
 
   @protected
@@ -861,6 +867,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SpaceCode dco_decode_space_code(dynamic raw);
+
+  @protected
+  SpaceInviteCard dco_decode_space_invite_card(dynamic raw);
 
   @protected
   SpaceInviteLink dco_decode_space_invite_link(dynamic raw);
@@ -1187,6 +1196,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SpaceCode sse_decode_box_autoadd_space_code(SseDeserializer deserializer);
+
+  @protected
+  SpaceInviteCard sse_decode_box_autoadd_space_invite_card(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SshLogin sse_decode_box_autoadd_ssh_login(SseDeserializer deserializer);
@@ -1656,6 +1670,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SpaceInviteCard? sse_decode_opt_box_autoadd_space_invite_card(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   StickerInfo? sse_decode_opt_box_autoadd_sticker_info(
     SseDeserializer deserializer,
   );
@@ -1850,6 +1869,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SpaceCode sse_decode_space_code(SseDeserializer deserializer);
+
+  @protected
+  SpaceInviteCard sse_decode_space_invite_card(SseDeserializer deserializer);
 
   @protected
   SpaceInviteLink sse_decode_space_invite_link(SseDeserializer deserializer);
@@ -2282,6 +2304,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_space_code(
     SpaceCode self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_space_invite_card(
+    SpaceInviteCard self,
     SseSerializer serializer,
   );
 
@@ -2897,6 +2925,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_space_invite_card(
+    SpaceInviteCard? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_sticker_info(
     StickerInfo? self,
     SseSerializer serializer,
@@ -3126,6 +3160,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_space_code(SpaceCode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_space_invite_card(
+    SpaceInviteCard self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_space_invite_link(

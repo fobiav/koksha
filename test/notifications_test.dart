@@ -5,8 +5,10 @@ import 'package:koksha/core/notifications/notifications.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/sound/sounds.dart';
+import 'package:koksha/core/windows/windows.dart';
 
 import 'support/fake_client.dart';
+import 'support/fake_windows.dart';
 
 class FakeNotifications implements SystemNotifications {
   final shown = <({int id, String title, String body, String payload, String? image})>[];
@@ -60,12 +62,14 @@ void main() {
   late int taps;
   late int flashes;
   late FakeSounds sounds;
+  late FakeWindows windows;
 
   ProviderContainer container() {
     final c = ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(client),
         systemNotificationsProvider.overrideWithValue(sys),
+        windowBackendProvider.overrideWithValue(windows),
         soundPlayerProvider.overrideWithValue(sounds),
         flashWindowProvider.overrideWithValue(() => flashes++),
         notificationAvatarProvider.overrideWithValue((address, name) async => '/tmp/$address.png'),
@@ -75,11 +79,13 @@ void main() {
     addTearDown(c.dispose);
     // As in the app: the service is on while someone watches it.
     c.listen(messageNotificationsProvider, (_, _) {});
+    c.listen(popupWindowProvider, (_, _) {});
     return c;
   }
 
   setUp(() {
     client = FakeClient();
+    windows = FakeWindows();
     sys = FakeNotifications();
     taps = 0;
     flashes = 0;
@@ -154,5 +160,27 @@ void main() {
     await flush();
     expect(sys.shown, isEmpty);
     expect(flashes, 0);
+  });
+
+  test('own popups instead of the system ones', () async {
+    final c = container();
+    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    c.read(appActiveProvider.notifier).set(false);
+    client.push(msg('!a'));
+    await flush();
+    expect(sys.shown, isEmpty);
+    final w = windows.opened.single;
+    expect(w.options.passive, isTrue);
+    expect(w.options.size.height, popupHeight);
+    expect(c.read(roomOnScreenProvider), isNull);
+
+    client.push(msg('!b'));
+    await flush();
+    expect(windows.opened, hasLength(1), reason: 'one window for all cards');
+    expect(w.size!.height, popupHeight * 2);
+
+    c.read(appActiveProvider.notifier).set(true);
+    await flush();
+    expect(w.closed, isTrue, reason: 'the app is in front again');
   });
 }

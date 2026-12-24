@@ -1,6 +1,7 @@
 // Own stickers: make one from any picture, copy someone's, import a pack from
 // Telegram.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -260,55 +261,56 @@ Future<void> showStickerCopy(BuildContext context, WidgetRef ref, Attachment sti
   );
 }
 
-/// Import a Telegram sticker pack by a link `t.me/addstickers/…`.
+/// Import a Telegram sticker pack by a link `t.me/addstickers/…`. The window
+/// closes at once, the pack is added in the background ([stickerImportsProvider]).
 Future<void> showTelegramImport(BuildContext context, WidgetRef ref) async {
-  final client = ref.read(clientProvider);
-  if (client == null) return;
+  final imports = ref.read(stickerImportsProvider.notifier);
   final l = L10n.of(context);
   final link = TextEditingController();
-  final busy = ValueNotifier(false);
+  void start(BuildContext ctx) {
+    final text = link.text.trim();
+    if (text.isEmpty) return;
+    Navigator.of(ctx).pop();
+    unawaited(imports.start(text));
+  }
+
   await showAppDialog<void>(
     context,
-    owned: [link, busy],
+    owned: [link],
     title: l.stickerTelegramTitle,
-    content: (_) => Column(
+    content: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppText.muted(l.stickerTelegramHint),
         const AppGap.m(),
-        AppTextField(controller: link, label: l.stickerTelegramLink, hint: 't.me/addstickers/…', autofocus: true),
+        AppTextField(
+          controller: link,
+          label: l.stickerTelegramLink,
+          hint: 't.me/addstickers/…',
+          autofocus: true,
+          onSubmitted: (_) => start(ctx),
+        ),
       ],
     ),
     actions: (ctx) => [
       AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-      _SaveButton(
-        busy: busy,
-        label: l.stickerTelegramImport,
-        onSave: () async {
-          if (link.text.trim().isEmpty) return;
-          final pack = await client.importTelegramPack(link: link.text.trim());
-          if (!ctx.mounted) return;
-          Navigator.of(ctx).pop();
-          if (context.mounted) showAppToast(context, l.stickerAdded(pack.name), tone: AppStatusTone.success);
-        },
-      ),
+      AppButton(label: l.stickerTelegramImport, variant: AppButtonVariant.primary, onPressed: () => start(ctx)),
     ],
   );
 }
 
 /// A window button: busy while saving, an error is shown as a toast.
 class _SaveButton extends StatelessWidget {
-  const _SaveButton({required this.busy, required this.onSave, this.label});
+  const _SaveButton({required this.busy, required this.onSave});
 
   final ValueNotifier<bool> busy;
   final Future<void> Function() onSave;
-  final String? label;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: busy,
     builder: (_, working, _) => AppButton(
-      label: label ?? L10n.of(context).stickerSave,
+      label: L10n.of(context).stickerSave,
       variant: AppButtonVariant.primary,
       busy: working,
       onPressed: () async {

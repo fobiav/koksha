@@ -11,9 +11,9 @@ import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_request.dart';
-import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../settings/ui/settings_list.dart';
 import 'camera_dialog.dart';
 import 'screen_picker.dart';
 
@@ -32,37 +32,51 @@ class CallMicButton extends ConsumerWidget {
       tone: on ? AppRoundTone.normal : AppRoundTone.active,
       onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
       moreTooltip: l.micOptions,
-      onMore: (at) => unawaited(_menu(context, ref, at)),
+      onMore: (button) => unawaited(_menu(context, ref, button)),
     );
   }
 
-  /// Which microphone and speakers; everything else is on the settings page.
-  Future<void> _menu(BuildContext context, WidgetRef ref, Offset at) async {
-    final l = L10n.of(context);
-    final store = ref.read(settingsProvider.notifier);
-    final devices = await ref.read(mediaDevicesProvider.future);
-    if (!context.mounted) return;
-    List<AppMenuItem<VoidCallback>> choice(DeviceSetting setting, IconData icon) => [
-      for (final (id, name) in [
-        ('', l.deviceDefault),
-        for (final d in devices)
-          if (d.kind == setting.kind) (d.id, d.name),
-      ])
-        AppMenuItem(() => store.set(setting, id), name, icon: id == store.valueOf(setting) ? AppIcons.sent : icon),
-    ];
-    final picked = await showAppMenu<VoidCallback>(context, at, [
-      ...choice(microphoneSetting, AppIcons.mic),
-      const AppMenuItem.divider(),
-      ...choice(speakerSetting, AppIcons.headphones),
-      const AppMenuItem.divider(),
-      AppMenuItem(
-        () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls),
-        l.micAllSettings,
+  /// What is changed during a call; everything else is on the settings page.
+  Future<void> _menu(BuildContext context, WidgetRef ref, Rect button) => showAppPanelAbove(
+    context,
+    button,
+    child: _MicPanel(onAllSettings: () => ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls)),
+  );
+}
+
+/// Volumes, noise suppression and the devices right in a call.
+class _MicPanel extends StatelessWidget {
+  const _MicPanel({required this.onAllSettings});
+
+  final VoidCallback onAllSettings;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SettingsList.only([
+        callVolumeSetting,
+        micGainSetting,
+        autoGainSetting,
+        noiseSuppressionSetting,
+        micClicksSetting,
+        micDenoiseSetting,
+        micDenoiseAmountSetting,
+        microphoneSetting,
+        speakerSetting,
+      ], brief: true),
+      AppButton(
+        label: L10n.of(context).micAllSettings,
         icon: AppIcons.settings,
+        variant: AppButtonVariant.ghost,
+        onPressed: () {
+          Navigator.of(context).pop();
+          onAllSettings();
+        },
       ),
-    ]);
-    picked?.call();
-  }
+    ],
+  );
 }
 
 class CallCameraButton extends ConsumerWidget {
@@ -79,7 +93,7 @@ class CallCameraButton extends ConsumerWidget {
       tone: call.cameraOn ? AppRoundTone.success : AppRoundTone.normal,
       onPressed: () => toggleCamera(context, ref),
       moreTooltip: l.cameraOptions,
-      onMore: (at) => showCameraMenu(context, ref, at),
+      onMore: (button) => showCameraMenu(context, ref, button),
     );
   }
 }
@@ -91,12 +105,12 @@ class CallScreenButton extends ConsumerWidget {
 
   final ActiveCall call;
 
-  Future<void> _menu(BuildContext context, WidgetRef ref, Offset at) async {
+  Future<void> _menu(BuildContext context, WidgetRef ref, Rect button) async {
     final l = L10n.of(context);
     final ctl = ref.read(activeCallProvider.notifier);
     final mode = ctl.sharedMode;
     // What this stream lacks from the start is not offered.
-    final pick = await showAppMenu<_Share>(context, at, [
+    final pick = await showAppMenuAbove<_Share>(context, button, [
       AppMenuItem(_Share.change, l.screenChange, icon: AppIcons.settings),
       if (mode == ScreenMode.both) ...[
         AppMenuItem(
@@ -140,7 +154,7 @@ class CallScreenButton extends ConsumerWidget {
       tone: on ? AppRoundTone.success : AppRoundTone.normal,
       onPressed: on ? ref.read(activeCallProvider.notifier).stopScreenShare : () => pickAndShareScreen(context, ref),
       moreTooltip: l.screenOptions,
-      onMore: on ? (at) => _menu(context, ref, at) : null,
+      onMore: on ? (button) => _menu(context, ref, button) : null,
     );
   }
 }
@@ -187,7 +201,7 @@ class CallRecordButton extends ConsumerWidget {
     final box = context.findRenderObject()! as RenderBox;
     // The menu above the button; "choose" is an action, captions do not have
     // it.
-    final act = await showAppMenu<VoidCallback>(context, box.localToGlobal(const Offset(0, -120)), [
+    final act = await showAppMenuAbove<VoidCallback>(context, box.localToGlobal(Offset.zero) & box.size, [
       if (rec.recording)
         AppMenuItem(ctl.stop, l.callRecordCallStop, icon: AppIcons.recordStop, danger: true)
       else if (rec.forbidding.isNotEmpty)

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/tokens.dart';
+import 'app_hover.dart';
+
 /// Something small (text, an avatar) that acts on a press; what it does, the
 /// tooltip says.
 class AppPressable extends StatelessWidget {
@@ -14,8 +17,9 @@ class AppPressable extends StatelessWidget {
     message: tooltip,
     child: Semantics(
       button: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
+      child: AppHover(
+        enabled: onPressed != null,
+        borderRadius: BorderRadius.circular(context.tokens.radii.s),
         child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onPressed, child: child),
       ),
     ),

@@ -237,16 +237,18 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
       crossAxisSpacing: t.space.xs,
       children: [
         for (final r in items)
-          GestureDetector(
-            onLongPressStart: (d) => _stickerMenu(context, r, d.globalPosition),
-            onSecondaryTapUp: (d) => _stickerMenu(context, r, d.globalPosition),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(t.radii.m),
-              onTap: () => _send(r.pack, r.sticker),
-              child: Tooltip(
-                message: r.sticker.emoji ?? '',
-                triggerMode: TooltipTriggerMode.manual,
-                child: StickerImage(file: r.sticker.file),
+          AppLongPress(
+            onMenu: (at) => _stickerMenu(context, r, at),
+            child: GestureDetector(
+              onSecondaryTapUp: (d) => _stickerMenu(context, r, d.globalPosition),
+              child: AppInk(
+                borderRadius: BorderRadius.circular(t.radii.m),
+                onTap: () => _send(r.pack, r.sticker),
+                child: Tooltip(
+                  message: r.sticker.emoji ?? '',
+                  triggerMode: TooltipTriggerMode.manual,
+                  child: StickerImage(file: r.sticker.file),
+                ),
               ),
             ),
           ),

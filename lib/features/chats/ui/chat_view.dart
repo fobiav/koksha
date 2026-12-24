@@ -201,14 +201,16 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final voice = channel && room?.channel?.voice == true;
     final chatOpen = ref.watch(voiceChatProvider);
     final inCall = active != null && active.roomId == widget.roomId;
+    // On a phone a call takes the whole screen until the chat is opened.
+    final phoneCall = t.touch && inCall && !voice;
     final selecting = ref.watch(messageSelectionProvider(widget.roomId).select((s) => s.isNotEmpty));
     // A call above the messages: the bar goes under it, next to them.
-    final underCall = !solo && (voice || inCall || (ongoing != null && active == null));
+    final underCall = !solo && (voice || inCall || ongoing != null);
     final chat = _chat(context, room, timeline, selectionBar: selecting && underCall);
 
     Widget header({bool over = false}) => Container(
       height: chatHeaderHeight,
-      padding: EdgeInsets.symmetric(horizontal: t.space.l),
+      padding: EdgeInsets.symmetric(horizontal: t.touch ? 4 : t.space.l),
       decoration: over
           ? null
           : BoxDecoration(
@@ -218,35 +220,36 @@ class _ChatViewState extends ConsumerState<ChatView> {
       child: Row(
         children: [
           if (narrow) ...[
-            AppIconButton(
-              icon: AppIcons.back,
-              tooltip: l.back,
-              onPressed: () => ref.read(selectedRoomProvider.notifier).select(null),
-            ),
-            const AppGap.s(),
+            AppBackButton(tooltip: l.back, onPressed: () => ref.read(selectedRoomProvider.notifier).select(null)),
+            if (!t.touch) const AppGap.s(),
           ],
           if (room != null) ...[
             if (channel)
               AppIcon(room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel, tone: AppIconTone.muted)
             else
-              RoomAvatar(room: room, title: title, size: 32),
+              RoomAvatar(room: room, title: title, size: t.touch ? 40 : 32),
             const AppGap.s(),
           ],
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: peer != null && !room!.peerDeleted
-                  ? () => showPersonCard(context, ref, peer)
-                  : room?.kind == RoomKind.group
-                  ? () => showMembersDialog(context, ref, room!)
-                  : null,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
-                  if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
-                ],
+            child: AppHover(
+              enabled: peer != null && !room!.peerDeleted || room?.kind == RoomKind.group,
+              borderRadius: BorderRadius.circular(context.tokens.radii.s),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: peer != null && !room!.peerDeleted
+                    ? () => showPersonCard(context, ref, peer)
+                    : room?.kind == RoomKind.group
+                    ? () => showMembersDialog(context, ref, room!)
+                    : null,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
+                    if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
+                  ],
+                ),
               ),
             ),
           ),
@@ -261,16 +264,16 @@ class _ChatViewState extends ConsumerState<ChatView> {
           ],
           if (solo) ...[const AppGap.s(), _OnTopButton(target: ChatWindowTarget(widget.roomId))],
           if (!solo && !channel && room != null && room.kind != RoomKind.saved && canWrite(room) && !inCall) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.call,
               tooltip: ongoing != null ? l.callJoin : l.callStart,
               active: ongoing != null,
-              onPressed: active == null ? () => callRoom(context, ref, room) : null,
+              onPressed: () => callRoom(context, ref, room),
             ),
           ],
           if (!solo && room != null && canAddPeople(room)) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.personAdd,
               tooltip: l.peopleAdd,
@@ -278,7 +281,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ),
           ],
           if (room != null && !channel && room.kind != RoomKind.saved) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             Builder(
               builder: (bctx) => AppIconButton(
                 icon: AppIcons.more,
@@ -290,8 +293,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
               ),
             ),
           ],
-          if (voice && !solo) ...[
-            const AppGap.s(),
+          if ((voice || phoneCall) && !solo) ...[
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.chat,
               tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
@@ -300,7 +303,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ),
           ],
           if (channel && !solo) ...[
-            const AppGap.s(),
+            if (!t.touch) const AppGap.s(),
             AppIconButton(
               icon: AppIcons.group,
               tooltip: l.membersTitle,
@@ -319,7 +322,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
       children: [
         if (room != null && selecting && !underCall) SelectionBar(room: room) else if (!onStage) header(),
         Expanded(
-          child: voice && !solo
+          child: (voice || phoneCall && !chatOpen) && !solo
               ? _VoiceSplit(
                   stage: inCall
                       ? CallPanel(call: active, compact: false, title: header)
@@ -339,7 +342,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                             title: header,
                             maxHeight: math.max(_stageMin + chatHeaderHeight, box.maxHeight - _chatMin),
                           )
-                        else if (!solo && ongoing != null && active == null)
+                        else if (!solo && ongoing != null)
                           CallJoinView(roomId: widget.roomId, call: ongoing),
                         Expanded(child: chat),
                       ],

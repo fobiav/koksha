@@ -85,10 +85,18 @@ impl Client {
 
     /// Saves an event from the server. `live`: it has just arrived (counts as unread).
     pub(super) async fn ingest(&self, ev: &RoomEvent, live: bool) -> CoreResult<()> {
-        let d = self.decode(ev);
+        let mut d = self.decode(ev);
         let s = &self.inner.store;
         if !self.store_event(ev, &d)? {
             return Ok(());
+        }
+        // The key could come while the event was on its way into the database: whoever brought it
+        // found nothing waiting for it.
+        if d.body.is_none() && d.session.is_some() {
+            d = self.decode(ev);
+            if let Some(body) = &d.body {
+                s.set_body(&ev.event_id, body)?;
+            }
         }
         self.apply_effects(ev, d.body.as_ref())?;
         let visible = matches!(ev.kind.as_str(), event_type::MESSAGE | event_type::MEMBER);
@@ -357,6 +365,7 @@ impl Client {
             silent: false,
             sticker: None,
             youtube: Vec::new(),
+            space_invite: None,
             p2p: None,
             spoiler: false,
             call: None,
@@ -401,6 +410,7 @@ impl Client {
         item.silent = is_silent(body);
         item.sticker = self.sticker_info(&c);
         item.youtube = super::links::youtube_ids(&item.text);
+        item.space_invite = super::links::space_invite(&item.text);
     }
 
     pub(super) fn item(&self, r: &TimelineRow) -> TimelineItem {
@@ -848,6 +858,9 @@ pub(super) fn message_text(body: &Value) -> Option<String> {
         return emoji;
     }
     let text = str_field(c, "body")?;
+    if let Some(i) = super::links::space_invite(text).filter(|i| i.alone) {
+        return Some(format!("✉️ {}", i.name));
+    }
     Some(if str_field(c, "format") == Some(markup::FORMAT_MARKUP) {
         markup::plain(text)
     } else {

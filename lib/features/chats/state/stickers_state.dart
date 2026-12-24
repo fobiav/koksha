@@ -244,3 +244,60 @@ final telegramPacksProvider = Provider<void>((ref) {
     hourly.cancel();
   });
 });
+
+/// A pack on its way from Telegram. [total] is 0 until the server has answered.
+typedef StickerImport = ({String link, String? title, int done, int total});
+
+/// How an import ended: [added] is the pack, otherwise [error].
+typedef StickerImportEnd = ({StickerPackRef? added, Object? error});
+
+/// Packs being imported from Telegram: this goes on in the background, whatever
+/// is open.
+class StickerImports extends Notifier<List<StickerImport>> {
+  final _ends = StreamController<StickerImportEnd>.broadcast();
+
+  /// Announced by the main window.
+  Stream<StickerImportEnd> get ends => _ends.stream;
+
+  @override
+  List<StickerImport> build() {
+    ref.watch(clientProvider);
+    listenUpdates(ref, (u) => u.kind == UpdateKind.stickerImport, _progress);
+    return const [];
+  }
+
+  Future<void> start(String link) async {
+    final c = ref.read(clientProvider);
+    if (c == null || state.any((i) => i.link == link)) return;
+    state = [...state, (link: link, title: null, done: 0, total: 0)];
+    StickerImportEnd end;
+    try {
+      end = (added: await c.importTelegramPack(link: link), error: null);
+    } catch (e) {
+      end = (added: null, error: e);
+    }
+    // The account was changed meanwhile.
+    if (!ref.mounted || !identical(ref.read(clientProvider), c)) return;
+    state = [
+      for (final i in state)
+        if (i.link != link) i,
+    ];
+    _ends.add(end);
+  }
+
+  void _progress(ClientUpdate u) {
+    final parts = (u.body ?? '').split('/').map(int.tryParse).toList();
+    if (parts case [final int done, final int total]) {
+      state = [
+        for (final i in state)
+          if (i.link == u.roomId) (link: i.link, title: u.title, done: done, total: total) else i,
+      ];
+    }
+  }
+}
+
+final stickerImportsProvider = NotifierProvider<StickerImports, List<StickerImport>>(StickerImports.new);
+
+final stickerImportEndsProvider = StreamProvider<StickerImportEnd>(
+  (ref) => ref.watch(stickerImportsProvider.notifier).ends,
+);
