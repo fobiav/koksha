@@ -9,11 +9,15 @@ import '../../../ui/kit/kit.dart';
 import '../../contacts/ui/person_avatar.dart';
 
 /// Join the call of a room or start it at once without asking (answering a
-/// call, a voice channel); errors as a toast.
+/// call, a voice channel); another call is left first. Errors as a toast.
 Future<void> startCall(BuildContext context, WidgetRef ref, String roomId) async {
   ref.read(selectedRoomProvider.notifier).select(roomId);
+  final active = ref.read(activeCallProvider);
+  if (active?.roomId == roomId) return;
+  final calls = ref.read(activeCallProvider.notifier);
   try {
-    await ref.read(activeCallProvider.notifier).join(roomId);
+    if (active != null) await calls.leave();
+    await calls.join(roomId);
   } catch (e) {
     if (context.mounted) showError(context, e);
   }

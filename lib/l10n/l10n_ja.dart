@@ -4106,11 +4106,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return '追加できません：あなたの連絡先にも $name さんの連絡先にもいない人です';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'サーバーメニュー · 提案：$count';
   }
@@ -5048,4 +5043,18 @@ class L10nJa extends L10n {
   @override
   String get settingPopupsDescription =>
       'Windows の通知設定に関係なく画面の隅に表示します。オフにすると Windows が通知を表示します。';
+
+  @override
+  String get spaceInviteTitle => 'サーバーへの招待';
+
+  @override
+  String get spaceInviteOpen => 'サーバーを開く';
+
+  @override
+  String get spaceInviteSent => '招待を送信しました';
+
+  @override
+  String proposalForward(String name) {
+    return 'この人とは知り合いではないため、招待は $name に送信されました。転送してもらってください';
+  }
 }

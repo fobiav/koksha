@@ -299,6 +299,12 @@ class FakeClient extends Fake implements KokshaClient {
   // --- calls ---
   List<CallInfo> callList = [];
   JoinedCall Function(String roomId)? onJoin;
+
+  /// What the server says about the call.
+  CallInfo? serverCall;
+
+  @override
+  Future<CallInfo?> call({required String roomId}) async => serverCall;
   final sentKeys = <({String callId, List<int> key, int index, List<String> to})>[];
 
   @override
@@ -511,6 +517,12 @@ class FakeClient extends Fake implements KokshaClient {
   }
 
   @override
+  Future<String> sendSpaceInvite({required String space, required String address}) async {
+    calls.add('invite $space $address');
+    return '!dm';
+  }
+
+  @override
   Future<String> joinSpace({required String space, required String code}) async {
     calls.add('join $space $code');
     return space;
@@ -637,6 +649,7 @@ TimelineItem message(
   bool silent = false,
   StickerInfo? sticker,
   List<String> youtube = const [],
+  SpaceInviteCard? spaceInvite,
   List<Attachment> attachments = const [],
   P2pFile? p2p,
   bool spoiler = false,
@@ -663,6 +676,7 @@ TimelineItem message(
   silent: silent,
   sticker: sticker,
   youtube: youtube,
+  spaceInvite: spaceInvite,
 );
 
 /// A screen inside the app with a fake client.

@@ -4207,11 +4207,6 @@ class L10nPt extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Não foi possível adicionar: a pessoa não é contato seu nem de quem a sugeriu ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Menu do servidor · sugestões: $count';
   }
@@ -5183,4 +5178,18 @@ class L10nPt extends L10n {
   @override
   String get settingPopupsDescription =>
       'No canto da tela, sejam quais forem as configurações do Windows. Se desativado, o Windows mostra as notificações.';
+
+  @override
+  String get spaceInviteTitle => 'Convite para um servidor';
+
+  @override
+  String get spaceInviteOpen => 'Abrir servidor';
+
+  @override
+  String get spaceInviteSent => 'Convite enviado';
+
+  @override
+  String proposalForward(String name) {
+    return 'Você não conhece esta pessoa: o convite foi para $name, que pode encaminhá-lo';
+  }
 }

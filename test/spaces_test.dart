@@ -4,6 +4,7 @@ import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/features/spaces/ui/space_dialogs.dart';
+import 'package:koksha/features/spaces/ui/space_invite_card.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,7 +78,7 @@ void main() {
     await tester.tap(find.text('Create').last);
     await tester.pumpAndSettle();
     expect(client.calls, contains('space Friends'));
-    expect(client.calls.where((c) => c.startsWith('add ') && c.endsWith('anna@example.org')), hasLength(1));
+    expect(client.calls.where((c) => c.startsWith('invite ') && c.endsWith('anna@example.org')), hasLength(1));
   });
 
   testWidgets('server channels, opening a channel, moving', (tester) async {
@@ -104,7 +105,7 @@ void main() {
     expect(client.calls, containsAll(['move !b@example.org 0', 'move !a@example.org 1']));
   });
 
-  testWidgets('invite: a contact at once, the link and a new link', (tester) async {
+  testWidgets('invite: a message to a contact, the link and a new link', (tester) async {
     final client = FakeClient()
       ..spaceList = [_friends()]
       ..contactsView = const ContactsView(
@@ -119,16 +120,36 @@ void main() {
     await _open(tester);
     await tester.tap(find.byTooltip('Invite'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Add'));
+    await tester.tap(find.widgetWithText(AppButton, 'Invite'));
     await tester.pumpAndSettle();
-    expect(client.calls, contains('add $_space boris@example.org'));
-    expect(find.text('Added'), findsOneWidget);
+    expect(client.calls, contains('invite $_space boris@example.org'));
+    expect(find.text('Invite sent'), findsOneWidget);
     expect(find.textContaining('code=OLD'), findsOneWidget);
     await tester.tap(find.text('New link'));
     await tester.pumpAndSettle();
     expect(find.textContaining('code=NEW'), findsOneWidget);
     expect(client.calls, containsAll(['invite $_space false', 'invite $_space true']));
     await tester.pump(const Duration(seconds: 4)); // the "link no longer works" toast fades
+  });
+
+  testWidgets('an invite in a message: join, decline, already inside', (tester) async {
+    final client = FakeClient();
+    const invite = SpaceInviteCard(space: _space, code: 'X', name: 'Friends', alone: true);
+    final item = message('e1', 'anna@example.org', 'https://example.org/join#…', spaceInvite: invite);
+    await pumpWithClient(tester, client, SpaceInviteView(invite: invite, item: item));
+    expect(find.text('Friends'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, 'Join'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('join $_space X'));
+    await tester.tap(find.widgetWithText(AppButton, 'Decline'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('dismiss e1'));
+
+    client.spaceList = [_friends()];
+    client.push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+    await tester.pumpAndSettle();
+    expect(find.text('Open server'), findsOneWidget);
+    expect(find.text('Join'), findsNothing);
   });
 
   testWidgets('a member is not offered to invite and create channels', (tester) async {

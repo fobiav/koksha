@@ -1247,7 +1247,6 @@
   "proposalsCount": "提案されたメンバー：{count}",
   "proposalsNone": "提案はありません",
   "proposalBy": "提案者：{name}",
-  "proposalFailed": "追加できません：あなたの連絡先にも {name} さんの連絡先にもいない人です",
   "spaceMenuProposals": "サーバーメニュー · 提案：{count}",
   "channelAccess": "チャンネルを見られる人",
   "channelAccessOf": "チャンネル「{name}」を見られる人",
@@ -1527,5 +1526,9 @@
   "callStripHide": "ほかを隠す",
   "callStripShow": "ほかを表示",
   "settingPopups": "Koksha 独自のポップアップ",
-  "settingPopupsDescription": "Windows の通知設定に関係なく画面の隅に表示します。オフにすると Windows が通知を表示します。"
+  "settingPopupsDescription": "Windows の通知設定に関係なく画面の隅に表示します。オフにすると Windows が通知を表示します。",
+  "spaceInviteTitle": "サーバーへの招待",
+  "spaceInviteOpen": "サーバーを開く",
+  "spaceInviteSent": "招待を送信しました",
+  "proposalForward": "この人とは知り合いではないため、招待は {name} に送信されました。転送してもらってください"
 }

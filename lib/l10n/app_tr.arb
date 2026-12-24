@@ -1247,7 +1247,6 @@
   "proposalsCount": "Önerilen üyeler: {count}",
   "proposalsNone": "Öneri yok",
   "proposalBy": "Öneren: {name}",
-  "proposalFailed": "Eklenemedi: bu kişi ne senin ne de {name} adlı kişinin kişilerinde",
   "spaceMenuProposals": "Sunucu menüsü · öneriler: {count}",
   "channelAccess": "Kanalı kimler görür",
   "channelAccessOf": "“{name}” kanalını kimler görür",
@@ -1527,5 +1526,9 @@
   "callStripHide": "Diğerlerini gizle",
   "callStripShow": "Diğerlerini göster",
   "settingPopups": "Koksha’nın kendi açılır pencereleri",
-  "settingPopupsDescription": "Windows bildirim ayarlarından bağımsız olarak ekranın köşesinde. Kapalıyken bildirimleri Windows gösterir."
+  "settingPopupsDescription": "Windows bildirim ayarlarından bağımsız olarak ekranın köşesinde. Kapalıyken bildirimleri Windows gösterir.",
+  "spaceInviteTitle": "Sunucu daveti",
+  "spaceInviteOpen": "Sunucuyu aç",
+  "spaceInviteSent": "Davet gönderildi",
+  "proposalForward": "Bu kişiyi tanımıyorsunuz; davet, iletmesi için {name} kişisine gönderildi"
 }

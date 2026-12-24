@@ -203,7 +203,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final inCall = active != null && active.roomId == widget.roomId;
     final selecting = ref.watch(messageSelectionProvider(widget.roomId).select((s) => s.isNotEmpty));
     // A call above the messages: the bar goes under it, next to them.
-    final underCall = !solo && (voice || inCall || (ongoing != null && active == null));
+    final underCall = !solo && (voice || inCall || ongoing != null);
     final chat = _chat(context, room, timeline, selectionBar: selecting && underCall);
 
     Widget header({bool over = false}) => Container(
@@ -266,7 +266,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
               icon: AppIcons.call,
               tooltip: ongoing != null ? l.callJoin : l.callStart,
               active: ongoing != null,
-              onPressed: active == null ? () => callRoom(context, ref, room) : null,
+              onPressed: () => callRoom(context, ref, room),
             ),
           ],
           if (!solo && room != null && canAddPeople(room)) ...[
@@ -339,7 +339,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                             title: header,
                             maxHeight: math.max(_stageMin + chatHeaderHeight, box.maxHeight - _chatMin),
                           )
-                        else if (!solo && ongoing != null && active == null)
+                        else if (!solo && ongoing != null)
                           CallJoinView(roomId: widget.roomId, call: ongoing),
                         Expanded(child: chat),
                       ],

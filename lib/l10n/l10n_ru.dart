@@ -4199,11 +4199,6 @@ class L10nRu extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Не получилось добавить: человек не в контактах ни у вас, ни у того, кто предложил ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Меню сервера · заявок: $count';
   }
@@ -5170,4 +5165,18 @@ class L10nRu extends L10n {
   @override
   String get settingPopupsDescription =>
       'В углу экрана, что бы ни стояло в настройках уведомлений Windows. Если выключить, уведомления показывает сама Windows.';
+
+  @override
+  String get spaceInviteTitle => 'Приглашение на сервер';
+
+  @override
+  String get spaceInviteOpen => 'Открыть сервер';
+
+  @override
+  String get spaceInviteSent => 'Приглашение отправлено';
+
+  @override
+  String proposalForward(String name) {
+    return 'Вы не знакомы с этим человеком, поэтому приглашение получает $name и может его переслать';
+  }
 }

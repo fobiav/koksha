@@ -17,6 +17,7 @@ import '../../calls/ui/call_actions.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
+import '../../spaces/ui/space_invite_card.dart';
 import '../state/chats_state.dart';
 import '../state/stickers_state.dart';
 import 'attachment_view.dart';
@@ -236,7 +237,9 @@ class MessageTile extends ConsumerWidget {
             note: [formatTime(item.ts), if (!log.missed) callDuration(log.duration, l)].join(' · '),
             missed: log.missed,
             again: l.callLogAgain,
-            onAgain: room == null || ref.watch(activeCallProvider) != null ? null : () => callRoom(context, ref, room!),
+            onAgain: room == null || ref.watch(activeCallProvider.select((c) => c?.roomId)) == room!.roomId
+                ? null
+                : () => callRoom(context, ref, room!),
           ),
         ),
       );
@@ -259,7 +262,9 @@ class MessageTile extends ConsumerWidget {
     final flat = room?.kind == RoomKind.channel;
     final saved = room?.kind == RoomKind.saved;
     final group = room?.kind.shared ?? false;
-    final parts = item.kind == ItemKind.message && item.spans.isNotEmpty ? messageParts(item) : null;
+    // The card takes the place of a link sent alone.
+    final onlyInvite = item.spaceInvite?.alone ?? false;
+    final parts = item.kind == ItemKind.message && item.spans.isNotEmpty && !onlyInvite ? messageParts(item) : null;
     final hasText = item.kind != ItemKind.message || parts != null;
     final closed = isClosed(item);
     final bigEmoji = parts != null && item.attachments.isEmpty && isEmojiOnly(messagePlain(item));
@@ -347,6 +352,7 @@ class MessageTile extends ConsumerWidget {
               child: P2pFileView(file: f, item: item, roomId: roomId),
             ),
           for (final id in item.youtube) YoutubeCard(videoId: id),
+          if (item.spaceInvite case final i?) SpaceInviteView(invite: i, item: item),
           if (bigEmoji)
             AppBigEmoji(messagePlain(item).trim())
           else if (parts != null)

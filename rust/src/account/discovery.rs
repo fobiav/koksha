@@ -47,9 +47,11 @@ pub fn parse_invite(text: &str) -> Option<InviteLink> {
         _ => return None,
     };
     let space = match (pair(params, "space"), pair(params, "code")) {
-        (Some(space), Some(code)) if !space.is_empty() && !code.is_empty() => {
-            Some(SpaceCode { space, code })
-        }
+        (Some(space), Some(code)) if !space.is_empty() && !code.is_empty() => Some(SpaceCode {
+            name: pair(params, "name").filter(|n| !n.trim().is_empty()),
+            space,
+            code,
+        }),
         _ => None,
     };
     Some(InviteLink {
@@ -404,6 +406,7 @@ mod tests {
         assert_eq!(
             l.space,
             Some(SpaceCode {
+                name: None,
                 space: "!s@koksha.space".into(),
                 code: "AB".into()
             })

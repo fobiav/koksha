@@ -13,13 +13,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_windows_host.dart';
 import 'package:koksha/core/accounts/accounts.dart';
-import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notifications.dart';
 import 'package:koksha/core/windows/native_windows.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nativeapi/nativeapi.dart' as na;
 
 final _log = StringBuffer();
 var _failed = false;
@@ -56,7 +56,8 @@ Future<void> _run(ProviderContainer c) async {
   // Notifications in the corner, with the main window in the tray.
   const popup = PopupWindowTarget();
   c.listen(popupWindowProvider, (_, _) {});
-  final shell = c.read(desktopShellProvider)?..hide();
+  final main = na.WindowManager.instance.getCurrent();
+  main?.hide();
   await _pause();
   final popups = c.read(popupsProvider.notifier);
   popups.add(payload: '!1', address: '', title: 'Anna', text: 'Hello');
@@ -68,7 +69,7 @@ Future<void> _run(ProviderContainer c) async {
   _check('notifications do not take the focus', !(opened(popup)?.active ?? true));
   await _pause(6500);
   _check('notifications go away by themselves', views() == 1 && opened(popup) == null);
-  shell?.show();
+  main?.show();
   await _pause();
 
   windows.open(chat, 'Chat');

@@ -357,6 +357,7 @@ impl Client {
             silent: false,
             sticker: None,
             youtube: Vec::new(),
+            space_invite: None,
             p2p: None,
             spoiler: false,
             call: None,
@@ -401,6 +402,7 @@ impl Client {
         item.silent = is_silent(body);
         item.sticker = self.sticker_info(&c);
         item.youtube = super::links::youtube_ids(&item.text);
+        item.space_invite = super::links::space_invite(&item.text);
     }
 
     pub(super) fn item(&self, r: &TimelineRow) -> TimelineItem {
@@ -848,6 +850,9 @@ pub(super) fn message_text(body: &Value) -> Option<String> {
         return emoji;
     }
     let text = str_field(c, "body")?;
+    if let Some(i) = super::links::space_invite(text).filter(|i| i.alone) {
+        return Some(format!("✉️ {}", i.name));
+    }
     Some(if str_field(c, "format") == Some(markup::FORMAT_MARKUP) {
         markup::plain(text)
     } else {

@@ -133,6 +133,9 @@ class LiveKitEngine implements CallEngine {
         _disconnected = true;
         _changed();
       })
+      // After a break in the network the room is built anew, and what others were
+      // publishing meanwhile comes without an event.
+      ..on<lk.RoomReconnectedEvent>((_) => unawaited(_subscribeAll()))
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
       ..on<lk.TrackSubscribedEvent>((e) => unawaited(_applyVolume(e.participant)))
       ..on<lk.DataReceivedEvent>((e) {
@@ -145,11 +148,7 @@ class LiveKitEngine implements CallEngine {
     // Streams are not loaded by themselves: only voices and cameras are, a
     // stream comes with "Watch".
     await room.connect(url, token, connectOptions: const lk.ConnectOptions(autoSubscribe: false));
-    for (final p in room.remoteParticipants.values) {
-      for (final pub in p.trackPublications.values) {
-        await _maybeSubscribe(p, pub);
-      }
-    }
+    await _subscribeAll();
     _startMeter();
     // Not every platform picks devices up from the room settings.
     if (devices != const CallDevices()) await setDevices(devices);
@@ -198,6 +197,14 @@ class LiveKitEngine implements CallEngine {
     ScreenWatch.off => false,
     null => s == lk.TrackSource.screenShareAudio && _publication(p, lk.TrackSource.screenShareVideo) == null,
   };
+
+  Future<void> _subscribeAll() async {
+    for (final p in [...?_room?.remoteParticipants.values]) {
+      for (final pub in [...p.trackPublications.values]) {
+        await _maybeSubscribe(p, pub);
+      }
+    }
+  }
 
   Future<void> _maybeSubscribe(lk.RemoteParticipant p, lk.RemoteTrackPublication pub) async {
     if (_wanted(p, pub.source) && !pub.subscribed) await pub.subscribe();
@@ -349,6 +356,9 @@ class LiveKitEngine implements CallEngine {
   @override
   Future<void> setKey(Uint8List key, int index) async {
     await _keys?.setRawKey(key, keyIndex: index);
+    // What is already being sent stays on the old key otherwise, and those who
+    // joined after the change do not have it.
+    await _room?.e2eeManager?.setKeyIndex(index);
   }
 
   @override

@@ -131,7 +131,7 @@ void main() {
 
   test('the key keeper is the device that joined before all others', () {
     final call = callOf([member(bob, 'B', 20), member(me, 'A', 10, self: true)]);
-    expect(keyHolder(call)?.user, me);
+    expect(keyHolder(call.members)?.user, me);
   });
 
   test('the first in the call makes the key and hands it to those who join, a new one after someone leaves', () async {
@@ -189,6 +189,96 @@ void main() {
     expect(c.read(activeCallProvider), isNull);
     expect(engine.connected, isFalse);
     expect(client.calls, contains('leave !r'));
+  });
+
+  ClientUpdate keyUpdate(Uint8List key, int index) => ClientUpdate(
+    kind: UpdateKind.callKey,
+    roomId: '!r',
+    users: const [],
+    callKey: CallKey(roomId: '!r', callId: 'c1', key: key, index: index, sender: bob, senderDevice: 'B'),
+  );
+
+  EngineParticipant present(String identity) => EngineParticipant(
+    identity: identity,
+    local: identity.startsWith(me),
+    speaking: false,
+    micOn: true,
+    cameraOn: false,
+    screenOn: false,
+  );
+
+  test('came back to the call unnoticed: asks for the key until it comes', () async {
+    final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true)], startedBy: bob);
+    client.onJoin = (_) =>
+        JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    expect(engine.sent.single.$1, 'key');
+    await Future<void>.delayed(keyAskPeriod + const Duration(milliseconds: 100));
+    expect(engine.sent, hasLength(2));
+
+    client.push(keyUpdate(Uint8List(32), 4));
+    await flush();
+    expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+    await Future<void>.delayed(keyAskPeriod + const Duration(milliseconds: 100));
+    expect(engine.sent, hasLength(2), reason: 'no more questions');
+  });
+
+  test('the key is given to those who ask, by the first of those present', () async {
+    const eve = 'eve@example.org';
+    final call = callOf([member(bob, 'B', 10), member(me, 'A', 20, self: true), member(eve, 'E', 30)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: call, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [present('$me|A'), present('$bob|B'), present('$eve|E')];
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(keyUpdate(Uint8List(32), 4));
+    await flush();
+
+    engine.receive('$eve|E', 'key', Uint8List(1));
+    await flush();
+    expect(client.sentKeys, isEmpty, reason: 'Bob is the keeper');
+
+    engine.receive('$bob|B', 'key', Uint8List(1));
+    await flush();
+    expect(client.sentKeys.single.to, ['$bob|B']);
+    expect(client.sentKeys.single.index, 4);
+
+    // Bob is gone, the server has not noticed yet.
+    engine.people = [present('$me|A'), present('$eve|E')];
+    engine.receive('$eve|E', 'key', Uint8List(1));
+    await flush();
+    expect(client.sentKeys.last.to, ['$eve|E']);
+  });
+
+  test('left and came back while the key was being changed: gets the new key', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)])));
+    await flush();
+    client.push(callUpdate(alone));
+    await flush();
+    client.push(callUpdate(callOf([member(me, 'A', 10, self: true), member(bob, 'B', 30)])));
+    await Future<void>.delayed(keySwitchDelay + const Duration(milliseconds: 100));
+    expect(client.sentKeys.last.to, ['$bob|B']);
+    expect(client.sentKeys.last.index, 1);
+    expect(client.sentKeys.last.key, engine.keys.single.$1);
+  });
+
+  test('late news of the previous hang-up does not end the call', () async {
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    client.serverCall = alone;
+    final c = container();
+    await c.read(activeCallProvider.notifier).join('!r');
+    client.push(callUpdate(null));
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider), isNotNull);
   });
 
   test('an incoming call is shown, declining hides it', () async {
@@ -1125,11 +1215,20 @@ void main() {
     await tester.runAsync(() => c.read(activeCallProvider.notifier).leave());
     await step();
 
+    // From a voice channel straight to the call: the channel is left by itself.
     client.push(callUpdate(callOf([member(bob, 'B', 10)], startedBy: bob)));
     await step();
-    await tester.tap(find.text('call'));
+    unawaited(c.read(activeCallProvider.notifier).join('!voice'));
+    await step();
+    expect(c.read(activeCallProvider)?.roomId, '!voice');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('call'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
     await step();
     expect(find.text('Call?'), findsNothing);
+    expect(client.calls, contains('leave !voice'));
+    expect(c.read(activeCallProvider)?.roomId, '!r');
     expect(engine.connected, isTrue);
     await tester.runAsync(() => c.read(activeCallProvider.notifier).leave());
     await step();

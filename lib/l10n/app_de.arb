@@ -1247,7 +1247,6 @@
   "proposalsCount": "Vorgeschlagene Mitglieder: {count}",
   "proposalsNone": "Keine Vorschläge",
   "proposalBy": "Vorgeschlagen von {name}",
-  "proposalFailed": "Hinzufügen nicht möglich: Die Person ist weder dein Kontakt noch der von {name}",
   "spaceMenuProposals": "Servermenü · Vorschläge: {count}",
   "channelAccess": "Wer den Kanal sieht",
   "channelAccessOf": "Wer den Kanal „{name}“ sieht",
@@ -1527,5 +1526,9 @@
   "callStripHide": "Andere ausblenden",
   "callStripShow": "Andere anzeigen",
   "settingPopups": "Eigene Popups von Koksha",
-  "settingPopupsDescription": "In der Bildschirmecke, unabhängig von den Windows-Einstellungen. Wenn aus, zeigt Windows die Benachrichtigungen."
+  "settingPopupsDescription": "In der Bildschirmecke, unabhängig von den Windows-Einstellungen. Wenn aus, zeigt Windows die Benachrichtigungen.",
+  "spaceInviteTitle": "Einladung auf einen Server",
+  "spaceInviteOpen": "Server öffnen",
+  "spaceInviteSent": "Einladung gesendet",
+  "proposalForward": "Du kennst diese Person nicht, daher ging die Einladung an {name} zum Weiterleiten"
 }

@@ -4078,11 +4078,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return '无法添加：此人既不是你的联系人，也不是 $name 的联系人';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return '服务器菜单 · 推荐：$count';
   }
@@ -5004,4 +4999,18 @@ class L10nZh extends L10n {
   @override
   String get settingPopupsDescription =>
       '显示在屏幕角落，不受 Windows 通知设置影响。关闭后由 Windows 显示通知。';
+
+  @override
+  String get spaceInviteTitle => '服务器邀请';
+
+  @override
+  String get spaceInviteOpen => '打开服务器';
+
+  @override
+  String get spaceInviteSent => '邀请已发送';
+
+  @override
+  String proposalForward(String name) {
+    return '你不认识此人，邀请已发给 $name，可由其转发';
+  }
 }

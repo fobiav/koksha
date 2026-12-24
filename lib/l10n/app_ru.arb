@@ -1247,7 +1247,6 @@
   "proposalsCount": "Предложенные участники: {count}",
   "proposalsNone": "Заявок нет",
   "proposalBy": "Предлагает {name}",
-  "proposalFailed": "Не получилось добавить: человек не в контактах ни у вас, ни у того, кто предложил ({name})",
   "spaceMenuProposals": "Меню сервера · заявок: {count}",
   "channelAccess": "Кто видит канал",
   "channelAccessOf": "Кто видит канал «{name}»",
@@ -1527,5 +1526,9 @@
   "callStripHide": "Скрыть остальных",
   "callStripShow": "Показать остальных",
   "settingPopups": "Всплывающие окошки самой Koksha",
-  "settingPopupsDescription": "В углу экрана, что бы ни стояло в настройках уведомлений Windows. Если выключить, уведомления показывает сама Windows."
+  "settingPopupsDescription": "В углу экрана, что бы ни стояло в настройках уведомлений Windows. Если выключить, уведомления показывает сама Windows.",
+  "spaceInviteTitle": "Приглашение на сервер",
+  "spaceInviteOpen": "Открыть сервер",
+  "spaceInviteSent": "Приглашение отправлено",
+  "proposalForward": "Вы не знакомы с этим человеком, поэтому приглашение получает {name} и может его переслать"
 }

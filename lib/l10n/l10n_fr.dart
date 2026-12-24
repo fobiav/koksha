@@ -4230,11 +4230,6 @@ class L10nFr extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Ajout impossible : cette personne n\'est ni votre contact ni celui de la personne qui l\'a proposée ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Menu du serveur · propositions : $count';
   }
@@ -5210,4 +5205,18 @@ class L10nFr extends L10n {
   @override
   String get settingPopupsDescription =>
       'Dans le coin de l’écran, quels que soient les réglages de Windows. Désactivé, c’est Windows qui affiche les notifications.';
+
+  @override
+  String get spaceInviteTitle => 'Invitation à un serveur';
+
+  @override
+  String get spaceInviteOpen => 'Ouvrir le serveur';
+
+  @override
+  String get spaceInviteSent => 'Invitation envoyée';
+
+  @override
+  String proposalForward(String name) {
+    return 'Vous ne connaissez pas cette personne : l’invitation est allée à $name, qui peut la transférer';
+  }
 }

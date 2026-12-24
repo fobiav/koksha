@@ -234,8 +234,18 @@ pub struct SpaceItem {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpaceInviteLink {
     pub code: String,
-    /// `https://<owning server>/join#space=…&code=…`.
+    /// `https://<owning server>/join#space=…&code=…&name=…`.
     pub link: String,
+}
+
+/// An invite to a space in a message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpaceInviteCard {
+    pub space: String,
+    pub code: String,
+    pub name: String,
+    /// There is nothing but the link in the message.
+    pub alone: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -369,6 +379,8 @@ pub struct TimelineItem {
     pub sticker: Option<StickerInfo>,
     /// Ids of YouTube clips from links in the text (for cards), in order.
     pub youtube: Vec<String>,
+    /// An invite to a space from a link in the text.
+    pub space_invite: Option<SpaceInviteCard>,
     /// A file for direct transfer (spec 03 §3.11), its state is `p2p_transfer`.
     pub p2p: Option<P2pFile>,
     /// Attachments under a spoiler: shown on a press.

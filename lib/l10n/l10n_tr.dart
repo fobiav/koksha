@@ -4195,11 +4195,6 @@ class L10nTr extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Eklenemedi: bu kişi ne senin ne de $name adlı kişinin kişilerinde';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Sunucu menüsü · öneriler: $count';
   }
@@ -5166,4 +5161,18 @@ class L10nTr extends L10n {
   @override
   String get settingPopupsDescription =>
       'Windows bildirim ayarlarından bağımsız olarak ekranın köşesinde. Kapalıyken bildirimleri Windows gösterir.';
+
+  @override
+  String get spaceInviteTitle => 'Sunucu daveti';
+
+  @override
+  String get spaceInviteOpen => 'Sunucuyu aç';
+
+  @override
+  String get spaceInviteSent => 'Davet gönderildi';
+
+  @override
+  String proposalForward(String name) {
+    return 'Bu kişiyi tanımıyorsunuz; davet, iletmesi için $name kişisine gönderildi';
+  }
 }

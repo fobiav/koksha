@@ -1247,7 +1247,6 @@
   "proposalsCount": "被推荐的成员：{count}",
   "proposalsNone": "没有推荐",
   "proposalBy": "由 {name} 推荐",
-  "proposalFailed": "无法添加：此人既不是你的联系人，也不是 {name} 的联系人",
   "spaceMenuProposals": "服务器菜单 · 推荐：{count}",
   "channelAccess": "谁能看到频道",
   "channelAccessOf": "谁能看到频道“{name}”",
@@ -1527,5 +1526,9 @@
   "callStripHide": "隐藏其他",
   "callStripShow": "显示其他",
   "settingPopups": "使用 Koksha 自己的弹窗",
-  "settingPopupsDescription": "显示在屏幕角落，不受 Windows 通知设置影响。关闭后由 Windows 显示通知。"
+  "settingPopupsDescription": "显示在屏幕角落，不受 Windows 通知设置影响。关闭后由 Windows 显示通知。",
+  "spaceInviteTitle": "服务器邀请",
+  "spaceInviteOpen": "打开服务器",
+  "spaceInviteSent": "邀请已发送",
+  "proposalForward": "你不认识此人，邀请已发给 {name}，可由其转发"
 }

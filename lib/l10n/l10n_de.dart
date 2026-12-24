@@ -4224,11 +4224,6 @@ class L10nDe extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Hinzufügen nicht möglich: Die Person ist weder dein Kontakt noch der von $name';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Servermenü · Vorschläge: $count';
   }
@@ -5204,4 +5199,18 @@ class L10nDe extends L10n {
   @override
   String get settingPopupsDescription =>
       'In der Bildschirmecke, unabhängig von den Windows-Einstellungen. Wenn aus, zeigt Windows die Benachrichtigungen.';
+
+  @override
+  String get spaceInviteTitle => 'Einladung auf einen Server';
+
+  @override
+  String get spaceInviteOpen => 'Server öffnen';
+
+  @override
+  String get spaceInviteSent => 'Einladung gesendet';
+
+  @override
+  String proposalForward(String name) {
+    return 'Du kennst diese Person nicht, daher ging die Einladung an $name zum Weiterleiten';
+  }
 }

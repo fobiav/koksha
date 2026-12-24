@@ -4197,11 +4197,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String proposalFailed(String name) {
-    return 'Could not add: this person is not a contact of yours or of the one who suggested them ($name)';
-  }
-
-  @override
   String spaceMenuProposals(int count) {
     return 'Server menu · suggestions: $count';
   }
@@ -5170,4 +5165,18 @@ class L10nEn extends L10n {
   @override
   String get settingPopupsDescription =>
       'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.';
+
+  @override
+  String get spaceInviteTitle => 'Server invite';
+
+  @override
+  String get spaceInviteOpen => 'Open server';
+
+  @override
+  String get spaceInviteSent => 'Invite sent';
+
+  @override
+  String proposalForward(String name) {
+    return 'You are not acquainted with this person, so the invite went to $name: let them forward it';
+  }
 }

@@ -18,7 +18,8 @@ bool canAddPeople(RoomItem room) =>
       _ => false,
     };
 
-/// Add people from contacts to a group.
+/// Add people from contacts to a group or invite them to a server: nobody gets
+/// to a server without their own consent.
 Future<void> showAddPeopleDialog(BuildContext context, WidgetRef ref, RoomItem room) {
   final l = L10n.of(context);
   return showAppDialog<void>(
@@ -55,11 +56,18 @@ class _AddFromContactsState extends ConsumerState<AddFromContacts> {
     super.dispose();
   }
 
+  bool get _invites => widget.room.kind == RoomKind.space;
+
   Future<void> _add(Person p) async {
     final id = widget.room.roomId;
     setState(() => _adding.add(p.address));
     try {
-      await ref.read(clientProvider)?.addMember(roomId: id, address: p.address);
+      final c = ref.read(clientProvider);
+      if (_invites) {
+        await c?.sendSpaceInvite(space: id, address: p.address);
+      } else {
+        await c?.addMember(roomId: id, address: p.address);
+      }
       if (!mounted) return;
       _added.add(p.address);
       ref.invalidate(membersProvider(id));
@@ -99,8 +107,11 @@ class _AddFromContactsState extends ConsumerState<AddFromContacts> {
               title: p.displayName,
               subtitle: p.address,
               trailing: _added.contains(p.address)
-                  ? AppText.caption(l.peopleAdded)
-                  : AppButton(label: l.membersAdd, onPressed: _adding.contains(p.address) ? null : () => _add(p)),
+                  ? AppText.caption(_invites ? l.spaceInviteSent : l.peopleAdded)
+                  : AppButton(
+                      label: _invites ? l.spaceInvite : l.membersAdd,
+                      onPressed: _adding.contains(p.address) ? null : () => _add(p),
+                    ),
             ),
       ],
     );

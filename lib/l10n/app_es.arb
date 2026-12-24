@@ -1247,7 +1247,6 @@
   "proposalsCount": "Miembros propuestos: {count}",
   "proposalsNone": "No hay propuestas",
   "proposalBy": "Propuesto por {name}",
-  "proposalFailed": "No se pudo añadir: esta persona no es contacto tuyo ni de quien la propuso ({name})",
   "spaceMenuProposals": "Menú del servidor · propuestas: {count}",
   "channelAccess": "Quién ve el canal",
   "channelAccessOf": "Quién ve el canal «{name}»",
@@ -1527,5 +1526,9 @@
   "callStripHide": "Ocultar a los demás",
   "callStripShow": "Mostrar a los demás",
   "settingPopups": "Avisos propios de Koksha",
-  "settingPopupsDescription": "En la esquina de la pantalla, sea cual sea la configuración de Windows. Si se desactiva, los muestra Windows."
+  "settingPopupsDescription": "En la esquina de la pantalla, sea cual sea la configuración de Windows. Si se desactiva, los muestra Windows.",
+  "spaceInviteTitle": "Invitación a un servidor",
+  "spaceInviteOpen": "Abrir servidor",
+  "spaceInviteSent": "Invitación enviada",
+  "proposalForward": "No conoces a esta persona: la invitación se envió a {name}, que puede reenviarla"
 }

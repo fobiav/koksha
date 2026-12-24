@@ -2404,14 +2404,6 @@
       }
     }
   },
-  "proposalFailed": "Could not add: this person is not a contact of yours or of the one who suggested them ({name})",
-  "@proposalFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "spaceMenuProposals": "Server menu · suggestions: {count}",
   "@spaceMenuProposals": {
     "placeholders": {
@@ -2950,5 +2942,16 @@
   "callStripHide": "Hide the others",
   "callStripShow": "Show the others",
   "settingPopups": "Pop-ups drawn by Koksha",
-  "settingPopupsDescription": "In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications."
+  "settingPopupsDescription": "In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.",
+  "spaceInviteTitle": "Server invite",
+  "spaceInviteOpen": "Open server",
+  "spaceInviteSent": "Invite sent",
+  "proposalForward": "You are not acquainted with this person, so the invite went to {name}: let them forward it",
+  "@proposalForward": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

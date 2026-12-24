@@ -7592,12 +7592,6 @@ abstract class L10n {
   /// **'Suggested by {name}'**
   String proposalBy(String name);
 
-  /// No description provided for @proposalFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not add: this person is not a contact of yours or of the one who suggested them ({name})'**
-  String proposalFailed(String name);
-
   /// No description provided for @spaceMenuProposals.
   ///
   /// In en, this message translates to:
@@ -9284,6 +9278,30 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.'**
   String get settingPopupsDescription;
+
+  /// No description provided for @spaceInviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server invite'**
+  String get spaceInviteTitle;
+
+  /// No description provided for @spaceInviteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open server'**
+  String get spaceInviteOpen;
+
+  /// No description provided for @spaceInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent'**
+  String get spaceInviteSent;
+
+  /// No description provided for @proposalForward.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not acquainted with this person, so the invite went to {name}: let them forward it'**
+  String proposalForward(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
