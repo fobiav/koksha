@@ -188,6 +188,23 @@ pub fn key(hid: u32, down: bool) {
     let _ = known;
 }
 
+/// Which keys (USB HID codes) are held now, in any program. Nothing is intercepted.
+pub fn keys_down(hids: &[u32]) -> Vec<bool> {
+    hids.iter()
+        .map(|hid| scan_code(*hid).is_some_and(key_down))
+        .collect()
+}
+
+#[cfg(windows)]
+fn key_down(scan: u16) -> bool {
+    windows::key_down(scan)
+}
+
+#[cfg(not(windows))]
+fn key_down(_scan: u16) -> bool {
+    false
+}
+
 /// USB HID code (page 7, keyboard) → set 1 scan code; high byte `0xE0` marks an extended key.
 pub fn scan_code(hid: u32) -> Option<u16> {
     if hid >> 16 != 0x07 {

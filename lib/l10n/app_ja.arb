@@ -64,6 +64,8 @@
   "msgEdit": "編集",
   "msgCopy": "コピー",
   "msgDelete": "削除",
+  "msgDeleteForMe": "自分側で削除",
+  "msgDeleteForAll": "全員から削除",
   "msgRetry": "再送信",
   "msgDiscard": "下書きを削除",
   "memberJoined": "{name} さんがグループに参加しました",
@@ -1493,5 +1495,15 @@
   "profileShowRealName": "姓名を表示する",
   "profileShowRealNameHint": "チャット、グループ、検索で全員に見えます。",
   "profileNameLook": "名前の表示形式",
-  "profileNamePreview": "相手に見える名前"
+  "profileNamePreview": "相手に見える名前",
+  "settingsSectionHotkeys": "ホットキー",
+  "hotkeysNote": "通話中、Koksha のウィンドウがアクティブなときに使えます。文字や数字だけのキーは入力中は無視されます。",
+  "hotkeysShareNote": "画面共有中は、Ctrl や Alt との組み合わせと F1～F12 がほかのプログラムの上でも使えます。",
+  "hotkeyNone": "未設定",
+  "hotkeyPress": "キーを押してください…",
+  "hotkeyRemove": "キーを外す",
+  "hotkeyHold": "押している間",
+  "hotkeyToggle": "オン／オフ",
+  "hotkeysModeNote": "キーは、押している間だけ働くか、一度押すとツールがオンになり、もう一度押すと前の状態に戻ります。",
+  "stickerSend": "送信"
 }

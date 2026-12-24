@@ -92,7 +92,8 @@ impl Client {
             .last_event
             .as_ref()
             .filter(|e| !e.redacted && visible(&e.kind, members))
-            .filter(|e| local.as_ref().is_none_or(|l| l.seq < e.seq));
+            .filter(|e| local.as_ref().is_none_or(|l| l.seq < e.seq))
+            .filter(|e| !store.is_dismissed(&e.event_id).unwrap_or(false));
         let row = match newest {
             Some(e) => TimelineRow {
                 event_id: e.event_id.clone(),

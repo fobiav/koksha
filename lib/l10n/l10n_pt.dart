@@ -221,6 +221,12 @@ class L10nPt extends L10n {
   String get msgDelete => 'Excluir';
 
   @override
+  String get msgDeleteForMe => 'Excluir para mim';
+
+  @override
+  String get msgDeleteForAll => 'Excluir para todos';
+
+  @override
   String get msgRetry => 'Enviar novamente';
 
   @override
@@ -5067,4 +5073,37 @@ class L10nPt extends L10n {
 
   @override
   String get profileNamePreview => 'Os outros veem';
+
+  @override
+  String get settingsSectionHotkeys => 'Teclas de atalho';
+
+  @override
+  String get hotkeysNote =>
+      'Funcionam durante uma chamada, com a janela do Koksha ativa. Uma letra ou número sozinho é ignorado enquanto você digita.';
+
+  @override
+  String get hotkeysShareNote =>
+      'Enquanto você compartilha a tela, combinações com Ctrl ou Alt e F1–F12 também funcionam sobre outros programas.';
+
+  @override
+  String get hotkeyNone => 'Não definida';
+
+  @override
+  String get hotkeyPress => 'Pressione uma tecla…';
+
+  @override
+  String get hotkeyRemove => 'Remover a tecla';
+
+  @override
+  String get hotkeyHold => 'Enquanto pressionada';
+
+  @override
+  String get hotkeyToggle => 'Ligar e desligar';
+
+  @override
+  String get hotkeysModeNote =>
+      'Cada tecla funciona enquanto você a segura, ou um toque liga a ferramenta e o seguinte traz de volta o que havia antes.';
+
+  @override
+  String get stickerSend => 'Enviar';
 }

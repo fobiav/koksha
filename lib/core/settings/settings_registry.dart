@@ -1,6 +1,7 @@
 // Settings registry: all app settings in one list.
 
 import '../../l10n/l10n.dart';
+import '../../ui/kit/kit.dart' show DrawTool, drawToolName;
 import '../../ui/theme/themes.dart';
 import '../calls/call_engine.dart';
 import '../platform.dart';
@@ -463,6 +464,23 @@ final Map<AppSound, SoundSetting> soundSettings = {
     ),
 };
 
+/// Hotkeys of drawing. A picture is chosen in a window, it has no key.
+final Map<String, HotkeySetting> drawHotkeySettings = {
+  for (final s in [
+    HotkeySetting(const DrawModeKey(), key: 'hotkeys.draw', title: (l) => l.callDraw, visible: () => isDesktop),
+    HotkeySetting(const DrawBoardKey(), key: 'hotkeys.board', title: (l) => l.callBoard, visible: () => isDesktop),
+    for (final t in DrawTool.values)
+      if (t != DrawTool.image)
+        HotkeySetting(
+          DrawToolKey(t),
+          key: 'hotkeys.draw.${t.name}',
+          title: (l) => drawToolName(t, l),
+          visible: () => isDesktop,
+        ),
+  ])
+    s.key: s,
+};
+
 /// All settings in display order.
 final List<Setting<Object>> appSettings = [
   languageSetting,
@@ -496,6 +514,7 @@ final List<Setting<Object>> appSettings = [
   micLimiterLevelSetting,
   micLimiterReleaseSetting,
   callSoundsSetting,
+  ...drawHotkeySettings.values,
   closeToTraySetting,
   autostartSetting,
   cacheLimitSetting,

@@ -54,6 +54,9 @@ pub fn visible(kind: &str, members: bool) -> bool {
     }
 }
 
+/// Not deleted, neither for everyone nor for me.
+const PRESENT: &str = "redacted = 0 AND event_id NOT IN (SELECT event_id FROM dismissed)";
+
 /// Columns of [`RawRow`].
 const ROW_COLUMNS: &str = "event_id, seq, sender, kind, origin_ts, raw, body, redacted, edited";
 
@@ -159,7 +162,9 @@ impl Store {
         let row: Option<(String, i64, Option<Vec<u8>>)> = self
             .db()
             .query_row(
-                "SELECT sender, origin_ts, body FROM events WHERE event_id = ?1 AND redacted = 0",
+                &format!(
+                    "SELECT sender, origin_ts, body FROM events WHERE event_id = ?1 AND {PRESENT}"
+                ),
                 [event_id],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )
@@ -189,6 +194,52 @@ impl Store {
         )?;
         db.execute("DELETE FROM reactions WHERE event_id = ?1", [target])?;
         Ok(())
+    }
+
+    /// Hide messages for me only. Returns the new ones with their rooms (a message this device has
+    /// not received yet has none).
+    pub fn dismiss(&self, event_ids: &[String]) -> CoreResult<Vec<(String, String)>> {
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        let mut fresh = Vec::new();
+        for id in event_ids {
+            if tx.execute(
+                "INSERT OR IGNORE INTO dismissed (event_id) VALUES (?1)",
+                [id],
+            )? == 0
+            {
+                continue;
+            }
+            let room: Option<String> = tx
+                .query_row(
+                    "SELECT room_id FROM events WHERE event_id = ?1",
+                    [id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            fresh.extend(room.map(|r| (r, id.clone())));
+        }
+        tx.commit()?;
+        Ok(fresh)
+    }
+
+    pub fn is_dismissed(&self, event_id: &str) -> CoreResult<bool> {
+        Ok(self.db().query_row(
+            "SELECT EXISTS (SELECT 1 FROM dismissed WHERE event_id = ?1)",
+            [event_id],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// The latest `limit` messages hidden for me, in the order of deletion.
+    pub fn dismissed(&self, limit: u32) -> CoreResult<Vec<String>> {
+        let db = self.db();
+        let mut st = db.prepare("SELECT event_id FROM dismissed ORDER BY n DESC LIMIT ?1")?;
+        let mut ids: Vec<String> = st
+            .query_map([limit], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        ids.reverse();
+        Ok(ids)
     }
 
     pub fn add_reaction(
@@ -261,7 +312,7 @@ impl Store {
     ) -> CoreResult<Vec<TimelineRow>> {
         let sql = format!(
             "SELECT {ROW_COLUMNS} FROM events
-             WHERE room_id = ?1 AND seq < ?2 AND kind IN {VISIBLE} AND redacted = 0
+             WHERE room_id = ?1 AND seq < ?2 AND kind IN {VISIBLE} AND {PRESENT}
              ORDER BY seq DESC LIMIT ?3"
         );
         let raw_rows: Vec<RawRow> = {
@@ -300,7 +351,7 @@ impl Store {
             .query_row(
                 &format!(
                     "SELECT {ROW_COLUMNS} FROM events
-                     WHERE room_id = ?1 AND kind IN {VISIBLE} AND redacted = 0
+                     WHERE room_id = ?1 AND kind IN {VISIBLE} AND {PRESENT}
                        AND (?2 OR kind <> 'member')
                      ORDER BY seq DESC LIMIT 1"
                 ),

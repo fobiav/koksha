@@ -221,6 +221,12 @@ class L10nFr extends L10n {
   String get msgDelete => 'Supprimer';
 
   @override
+  String get msgDeleteForMe => 'Supprimer pour moi';
+
+  @override
+  String get msgDeleteForAll => 'Supprimer pour tous';
+
+  @override
   String get msgRetry => 'Renvoyer';
 
   @override
@@ -5095,4 +5101,37 @@ class L10nFr extends L10n {
 
   @override
   String get profileNamePreview => 'Les autres voient';
+
+  @override
+  String get settingsSectionHotkeys => 'Raccourcis clavier';
+
+  @override
+  String get hotkeysNote =>
+      'Fonctionnent pendant un appel, quand la fenêtre Koksha est active. Une lettre ou un chiffre seul est ignoré pendant la saisie.';
+
+  @override
+  String get hotkeysShareNote =>
+      'Pendant le partage d\'écran, les combinaisons avec Ctrl ou Alt et F1–F12 fonctionnent aussi par-dessus les autres programmes.';
+
+  @override
+  String get hotkeyNone => 'Non défini';
+
+  @override
+  String get hotkeyPress => 'Appuyez sur une touche…';
+
+  @override
+  String get hotkeyRemove => 'Retirer la touche';
+
+  @override
+  String get hotkeyHold => 'Tant qu\'elle est tenue';
+
+  @override
+  String get hotkeyToggle => 'Activer et désactiver';
+
+  @override
+  String get hotkeysModeNote =>
+      'Une touche agit tant que vous la maintenez, ou bien un appui active l\'outil et le suivant rétablit ce qu\'il y avait avant.';
+
+  @override
+  String get stickerSend => 'Envoyer';
 }

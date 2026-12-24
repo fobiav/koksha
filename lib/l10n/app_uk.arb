@@ -64,6 +64,8 @@
   "msgEdit": "Змінити",
   "msgCopy": "Копіювати",
   "msgDelete": "Видалити",
+  "msgDeleteForMe": "Видалити в себе",
+  "msgDeleteForAll": "Видалити в усіх",
   "msgRetry": "Надіслати ще раз",
   "msgDiscard": "Видалити чернетку",
   "memberJoined": "{name} приєднується до групи",
@@ -1493,5 +1495,15 @@
   "profileShowRealName": "Показувати ім'я та прізвище",
   "profileShowRealNameHint": "Їх побачать усі: у чатах, групах і пошуку.",
   "profileNameLook": "Вигляд імені",
-  "profileNamePreview": "Інші бачать"
+  "profileNamePreview": "Інші бачать",
+  "settingsSectionHotkeys": "Гарячі клавіші",
+  "hotkeysNote": "Працюють під час дзвінка, поки вікно Koksha активне. Звичайна літера чи цифра не спрацьовує, поки ви друкуєте.",
+  "hotkeysShareNote": "Коли ви показуєте екран, сполучення з Ctrl або Alt і клавіші F1–F12 працюють і поверх інших програм.",
+  "hotkeyNone": "Не призначено",
+  "hotkeyPress": "Натисніть клавішу…",
+  "hotkeyRemove": "Прибрати клавішу",
+  "hotkeyHold": "Поки затиснута",
+  "hotkeyToggle": "Перемикання",
+  "hotkeysModeNote": "Клавіша або працює, поки ви її тримаєте, або одне натискання вмикає інструмент, а наступне повертає те, що було.",
+  "stickerSend": "Надіслати"
 }

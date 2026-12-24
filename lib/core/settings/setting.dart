@@ -2,9 +2,10 @@
 // descriptions: a new setting is one entry in the registry.
 
 import '../../l10n/l10n.dart';
-import '../../ui/kit/kit.dart' show EqPoint;
+import '../../ui/kit/kit.dart' show DrawTool, EqPoint;
 import '../sound/sound_choice.dart';
 import '../sound/sound_themes.dart' show AppSound;
+import 'hotkey.dart';
 
 /// An option of a choice setting.
 class SettingOption<T> {
@@ -19,6 +20,7 @@ enum SettingsSection {
   notifications,
   sounds,
   calls,
+  hotkeys,
   desktop,
   storage,
   connection;
@@ -28,6 +30,7 @@ enum SettingsSection {
     SettingsSection.notifications => l.settingsSectionNotifications,
     SettingsSection.sounds => l.settingsSectionSounds,
     SettingsSection.calls => l.settingsSectionCalls,
+    SettingsSection.hotkeys => l.settingsSectionHotkeys,
     SettingsSection.desktop => l.settingsSectionDesktop,
     SettingsSection.storage => l.settingsSectionStorage,
     SettingsSection.connection => l.settingsSectionConnection,
@@ -199,6 +202,46 @@ class SoundSetting extends Setting<SoundChoice> {
 
   @override
   SoundChoice? decode(String raw) => SoundChoice.decode(raw);
+}
+
+/// What a hotkey does.
+sealed class HotkeyAction {
+  const HotkeyAction();
+}
+
+/// Drawing on what is in front of me: a stream, the whiteboard, my own screen.
+class DrawModeKey extends HotkeyAction {
+  const DrawModeKey();
+}
+
+class DrawBoardKey extends HotkeyAction {
+  const DrawBoardKey();
+}
+
+class DrawToolKey extends HotkeyAction {
+  const DrawToolKey(this.tool);
+
+  final DrawTool tool;
+}
+
+/// A key for an action: empty until the person chooses one.
+class HotkeySetting extends Setting<Hotkey> {
+  const HotkeySetting(this.action, {required super.key, required super.title, super.visible})
+    : super(section: SettingsSection.hotkeys, defaultValue: const Hotkey());
+
+  final HotkeyAction action;
+
+  /// Text is typed after a click, a held key would get in the way.
+  bool get holdable => switch (action) {
+    DrawToolKey(tool: DrawTool.text) => false,
+    _ => true,
+  };
+
+  @override
+  String encode(Hotkey value) => value.encode();
+
+  @override
+  Hotkey? decode(String raw) => Hotkey.decode(raw);
 }
 
 /// Kind of a call device.

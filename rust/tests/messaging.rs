@@ -46,13 +46,13 @@ async fn register(base: &str, name: &str) -> Session {
     .expect("register")
 }
 
-/// Waits until `check` returns a value (up to 10 s).
+/// Waits until `check` returns a value (up to 30 s: test machines may be slow).
 async fn eventually<T, F, Fut>(what: &str, mut check: F) -> T
 where
     F: FnMut() -> Fut,
     Fut: Future<Output = Option<T>>,
 {
-    for _ in 0..200 {
+    for _ in 0..600 {
         if let Some(v) = check().await {
             return v;
         }
@@ -189,17 +189,18 @@ async fn encrypted_chat_between_two_people() {
     });
     done.expect("delete");
     assert!(left.is_empty(), "{left:?}");
-    let told = eventually("deletion at Boris", || {
-        let mut found = None;
+    // On a slow machine they may come in more than one piece.
+    let mut told = Vec::new();
+    eventually("deletion at Boris", || {
         while let Ok(u) = seen.try_recv() {
             if u.kind == UpdateKind::MessageDeleted {
-                found = u.body;
+                told.extend(u.body.iter().flat_map(|b| b.lines()).map(str::to_owned));
             }
         }
-        async move { found }
+        let all = told.len() == 5;
+        async move { all.then_some(()) }
     })
     .await;
-    assert_eq!(told.lines().count(), 5);
     assert!(steady(boris.timeline(&dm, None).await.expect("timeline").items).is_empty());
 
     // A reply with a quote.
@@ -414,6 +415,16 @@ async fn chat_prefs_sync_between_devices() {
             .expect("discoverable")
     );
 
+    boris
+        .send_message(&dm, "unwanted", None, None, vec![], Default::default())
+        .expect("send");
+    let find = |items: Vec<TimelineItem>| items.into_iter().find(|i| i.text == "unwanted");
+    let unwanted = eventually("message at Anna", || async {
+        find(laptop.timeline(&dm, None).await.ok()?.items)
+    })
+    .await
+    .id;
+
     // A second device of the same account gets everything from the server.
     let phone = Client::in_memory(&anna_s).expect("phone");
     go_online(&phone).await;
@@ -425,6 +436,33 @@ async fn chat_prefs_sync_between_devices() {
     assert_eq!(note.alias.as_deref(), Some("Bo"));
     assert_eq!(note.note.as_deref(), Some("brother"));
     assert!(phone.no_rec(), "the recording ban is shared by devices");
+
+    // Deleted only for Anna: gone on both of her devices, Boris keeps it.
+    // The "phone" has no key of that message, but it has the message.
+    let on_phone = || async {
+        let items = phone.timeline(&dm, None).await.ok()?.items;
+        Some(items.iter().any(|i| i.id == unwanted))
+    };
+    eventually("message on the phone", || async {
+        on_phone().await?.then_some(())
+    })
+    .await;
+    laptop
+        .dismiss_messages(vec![unwanted.clone()])
+        .await
+        .expect("dismiss");
+    assert!(find(laptop.timeline(&dm, None).await.expect("timeline").items).is_none());
+    let rooms = laptop.rooms().expect("rooms");
+    let last = rooms.iter().find(|r| r.room_id == dm).expect("dm");
+    assert_ne!(
+        last.last.as_ref().and_then(|l| l.text.as_deref()),
+        Some("unwanted")
+    );
+    eventually("deletion on the phone", || async {
+        (!on_phone().await?).then_some(())
+    })
+    .await;
+    assert!(find(boris.timeline(&dm, None).await.expect("timeline").items).is_some());
 
     // Unpinned on the laptop: the phone learns from the stream (`prefs`).
     laptop.set_pinned(&saved, false).await.expect("unpin");

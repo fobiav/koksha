@@ -252,6 +252,9 @@ class FakeClient extends Fake implements KokshaClient {
   Future<void> deleteMessages({required String roomId, required List<String> eventIds}) async =>
       calls.add('delete $roomId ${eventIds.join(' ')}');
 
+  @override
+  Future<void> dismissMessages({required List<String> eventIds}) async => calls.add('dismiss ${eventIds.join(' ')}');
+
   // --- "online" and privacy ---
   Map<String, PresenceInfo> presence = {};
   PrivacySettings privacySettings = const PrivacySettings(
@@ -755,4 +758,10 @@ class FakeOverlay implements ScreenOverlay {
 
   @override
   void hotkeyStop() {}
+
+  /// Keys held in other programs.
+  final held = <int>{};
+
+  @override
+  List<bool> keysDown(List<int> keys) => [for (final k in keys) held.contains(k)];
 }

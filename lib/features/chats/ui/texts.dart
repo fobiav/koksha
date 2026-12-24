@@ -155,6 +155,10 @@ List<String> messageLinks(TimelineItem i) => [
 bool canEdit(TimelineItem i) =>
     i.mine && i.state == SendState.sent && i.kind == ItemKind.message && i.sticker == null && i.p2P == null;
 
+/// An own message, or any one when I am an admin of the group.
+bool canDeleteForAll(RoomItem? room, TimelineItem i) =>
+    i.kind != ItemKind.redacted && (i.mine || ((room?.kind.shared ?? false) && room!.myRole != Role.member));
+
 /// A received disappearing message that has not been opened: its content is not
 /// shown.
 bool isClosed(TimelineItem i) => i.ttl != null && !i.mine && i.expiresAt == null && i.kind == ItemKind.message;

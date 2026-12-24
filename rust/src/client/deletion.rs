@@ -11,8 +11,8 @@ use super::{Client, ClientUpdate, UpdateKind};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 
 /// How long to wait for the next deletion before showing them, and how many times at most.
-const GATHER: Duration = Duration::from_millis(150);
-const GATHER_STEPS: u32 = 10;
+const GATHER: Duration = Duration::from_millis(250);
+const GATHER_STEPS: u32 = 8;
 
 /// Deletions sent at the same time.
 const AT_ONCE: usize = 8;

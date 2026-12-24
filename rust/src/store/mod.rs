@@ -106,6 +106,10 @@ CREATE TABLE p2p_files (
     r#"
 ALTER TABLE rooms ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
 "#,
+    // 4: messages deleted only for me, in the order of deletion.
+    r#"
+CREATE TABLE dismissed (n INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE);
+"#,
 ];
 
 pub struct Store {

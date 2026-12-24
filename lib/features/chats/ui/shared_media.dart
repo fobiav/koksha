@@ -42,7 +42,7 @@ class _SharedMediaState extends ConsumerState<SharedMedia> {
     final timeline = ref.watch(timelineProvider(widget.roomId)).value;
     final items = [
       for (final i in timeline?.items.reversed ?? const <TimelineItem>[])
-        if (i.kind == ItemKind.message && i.ttl == null) i,
+        if (i.kind == ItemKind.message && i.ttl == null && i.sticker == null) i,
     ];
     final files = [
       for (final i in items)

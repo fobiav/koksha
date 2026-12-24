@@ -45,6 +45,9 @@ String _nameOf(DrawTool t, L10n l) => switch (t) {
   DrawTool.eraser => l.drawEraser,
 };
 
+/// Name of a tool without the explanation that follows it in the tooltip.
+String drawToolName(DrawTool t, L10n l) => _nameOf(t, l).split(RegExp(r'\s*[:：—]')).first;
+
 /// Drawing panel: tools, colour, thickness and opacity (the pointer has a
 /// trail, text has a font and plate), "undo", "clear" and the buttons of
 /// whoever showed it ([trailing]). Collapsed, it is one button with the colour.

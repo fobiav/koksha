@@ -64,6 +64,8 @@
   "msgEdit": "编辑",
   "msgCopy": "复制",
   "msgDelete": "删除",
+  "msgDeleteForMe": "仅为我删除",
+  "msgDeleteForAll": "为所有人删除",
   "msgRetry": "重新发送",
   "msgDiscard": "删除草稿",
   "memberJoined": "{name} 加入了群组",
@@ -1493,5 +1495,15 @@
   "profileShowRealName": "显示姓名",
   "profileShowRealNameHint": "所有人都能看到：聊天、群组和搜索中。",
   "profileNameLook": "名称样式",
-  "profileNamePreview": "其他人看到"
+  "profileNamePreview": "其他人看到",
+  "settingsSectionHotkeys": "快捷键",
+  "hotkeysNote": "在通话中且 Koksha 窗口处于活动状态时有效。输入文字时，单独的字母或数字键不起作用。",
+  "hotkeysShareNote": "共享屏幕时，带 Ctrl 或 Alt 的组合键以及 F1–F12 在其他程序上方也有效。",
+  "hotkeyNone": "未设置",
+  "hotkeyPress": "请按一个键…",
+  "hotkeyRemove": "移除按键",
+  "hotkeyHold": "按住时",
+  "hotkeyToggle": "开关切换",
+  "hotkeysModeNote": "按键可以在按住时生效，也可以按一下开启工具，再按一下恢复之前的状态。",
+  "stickerSend": "发送"
 }

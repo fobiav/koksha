@@ -13,6 +13,7 @@ import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/media/video.dart';
 import '../../../core/messaging/messaging.dart';
+import '../../../core/rust/bridge/api/video.dart' as bridge;
 import '../../../core/storage/downloads.dart';
 import '../../../core/storage/file_cache.dart';
 import '../../../l10n/l10n.dart';
@@ -27,6 +28,52 @@ import 'texts.dart';
 Future<File> cachedAttachment(WidgetRef ref, Attachment a) => ref
     .read(cachedFilesProvider)
     .get(a.sha256, (dest) => ref.read(clientProvider)!.downloadFile(attachment: a, dest: dest));
+
+/// A sticker prepared in the core for showing at [pixels]: the system shrinks a
+/// large picture with a blur, and video stickers have to be decoded. Other kinds
+/// are given as they are.
+Future<File> stickerFile(WidgetRef ref, Attachment a, int pixels) async {
+  final files = ref.read(cachedFilesProvider);
+  final original = await cachedAttachment(ref, a);
+  if (a.mime != 'image/webp' && a.mime != 'video/webm') return original;
+  try {
+    return await files.get('${a.sha256}.$pixels', (dest) async {
+      final part = '$dest.${_parts++}.part';
+      final ok = await _stickers.run(() => bridge.stickerView(path: original.path, size: pixels, to: part));
+      if (!ok) throw const FormatException('sticker');
+      await File(part).rename(dest);
+    });
+  } catch (_) {
+    return original;
+  }
+}
+
+int _parts = 0;
+
+/// A pack opens many stickers at once: the core prepares a few at a time.
+final _stickers = _Queue(3);
+
+class _Queue {
+  _Queue(this._free);
+
+  int _free;
+  final _waiting = <Completer<void>>[];
+
+  Future<T> run<T>(Future<T> Function() job) async {
+    if (_free > 0) {
+      _free--;
+    } else {
+      final turn = Completer<void>();
+      _waiting.add(turn);
+      await turn.future;
+    }
+    try {
+      return await job();
+    } finally {
+      _waiting.isEmpty ? _free++ : _waiting.removeAt(0).complete();
+    }
+  }
+}
 
 bool isImage(Attachment a) => a.mime.startsWith('image/');
 

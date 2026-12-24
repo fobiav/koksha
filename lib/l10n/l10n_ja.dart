@@ -217,6 +217,12 @@ class L10nJa extends L10n {
   String get msgDelete => '削除';
 
   @override
+  String get msgDeleteForMe => '自分側で削除';
+
+  @override
+  String get msgDeleteForAll => '全員から削除';
+
+  @override
   String get msgRetry => '再送信';
 
   @override
@@ -4936,4 +4942,37 @@ class L10nJa extends L10n {
 
   @override
   String get profileNamePreview => '相手に見える名前';
+
+  @override
+  String get settingsSectionHotkeys => 'ホットキー';
+
+  @override
+  String get hotkeysNote =>
+      '通話中、Koksha のウィンドウがアクティブなときに使えます。文字や数字だけのキーは入力中は無視されます。';
+
+  @override
+  String get hotkeysShareNote =>
+      '画面共有中は、Ctrl や Alt との組み合わせと F1～F12 がほかのプログラムの上でも使えます。';
+
+  @override
+  String get hotkeyNone => '未設定';
+
+  @override
+  String get hotkeyPress => 'キーを押してください…';
+
+  @override
+  String get hotkeyRemove => 'キーを外す';
+
+  @override
+  String get hotkeyHold => '押している間';
+
+  @override
+  String get hotkeyToggle => 'オン／オフ';
+
+  @override
+  String get hotkeysModeNote =>
+      'キーは、押している間だけ働くか、一度押すとツールがオンになり、もう一度押すと前の状態に戻ります。';
+
+  @override
+  String get stickerSend => '送信';
 }

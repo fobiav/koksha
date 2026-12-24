@@ -74,10 +74,12 @@ class TimelineController extends AsyncNotifier<TimelineState> {
 
   /// Delete messages: all of them leave the timeline at once, the ones that
   /// could not be deleted come back.
-  Future<void> delete(List<String> ids) async {
+  ///
+  /// [forMe]: only on own devices, others keep them.
+  Future<void> delete(List<String> ids, {bool forMe = false}) async {
     _drop(ids.toSet());
     try {
-      await _client?.deleteMessages(roomId: roomId, eventIds: ids);
+      await (forMe ? _client?.dismissMessages(eventIds: ids) : _client?.deleteMessages(roomId: roomId, eventIds: ids));
     } catch (_) {
       ref.invalidateSelf();
       rethrow;

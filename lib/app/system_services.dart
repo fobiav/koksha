@@ -67,6 +67,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(micMemoryProvider);
     ref.watch(incomingRingProvider);
     ref.watch(screenPenProvider);
+    ref.watch(drawHotkeysProvider);
     ref.watch(controlPanelProvider);
     return Listener(
       behavior: HitTestBehavior.translucent,

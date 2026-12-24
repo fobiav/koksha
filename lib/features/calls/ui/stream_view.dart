@@ -42,13 +42,19 @@ class StreamPicture extends ConsumerWidget {
 }
 
 /// Full-screen stream: Esc, a double click or the button returns.
-class FullscreenStreamView extends ConsumerWidget {
+class FullscreenStreamView extends ConsumerStatefulWidget {
   const FullscreenStreamView({super.key, required this.target});
 
   final StreamWindowTarget target;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FullscreenStreamView> createState() => _FullscreenStreamViewState();
+}
+
+class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> with DrawTargetOwner {
+  @override
+  Widget build(BuildContext context) {
+    final target = widget.target;
     final l = L10n.of(context);
     final call = ref.watch(activeCallProvider);
     void close() => ref.read(fullscreenStreamProvider.notifier).set(null);
@@ -60,6 +66,7 @@ class FullscreenStreamView extends ConsumerWidget {
         ? ref.read(screenPenProvider.notifier)
         : null;
     final canDraw = target.screen && !(ownPen?.available ?? false);
+    offerDrawTarget(canDraw ? board : null);
     final drawing = canDraw && ref.watch(drawingProvider.select((d) => d.drawingOn == board));
     final deafened = ref.watch(selfAudioProvider.select((s) => s.deafened));
     final self = ref.read(selfAudioProvider.notifier);

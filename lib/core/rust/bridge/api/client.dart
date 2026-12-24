@@ -144,6 +144,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   void discardPending({required String txnId});
 
+  /// Delete messages only for me, on all own devices.
+  Future<void> dismissMessages({required List<String> eventIds});
+
   /// Download an avatar to the file `dest`, checking its hash.
   Future<void> downloadAvatar({required String uri, required String dest});
 

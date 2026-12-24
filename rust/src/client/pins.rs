@@ -16,7 +16,11 @@ impl Client {
         let r: PinsResponse = self.inner.api.get(&["rooms", room_id, "pins"], &[]).await?;
         let senders = r.events.iter().map(|e| e.sender.clone()).collect();
         self.fetch_missing_profiles(senders);
-        r.events.iter().map(|e| self.item_of_event(e)).collect()
+        r.events
+            .iter()
+            .filter(|e| !self.inner.store.is_dismissed(&e.event_id).unwrap_or(false))
+            .map(|e| self.item_of_event(e))
+            .collect()
     }
 
     /// Pin or unpin a message.

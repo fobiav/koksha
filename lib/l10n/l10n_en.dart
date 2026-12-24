@@ -221,6 +221,12 @@ class L10nEn extends L10n {
   String get msgDelete => 'Delete';
 
   @override
+  String get msgDeleteForMe => 'Delete for me';
+
+  @override
+  String get msgDeleteForAll => 'Delete for everyone';
+
+  @override
   String get msgRetry => 'Send again';
 
   @override
@@ -5054,4 +5060,37 @@ class L10nEn extends L10n {
 
   @override
   String get profileNamePreview => 'Others see';
+
+  @override
+  String get settingsSectionHotkeys => 'Hotkeys';
+
+  @override
+  String get hotkeysNote =>
+      'Work during a call, while the Koksha window is active. A plain letter or digit is ignored while you are typing.';
+
+  @override
+  String get hotkeysShareNote =>
+      'While you share your screen, combinations with Ctrl or Alt and F1–F12 also work above other programs.';
+
+  @override
+  String get hotkeyNone => 'Not set';
+
+  @override
+  String get hotkeyPress => 'Press a key…';
+
+  @override
+  String get hotkeyRemove => 'Remove the key';
+
+  @override
+  String get hotkeyHold => 'While held';
+
+  @override
+  String get hotkeyToggle => 'On and off';
+
+  @override
+  String get hotkeysModeNote =>
+      'Each key either works while you hold it, or a press turns the tool on and the next one brings back what was before.';
+
+  @override
+  String get stickerSend => 'Send';
 }

@@ -388,6 +388,12 @@ impl KokshaClient {
         on_core(async move { c.delete_messages(&room_id, event_ids).await }).await
     }
 
+    /// Delete messages only for me, on all own devices.
+    pub async fn dismiss_messages(&self, event_ids: Vec<String>) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.dismiss_messages(event_ids).await }).await
+    }
+
     pub async fn toggle_reaction(&self, room_id: String, event_id: String, key: String) -> R<()> {
         let c = self.0.clone();
         on_core(async move { c.toggle_reaction(&room_id, &event_id, &key).await }).await

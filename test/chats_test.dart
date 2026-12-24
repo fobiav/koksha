@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/messaging/messaging.dart';
@@ -93,6 +94,62 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(AppMessageRow), findsNothing, reason: 'a deleted message leaves nothing behind');
+  });
+
+  testWidgets('messages of others are deleted only for me', (tester) async {
+    const room = '!d@example.org';
+    final client = FakeClient()
+      ..roomList = [
+        const RoomItem(
+          canInvite: true,
+          canCreateChannels: true,
+          proposals: 0,
+          roomId: room,
+          kind: RoomKind.dm,
+          peer: 'anna@example.org',
+          title: 'Anna',
+          memberCount: 2,
+          unread: 0,
+          myRole: Role.member,
+          archived: false,
+          pinned: false,
+          muted: false,
+          markedUnread: false,
+        ),
+      ]
+      ..timelines[room] = [
+        message(r'$1', 'anna@example.org', 'first', seq: 1),
+        message(r'$2', 'anna@example.org', 'second', seq: 2),
+        message(r'$3', 'me@example.org', 'mine', seq: 3),
+      ];
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Anna').first);
+    await tester.pumpAndSettle();
+
+    Future<void> menu(String text) async {
+      await tester.tap(find.text(text), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+    }
+
+    await menu('first');
+    expect(find.text('Delete'), findsNothing);
+    await tester.tap(find.text('Delete for me'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains(r'dismiss $1'));
+    expect(find.text('first'), findsNothing);
+
+    // Among the selected ones is a message of another person: only for me.
+    final c = ProviderScope.containerOf(tester.element(find.byType(AppMessageRow).first));
+    c.read(messageSelectionProvider(room).notifier).toggle(r'$2');
+    c.read(messageSelectionProvider(room).notifier).toggle(r'$3');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete for everyone'), findsNothing);
+    await tester.tap(find.text('Delete for me'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains(r'dismiss $2 $3'));
+    expect(find.byType(AppMessageRow), findsNothing);
   });
 
   testWidgets('markup, forwarded, quote, selection and forwarding', (tester) async {
