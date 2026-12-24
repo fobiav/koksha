@@ -49,12 +49,13 @@ final cleanupFnProvider = Provider<LogoutFn>(
   },
 );
 
-/// Changing the display name on the server (signed profile).
-typedef RenameFn = Future<Session> Function(Session session, String name);
+/// Changing the names on the server: the session comes back with what others
+/// see.
+typedef RenameFn = Future<Session> Function(Session session, Names names);
 
 final renameFnProvider = Provider<RenameFn>(
   (ref) =>
-      (s, name) => core.setDisplayName(session: s, name: name),
+      (s, names) => core.setNames(session: s, names: names),
 );
 
 /// Whether the account can be found by name (`prefs.discoverable` on the
@@ -146,13 +147,13 @@ class AccountsController extends AsyncNotifier<AccountsState> {
     await _save(AccountsState(accounts: list, current: session.address));
   }
 
-  /// Change the name of the current account. Passes a server error to the
+  /// Change the names of the current account. Passes a server error to the
   /// caller.
-  Future<void> rename(String name) async {
+  Future<void> rename(Names names) async {
     final cur = await _current();
     final session = cur.currentSession;
     if (session == null) return;
-    final updated = await ref.read(renameFnProvider)(session, name);
+    final updated = await ref.read(renameFnProvider)(session, names);
     final now = await _current();
     final list = [for (final s in now.accounts) s.address == updated.address ? updated : s];
     await _save(AccountsState(accounts: list, current: now.current));

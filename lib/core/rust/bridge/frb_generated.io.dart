@@ -248,6 +248,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MicOptions dco_decode_box_autoadd_mic_options(dynamic raw);
 
   @protected
+  Names dco_decode_box_autoadd_names(dynamic raw);
+
+  @protected
   Outage dco_decode_box_autoadd_outage(dynamic raw);
 
   @protected
@@ -546,6 +549,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MyProfile dco_decode_my_profile(dynamic raw);
+
+  @protected
+  NameStyle dco_decode_name_style(dynamic raw);
+
+  @protected
+  Names dco_decode_names(dynamic raw);
 
   @protected
   OneTimeInviteLink dco_decode_one_time_invite_link(dynamic raw);
@@ -1096,6 +1105,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MicOptions sse_decode_box_autoadd_mic_options(SseDeserializer deserializer);
 
   @protected
+  Names sse_decode_box_autoadd_names(SseDeserializer deserializer);
+
+  @protected
   Outage sse_decode_box_autoadd_outage(SseDeserializer deserializer);
 
   @protected
@@ -1440,6 +1452,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MyProfile sse_decode_my_profile(SseDeserializer deserializer);
+
+  @protected
+  NameStyle sse_decode_name_style(SseDeserializer deserializer);
+
+  @protected
+  Names sse_decode_names(SseDeserializer deserializer);
 
   @protected
   OneTimeInviteLink sse_decode_one_time_invite_link(
@@ -2133,6 +2151,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_names(Names self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_outage(Outage self, SseSerializer serializer);
 
   @protected
@@ -2581,6 +2602,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_my_profile(MyProfile self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_name_style(NameStyle self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_names(Names self, SseSerializer serializer);
 
   @protected
   void sse_encode_one_time_invite_link(

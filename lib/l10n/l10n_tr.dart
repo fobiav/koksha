@@ -658,16 +658,7 @@ class L10nTr extends L10n {
   String get profileTitle => 'Profil';
 
   @override
-  String get profileRename => 'Adı değiştir';
-
-  @override
-  String get profileName => 'Ad';
-
-  @override
   String get profileSave => 'Kaydet';
-
-  @override
-  String get profileRenamed => 'Ad değiştirildi';
 
   @override
   String get profileDiscoverable => 'Beni adımla bulabilsinler';
@@ -804,17 +795,17 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get navServers => 'Sunucum';
+  String get navServers => 'Koksha barındırma';
 
   @override
   String get authOwnServer => 'Kendi sunucunu kur';
 
   @override
-  String get serversTitle => 'Sunucum';
+  String get serversTitle => 'Koksha barındırma';
 
   @override
   String get serversIntro =>
-      'Kendi sunucun, Debian veya Ubuntu yüklü herhangi bir VPS\'te çalışır. Adresi, kullanıcı adı ve parola ya da SSH anahtarı gerekir. Parola ve anahtar asla kaydedilmez: uygulama güncelleme veya yedek öncesinde yeniden sorar.';
+      'Koksha\'yı VPS\'inize kurun veya bu bilgisayarda çalıştırın. Kendi sunucun, Debian veya Ubuntu yüklü herhangi bir VPS\'te çalışır. Adresi, kullanıcı adı ve parola ya da SSH anahtarı gerekir. Parola ve anahtar asla kaydedilmez: uygulama güncelleme veya yedek öncesinde yeniden sorar.';
 
   @override
   String get serversEmpty => 'Henüz sunucun yok.';
@@ -922,7 +913,7 @@ class L10nTr extends L10n {
 
   @override
   String get serversHideHint =>
-      'Kurulum sürüyor, “Sunucum” bölümünden izleyebilirsin.';
+      'Kurulum sürüyor, “Koksha barındırma” bölümünden izleyebilirsin.';
 
   @override
   String get serversConfirmKeyTitle => 'Sunucunun anahtarını kontrol et';
@@ -2998,6 +2989,15 @@ class L10nTr extends L10n {
   String get screenOptions => 'Paylaşım denetimleri';
 
   @override
+  String get screenChange => 'Pencereyi ve ayarları değiştir';
+
+  @override
+  String get screenChangeTitle => 'Yayını değiştir';
+
+  @override
+  String get screenChangeApply => 'Uygula';
+
+  @override
   String get screenSoundOnlyOf => 'Yalnızca ses paylaşıyor';
 
   @override
@@ -3970,7 +3970,7 @@ class L10nTr extends L10n {
 
   @override
   String get profileRealNameHint =>
-      'Aramada seni bulmaya yararlar. Sohbetlerde her zaman yalnızca görünen adın gösterilir.';
+      'Aramada bunlarla bulunabilirsiniz. Sohbetlerde yalnızca aşağıda izin verirseniz görünür.';
 
   @override
   String get profileFirstName => 'Ad';
@@ -4322,7 +4322,7 @@ class L10nTr extends L10n {
 
   @override
   String get adminServersHint =>
-      'Sunucular birbirini kendiliğinden tanır. Güvenilir olanlara hesapların şifreli kopyalarını emanet ederler.';
+      'Sunucular birbirini kendiliğinden tanır. Kararlı olanlara hesapların şifreli kopyalarını emanet ederler. Birden fazla sunucunuz varsa her birinde diğerlerini güvenilen olarak işaretleyin.';
 
   @override
   String get adminBackedUp => 'Yedek kopyası olan kişiler';
@@ -4360,6 +4360,28 @@ class L10nTr extends L10n {
 
   @override
   String get adminServerTelegram => 'çıkartmalarda yardım ediyor';
+
+  @override
+  String get adminServerTrusted => 'güvenilen';
+
+  @override
+  String get adminServerTrust => 'Güven';
+
+  @override
+  String get adminServerUntrust => 'Güvenmeyi bırak';
+
+  @override
+  String get adminServerTrustNew => 'Bu benim sunucum, ona güven';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain artık güvenilen bir sunucu. Orada da bu sunucuyu işaretleyin: güven tek yönlüdür.';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain artık güvenilen sunucu değil';
+  }
 
   @override
   String get backupServerSearching =>
@@ -4504,6 +4526,13 @@ class L10nTr extends L10n {
   @override
   String get setFederationAllowHelp =>
       'Boş değilse yalnızca onlarla bağlantı kurulur. Virgülle ayrılmış alan adları.';
+
+  @override
+  String get setTrusted => 'Güvenilen sunucular';
+
+  @override
+  String get setTrustedHelp =>
+      'Diğer sunucularınız. Güvenilen sunucular arasında istek sınırı yoktur, yedek kopyalar için ilk tercihtirler ve Telegram çıkartmalarını paylaşırlar. Bu sunucuyu onlara da ekleyin. Virgülle ayrılmış alan adları.';
 
   @override
   String get setFederationPeers => 'Bilinen sunucuları göster';
@@ -4755,4 +4784,23 @@ class L10nTr extends L10n {
 
   @override
   String get profilePhoto => 'Profil fotoğrafı';
+
+  @override
+  String get profileNickname => 'Takma ad';
+
+  @override
+  String get profileNicknameEmoji => 'Emoji ekle';
+
+  @override
+  String get profileShowRealName => 'Adı ve soyadı göster';
+
+  @override
+  String get profileShowRealNameHint =>
+      'Herkes görür: sohbetlerde, gruplarda ve aramada.';
+
+  @override
+  String get profileNameLook => 'Adın görünümü';
+
+  @override
+  String get profileNamePreview => 'Diğerleri şunu görür';
 }

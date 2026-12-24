@@ -142,8 +142,7 @@ class MoveOutcome {
 class MyProfile {
   final String? color;
   final bool hideCommon;
-  final String firstName;
-  final String lastName;
+  final Names names;
 
   /// Admin of the home server.
   final bool admin;
@@ -151,18 +150,13 @@ class MyProfile {
   const MyProfile({
     this.color,
     required this.hideCommon,
-    required this.firstName,
-    required this.lastName,
+    required this.names,
     required this.admin,
   });
 
   @override
   int get hashCode =>
-      color.hashCode ^
-      hideCommon.hashCode ^
-      firstName.hashCode ^
-      lastName.hashCode ^
-      admin.hashCode;
+      color.hashCode ^ hideCommon.hashCode ^ names.hashCode ^ admin.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -171,9 +165,55 @@ class MyProfile {
           runtimeType == other.runtimeType &&
           color == other.color &&
           hideCommon == other.hideCommon &&
-          firstName == other.firstName &&
-          lastName == other.lastName &&
+          names == other.names &&
           admin == other.admin;
+}
+
+/// What the name others see is made of.
+enum NameStyle {
+  /// Only the nickname.
+  nickname,
+
+  /// First name, nickname in quotes, last name.
+  between,
+
+  /// First and last name.
+  full,
+
+  /// The nickname and the full name in brackets.
+  nicknameFull,
+
+  /// Only the first name.
+  first,
+}
+
+/// How a person is named; people are found in search by the first and last name.
+class Names {
+  final String nickname;
+  final String first;
+  final String last;
+  final NameStyle style;
+
+  const Names({
+    required this.nickname,
+    required this.first,
+    required this.last,
+    required this.style,
+  });
+
+  @override
+  int get hashCode =>
+      nickname.hashCode ^ first.hashCode ^ last.hashCode ^ style.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Names &&
+          runtimeType == other.runtimeType &&
+          nickname == other.nickname &&
+          first == other.first &&
+          last == other.last &&
+          style == other.style;
 }
 
 /// Sign-up: two required fields and optional ones.

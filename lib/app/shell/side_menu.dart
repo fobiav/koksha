@@ -149,8 +149,11 @@ class _SideMenu extends ConsumerWidget {
               item(AppIcons.group, l.sideCreateGroup, () => showNewGroupDialog(host, hostRef)),
               item(AppIcons.spaces, l.sideCreateSpace, () => showNewSpaceDialog(host, hostRef)),
               item(AppIcons.link, l.sideJoinSpace, () => showJoinSpaceDialog(host, hostRef)),
-              item(AppIcons.host, l.navServers, open(AppSection.servers)),
+              // The program's own machine, not a place to talk: apart from the
+              // servers with channels above.
+              const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: AppDivider()),
               item(AppIcons.settings, l.navSettings, open(AppSection.settings)),
+              item(AppIcons.host, l.navServers, open(AppSection.servers)),
               AppSideMenuItem(
                 icon: AppIcons.night,
                 label: l.sideNight,

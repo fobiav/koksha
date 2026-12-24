@@ -43,6 +43,7 @@ class VoiceChat extends Notifier<bool> {
   bool build() => false;
 
   void toggle() => state = !state;
+  void show() => state = true;
 }
 
 final voiceChatProvider = NotifierProvider<VoiceChat, bool>(VoiceChat.new);

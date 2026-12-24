@@ -178,6 +178,8 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       _input?.end();
     });
     ref.listen(activeCallProvider, (_, next) => _onCall(next));
+    // Control was allowed over the old window, not over the new one.
+    ref.listen(activeCallProvider.select((c) => c?.sharedId), (_, _) => _endControlled(notify: true));
     return const RemoteControlState();
   }
 

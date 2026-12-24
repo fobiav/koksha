@@ -321,7 +321,7 @@ final screenQualitySetting = ChoiceSetting<ScreenQuality>(
   key: 'calls.screen_quality',
   section: SettingsSection.calls,
   title: (l) => l.screenQualityTitle,
-  defaultValue: ScreenQuality.sharp,
+  defaultValue: ScreenQuality.smooth,
   options: [
     SettingOption(ScreenQuality.sharp, (l) => l.screenQualitySharp),
     SettingOption(ScreenQuality.smooth, (l) => l.screenQualitySmooth),

@@ -98,6 +98,8 @@ pub struct KnownServerItem {
     pub mirrors: bool,
     /// Fetches Telegram stickers for other servers.
     pub telegram: bool,
+    /// The owner trusts it.
+    pub trusted: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,6 +206,7 @@ impl Client {
                     down_since: s.down_since,
                     mirrors: s.mirrors,
                     telegram: s.telegram,
+                    trusted: s.trusted,
                 })
                 .collect(),
             mirrors_here: r.mirrors_here,

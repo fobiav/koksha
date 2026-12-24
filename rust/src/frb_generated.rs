@@ -31,7 +31,7 @@ use crate::api::client::*;
 use crate::api::video::*;
 use crate::api::web::*;
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
-use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
 
 // Section: boilerplate
@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -615612940;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 54250409;
 
 // Section: executor
 
@@ -8471,6 +8471,36 @@ fn wire__crate__api__clipboard__clipboard_set_image_impl(
         },
     )
 }
+fn wire__crate__api__account__compose_name_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "compose_name",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_names = <crate::account::types::Names>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::account::compose_name(api_names))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__account__default_device_name_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -10898,44 +10928,6 @@ fn wire__crate__api__account__set_discoverable_impl(
         },
     )
 }
-fn wire__crate__api__account__set_display_name_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "set_display_name",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_session = <crate::account::types::Session>::sse_decode(&mut deserializer);
-            let api_name = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| async move {
-                transform_result_sse::<_, crate::error::CoreError>(
-                    (move || async move {
-                        let output_ok =
-                            crate::api::account::set_display_name(api_session, api_name).await?;
-                        std::result::Result::Ok(output_ok)
-                    })()
-                    .await,
-                )
-            }
-        },
-    )
-}
 fn wire__crate__api__account__set_hide_common_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -11012,7 +11004,7 @@ fn wire__crate__api__account__set_name_color_impl(
         },
     )
 }
-fn wire__crate__api__account__set_real_name_impl(
+fn wire__crate__api__account__set_names_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -11020,7 +11012,7 @@ fn wire__crate__api__account__set_real_name_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "set_real_name",
+            debug_name: "set_names",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -11035,15 +11027,13 @@ fn wire__crate__api__account__set_real_name_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_session = <crate::account::types::Session>::sse_decode(&mut deserializer);
-            let api_first = <String>::sse_decode(&mut deserializer);
-            let api_last = <String>::sse_decode(&mut deserializer);
+            let api_names = <crate::account::types::Names>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::error::CoreError>(
                     (move || async move {
                         let output_ok =
-                            crate::api::account::set_real_name(api_session, api_first, api_last)
-                                .await?;
+                            crate::api::account::set_names(api_session, api_names).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -12173,6 +12163,7 @@ impl SseDecode for crate::client::admin::KnownServerItem {
         let mut var_downSince = <Option<i64>>::sse_decode(deserializer);
         let mut var_mirrors = <bool>::sse_decode(deserializer);
         let mut var_telegram = <bool>::sse_decode(deserializer);
+        let mut var_trusted = <bool>::sse_decode(deserializer);
         return crate::client::admin::KnownServerItem {
             domain: var_domain,
             open: var_open,
@@ -12180,6 +12171,7 @@ impl SseDecode for crate::client::admin::KnownServerItem {
             down_since: var_downSince,
             mirrors: var_mirrors,
             telegram: var_telegram,
+            trusted: var_trusted,
         };
     }
 }
@@ -12828,15 +12820,44 @@ impl SseDecode for crate::account::types::MyProfile {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_color = <Option<String>>::sse_decode(deserializer);
         let mut var_hideCommon = <bool>::sse_decode(deserializer);
-        let mut var_firstName = <String>::sse_decode(deserializer);
-        let mut var_lastName = <String>::sse_decode(deserializer);
+        let mut var_names = <crate::account::types::Names>::sse_decode(deserializer);
         let mut var_admin = <bool>::sse_decode(deserializer);
         return crate::account::types::MyProfile {
             color: var_color,
             hide_common: var_hideCommon,
-            first_name: var_firstName,
-            last_name: var_lastName,
+            names: var_names,
             admin: var_admin,
+        };
+    }
+}
+
+impl SseDecode for crate::account::types::NameStyle {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::account::types::NameStyle::Nickname,
+            1 => crate::account::types::NameStyle::Between,
+            2 => crate::account::types::NameStyle::Full,
+            3 => crate::account::types::NameStyle::NicknameFull,
+            4 => crate::account::types::NameStyle::First,
+            _ => unreachable!("Invalid variant for NameStyle: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::account::types::Names {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_nickname = <String>::sse_decode(deserializer);
+        let mut var_first = <String>::sse_decode(deserializer);
+        let mut var_last = <String>::sse_decode(deserializer);
+        let mut var_style = <crate::account::types::NameStyle>::sse_decode(deserializer);
+        return crate::account::types::Names {
+            nickname: var_nickname,
+            first: var_first,
+            last: var_last,
+            style: var_style,
         };
     }
 }
@@ -15022,43 +15043,42 @@ fn pde_ffi_dispatcher_primary_impl(
         151 => {
             wire__crate__api__clipboard__clipboard_set_image_impl(port, ptr, rust_vec_len, data_len)
         }
-        154 => wire__crate__api__deploy__deploy_download_impl(port, ptr, rust_vec_len, data_len),
-        155 => wire__crate__api__deploy__deploy_host_key_impl(port, ptr, rust_vec_len, data_len),
-        156 => wire__crate__api__deploy__deploy_run_impl(port, ptr, rust_vec_len, data_len),
-        160 => wire__crate__api__account__disable_recovery_impl(port, ptr, rust_vec_len, data_len),
-        161 => wire__crate__api__account__discoverable_impl(port, ptr, rust_vec_len, data_len),
-        162 => wire__crate__api__account__enable_recovery_impl(port, ptr, rust_vec_len, data_len),
-        166 => wire__crate__api__host__host_relay_domain_impl(port, ptr, rust_vec_len, data_len),
-        167 => wire__crate__api__host__host_start_impl(port, ptr, rust_vec_len, data_len),
-        169 => wire__crate__api__host__host_stop_impl(port, ptr, rust_vec_len, data_len),
-        170 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
-        179 => wire__crate__api__account__keep_history_impl(port, ptr, rust_vec_len, data_len),
-        180 => wire__crate__api__account__login_impl(port, ptr, rust_vec_len, data_len),
-        181 => wire__crate__api__account__logout_impl(port, ptr, rust_vec_len, data_len),
-        192 => wire__crate__api__mic__mic_test_start_impl(port, ptr, rust_vec_len, data_len),
-        193 => wire__crate__api__mic__mic_test_stop_impl(port, ptr, rust_vec_len, data_len),
-        194 => wire__crate__api__account__move_account_impl(port, ptr, rust_vec_len, data_len),
-        195 => wire__crate__api__account__my_profile_impl(port, ptr, rust_vec_len, data_len),
-        198 => wire__crate__api__overlay__overlay_hotkey_impl(port, ptr, rust_vec_len, data_len),
-        200 => wire__crate__api__overlay__overlay_pointer_impl(port, ptr, rust_vec_len, data_len),
-        205 => wire__crate__api__account__pick_server_impl(port, ptr, rust_vec_len, data_len),
-        206 => wire__crate__api__record__record_call_start_impl(port, ptr, rust_vec_len, data_len),
-        207 => wire__crate__api__record__record_call_stop_impl(port, ptr, rust_vec_len, data_len),
-        210 => wire__crate__api__record__record_stream_stop_impl(port, ptr, rust_vec_len, data_len),
-        212 => {
+        155 => wire__crate__api__deploy__deploy_download_impl(port, ptr, rust_vec_len, data_len),
+        156 => wire__crate__api__deploy__deploy_host_key_impl(port, ptr, rust_vec_len, data_len),
+        157 => wire__crate__api__deploy__deploy_run_impl(port, ptr, rust_vec_len, data_len),
+        161 => wire__crate__api__account__disable_recovery_impl(port, ptr, rust_vec_len, data_len),
+        162 => wire__crate__api__account__discoverable_impl(port, ptr, rust_vec_len, data_len),
+        163 => wire__crate__api__account__enable_recovery_impl(port, ptr, rust_vec_len, data_len),
+        167 => wire__crate__api__host__host_relay_domain_impl(port, ptr, rust_vec_len, data_len),
+        168 => wire__crate__api__host__host_start_impl(port, ptr, rust_vec_len, data_len),
+        170 => wire__crate__api__host__host_stop_impl(port, ptr, rust_vec_len, data_len),
+        171 => wire__crate__api__app__init_app_impl(port, ptr, rust_vec_len, data_len),
+        180 => wire__crate__api__account__keep_history_impl(port, ptr, rust_vec_len, data_len),
+        181 => wire__crate__api__account__login_impl(port, ptr, rust_vec_len, data_len),
+        182 => wire__crate__api__account__logout_impl(port, ptr, rust_vec_len, data_len),
+        193 => wire__crate__api__mic__mic_test_start_impl(port, ptr, rust_vec_len, data_len),
+        194 => wire__crate__api__mic__mic_test_stop_impl(port, ptr, rust_vec_len, data_len),
+        195 => wire__crate__api__account__move_account_impl(port, ptr, rust_vec_len, data_len),
+        196 => wire__crate__api__account__my_profile_impl(port, ptr, rust_vec_len, data_len),
+        199 => wire__crate__api__overlay__overlay_hotkey_impl(port, ptr, rust_vec_len, data_len),
+        201 => wire__crate__api__overlay__overlay_pointer_impl(port, ptr, rust_vec_len, data_len),
+        206 => wire__crate__api__account__pick_server_impl(port, ptr, rust_vec_len, data_len),
+        207 => wire__crate__api__record__record_call_start_impl(port, ptr, rust_vec_len, data_len),
+        208 => wire__crate__api__record__record_call_stop_impl(port, ptr, rust_vec_len, data_len),
+        211 => wire__crate__api__record__record_stream_stop_impl(port, ptr, rust_vec_len, data_len),
+        213 => {
             wire__crate__api__account__recover_with_phrase_impl(port, ptr, rust_vec_len, data_len)
         }
-        213 => wire__crate__api__account__register_impl(port, ptr, rust_vec_len, data_len),
-        214 => wire__crate__api__account__resolve_server_impl(port, ptr, rust_vec_len, data_len),
-        215 => wire__crate__api__account__restore_account_impl(port, ptr, rust_vec_len, data_len),
-        218 => wire__crate__api__account__set_avatar_impl(port, ptr, rust_vec_len, data_len),
-        219 => wire__crate__api__account__set_backup_server_impl(port, ptr, rust_vec_len, data_len),
-        220 => wire__crate__api__account__set_birthday_impl(port, ptr, rust_vec_len, data_len),
-        222 => wire__crate__api__account__set_discoverable_impl(port, ptr, rust_vec_len, data_len),
-        223 => wire__crate__api__account__set_display_name_impl(port, ptr, rust_vec_len, data_len),
+        214 => wire__crate__api__account__register_impl(port, ptr, rust_vec_len, data_len),
+        215 => wire__crate__api__account__resolve_server_impl(port, ptr, rust_vec_len, data_len),
+        216 => wire__crate__api__account__restore_account_impl(port, ptr, rust_vec_len, data_len),
+        219 => wire__crate__api__account__set_avatar_impl(port, ptr, rust_vec_len, data_len),
+        220 => wire__crate__api__account__set_backup_server_impl(port, ptr, rust_vec_len, data_len),
+        221 => wire__crate__api__account__set_birthday_impl(port, ptr, rust_vec_len, data_len),
+        223 => wire__crate__api__account__set_discoverable_impl(port, ptr, rust_vec_len, data_len),
         224 => wire__crate__api__account__set_hide_common_impl(port, ptr, rust_vec_len, data_len),
         225 => wire__crate__api__account__set_name_color_impl(port, ptr, rust_vec_len, data_len),
-        226 => wire__crate__api__account__set_real_name_impl(port, ptr, rust_vec_len, data_len),
+        226 => wire__crate__api__account__set_names_impl(port, ptr, rust_vec_len, data_len),
         228 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
         229 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
         230 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
@@ -15133,46 +15153,47 @@ fn pde_ffi_dispatcher_sync_impl(
         142 => wire__crate__api__update__app_version_impl(ptr, rust_vec_len, data_len),
         146 => wire__crate__api__client__call_code_impl(ptr, rust_vec_len, data_len),
         148 => wire__crate__api__server__client_protocol_version_impl(ptr, rust_vec_len, data_len),
-        152 => wire__crate__api__account__default_device_name_impl(ptr, rust_vec_len, data_len),
-        153 => wire__crate__api__client__delete_local_data_impl(ptr, rust_vec_len, data_len),
-        157 => wire__crate__api__deploy__deploy_server_params_impl(ptr, rust_vec_len, data_len),
-        158 => wire__crate__api__deploy__deploy_simple_options_impl(ptr, rust_vec_len, data_len),
-        159 => wire__crate__api__deploy__deploy_steps_impl(ptr, rust_vec_len, data_len),
-        163 => wire__crate__api__app__flash_window_impl(ptr, rust_vec_len, data_len),
-        164 => wire__crate__api__host__host_default_port_impl(ptr, rust_vec_len, data_len),
-        165 => wire__crate__api__host__host_new_invite_impl(ptr, rust_vec_len, data_len),
-        168 => wire__crate__api__host__host_status_impl(ptr, rust_vec_len, data_len),
-        171 => wire__crate__api__input__input_begin_impl(ptr, rust_vec_len, data_len),
-        172 => wire__crate__api__input__input_button_impl(ptr, rust_vec_len, data_len),
-        173 => wire__crate__api__input__input_end_impl(ptr, rust_vec_len, data_len),
-        174 => wire__crate__api__input__input_key_impl(ptr, rust_vec_len, data_len),
-        175 => wire__crate__api__input__input_move_impl(ptr, rust_vec_len, data_len),
-        176 => wire__crate__api__input__input_stop_pressed_impl(ptr, rust_vec_len, data_len),
-        177 => wire__crate__api__input__input_supported_impl(ptr, rust_vec_len, data_len),
-        178 => wire__crate__api__input__input_wheel_impl(ptr, rust_vec_len, data_len),
-        182 => wire__crate__api__mic__mic_attach_impl(ptr, rust_vec_len, data_len),
-        183 => wire__crate__api__mic__mic_auto_gain_impl(ptr, rust_vec_len, data_len),
-        184 => wire__crate__api__mic__mic_hold_volume_impl(ptr, rust_vec_len, data_len),
-        185 => wire__crate__api__mic__mic_response_impl(ptr, rust_vec_len, data_len),
-        186 => wire__crate__api__mic__mic_set_impl(ptr, rust_vec_len, data_len),
-        187 => wire__crate__api__mic__mic_set_auto_gain_impl(ptr, rust_vec_len, data_len),
-        188 => wire__crate__api__mic__mic_supported_impl(ptr, rust_vec_len, data_len),
-        189 => wire__crate__api__mic__mic_test_level_impl(ptr, rust_vec_len, data_len),
-        190 => wire__crate__api__mic__mic_test_listen_impl(ptr, rust_vec_len, data_len),
-        191 => wire__crate__api__mic__mic_test_spectrum_impl(ptr, rust_vec_len, data_len),
-        196 => wire__crate__api__client__open_call_data_impl(ptr, rust_vec_len, data_len),
-        197 => wire__crate__api__overlay__overlay_hide_impl(ptr, rust_vec_len, data_len),
-        199 => wire__crate__api__overlay__overlay_hotkey_stop_impl(ptr, rust_vec_len, data_len),
-        201 => wire__crate__api__overlay__overlay_pointer_stop_impl(ptr, rust_vec_len, data_len),
-        202 => wire__crate__api__overlay__overlay_show_impl(ptr, rust_vec_len, data_len),
-        203 => wire__crate__api__overlay__overlay_supported_impl(ptr, rust_vec_len, data_len),
-        204 => wire__crate__api__account__parse_invite_link_impl(ptr, rust_vec_len, data_len),
-        208 => wire__crate__api__record__record_set_mic_impl(ptr, rust_vec_len, data_len),
-        209 => wire__crate__api__record__record_stream_start_impl(ptr, rust_vec_len, data_len),
-        211 => wire__crate__api__record__record_supported_impl(ptr, rust_vec_len, data_len),
-        216 => wire__crate__api__client__seal_call_data_impl(ptr, rust_vec_len, data_len),
-        217 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
-        221 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
+        152 => wire__crate__api__account__compose_name_impl(ptr, rust_vec_len, data_len),
+        153 => wire__crate__api__account__default_device_name_impl(ptr, rust_vec_len, data_len),
+        154 => wire__crate__api__client__delete_local_data_impl(ptr, rust_vec_len, data_len),
+        158 => wire__crate__api__deploy__deploy_server_params_impl(ptr, rust_vec_len, data_len),
+        159 => wire__crate__api__deploy__deploy_simple_options_impl(ptr, rust_vec_len, data_len),
+        160 => wire__crate__api__deploy__deploy_steps_impl(ptr, rust_vec_len, data_len),
+        164 => wire__crate__api__app__flash_window_impl(ptr, rust_vec_len, data_len),
+        165 => wire__crate__api__host__host_default_port_impl(ptr, rust_vec_len, data_len),
+        166 => wire__crate__api__host__host_new_invite_impl(ptr, rust_vec_len, data_len),
+        169 => wire__crate__api__host__host_status_impl(ptr, rust_vec_len, data_len),
+        172 => wire__crate__api__input__input_begin_impl(ptr, rust_vec_len, data_len),
+        173 => wire__crate__api__input__input_button_impl(ptr, rust_vec_len, data_len),
+        174 => wire__crate__api__input__input_end_impl(ptr, rust_vec_len, data_len),
+        175 => wire__crate__api__input__input_key_impl(ptr, rust_vec_len, data_len),
+        176 => wire__crate__api__input__input_move_impl(ptr, rust_vec_len, data_len),
+        177 => wire__crate__api__input__input_stop_pressed_impl(ptr, rust_vec_len, data_len),
+        178 => wire__crate__api__input__input_supported_impl(ptr, rust_vec_len, data_len),
+        179 => wire__crate__api__input__input_wheel_impl(ptr, rust_vec_len, data_len),
+        183 => wire__crate__api__mic__mic_attach_impl(ptr, rust_vec_len, data_len),
+        184 => wire__crate__api__mic__mic_auto_gain_impl(ptr, rust_vec_len, data_len),
+        185 => wire__crate__api__mic__mic_hold_volume_impl(ptr, rust_vec_len, data_len),
+        186 => wire__crate__api__mic__mic_response_impl(ptr, rust_vec_len, data_len),
+        187 => wire__crate__api__mic__mic_set_impl(ptr, rust_vec_len, data_len),
+        188 => wire__crate__api__mic__mic_set_auto_gain_impl(ptr, rust_vec_len, data_len),
+        189 => wire__crate__api__mic__mic_supported_impl(ptr, rust_vec_len, data_len),
+        190 => wire__crate__api__mic__mic_test_level_impl(ptr, rust_vec_len, data_len),
+        191 => wire__crate__api__mic__mic_test_listen_impl(ptr, rust_vec_len, data_len),
+        192 => wire__crate__api__mic__mic_test_spectrum_impl(ptr, rust_vec_len, data_len),
+        197 => wire__crate__api__client__open_call_data_impl(ptr, rust_vec_len, data_len),
+        198 => wire__crate__api__overlay__overlay_hide_impl(ptr, rust_vec_len, data_len),
+        200 => wire__crate__api__overlay__overlay_hotkey_stop_impl(ptr, rust_vec_len, data_len),
+        202 => wire__crate__api__overlay__overlay_pointer_stop_impl(ptr, rust_vec_len, data_len),
+        203 => wire__crate__api__overlay__overlay_show_impl(ptr, rust_vec_len, data_len),
+        204 => wire__crate__api__overlay__overlay_supported_impl(ptr, rust_vec_len, data_len),
+        205 => wire__crate__api__account__parse_invite_link_impl(ptr, rust_vec_len, data_len),
+        209 => wire__crate__api__record__record_set_mic_impl(ptr, rust_vec_len, data_len),
+        210 => wire__crate__api__record__record_stream_start_impl(ptr, rust_vec_len, data_len),
+        212 => wire__crate__api__record__record_supported_impl(ptr, rust_vec_len, data_len),
+        217 => wire__crate__api__client__seal_call_data_impl(ptr, rust_vec_len, data_len),
+        218 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
+        222 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
         227 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
         234 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
         235 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
@@ -15948,6 +15969,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::admin::KnownServerItem {
             self.down_since.into_into_dart().into_dart(),
             self.mirrors.into_into_dart().into_dart(),
             self.telegram.into_into_dart().into_dart(),
+            self.trusted.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -16250,8 +16272,7 @@ impl flutter_rust_bridge::IntoDart for crate::account::types::MyProfile {
         [
             self.color.into_into_dart().into_dart(),
             self.hide_common.into_into_dart().into_dart(),
-            self.first_name.into_into_dart().into_dart(),
-            self.last_name.into_into_dart().into_dart(),
+            self.names.into_into_dart().into_dart(),
             self.admin.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -16265,6 +16286,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::account::types::MyProfile>
     for crate::account::types::MyProfile
 {
     fn into_into_dart(self) -> crate::account::types::MyProfile {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::account::types::NameStyle {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Nickname => 0.into_dart(),
+            Self::Between => 1.into_dart(),
+            Self::Full => 2.into_dart(),
+            Self::NicknameFull => 3.into_dart(),
+            Self::First => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::account::types::NameStyle
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::account::types::NameStyle>
+    for crate::account::types::NameStyle
+{
+    fn into_into_dart(self) -> crate::account::types::NameStyle {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::account::types::Names {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.nickname.into_into_dart().into_dart(),
+            self.first.into_into_dart().into_dart(),
+            self.last.into_into_dart().into_dart(),
+            self.style.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::account::types::Names {}
+impl flutter_rust_bridge::IntoIntoDart<crate::account::types::Names>
+    for crate::account::types::Names
+{
+    fn into_into_dart(self) -> crate::account::types::Names {
         self
     }
 }
@@ -18302,6 +18367,7 @@ impl SseEncode for crate::client::admin::KnownServerItem {
         <Option<i64>>::sse_encode(self.down_since, serializer);
         <bool>::sse_encode(self.mirrors, serializer);
         <bool>::sse_encode(self.telegram, serializer);
+        <bool>::sse_encode(self.trusted, serializer);
     }
 }
 
@@ -18787,9 +18853,37 @@ impl SseEncode for crate::account::types::MyProfile {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<String>>::sse_encode(self.color, serializer);
         <bool>::sse_encode(self.hide_common, serializer);
-        <String>::sse_encode(self.first_name, serializer);
-        <String>::sse_encode(self.last_name, serializer);
+        <crate::account::types::Names>::sse_encode(self.names, serializer);
         <bool>::sse_encode(self.admin, serializer);
+    }
+}
+
+impl SseEncode for crate::account::types::NameStyle {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::account::types::NameStyle::Nickname => 0,
+                crate::account::types::NameStyle::Between => 1,
+                crate::account::types::NameStyle::Full => 2,
+                crate::account::types::NameStyle::NicknameFull => 3,
+                crate::account::types::NameStyle::First => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::account::types::Names {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.nickname, serializer);
+        <String>::sse_encode(self.first, serializer);
+        <String>::sse_encode(self.last, serializer);
+        <crate::account::types::NameStyle>::sse_encode(self.style, serializer);
     }
 }
 
@@ -20090,7 +20184,7 @@ mod io {
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
     };
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate
@@ -20159,7 +20253,7 @@ mod web {
     };
     use flutter_rust_bridge::for_generated::wasm_bindgen;
     use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate

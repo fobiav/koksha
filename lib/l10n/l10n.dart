@@ -1262,29 +1262,11 @@ abstract class L10n {
   /// **'Profile'**
   String get profileTitle;
 
-  /// No description provided for @profileRename.
-  ///
-  /// In en, this message translates to:
-  /// **'Change name'**
-  String get profileRename;
-
-  /// No description provided for @profileName.
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get profileName;
-
   /// No description provided for @profileSave.
   ///
   /// In en, this message translates to:
   /// **'Save'**
   String get profileSave;
-
-  /// No description provided for @profileRenamed.
-  ///
-  /// In en, this message translates to:
-  /// **'Name changed'**
-  String get profileRenamed;
 
   /// No description provided for @profileDiscoverable.
   ///
@@ -1535,7 +1517,7 @@ abstract class L10n {
   /// No description provided for @navServers.
   ///
   /// In en, this message translates to:
-  /// **'Own server'**
+  /// **'Koksha hosting'**
   String get navServers;
 
   /// No description provided for @authOwnServer.
@@ -1547,13 +1529,13 @@ abstract class L10n {
   /// No description provided for @serversTitle.
   ///
   /// In en, this message translates to:
-  /// **'Own server'**
+  /// **'Koksha hosting'**
   String get serversTitle;
 
   /// No description provided for @serversIntro.
   ///
   /// In en, this message translates to:
-  /// **'Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.'**
+  /// **'Install Koksha on your VPS or run it on this computer. Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.'**
   String get serversIntro;
 
   /// No description provided for @serversEmpty.
@@ -1763,7 +1745,7 @@ abstract class L10n {
   /// No description provided for @serversHideHint.
   ///
   /// In en, this message translates to:
-  /// **'The installation continues, you can follow it in “Own server”.'**
+  /// **'The installation continues, you can follow it in “Koksha hosting”.'**
   String get serversHideHint;
 
   /// No description provided for @serversConfirmKeyTitle.
@@ -5438,6 +5420,24 @@ abstract class L10n {
   /// **'Sharing controls'**
   String get screenOptions;
 
+  /// No description provided for @screenChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change window and settings'**
+  String get screenChange;
+
+  /// No description provided for @screenChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the stream'**
+  String get screenChangeTitle;
+
+  /// No description provided for @screenChangeApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get screenChangeApply;
+
   /// No description provided for @screenSoundOnlyOf.
   ///
   /// In en, this message translates to:
@@ -7181,7 +7181,7 @@ abstract class L10n {
   /// No description provided for @profileRealNameHint.
   ///
   /// In en, this message translates to:
-  /// **'People can find you by them in search. Chats always show only your display name.'**
+  /// **'People can find you by them in search. In chats they are shown only if you allow it below.'**
   String get profileRealNameHint;
 
   /// No description provided for @profileFirstName.
@@ -7811,7 +7811,7 @@ abstract class L10n {
   /// No description provided for @adminServersHint.
   ///
   /// In en, this message translates to:
-  /// **'Servers learn about each other on their own. They give encrypted account copies to the trusted ones for safekeeping.'**
+  /// **'Servers learn about each other on their own. They give encrypted account copies to reliable ones for safekeeping. If you have several servers, mark them as trusted on each of them.'**
   String get adminServersHint;
 
   /// No description provided for @adminBackedUp.
@@ -7879,6 +7879,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'helps with stickers'**
   String get adminServerTelegram;
+
+  /// No description provided for @adminServerTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'trusted'**
+  String get adminServerTrusted;
+
+  /// No description provided for @adminServerTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get adminServerTrust;
+
+  /// No description provided for @adminServerUntrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop trusting'**
+  String get adminServerUntrust;
+
+  /// No description provided for @adminServerTrustNew.
+  ///
+  /// In en, this message translates to:
+  /// **'This is my server, trust it'**
+  String get adminServerTrustNew;
+
+  /// No description provided for @adminServerTrustDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{domain} is now trusted. Mark this server there too, trust works in one direction.'**
+  String adminServerTrustDone(String domain);
+
+  /// No description provided for @adminServerUntrustDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{domain} is no longer trusted'**
+  String adminServerUntrustDone(String domain);
 
   /// No description provided for @backupServerSearching.
   ///
@@ -8125,6 +8161,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'If not empty, only they are connected. Domains separated by commas.'**
   String get setFederationAllowHelp;
+
+  /// No description provided for @setTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted servers'**
+  String get setTrusted;
+
+  /// No description provided for @setTrustedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other servers. There are no request limits between trusted servers, they are the first choice for backup copies and share stickers from Telegram. List this server on them too. Domains separated by commas.'**
+  String get setTrustedHelp;
 
   /// No description provided for @setFederationPeers.
   ///
@@ -8552,6 +8600,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Profile photo'**
   String get profilePhoto;
+
+  /// No description provided for @profileNickname.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get profileNickname;
+
+  /// No description provided for @profileNicknameEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an emoji'**
+  String get profileNicknameEmoji;
+
+  /// No description provided for @profileShowRealName.
+  ///
+  /// In en, this message translates to:
+  /// **'Show first and last name'**
+  String get profileShowRealName;
+
+  /// No description provided for @profileShowRealNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone sees them: in chats, in groups and in search.'**
+  String get profileShowRealNameHint;
+
+  /// No description provided for @profileNameLook.
+  ///
+  /// In en, this message translates to:
+  /// **'How the name looks'**
+  String get profileNameLook;
+
+  /// No description provided for @profileNamePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see'**
+  String get profileNamePreview;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

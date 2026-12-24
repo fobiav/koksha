@@ -29,7 +29,11 @@ Future<File> cachedAttachment(WidgetRef ref, Attachment a) => ref
     .get(a.sha256, (dest) => ref.read(clientProvider)!.downloadFile(attachment: a, dest: dest));
 
 bool isImage(Attachment a) => a.mime.startsWith('image/');
-bool isAudio(Attachment a) => a.mime.startsWith('audio/');
+
+/// Call recordings used to be sent without the sound type.
+bool isAudio(Attachment a) =>
+    a.mime.startsWith('audio/') || (a.mime == 'application/octet-stream' && a.name.toLowerCase().endsWith('.m4a'));
+
 bool isVideo(Attachment a) => a.mime.startsWith('video/');
 
 /// Save an attachment to "Downloads".
@@ -472,7 +476,8 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
     if (_player != null) return _player;
     setState(() => _loading = true);
     try {
-      final file = await cachedAttachment(ref, widget.attachment);
+      // With the extension: the system tells the format by it.
+      final file = await namedAttachment(ref, widget.attachment);
       final p = AudioPlayer();
       _subs
         ..add(p.onPositionChanged.listen((d) => mounted ? setState(() => _pos = d) : null))

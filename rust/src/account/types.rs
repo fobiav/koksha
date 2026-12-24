@@ -24,13 +24,36 @@ pub struct InviteLink {
     pub from: Option<String>,
 }
 
+/// What the name others see is made of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NameStyle {
+    /// Only the nickname.
+    Nickname,
+    /// First name, nickname in quotes, last name.
+    Between,
+    /// First and last name.
+    Full,
+    /// The nickname and the full name in brackets.
+    NicknameFull,
+    /// Only the first name.
+    First,
+}
+
+/// How a person is named; people are found in search by the first and last name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Names {
+    pub nickname: String,
+    pub first: String,
+    pub last: String,
+    pub style: NameStyle,
+}
+
 /// Own things in the profile and open settings.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MyProfile {
     pub color: Option<String>,
     pub hide_common: bool,
-    pub first_name: String,
-    pub last_name: String,
+    pub names: Names,
     /// Admin of the home server.
     pub admin: bool,
 }

@@ -12,7 +12,6 @@ class AppStage extends StatelessWidget {
     super.key,
     required this.child,
     this.header = const [],
-    this.side,
     this.buttons = const [],
     this.height,
     this.onResize,
@@ -24,8 +23,6 @@ class AppStage extends StatelessWidget {
   /// Rows above the tiles: state, requests.
   final List<Widget> header;
 
-  /// A column to the left of the tiles (board tools).
-  final Widget? side;
   final List<Widget> buttons;
 
   /// `null`: all available space.
@@ -43,20 +40,7 @@ class AppStage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final h in header) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: h),
-          Expanded(
-            child: side == null
-                ? child
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 272,
-                        child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(12, 8, 0, 8), child: side),
-                      ),
-                      Expanded(child: child),
-                    ],
-                  ),
-          ),
+          Expanded(child: child),
           if (buttons.isNotEmpty)
             Padding(
               padding: EdgeInsets.all(onResize == null ? 14 : 8),

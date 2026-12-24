@@ -193,6 +193,7 @@ class ActiveCall {
     this.micOn = true,
     this.cameraOn = false,
     this.sharing = false,
+    this.sharedId,
     this.screenOn = false,
     this.screenSound = false,
     this.declinedBy = const [],
@@ -207,6 +208,9 @@ class ActiveCall {
 
   /// My stream is on (picture or sound may be paused).
   final bool sharing;
+
+  /// The screen or window I share; another one can be chosen while sharing.
+  final String? sharedId;
 
   /// The picture of my stream is being sent.
   final bool screenOn;
@@ -224,6 +228,7 @@ class ActiveCall {
     bool? micOn,
     bool? cameraOn,
     bool? sharing,
+    String? Function()? sharedId,
     bool? screenOn,
     bool? screenSound,
     List<String>? declinedBy,
@@ -235,6 +240,7 @@ class ActiveCall {
     micOn: micOn ?? this.micOn,
     cameraOn: cameraOn ?? this.cameraOn,
     sharing: sharing ?? this.sharing,
+    sharedId: sharedId != null ? sharedId() : this.sharedId,
     screenOn: screenOn ?? this.screenOn,
     screenSound: screenSound ?? this.screenSound,
     declinedBy: declinedBy ?? this.declinedBy,
@@ -538,7 +544,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   Future<Set<ScreenCodec>> screenCodecs() async => await _engine?.screenCodecs() ?? ScreenCodec.values.toSet();
 
   /// Share a screen or window the way it was chosen last time (the picker
-  /// writes the choice to settings).
+  /// writes the choice to settings). While sharing it changes the stream: those
+  /// who watch it stay.
   Future<void> startScreenShare(ScreenSource source) async {
     final e = _engine;
     if (e == null || state == null) return;
@@ -553,7 +560,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';
     try {
       await e.startScreenShare(source, options);
-      appLog.add('Stream', 'started: $what');
+      appLog.add('Stream', '${_shared == null ? 'started' : 'changed'}: $what');
     } catch (err) {
       appLog.error('Stream ($what)', err);
       rethrow;
@@ -562,6 +569,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _sharedMode = options.mode;
     state = state?.copyWith(
       sharing: true,
+      sharedId: () => source.id,
       screenOn: options.mode != ScreenMode.sound,
       screenSound: options.mode != ScreenMode.video,
     );
@@ -577,7 +585,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     await _engine?.stopScreenShare();
     appLog.add('Stream', 'stopped');
     _shared = null;
-    state = state?.copyWith(sharing: false, screenOn: false, screenSound: false);
+    state = state?.copyWith(sharing: false, sharedId: () => null, screenOn: false, screenSound: false);
   }
 
   ScreenSource? _shared;

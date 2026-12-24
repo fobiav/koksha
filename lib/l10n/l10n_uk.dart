@@ -661,16 +661,7 @@ class L10nUk extends L10n {
   String get profileTitle => 'Профіль';
 
   @override
-  String get profileRename => 'Змінити ім\'я';
-
-  @override
-  String get profileName => 'Ім\'я';
-
-  @override
   String get profileSave => 'Зберегти';
-
-  @override
-  String get profileRenamed => 'Ім\'я змінено';
 
   @override
   String get profileDiscoverable => 'Знаходити мене за іменем';
@@ -807,17 +798,17 @@ class L10nUk extends L10n {
   }
 
   @override
-  String get navServers => 'Свій сервер';
+  String get navServers => 'Хостинг Koksha';
 
   @override
   String get authOwnServer => 'Встановити свій сервер';
 
   @override
-  String get serversTitle => 'Свій сервер';
+  String get serversTitle => 'Хостинг Koksha';
 
   @override
   String get serversIntro =>
-      'Свій сервер працює на будь-якому VPS із Debian або Ubuntu. Потрібні його адреса, логін і пароль або ключ SSH. Пароль і ключ ніколи не зберігаються, програма запитає їх знову перед оновленням або резервною копією.';
+      'Встановіть Koksha на свій VPS або запустіть на цьому комп\'ютері. Свій сервер працює на будь-якому VPS із Debian або Ubuntu. Потрібні його адреса, логін і пароль або ключ SSH. Пароль і ключ ніколи не зберігаються, програма запитає їх знову перед оновленням або резервною копією.';
 
   @override
   String get serversEmpty => 'У вас ще немає серверів.';
@@ -925,7 +916,7 @@ class L10nUk extends L10n {
 
   @override
   String get serversHideHint =>
-      'Встановлення триває, за ним можна стежити в розділі «Свій сервер».';
+      'Встановлення триває, за ним можна стежити в розділі «Хостинг Koksha».';
 
   @override
   String get serversConfirmKeyTitle => 'Перевірте ключ сервера';
@@ -3003,6 +2994,15 @@ class L10nUk extends L10n {
   String get screenOptions => 'Керування показом';
 
   @override
+  String get screenChange => 'Змінити вікно й налаштування';
+
+  @override
+  String get screenChangeTitle => 'Змінити трансляцію';
+
+  @override
+  String get screenChangeApply => 'Застосувати';
+
+  @override
   String get screenSoundOnlyOf => 'Передає лише звук';
 
   @override
@@ -3975,7 +3975,7 @@ class L10nUk extends L10n {
 
   @override
   String get profileRealNameHint =>
-      'За ними вас можна знайти в пошуку. У чатах завжди видно лише ваше ім\'я для показу.';
+      'За ними вас можна знайти в пошуку. У листуванні вони видні, лише якщо ввімкнути це нижче.';
 
   @override
   String get profileFirstName => 'Ім\'я';
@@ -4328,7 +4328,7 @@ class L10nUk extends L10n {
 
   @override
   String get adminServersHint =>
-      'Сервери дізнаються один про одного самі. Надійним вони віддають на зберігання зашифровані копії акаунтів.';
+      'Сервери дізнаються один про одного самі. Надійним вони віддають на зберігання зашифровані копії акаунтів. Якщо у вас кілька серверів, позначте їх довіреними на кожному.';
 
   @override
   String get adminBackedUp => 'Людей із резервною копією';
@@ -4366,6 +4366,28 @@ class L10nUk extends L10n {
 
   @override
   String get adminServerTelegram => 'допомагає зі стікерами';
+
+  @override
+  String get adminServerTrusted => 'довірений';
+
+  @override
+  String get adminServerTrust => 'Довіряти';
+
+  @override
+  String get adminServerUntrust => 'Не довіряти';
+
+  @override
+  String get adminServerTrustNew => 'Це мій сервер, довіряти йому';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain тепер довірений. Позначте й там цей сервер: довіра діє в один бік.';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain більше не довірений';
+  }
 
   @override
   String get backupServerSearching =>
@@ -4510,6 +4532,13 @@ class L10nUk extends L10n {
   @override
   String get setFederationAllowHelp =>
       'Якщо не порожньо, зв\'язок є лише з ними. Домени через кому.';
+
+  @override
+  String get setTrusted => 'Довірені сервери';
+
+  @override
+  String get setTrustedHelp =>
+      'Інші ваші сервери. Між довіреними немає обмежень на кількість запитів, копії акаунтів зберігаються насамперед на них, і вони діляться стікерами з Telegram. На них теж вкажіть цей сервер. Домени через кому.';
 
   @override
   String get setFederationPeers => 'Показувати відомі сервери';
@@ -4763,4 +4792,23 @@ class L10nUk extends L10n {
 
   @override
   String get profilePhoto => 'Фото профілю';
+
+  @override
+  String get profileNickname => 'Нікнейм';
+
+  @override
+  String get profileNicknameEmoji => 'Додати смайлик';
+
+  @override
+  String get profileShowRealName => 'Показувати ім\'я та прізвище';
+
+  @override
+  String get profileShowRealNameHint =>
+      'Їх побачать усі: у чатах, групах і пошуку.';
+
+  @override
+  String get profileNameLook => 'Вигляд імені';
+
+  @override
+  String get profileNamePreview => 'Інші бачать';
 }

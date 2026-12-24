@@ -405,7 +405,7 @@ void main() {
     ];
     engine.changesForTest();
     await tester.pumpAndSettle();
-    await tap(find.byTooltip(_t('Voice channel chat')));
+    await tap(find.byTooltip(_t('Voice channel chat')).last);
     await shoot(tester, 'voicescreen');
     await tap(find.text(_t('Chats')));
     await tap(find.byTooltip(_t('Hang up')).first);

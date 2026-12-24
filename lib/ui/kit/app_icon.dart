@@ -35,6 +35,7 @@ abstract final class AppIcons {
   static const IconData download = LucideIcons.download;
   static const IconData back = LucideIcons.chevronLeft;
   static const IconData lock = LucideIcons.lock;
+  static const IconData trust = LucideIcons.shieldCheck;
   static const IconData retry = LucideIcons.refreshCw;
   static const IconData clock = LucideIcons.clock;
   static const IconData disappearing = LucideIcons.flame;

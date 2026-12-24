@@ -4,7 +4,7 @@
 use std::future::Future;
 use std::time::Duration;
 
-use koksha_core::account::{self, RegisterInput, Session};
+use koksha_core::account::{self, NameStyle, Names, RegisterInput, Session};
 use koksha_core::client::{Client, SendOptions, TimelineItem};
 use koksha_proto::room::Role;
 use koksha_server::config::Config;
@@ -255,21 +255,27 @@ async fn own_profile_and_synced_settings() {
     account::set_name_color(&anna_s, Some("#ff8800".into()))
         .await
         .expect("color");
-    account::set_real_name(&anna_s, "Anna", "Élodie")
-        .await
-        .expect("name");
+    let before = account::my_profile(&anna_s).await.expect("profile").names;
+    assert_eq!(before.style, NameStyle::Nickname);
+    assert_eq!(before.nickname, anna_s.display_name);
+    let names = Names {
+        nickname: "fox 🦊".into(),
+        first: "Anna".into(),
+        last: "Élodie".into(),
+        style: NameStyle::Between,
+    };
+    let renamed = account::set_names(&anna_s, &names).await.expect("names");
+    assert_eq!(renamed.display_name, "Anna \"fox 🦊\" Élodie");
     account::set_discoverable(&anna_s, true)
         .await
         .expect("find");
     let p = account::my_profile(&anna_s).await.expect("profile");
     assert_eq!(p.color.as_deref(), Some("#ff8800"));
-    assert_eq!(
-        (p.first_name.as_str(), p.last_name.as_str()),
-        ("Anna", "Élodie")
-    );
+    assert_eq!(p.names, names);
     let found = boris.search_people("élodie").await.expect("search");
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].color.as_deref(), Some("#ff8800"));
+    assert_eq!(found[0].display_name, renamed.display_name);
 
     anna.set_client_pref("gender", Some("f".into()))
         .await

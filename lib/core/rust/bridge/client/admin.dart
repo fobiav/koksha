@@ -24,6 +24,9 @@ class KnownServerItem {
   /// Fetches Telegram stickers for other servers.
   final bool telegram;
 
+  /// The owner trusts it.
+  final bool trusted;
+
   const KnownServerItem({
     required this.domain,
     required this.open,
@@ -31,6 +34,7 @@ class KnownServerItem {
     this.downSince,
     required this.mirrors,
     required this.telegram,
+    required this.trusted,
   });
 
   @override
@@ -40,7 +44,8 @@ class KnownServerItem {
       lastOkAt.hashCode ^
       downSince.hashCode ^
       mirrors.hashCode ^
-      telegram.hashCode;
+      telegram.hashCode ^
+      trusted.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -52,7 +57,8 @@ class KnownServerItem {
           lastOkAt == other.lastOkAt &&
           downSince == other.downSince &&
           mirrors == other.mirrors &&
-          telegram == other.telegram;
+          telegram == other.telegram &&
+          trusted == other.trusted;
 }
 
 class KnownServerList {

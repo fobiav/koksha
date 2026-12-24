@@ -21,10 +21,14 @@ void main() {
       overrides: [
         profileFnsProvider.overrideWithValue(
           ProfileFns(
-            read: (_) async => MyProfile(hideCommon: false, firstName: '', lastName: '', admin: admin),
+            read: (_) async => MyProfile(
+              hideCommon: false,
+              names: const Names(nickname: 'Sergey', first: '', last: '', style: NameStyle.nickname),
+              admin: admin,
+            ),
             color: (_, _) async {},
             hideCommon: (_, _) async {},
-            realName: (_, _, _) async {},
+            compose: (n) => n.nickname,
           ),
         ),
       ],

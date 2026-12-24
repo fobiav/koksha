@@ -180,9 +180,14 @@ class LiveKitEngine implements CallEngine {
       s == lk.TrackSource.screenShareVideo || s == lk.TrackSource.screenShareAudio;
 
   static lk.TrackPublication? _publication(lk.Participant p, lk.TrackSource source) =>
-      p.trackPublications.values.where((x) => x.source == source).firstOrNull;
+      _publications(p, source).lastOrNull;
 
-  static bool _live(lk.Participant p, lk.TrackSource source) => _publication(p, source)?.muted == false;
+  /// While a stream is being changed there are two: the old one and, last, the
+  /// new one.
+  static Iterable<lk.TrackPublication> _publications(lk.Participant p, lk.TrackSource source) =>
+      p.trackPublications.values.where((x) => x.source == source);
+
+  static bool _live(lk.Participant p, lk.TrackSource source) => _publications(p, source).any((x) => !x.muted);
 
   /// A stream with sound only is heard at once: it costs almost nothing. Other
   /// streams wait for "Watch".
@@ -401,16 +406,9 @@ class LiveKitEngine implements CallEngine {
   Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) async {
     final me = _room?.localParticipant;
     if (me == null) return;
-    final q = options.quality;
+    if (sharingScreen) return _changeScreen(me, source, options);
     final soundOnly = options.mode == ScreenMode.sound;
-    final capture = lk.ScreenShareCaptureOptions(
-      sourceId: source.id,
-      maxFrameRate: soundOnly ? 1 : q.fps.toDouble(),
-      params: lk.VideoParameters(
-        dimensions: lk.VideoDimensions(q.width, q.height),
-        encoding: lk.VideoEncoding(maxFramerate: q.fps, maxBitrate: q.bitrate),
-      ),
-    );
+    final capture = _capture(source, options.quality, idle: soundOnly);
     final tracks = options.mode == ScreenMode.video
         ? [await lk.LocalVideoTrack.createScreenShareTrack(capture)]
         : await lk.LocalVideoTrack.createScreenShareTracksWithAudio(capture);
@@ -428,19 +426,96 @@ class LiveKitEngine implements CallEngine {
     // The window was closed or the system stopped the stream: end it
     // completely.
     video.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
-    if (sound != null) {
-      await me.publishAudioTrack(
-        sound,
-        publishOptions: const lk.AudioPublishOptions(
-          name: 'screen-audio',
-          dtx: false,
-          red: false,
-          encoding: lk.AudioEncoding.presetMusicHighQualityStereo,
+    if (sound != null) await _publishScreenSound(me, sound);
+    _changed();
+  }
+
+  /// [idle]: the picture is not sent, see [_idleScreen].
+  static lk.ScreenShareCaptureOptions _capture(ScreenSource source, ScreenQuality q, {bool idle = false}) =>
+      lk.ScreenShareCaptureOptions(
+        sourceId: source.id,
+        maxFrameRate: idle ? 1 : q.fps.toDouble(),
+        params: lk.VideoParameters(
+          dimensions: lk.VideoDimensions(q.width, q.height),
+          encoding: lk.VideoEncoding(maxFramerate: q.fps, maxBitrate: q.bitrate),
         ),
       );
+
+  /// How long viewers have for switching to the new picture before the old one
+  /// goes away.
+  static const _overlap = Duration(milliseconds: 1000);
+
+  /// The plugin lets go of a stopped capture on another thread.
+  static const _release = Duration(milliseconds: 300);
+
+  /// Another source or other settings of the running stream. The new picture
+  /// is published before the old one is removed, so for the viewers the stream
+  /// never ends.
+  Future<void> _changeScreen(lk.LocalParticipant me, ScreenSource source, ScreenShareOptions options) async {
+    final oldVideo = _publications(me, lk.TrackSource.screenShareVideo).toList();
+    final oldSound = _publications(me, lk.TrackSource.screenShareAudio).toList();
+    final oldIdle = _idleScreen;
+    lk.LocalVideoTrack? video;
+    if (options.mode != ScreenMode.sound) {
+      video = await lk.LocalVideoTrack.createScreenShareTrack(_capture(source, options.quality));
+      try {
+        await _publishScreen(me, video, source, options);
+      } catch (_) {
+        // The old stream goes on.
+        await video.stop();
+        rethrow;
+      }
+      video.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
+      _changed();
+      if (oldVideo.isNotEmpty) await Future<void>.delayed(_overlap);
+    }
+    // Stopping any capture also stops the sound in the plugin, so the new
+    // sound starts only after the old captures are gone, with a capture of its
+    // own that is not sent.
+    for (final track in [...oldVideo.map((p) => p.track), oldIdle].whereType<lk.LocalVideoTrack>()) {
+      track.mediaStreamTrack.onEnded = null;
+    }
+    for (final p in oldVideo) {
+      await me.removePublishedTrack(p.sid);
+    }
+    await oldIdle?.stop();
+    _idleScreen = null;
+    if (options.mode != ScreenMode.video) {
+      await Future<void>.delayed(_release);
+      final tracks = await lk.LocalVideoTrack.createScreenShareTracksWithAudio(
+        _capture(source, options.quality, idle: true),
+      );
+      final idle = _idleScreen = tracks.whereType<lk.LocalVideoTrack>().first;
+      final sound = tracks.whereType<lk.LocalAudioTrack>().firstOrNull;
+      // Stopped or left in the meantime.
+      if (video != null && !me.trackPublications.values.any((p) => p.track == video)) {
+        await idle.stop();
+        _idleScreen = null;
+        return;
+      }
+      if (sound != null) {
+        await _publishScreenSound(me, sound);
+      } else if (video == null) {
+        await stopScreenShare();
+        throw StateError('sound is not being captured');
+      }
+      if (video == null) idle.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
+    }
+    for (final p in oldSound) {
+      await me.removePublishedTrack(p.sid);
     }
     _changed();
   }
+
+  static Future<void> _publishScreenSound(lk.LocalParticipant me, lk.LocalAudioTrack sound) => me.publishAudioTrack(
+    sound,
+    publishOptions: const lk.AudioPublishOptions(
+      name: 'screen-audio',
+      dtx: false,
+      red: false,
+      encoding: lk.AudioEncoding.presetMusicHighQualityStereo,
+    ),
+  );
 
   Future<void> _publishScreen(
     lk.LocalParticipant me,
@@ -506,7 +581,7 @@ class LiveKitEngine implements CallEngine {
         .where((t) => t.source == lk.TrackSource.screenShareAudio && !t.muted)
         .map((t) => t.track)
         .whereType<lk.AudioTrack>()
-        .firstOrNull;
+        .lastOrNull;
     if (track == null) return null;
     late final StreamController<List<double>> out;
     lk.AudioVisualizer? meter;
@@ -543,8 +618,10 @@ class LiveKitEngine implements CallEngine {
   Future<void> stopScreenShare() async {
     final me = _room?.localParticipant;
     for (final source in const [lk.TrackSource.screenShareAudio, lk.TrackSource.screenShareVideo]) {
-      final pub = me == null ? null : _publication(me, source);
-      if (pub != null) await me!.removePublishedTrack(pub.sid);
+      if (me == null) break;
+      for (final pub in _publications(me, source).toList()) {
+        await me.removePublishedTrack(pub.sid);
+      }
     }
     await _idleScreen?.stop();
     _idleScreen = null;
@@ -639,7 +716,7 @@ class LiveKitEngine implements CallEngine {
           .where((t) => t.source == source && !t.muted)
           .map((t) => t.track)
           .whereType<lk.VideoTrack>()
-          .firstOrNull;
+          .lastOrNull;
 
   Widget? _camera(String identity, {required bool mirror}) {
     final track = _video(identity, lk.TrackSource.camera);
@@ -673,7 +750,7 @@ class LiveKitEngine implements CallEngine {
         .where((t) => t.source == lk.TrackSource.screenShareAudio)
         .map((t) => t.track?.mediaStreamTrack.id)
         .nonNulls
-        .firstOrNull;
+        .lastOrNull;
     return ScreenTracks(video, sound: sound);
   }
 

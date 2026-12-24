@@ -639,16 +639,7 @@ class L10nZh extends L10n {
   String get profileTitle => '个人资料';
 
   @override
-  String get profileRename => '修改名字';
-
-  @override
-  String get profileName => '名字';
-
-  @override
   String get profileSave => '保存';
-
-  @override
-  String get profileRenamed => '名字已修改';
 
   @override
   String get profileDiscoverable => '允许按名字找到我';
@@ -781,17 +772,17 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get navServers => '我的服务器';
+  String get navServers => '托管 Koksha';
 
   @override
   String get authOwnServer => '搭建自己的服务器';
 
   @override
-  String get serversTitle => '我的服务器';
+  String get serversTitle => '托管 Koksha';
 
   @override
   String get serversIntro =>
-      '你自己的服务器可以运行在任何 Debian 或 Ubuntu 的 VPS 上。需要它的地址、用户名以及密码或 SSH 密钥。密码和密钥从不保存：更新或备份前应用会再次询问。';
+      '将 Koksha 安装到您的 VPS，或在这台电脑上运行。你自己的服务器可以运行在任何 Debian 或 Ubuntu 的 VPS 上。需要它的地址、用户名以及密码或 SSH 密钥。密码和密钥从不保存：更新或备份前应用会再次询问。';
 
   @override
   String get serversEmpty => '你还没有服务器。';
@@ -896,7 +887,7 @@ class L10nZh extends L10n {
   String get serversHide => '隐藏';
 
   @override
-  String get serversHideHint => '安装仍在继续，可在“我的服务器”中查看进度。';
+  String get serversHideHint => '安装仍在继续，可在“托管 Koksha”中查看进度。';
 
   @override
   String get serversConfirmKeyTitle => '请核对服务器密钥';
@@ -2916,6 +2907,15 @@ class L10nZh extends L10n {
   String get screenOptions => '共享控制';
 
   @override
+  String get screenChange => '更改窗口和设置';
+
+  @override
+  String get screenChangeTitle => '更改直播';
+
+  @override
+  String get screenChangeApply => '应用';
+
+  @override
   String get screenSoundOnlyOf => '仅共享声音';
 
   @override
@@ -3865,7 +3865,7 @@ class L10nZh extends L10n {
   String get profileRealName => '名和姓';
 
   @override
-  String get profileRealNameHint => '可以据此在搜索中找到你。聊天中始终只显示你的显示名称。';
+  String get profileRealNameHint => '别人可以通过姓名搜索到你。只有在下方允许后，聊天中才会显示。';
 
   @override
   String get profileFirstName => '名';
@@ -4207,7 +4207,8 @@ class L10nZh extends L10n {
   String get adminBlockText => '此人将从所有设备上退出，在你解除封禁前无法登录。其聊天会保留。';
 
   @override
-  String get adminServersHint => '服务器之间会自动相互认识。它们会把加密的账号副本交给可信的服务器保存。';
+  String get adminServersHint =>
+      '服务器之间会自动相互认识。它们会把加密的账号副本交给可靠的服务器保存。如果您有多台服务器，请在每台上将其他服务器设为受信任。';
 
   @override
   String get adminBackedUp => '有备用副本的用户';
@@ -4245,6 +4246,28 @@ class L10nZh extends L10n {
 
   @override
   String get adminServerTelegram => '协助获取贴纸';
+
+  @override
+  String get adminServerTrusted => '受信任';
+
+  @override
+  String get adminServerTrust => '信任';
+
+  @override
+  String get adminServerUntrust => '取消信任';
+
+  @override
+  String get adminServerTrustNew => '这是我的服务器，信任它';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain 已设为受信任。信任是单向的，请在对方服务器上也标记此服务器。';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain 不再受信任';
+  }
 
   @override
   String get backupServerSearching => '还没有合适的服务器，没有保存副本';
@@ -4377,6 +4400,13 @@ class L10nZh extends L10n {
 
   @override
   String get setFederationAllowHelp => '如不为空，则只与它们连接。域名以逗号分隔。';
+
+  @override
+  String get setTrusted => '受信任的服务器';
+
+  @override
+  String get setTrustedHelp =>
+      '您的其他服务器。受信任的服务器之间没有请求数量限制，优先用于保存备份副本，并共享 Telegram 贴纸。请在它们上面也填写此服务器。域名以逗号分隔。';
 
   @override
   String get setFederationPeers => '显示已知服务器';
@@ -4616,4 +4646,22 @@ class L10nZh extends L10n {
 
   @override
   String get profilePhoto => '头像';
+
+  @override
+  String get profileNickname => '昵称';
+
+  @override
+  String get profileNicknameEmoji => '添加表情';
+
+  @override
+  String get profileShowRealName => '显示姓名';
+
+  @override
+  String get profileShowRealNameHint => '所有人都能看到：聊天、群组和搜索中。';
+
+  @override
+  String get profileNameLook => '名称样式';
+
+  @override
+  String get profileNamePreview => '其他人看到';
 }

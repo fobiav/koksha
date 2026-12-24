@@ -5,8 +5,8 @@ pub use koksha_proto::discovery::RegistrationMode;
 
 use crate::account::{self as core};
 pub use crate::account::{
-    AccountStatus, InviteLink, LoginInput, MoveOutcome, MyProfile, RegisterInput, RestoreSecret,
-    RestoreSecretKind, ServerChoice, Session, SpaceCode,
+    AccountStatus, InviteLink, LoginInput, MoveOutcome, MyProfile, NameStyle, Names, RegisterInput,
+    RestoreSecret, RestoreSecretKind, ServerChoice, Session, SpaceCode,
 };
 use crate::error::CoreError;
 
@@ -68,11 +68,6 @@ pub async fn logout(session: Session) -> Result<(), CoreError> {
     core::logout(&session).await
 }
 
-/// New display name (signed profile on the server).
-pub async fn set_display_name(session: Session, name: String) -> Result<Session, CoreError> {
-    core::set_display_name(&session, &name).await
-}
-
 /// The own birthday from the profile (`MM-DD`).
 pub async fn birthday(session: Session) -> Result<Option<String>, CoreError> {
     core::birthday(&session).await
@@ -103,9 +98,16 @@ pub async fn set_hide_common(session: Session, enabled: bool) -> Result<(), Core
     core::set_hide_common(&session, enabled).await
 }
 
-/// First and last name: people find you by them in search.
-pub async fn set_real_name(session: Session, first: String, last: String) -> Result<(), CoreError> {
-    core::set_real_name(&session, &first, &last).await
+/// Save the nickname, first and last name and how they are shown. Returns the session with the new
+/// name.
+pub async fn set_names(session: Session, names: Names) -> Result<Session, CoreError> {
+    core::set_names(&session, &names).await
+}
+
+/// The name others will see.
+#[frb(sync)]
+pub fn compose_name(names: Names) -> String {
+    core::compose_name(&names)
 }
 
 /// Whether this account can be found by name (from other servers too).

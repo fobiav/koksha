@@ -174,7 +174,12 @@ void main() {
     await tester.pumpAndSettle();
     await _open(tester);
     expect(find.text('Anna'), findsOneWidget);
-    await tester.tap(find.text('Voice'));
+    // The chat button opens the channel without joining the call.
+    await tester.tap(find.byTooltip('Voice channel chat').first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Hide chat'), findsWidgets);
+    expect(client.calls, isNot(contains('join !b@example.org')));
+    await tester.tap(find.text('Voice').first);
     await tester.pumpAndSettle();
     expect(client.calls, contains('join !b@example.org'));
     await tester.pump(const Duration(seconds: 4));

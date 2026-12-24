@@ -1,11 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/accounts/accounts.dart';
 import 'package:koksha/core/accounts/profile.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/messaging/prefs.dart';
+import 'package:koksha/core/secrets/secret_store.dart';
 import 'package:koksha/features/settings/ui/profile_panel.dart';
 import 'package:koksha/features/spaces/ui/members_column.dart';
+import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
@@ -210,30 +213,55 @@ void main() {
   testWidgets('profile: first and last name, gender, colour', (tester) async {
     final client = FakeClient();
     final saved = <String>[];
+    var names = const Names(nickname: 'Sergey', first: '', last: '', style: NameStyle.nickname);
+    String compose(Names n) => switch (n.style) {
+      NameStyle.nickname => n.nickname,
+      NameStyle.between => '${n.first} "${n.nickname}" ${n.last}',
+      _ => '${n.first} ${n.last}',
+    };
     final c = await pumpWithClient(
       tester,
       client,
       const SingleChildScrollView(child: ProfilePanel()),
       session: fakeSession,
       overrides: [
+        secretStoreProvider.overrideWithValue(MemorySecretStore()),
+        renameFnProvider.overrideWithValue((s, n) async {
+          names = n;
+          return s;
+        }),
         profileFnsProvider.overrideWithValue(
           ProfileFns(
-            read: (_) async =>
-                const MyProfile(hideCommon: false, firstName: '', lastName: '', admin: false, color: '#FF0000'),
+            read: (_) async => MyProfile(hideCommon: false, names: names, admin: false, color: '#FF0000'),
             color: (_, c) async => saved.add('color $c'),
             hideCommon: (_, on) async {},
-            realName: (_, first, last) async => saved.add('$first $last'),
+            compose: compose,
           ),
         ),
       ],
     );
+    await c.read(accountsProvider.notifier).add(fakeSession);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Set').first);
+
+    // An emoji goes to the end of the nickname.
+    await tester.tap(find.text('Change').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add an emoji'));
+    await tester.pumpAndSettle();
+    tester.widget<AppEmojiPicker>(find.byType(AppEmojiPicker)).onPicked('🦊');
+    await _tap(tester, 'Save');
+    expect(names.nickname, 'Sergey🦊');
+
+    // There is no name yet: it is asked for before being shown.
+    await _tap(tester, 'Show first and last name');
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Anna');
     await tester.enterText(find.byType(TextField).last, 'Brown');
     await _tap(tester, 'Save');
-    expect(saved, contains('Anna Brown'));
+    expect((names.first, names.last, names.style), ('Anna', 'Brown', NameStyle.between));
+    expect(find.text('Anna "Sergey🦊" Brown'), findsNWidgets(2), reason: 'the choice and the preview');
+    await _tap(tester, 'Show first and last name');
+    expect(names.style, NameStyle.nickname);
 
     await tester.tap(find.byTooltip('Restore the usual colour'));
     await tester.pumpAndSettle();

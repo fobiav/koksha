@@ -84,6 +84,7 @@ class DrawingState {
   const DrawingState({
     this.used = const {},
     this.boardOpen = false,
+    this.boardClosed = false,
     this.drawingOn,
     this.brush = const DrawBrush(),
     this.collapsed = false,
@@ -98,6 +99,13 @@ class DrawingState {
 
   /// The common board is open for me.
   final bool boardOpen;
+
+  /// I closed it: the drawings of others do not bring it back until I open it
+  /// or it is cleared.
+  final bool boardClosed;
+
+  /// The common board is on the stage: opened by me or drawn on by others.
+  bool get boardVisible => boardOpen || (!boardClosed && used.contains(sharedBoard));
 
   /// The board I am drawing on now (`null` if none).
   final String? drawingOn;
@@ -114,6 +122,7 @@ class DrawingState {
   DrawingState copyWith({
     Set<String>? used,
     bool? boardOpen,
+    bool? boardClosed,
     String? Function()? drawingOn,
     DrawBrush? brush,
     bool? collapsed,
@@ -123,6 +132,7 @@ class DrawingState {
   }) => DrawingState(
     used: used ?? this.used,
     boardOpen: boardOpen ?? this.boardOpen,
+    boardClosed: boardClosed ?? this.boardClosed,
     drawingOn: drawingOn != null ? drawingOn() : this.drawingOn,
     brush: brush ?? this.brush,
     collapsed: collapsed ?? this.collapsed,
@@ -231,6 +241,9 @@ class DrawingController extends Notifier<DrawingState> {
     for (final p in prev?.participants ?? const <EngineParticipant>[]) {
       if (p.screenOn && !shown(next, p.identity)) _drop(screenBoard(p.identity));
     }
+    // Another window under my stream: what was drawn on the old one is not
+    // about it.
+    if (prev?.sharedId != null && next.sharedId != null && prev!.sharedId != next.sharedId) clear(screenBoard(me));
     if (prev != null && !_sharing(prev) && _sharing(next)) _sendPerm();
     // And nobody can draw on it any more.
     final owner = state.drawingOn == null ? null : screenBoardOwner(state.drawingOn!);
@@ -253,7 +266,10 @@ class DrawingController extends Notifier<DrawingState> {
 
   void _used(String name, bool on) {
     if (state.used.contains(name) == on) return;
-    state = state.copyWith(used: on ? {...state.used, name} : ({...state.used}..remove(name)));
+    state = state.copyWith(
+      used: on ? {...state.used, name} : ({...state.used}..remove(name)),
+      boardClosed: name == sharedBoard && !on ? false : null,
+    );
   }
 
   String get me {
@@ -296,9 +312,10 @@ class DrawingController extends Notifier<DrawingState> {
     return true;
   }
 
-  /// Open the board (with the tools at once) or close it.
+  /// Open the board (with the tools at once) or close it for me.
   void openBoard(bool open) => state = state.copyWith(
     boardOpen: open,
+    boardClosed: !open,
     drawingOn: () => open ? sharedBoard : (state.drawingOn == sharedBoard ? null : state.drawingOn),
   );
 

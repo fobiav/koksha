@@ -10,7 +10,8 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 
-/// Choosing a screen or window, quality and sound, and starting to share.
+/// Choosing a screen or window, quality and sound, and starting to share or,
+/// while sharing, changing the stream.
 Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
   final ctl = ref.read(activeCallProvider.notifier);
   final (sources, codecs) = await (ctl.screenSources(), ctl.screenCodecs()).wait;
@@ -18,11 +19,12 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
   // The last choice could have been made with another graphics card.
   final store = ref.read(settingsProvider.notifier);
   if (!codecs.contains(store.valueOf(screenCodecSetting))) store.set(screenCodecSetting, codecs.first);
+  final now = ref.read(activeCallProvider)?.sharedId;
   final picked = await showAppDialog<ScreenSource>(
     context,
-    title: L10n.of(context).callScreenPick,
+    title: now == null ? L10n.of(context).callScreenPick : L10n.of(context).screenChangeTitle,
     width: 640,
-    content: (_) => _ScreenPicker(sources: sources, codecs: codecs),
+    content: (_) => _ScreenPicker(sources: sources, codecs: codecs, now: now),
   );
   if (picked == null) return;
   try {
@@ -33,18 +35,21 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
 }
 
 class _ScreenPicker extends ConsumerStatefulWidget {
-  const _ScreenPicker({required this.sources, required this.codecs});
+  const _ScreenPicker({required this.sources, required this.codecs, this.now});
 
   final List<ScreenSource> sources;
   final Set<ScreenCodec> codecs;
+
+  /// What is shared now, by id.
+  final String? now;
 
   @override
   ConsumerState<_ScreenPicker> createState() => _ScreenPickerState();
 }
 
 class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
-  bool _windows = false;
-  ScreenSource? _picked;
+  late ScreenSource? _picked = widget.sources.where((s) => s.id == widget.now).firstOrNull;
+  late bool _windows = _picked?.window ?? false;
 
   Widget _field(String title, Widget field, String note) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,7 +186,7 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
             ),
             const AppGap.s(),
             AppButton(
-              label: l.callScreenStart,
+              label: widget.now == null ? l.callScreenStart : l.screenChangeApply,
               icon: AppIcons.screenShare,
               variant: AppButtonVariant.primary,
               onPressed: _picked == null ? null : () => Navigator.of(context).pop(_picked),

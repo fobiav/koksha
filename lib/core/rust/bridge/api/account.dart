@@ -37,15 +37,6 @@ Future<Session> login({required LoginInput input}) =>
 Future<void> logout({required Session session}) =>
     RustLib.instance.api.crateApiAccountLogout(session: session);
 
-/// New display name (signed profile on the server).
-Future<Session> setDisplayName({
-  required Session session,
-  required String name,
-}) => RustLib.instance.api.crateApiAccountSetDisplayName(
-  session: session,
-  name: name,
-);
-
 /// The own birthday from the profile (`MM-DD`).
 Future<String?> birthday({required Session session}) =>
     RustLib.instance.api.crateApiAccountBirthday(session: session);
@@ -80,16 +71,17 @@ Future<void> setHideCommon({required Session session, required bool enabled}) =>
       enabled: enabled,
     );
 
-/// First and last name: people find you by them in search.
-Future<void> setRealName({
-  required Session session,
-  required String first,
-  required String last,
-}) => RustLib.instance.api.crateApiAccountSetRealName(
-  session: session,
-  first: first,
-  last: last,
-);
+/// Save the nickname, first and last name and how they are shown. Returns the session with the new
+/// name.
+Future<Session> setNames({required Session session, required Names names}) =>
+    RustLib.instance.api.crateApiAccountSetNames(
+      session: session,
+      names: names,
+    );
+
+/// The name others will see.
+String composeName({required Names names}) =>
+    RustLib.instance.api.crateApiAccountComposeName(names: names);
 
 /// Whether this account can be found by name (from other servers too).
 Future<bool> discoverable({required Session session}) =>

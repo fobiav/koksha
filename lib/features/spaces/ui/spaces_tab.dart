@@ -10,6 +10,7 @@ import '../../calls/ui/call_actions.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
+import '../state/members_panel.dart';
 import '../state/spaces_state.dart';
 import 'proposals.dart';
 import 'space_dialogs.dart';
@@ -203,17 +204,36 @@ Future<void> enterVoiceChannel(BuildContext context, WidgetRef ref, String roomI
   if (context.mounted) await startCall(context, ref, roomId);
 }
 
-class _ChannelTrailing extends StatelessWidget {
+class _ChannelTrailing extends ConsumerWidget {
   const _ChannelTrailing({required this.channel});
 
   final RoomItem channel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final id = channel.roomId;
+    final voice = channel.channel?.voice == true;
+    final chatOpen = voice && ref.watch(voiceChatProvider) && ref.watch(selectedRoomProvider) == id;
     final icons = [
       if (channel.channel?.private == true) const AppIcon(AppIcons.lock, tone: AppIconTone.muted, size: 14),
       if (channel.muted) const AppIcon(AppIcons.muted, tone: AppIconTone.muted, size: 14),
       if (channel.unread > 0 || channel.markedUnread) AppBadge(count: channel.unread, muted: channel.muted),
+      // The row itself joins the call, this only opens the chat.
+      if (voice)
+        AppIconButton(
+          icon: AppIcons.chat,
+          tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
+          size: 24,
+          iconSize: 15,
+          active: chatOpen,
+          onPressed: () {
+            final chat = ref.read(voiceChatProvider.notifier);
+            if (chatOpen) return chat.toggle();
+            chat.show();
+            ref.read(selectedRoomProvider.notifier).select(id);
+          },
+        ),
     ];
     if (icons.isEmpty) return const SizedBox.shrink();
     return Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: icons);

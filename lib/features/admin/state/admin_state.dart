@@ -24,6 +24,15 @@ final adminUsersProvider = FutureProvider.autoDispose<List<ServerUserItem>?>((re
 
 final adminServersProvider = FutureProvider.autoDispose<KnownServerList?>((ref) => _ask(ref, (c) => c.adminServers()));
 
+/// The setting with the list of trusted servers.
+const _trustedKey = 'KOKSHA_TRUSTED';
+
+/// Trusted servers; `null` while loading and on a server too old to have them.
+final trustedServersProvider = Provider.autoDispose<List<String>?>((ref) {
+  final s = ref.watch(adminSettingsProvider).value?.where((s) => s.key == _trustedKey).firstOrNull;
+  return s?.value.split(',').map((d) => d.trim().toLowerCase()).where((d) => d.isNotEmpty).toList();
+});
+
 /// Changes made in the panel. Errors go to the caller, the screen shows them.
 class AdminController {
   AdminController(this.ref);
@@ -43,7 +52,14 @@ class AdminController {
     );
     await Future<void>.delayed(serverRestartTime);
     ref.invalidate(adminSettingsProvider);
+    if (changes.containsKey(_trustedKey)) ref.invalidate(adminServersProvider);
   }
+
+  /// Adds server [domain] to the trusted ones or removes it; [now] is the
+  /// current list.
+  Future<void> trust(String domain, bool on, List<String> now) => save({
+    _trustedKey: [...now.where((d) => d != domain), if (on) domain].join(', '),
+  });
 
   Future<void> setUser(String username, {bool? admin, bool? disabled, bool? canInvite}) async {
     await _client.setAdminUser(username: username, admin: admin, disabled: disabled, canInvite: canInvite);

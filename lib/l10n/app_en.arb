@@ -366,10 +366,7 @@
   "settingAutostart": "Start with the system",
   "settingAutostartDescription": "The app starts hidden in the tray",
   "profileTitle": "Profile",
-  "profileRename": "Change name",
-  "profileName": "Name",
   "profileSave": "Save",
-  "profileRenamed": "Name changed",
   "profileDiscoverable": "Let people find me by name",
   "profileDiscoverableDescription": "People on this and other servers will find you in search. Your full address always works",
   "notificationNewMessage": "New message",
@@ -432,10 +429,10 @@
       }
     }
   },
-  "navServers": "Own server",
+  "navServers": "Koksha hosting",
   "authOwnServer": "Set up your own server",
-  "serversTitle": "Own server",
-  "serversIntro": "Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.",
+  "serversTitle": "Koksha hosting",
+  "serversIntro": "Install Koksha on your VPS or run it on this computer. Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.",
   "serversEmpty": "You have no servers yet.",
   "serversInstall": "Set up a server",
   "serversRegister": "Sign up on it",
@@ -470,7 +467,7 @@
   "serversBack": "Back",
   "serversClose": "Close",
   "serversHide": "Hide",
-  "serversHideHint": "The installation continues, you can follow it in “Own server”.",
+  "serversHideHint": "The installation continues, you can follow it in “Koksha hosting”.",
   "serversConfirmKeyTitle": "Check the server key",
   "serversConfirmKeyText": "This is the fingerprint of the VPS key. You can compare it in the hosting panel or by running ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the VPS. The app will remember it and warn you if it changes.",
   "serversConfirmKey": "The key is right",
@@ -1749,6 +1746,9 @@
   "screenSoundPause": "Turn sound off",
   "screenSoundResume": "Turn sound on",
   "screenOptions": "Sharing controls",
+  "screenChange": "Change window and settings",
+  "screenChangeTitle": "Change the stream",
+  "screenChangeApply": "Apply",
   "screenSoundOnlyOf": "Shares sound only",
   "screenSoundOnlyMine": "You are sharing sound only",
   "screenVideoOffByMe": "You turned the stream picture off",
@@ -2325,7 +2325,7 @@
   "privacyHideCommon": "Hide groups and servers in common",
   "privacyHideCommonDescription": "Others will not see in your profile which groups you share",
   "profileRealName": "First and last name",
-  "profileRealNameHint": "People can find you by them in search. Chats always show only your display name.",
+  "profileRealNameHint": "People can find you by them in search. In chats they are shown only if you allow it below.",
   "profileFirstName": "First name",
   "profileLastName": "Last name",
   "profileColor": "Name colour",
@@ -2509,7 +2509,7 @@
     }
   },
   "adminBlockText": "This person will be logged out on all devices and cannot log in until you open login again. Their chats stay.",
-  "adminServersHint": "Servers learn about each other on their own. They give encrypted account copies to the trusted ones for safekeeping.",
+  "adminServersHint": "Servers learn about each other on their own. They give encrypted account copies to reliable ones for safekeeping. If you have several servers, mark them as trusted on each of them.",
   "adminBackedUp": "People with a backup copy",
   "adminMirrorsHere": "Copies kept here for others",
   "adminServerDomain": "Domain of another server",
@@ -2535,6 +2535,26 @@
   "adminServerOpen": "open sign-up",
   "adminServerMirrors": "keeps copies",
   "adminServerTelegram": "helps with stickers",
+  "adminServerTrusted": "trusted",
+  "adminServerTrust": "Trust",
+  "adminServerUntrust": "Stop trusting",
+  "adminServerTrustNew": "This is my server, trust it",
+  "adminServerTrustDone": "{domain} is now trusted. Mark this server there too, trust works in one direction.",
+  "@adminServerTrustDone": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "adminServerUntrustDone": "{domain} is no longer trusted",
+  "@adminServerUntrustDone": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
   "backupServerSearching": "No suitable server yet, no copy is kept",
   "backupServerAuto": "Choose automatically",
   "backupServerAutoOn": "The backup server will be chosen automatically",
@@ -2610,6 +2630,8 @@
   "setFederationDenyHelp": "Domains separated by commas.",
   "setFederationAllow": "Only these servers",
   "setFederationAllowHelp": "If not empty, only they are connected. Domains separated by commas.",
+  "setTrusted": "Trusted servers",
+  "setTrustedHelp": "Your other servers. There are no request limits between trusted servers, they are the first choice for backup copies and share stickers from Telegram. List this server on them too. Domains separated by commas.",
   "setFederationPeers": "Show known servers",
   "setFederationPeersHelp": "Helps other servers and new people find the network.",
   "setMirrors": "Keep copies of other accounts",
@@ -2776,5 +2798,11 @@
   "settingMicLimiterReleaseDescription": "How soon the usual volume comes back after a loud sound.",
   "addressCopy": "Copy the address",
   "addressCopied": "Address copied",
-  "profilePhoto": "Profile photo"
+  "profilePhoto": "Profile photo",
+  "profileNickname": "Nickname",
+  "profileNicknameEmoji": "Add an emoji",
+  "profileShowRealName": "Show first and last name",
+  "profileShowRealNameHint": "Everyone sees them: in chats, in groups and in search.",
+  "profileNameLook": "How the name looks",
+  "profileNamePreview": "Others see"
 }

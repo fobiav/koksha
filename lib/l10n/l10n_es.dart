@@ -661,16 +661,7 @@ class L10nEs extends L10n {
   String get profileTitle => 'Perfil';
 
   @override
-  String get profileRename => 'Cambiar nombre';
-
-  @override
-  String get profileName => 'Nombre';
-
-  @override
   String get profileSave => 'Guardar';
-
-  @override
-  String get profileRenamed => 'Nombre cambiado';
 
   @override
   String get profileDiscoverable => 'Permitir que me encuentren por mi nombre';
@@ -807,17 +798,17 @@ class L10nEs extends L10n {
   }
 
   @override
-  String get navServers => 'Servidor propio';
+  String get navServers => 'Alojar Koksha';
 
   @override
   String get authOwnServer => 'Instalar tu propio servidor';
 
   @override
-  String get serversTitle => 'Servidor propio';
+  String get serversTitle => 'Alojar Koksha';
 
   @override
   String get serversIntro =>
-      'Tu propio servidor funciona en cualquier VPS con Debian o Ubuntu. Necesitas su dirección, el usuario y una contraseña o clave SSH. La contraseña y la clave nunca se guardan: la aplicación las pide de nuevo antes de actualizar o hacer una copia.';
+      'Instala Koksha en tu VPS o ejecútalo en este equipo. Tu propio servidor funciona en cualquier VPS con Debian o Ubuntu. Necesitas su dirección, el usuario y una contraseña o clave SSH. La contraseña y la clave nunca se guardan: la aplicación las pide de nuevo antes de actualizar o hacer una copia.';
 
   @override
   String get serversEmpty => 'Todavía no tienes servidores.';
@@ -926,7 +917,7 @@ class L10nEs extends L10n {
 
   @override
   String get serversHideHint =>
-      'La instalación continúa, puedes seguirla en «Servidor propio».';
+      'La instalación continúa, puedes seguirla en «Alojar Koksha».';
 
   @override
   String get serversConfirmKeyTitle => 'Comprueba la clave del servidor';
@@ -3009,6 +3000,15 @@ class L10nEs extends L10n {
   String get screenOptions => 'Controles de la transmisión';
 
   @override
+  String get screenChange => 'Cambiar ventana y ajustes';
+
+  @override
+  String get screenChangeTitle => 'Cambiar la transmisión';
+
+  @override
+  String get screenChangeApply => 'Aplicar';
+
+  @override
   String get screenSoundOnlyOf => 'Comparte solo sonido';
 
   @override
@@ -3986,7 +3986,7 @@ class L10nEs extends L10n {
 
   @override
   String get profileRealNameHint =>
-      'Sirven para encontrarte en la búsqueda. En los chats siempre se ve solo tu nombre visible.';
+      'Con ellos pueden encontrarte en la búsqueda. En los chats solo se ven si lo permites abajo.';
 
   @override
   String get profileFirstName => 'Nombre';
@@ -4341,7 +4341,7 @@ class L10nEs extends L10n {
 
   @override
   String get adminServersHint =>
-      'Los servidores se conocen entre sí por su cuenta. A los de confianza les dan a guardar copias cifradas de las cuentas.';
+      'Los servidores se conocen entre sí por su cuenta. A los fiables les dan a guardar copias cifradas de las cuentas. Si tienes varios servidores, márcalos como de confianza en cada uno.';
 
   @override
   String get adminBackedUp => 'Personas con copia de respaldo';
@@ -4379,6 +4379,28 @@ class L10nEs extends L10n {
 
   @override
   String get adminServerTelegram => 'ayuda con stickers';
+
+  @override
+  String get adminServerTrusted => 'de confianza';
+
+  @override
+  String get adminServerTrust => 'Confiar';
+
+  @override
+  String get adminServerUntrust => 'Dejar de confiar';
+
+  @override
+  String get adminServerTrustNew => 'Es mi servidor, confiar en él';
+
+  @override
+  String adminServerTrustDone(String domain) {
+    return '$domain ahora es de confianza. Marca allí también este servidor: la confianza funciona en un solo sentido.';
+  }
+
+  @override
+  String adminServerUntrustDone(String domain) {
+    return '$domain ya no es de confianza';
+  }
 
   @override
   String get backupServerSearching =>
@@ -4526,6 +4548,13 @@ class L10nEs extends L10n {
   @override
   String get setFederationAllowHelp =>
       'Si no está vacío, solo hay conexión con ellos. Dominios separados por comas.';
+
+  @override
+  String get setTrusted => 'Servidores de confianza';
+
+  @override
+  String get setTrustedHelp =>
+      'Tus otros servidores. Entre servidores de confianza no hay límites de solicitudes, son la primera opción para las copias de respaldo y comparten stickers de Telegram. Indica también este servidor en ellos. Dominios separados por comas.';
 
   @override
   String get setFederationPeers => 'Mostrar los servidores conocidos';
@@ -4779,4 +4808,23 @@ class L10nEs extends L10n {
 
   @override
   String get profilePhoto => 'Foto de perfil';
+
+  @override
+  String get profileNickname => 'Apodo';
+
+  @override
+  String get profileNicknameEmoji => 'Añadir un emoji';
+
+  @override
+  String get profileShowRealName => 'Mostrar nombre y apellido';
+
+  @override
+  String get profileShowRealNameHint =>
+      'Los ven todos: en chats, grupos y búsqueda.';
+
+  @override
+  String get profileNameLook => 'Aspecto del nombre';
+
+  @override
+  String get profileNamePreview => 'Los demás ven';
 }

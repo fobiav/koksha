@@ -377,18 +377,10 @@ pub async fn my_profile(session: &Session) -> CoreResult<MyProfile> {
     let me: MeResponse = Http::shared()
         .get_json(endpoint(&session.api_url, "me")?, Some(&session.token))
         .await?;
-    let text = |k: &str| {
-        me.prefs
-            .get(k)
-            .and_then(|v| v.as_str())
-            .unwrap_or_default()
-            .to_owned()
-    };
     Ok(MyProfile {
         color: me.profile.color.clone(),
         hide_common: me.profile.hide_common,
-        first_name: text("first_name"),
-        last_name: text("last_name"),
+        names: super::names::from_prefs(&me.prefs, &me.profile.display_name),
         admin: me.admin,
     })
 }
@@ -405,23 +397,13 @@ pub async fn set_hide_common(session: &Session, on: bool) -> CoreResult<()> {
     Ok(())
 }
 
-/// First and last name: seen only in search, people are found by them.
-pub async fn set_real_name(session: &Session, first: &str, last: &str) -> CoreResult<()> {
-    let cut = |s: &str| s.trim().chars().take(64).collect::<String>();
-    patch_prefs(
-        session,
-        [("first_name", cut(first)), ("last_name", cut(last))].map(|(k, v)| (k, v.into())),
-    )
-    .await
-}
-
 /// Allow or forbid search by name.
 pub async fn set_discoverable(session: &Session, on: bool) -> CoreResult<()> {
     patch_prefs(session, [("discoverable", on.into())]).await
 }
 
 /// Change open fields of `prefs`; the rest are not touched.
-async fn patch_prefs(
+pub(super) async fn patch_prefs(
     session: &Session,
     fields: impl IntoIterator<Item = (&'static str, serde_json::Value)>,
 ) -> CoreResult<()> {

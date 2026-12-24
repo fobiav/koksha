@@ -54,6 +54,9 @@ pub(super) fn guess_mime(name: &str) -> &'static str {
         "mp3" => "audio/mpeg",
         "ogg" | "oga" => "audio/ogg",
         "wav" => "audio/wav",
+        "m4a" | "aac" => "audio/mp4",
+        "flac" => "audio/flac",
+        "opus" => "audio/ogg",
         "pdf" => "application/pdf",
         "txt" => "text/plain",
         "zip" => "application/zip",
@@ -107,5 +110,13 @@ impl Client {
         let key = b64_decode_exact::<32>(&att.key)
             .map_err(|_| CoreError::new(CoreErrorKind::Crypto, "the file key is damaged"))?;
         aead::open(&key, &sealed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_call_recording_is_sound() {
+        assert_eq!(super::guess_mime("Call — Anna.m4a"), "audio/mp4");
     }
 }
