@@ -173,7 +173,7 @@ wm.Window? nativeWindowAt(BuildContext context) {
 /// a gray line around a window, only on three sides when there is no system title bar.
 void _contentOnly(wm.Window w) {
   w.hasShadow = false;
-  systemWindowShadow(window: w.nativeNumber);
+  systemWindowShadow(window: w.nativeObject.address);
 }
 
 class _Frame extends ChangeNotifier with WidgetsBindingObserver implements WindowFrame {
