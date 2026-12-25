@@ -1,4 +1,4 @@
-name: tmp4b
+name: tmp4c
 on:
   push:
     branches: [claude/project-thread-q66qki]
@@ -14,4 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - shell: powershell
-        run: tool/tmp/real.ps1
+        run: tool/tmp/pin.ps1

@@ -1,12 +1,15 @@
 using System; using System.Drawing; using System.Windows.Forms; using System.IO; using System.Runtime.InteropServices;
 class A : Form {
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
-  Icon red; string dir = AppDomain.CurrentDomain.BaseDirectory;
-  A() { Text = "Pinned"; Width = 300; Height = 200; ShowIcon = true;
-    // No own icon: the one of the class, as in a usual window.
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr h, string n, uint t, int x, int y, uint f);
+  [DllImport("shell32.dll", CharSet=CharSet.Unicode)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+  string dir = AppDomain.CurrentDomain.BaseDirectory;
+  void Set(string f, int big, int small) { SendMessage(Handle, 0x80, (IntPtr)1, LoadImage(IntPtr.Zero, dir + f + ".ico", 1, big, big, 0x10)); SendMessage(Handle, 0x80, (IntPtr)0, LoadImage(IntPtr.Zero, dir + f + ".ico", 1, small, small, 0x10)); }
+  A() { Text = "Test"; Width = 300; Height = 200;
+    Shown += (s, e) => Set("blue", 32, 16);
     var t = new Timer(); t.Interval = 300; t.Tick += (s, e) => {
-      if (File.Exists(dir + "red.txt")) { File.Delete(dir + "red.txt"); red = new Icon(dir + "red.ico", 32, 32); SendMessage(Handle, 0x80, (IntPtr)1, red.Handle); SendMessage(Handle, 0x80, (IntPtr)0, red.Handle); }
-      if (File.Exists(dir + "usual.txt")) { File.Delete(dir + "usual.txt"); SendMessage(Handle, 0x80, (IntPtr)1, IntPtr.Zero); SendMessage(Handle, 0x80, (IntPtr)0, IntPtr.Zero); }
+      var f = dir + "do.txt"; if (!File.Exists(f)) return; string c; try { c = File.ReadAllText(f); File.Delete(f); } catch { return; }
+      var p = c.Trim().Split(' '); if (p[0] == "new") { var w = new Form { Text = "Second", Width = 200, Height = 100 }; w.Show(); } else Set(p[0], int.Parse(p[1]), int.Parse(p[2]));
     }; t.Start(); }
-  [STAThread] static void Main() { Application.Run(new A { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) }); }
+  [STAThread] static void Main(string[] a) { if (a.Length > 0) SetCurrentProcessExplicitAppUserModelID(a[0]); Application.Run(new A()); }
 }

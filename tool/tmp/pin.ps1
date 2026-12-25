@@ -11,7 +11,7 @@ $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 Copy-Item "$here\*.ico" $d
 $n = 0
 function Shot($what) {
-  Start-Sleep 3
+  Start-Sleep 2
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
   $p = New-Object Drawing.Bitmap $b.Width, 60
   $g = [Drawing.Graphics]::FromImage($p); $g.CopyFromScreen(0, $b.Height - 60, 0, 0, $p.Size)
@@ -20,7 +20,20 @@ function Shot($what) {
 }
 function Lnk($path, $icon) { $s = (New-Object -ComObject WScript.Shell).CreateShortcut($path); $s.TargetPath = "$d\pinned.exe"; if ($icon) { $s.IconLocation = $icon }; $s.Save() }
 echo "OS $([Environment]::OSVersion.Version) explorer: $((Get-Process explorer -ErrorAction SilentlyContinue).Count)"
-$menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Pinned.lnk"; Lnk $menu $null
+function Tell($what) { Set-Content "$d\do.txt" $what -Encoding ascii; Start-Sleep 1 }
+function End { Get-Process pinned -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
+$menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Pinned.lnk"; Lnk $menu $null; Start-Sleep 3
+Start-Process "$d\pinned.exe"; Shot "menu link, no id: old exe, blue window"
+Tell "red 32 16"; Shot "no id, red"
+End; Copy-Item "$d\blue.exe" "$d\pinned.exe" -Force
+Start-Process "$d\pinned.exe"; Shot "no id, blue exe"
+End; Start-Process "$d\pinned.exe" -ArgumentList "Koksha.App"; Shot "id, blue 32"
+Tell "blue 24 16"; Shot "id, blue 24"
+Tell "blue 24 24"; Shot "id, blue 24 24"
+Tell "red 32 16"; Shot "id, red"
+Tell "blue 32 16"; Shot "id, blue again"
+Tell "new"; Shot "id, second window"
+End
 @"
 <?xml version="1.0" encoding="utf-8"?>
 <LayoutModificationTemplate xmlns="http://schemas.microsoft.com/Start/2014/LayoutModification" xmlns:defaultlayout="http://schemas.microsoft.com/Start/2014/FullDefaultLayout" xmlns:start="http://schemas.microsoft.com/Start/2014/StartLayout" xmlns:taskbar="http://schemas.microsoft.com/Start/2014/TaskbarLayout" Version="1">
@@ -35,19 +48,7 @@ if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process e
 $bar = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
 Get-ChildItem $bar | % { "PINNED $($_.Name)" }
 Shot "pinned, not started"
-$a = Start-Process "$d\pinned.exe" -PassThru; Shot "started"
-"" > "$d\red.txt"; Shot "window icon red"
-"" > "$d\usual.txt"; Shot "window icon usual"
-$own = Get-ChildItem $bar -Filter *.lnk | ? { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).TargetPath -eq "$d\pinned.exe" } | Select-Object -First 1
-$link = if ($own) { $own.FullName } else { $menu }; echo "LINK $link"
-Lnk $link "$d\red.ico,0"; Shot "link red, no notice"
-[S]::SHChangeNotify(0x2000, 0x1005, $link, [IntPtr]::Zero); Shot "link red, UPDATEITEM"
-[S]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero); Shot "link red, ASSOCCHANGED"
-Lnk $link "$d\pinned.exe,0"; [S]::SHChangeNotify(0x2000, 0x1005, $link, [IntPtr]::Zero); Shot "link usual, UPDATEITEM"
-Stop-Process $a; Start-Sleep 1; Copy-Item "$d\blue.exe" "$d\pinned.exe" -Force
-$a = Start-Process "$d\pinned.exe" -PassThru; Shot "exe updated to blue"
-[S]::SHChangeNotify(0x2000, 0x1005, "$d\pinned.exe", [IntPtr]::Zero); Shot "blue, UPDATEITEM exe"
-[S]::SHChangeNotify(0x2000, 0x1005, $link, [IntPtr]::Zero); Shot "blue, UPDATEITEM link"
-[S]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero); Shot "blue, ASSOCCHANGED"
-Lnk $link "$d\blue.ico,0"; [S]::SHChangeNotify(0x2000, 0x1005, $link, [IntPtr]::Zero); Shot "link to blue.ico"
-Stop-Process $a
+Start-Process "$d\pinned.exe"; Shot "pinned, no id"
+End; Start-Process "$d\pinned.exe" -ArgumentList "Koksha.App"; Shot "pinned without id, started with id"
+Tell "red 32 16"; Shot "same, red"
+End
