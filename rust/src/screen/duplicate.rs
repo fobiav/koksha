@@ -57,6 +57,8 @@ pub struct Duplicate {
     /// The corner of the cursor, if it is on this screen.
     pub pointer: Option<(i32, i32)>,
     held: bool,
+    /// The first picture is whole, though nothing has changed on the screen.
+    fresh: bool,
     shape: Vec<u8>,
 }
 
@@ -90,6 +92,7 @@ impl Duplicate {
             size: (0, 0),
             pointer: None,
             held: false,
+            fresh: true,
             shape: Vec::new(),
         };
         opened.connect()?;
@@ -130,6 +133,7 @@ impl Duplicate {
         self.size = (about.ModeDesc.Width, about.ModeDesc.Height);
         self.frames = Some(frames);
         self.held = false;
+        self.fresh = true;
         Ok(())
     }
 
@@ -164,9 +168,10 @@ impl Duplicate {
                 Err(e) => return Err(e),
             }
             let mut look = Look::Same;
-            if about.LastPresentTime != 0
+            if (about.LastPresentTime != 0 || self.fresh)
                 && let Some(picture) = picture
             {
+                self.fresh = false;
                 self.painter.keep(&picture.cast()?)?;
                 look = Look::Changed;
             }
