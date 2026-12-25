@@ -18,6 +18,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+          cache-on-failure: true
       - uses: ilammy/msvc-dev-cmd@v1
       - shell: cmd
         run: cl /nologo /std:c++17 /EHsc tool\ears.cpp /Fe:ears.exe

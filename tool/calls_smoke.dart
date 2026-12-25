@@ -320,7 +320,7 @@ Future<void> _participant(String user, int port) async {
     box.read(settingsProvider.notifier).set(screenCodecSetting, ScreenCodec.values.byName(name));
   }
   // One microphone hears everything that is played here: only B plays, and quietly.
-  if (_ears != null) box.read(settingsProvider.notifier).set(callVolumeSetting, user == 'b@x' ? 25 : 0);
+  if (_ears != null) box.read(settingsProvider.notifier).set(callVolumeSetting, user == 'b@x' ? 25.0 : 0.0);
   box.listen(activeCallProvider, (_, _) {});
   await appLog.open('${Directory.systemTemp.path}/koksha-smoke-${user.split('@').first}');
   final ctl = box.read(activeCallProvider.notifier);
@@ -467,7 +467,7 @@ Future<void> _run() async {
       ).then((r) {
         if (_over) return;
         _failed = true;
-        _say('FAIL $user closed by itself, code ${r.exitCode}');
+        _say('FAIL $user closed by itself, code ${r.exitCode}\n${r.stderr}');
       }),
     );
   }
@@ -666,7 +666,13 @@ Future<void> main() async {
   ConnectivityPlatform.instance = _Online();
   runApp(const SizedBox());
   if (Platform.environment['KOKSHA_SMOKE_USER'] case final user?) {
-    return _participant(user, int.parse(Platform.environment['KOKSHA_SMOKE_PORT']!));
+    try {
+      return await _participant(user, int.parse(Platform.environment['KOKSHA_SMOKE_PORT']!));
+    } catch (e, st) {
+      stderr.writeln('$e\n$st');
+      await stderr.flush();
+      exit(1);
+    }
   }
   try {
     await _run().timeout(const Duration(minutes: 7));
