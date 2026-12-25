@@ -53,6 +53,7 @@ String _t(String english, {String? key}) {
 }
 
 const _fonts = {
+  'Press Start 2P': ['assets/fonts/PressStart2P.ttf'],
   // The usual fonts of the systems.
   'Roboto': ['assets/fonts/Inter.ttf'],
   'Segoe UI': ['assets/fonts/Inter.ttf'],

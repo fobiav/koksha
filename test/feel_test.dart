@@ -152,6 +152,17 @@ void main() {
     final (voice, _, client) = await open(tester, _spec());
     await type(tester, 'hey');
     expect(voice.take(), ['knock', 'knock', 'knock']);
+    // A letter in the air is not seen in the field; once it lands, it is.
+    final holes = find
+        .descendant(
+          of: find.byType(AppFeelField),
+          matching: find.byElementPredicate((e) => e.renderObject.runtimeType.toString() == '_RenderHoles'),
+        )
+        .first;
+    expect(tester.renderObject(holes), paints..clipPath());
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(tester.renderObject(holes), isNot(paints..clipPath()));
     tester.testTextInput.updateEditingValue(
       const TextEditingValue(text: 'he', selection: TextSelection.collapsed(offset: 2)),
     );

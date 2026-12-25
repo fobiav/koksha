@@ -16,7 +16,17 @@ class FeelLetter {
   final Offset at;
   double born;
   final double strength;
-  bool done = false;
+
+  /// It is in the field now.
+  bool get done => _done;
+  bool _done = false;
+  VoidCallback? onLanded;
+
+  void land() {
+    if (_done) return;
+    _done = true;
+    onLanded?.call();
+  }
 }
 
 class _Bit {
@@ -124,7 +134,7 @@ class FeelScene {
 
   void clear() {
     for (final l in _letters) {
-      l.done = true;
+      l.land();
     }
     for (final j in _jolts) {
       j.area.jolt = null;
@@ -380,7 +390,7 @@ class FeelScene {
     _stars.removeWhere((s) => now - s.born >= 170);
     _pops.removeWhere((p) => now - p.born >= 760);
     _letters.removeWhere((l) {
-      l.done = now - l.born >= _style.life;
+      if (now - l.born >= _style.life) l.land();
       return l.done;
     });
     _jolts.removeWhere((j) {

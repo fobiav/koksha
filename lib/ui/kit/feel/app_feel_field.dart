@@ -97,7 +97,11 @@ class _AppFeelFieldState extends State<AppFeelField> {
         final at = _rectOf(feel, _chars, i);
         if (at == null) continue;
         final letter = feel.typed(_chars[i], at);
-        if (letter != null) _flying.add((i, letter));
+        if (letter == null) continue;
+        letter.onLanded = () {
+          if (mounted) _air.value++;
+        };
+        _flying.add((i, letter));
       }
       _air.value++;
     });
@@ -150,7 +154,7 @@ class _Holes extends SingleChildRenderObjectWidget {
 
   final List<Rect> Function(RenderBox field) holes;
 
-  /// Changes when a letter goes up.
+  /// Changes when a letter goes up and when it lands.
   final Listenable air;
 
   @override
