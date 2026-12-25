@@ -3,8 +3,9 @@
     npm pack emojibase-data && tar xzf emojibase-data-*.tgz
     python3 tool/gen_emoji.py package
 
-Each file is a list of groups: {"title": "...", "items": ["emoji|words to search by", ...]}.
-Turkish is missing in emojibase, so the English file is used for it.
+Each file is a list of groups: {"title": "...", "items": ["emoji|name|other words to search by", ...]}.
+The English file also has the short codes (":rofl:") and is searched in every language. Turkish is
+missing in emojibase, so only the English file is used for it.
 """
 import json
 import os
@@ -13,7 +14,17 @@ import sys
 LANGUAGES = ["en", "ru", "es", "pt", "de", "fr", "zh", "ja", "uk"]
 
 
-def groups(folder):
+def codes(folder):
+    """Short codes used by other messengers: emoji -> codes."""
+    found = {}
+    for name in ("github", "joypixels"):
+        with open(os.path.join(folder, "en", "shortcodes", name + ".json"), encoding="utf-8") as f:
+            for emoji, code in json.load(f).items():
+                found.setdefault(emoji, []).extend([code] if isinstance(code, str) else code)
+    return found
+
+
+def groups(folder, extra):
     def read(name):
         with open(os.path.join(folder, name), encoding="utf-8") as f:
             return json.load(f)
@@ -24,15 +35,16 @@ def groups(folder):
         g = e.get("group")
         if g is None or g == 2:  # components (skin tones and so on) are not shown separately
             continue
-        words = [e["label"]] + e.get("tags", [])[:6]
-        search = " ".join(dict.fromkeys(w.lower() for w in words)).replace("|", "")
-        by_group.setdefault(g, []).append(f"{e['unicode']}|{search}")
+        words = [w.replace("_", " ") for w in e.get("tags", []) + extra.get(e["hexcode"], [])]
+        rest = " ".join(dict.fromkeys(" ".join(words).lower().split())).replace("|", "")
+        name = e["label"].lower().replace("|", "")
+        by_group.setdefault(g, []).append(f"{e['unicode']}|{name}|{rest}")
     return [{"title": titles[g], "items": by_group[g]} for g in sorted(by_group)]
 
 
 os.makedirs("assets/emoji", exist_ok=True)
 for lang in LANGUAGES:
-    data = groups(os.path.join(sys.argv[1], lang))
+    data = groups(os.path.join(sys.argv[1], lang), codes(sys.argv[1]) if lang == "en" else {})
     with open(f"assets/emoji/{lang}.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=0)
         f.write("\n")

@@ -1,11 +1,15 @@
 // Unread count, "I am speaking" and "my microphone is off" on the taskbar and in the tray.
 
+import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show Color;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/calls/calls.dart';
 import '../core/desktop/desktop.dart';
+import '../core/extensions/extensions.dart';
+import '../core/windows/windows.dart';
 import '../features/chats/state/chats_state.dart';
 import '../features/spaces/state/spaces_state.dart';
 import '../ui/kit/kit.dart';
@@ -27,6 +31,11 @@ final iSpeakProvider = Provider<bool>(
 /// Whether the call hears my microphone; `null` outside calls.
 final callMicProvider = Provider<bool?>((ref) => ref.watch(activeCallProvider.select((c) => c?.micOn)));
 
+/// The colour of the icon in the mode of an extension; `null` for the usual one.
+final modeColorProvider = Provider<Color?>(
+  (ref) => ref.watch(extensionsProvider.select((s) => s.mode?.on ?? false ? s.mode?.color : null)),
+);
+
 /// Connected in `SystemServices`.
 final unreadBadgesProvider = Provider<void>((ref) {
   final shell = ref.watch(desktopShellProvider);
@@ -46,14 +55,19 @@ final unreadBadgesProvider = Provider<void>((ref) {
   }
 
   // There are a few pictures, each is drawn once.
-  final icons = <(bool, bool, bool), Future<Uint8List>>{};
+  final icons = <(bool, bool, bool, Color?), Future<Uint8List>>{};
   var iconTurn = 0;
   Future<void> icon() async {
     final mine = ++iconTurn;
-    final key = (ref.read(iSpeakProvider), ref.read(totalUnreadProvider) > 0, ref.read(callMicProvider) == false);
-    final png = key == (false, false, false)
+    final key = (
+      ref.read(iSpeakProvider),
+      ref.read(totalUnreadProvider) > 0,
+      ref.read(callMicProvider) == false,
+      ref.read(modeColorProvider),
+    );
+    final png = key == (false, false, false, null)
         ? null
-        : await icons.putIfAbsent(key, () => trayPng(talking: key.$1, dot: key.$2, muted: key.$3));
+        : await icons.putIfAbsent(key, () => trayPng(talking: key.$1, dot: key.$2, muted: key.$3, tint: key.$4));
     if (mine == iconTurn) shell.setTrayIcon(png);
   }
 
@@ -62,6 +76,24 @@ final unreadBadgesProvider = Provider<void>((ref) {
     if ((prev ?? 0) > 0 != n > 0) icon();
   });
   ref.listen(iSpeakProvider, (_, _) => icon());
+  Future<void> windowIcon() async {
+    final color = ref.read(modeColorProvider);
+    final png = color == null ? null : await trayPng(talking: false, dot: false, tint: color);
+    if (color == ref.read(modeColorProvider)) shell.setWindowIcon(png);
+  }
+
+  ref.listen(modeColorProvider, (_, _) {
+    icon();
+    windowIcon();
+  });
+  // A new window comes with the usual icon.
+  Timer? opened;
+  ref.onDispose(() => opened?.cancel());
+  ref.listen(appWindowsProvider, (_, _) {
+    if (ref.read(modeColorProvider) == null) return;
+    opened?.cancel();
+    opened = Timer(const Duration(milliseconds: 500), windowIcon);
+  });
   ref.listen(callMicProvider, (_, _) {
     badge();
     icon();

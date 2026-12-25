@@ -6,6 +6,7 @@ import '../../core/accounts/profile.dart';
 import '../../core/extensions/extensions.dart';
 import '../../core/messaging/messaging.dart';
 import '../../core/messaging/presence.dart';
+import '../../core/platform.dart';
 import '../../core/settings/settings_registry.dart';
 import '../../core/settings/settings_store.dart';
 import '../../features/calls/ui/leave_guard.dart';
@@ -158,6 +159,14 @@ class _SideMenu extends ConsumerWidget {
                   item(AppIcons.extension, '${b.icon} ${b.title}'.trim(), () {
                     hostRef.read(extensionsProvider.notifier).button(e.id, b.id);
                   }),
+              // On a computer the switch is in the title bar.
+              if (ref.watch(extensionsProvider.select((s) => s.mode)) case final mode? when isAndroid)
+                AppSideMenuItem(
+                  icon: AppIcons.extension,
+                  label: '${mode.icon} ${mode.title}'.trim(),
+                  trailing: AppSwitch(value: mode.on, onChanged: hostRef.read(extensionsProvider.notifier).switchMode),
+                  onTap: () => hostRef.read(extensionsProvider.notifier).switchMode(!mode.on),
+                ),
               // The program's own machine, not a place to talk: apart from the
               // servers with channels above.
               const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: AppDivider()),

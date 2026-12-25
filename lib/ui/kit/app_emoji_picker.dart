@@ -7,25 +7,39 @@ import 'app_text_field.dart';
 import 'emoji_data.dart';
 import 'middle.dart';
 
-/// Emoji picker: search by words, group tabs, a grid.
+/// Emoji picker: search by words and one long list of all groups; the tabs scroll to a group.
 class AppEmojiPicker extends StatefulWidget {
-  const AppEmojiPicker({super.key, required this.onPicked, required this.searchHint, this.recent = const []});
+  const AppEmojiPicker({
+    super.key,
+    required this.onPicked,
+    required this.searchHint,
+    this.recent = const [],
+    this.recentTitle = '',
+  });
 
   final ValueChanged<String> onPicked;
   final String searchHint;
 
-  /// Recent ones are the first tab (if any).
+  /// Recent ones are above all others (if any).
   final List<String> recent;
+  final String recentTitle;
 
   @override
   State<AppEmojiPicker> createState() => _AppEmojiPickerState();
 }
 
 class _AppEmojiPickerState extends State<AppEmojiPicker> {
+  static const _heading = 30.0;
+  static const _cell = 40.0;
+
   final _search = TextEditingController();
-  int _group = 0;
+  final _scroll = ScrollController();
+
+  /// As they were on opening: picking must not move the list under the mouse.
+  late final List<String> _recent = widget.recent;
   String _query = '';
   List<EmojiGroup> _groups = const [];
+  List<String> _found = const [];
   String? _language;
 
   @override
@@ -35,95 +49,140 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
     if (language == _language) return;
     _language = language;
     loadEmoji(language).then((groups) {
-      if (mounted && language == _language) setState(() => _groups = groups);
+      if (mounted && language == _language) {
+        setState(() {
+          _groups = groups;
+          _found = searchEmoji(groups, _query);
+        });
+      }
     });
   }
 
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  List<String> get _items {
-    final q = _query.trim().toLowerCase();
-    if (q.isNotEmpty) {
-      return [
-        for (final g in _groups)
-          for (final e in g.items)
-            if (e.substring(e.indexOf('|') + 1).contains(q)) e.substring(0, e.indexOf('|')),
-      ];
-    }
-    final hasRecent = widget.recent.isNotEmpty;
-    if (hasRecent && _group == 0) return widget.recent;
-    final index = _group - (hasRecent ? 1 : 0);
-    if (index >= _groups.length) return const [];
-    final g = _groups[index];
-    return [for (final e in g.items) e.substring(0, e.indexOf('|'))];
+  void _find(String query) {
+    setState(() {
+      _query = query.trim();
+      _found = _query.isEmpty ? const [] : searchEmoji(_groups, _query);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final c = t.colors;
-    final hasRecent = widget.recent.isNotEmpty;
-    final tabs = <(String, String)>[
-      if (hasRecent) (widget.recent.first, ''),
-      for (final g in _groups) (g.items.first.substring(0, g.items.first.indexOf('|')), g.title),
+    final sections = [
+      if (_recent.isNotEmpty) (icon: '', title: widget.recentTitle, items: _recent),
+      for (final g in _groups)
+        (icon: g.items.first.emoji, title: _capital(g.title), items: [for (final i in g.items) i.emoji]),
     ];
-    final items = _items;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppTextField(controller: _search, hint: widget.searchHint, onChanged: (v) => setState(() => _query = v)),
-        SizedBox(height: t.space.s),
-        if (_query.isEmpty)
-          SizedBox(
-            height: 36,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: tabs.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 4),
-              itemBuilder: (_, i) {
-                final tab = tabs[i];
-                return AppInk(
-                  tooltip: tab.$2,
-                  borderRadius: BorderRadius.circular(t.radii.s),
-                  onTap: () => setState(() => _group = i),
-                  child: Container(
-                    width: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: i == _group ? c.active : null,
-                      borderRadius: BorderRadius.circular(t.radii.s),
-                    ),
-                    child: AppLine.emoji(tab.$1, style: t.text.body.copyWith(fontSize: 18)),
-                  ),
-                );
-              },
+    return LayoutBuilder(
+      builder: (context, area) {
+        final columns = (area.maxWidth / _cell).floor().clamp(1, 100);
+        var top = 0.0;
+        final tops = [
+          for (final s in sections)
+            () {
+              final at = top;
+              top += _heading + (s.items.length / columns).ceil() * _cell;
+              return at;
+            }(),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppTextField(controller: _search, hint: widget.searchHint, onChanged: _find),
+            SizedBox(height: t.space.s),
+            if (_query.isEmpty) _tabs(t, sections, tops),
+            SizedBox(height: t.space.xs),
+            Expanded(
+              child: _groups.isEmpty
+                  ? const SizedBox.shrink()
+                  : _query.isEmpty
+                  ? CustomScrollView(
+                      controller: _scroll,
+                      slivers: [
+                        for (final s in sections) ...[
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: _heading,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: AppLine(s.title, style: t.text.caption, maxLines: 1),
+                                ),
+                              ),
+                            ),
+                          ),
+                          _grid(t, columns, s.items),
+                        ],
+                      ],
+                    )
+                  : _found.isEmpty
+                  ? const Center(child: AppIcon(AppIcons.search, tone: AppIconTone.muted))
+                  : CustomScrollView(slivers: [_grid(t, columns, _found)]),
             ),
-          ),
-        SizedBox(height: t.space.xs),
-        Expanded(
-          child: _groups.isEmpty
-              ? const SizedBox.shrink()
-              : items.isEmpty
-              ? const Center(child: AppIcon(AppIcons.search, tone: AppIconTone.muted))
-              : GridView.extent(
-                  maxCrossAxisExtent: 40,
-                  children: [
-                    for (final e in items)
-                      AppInk(
-                        borderRadius: BorderRadius.circular(t.radii.s),
-                        onTap: () => widget.onPicked(e),
-                        child: Center(child: AppLine(e, style: t.text.body.copyWith(fontSize: 22))),
-                      ),
-                  ],
-                ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
+
+  static String _capital(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+  Widget _tabs(AppTokens t, List<({String icon, String title, List<String> items})> sections, List<double> tops) =>
+      SizedBox(
+        height: 36,
+        child: ListenableBuilder(
+          listenable: _scroll,
+          builder: (context, _) {
+            final at = _scroll.hasClients ? _scroll.offset : 0.0;
+            final end = _scroll.hasClients && _scroll.position.hasContentDimensions && _scroll.position.extentAfter < 1;
+            // The last groups may be too short to come to the top.
+            final current = end && at > 0 ? tops.length - 1 : tops.lastIndexWhere((y) => y <= at + 1);
+            return Row(
+              children: [
+                for (final (i, s) in sections.indexed)
+                  Expanded(
+                    child: Center(
+                      child: AppInk(
+                        tooltip: s.title,
+                        borderRadius: BorderRadius.circular(t.radii.s),
+                        onTap: () => _scroll.jumpTo(tops[i].clamp(0, _scroll.position.maxScrollExtent)),
+                        child: Container(
+                          width: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: i == current ? t.colors.active : null,
+                            borderRadius: BorderRadius.circular(t.radii.s),
+                          ),
+                          child: s.icon.isEmpty
+                              ? const AppIcon(AppIcons.recent)
+                              : AppLine.emoji(s.icon, style: t.text.body.copyWith(fontSize: 18)),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+
+  Widget _grid(AppTokens t, int columns, List<String> items) => SliverGrid.builder(
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: _cell),
+    itemCount: items.length,
+    itemBuilder: (_, i) => AppInk(
+      borderRadius: BorderRadius.circular(t.radii.s),
+      onTap: () => widget.onPicked(items[i]),
+      child: Center(child: AppLine(items[i], style: t.text.body.copyWith(fontSize: 22))),
+    ),
+  );
 }
 
 /// A large emoji button: quick reactions in the message menu.

@@ -17,6 +17,12 @@ pub fn set_capture_protection(on: bool) -> bool {
     crate::protect::set_capture_protection(on)
 }
 
+/// The icon of the windows of the app on the taskbar (Windows): a PNG, `None` for the usual one.
+#[frb(sync)]
+pub fn set_window_icon(png: Option<Vec<u8>>) {
+    crate::protect::set_window_icon(png.as_deref());
+}
+
 /// Flash the app button on the taskbar (Windows) until the window is looked at.
 #[frb(sync)]
 pub fn flash_window() {

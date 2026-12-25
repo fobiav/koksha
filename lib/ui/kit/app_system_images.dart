@@ -82,9 +82,17 @@ Future<Uint8List> callBadgePng({required bool mic, required bool dot}) => _png(3
   if (dot) _dot(canvas, s);
 });
 
+/// The dark back of the icon becomes [color], the white letter stays white.
+ColorFilter _tinted(Color color) {
+  // The back is violet: its red tells it from the letter best, 0.1…0.3 against 1.
+  const dark = 0.3;
+  List<double> row(double to) => [(1 - to) / (1 - dark), 0, 0, 0, 255 * (to - (1 - to) * dark / (1 - dark))];
+  return ColorFilter.matrix([...row(color.r), ...row(color.g), ...row(color.b), 0, 0, 0, 1, 0]);
+}
+
 /// Tray icon: [talking] is a green frame, [dot] a red dot in the corner, [muted]
-/// a crossed-out microphone.
-Future<Uint8List> trayPng({required bool talking, required bool dot, bool muted = false}) async {
+/// a crossed-out microphone. [tint] takes the place of the usual dark back of the icon.
+Future<Uint8List> trayPng({required bool talking, required bool dot, bool muted = false, Color? tint}) async {
   final data = await rootBundle.load('assets/tray/tray_64.png');
   final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
   final icon = (await codec.getNextFrame()).image;
@@ -94,7 +102,14 @@ Future<Uint8List> trayPng({required bool talking, required bool dot, bool muted 
       final all = Rect.fromLTWH(0, 0, s, s);
       final from = Rect.fromLTWH(0, 0, icon.width.toDouble(), icon.height.toDouble());
       final inner = talking ? all.deflate(s * 0.1) : all;
-      canvas.drawImageRect(icon, from, inner, Paint()..filterQuality = FilterQuality.high);
+      canvas.drawImageRect(
+        icon,
+        from,
+        inner,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = tint == null ? null : _tinted(tint),
+      );
       if (muted) _mic(canvas, s, on: false);
       if (talking) {
         final w = s * 0.12;

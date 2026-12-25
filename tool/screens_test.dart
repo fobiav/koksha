@@ -470,6 +470,11 @@ void main() {
     await tap(find.text(_t('Cancel')).last);
     await tap(find.byTooltip(_t('Emoji and stickers')));
     await shoot(tester, 'emoji');
+    await tester.enterText(find.byType(AppTextField).last, 'огонёк');
+    await tester.pumpAndSettle();
+    await shoot(tester, 'emojisearch');
+    await tester.enterText(find.byType(AppTextField).last, '');
+    await tester.pumpAndSettle();
     await tap(find.byTooltip(_t('Search in this chat')));
     await tester.enterText(find.byType(AppTextField).at(1), 'an');
     await tester.pump(const Duration(milliseconds: 400));
@@ -494,6 +499,17 @@ void main() {
     await tester.pumpAndSettle();
     await shoot(tester, 'weathercard');
     core.push('weather', 'panel', null);
+    core.push('weather', 'mode', {
+      'title': 'RageMode',
+      'icon': '🤬',
+      'color': '#e5352b',
+      'caps': true,
+      'on': true,
+      'onChange': {'call': 1},
+    });
+    await tester.pumpAndSettle();
+    await shoot(tester, 'mode');
+    core.push('weather', 'mode', null);
     await tap(find.text(_t('Servers')));
     await shoot(tester, 'servers');
     await tap(find.text('Koksha'));

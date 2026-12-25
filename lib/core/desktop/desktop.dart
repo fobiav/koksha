@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 import '../../l10n/l10n.dart';
 import '../language.dart';
 import '../platform.dart';
+import '../rust/bridge/api/app.dart' as core show setWindowIcon;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../update/update.dart';
@@ -127,6 +128,9 @@ class DesktopShell {
   /// Tray icon (PNG); `null` for the usual one.
   void setTrayIcon(Uint8List? png) =>
       _tray?.icon = png == null ? _trayAsset() : tray.Image.fromBase64(base64Encode(png));
+
+  /// The icon of the windows on the taskbar (PNG, Windows); `null` for the usual one.
+  void setWindowIcon(Uint8List? png) => core.setWindowIcon(png: png);
 
   static tray.Image? _trayAsset() =>
       tray.ImageAsset.fromAsset(Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray_64.png');

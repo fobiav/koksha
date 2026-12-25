@@ -471,6 +471,14 @@ fn official_extensions_work() {
     assert_eq!(feel["rage"], 25);
     b.ext.set_value(rage, "rage", json!(false)).expect("fits");
     assert_eq!(b.next("feel")["rage"], 0);
+    b.ext.set_value(rage, "rage", json!(true)).expect("fits");
+    let mode = b.next("mode");
+    assert_eq!((&mode["on"], &mode["caps"]), (&json!(true), &json!(true)));
+    let change = mode["onChange"]["call"].as_u64().expect("a function");
+    while !b.next("feel").is_object() {}
+    b.ext.ui(rage, change, json!([false]));
+    assert_eq!(b.next("mode")["on"], false);
+    assert!(b.next("feel").is_null());
 
     b.ext
         .set_chats("official/reactions", true, vec![])

@@ -2,9 +2,12 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_root.dart';
+import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_extensions.dart';
 
 class _Frame extends ChangeNotifier implements WindowFrame {
   final log = <String>[];
@@ -33,6 +36,61 @@ class _Frame extends ChangeNotifier implements WindowFrame {
 }
 
 void main() {
+  testWidgets('a mode of an extension: the switch, the name in capitals, the colour', (tester) async {
+    final frame = _Frame();
+    final core = FakeExtensions([fakeExtension(name: 'RageMode')]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [extensionsCoreProvider.overrideWithValue(core)],
+        child: AppRoot(frame: frame, home: const SizedBox.expand()),
+      ),
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(AppTitleBar)));
+    container.read(extensionsProvider.notifier).start('');
+    void mode({required bool on, List<String>? words}) => core.push('ragemode', 'mode', {
+      'title': 'RageMode',
+      'icon': on ? '🤬' : '🙂',
+      'color': '#e5352b',
+      'caps': true,
+      'on': on,
+      'words': ?words,
+      'onChange': {'call': 3},
+    });
+    mode(on: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Koksha'), findsOneWidget);
+    final close = tester.getRect(find.byIcon(AppIcons.close));
+    expect(close.right, greaterThan(780), reason: 'the buttons stay at the edge');
+    final face = tester.getCenter(find.text('🙂'));
+    final mark = tester.getRect(find.text('K'));
+    core.calls.clear();
+    await tester.tap(find.text('🙂'));
+    expect(core.calls, ['ui ragemode 3 [true]']);
+
+    mode(on: true);
+    await tester.pumpAndSettle();
+    bool seen(String text) =>
+        tester.widget<Visibility>(find.ancestor(of: find.text(text), matching: find.byType(Visibility)).first).visible;
+    expect((seen('KOKSHA'), seen('Koksha')), (true, false));
+    await tester.tap(find.text('🤬'));
+    expect(core.calls.last, 'ui ragemode 3 [false]');
+    expect(tester.getRect(find.byIcon(AppIcons.close)), close);
+    expect(tester.getCenter(find.text('🤬')), face, reason: 'nothing moves');
+    expect(tester.getRect(find.text('K')), mark);
+
+    mode(on: true, words: ['Usual', 'RAGE']);
+    await tester.pumpAndSettle();
+    expect(find.text('🤬'), findsNothing);
+    await tester.tap(find.text('Usual'));
+    expect(core.calls.last, 'ui ragemode 3 [false]');
+
+    core.push('ragemode', 'stopped', null);
+    await tester.pumpAndSettle();
+    expect(find.text('Koksha'), findsOneWidget);
+    expect(find.text('RAGE'), findsNothing);
+    await tester.pump(const Duration(seconds: 40));
+  });
+
   testWidgets('own title bar: buttons work, the menu opens under the mouse', (tester) async {
     final frame = _Frame();
     late BuildContext inner;

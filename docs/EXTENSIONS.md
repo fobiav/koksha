@@ -59,7 +59,7 @@ Any text (`name`, `description`, `title`, `about`) is a string or several langua
 
 | Permission | Gives |
 | --- | --- |
-| `look` | `app.look`, `app.effect`, `app.feel` |
+| `look` | `app.mode`, `app.look`, `app.effect`, `app.feel` |
 | `voice` | `app.voice`: where the others hear the voice of the person from in a call. The voice itself is not given |
 | `chat.action` | the message in whose menu the person has pressed the item of the extension |
 | `chat.read` | the `message` event: new messages of the chats the person has chosen |
@@ -124,6 +124,7 @@ Runs once when the extension is turned on.
 | `app.on('close', () => {})` | the person has closed the window of the extension |
 | `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
 | `app.panel(panel)` | a small panel over the chats; `app.panel(null)` takes it away |
+| `app.mode(mode)` | a switch by the name of the app; `app.mode(null)` takes it away |
 | `app.look(look)` | repaints the app; `app.look(null)` puts everything back |
 | `app.effect(effect)` | flying emoji over the app; `null` stops them |
 | `app.feel(feel)` | the app answers what the person does with letters, shaking and sounds; `null` turns it off |
@@ -186,6 +187,26 @@ app.panel({
   cells: [{ top: '12:00', icon: 'rain', bottom: '+5°' }],   // up to 6, may be left out
   onPress: () => {},        // may be left out
 });
+```
+
+### A mode of the app
+
+For an extension that is turned on and off often: a switch by the name of the app (in the side menu on a phone), and while it is on, the mark of the app and its icons take another colour. What the mode does is up to you, for example `app.feel`.
+
+```js
+let on = app.storage.get('on', true);
+const apply = () => {
+  app.mode({
+    title: 'RageMode',
+    icon: on ? '🤬' : '🙂',             // one emoji
+    color: '#e5352b', caps: true,       // caps: the name of the app in capitals
+    // words: ['Usual', 'RAGE'],        // the switch as two words instead of the emoji
+    on,
+    onChange: (value) => { on = value; app.storage.set('on', on); apply(); },
+  });
+  app.feel(on ? feel : null);
+};
+apply();
 ```
 
 ### The look
@@ -290,7 +311,7 @@ Runs for each chat separately, when something happens there. `chat.kind` is `dm`
 
 ## Limits
 
-In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks and panels each, 3600 windows, effects, feels and places of the voice, 300 writes to storage. Over the limit a call throws an error.
+In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, panels and modes each, 3600 windows, effects, feels and places of the voice, 300 writes to storage. Over the limit a call throws an error.
 
 One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB.
 

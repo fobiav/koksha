@@ -12,6 +12,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 bool setCaptureProtection({required bool on_}) =>
     RustLib.instance.api.crateApiAppSetCaptureProtection(on_: on_);
 
+/// The icon of the windows of the app on the taskbar (Windows): a PNG, `None` for the usual one.
+void setWindowIcon({Uint8List? png}) =>
+    RustLib.instance.api.crateApiAppSetWindowIcon(png: png);
+
 /// Flash the app button on the taskbar (Windows) until the window is looked at.
 void flashWindow() => RustLib.instance.api.crateApiAppFlashWindow();
 
