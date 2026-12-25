@@ -5458,4 +5458,95 @@ class L10nZh extends L10n {
 
   @override
   String get extGuideSaved => '指南已保存。把文件交给 Claude，并说明您想要什么扩展。';
+
+  @override
+  String get extCatalogue => '目录';
+
+  @override
+  String get extCatalogueHint =>
+      '由其他人制作。Koksha 会验证文件确实由作者发布，但没有人检查过代码：请留意它要求的权限。';
+
+  @override
+  String get extCatalogueNone => '您的服务器没有扩展目录。';
+
+  @override
+  String get extCatalogueEmpty => '这里还没有内容。从文件安装您自己的扩展，然后在它的页面上发布。';
+
+  @override
+  String get extCatalogueSearch => '查找扩展';
+
+  @override
+  String get extPublicEmpty => '您安装的其他人的扩展会显示在这里。';
+
+  @override
+  String get extNothingFound => '未找到';
+
+  @override
+  String get extInstall => '安装';
+
+  @override
+  String get extInstalled => '已安装';
+
+  @override
+  String extUpdateTo(String version) {
+    return '更新到 $version';
+  }
+
+  @override
+  String get extWithdrawn => '服务器管理员已将其作为有害内容撤下，它不再运行。';
+
+  @override
+  String get extPublish => '向所有人发布';
+
+  @override
+  String get extPublishText => '您服务器及其互联服务器上的用户将看到该文件和您的地址。您和您指定的助手可以发布新版本。';
+
+  @override
+  String get extPublishAs => '发布为';
+
+  @override
+  String get extPublishMine => '我的扩展';
+
+  @override
+  String extPublishFor(String name) {
+    return '为 $name 发布新版本';
+  }
+
+  @override
+  String get extPublishDone => '已发布';
+
+  @override
+  String get extPublishOld => '此版本或更新的版本已发布。请提高文件中的 version。';
+
+  @override
+  String extPublishRefused(String text) {
+    return '服务器未接受：$text';
+  }
+
+  @override
+  String get extHelpers => '助手';
+
+  @override
+  String extHelpersText(String name) {
+    return '他们可以发布“$name”的新版本。只有您能将其移出目录并更改助手。';
+  }
+
+  @override
+  String get extHelpersSearch => '姓名或地址';
+
+  @override
+  String get extUnpublish => '移出目录';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return '将“$name”移出目录？已安装的人会保留它。';
+  }
+
+  @override
+  String get extWithdraw => '作为有害内容撤下';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return '撤下“$name”？它将对此服务器上的所有人停用，并且无法再次在此发布。';
+  }
 }

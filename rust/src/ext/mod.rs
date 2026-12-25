@@ -14,7 +14,7 @@ mod worker;
 
 use std::sync::Arc;
 
-pub use registry::{Extensions, Item, Origin};
+pub use registry::{Extensions, Item, Known, Origin, Publisher};
 
 /// Something an extension has shown or changed, or `changed`: the list has to be read again.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -577,6 +577,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ProposalItem> dco_decode_list_proposal_item(dynamic raw);
 
   @protected
+  List<PublicExtension> dco_decode_list_public_extension(dynamic raw);
+
+  @protected
   List<ReactionGroup> dco_decode_list_reaction_group(dynamic raw);
 
   @protected
@@ -853,6 +856,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<PublicExtension>? dco_decode_opt_list_public_extension(dynamic raw);
+
+  @protected
   Outage dco_decode_outage(dynamic raw);
 
   @protected
@@ -893,6 +899,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProposalItem dco_decode_proposal_item(dynamic raw);
+
+  @protected
+  PublicExtension dco_decode_public_extension(dynamic raw);
 
   @protected
   ReactionGroup dco_decode_reaction_group(dynamic raw);
@@ -1652,6 +1661,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PublicExtension> sse_decode_list_public_extension(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ReactionGroup> sse_decode_list_reaction_group(
     SseDeserializer deserializer,
   );
@@ -2010,6 +2024,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<PublicExtension>? sse_decode_opt_list_public_extension(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Outage sse_decode_outage(SseDeserializer deserializer);
 
   @protected
@@ -2052,6 +2071,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProposalItem sse_decode_proposal_item(SseDeserializer deserializer);
+
+  @protected
+  PublicExtension sse_decode_public_extension(SseDeserializer deserializer);
 
   @protected
   ReactionGroup sse_decode_reaction_group(SseDeserializer deserializer);
@@ -3029,6 +3051,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_public_extension(
+    List<PublicExtension> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_reaction_group(
     List<ReactionGroup> self,
     SseSerializer serializer,
@@ -3490,6 +3518,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_list_public_extension(
+    List<PublicExtension>? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_outage(Outage self, SseSerializer serializer);
 
   @protected
@@ -3539,6 +3573,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_proposal_item(ProposalItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_public_extension(
+    PublicExtension self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_reaction_group(ReactionGroup self, SseSerializer serializer);

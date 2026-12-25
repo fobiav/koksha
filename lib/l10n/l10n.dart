@@ -10100,6 +10100,162 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The guide is saved. Give the file to Claude and say what extension you want.'**
   String get extGuideSaved;
+
+  /// No description provided for @extCatalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue'**
+  String get extCatalogue;
+
+  /// No description provided for @extCatalogueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by other people. Koksha checks that a file was really published by its author, but nobody has read the code: look at the rights it asks for.'**
+  String get extCatalogueHint;
+
+  /// No description provided for @extCatalogueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server has no catalogue of extensions.'**
+  String get extCatalogueNone;
+
+  /// No description provided for @extCatalogueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet. Install your own from a file and publish it on its page.'**
+  String get extCatalogueEmpty;
+
+  /// No description provided for @extCatalogueSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an extension'**
+  String get extCatalogueSearch;
+
+  /// No description provided for @extPublicEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions of other people that you install will be here.'**
+  String get extPublicEmpty;
+
+  /// No description provided for @extNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get extNothingFound;
+
+  /// No description provided for @extInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get extInstall;
+
+  /// No description provided for @extInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get extInstalled;
+
+  /// No description provided for @extUpdateTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to {version}'**
+  String extUpdateTo(String version);
+
+  /// No description provided for @extWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'The administrator of the server has withdrawn it as harmful. It does not run any more.'**
+  String get extWithdrawn;
+
+  /// No description provided for @extPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish for everyone'**
+  String get extPublish;
+
+  /// No description provided for @extPublishText.
+  ///
+  /// In en, this message translates to:
+  /// **'The file will be seen by people on your server and on servers connected with it, together with your address. You and the helpers you choose can publish new versions.'**
+  String get extPublishText;
+
+  /// No description provided for @extPublishAs.
+  ///
+  /// In en, this message translates to:
+  /// **'As'**
+  String get extPublishAs;
+
+  /// No description provided for @extPublishMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My extension'**
+  String get extPublishMine;
+
+  /// No description provided for @extPublishFor.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version for {name}'**
+  String extPublishFor(String name);
+
+  /// No description provided for @extPublishDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get extPublishDone;
+
+  /// No description provided for @extPublishOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This or a newer version is published already. Raise “version” in the file.'**
+  String get extPublishOld;
+
+  /// No description provided for @extPublishRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept it: {text}'**
+  String extPublishRefused(String text);
+
+  /// No description provided for @extHelpers.
+  ///
+  /// In en, this message translates to:
+  /// **'Helpers'**
+  String get extHelpers;
+
+  /// No description provided for @extHelpersText.
+  ///
+  /// In en, this message translates to:
+  /// **'They can publish new versions of “{name}”. Only you can take it out of the catalogue and change the helpers.'**
+  String extHelpersText(String name);
+
+  /// No description provided for @extHelpersSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or address'**
+  String get extHelpersSearch;
+
+  /// No description provided for @extUnpublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of the catalogue'**
+  String get extUnpublish;
+
+  /// No description provided for @extUnpublishAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Take “{name}” out of the catalogue? Those who have installed it keep it.'**
+  String extUnpublishAsk(String name);
+
+  /// No description provided for @extWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw as harmful'**
+  String get extWithdraw;
+
+  /// No description provided for @extWithdrawAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw “{name}”? It will be turned off for everyone on this server and cannot be published here again.'**
+  String extWithdrawAsk(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

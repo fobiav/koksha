@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
+import '../../../core/messaging/messaging.dart' show clientProvider;
 import '../../../core/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
@@ -160,6 +161,19 @@ Future<String?> installFromFile(BuildContext context, WidgetRef ref) async {
     if (context.mounted) showError(context, e);
   }
   return null;
+}
+
+/// Installs from the catalogue or updates: the core downloads the file and
+/// checks who has published it, then the person sees what it needs. An update
+/// that needs the same as before is not asked about again.
+Future<void> installPublic(BuildContext context, WidgetRef ref, {required String owner, required String name}) async {
+  final client = ref.read(clientProvider);
+  if (client == null) return;
+  final ctl = ref.read(extensionsProvider.notifier);
+  final offer = await ref.read(extensionsCoreProvider).offer(client, owner, name);
+  if (!context.mounted || (!offer.allowed && !await askConsent(context, ref, offer))) return;
+  ctl.installOffer(offer);
+  if (!offer.allowed) ctl.allow(offer);
 }
 
 Future<String?> installSource(BuildContext context, WidgetRef ref, String source) async {

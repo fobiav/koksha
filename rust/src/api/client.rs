@@ -54,7 +54,9 @@ pub enum _Role {
 type R<T> = Result<T, CoreError>;
 
 /// Runs work in the core's runtime.
-async fn on_core<T: Send + 'static>(f: impl Future<Output = R<T>> + Send + 'static) -> R<T> {
+pub(super) async fn on_core<T: Send + 'static>(
+    f: impl Future<Output = R<T>> + Send + 'static,
+) -> R<T> {
     runtime()
         .spawn(f)
         .await

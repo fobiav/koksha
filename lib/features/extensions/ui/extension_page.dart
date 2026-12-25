@@ -15,6 +15,7 @@ import '../../chats/ui/texts.dart';
 import '../../contacts/state/contacts_state.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../settings/ui/color_dialog.dart';
+import 'catalogue.dart';
 import 'consent.dart';
 import 'extensions_panel.dart';
 
@@ -87,36 +88,33 @@ class ExtensionPage extends ConsumerWidget {
           _Journal(item),
           if (item.origin != ExtensionOrigin.official) ...[
             const AppGap.l(),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppButton(
-                label: l.extRemove,
-                icon: AppIcons.delete,
-                variant: AppButtonVariant.danger,
-                onPressed: () async {
-                  if (await _confirmRemove(context, item)) change((c) => c.remove(item.id));
-                },
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (item.origin == ExtensionOrigin.own)
+                  AppButton(
+                    label: l.extPublish,
+                    icon: AppIcons.send,
+                    onPressed: () => publishExtension(context, ref, item),
+                  ),
+                AppButton(
+                  label: l.extRemove,
+                  icon: AppIcons.delete,
+                  variant: AppButtonVariant.danger,
+                  onPressed: () async {
+                    if (await confirmExtension(context, l.extRemove, l.extRemoveAsk(item.name))) {
+                      change((c) => c.remove(item.id));
+                    }
+                  },
+                ),
+              ],
             ),
           ],
         ],
       ),
     );
   }
-}
-
-Future<bool> _confirmRemove(BuildContext context, ExtensionItem item) async {
-  final l = L10n.of(context);
-  return await showAppDialog<bool>(
-        context,
-        title: l.extRemove,
-        content: (_) => AppText(l.extRemoveAsk(item.name)),
-        actions: (ctx) => [
-          AppButton(label: l.commonCancel, onPressed: () => Navigator.of(ctx).pop(false)),
-          AppButton(label: l.extRemove, variant: AppButtonVariant.danger, onPressed: () => Navigator.of(ctx).pop(true)),
-        ],
-      ) ??
-      false;
 }
 
 Future<List<String>?> _pickChats(BuildContext context, WidgetRef ref, ExtensionItem item) {

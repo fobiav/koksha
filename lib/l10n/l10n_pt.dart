@@ -5658,4 +5658,100 @@ class L10nPt extends L10n {
   @override
   String get extGuideSaved =>
       'O guia foi salvo. Dê o arquivo ao Claude e diga que extensão você quer.';
+
+  @override
+  String get extCatalogue => 'Catálogo';
+
+  @override
+  String get extCatalogueHint =>
+      'Feitas por outras pessoas. O Koksha verifica se o arquivo foi publicado pelo autor, mas ninguém revisou o código: veja as permissões que ela pede.';
+
+  @override
+  String get extCatalogueNone => 'Seu servidor não tem catálogo de extensões.';
+
+  @override
+  String get extCatalogueEmpty =>
+      'Ainda não há nada. Instale a sua de um arquivo e publique-a na página dela.';
+
+  @override
+  String get extCatalogueSearch => 'Procurar uma extensão';
+
+  @override
+  String get extPublicEmpty =>
+      'As extensões de outras pessoas que você instalar aparecerão aqui.';
+
+  @override
+  String get extNothingFound => 'Nada encontrado';
+
+  @override
+  String get extInstall => 'Instalar';
+
+  @override
+  String get extInstalled => 'Instalada';
+
+  @override
+  String extUpdateTo(String version) {
+    return 'Atualizar para $version';
+  }
+
+  @override
+  String get extWithdrawn =>
+      'O administrador do servidor a retirou por ser nociva. Ela não funciona mais.';
+
+  @override
+  String get extPublish => 'Publicar para todos';
+
+  @override
+  String get extPublishText =>
+      'O arquivo e seu endereço serão vistos por pessoas do seu servidor e dos servidores ligados a ele. Você e os ajudantes escolhidos poderão publicar novas versões.';
+
+  @override
+  String get extPublishAs => 'Como';
+
+  @override
+  String get extPublishMine => 'Minha extensão';
+
+  @override
+  String extPublishFor(String name) {
+    return 'Nova versão para $name';
+  }
+
+  @override
+  String get extPublishDone => 'Publicada';
+
+  @override
+  String get extPublishOld =>
+      'Esta versão ou uma mais nova já está publicada. Aumente “version” no arquivo.';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'O servidor não aceitou: $text';
+  }
+
+  @override
+  String get extHelpers => 'Ajudantes';
+
+  @override
+  String extHelpersText(String name) {
+    return 'Podem publicar novas versões de “$name”. Só você pode tirá-la do catálogo e mudar os ajudantes.';
+  }
+
+  @override
+  String get extHelpersSearch => 'Nome ou endereço';
+
+  @override
+  String get extUnpublish => 'Tirar do catálogo';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return 'Tirar “$name” do catálogo? Quem já instalou continuará com ela.';
+  }
+
+  @override
+  String get extWithdraw => 'Retirar por ser nociva';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return 'Retirar “$name”? Ela será desligada para todos neste servidor e não poderá ser publicada aqui de novo.';
+  }
 }

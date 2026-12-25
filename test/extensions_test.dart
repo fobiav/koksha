@@ -206,4 +206,101 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     expect(await rootBundle.loadString(extensionGuide), contains('/* koksha-extension'));
   });
+
+  const clown = PublicExtension(
+    id: 'anna@example.org/clown',
+    owner: 'anna@example.org',
+    name: 'clown',
+    title: 'Clown',
+    description: 'Laughs',
+    icon: '🤡',
+    version: '1.1.0',
+    at: 0,
+    helpers: ['me@example.org'],
+  );
+
+  Future<void> openCatalogue(WidgetTester tester, FakeExtensions core) async {
+    await open(tester, core, const SingleChildScrollView(child: ExtensionsPanel()));
+    await tester.tap(find.text('Catalogue'));
+    await tester.pumpAndSettle();
+    core.calls.clear();
+  }
+
+  testWidgets('an extension is installed from the catalogue after the question', (tester) async {
+    final core = FakeExtensions()
+      ..published = [clown]
+      ..offered = fakeExtension(
+        name: 'Clown',
+        origin: ExtensionOrigin.public,
+        publisher: 'anna@example.org',
+        permissions: [ExtensionPermission.chatRead],
+        enabled: false,
+        allowed: false,
+      );
+    await openCatalogue(tester, core);
+    await tester.tap(find.text('Install'));
+    await tester.pumpAndSettle();
+    expect(core.calls, ['offer anna@example.org clown']);
+    expect(find.text('Read new messages in the chats you choose'), findsOneWidget);
+    await tester.pump(consentPause);
+    await tester.tap(find.text('Allow'));
+    await tester.pumpAndSettle();
+    expect(core.calls.skip(1), ['install anna@example.org/clown', 'allow anna@example.org/clown rights of Clown']);
+  });
+
+  testWidgets('an update that needs the same does not ask; a withdrawn one cannot be turned on', (tester) async {
+    const anna = 'anna@example.org';
+    final core = FakeExtensions([
+      fakeExtension(name: 'Clown', origin: ExtensionOrigin.public, publisher: anna, update: '1.1.0'),
+      fakeExtension(name: 'Evil', origin: ExtensionOrigin.public, publisher: anna, enabled: false, withdrawn: true),
+    ])..offered = fakeExtension(name: 'Clown', origin: ExtensionOrigin.public, publisher: anna);
+    await open(tester, core, const SingleChildScrollView(child: ExtensionsPanel()));
+    expect(core.calls, isEmpty);
+    expect(tester.widget<AppSwitch>(find.byType(AppSwitch).last).onChanged, isNull);
+    await tester.tap(find.text('Update to 1.1.0'));
+    await tester.pumpAndSettle();
+    expect(core.calls, ['offer $anna clown', 'install $anna/clown']);
+    expect(find.text('Update to 1.1.0'), findsNothing);
+  });
+
+  testWidgets('a helper publishes a new version, the owner chooses helpers', (tester) async {
+    const mine = PublicExtension(
+      id: 'me@example.org/dice',
+      owner: 'me@example.org',
+      name: 'dice',
+      title: 'Dice',
+      description: 'Rolls',
+      icon: '🎲',
+      version: '1.0.0',
+      at: 0,
+      helpers: [],
+    );
+    final core = FakeExtensions([fakeExtension(name: 'Clown')])..published = [clown, mine];
+    await open(tester, core, const SingleChildScrollView(child: ExtensionsPanel()));
+    await tester.tap(find.byTooltip('Options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish for everyone'));
+    await tester.pumpAndSettle();
+    expect(find.text('A new version for anna@example.org'), findsOneWidget);
+    await tester.tap(find.text('Publish for everyone').last);
+    await tester.pumpAndSettle();
+    expect(core.calls, ['publish clown as anna@example.org']);
+
+    await tester.tap(find.text('All extensions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Catalogue'));
+    await tester.pumpAndSettle();
+    core.calls.clear();
+    await tester.tap(find.text('Helpers'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'boris@example.org');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AppCheckbox).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(core.calls, ['helpers dice boris@example.org']);
+    // The hint goes away.
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

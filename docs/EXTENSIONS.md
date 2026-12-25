@@ -245,4 +245,14 @@ Errors do not break the app: they get into the journal on the page of the extens
 7. The description says honestly what leaves for sites.
 8. The version is raised.
 
+## Sharing it with others
+
+A file can simply be sent to someone. To let anyone install it, open the page of your extension in *Settings → Extensions* and press *Publish for everyone*: it goes to the catalogue of your server and of the servers it knows, with your address as the author.
+
+- `id` is the name of the extension in the catalogue and cannot be changed later, `version` has to grow every time.
+- Helpers you choose in the catalogue can publish new versions too: they install the file from their computer and press the same button. Taking the extension out and changing the helpers stays with you.
+- Everyone updates by themselves. If a new version needs other rights or sites, they see the question again, so ask for as little as possible.
+- The code can be read by anyone. Do not keep passwords or keys of sites in it: ask for a key in `settings`.
+- An administrator of a server can withdraw a harmful extension: it is turned off for everyone there.
+
 More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).

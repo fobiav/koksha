@@ -5685,4 +5685,101 @@ class L10nFr extends L10n {
   @override
   String get extGuideSaved =>
       'Le guide est enregistré. Donnez le fichier à Claude et dites quelle extension vous voulez.';
+
+  @override
+  String get extCatalogue => 'Catalogue';
+
+  @override
+  String get extCatalogueHint =>
+      'Créées par d\'autres personnes. Koksha vérifie que le fichier vient bien de son auteur, mais personne n\'a relu le code : regardez les droits demandés.';
+
+  @override
+  String get extCatalogueNone =>
+      'Votre serveur n\'a pas de catalogue d\'extensions.';
+
+  @override
+  String get extCatalogueEmpty =>
+      'Rien pour l\'instant. Installez la vôtre depuis un fichier et publiez-la depuis sa page.';
+
+  @override
+  String get extCatalogueSearch => 'Chercher une extension';
+
+  @override
+  String get extPublicEmpty =>
+      'Les extensions d\'autres personnes que vous installez apparaîtront ici.';
+
+  @override
+  String get extNothingFound => 'Aucun résultat';
+
+  @override
+  String get extInstall => 'Installer';
+
+  @override
+  String get extInstalled => 'Installée';
+
+  @override
+  String extUpdateTo(String version) {
+    return 'Mettre à jour vers $version';
+  }
+
+  @override
+  String get extWithdrawn =>
+      'L\'administrateur du serveur l\'a retirée car nuisible. Elle ne s\'exécute plus.';
+
+  @override
+  String get extPublish => 'Publier pour tous';
+
+  @override
+  String get extPublishText =>
+      'Le fichier et votre adresse seront visibles des personnes de votre serveur et des serveurs reliés. Vous et les assistants choisis pourrez publier de nouvelles versions.';
+
+  @override
+  String get extPublishAs => 'Comme';
+
+  @override
+  String get extPublishMine => 'Mon extension';
+
+  @override
+  String extPublishFor(String name) {
+    return 'Nouvelle version pour $name';
+  }
+
+  @override
+  String get extPublishDone => 'Publiée';
+
+  @override
+  String get extPublishOld =>
+      'Cette version ou une plus récente est déjà publiée. Augmentez « version » dans le fichier.';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'Le serveur l\'a refusée : $text';
+  }
+
+  @override
+  String get extHelpers => 'Assistants';
+
+  @override
+  String extHelpersText(String name) {
+    return 'Ils peuvent publier de nouvelles versions de « $name ». Vous seul pouvez la retirer du catalogue et changer les assistants.';
+  }
+
+  @override
+  String get extHelpersSearch => 'Nom ou adresse';
+
+  @override
+  String get extUnpublish => 'Retirer du catalogue';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return 'Retirer « $name » du catalogue ? Ceux qui l\'ont installée la gardent.';
+  }
+
+  @override
+  String get extWithdraw => 'Retirer car nuisible';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return 'Retirer « $name » ? Elle sera désactivée pour tous sur ce serveur et ne pourra plus y être publiée.';
+  }
 }

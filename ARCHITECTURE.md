@@ -80,6 +80,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - One copy runs for the app and one for each chat (`worker.rs`); copies cannot talk to each other, so a chat cannot leak into another one.
 - `registry.rs` holds the list, the choices of the person and the consent. Consent is the text of the rights: other rights ask again. No request of `door.rs` can change it, and while the consent window is open nothing of any extension is drawn (`ExtensionsState.asking`).
 - `net.rs` is the only network: https, hosts named in the header, public addresses only.
+- The catalogue (`rust/src/client/catalogue.rs`, server spec 03 §3.13): the server is not trusted. A file is taken only with the signature of its owner or of a helper from a list the owner has signed; the owner's key is remembered at the first installation. An update is installed only by a press, and other rights ask again.
 - The interface: `lib/core/extensions` (state), `lib/features/extensions` (settings page, windows, effects, consent). Windows are trees of plain nodes drawn by `ExtensionView` from the kit; an extension never gets a canvas over the app or its input events.
 
 ## Own server

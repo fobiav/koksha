@@ -22,6 +22,7 @@ pub struct _ServerInfo {
     pub file_max: u64,
     pub stun: Vec<String>,
     pub telegram: bool,
+    pub extensions: bool,
 }
 
 #[frb(mirror(RelayInfo))]

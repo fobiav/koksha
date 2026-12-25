@@ -9,7 +9,7 @@ import 'client.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `app`, `item`, `lock`, `parsed`, `permission`
+// These functions are ignored because they are not marked as `pub`: `app`, `item`, `lock`, `parsed`, `permission`, `public`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `App`
 
 /// Reads the list and starts what is turned on. Repeated calls only change the language.
@@ -50,6 +50,72 @@ ExtensionItem extensionInspect({required String source}) =>
 /// Installs a file for this device only; it stays off until `extension_allow`.
 String extensionInstall({required String source}) =>
     RustLib.instance.api.crateApiExtensionsExtensionInstall(source: source);
+
+/// `None`: the server has no catalogue.
+Future<List<PublicExtension>?> extensionCatalogue({
+  required KokshaClient client,
+}) => RustLib.instance.api.crateApiExtensionsExtensionCatalogue(client: client);
+
+/// Downloads a file, checks who has published it and tells what it needs. `allowed`: the person has
+/// already agreed to the same for the installed version.
+Future<ExtensionItem> extensionOffer({
+  required KokshaClient client,
+  required String owner,
+  required String name,
+}) => RustLib.instance.api.crateApiExtensionsExtensionOffer(
+  client: client,
+  owner: owner,
+  name: name,
+);
+
+/// Installs what `extension_offer` has shown.
+String extensionInstallOffer({required String id}) =>
+    RustLib.instance.api.crateApiExtensionsExtensionInstallOffer(id: id);
+
+/// Looks for new versions and turns off what was withdrawn; the list says what has changed.
+Future<void> extensionsCheck({required KokshaClient client}) =>
+    RustLib.instance.api.crateApiExtensionsExtensionsCheck(client: client);
+
+/// Publishes an installed extension for everyone as one of `owner`: oneself or someone who has
+/// made this person a helper.
+Future<void> extensionPublish({
+  required KokshaClient client,
+  required String id,
+  required String owner,
+}) => RustLib.instance.api.crateApiExtensionsExtensionPublish(
+  client: client,
+  id: id,
+  owner: owner,
+);
+
+Future<void> extensionSetHelpers({
+  required KokshaClient client,
+  required String name,
+  required List<String> helpers,
+}) => RustLib.instance.api.crateApiExtensionsExtensionSetHelpers(
+  client: client,
+  name: name,
+  helpers: helpers,
+);
+
+Future<void> extensionUnpublish({
+  required KokshaClient client,
+  required String name,
+}) => RustLib.instance.api.crateApiExtensionsExtensionUnpublish(
+  client: client,
+  name: name,
+);
+
+/// For the administrator of the server.
+Future<void> extensionWithdraw({
+  required KokshaClient client,
+  required String owner,
+  required String name,
+}) => RustLib.instance.api.crateApiExtensionsExtensionWithdraw(
+  client: client,
+  owner: owner,
+  name: name,
+);
 
 void extensionRemove({required String id}) =>
     RustLib.instance.api.crateApiExtensionsExtensionRemove(id: id);
@@ -236,6 +302,12 @@ class ExtensionItem {
   final bool allowed;
   final bool running;
   final String? problem;
+
+  /// A newer version in the catalogue.
+  final String? update;
+
+  /// Taken away by a server administrator as harmful.
+  final bool withdrawn;
   final bool worksInChats;
 
   /// Reads chats and goes to the internet: chats are chosen one by one.
@@ -263,6 +335,8 @@ class ExtensionItem {
     required this.allowed,
     required this.running,
     this.problem,
+    this.update,
+    required this.withdrawn,
     required this.worksInChats,
     required this.leaksChats,
     required this.allChats,
@@ -290,6 +364,8 @@ class ExtensionItem {
       allowed.hashCode ^
       running.hashCode ^
       problem.hashCode ^
+      update.hashCode ^
+      withdrawn.hashCode ^
       worksInChats.hashCode ^
       leaksChats.hashCode ^
       allChats.hashCode ^
@@ -319,6 +395,8 @@ class ExtensionItem {
           allowed == other.allowed &&
           running == other.running &&
           problem == other.problem &&
+          update == other.update &&
+          withdrawn == other.withdrawn &&
           worksInChats == other.worksInChats &&
           leaksChats == other.leaksChats &&
           allChats == other.allChats &&
@@ -423,4 +501,59 @@ class ExtensionUpdate {
           roomId == other.roomId &&
           kind == other.kind &&
           json == other.json;
+}
+
+/// An extension in the catalogue of the server.
+class PublicExtension {
+  /// The id it has when installed.
+  final String id;
+  final String owner;
+  final String name;
+  final String title;
+  final String description;
+  final String icon;
+  final String version;
+  final PlatformInt64 at;
+
+  /// Those who may publish new versions besides the owner.
+  final List<String> helpers;
+
+  const PublicExtension({
+    required this.id,
+    required this.owner,
+    required this.name,
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.version,
+    required this.at,
+    required this.helpers,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      owner.hashCode ^
+      name.hashCode ^
+      title.hashCode ^
+      description.hashCode ^
+      icon.hashCode ^
+      version.hashCode ^
+      at.hashCode ^
+      helpers.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PublicExtension &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          owner == other.owner &&
+          name == other.name &&
+          title == other.title &&
+          description == other.description &&
+          icon == other.icon &&
+          version == other.version &&
+          at == other.at &&
+          helpers == other.helpers;
 }

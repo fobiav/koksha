@@ -295,27 +295,59 @@ class _Microphone extends FakeMicrophone {
   List<double> response() => curve;
 }
 
-FakeExtensions _extensions() => FakeExtensions([
-  fakeExtension(name: 'Weather', origin: ExtensionOrigin.official, hosts: const ['api.open-meteo.com']),
-  fakeExtension(
-    name: 'Clown',
-    permissions: const [ExtensionPermission.chatRead, ExtensionPermission.chatReact],
-    fields: const [
-      ExtensionField(key: 'emoji', kind: ExtensionFieldKind.emoji, title: 'Reaction', options: [], value: '"🤡"'),
-      ExtensionField(key: 'who', kind: ExtensionFieldKind.person, title: 'Whose messages', options: [], value: 'null'),
-      ExtensionField(
-        key: 'chance',
-        kind: ExtensionFieldKind.number,
-        title: 'How often',
-        options: [],
-        min: 0,
-        max: 100,
-        step: 5,
-        value: '100',
-      ),
-    ],
-  ),
-]);
+FakeExtensions _extensions() =>
+    FakeExtensions([
+        fakeExtension(name: 'Weather', origin: ExtensionOrigin.official, hosts: const ['api.open-meteo.com']),
+        fakeExtension(
+          name: 'Clown',
+          permissions: const [ExtensionPermission.chatRead, ExtensionPermission.chatReact],
+          fields: const [
+            ExtensionField(key: 'emoji', kind: ExtensionFieldKind.emoji, title: 'Reaction', options: [], value: '"🤡"'),
+            ExtensionField(
+              key: 'who',
+              kind: ExtensionFieldKind.person,
+              title: 'Whose messages',
+              options: [],
+              value: 'null',
+            ),
+            ExtensionField(
+              key: 'chance',
+              kind: ExtensionFieldKind.number,
+              title: 'How often',
+              options: [],
+              min: 0,
+              max: 100,
+              step: 5,
+              value: '100',
+            ),
+          ],
+        ),
+        fakeExtension(name: 'Dice', origin: ExtensionOrigin.public, publisher: 'boris@example.org', update: '1.2.0'),
+      ])
+      ..published = const [
+        PublicExtension(
+          id: 'boris@example.org/dice',
+          owner: 'boris@example.org',
+          name: 'dice',
+          title: 'Dice',
+          description: 'Rolls dice in a chat',
+          icon: '🎲',
+          version: '1.2.0',
+          at: 0,
+          helpers: [],
+        ),
+        PublicExtension(
+          id: 'me@example.org/clown',
+          owner: 'me@example.org',
+          name: 'clown',
+          title: 'Clown',
+          description: 'Puts a clown on every message',
+          icon: '🤡',
+          version: '1.0.0',
+          at: 0,
+          helpers: ['anna@example.org'],
+        ),
+      ];
 
 void main() {
   setUpAll(_loadFonts);
@@ -476,6 +508,9 @@ void main() {
     }
     await tap(find.text(_t('Extensions')).first);
     await shoot(tester, 'extensions');
+    await tap(find.text(_t('Catalogue')));
+    await shoot(tester, 'catalogue');
+    await tap(find.text(_t('All extensions')));
     await tap(find.byTooltip(_t('Options')).first);
     await shoot(tester, 'extension');
     await tap(find.text(_t('Profile')).first);

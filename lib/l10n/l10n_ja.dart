@@ -5511,4 +5511,96 @@ class L10nJa extends L10n {
 
   @override
   String get extGuideSaved => 'ガイドを保存しました。ファイルを Claude に渡して、欲しい拡張機能を伝えてください。';
+
+  @override
+  String get extCatalogue => 'カタログ';
+
+  @override
+  String get extCatalogueHint =>
+      'ほかの人が作ったものです。Koksha は作者本人が公開したことを確かめますが、コードは誰も確認していません。求められる許可をよく見てください。';
+
+  @override
+  String get extCatalogueNone => 'このサーバーには拡張機能のカタログがありません。';
+
+  @override
+  String get extCatalogueEmpty => 'まだ何もありません。自分の拡張をファイルから入れて、そのページで公開できます。';
+
+  @override
+  String get extCatalogueSearch => '拡張機能を探す';
+
+  @override
+  String get extPublicEmpty => '入れたほかの人の拡張機能がここに並びます。';
+
+  @override
+  String get extNothingFound => '見つかりません';
+
+  @override
+  String get extInstall => '入れる';
+
+  @override
+  String get extInstalled => 'インストール済み';
+
+  @override
+  String extUpdateTo(String version) {
+    return '$version に更新';
+  }
+
+  @override
+  String get extWithdrawn => 'サーバーの管理者が有害として取り下げました。もう動きません。';
+
+  @override
+  String get extPublish => 'みんなに公開';
+
+  @override
+  String get extPublishText =>
+      'ファイルとあなたのアドレスは、このサーバーとつながっているサーバーの人に見えます。新しい版はあなたと、あなたが選んだ協力者が公開できます。';
+
+  @override
+  String get extPublishAs => '公開のしかた';
+
+  @override
+  String get extPublishMine => '自分の拡張機能';
+
+  @override
+  String extPublishFor(String name) {
+    return '$name の新しい版';
+  }
+
+  @override
+  String get extPublishDone => '公開しました';
+
+  @override
+  String get extPublishOld => 'この版か、より新しい版がすでに公開されています。ファイルの version を上げてください。';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'サーバーが受け付けませんでした：$text';
+  }
+
+  @override
+  String get extHelpers => '協力者';
+
+  @override
+  String extHelpersText(String name) {
+    return '「$name」の新しい版を公開できます。カタログから外すことと協力者の変更ができるのはあなただけです。';
+  }
+
+  @override
+  String get extHelpersSearch => '名前またはアドレス';
+
+  @override
+  String get extUnpublish => 'カタログから外す';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return '「$name」をカタログから外しますか？入れた人のところには残ります。';
+  }
+
+  @override
+  String get extWithdraw => '有害として取り下げる';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return '「$name」を取り下げますか？このサーバーの全員でオフになり、ここで再び公開することはできません。';
+  }
 }

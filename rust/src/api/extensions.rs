@@ -1,5 +1,6 @@
 //! Extensions for the interface. Everything that gives rights is here and is called after a press.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -7,7 +8,8 @@ use flutter_rust_bridge::frb;
 use tokio::sync::broadcast::error::RecvError;
 use tokio::task::JoinHandle;
 
-use super::client::KokshaClient;
+use super::client::{KokshaClient, on_core};
+use crate::client::catalogue::{Listed, Offer};
 use crate::client::runtime;
 use crate::error::{CoreError, CoreErrorKind};
 use crate::ext::manifest::{Choice, FieldKind, Permission, Place, Text};
@@ -86,6 +88,10 @@ pub struct ExtensionItem {
     pub allowed: bool,
     pub running: bool,
     pub problem: Option<String>,
+    /// A newer version in the catalogue.
+    pub update: Option<String>,
+    /// Taken away by a server administrator as harmful.
+    pub withdrawn: bool,
     pub works_in_chats: bool,
     /// Reads chats and goes to the internet: chats are chosen one by one.
     pub leaks_chats: bool,
@@ -96,6 +102,21 @@ pub struct ExtensionItem {
     pub commands: Vec<ExtensionEntry>,
     pub call_buttons: Vec<ExtensionEntry>,
     pub menu_buttons: Vec<ExtensionEntry>,
+}
+
+/// An extension in the catalogue of the server.
+pub struct PublicExtension {
+    /// The id it has when installed.
+    pub id: String,
+    pub owner: String,
+    pub name: String,
+    pub title: String,
+    pub description: String,
+    pub icon: String,
+    pub version: String,
+    pub at: i64,
+    /// Those who may publish new versions besides the owner.
+    pub helpers: Vec<String>,
 }
 
 /// Something an extension has shown or changed.
@@ -119,6 +140,8 @@ struct App {
     language: Mutex<String>,
     /// Carries new messages of the current account.
     messages: Mutex<Option<JoinHandle<()>>>,
+    /// Files from the catalogue shown to the person and not installed yet, by id.
+    offers: Mutex<HashMap<String, Offer>>,
 }
 
 static APP: OnceLock<App> = OnceLock::new();
@@ -139,6 +162,7 @@ pub fn extensions_open(data_dir: String, language: String) {
         ext: Extensions::open(Path::new(&data_dir), &language),
         language: Mutex::new(language.clone()),
         messages: Mutex::new(None),
+        offers: Mutex::default(),
     });
     *lock(&app.language) = language.clone();
     app.ext.set_language(&language);
@@ -229,13 +253,105 @@ pub fn extensions_list() -> R<Vec<ExtensionItem>> {
 pub fn extension_inspect(source: String) -> R<ExtensionItem> {
     let app = app()?;
     let language = lock(&app.language).clone();
-    Ok(item(app.ext.inspect(&source)?, &language))
+    Ok(item(app.ext.inspect(&source, None)?, &language))
 }
 
 /// Installs a file for this device only; it stays off until `extension_allow`.
 #[frb(sync)]
 pub fn extension_install(source: String) -> R<String> {
     app()?.ext.install(&source, None)
+}
+
+// --- the catalogue -------------------------------------------------------------------------------
+
+/// `None`: the server has no catalogue.
+pub async fn extension_catalogue(client: &KokshaClient) -> R<Option<Vec<PublicExtension>>> {
+    let language = lock(&app()?.language).clone();
+    let c = client.core();
+    let all = on_core(async move { c.extension_catalogue().await }).await?;
+    Ok(all.map(|all| all.into_iter().map(|l| public(l, &language)).collect()))
+}
+
+/// Downloads a file, checks who has published it and tells what it needs. `allowed`: the person has
+/// already agreed to the same for the installed version.
+pub async fn extension_offer(
+    client: &KokshaClient,
+    owner: String,
+    name: String,
+) -> R<ExtensionItem> {
+    let app = app()?;
+    let known = app.ext.known(&owner, &name);
+    let c = client.core();
+    let offer = on_core(async move { c.extension_offer(&owner, &name, &known).await }).await?;
+    let found = app
+        .ext
+        .inspect(&offer.source, Some(&offer.publisher.address))?;
+    let language = lock(&app.language).clone();
+    let item = item(found, &language);
+    lock(&app.offers).insert(item.id.clone(), offer);
+    Ok(item)
+}
+
+/// Installs what `extension_offer` has shown.
+#[frb(sync)]
+pub fn extension_install_offer(id: String) -> R<String> {
+    let app = app()?;
+    let offer = lock(&app.offers)
+        .remove(&id)
+        .ok_or_else(|| CoreError::new(CoreErrorKind::Extension, "it has not been downloaded"))?;
+    app.ext.install(&offer.source, Some(&offer.publisher))
+}
+
+/// Looks for new versions and turns off what was withdrawn; the list says what has changed.
+pub async fn extensions_check(client: &KokshaClient) -> R<()> {
+    let ext = app()?.ext.clone();
+    let c = client.core();
+    on_core(async move { c.check_extensions(&ext).await }).await
+}
+
+/// Publishes an installed extension for everyone as one of `owner`: oneself or someone who has
+/// made this person a helper.
+pub async fn extension_publish(client: &KokshaClient, id: String, owner: String) -> R<()> {
+    let source = app()?
+        .ext
+        .source(&id)
+        .ok_or_else(|| CoreError::new(CoreErrorKind::Extension, "there is no such extension"))?;
+    let c = client.core();
+    on_core(async move { c.publish_extension(&source, &owner).await }).await
+}
+
+pub async fn extension_set_helpers(
+    client: &KokshaClient,
+    name: String,
+    helpers: Vec<String>,
+) -> R<()> {
+    let c = client.core();
+    on_core(async move { c.set_extension_helpers(&name, &helpers).await }).await
+}
+
+pub async fn extension_unpublish(client: &KokshaClient, name: String) -> R<()> {
+    let c = client.core();
+    on_core(async move { c.unpublish_extension(&name).await }).await
+}
+
+/// For the administrator of the server.
+pub async fn extension_withdraw(client: &KokshaClient, owner: String, name: String) -> R<()> {
+    let c = client.core();
+    on_core(async move { c.withdraw_extension(&owner, &name).await }).await
+}
+
+fn public(l: Listed, language: &str) -> PublicExtension {
+    PublicExtension {
+        id: format!("{}/{}", l.owner, l.name),
+        title: l.title.get(language).to_owned(),
+        description: l.description.get(language).to_owned(),
+        owner: l.owner,
+        name: l.name,
+        icon: l.icon,
+        version: l.version,
+        at: l.at,
+        helpers: l.helpers,
+    }
 }
 
 #[frb(sync)]
@@ -361,6 +477,8 @@ fn item(i: Item, language: &str) -> ExtensionItem {
         allowed: i.allowed,
         running: i.running,
         problem: i.problem,
+        update: i.update,
+        withdrawn: i.withdrawn,
         works_in_chats: m.works_in_chats(),
         leaks_chats: m.leaks_chats(),
         all_chats: i.all_chats,

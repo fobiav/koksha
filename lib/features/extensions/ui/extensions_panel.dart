@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../chats/ui/saved_toast.dart';
+import 'catalogue.dart';
 import 'consent.dart';
 import 'extension_page.dart';
 
@@ -38,6 +41,13 @@ class ExtensionsPanel extends ConsumerStatefulWidget {
 class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
   /// The extension whose page is open.
   String? _open;
+  bool _catalogue = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ref.read(extensionsProvider.notifier).check());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +58,7 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
         return ExtensionPage(item: item, onBack: () => setState(() => _open = null));
       }
     }
+    if (_catalogue) return CataloguePage(onBack: () => setState(() => _catalogue = false));
     Widget group(String title, ExtensionOrigin origin, {String? empty}) {
       final items = [
         for (final i in state.items)
@@ -95,9 +106,14 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
           runSpacing: 8,
           children: [
             AppButton(
+              label: l.extCatalogue,
+              icon: AppIcons.search,
+              variant: AppButtonVariant.primary,
+              onPressed: () => setState(() => _catalogue = true),
+            ),
+            AppButton(
               label: l.extFromFile,
               icon: AppIcons.add,
-              variant: AppButtonVariant.primary,
               onPressed: () async {
                 final id = await installFromFile(context, ref);
                 if (id != null && mounted) setState(() => _open = id);
@@ -108,7 +124,7 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
         ),
         group(l.extOfficial, ExtensionOrigin.official),
         group(l.extOwn, ExtensionOrigin.own, empty: l.extOwnEmpty),
-        group(l.extPublic, ExtensionOrigin.public),
+        group(l.extPublic, ExtensionOrigin.public, empty: l.extPublicEmpty),
       ],
     );
   }
@@ -127,6 +143,7 @@ class ExtensionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final note = switch (item) {
+      ExtensionItem(withdrawn: true) => AppStatus(tone: AppStatusTone.danger, text: l.extWithdrawn),
       ExtensionItem(:final problem?) => AppStatus(tone: AppStatusTone.danger, text: l.extProblem(problem)),
       ExtensionItem(enabled: true, allowed: false) => AppStatus(tone: AppStatusTone.warning, text: l.extWantsMore),
       ExtensionItem(running: true, worksInChats: true, allChats: false, chats: []) => AppStatus(
@@ -152,12 +169,22 @@ class ExtensionCard extends ConsumerWidget {
               if (onOpen != null) AppIconButton(icon: AppIcons.settings, tooltip: l.extOptions, onPressed: onOpen),
               AppSwitch(
                 value: item.enabled && item.allowed,
-                onChanged: (on) =>
-                    on ? turnOn(context, ref, item) : ref.read(extensionsProvider.notifier).enable(item.id, on: false),
+                onChanged: item.withdrawn
+                    ? null
+                    : (on) => on
+                          ? turnOn(context, ref, item)
+                          : ref.read(extensionsProvider.notifier).enable(item.id, on: false),
               ),
             ],
           ),
           if (note != null) ...[const AppGap.s(), note],
+          if (item case ExtensionItem(update: final version?, publisher: final owner?)) ...[
+            const AppGap.s(),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: InstallButton(label: l.extUpdateTo(version), owner: owner, name: item.id.split('/').last),
+            ),
+          ],
         ],
       ),
     );
