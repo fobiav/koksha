@@ -29,7 +29,7 @@ public class W : Form {
   static void Press(int x,int y){ SetCursorPos(x,y); mouse_event(2,0,0,0,IntPtr.Zero); mouse_event(4,0,0,0,IntPtr.Zero); }
   int Bright(){ var b=new Bitmap(500,40,PixelFormat.Format24bppRgb); using(var g=Graphics.FromImage(b)) g.CopyFromScreen(40,40,0,0,b.Size); int n=0; for(int x=10;x<490;x+=6){ var c=b.GetPixel(x,10); if(c.R+c.G+c.B>420) n++; } b.Dispose(); return n*100/80; }
   public void Policy(int p){ DwmSetWindowAttribute(Handle,2,ref p,4); }
-  public void Margin(int t){ var m=new R{L=0,T=0,Rr=t,B=0}; DwmExtendFrameIntoClientArea(Handle,ref m); }
+  public void Edge(int t){ var m=new R{L=0,T=0,Rr=t,B=0}; DwmExtendFrameIntoClientArea(Handle,ref m); }
   public void Changed(){ SetWindowPos(Handle,IntPtr.Zero,0,0,0,0,0x37); }
   public void NoTheme(){ SetWindowTheme(Handle,"",""); }
   public void NoRgn(){ SetWindowRgn(Handle,IntPtr.Zero,false); }
@@ -45,14 +45,14 @@ public class W : Form {
   }
   public static void All(){
     Run("plain", w=>{}, w=>{});
-    Run("full-enabled-margin", w=>{}, w=>{ w.Policy(2); w.Margin(1); w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; w.Changed(); });
-    Run("full-style-margin-nothing-eaten", w=>{}, w=>{ w.Policy(0); w.Margin(1); w.Full=true; w.Changed(); });
-    Run("full-enabled-margin-nothing-eaten", w=>{}, w=>{ w.Policy(2); w.Margin(1); w.Full=true; w.Changed(); });
-    Run("full-from-start", w=>{ w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; }, w=>{ w.Policy(2); w.Margin(1); w.Changed(); });
+    Run("full-enabled-margin", w=>{}, w=>{ w.Policy(2); w.Edge(1); w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; w.Changed(); });
+    Run("full-style-margin-nothing-eaten", w=>{}, w=>{ w.Policy(0); w.Edge(1); w.Full=true; w.Changed(); });
+    Run("full-enabled-margin-nothing-eaten", w=>{}, w=>{ w.Policy(2); w.Edge(1); w.Full=true; w.Changed(); });
+    Run("full-from-start", w=>{ w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; }, w=>{ w.Policy(2); w.Edge(1); w.Changed(); });
     Run("disabled-minus", w=>{}, w=>{ w.Policy(1); w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; w.Changed(); });
     Run("disabled-eat", w=>{}, w=>{ w.Policy(1); w.Full=true; w.EatPaint=w.EatUah=w.EatActivate=true; w.Changed(); });
     Run("disabled-notheme", w=>{}, w=>{ w.Policy(1); w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; w.NoTheme(); w.Changed(); });
-    Run("disabled-then-enabled", w=>{}, w=>{ w.Policy(1); w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; w.Changed(); Pump(300); Console.WriteLine("  off "+w.Info()); w.Policy(2); w.Margin(1); w.NoRgn(); w.Changed(); });
+    Run("disabled-then-enabled", w=>{}, w=>{ w.Policy(1); w.Full=true; w.EatPaint=w.EatUah=w.Minus=true; w.Changed(); Pump(300); Console.WriteLine("  off "+w.Info()); w.Policy(2); w.Edge(1); w.NoRgn(); w.Changed(); });
   }
 }
 '@
