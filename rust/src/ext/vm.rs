@@ -3,11 +3,12 @@
 //! given; an endless loop or a script that eats memory is stopped and only this copy ends.
 
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use wasmi::{
     Caller, Config, Engine, Extern, Instance, Linker, Memory, Module, Store, StoreLimits,
-    StoreLimitsBuilder, TypedFunc,
+    StoreLimitsBuilder, TypedFunc, TypedResumableCall, WasmResults,
 };
 
 /// Built by `tool/build_ext_vm.sh`.
@@ -16,8 +17,14 @@ static ENGINE_CODE: &[u8] = include_bytes!("vm.wasm");
 /// Memory of one copy.
 const MEMORY: usize = 24 << 20;
 
-/// How much a script may calculate at one event (about a second on a slow phone).
+/// How long a script may calculate at one event.
+const TIME: Duration = Duration::from_millis(1500);
+
+/// The clock is looked at after each such portion of work (10-20 ms on a computer).
 const FUEL: u64 = 400_000_000;
+
+/// A portion takes no longer than this even on a slow phone: more means that the device was asleep.
+const PORTION_MAX: Duration = Duration::from_millis(250);
 
 /// The longest text that goes in or out at once.
 pub const TEXT_MAX: usize = 4 << 20;
@@ -125,6 +132,35 @@ fn system(linker: &mut Linker<State>) -> Result<(), wasmi::Error> {
     Ok(())
 }
 
+/// Calls the engine and stops it when the time is over. Fuel alone does not measure time: an empty
+/// loop of a script and a sort of a large array spend it at very different speeds.
+fn run<T, R: WasmResults>(
+    store: &mut Store<T>,
+    f: TypedFunc<(u32, u32), R>,
+    at: (u32, u32),
+) -> Result<R, wasmi::Error> {
+    let mut spent = Duration::ZERO;
+    let mut since = Instant::now();
+    let mut call = f.call_resumable(&mut *store, at)?;
+    loop {
+        match call {
+            TypedResumableCall::Finished(r) => return Ok(r),
+            TypedResumableCall::HostTrap(t) => {
+                return Err(wasmi::Error::new(t.host_error().to_string()));
+            }
+            TypedResumableCall::OutOfFuel(rest) => {
+                spent += since.elapsed().min(PORTION_MAX);
+                if spent > TIME {
+                    return Err(wasmi::Error::new("out of fuel"));
+                }
+                store.set_fuel(FUEL.max(rest.required_fuel()))?;
+                since = Instant::now();
+                call = rest.resume(&mut *store)?;
+            }
+        }
+    }
+}
+
 fn stopped(e: wasmi::Error) -> Stopped {
     let text = e.to_string();
     Stopped(if text.contains("fuel") {
@@ -192,7 +228,7 @@ impl Vm {
     /// Runs a script; `false` is an error in it (it has been told through `ask`).
     pub fn load(&mut self, source: &str) -> Result<bool, Stopped> {
         self.put(source)
-            .and_then(|at| self.load.call(&mut self.store, at))
+            .and_then(|at| run(&mut self.store, self.load, at))
             .map(|code| code == 0)
             .map_err(stopped)
     }
@@ -200,7 +236,7 @@ impl Vm {
     /// Tells the script about an event.
     pub fn event(&mut self, event: &Value) -> Result<(), Stopped> {
         self.put(&event.to_string())
-            .and_then(|at| self.event.call(&mut self.store, at))
+            .and_then(|at| run(&mut self.store, self.event, at))
             .map_err(stopped)
     }
 }
@@ -272,5 +308,14 @@ mod tests {
         assert!(!vm.load("throw new Error('oh \"no\"')").expect("runs"));
         let text = heard.lock().expect("heard")[0]["text"].to_string();
         assert!(text.contains("oh"), "{text}");
+    }
+
+    #[test]
+    fn there_is_time_for_real_work() {
+        let (mut vm, _) = vm();
+        assert!(
+            vm.load("let n = 0; for (let i = 0; i < 100000; i++) n += i;")
+                .expect("finishes")
+        );
     }
 }

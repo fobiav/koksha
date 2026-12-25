@@ -3129,7 +3129,7 @@
   "extPublic": "From people",
   "extOwnEmpty": "Extensions from your files will be here. Only you see them.",
   "extFromFile": "Install from a file",
-  "extGuide": "How to make your own",
+  "extGuide": "Guide for your own",
   "extHeld": "The previous start of the app failed, so extensions are stopped.",
   "extHeldRelease": "Turn on again",
   "extAsk": "Allow “{name}”?",
@@ -3257,6 +3257,75 @@
   "@errorExtension": {
     "placeholders": {
       "message": {
+        "type": "String"
+      }
+    }
+  },
+  "extGuideSaved": "The guide is saved. Give the file to Claude and say what extension you want.",
+  "extCatalogue": "Catalogue",
+  "extCatalogueHint": "Made by other people. Koksha checks that a file was really published by its author, but nobody has read the code: look at the rights it asks for.",
+  "extCatalogueNone": "Your server has no catalogue of extensions.",
+  "extCatalogueEmpty": "Nothing here yet. Install your own from a file and publish it on its page.",
+  "extCatalogueSearch": "Find an extension",
+  "extPublicEmpty": "Extensions of other people that you install will be here.",
+  "extNothingFound": "Nothing found",
+  "extInstall": "Install",
+  "extInstalled": "Installed",
+  "extUpdateTo": "Update to {version}",
+  "@extUpdateTo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "extWithdrawn": "The administrator of the server has withdrawn it as harmful. It does not run any more.",
+  "extPublish": "Publish for everyone",
+  "extPublishText": "The file will be seen by people on your server and on servers connected with it, together with your address. You and the helpers you choose can publish new versions.",
+  "extPublishAs": "As",
+  "extPublishMine": "My extension",
+  "extPublishFor": "A new version for {name}",
+  "@extPublishFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extPublishDone": "Published",
+  "extPublishOld": "This or a newer version is published already. Raise “version” in the file.",
+  "extPublishRefused": "The server did not accept it: {text}",
+  "@extPublishRefused": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "extHelpers": "Helpers",
+  "extHelpersText": "They can publish new versions of “{name}”. Only you can take it out of the catalogue and change the helpers.",
+  "@extHelpersText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extHelpersSearch": "Name or address",
+  "extUnpublish": "Take out of the catalogue",
+  "extUnpublishAsk": "Take “{name}” out of the catalogue? Those who have installed it keep it.",
+  "@extUnpublishAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extWithdraw": "Withdraw as harmful",
+  "extWithdrawAsk": "Withdraw “{name}”? It will be turned off for everyone on this server and cannot be published here again.",
+  "@extWithdrawAsk": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

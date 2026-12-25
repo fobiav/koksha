@@ -5503,7 +5503,7 @@ class L10nEs extends L10n {
   String get extFromFile => 'Instalar desde un archivo';
 
   @override
-  String get extGuide => 'Cómo crear la tuya';
+  String get extGuide => 'Guía para crear la tuya';
 
   @override
   String get extHeld =>
@@ -5659,5 +5659,106 @@ class L10nEs extends L10n {
   @override
   String errorExtension(String message) {
     return 'La extensión falló: $message';
+  }
+
+  @override
+  String get extGuideSaved =>
+      'La guía está guardada. Dale el archivo a Claude y di qué extensión quieres.';
+
+  @override
+  String get extCatalogue => 'Catálogo';
+
+  @override
+  String get extCatalogueHint =>
+      'Las han hecho otras personas. Koksha comprueba que el archivo lo publicó su autor, pero nadie ha revisado el código: fíjate en los permisos que pide.';
+
+  @override
+  String get extCatalogueNone =>
+      'Tu servidor no tiene catálogo de extensiones.';
+
+  @override
+  String get extCatalogueEmpty =>
+      'Aún no hay nada. Instala la tuya desde un archivo y publícala en su página.';
+
+  @override
+  String get extCatalogueSearch => 'Buscar una extensión';
+
+  @override
+  String get extPublicEmpty =>
+      'Aquí aparecerán las extensiones de otras personas que instales.';
+
+  @override
+  String get extNothingFound => 'No se encontró nada';
+
+  @override
+  String get extInstall => 'Instalar';
+
+  @override
+  String get extInstalled => 'Instalada';
+
+  @override
+  String extUpdateTo(String version) {
+    return 'Actualizar a $version';
+  }
+
+  @override
+  String get extWithdrawn =>
+      'El administrador del servidor la ha retirado por dañina. Ya no se ejecuta.';
+
+  @override
+  String get extPublish => 'Publicar para todos';
+
+  @override
+  String get extPublishText =>
+      'El archivo y tu dirección los verán las personas de tu servidor y de los servidores conectados. Podrán publicar versiones nuevas tú y los ayudantes que elijas.';
+
+  @override
+  String get extPublishAs => 'Como';
+
+  @override
+  String get extPublishMine => 'Mi extensión';
+
+  @override
+  String extPublishFor(String name) {
+    return 'Versión nueva para $name';
+  }
+
+  @override
+  String get extPublishDone => 'Publicada';
+
+  @override
+  String get extPublishOld =>
+      'Esta versión u otra más nueva ya está publicada. Sube «version» en el archivo.';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'El servidor no la aceptó: $text';
+  }
+
+  @override
+  String get extHelpers => 'Ayudantes';
+
+  @override
+  String extHelpersText(String name) {
+    return 'Pueden publicar versiones nuevas de «$name». Solo tú puedes retirarla del catálogo y cambiar los ayudantes.';
+  }
+
+  @override
+  String get extHelpersSearch => 'Nombre o dirección';
+
+  @override
+  String get extUnpublish => 'Quitar del catálogo';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return '¿Quitar «$name» del catálogo? Quienes ya la tienen la conservarán.';
+  }
+
+  @override
+  String get extWithdraw => 'Retirar por dañina';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return '¿Retirar «$name»? Se desactivará para todos en este servidor y no se podrá volver a publicar aquí.';
   }
 }

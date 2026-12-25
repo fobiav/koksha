@@ -52,6 +52,7 @@ flutter:
   assets:
     - assets/tray/
     - assets/emoji/
+    - docs/EXTENSIONS.md
   shaders:
     - shaders/spots.frag
   fonts:

@@ -203,14 +203,15 @@ class CustomTheme {
 
   String encode({bool shared = false}) => jsonEncode(toJson(shared: shared));
 
-  static ChatBackdrop _backdrop(Object? j) {
+  static ChatBackdrop _backdrop(Object? j, {required bool foreign}) {
     if (j is! Map<String, dynamic>) return const ChatBackdrop();
     final first = _parseHex(j['first']);
     final second = _parseHex(j['second']);
     final strength = j['strength'];
-    final image = j['image'];
+    final image = foreign ? null : j['image'];
+    final kind = ChatBackdropKind.values.asNameMap()[j['kind']] ?? ChatBackdropKind.gradient;
     return ChatBackdrop(
-      kind: ChatBackdropKind.values.asNameMap()[j['kind']] ?? ChatBackdropKind.gradient,
+      kind: foreign && kind == ChatBackdropKind.image ? ChatBackdropKind.plain : kind,
       first: first == null ? null : Color(first),
       second: second == null ? null : Color(second),
       strength: strength is num
@@ -221,8 +222,9 @@ class CustomTheme {
   }
 
   /// Parse theme JSON; unknown and damaged fields are skipped. `null` if it is
-  /// not a theme.
-  static CustomTheme? decode(String raw) {
+  /// not a theme. A [foreign] one (pasted, from an extension) brings no path to
+  /// a picture: opening a path on another computer tells it who has opened.
+  static CustomTheme? decode(String raw, {bool foreign = false}) {
     try {
       final j = jsonDecode(raw);
       if (j is! Map<String, dynamic>) return null;
@@ -243,7 +245,7 @@ class CustomTheme {
         bubbleRadius: b is num ? b.toDouble().clamp(minBubbleRadius, maxBubbleRadius) : null,
         textScale: s is num ? s.toDouble().clamp(minTextSize / baseTextSize, maxTextSize / baseTextSize) : 1,
         font: appFonts.contains(font) ? font as String : null,
-        backdrop: _backdrop(j['backdrop']),
+        backdrop: _backdrop(j['backdrop'], foreign: foreign),
         compact: j['compact'] == true,
       );
     } catch (_) {

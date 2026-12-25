@@ -82,12 +82,51 @@ class FakeExtensions implements ExtensionsCore {
   List<ExtensionJournalEntry> journal(String id) => const [];
   @override
   String? source(String id) => null;
+
+  List<PublicExtension>? published;
+
+  /// What `offer` finds.
+  ExtensionItem? offered;
+
+  @override
+  Future<List<PublicExtension>?> catalogue(KokshaClient client) async => published;
+  @override
+  Future<ExtensionItem> offer(KokshaClient client, String owner, String name) async {
+    calls.add('offer $owner $name');
+    return offered!;
+  }
+
+  @override
+  String installOffer(String id) {
+    calls.add('install $id');
+    items = [
+      for (final i in items)
+        if (i.id != id) i,
+      offered!,
+    ];
+    return id;
+  }
+
+  @override
+  Future<void> check(KokshaClient client) async => calls.add('check');
+  @override
+  Future<void> publish(KokshaClient client, String id, String owner) async => calls.add('publish $id as $owner');
+  @override
+  Future<void> setHelpers(KokshaClient client, String name, List<String> helpers) async =>
+      calls.add('helpers $name ${helpers.join(',')}');
+  @override
+  Future<void> unpublish(KokshaClient client, String name) async => calls.add('unpublish $name');
+  @override
+  Future<void> withdraw(KokshaClient client, String owner, String name) async => calls.add('withdraw $owner $name');
 }
 
 ExtensionItem fakeExtension({
   required String name,
   ExtensionItem? like,
   ExtensionOrigin origin = ExtensionOrigin.own,
+  String? publisher,
+  String? update,
+  bool withdrawn = false,
   bool enabled = true,
   bool allowed = true,
   List<ExtensionPermission> permissions = const [],
@@ -99,8 +138,11 @@ ExtensionItem fakeExtension({
   List<ExtensionEntry> callButtons = const [],
   List<ExtensionEntry> menuButtons = const [],
 }) => ExtensionItem(
-  id: name.toLowerCase(),
+  id: publisher == null ? like?.id ?? name.toLowerCase() : '$publisher/${name.toLowerCase()}',
   origin: like?.origin ?? origin,
+  publisher: like?.publisher ?? publisher,
+  update: update,
+  withdrawn: withdrawn,
   name: name,
   icon: '🧪',
   version: '1.0',

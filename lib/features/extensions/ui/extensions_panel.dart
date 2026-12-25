@@ -1,16 +1,34 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
+import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../chats/ui/saved_toast.dart';
+import 'catalogue.dart';
 import 'consent.dart';
 import 'extension_page.dart';
 
-/// How to write an extension; made to be given to Claude.
-const extensionGuideUrl = 'https://github.com/fobiav/koksha/blob/main/docs/EXTENSIONS.md';
+/// How to write an extension, for the version of the app that is running.
+const extensionGuide = 'docs/EXTENSIONS.md';
+
+/// Saves the guide to "Downloads": a file is easier to give to Claude.
+Future<void> saveExtensionGuide(BuildContext context) async {
+  final l = L10n.of(context);
+  try {
+    final text = await rootBundle.loadString(extensionGuide);
+    final file = await freeDownload('koksha-extensions.md');
+    await file.writeAsString(text);
+    if (context.mounted) showSavedToast(context, file.path, text: l.extGuideSaved);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
 
 /// The "Extensions" page of the settings.
 class ExtensionsPanel extends ConsumerStatefulWidget {
@@ -23,6 +41,13 @@ class ExtensionsPanel extends ConsumerStatefulWidget {
 class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
   /// The extension whose page is open.
   String? _open;
+  bool _catalogue = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ref.read(extensionsProvider.notifier).check());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +58,7 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
         return ExtensionPage(item: item, onBack: () => setState(() => _open = null));
       }
     }
+    if (_catalogue) return CataloguePage(onBack: () => setState(() => _catalogue = false));
     Widget group(String title, ExtensionOrigin origin, {String? empty}) {
       final items = [
         for (final i in state.items)
@@ -80,24 +106,25 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
           runSpacing: 8,
           children: [
             AppButton(
+              label: l.extCatalogue,
+              icon: AppIcons.search,
+              variant: AppButtonVariant.primary,
+              onPressed: () => setState(() => _catalogue = true),
+            ),
+            AppButton(
               label: l.extFromFile,
               icon: AppIcons.add,
-              variant: AppButtonVariant.primary,
               onPressed: () async {
                 final id = await installFromFile(context, ref);
                 if (id != null && mounted) setState(() => _open = id);
               },
             ),
-            AppButton(
-              label: l.extGuide,
-              icon: AppIcons.file,
-              onPressed: () => launchUrl(Uri.parse(extensionGuideUrl), mode: LaunchMode.externalApplication).ignore(),
-            ),
+            AppButton(label: l.extGuide, icon: AppIcons.file, onPressed: () => saveExtensionGuide(context)),
           ],
         ),
         group(l.extOfficial, ExtensionOrigin.official),
         group(l.extOwn, ExtensionOrigin.own, empty: l.extOwnEmpty),
-        group(l.extPublic, ExtensionOrigin.public),
+        group(l.extPublic, ExtensionOrigin.public, empty: l.extPublicEmpty),
       ],
     );
   }
@@ -116,6 +143,7 @@ class ExtensionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final note = switch (item) {
+      ExtensionItem(withdrawn: true) => AppStatus(tone: AppStatusTone.danger, text: l.extWithdrawn),
       ExtensionItem(:final problem?) => AppStatus(tone: AppStatusTone.danger, text: l.extProblem(problem)),
       ExtensionItem(enabled: true, allowed: false) => AppStatus(tone: AppStatusTone.warning, text: l.extWantsMore),
       ExtensionItem(running: true, worksInChats: true, allChats: false, chats: []) => AppStatus(
@@ -141,12 +169,22 @@ class ExtensionCard extends ConsumerWidget {
               if (onOpen != null) AppIconButton(icon: AppIcons.settings, tooltip: l.extOptions, onPressed: onOpen),
               AppSwitch(
                 value: item.enabled && item.allowed,
-                onChanged: (on) =>
-                    on ? turnOn(context, ref, item) : ref.read(extensionsProvider.notifier).enable(item.id, on: false),
+                onChanged: item.withdrawn
+                    ? null
+                    : (on) => on
+                          ? turnOn(context, ref, item)
+                          : ref.read(extensionsProvider.notifier).enable(item.id, on: false),
               ),
             ],
           ),
           if (note != null) ...[const AppGap.s(), note],
+          if (item case ExtensionItem(update: final version?, publisher: final owner?)) ...[
+            const AppGap.s(),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: InstallButton(label: l.extUpdateTo(version), owner: owner, name: item.id.split('/').last),
+            ),
+          ],
         ],
       ),
     );

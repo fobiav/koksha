@@ -5483,7 +5483,7 @@ class L10nRu extends L10n {
   String get extFromFile => 'Установить из файла';
 
   @override
-  String get extGuide => 'Как сделать своё';
+  String get extGuide => 'Инструкция, как сделать своё';
 
   @override
   String get extHeld =>
@@ -5639,5 +5639,105 @@ class L10nRu extends L10n {
   @override
   String errorExtension(String message) {
     return 'Расширение не сработало: $message';
+  }
+
+  @override
+  String get extGuideSaved =>
+      'Инструкция сохранена. Передайте файл Claude и напишите, какое расширение хотите.';
+
+  @override
+  String get extCatalogue => 'Каталог';
+
+  @override
+  String get extCatalogueHint =>
+      'Их сделали другие люди. Koksha проверяет, что файл выложил именно автор, но сам код никто не проверял: смотрите, какие права оно просит.';
+
+  @override
+  String get extCatalogueNone => 'На вашем сервере нет каталога расширений.';
+
+  @override
+  String get extCatalogueEmpty =>
+      'Здесь пока пусто. Установите своё из файла и опубликуйте на его странице.';
+
+  @override
+  String get extCatalogueSearch => 'Найти расширение';
+
+  @override
+  String get extPublicEmpty =>
+      'Здесь появятся расширения других людей, которые вы установите.';
+
+  @override
+  String get extNothingFound => 'Ничего не найдено';
+
+  @override
+  String get extInstall => 'Установить';
+
+  @override
+  String get extInstalled => 'Установлено';
+
+  @override
+  String extUpdateTo(String version) {
+    return 'Обновить до $version';
+  }
+
+  @override
+  String get extWithdrawn =>
+      'Администратор сервера снял его как вредное. Оно больше не запускается.';
+
+  @override
+  String get extPublish => 'Опубликовать для всех';
+
+  @override
+  String get extPublishText =>
+      'Файл и ваш адрес увидят люди вашего сервера и связанных с ним серверов. Новые версии сможете публиковать вы и помощники, которых вы назначите.';
+
+  @override
+  String get extPublishAs => 'Как';
+
+  @override
+  String get extPublishMine => 'Моё расширение';
+
+  @override
+  String extPublishFor(String name) {
+    return 'Новая версия для $name';
+  }
+
+  @override
+  String get extPublishDone => 'Опубликовано';
+
+  @override
+  String get extPublishOld =>
+      'Такая или более новая версия уже опубликована. Увеличьте version в файле.';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'Сервер не принял его: $text';
+  }
+
+  @override
+  String get extHelpers => 'Помощники';
+
+  @override
+  String extHelpersText(String name) {
+    return 'Могут публиковать новые версии «$name». Убрать его из каталога и менять помощников можете только вы.';
+  }
+
+  @override
+  String get extHelpersSearch => 'Имя или адрес';
+
+  @override
+  String get extUnpublish => 'Убрать из каталога';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return 'Убрать «$name» из каталога? У тех, кто уже установил, оно останется.';
+  }
+
+  @override
+  String get extWithdraw => 'Снять как вредное';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return 'Снять «$name»? Оно выключится у всех на этом сервере, и опубликовать его здесь снова будет нельзя.';
   }
 }

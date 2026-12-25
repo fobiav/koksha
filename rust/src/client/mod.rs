@@ -7,6 +7,7 @@
 pub mod admin;
 mod avatars;
 mod calls;
+pub mod catalogue;
 mod contacts;
 mod deletion;
 mod extensions;
@@ -91,6 +92,8 @@ struct Inner {
     /// Chat settings (`prefs.enc`) and their key; written one at a time.
     prefs: Mutex<prefs::ChatPrefs>,
     prefs_key: [u8; 32],
+    /// Signs what is published in the person's name.
+    identity_key: SecretKey,
     prefs_write: tokio::sync::Mutex<()>,
     /// "Online" state of other people (from the stream and `POST /presence`).
     presence: Mutex<presence::Known>,
@@ -194,8 +197,8 @@ impl Client {
                 backup_key,
             },
         )?;
-        let prefs_key =
-            crate::crypto::prefs_key(&SecretKey::from_b64(&session.identity_key)?.seed());
+        let identity_key = SecretKey::from_b64(&session.identity_key)?;
+        let prefs_key = crate::crypto::prefs_key(&identity_key.seed());
         let (updates, _) = broadcast::channel(256);
         let (stop, _) = watch::channel(false);
         let client = Self {
@@ -212,6 +215,7 @@ impl Client {
                 started: Mutex::new(false),
                 prefs: Mutex::new(prefs::ChatPrefs::default()),
                 prefs_key,
+                identity_key,
                 prefs_write: tokio::sync::Mutex::new(()),
                 presence: Mutex::default(),
                 profiles_checked: Mutex::new(false),

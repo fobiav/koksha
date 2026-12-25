@@ -11,16 +11,22 @@ use sha2::{Digest, Sha256};
 use tokio::sync::broadcast;
 
 use super::door::Limits;
-use super::manifest::Manifest;
+use super::manifest::{Manifest, version_parts};
 use super::worker::{Chosen, Job, Program, Worker};
 use super::{Chats, Entry, Fresh, Update};
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
 
 /// Extensions that come with the app.
-const OFFICIAL: &[&str] = &[];
+const OFFICIAL: &[&str] = &[
+    include_str!("../../extensions/reactions.js"),
+    include_str!("../../extensions/looks.js"),
+    include_str!("../../extensions/weather.js"),
+    include_str!("../../extensions/translator.js"),
+];
 
 const OFFICIAL_ID: &str = "official";
 const OWN_ID: &str = "local";
+const WITHDRAWN: &str = "withdrawn by the administrator of the server";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
@@ -46,9 +52,31 @@ pub struct Item {
     pub running: bool,
     /// Why it was turned off.
     pub problem: Option<String>,
+    /// A newer version in the catalogue.
+    pub update: Option<String>,
+    /// A server administrator has taken it away as harmful: it does not run any more.
+    pub withdrawn: bool,
     pub all_chats: bool,
     pub chats: Vec<String>,
     pub values: Map<String, Value>,
+}
+
+/// Whose extension it is, for ones from the catalogue. Checked by `client::catalogue`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Publisher {
+    pub address: String,
+    /// Their identity key: later versions are checked with the one seen first.
+    pub key: String,
+    /// When the newest list of helpers was signed.
+    pub team_at: i64,
+}
+
+/// What is known about an installed one before an update.
+#[derive(Debug, Clone, Default)]
+pub struct Known {
+    pub key: Option<String>,
+    pub team_at: i64,
+    pub version: Option<String>,
 }
 
 /// What the person has chosen for one extension.
@@ -58,6 +86,9 @@ struct Saved {
     /// SHA-256 of the file; official ones have none.
     source: Option<String>,
     publisher: Option<String>,
+    publisher_key: Option<String>,
+    team_at: i64,
+    withdrawn: bool,
     enabled: bool,
     /// [`Manifest::consent`] the person has agreed to.
     consent: Option<String>,
@@ -87,6 +118,8 @@ struct Inner {
     sources: BTreeMap<String, (String, Manifest)>,
     running: HashMap<String, Worker>,
     journals: HashMap<String, Arc<Mutex<Vec<Entry>>>>,
+    /// Newer versions in the catalogue, by id.
+    updates: HashMap<String, String>,
 }
 
 #[derive(Clone)]
@@ -150,6 +183,7 @@ impl Inner {
             sources,
             running: HashMap::new(),
             journals: HashMap::new(),
+            updates: HashMap::new(),
         }
     }
 
@@ -208,6 +242,8 @@ impl Inner {
             allowed: self.allowed(id),
             running: self.running.contains_key(id),
             problem: s.problem,
+            update: self.updates.get(id).cloned(),
+            withdrawn: s.withdrawn,
             all_chats: s.all_chats,
             chats: s.chats.into_iter().collect(),
             values: manifest
@@ -305,7 +341,12 @@ impl Extensions {
         let Some(saved) = i.state.extensions.get(id).cloned() else {
             return;
         };
-        if i.held || !saved.enabled || !i.allowed(id) || i.running.contains_key(id) {
+        if i.held
+            || !saved.enabled
+            || saved.withdrawn
+            || !i.allowed(id)
+            || i.running.contains_key(id)
+        {
             return;
         }
         let Some((source, manifest)) = i.sources.get(id).cloned() else {
@@ -391,19 +432,31 @@ impl Extensions {
         i.sources.iter().map(|(id, (_, m))| i.item(id, m)).collect()
     }
 
-    /// What a file is, without installing it.
-    pub fn inspect(&self, source: &str) -> CoreResult<Item> {
+    /// What a file is, without installing it. `allowed`: the person has already agreed to all of it
+    /// for the previous version (never for own files: anyone could have given them).
+    pub fn inspect(&self, source: &str, publisher: Option<&str>) -> CoreResult<Item> {
         let m = Manifest::parse(source).map_err(wrong)?;
-        let mut item = self.lock().item(&format!("{OWN_ID}/{}", m.id), &m);
-        item.allowed = false;
+        let id = format!("{}/{}", publisher.unwrap_or(OWN_ID), m.id);
+        let i = self.lock();
+        let mut item = i.item(&id, &m);
+        item.allowed = publisher.is_some()
+            && i.state
+                .extensions
+                .get(&id)
+                .is_some_and(|s| s.consent.as_ref() == Some(&m.consent()));
+        if let Some(p) = publisher {
+            item.origin = Origin::Public;
+            item.publisher = Some(p.to_owned());
+        }
         Ok(item)
     }
 
     /// Installs a file or replaces the previous version. It stays off until the person agrees to what
     /// it needs; a new version that needs the same goes on working.
-    pub fn install(&self, source: &str, publisher: Option<&str>) -> CoreResult<String> {
+    pub fn install(&self, source: &str, publisher: Option<&Publisher>) -> CoreResult<String> {
         let manifest = Manifest::parse(source).map_err(wrong)?;
-        let id = format!("{}/{}", publisher.unwrap_or(OWN_ID), manifest.id);
+        let owner = publisher.map_or(OWN_ID, |p| p.address.as_str());
+        let id = format!("{owner}/{}", manifest.id);
         self.stop(&id);
         {
             let mut i = self.lock();
@@ -412,8 +465,11 @@ impl Extensions {
             i.sources.insert(id.clone(), (source.to_owned(), manifest));
             let saved = i.change(&id)?;
             let old = saved.source.replace(name);
-            saved.publisher = publisher.map(str::to_owned);
+            saved.publisher = publisher.map(|p| p.address.clone());
+            saved.publisher_key = publisher.map(|p| p.key.clone());
+            saved.team_at = publisher.map_or(0, |p| p.team_at.max(saved.team_at));
             saved.problem = None;
+            i.updates.remove(&id);
             i.drop_file(old);
             i.save()?;
         }
@@ -434,6 +490,7 @@ impl Extensions {
             i.drop_file(old);
             std::fs::remove_file(i.dir.join(format!("{}.json", hash(id)))).ok();
             i.journals.remove(id);
+            i.updates.remove(id);
             if let Some(c) = &i.chats {
                 c.forget(id);
             }
@@ -453,6 +510,9 @@ impl Extensions {
             }
             let leaks = i.manifest(id)?.leaks_chats();
             let saved = i.change(id)?;
+            if saved.withdrawn {
+                return Err(wrong(WITHDRAWN));
+            }
             saved.consent = Some(consent.to_owned());
             saved.enabled = true;
             saved.problem = None;
@@ -474,6 +534,9 @@ impl Extensions {
                 return Err(wrong("not allowed yet"));
             }
             let saved = i.change(id)?;
+            if on && saved.withdrawn {
+                return Err(wrong(WITHDRAWN));
+            }
             saved.enabled = on;
             saved.problem = None;
             i.save()?;
@@ -484,6 +547,69 @@ impl Extensions {
             self.stop(id);
         }
         self.tell(id, "changed");
+        Ok(())
+    }
+
+    /// Ones from the catalogue: `(owner, name)`.
+    pub fn published(&self) -> Vec<(String, String)> {
+        let i = self.lock();
+        i.state
+            .extensions
+            .iter()
+            .filter(|(_, s)| !s.withdrawn)
+            .filter_map(|(id, s)| {
+                let name = i.sources.get(id)?.1.id.clone();
+                Some((s.publisher.clone()?, name))
+            })
+            .collect()
+    }
+
+    /// What to compare a new version with.
+    pub fn known(&self, owner: &str, name: &str) -> Known {
+        let i = self.lock();
+        let id = format!("{owner}/{name}");
+        let Some(s) = i.state.extensions.get(&id) else {
+            return Known::default();
+        };
+        Known {
+            key: s.publisher_key.clone(),
+            team_at: s.team_at,
+            version: i.sources.get(&id).map(|(_, m)| m.version.clone()),
+        }
+    }
+
+    /// The catalogue has `version`. It is only shown: the person installs updates themselves.
+    pub fn seen(&self, owner: &str, name: &str, version: &str) {
+        let id = format!("{owner}/{name}");
+        {
+            let mut i = self.lock();
+            let Ok(m) = i.manifest(&id) else { return };
+            let newer = version_parts(version) > version_parts(&m.version);
+            let before = if newer {
+                i.updates.insert(id.clone(), version.to_owned())
+            } else {
+                i.updates.remove(&id)
+            };
+            if before.as_deref() == newer.then_some(version) {
+                return;
+            }
+        }
+        self.tell(&id, "changed");
+    }
+
+    /// A server administrator has found it harmful.
+    pub fn withdraw(&self, owner: &str, name: &str) -> CoreResult<()> {
+        let id = format!("{owner}/{name}");
+        {
+            let mut i = self.lock();
+            let saved = i.change(&id)?;
+            saved.withdrawn = true;
+            saved.enabled = false;
+            i.updates.remove(&id);
+            i.save()?;
+        }
+        self.stop(&id);
+        self.tell(&id, "changed");
         Ok(())
     }
 

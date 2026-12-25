@@ -27,7 +27,8 @@ export '../rust/bridge/api/extensions.dart'
         ExtensionJournalEntry,
         ExtensionOption,
         ExtensionOrigin,
-        ExtensionPermission;
+        ExtensionPermission,
+        PublicExtension;
 
 /// The functions of the core; tests put in their own.
 class ExtensionsCore {
@@ -59,6 +60,19 @@ class ExtensionsCore {
       core.extensionAction(client: client, id: id, action: action, eventId: eventId);
   List<ExtensionJournalEntry> journal(String id) => core.extensionJournal(id: id);
   String? source(String id) => core.extensionSource(id: id);
+
+  Future<List<PublicExtension>?> catalogue(KokshaClient client) => core.extensionCatalogue(client: client);
+  Future<ExtensionItem> offer(KokshaClient client, String owner, String name) =>
+      core.extensionOffer(client: client, owner: owner, name: name);
+  String installOffer(String id) => core.extensionInstallOffer(id: id);
+  Future<void> check(KokshaClient client) => core.extensionsCheck(client: client);
+  Future<void> publish(KokshaClient client, String id, String owner) =>
+      core.extensionPublish(client: client, id: id, owner: owner);
+  Future<void> setHelpers(KokshaClient client, String name, List<String> helpers) =>
+      core.extensionSetHelpers(client: client, name: name, helpers: helpers);
+  Future<void> unpublish(KokshaClient client, String name) => core.extensionUnpublish(client: client, name: name);
+  Future<void> withdraw(KokshaClient client, String owner, String name) =>
+      core.extensionWithdraw(client: client, owner: owner, name: name);
 }
 
 final extensionsCoreProvider = Provider<ExtensionsCore>((_) => const ExtensionsCore());
@@ -73,7 +87,7 @@ class ExtensionLook {
 
   static ExtensionLook? parse(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final theme = CustomTheme.decode(jsonEncode(json));
+    final theme = CustomTheme.decode(jsonEncode(json), foreign: true);
     return theme == null ? null : ExtensionLook(base: AppThemeId.values.asNameMap()[json['base']], theme: theme);
   }
 }
@@ -164,6 +178,10 @@ class ExtensionsState {
 /// How long the app has to live for its start to count as a good one.
 const _settled = Duration(seconds: 12);
 
+/// When to look for new versions in the catalogue.
+const _firstCheck = Duration(seconds: 30);
+const _checkEvery = Duration(hours: 6);
+
 /// Notes kept under messages.
 const _notesMax = 500;
 
@@ -179,9 +197,13 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
     _core.open(dataDir, ref.read(localeProvider).languageCode);
     final updates = _core.updates().listen(_hear);
     final settled = Timer(_settled, _core.started);
+    final first = Timer(_firstCheck, check);
+    final checks = Timer.periodic(_checkEvery, (_) => check());
     ref
       ..onDispose(updates.cancel)
       ..onDispose(settled.cancel)
+      ..onDispose(first.cancel)
+      ..onDispose(checks.cancel)
       ..listen(localeProvider, (_, l) {
         _core.open(dataDir, l.languageCode);
         read();
@@ -326,6 +348,26 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
     return id;
   }
 
+  /// Looks for new versions of installed ones. They are only shown: the person
+  /// updates them. The list hears of changes by itself.
+  Future<void> check() async {
+    final client = ref.read(clientProvider);
+    if (client == null || !state.items.any((i) => i.origin == ExtensionOrigin.public)) return;
+    try {
+      await _core.check(client);
+    } on Object catch (e) {
+      appLog.add('Extensions', 'no new versions seen: $e');
+    }
+  }
+
+  /// Installs what `offer` of the core has shown.
+  String installOffer(ExtensionItem offer) {
+    final id = _core.installOffer(offer.id);
+    appLog.add('Extensions', 'installed $id ${offer.version}');
+    read();
+    return id;
+  }
+
   void allow(ExtensionItem item) {
     _core.allow(item.id, item.consent);
     appLog.add('Extensions', 'allowed ${item.id} ${item.version}: ${item.consent}');
@@ -355,5 +397,11 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
   List<ExtensionJournalEntry> journal(String id) => _core.journal(id);
   String? source(String id) => _core.source(id);
 }
+
+/// Extensions published on the server; `null`: it has no catalogue.
+final catalogueProvider = FutureProvider.autoDispose<List<PublicExtension>?>((ref) async {
+  final client = ref.watch(clientProvider);
+  return client == null ? null : ref.watch(extensionsCoreProvider).catalogue(client);
+});
 
 final extensionsProvider = NotifierProvider<ExtensionsNotifier, ExtensionsState>(ExtensionsNotifier.new);

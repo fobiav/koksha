@@ -71,6 +71,7 @@ class ServerInfo {
   final BigInt fileMax;
   final List<String> stun;
   final bool telegram;
+  final bool extensions;
 
   const ServerInfo({
     required this.name,
@@ -83,6 +84,7 @@ class ServerInfo {
     required this.fileMax,
     required this.stun,
     required this.telegram,
+    required this.extensions,
   });
 
   @override
@@ -96,7 +98,8 @@ class ServerInfo {
       relay.hashCode ^
       fileMax.hashCode ^
       stun.hashCode ^
-      telegram.hashCode;
+      telegram.hashCode ^
+      extensions.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -112,5 +115,6 @@ class ServerInfo {
           relay == other.relay &&
           fileMax == other.fileMax &&
           stun == other.stun &&
-          telegram == other.telegram;
+          telegram == other.telegram &&
+          extensions == other.extensions;
 }

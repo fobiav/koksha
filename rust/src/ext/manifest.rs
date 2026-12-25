@@ -34,7 +34,7 @@ impl Text {
         }
     }
 
-    fn check(&self, what: &str, max: usize) -> Result<(), String> {
+    pub(crate) fn check(&self, what: &str, max: usize) -> Result<(), String> {
         let each: Vec<&String> = match self {
             Self::One(t) => vec![t],
             Self::Many(all) => all.values().collect(),

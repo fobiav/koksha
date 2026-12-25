@@ -5517,7 +5517,7 @@ class L10nDe extends L10n {
   String get extFromFile => 'Aus Datei installieren';
 
   @override
-  String get extGuide => 'Eigene erstellen';
+  String get extGuide => 'Anleitung für eigene';
 
   @override
   String get extHeld =>
@@ -5673,5 +5673,106 @@ class L10nDe extends L10n {
   @override
   String errorExtension(String message) {
     return 'Die Erweiterung ist fehlgeschlagen: $message';
+  }
+
+  @override
+  String get extGuideSaved =>
+      'Die Anleitung ist gespeichert. Gib die Datei Claude und sage, welche Erweiterung du willst.';
+
+  @override
+  String get extCatalogue => 'Katalog';
+
+  @override
+  String get extCatalogueHint =>
+      'Von anderen Leuten gemacht. Koksha prüft, dass die Datei wirklich vom Autor stammt, aber den Code hat niemand geprüft: Achte auf die verlangten Rechte.';
+
+  @override
+  String get extCatalogueNone =>
+      'Dein Server hat keinen Katalog für Erweiterungen.';
+
+  @override
+  String get extCatalogueEmpty =>
+      'Noch leer. Installiere deine eigene aus einer Datei und veröffentliche sie auf ihrer Seite.';
+
+  @override
+  String get extCatalogueSearch => 'Erweiterung suchen';
+
+  @override
+  String get extPublicEmpty =>
+      'Hier erscheinen installierte Erweiterungen anderer Leute.';
+
+  @override
+  String get extNothingFound => 'Nichts gefunden';
+
+  @override
+  String get extInstall => 'Installieren';
+
+  @override
+  String get extInstalled => 'Installiert';
+
+  @override
+  String extUpdateTo(String version) {
+    return 'Auf $version aktualisieren';
+  }
+
+  @override
+  String get extWithdrawn =>
+      'Der Administrator des Servers hat sie als schädlich zurückgezogen. Sie läuft nicht mehr.';
+
+  @override
+  String get extPublish => 'Für alle veröffentlichen';
+
+  @override
+  String get extPublishText =>
+      'Die Datei und deine Adresse sehen Leute auf deinem Server und auf verbundenen Servern. Neue Versionen können du und von dir gewählte Helfer veröffentlichen.';
+
+  @override
+  String get extPublishAs => 'Als';
+
+  @override
+  String get extPublishMine => 'Meine Erweiterung';
+
+  @override
+  String extPublishFor(String name) {
+    return 'Neue Version für $name';
+  }
+
+  @override
+  String get extPublishDone => 'Veröffentlicht';
+
+  @override
+  String get extPublishOld =>
+      'Diese oder eine neuere Version ist schon veröffentlicht. Erhöhe „version“ in der Datei.';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'Der Server hat sie nicht angenommen: $text';
+  }
+
+  @override
+  String get extHelpers => 'Helfer';
+
+  @override
+  String extHelpersText(String name) {
+    return 'Sie können neue Versionen von „$name“ veröffentlichen. Nur du kannst sie aus dem Katalog nehmen und Helfer ändern.';
+  }
+
+  @override
+  String get extHelpersSearch => 'Name oder Adresse';
+
+  @override
+  String get extUnpublish => 'Aus dem Katalog nehmen';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return '„$name“ aus dem Katalog nehmen? Wer sie installiert hat, behält sie.';
+  }
+
+  @override
+  String get extWithdraw => 'Als schädlich zurückziehen';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return '„$name“ zurückziehen? Sie wird für alle auf diesem Server abgeschaltet und kann hier nicht erneut veröffentlicht werden.';
   }
 }

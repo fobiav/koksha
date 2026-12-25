@@ -88,3 +88,13 @@ dbg_macro = "deny"
 # Argon2 without optimisations is very slow, so it is built with them even in debug builds.
 [profile.dev.package.argon2]
 opt-level = 3
+
+# The engine of extensions has a time limit: without optimisation it would meet it at once.
+[profile.dev.package.wasmi]
+opt-level = 3
+[profile.dev.package.wasmi_collections]
+opt-level = 3
+[profile.dev.package.wasmi_core]
+opt-level = 3
+[profile.dev.package.wasmi_ir]
+opt-level = 3

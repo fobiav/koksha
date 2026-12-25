@@ -5475,7 +5475,7 @@ class L10nTr extends L10n {
   String get extFromFile => 'Dosyadan yükle';
 
   @override
-  String get extGuide => 'Kendin nasıl yaparsın';
+  String get extGuide => 'Kendin yap kılavuzu';
 
   @override
   String get extHeld =>
@@ -5631,5 +5631,105 @@ class L10nTr extends L10n {
   @override
   String errorExtension(String message) {
     return 'Uzantı çalışmadı: $message';
+  }
+
+  @override
+  String get extGuideSaved =>
+      'Kılavuz kaydedildi. Dosyayı Claude\'a verin ve istediğiniz uzantıyı yazın.';
+
+  @override
+  String get extCatalogue => 'Katalog';
+
+  @override
+  String get extCatalogueHint =>
+      'Başka kişiler yaptı. Koksha dosyayı gerçekten yazarının yayımladığını denetler, ancak kodu kimse incelemedi: istediği izinlere bakın.';
+
+  @override
+  String get extCatalogueNone => 'Sunucunuzda uzantı kataloğu yok.';
+
+  @override
+  String get extCatalogueEmpty =>
+      'Henüz bir şey yok. Kendi uzantınızı dosyadan yükleyip sayfasından yayımlayın.';
+
+  @override
+  String get extCatalogueSearch => 'Uzantı ara';
+
+  @override
+  String get extPublicEmpty =>
+      'Yüklediğiniz başka kişilerin uzantıları burada görünür.';
+
+  @override
+  String get extNothingFound => 'Bir şey bulunamadı';
+
+  @override
+  String get extInstall => 'Yükle';
+
+  @override
+  String get extInstalled => 'Yüklü';
+
+  @override
+  String extUpdateTo(String version) {
+    return '$version sürümüne güncelle';
+  }
+
+  @override
+  String get extWithdrawn =>
+      'Sunucu yöneticisi zararlı olduğu için geri çekti. Artık çalışmıyor.';
+
+  @override
+  String get extPublish => 'Herkes için yayımla';
+
+  @override
+  String get extPublishText =>
+      'Dosyayı ve adresinizi sunucunuzdaki ve bağlı sunuculardaki kişiler görür. Yeni sürümleri siz ve seçtiğiniz yardımcılar yayımlayabilir.';
+
+  @override
+  String get extPublishAs => 'Şu olarak';
+
+  @override
+  String get extPublishMine => 'Benim uzantım';
+
+  @override
+  String extPublishFor(String name) {
+    return '$name için yeni sürüm';
+  }
+
+  @override
+  String get extPublishDone => 'Yayımlandı';
+
+  @override
+  String get extPublishOld =>
+      'Bu sürüm ya da daha yenisi zaten yayımlandı. Dosyadaki “version” değerini artırın.';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'Sunucu kabul etmedi: $text';
+  }
+
+  @override
+  String get extHelpers => 'Yardımcılar';
+
+  @override
+  String extHelpersText(String name) {
+    return '“$name” için yeni sürüm yayımlayabilirler. Katalogdan kaldırmayı ve yardımcıları değiştirmeyi yalnızca siz yapabilirsiniz.';
+  }
+
+  @override
+  String get extHelpersSearch => 'Ad veya adres';
+
+  @override
+  String get extUnpublish => 'Katalogdan kaldır';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return '“$name” katalogdan kaldırılsın mı? Yükleyenlerde kalır.';
+  }
+
+  @override
+  String get extWithdraw => 'Zararlı olarak geri çek';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return '“$name” geri çekilsin mi? Bu sunucudaki herkeste kapanır ve burada yeniden yayımlanamaz.';
   }
 }

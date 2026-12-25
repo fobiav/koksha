@@ -5482,7 +5482,7 @@ class L10nEn extends L10n {
   String get extFromFile => 'Install from a file';
 
   @override
-  String get extGuide => 'How to make your own';
+  String get extGuide => 'Guide for your own';
 
   @override
   String get extHeld =>
@@ -5638,5 +5638,105 @@ class L10nEn extends L10n {
   @override
   String errorExtension(String message) {
     return 'The extension did not work: $message';
+  }
+
+  @override
+  String get extGuideSaved =>
+      'The guide is saved. Give the file to Claude and say what extension you want.';
+
+  @override
+  String get extCatalogue => 'Catalogue';
+
+  @override
+  String get extCatalogueHint =>
+      'Made by other people. Koksha checks that a file was really published by its author, but nobody has read the code: look at the rights it asks for.';
+
+  @override
+  String get extCatalogueNone => 'Your server has no catalogue of extensions.';
+
+  @override
+  String get extCatalogueEmpty =>
+      'Nothing here yet. Install your own from a file and publish it on its page.';
+
+  @override
+  String get extCatalogueSearch => 'Find an extension';
+
+  @override
+  String get extPublicEmpty =>
+      'Extensions of other people that you install will be here.';
+
+  @override
+  String get extNothingFound => 'Nothing found';
+
+  @override
+  String get extInstall => 'Install';
+
+  @override
+  String get extInstalled => 'Installed';
+
+  @override
+  String extUpdateTo(String version) {
+    return 'Update to $version';
+  }
+
+  @override
+  String get extWithdrawn =>
+      'The administrator of the server has withdrawn it as harmful. It does not run any more.';
+
+  @override
+  String get extPublish => 'Publish for everyone';
+
+  @override
+  String get extPublishText =>
+      'The file will be seen by people on your server and on servers connected with it, together with your address. You and the helpers you choose can publish new versions.';
+
+  @override
+  String get extPublishAs => 'As';
+
+  @override
+  String get extPublishMine => 'My extension';
+
+  @override
+  String extPublishFor(String name) {
+    return 'A new version for $name';
+  }
+
+  @override
+  String get extPublishDone => 'Published';
+
+  @override
+  String get extPublishOld =>
+      'This or a newer version is published already. Raise “version” in the file.';
+
+  @override
+  String extPublishRefused(String text) {
+    return 'The server did not accept it: $text';
+  }
+
+  @override
+  String get extHelpers => 'Helpers';
+
+  @override
+  String extHelpersText(String name) {
+    return 'They can publish new versions of “$name”. Only you can take it out of the catalogue and change the helpers.';
+  }
+
+  @override
+  String get extHelpersSearch => 'Name or address';
+
+  @override
+  String get extUnpublish => 'Take out of the catalogue';
+
+  @override
+  String extUnpublishAsk(String name) {
+    return 'Take “$name” out of the catalogue? Those who have installed it keep it.';
+  }
+
+  @override
+  String get extWithdraw => 'Withdraw as harmful';
+
+  @override
+  String extWithdrawAsk(String name) {
+    return 'Withdraw “$name”? It will be turned off for everyone on this server and cannot be published here again.';
   }
 }
