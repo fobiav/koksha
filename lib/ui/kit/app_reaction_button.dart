@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_emoji_picker.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 
@@ -85,7 +86,8 @@ class _AppReactionButtonState extends State<AppReactionButton> {
                     ),
                   ),
                 )
-              : InkWell(
+              : AppInk(
+                  circle: true,
                   onTap: () => widget.onPicked(first),
                   child: SizedBox.square(
                     dimension: _small,
