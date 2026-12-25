@@ -6,7 +6,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show Uint8List, setEquals;
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
 
@@ -61,6 +61,10 @@ abstract interface class DirectPeer {
 
   Future<void> addCandidate(Map<String, Object?> candidate);
 
+  /// A message of the call for the other side; `false`: this connection cannot carry it. A [fast]
+  /// one may be lost.
+  bool send(String topic, Uint8List data, {required bool fast});
+
   /// What the viewer gets, once connected.
   lk.RemoteVideoTrack? get video;
   lk.RemoteAudioTrack? get sound;
@@ -75,6 +79,7 @@ typedef DirectPeerFactory = DirectPeer Function({
   required List<String> stun,
   required void Function(Map<String, Object?> candidate) onCandidate,
   required void Function(bool up) onLink,
+  required void Function(String topic, Uint8List data) onData,
 });
 
 class _Link {
@@ -110,7 +115,7 @@ class _Link {
 }
 
 class DirectStreams {
-  DirectStreams({required this.open, required this.send, required this.changed});
+  DirectStreams({required this.open, required this.send, required this.changed, required this.onData});
 
   final DirectPeerFactory open;
 
@@ -119,6 +124,9 @@ class DirectStreams {
 
   /// Someone's stream has moved to the direct way or back.
   final void Function() changed;
+
+  /// A message of the call has come past the server.
+  final void Function(String from, String topic, Uint8List data) onData;
 
   /// `host:port`.
   List<String> stun = const [];
@@ -297,9 +305,17 @@ class DirectStreams {
         if (!link.closed) send({'t': 'ice', 's': id, ...c}, to: who);
       },
       onLink: (up) => _onLink(where, who, link, up),
+      onData: (topic, data) {
+        if (!link.closed) onData(who, topic, data);
+      },
     );
     return link;
   }
+
+  /// Whoever controls a stream that comes directly also sends the mouse directly: otherwise it would
+  /// go through the server, however near the two computers are. `false`: there is no such way.
+  bool sendData(String to, String topic, Uint8List data, {required bool fast}) =>
+      [_streams[to], _viewers[to]].any((l) => l != null && l.up && !l.closed && l.peer.send(topic, data, fast: fast));
 
   void _onLink(Map<String, _Link> where, String who, _Link link, bool up) {
     if (link.closed || where[who] != link || link.up == up) return;

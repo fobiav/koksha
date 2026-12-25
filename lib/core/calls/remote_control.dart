@@ -34,6 +34,9 @@ const ctlMoveInterval = Duration(milliseconds: 10);
 /// How often the sharer looks at their cursor.
 const ctlCursorInterval = Duration(milliseconds: 33);
 
+/// How often the input of a controller is described in the journal.
+const ctlJournalStep = Duration(seconds: 10);
+
 /// Messages about the cursor may be lost: a still one is repeated this often.
 const ctlCursorRepeat = Duration(milliseconds: 500);
 
@@ -78,6 +81,9 @@ abstract interface class RemoteInput {
   /// The cursor over the source now; `null` if it cannot be told.
   RemoteCursor? cursor();
 
+  /// What the input was like since the last question, for the journal; empty: nothing.
+  String journal();
+
   /// The owner pressed Esc twice (or Ctrl+Alt+Esc) since the last question.
   bool stopPressed();
 }
@@ -114,6 +120,9 @@ class RustRemoteInput implements RemoteInput {
     final c = bridge.inputCursor();
     return c == null ? null : RemoteCursor(c.x, c.y, c.shape, own: c.own);
   }
+
+  @override
+  String journal() => bridge.inputJournal();
 
   @override
   bool stopPressed() => bridge.inputStopPressed();
@@ -202,6 +211,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   Timer? _moveTimer;
   Timer? _stopKey;
   Timer? _cursorTimer;
+  Timer? _journalTimer;
   (double, double)? _nextMove;
   int _seq = 0;
 
@@ -235,6 +245,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       _moveTimer?.cancel();
       _stopKey?.cancel();
       _cursorTimer?.cancel();
+      _journalTimer?.cancel();
       _input?.end();
     });
     ref.listen(activeCallProvider, (_, next) => _onCall(next));
@@ -293,6 +304,8 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _stopKey = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (input.stopPressed()) _endControlled(notify: true);
     });
+    _journalTimer?.cancel();
+    _journalTimer = Timer.periodic(ctlJournalStep, (_) => _writeJournal());
     await _send({'t': 'grant', 'to': identity, 'w': area.$1, 'h': area.$2});
     _drawCursor.contains(identity) ? await _splitCursor(input) : _joinCursor();
   }
@@ -354,11 +367,18 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     if (by == null) return;
     _stopKey?.cancel();
     _stopKey = null;
+    _journalTimer?.cancel();
+    _writeJournal();
     _input?.end();
     _input = null;
     _joinCursor();
     state = state.copyWith(controlledBy: () => null);
     if (notify) unawaited(_send({'t': 'stop', 'to': by}));
+  }
+
+  void _writeJournal() {
+    final now = _input?.journal() ?? '';
+    if (now.isNotEmpty) appLog.add('Control', '$now; the cursor is ${_split ? 'apart from' : 'in'} the picture');
   }
 
   /// Mouse and keyboard separately; the choice is kept until the end of the

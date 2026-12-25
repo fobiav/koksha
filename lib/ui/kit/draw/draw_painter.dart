@@ -323,8 +323,7 @@ void _paintImage(Canvas canvas, Size size, DrawStroke s, ui.Image? image) {
   );
 }
 
-/// The pointer: a trail of points younger than `tail`; older parts are thinner
-/// and more transparent, with a bright dot at the end.
+/// The pointer: a dot with a trail of points younger than `tail`; the older a part, the thinner.
 void _paintLaser(Canvas canvas, Size size, DrawStroke s, List<int> times) {
   final now = DrawBoard.now();
   final n = min(s.points.length, times.length);
@@ -334,33 +333,49 @@ void _paintLaser(Canvas canvas, Size size, DrawStroke s, List<int> times) {
     start++;
   }
   final w = max(2.0, s.width * size.width / 1000 * 1.6);
-  final color = Color(s.color);
-  final pts = [for (final p in s.points.take(n)) _at(p, size)];
-  Offset joint(int i) => i <= start ? pts[start] : (pts[i - 1] + pts[i]) / 2;
-  // A wide soft glow, then the line itself.
-  for (final (scale, alpha) in const [(2.6, 0.22), (1.0, 1.0)]) {
-    for (var i = start + 1; i < n; i++) {
-      final age = ((now - times[i]) / s.tail).clamp(0.0, 1.0);
-      final from = joint(i - 1);
-      final to = i == n - 1 ? pts[i] : joint(i);
-      canvas.drawPath(
-        Path()
-          ..moveTo(from.dx, from.dy)
-          ..quadraticBezierTo(pts[i - 1].dx, pts[i - 1].dy, to.dx, to.dy),
-        Paint()
-          ..color = color.withValues(alpha: alpha * (1 - age))
-          ..strokeWidth = w * scale * (0.35 + 0.65 * (1 - age))
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.butt,
-      );
+  final pts = [for (var i = start; i < n; i++) _at(s.points[i], size)];
+  double half(int i) => w / 2 * (1 - (now - times[start + i]) / s.tail).clamp(0.0, 1.0);
+  // Between the points the line goes as a smooth curve, in short steps.
+  final line = <(Offset, double)>[(pts.first, half(0))];
+  for (var i = 1; i < pts.length; i++) {
+    final from = line.last.$1, by = pts[i - 1], to = i == pts.length - 1 ? pts[i] : (by + pts[i]) / 2;
+    final steps = ((to - from).distance / 4).ceil().clamp(1, 24);
+    for (var k = 1; k <= steps; k++) {
+      final v = k / steps;
+      line.add((
+        from * ((1 - v) * (1 - v)) + by * (2 * v * (1 - v)) + to * (v * v),
+        half(i - 1) + (half(i) - half(i - 1)) * v,
+      ));
     }
   }
-  if (!s.done || now - times[n - 1] < 120) {
-    canvas
-      ..drawCircle(pts[n - 1], w * 1.4, Paint()..color = color.withValues(alpha: 0.35))
-      ..drawCircle(pts[n - 1], w * 0.8, Paint()..color = color)
-      ..drawCircle(pts[n - 1], w * 0.45, Paint()..color = const Color(0xFFFFFFFF));
+  final dot = !s.done || now - times[n - 1] < 120;
+  // One shape, so nothing in it lies over itself, however sharply the line turns.
+  Path shape(double wider, double end) {
+    final path = Path();
+    void round(Offset at, double r) => path.addOval(Rect.fromCircle(center: at, radius: r));
+    for (final (i, (at, r)) in line.indexed) {
+      if (r > 0) round(at, r * wider);
+      if (i == 0) continue;
+      final (before, r0) = line[i - 1];
+      final way = at - before;
+      if (way.distance == 0) continue;
+      final side = Offset(-way.dy, way.dx) / way.distance * wider;
+      path.addPolygon([before - side * r0, at - side * r, at + side * r, before + side * r0], true);
+    }
+    if (dot) round(pts.last, end);
+    return path;
   }
+
+  final color = Color(s.color);
+  canvas
+    ..drawPath(
+      shape(2, w * 1.2),
+      Paint()
+        ..color = color.withValues(alpha: 0.4)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.6),
+    )
+    ..drawPath(shape(1, w * 0.8), Paint()..color = color);
+  if (dot) canvas.drawCircle(pts.last, w * 0.45, Paint()..color = const Color(0xFFFFFFFF));
 }
 
 /// Proportions of the common board.

@@ -200,7 +200,8 @@ impl Work {
     /// second of the speed on it, so everything after it is late.
     fn set_speed(&self, bits: u32) {
         self.set(&CODECAPI_AVEncCommonMeanBitRate, VARIANT::from(bits));
-        let burst = u64::from(bits) * BURST.as_millis() as u64 / 1000;
+        // In bytes.
+        let burst = u64::from(bits) / 8 * BURST.as_millis() as u64 / 1000;
         self.set(&CODECAPI_AVEncCommonBufferSize, VARIANT::from(burst as u32));
     }
 
