@@ -17,7 +17,7 @@ pub fn mic_supported() -> bool {
     mic::supported()
 }
 
-/// Low cut: frequencies below `hz` fall by `slope` dB per octave (12, 24 or 48).
+/// Low cut: frequencies below `hz` fall by `slope` dB per octave (6, 12, 24 or 48).
 pub struct MicLowCut {
     pub hz: f32,
     pub slope: u32,

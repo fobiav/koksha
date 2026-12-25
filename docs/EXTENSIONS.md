@@ -59,7 +59,7 @@ Any text (`name`, `description`, `title`, `about`) is a string or several langua
 
 | Permission | Gives |
 | --- | --- |
-| `look` | `app.look`, `app.effect` |
+| `look` | `app.look`, `app.effect`, `app.feel` |
 | `chat.action` | the message in whose menu the person has pressed the item of the extension |
 | `chat.read` | the `message` event: new messages of the chats the person has chosen |
 | `chat.react` | `chat.react` in the chosen chats, in the name of the person |
@@ -124,6 +124,7 @@ Runs once when the extension is turned on.
 | `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
 | `app.look(look)` | repaints the app; `app.look(null)` puts everything back |
 | `app.effect(effect)` | flying emoji over the app; `null` stops them |
+| `app.feel(feel)` | the app answers what the person does with letters, shaking and sounds; `null` turns it off |
 
 ### Windows
 
@@ -193,6 +194,36 @@ app.look({
 
 `app.effect({ way: 'fall', emoji: ['❄️'], count: 40, speed: 0.7, size: 16, opacity: 0.8 })`: `way` is `fall`, `rise` or `burst`; up to 80 pieces and 12 different emoji.
 
+### The feel
+
+Needs `look`. Typed letters fly out of the field, buttons are thrown about, the window shakes and burns, actions have tunes. The extension only describes how it looks and sounds; the app draws it itself, and **the extension learns nothing about what is typed or pressed**. Everything is optional. The official RageMode is made of this alone, its file is the best example: `rust/extensions/ragemode.js`.
+
+```js
+app.feel({
+  style: {
+    face: ['#fffbd0', '#ffe14a', '#ffb01a', '#ff6a13'],  // a letter from top to bottom, 4 or more
+    side: '#8a0f2e', line: '#1a0008', depth: [1, 1],      // its side, its outline, where the side goes
+    bits: ['#ffe14a', '#ffffff'], pixel: 4, life: 500,    // flying pixels, their size, how long a letter lives, ms
+    fire: ['#4a0716', '#9c1010', '#e03a08', '#ffb01a', '#fffde0'],  // from cold to hot, 5 or more
+    star: true, trail: false, cubes: false,               // a flash, a trail, falling to pieces
+  },
+  shake: 0.5, size: 0.5, volume: 0.45, bright: 0.65,      // 0…1
+  hit: { wave: 'sine', from: 215, to: 78, length: 0.21, air: 900, airGain: 0.5, airLength: 0.09 },
+  combo: true,                 // the counter of quick typing
+  rage: 25, title: 'RAGE',     // from which letter in a row there is a fire (0: never) and what is written then
+  send: true, crumble: true, heavy: true,   // a boom on sending, erased letters crumble, capitals hit harder
+  acts: true, calls: true, lines: false,    // actions, calls and new messages, lines of an old television
+  tunes: { reply: { wave: 'square', notes: [[76, 0, 0.07], [83, 0.075, 0.13]] } },
+  emoji: { '👍': { tune: 'reply', fly: 'up' } },
+});
+```
+
+- `hit` is the sound of a letter: a tone that slides `from` … `to` (Hz) within `length` seconds, `second` adds one so many times higher, `air` is a soft noise. Waves: `sine`, `triangle`, `square`, `saw`.
+- A tune has `notes`: `[note, start, length, loudness, note it slides to]`; notes are numbered as in MIDI, 69 is A of 440 Hz, times are in seconds. `extra` adds noises: `{ kind: 'air', from, to, gain, length, at, attack, top }`, `kind` is `air`, `knock` or `snap`. `beats` are the moments when a ringing call shakes the window and `every` how often the tune starts again.
+- Names of tunes the app plays by itself: `reply`, `delete`, `sticker`, `emoji` (an emoji without its own), `message`, `ring` (someone calls you), `ringback` (you are calling), `join`, `leave`, `streamStart`, `streamStop`, `viewerJoin`, `viewerLeave`, `switchOn`, `switchOff`, `update`. What is missing sounds as usual.
+- `fly`: `up`, `hearts`, `jump`, `flame`, `tears`, `rage`, `confetti`, `splat`.
+- Letters and signs beyond the font of the game are drawn as they are. If the person has asked the system for less motion, nothing shakes or flashes.
+
 ## `koksha.chat((chat) => { … })`
 
 Runs for each chat separately, when something happens there. `chat.kind` is `dm`, `group`, `channel` or `saved`. The name of the chat and its members are not given.
@@ -228,7 +259,7 @@ Runs for each chat separately, when something happens there. `chat.kind` is `dm`
 
 ## Limits
 
-In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows and effects, 300 writes to storage. Over the limit a call throws an error.
+In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows, effects and feels, 300 writes to storage. Over the limit a call throws an error.
 
 One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB.
 

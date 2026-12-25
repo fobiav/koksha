@@ -1000,7 +1000,7 @@ class L10nEs extends L10n {
       'Ajusta el volumen de la voz; puede cambiarlo a mitad de una frase';
 
   @override
-  String get settingHighPass => 'Filtro de graves';
+  String get settingHighPass => 'Supresión de graves';
 
   @override
   String get settingHighPassDescription =>
@@ -3176,7 +3176,7 @@ class L10nEs extends L10n {
 
   @override
   String get micListenNote =>
-      'Mejor con auriculares. Mientras te oyes, los demás en la llamada no te oyen. La supresión de ruido no se aplica aquí, solo en una llamada.';
+      'Mejor con auriculares. «Oírme» apaga tu micrófono para los demás en la llamada, «Monitorización» lo deja encendido. La supresión de ruido no se aplica a lo que oyes aquí.';
 
   @override
   String get screenModeTitle => 'Qué compartir';
@@ -5037,15 +5037,6 @@ class L10nEs extends L10n {
   String get settingHighPassSlope => 'Pendiente del corte';
 
   @override
-  String get slopeGentle => 'Suave, 12 dB por octava';
-
-  @override
-  String get slopeSteep => 'Pronunciada, 24 dB por octava';
-
-  @override
-  String get slopeSteepest => 'Muy pronunciada, 48 dB por octava';
-
-  @override
   String hertz(String value) {
     return '$value Hz';
   }
@@ -5773,4 +5764,18 @@ class L10nEs extends L10n {
 
   @override
   String get themeElStageTile => 'Recuadro del participante';
+
+  @override
+  String get micMonitor => 'Monitorización';
+
+  @override
+  String get micListenAlone =>
+      'Ahora los demás en la llamada no te oyen: tu micrófono está apagado para ellos.';
+
+  @override
+  String get micMonitorOn =>
+      'Te oyes, y los demás en la llamada te oyen como siempre.';
+
+  @override
+  String get rackModuleIsOff => 'Apagado';
 }

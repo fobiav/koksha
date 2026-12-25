@@ -31,7 +31,10 @@ class IncomingCallBanner extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PersonAvatar(address: call.startedBy, name: caller, size: 44, dot: false),
+            AppFeelSpot(
+              id: AppFeelState.callSpot,
+              child: PersonAvatar(address: call.startedBy, name: caller, size: 44, dot: false),
+            ),
             const AppGap.m(),
             Column(
               mainAxisSize: MainAxisSize.min,

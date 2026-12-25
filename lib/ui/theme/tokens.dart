@@ -166,6 +166,13 @@ class AppColors {
     return textStrong;
   }
 
+  /// A sign on [accentStrong].
+  Color get onAccentStrong => [
+    onAccent,
+    const Color(0xFFFFFFFF),
+    const Color(0xFF101214),
+  ].reduce((a, b) => contrastOf(b, accentStrong) > contrastOf(a, accentStrong) ? b : a);
+
   /// Members on the right.
   Color get members => _element('members', surface);
 

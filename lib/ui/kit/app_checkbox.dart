@@ -86,14 +86,14 @@ class _Box extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: on ? c.accent : c.accent.withValues(alpha: 0),
-            border: Border.all(color: on ? c.accent : c.borderStrong, width: 1.5),
+            color: c.accentStrong.withValues(alpha: on ? 1 : 0),
+            border: Border.all(color: on ? c.accentStrong : c.textFaint, width: 1.5),
             borderRadius: BorderRadius.circular(5),
           ),
           child: AnimatedScale(
             duration: time,
             scale: on ? 1 : 0,
-            child: Icon(AppIcons.sent, size: 12, color: c.onAccent),
+            child: Icon(AppIcons.sent, size: 12, color: c.onAccentStrong),
           ),
         ),
       ),

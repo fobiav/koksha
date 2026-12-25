@@ -328,6 +328,7 @@ class _ModulesState extends ConsumerState<_Modules> {
             note: m.on.description!(l),
             on: on(m),
             switchTooltip: on(m) ? l.rackModuleOff : l.rackModuleOn,
+            offLabel: l.rackModuleIsOff,
             onSwitch: () => switchModule(ref, m),
             open: _open.contains(m),
             onToggle: () => setState(() => _open.contains(m) ? _open.remove(m) : _open.add(m)),

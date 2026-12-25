@@ -3101,7 +3101,7 @@ class L10nJa extends L10n {
 
   @override
   String get micListenNote =>
-      'ヘッドホンの使用をおすすめします。自分の声を聞いている間、通話相手にはあなたの声が届きません。ノイズ除去はここでは働かず、通話中だけ有効です。';
+      'ヘッドホンの使用をおすすめします。「自分の声を聞く」は通話相手に対してマイクをオフにし、「モニタリング」はオンのままにします。ここで聞こえる音にはノイズ除去は働きません。';
 
   @override
   String get screenModeTitle => '共有するもの';
@@ -4905,15 +4905,6 @@ class L10nJa extends L10n {
   String get settingHighPassSlope => 'カットの急さ';
 
   @override
-  String get slopeGentle => 'ゆるやか、12 dB/オクターブ';
-
-  @override
-  String get slopeSteep => '急、24 dB/オクターブ';
-
-  @override
-  String get slopeSteepest => 'とても急、48 dB/オクターブ';
-
-  @override
   String hertz(String value) {
     return '$value Hz';
   }
@@ -5615,4 +5606,16 @@ class L10nJa extends L10n {
 
   @override
   String get themeElStageTile => '参加者のタイル';
+
+  @override
+  String get micMonitor => 'モニタリング';
+
+  @override
+  String get micListenAlone => 'いま通話相手にはあなたの声が聞こえません。相手側ではマイクがオフです。';
+
+  @override
+  String get micMonitorOn => '自分の声が聞こえ、通話相手にもいつも通り届きます。';
+
+  @override
+  String get rackModuleIsOff => 'オフ';
 }

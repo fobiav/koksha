@@ -77,6 +77,7 @@ class _AppHoverState extends State<AppHover> {
     return AppPressArea(
       borderRadius: w.borderRadius,
       circle: w.circle,
+      pressable: pressable,
       child: AppTooltip(
         message: w.tooltip,
         child: MouseRegion(
@@ -228,6 +229,7 @@ class _AppInkState extends State<AppInk> {
     return AppPressArea(
       borderRadius: w.borderRadius,
       circle: w.circle,
+      pressable: w.onTap != null,
       child: AppTooltip(
         message: w.tooltip,
         child: Material(

@@ -960,7 +960,7 @@ class L10nZh extends L10n {
   String get settingAutoGainDescription => '自动调整语音音量；可能在说话中途改变';
 
   @override
-  String get settingHighPass => '低频滤除';
+  String get settingHighPass => '低频抑制';
 
   @override
   String get settingHighPassDescription => '去除低频嗡嗡声和敲桌声';
@@ -3075,7 +3075,8 @@ class L10nZh extends L10n {
   String get micListenStop => '停止';
 
   @override
-  String get micListenNote => '最好戴耳机。听自己声音时，通话中的其他人听不到你。降噪在这里不起作用，只在通话中生效。';
+  String get micListenNote =>
+      '最好戴耳机。“听到自己的声音”会对通话中的其他人关闭你的麦克风，“监听”则保持开启。降噪对你在这里听到的声音不起作用。';
 
   @override
   String get screenModeTitle => '共享内容';
@@ -4864,15 +4865,6 @@ class L10nZh extends L10n {
   String get settingHighPassSlope => '滤除陡度';
 
   @override
-  String get slopeGentle => '平缓，每倍频程 12 dB';
-
-  @override
-  String get slopeSteep => '陡，每倍频程 24 dB';
-
-  @override
-  String get slopeSteepest => '很陡，每倍频程 48 dB';
-
-  @override
   String hertz(String value) {
     return '$value Hz';
   }
@@ -5561,4 +5553,16 @@ class L10nZh extends L10n {
 
   @override
   String get themeElStageTile => '参与者方块';
+
+  @override
+  String get micMonitor => '监听';
+
+  @override
+  String get micListenAlone => '通话中的其他人现在听不到你：对他们来说你的麦克风已关闭。';
+
+  @override
+  String get micMonitorOn => '你能听到自己，通话中的其他人也照常听到你。';
+
+  @override
+  String get rackModuleIsOff => '关';
 }

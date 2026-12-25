@@ -17,21 +17,29 @@ class AppCrisp extends SingleChildRenderObjectWidget {
 /// The area of a button, exactly of its shape: the light, the cursor, the hint and the press all
 /// lie inside, so what lights up can always be pressed. Every button of the app is in one.
 class AppPressArea extends AppCrisp {
-  const AppPressArea({super.key, this.borderRadius, this.circle = false, super.child});
+  const AppPressArea({super.key, this.borderRadius, this.circle = false, this.pressable = true, super.child});
 
   final BorderRadius? borderRadius;
   final bool circle;
 
+  /// `false`: turned off now, or there is nothing to press at all.
+  final bool pressable;
+
   @override
-  RenderPressArea createRenderObject(BuildContext context) =>
-      RenderPressArea(MediaQuery.devicePixelRatioOf(context), borderRadius: borderRadius, circle: circle);
+  RenderPressArea createRenderObject(BuildContext context) => RenderPressArea(
+    MediaQuery.devicePixelRatioOf(context),
+    borderRadius: borderRadius,
+    circle: circle,
+    pressable: pressable,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderPressArea renderObject) {
     super.updateRenderObject(context, renderObject);
     renderObject
       ..borderRadius = borderRadius
-      ..circle = circle;
+      ..circle = circle
+      ..pressable = pressable;
   }
 }
 
@@ -70,10 +78,37 @@ class RenderCrisp extends RenderProxyBox {
 }
 
 class RenderPressArea extends RenderCrisp {
-  RenderPressArea(super.pixels, {this.borderRadius, this.circle = false});
+  RenderPressArea(super.pixels, {this.borderRadius, this.circle = false, this.pressable = true});
 
   BorderRadius? borderRadius;
   bool circle;
+  bool pressable;
+
+  /// It is thrown about now (`AppFeel`): how far, and how much bigger it is. Only seen: the press
+  /// works where the button stands.
+  (Offset, double)? get jolt => _jolt;
+  (Offset, double)? _jolt;
+  set jolt((Offset, double)? value) {
+    if (_jolt == value) return;
+    _jolt = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final j = _jolt;
+    if (j == null) return super.paint(context, offset);
+    final (by, scale) = j;
+    final middle = size.center(Offset.zero);
+    context.pushTransform(
+      needsCompositing,
+      offset + by,
+      Matrix4.translationValues(middle.dx, middle.dy, 0)
+        ..scaleByDouble(scale, scale, 1, 1)
+        ..translateByDouble(-middle.dx, -middle.dy, 0, 1),
+      super.paint,
+    );
+  }
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {

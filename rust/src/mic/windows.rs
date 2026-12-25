@@ -66,8 +66,17 @@ static PROCESSING: Processing = Processing { table: &TABLE };
 
 static CHAIN: Mutex<Option<Chain>> = Mutex::new(None);
 
+/// WebRTC starts anew whenever its own settings change; the sound goes on, so the state stays.
+fn renew(rate: i32) {
+    let rate = rate.unsigned_abs();
+    let mut chain = lock(&CHAIN);
+    if !chain.as_ref().is_some_and(|c| c.fits(rate)) {
+        *chain = Some(Chain::new(rate, auto_gain_db()));
+    }
+}
+
 unsafe extern "system" fn on_initialize(_: *mut Processing, rate: i32, _channels: i32) {
-    *lock(&CHAIN) = Some(Chain::new(rate.unsigned_abs(), auto_gain_db()));
+    renew(rate);
 }
 
 unsafe extern "system" fn on_process(
@@ -135,7 +144,7 @@ pub fn tap(queue: Arc<Mutex<Queue>>) -> Option<Tap> {
 static ATTACHED: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "system" fn on_reset(_: *mut Processing, rate: i32) {
-    *lock(&CHAIN) = Some(Chain::new(rate.unsigned_abs(), auto_gain_db()));
+    renew(rate);
 }
 
 unsafe extern "system" fn on_release(_: *mut Processing) {}
@@ -144,9 +153,11 @@ unsafe extern "system" fn on_destroy(this: *mut Processing, _: u32) -> *mut Proc
     this
 }
 
-/// Start processing anew (the microphone changed).
-pub fn reset_chain() {
-    *lock(&CHAIN) = None;
+/// The gain for this microphone is known already.
+pub fn set_auto_gain_db(db: f32) {
+    if let Some(chain) = lock(&CHAIN).as_mut() {
+        chain.set_auto_db(db);
+    }
 }
 
 pub fn attach() -> bool {
@@ -162,6 +173,8 @@ pub fn attach() -> bool {
             (&raw const PROCESSING).cast_mut(),
         );
     }
+    // Another call: nothing of the last one stays.
+    *lock(&CHAIN) = None;
     ATTACHED.store(true, Ordering::Relaxed);
     true
 }

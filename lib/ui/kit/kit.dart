@@ -114,4 +114,6 @@ export 'draw/draw_painter.dart'
         resizedDrawing,
         sameDrawingPlace;
 export 'draw/draw_pen.dart';
+export 'feel/app_feel.dart';
+export 'feel/app_feel_field.dart';
 export 'middle.dart' show AppLine;

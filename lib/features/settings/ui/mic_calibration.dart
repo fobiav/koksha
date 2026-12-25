@@ -232,10 +232,7 @@ class _CalibrationState extends ConsumerState<_Calibration> {
           ),
         ],
         if (_problem case final p?) ...[const AppGap.s(), AppText(p, style: AppTextStyle.bodyStrong)],
-        if (_step == _Step.done) ...[
-          const AppGap.m(),
-          const Row(children: [MicListenButton()]),
-        ],
+        if (_step == _Step.done) ...[const AppGap.m(), const MicListenButtons()],
         const AppGap.l(),
         Wrap(
           alignment: WrapAlignment.end,

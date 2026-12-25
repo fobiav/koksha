@@ -12,6 +12,7 @@ import '../../ui/theme/custom_theme.dart';
 import '../../ui/theme/themes.dart';
 import '../calls/calls.dart';
 import '../calls/voice_place.dart';
+import '../feel/feel.dart';
 import '../language.dart';
 import '../log.dart';
 import '../messaging/messaging.dart';
@@ -121,6 +122,7 @@ class ExtensionsState {
     this.held = false,
     this.looks = const {},
     this.effects = const {},
+    this.feels = const {},
     this.windows = const {},
     this.notes = const {},
     this.toast,
@@ -135,6 +137,9 @@ class ExtensionsState {
 
   final Map<String, ExtensionLook> looks;
   final Map<String, Map<String, dynamic>> effects;
+
+  /// How the app answers actions, see [Feel].
+  final Map<String, Feel> feels;
   final Map<String, ExtensionWindow> windows;
 
   /// Under messages: message → extension → text.
@@ -151,12 +156,14 @@ class ExtensionsState {
 
   /// The look on the screen: of the extension turned on last.
   ExtensionLook? get look => asking ? null : looks.values.lastOrNull;
+  Feel? get feel => asking ? null : feels.values.lastOrNull;
 
   ExtensionsState copyWith({
     List<ExtensionItem>? items,
     bool? held,
     Map<String, ExtensionLook>? looks,
     Map<String, Map<String, dynamic>>? effects,
+    Map<String, Feel>? feels,
     Map<String, ExtensionWindow>? windows,
     Map<String, Map<String, String>>? notes,
     ExtensionToast? toast,
@@ -167,6 +174,7 @@ class ExtensionsState {
     held: held ?? this.held,
     looks: looks ?? this.looks,
     effects: effects ?? this.effects,
+    feels: feels ?? this.feels,
     windows: windows ?? this.windows,
     notes: notes ?? this.notes,
     toast: toast ?? this.toast,
@@ -195,6 +203,7 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
   /// of the app: interface tests do without extensions.
   void start(String dataDir) {
     _core.open(dataDir, ref.read(localeProvider).languageCode);
+    listenSelf((_, s) => ref.read(feelProvider.notifier).set(s.feel));
     final updates = _core.updates().listen(_hear);
     final settled = Timer(_settled, _core.started);
     final first = Timer(_firstCheck, check);
@@ -236,6 +245,7 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
       held: _core.held(),
       looks: kept(state.looks),
       effects: kept(state.effects),
+      feels: kept(state.feels),
       windows: kept(state.windows),
     );
     ref.read(voicePlaceProvider.notifier).keep(on);
@@ -263,6 +273,7 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
         state = state.copyWith(
           looks: _with(state.looks, id, null),
           effects: _with(state.effects, id, null),
+          feels: _with(state.feels, id, null),
           windows: _with(state.windows, id, null),
         );
         ref.read(voicePlaceProvider.notifier).set(id, null);
@@ -270,6 +281,8 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
         state = state.copyWith(looks: _with(state.looks, id, ExtensionLook.parse(value)));
       case 'effect':
         state = state.copyWith(effects: _with(state.effects, id, value is Map<String, dynamic> ? value : null));
+      case 'feel':
+        state = state.copyWith(feels: _with(state.feels, id, Feel.parse(value)));
       case 'voice':
         ref.read(voicePlaceProvider.notifier).set(id, VoicePlace.parse(value));
       case 'window':

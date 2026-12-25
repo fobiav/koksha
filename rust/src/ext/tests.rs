@@ -263,6 +263,7 @@ fn requests_without_permission_are_refused() {
             catch (e) { app.log(name + ' refused'); } };
         no('look', () => app.look({}));
         no('effect', () => app.effect({}));
+        no('feel', () => app.feel({}));
         no('voice', () => app.voice({}));
         app.fetch('https://example.com/').then(() => app.log('fetch passed'),
             () => app.log('fetch refused'));
@@ -429,9 +430,11 @@ fn official_extensions_work() {
     for i in &all {
         assert!(!i.enabled, "{} is off until it is turned on", i.id);
         let texts = serde_json::to_value(&i.manifest).expect("json");
-        for text in [&texts["name"], &texts["description"]] {
-            assert_eq!(text.as_object().map(|t| t.len()), Some(10), "{}", i.id);
-        }
+        let languages = |text: &Value| text.as_object().map(|t| t.len());
+        assert_eq!(languages(&texts["description"]), Some(10), "{}", i.id);
+        // "RageMode" is a name of its own and the same everywhere.
+        let name = &texts["name"];
+        assert!(name.is_string() || languages(name) == Some(10), "{name}");
         b.ext.allow(&i.id, &i.manifest.consent()).expect("allows");
     }
     let look = b.next("look");
@@ -440,6 +443,18 @@ fn official_extensions_work() {
         .set_value("official/looks", "look", json!("dawn"))
         .expect("fits");
     assert_eq!(b.next("look")["font"], "Nunito");
+
+    let rage = "official/ragemode";
+    b.ext
+        .set_value(rage, "style", json!("blast"))
+        .expect("fits");
+    let feel = std::iter::repeat_with(|| b.next("feel"))
+        .find(|f| f["style"]["cubes"] == true)
+        .expect("the blast");
+    assert_eq!(feel["title"], "ЯРОСТЬ");
+    assert_eq!(feel["rage"], 25);
+    b.ext.set_value(rage, "rage", json!(false)).expect("fits");
+    assert_eq!(b.next("feel")["rage"], 0);
 
     b.ext
         .set_chats("official/reactions", true, vec![])

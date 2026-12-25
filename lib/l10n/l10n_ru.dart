@@ -999,7 +999,7 @@ class L10nRu extends L10n {
       'Подстраивает громкость голоса; может сбивать её посреди фразы';
 
   @override
-  String get settingHighPass => 'Фильтр низких частот';
+  String get settingHighPass => 'Подавление низких частот';
 
   @override
   String get settingHighPassDescription => 'Убирает низкий гул и стук по столу';
@@ -3167,7 +3167,7 @@ class L10nRu extends L10n {
 
   @override
   String get micListenNote =>
-      'Лучше в наушниках. Пока вы слушаете себя, в звонке вас не слышно. Шумоподавление здесь не действует, оно работает только в звонке.';
+      'Лучше в наушниках. «Слышать себя» выключает микрофон для собеседников, «Мониторинг» оставляет его включённым. На то, что вы слышите здесь, шумоподавление не действует.';
 
   @override
   String get screenModeTitle => 'Что передавать';
@@ -5017,15 +5017,6 @@ class L10nRu extends L10n {
   String get settingHighPassSlope => 'Крутизна среза';
 
   @override
-  String get slopeGentle => 'Плавно, 12 дБ на октаву';
-
-  @override
-  String get slopeSteep => 'Круто, 24 дБ на октаву';
-
-  @override
-  String get slopeSteepest => 'Очень круто, 48 дБ на октаву';
-
-  @override
   String hertz(String value) {
     return '$value Гц';
   }
@@ -5752,4 +5743,18 @@ class L10nRu extends L10n {
 
   @override
   String get themeElStageTile => 'Плитка участника';
+
+  @override
+  String get micMonitor => 'Мониторинг';
+
+  @override
+  String get micListenAlone =>
+      'Сейчас собеседники вас не слышат: для них ваш микрофон выключен.';
+
+  @override
+  String get micMonitorOn =>
+      'Вы слышите себя, и собеседники слышат вас как обычно.';
+
+  @override
+  String get rackModuleIsOff => 'Выкл.';
 }

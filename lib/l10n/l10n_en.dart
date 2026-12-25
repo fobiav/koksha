@@ -997,7 +997,7 @@ class L10nEn extends L10n {
       'Adjusts voice volume; may change it mid-sentence';
 
   @override
-  String get settingHighPass => 'Low-frequency filter';
+  String get settingHighPass => 'Low-frequency suppression';
 
   @override
   String get settingHighPassDescription => 'Removes low hum and desk knocks';
@@ -3165,7 +3165,7 @@ class L10nEn extends L10n {
 
   @override
   String get micListenNote =>
-      'Better with headphones. While you listen to yourself, others in the call do not hear you. Noise suppression does not apply here, it works only in a call.';
+      'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. Noise suppression does not apply to what you hear here.';
 
   @override
   String get screenModeTitle => 'What to share';
@@ -5016,15 +5016,6 @@ class L10nEn extends L10n {
   String get settingHighPassSlope => 'Steepness of the cut';
 
   @override
-  String get slopeGentle => 'Gentle, 12 dB per octave';
-
-  @override
-  String get slopeSteep => 'Steep, 24 dB per octave';
-
-  @override
-  String get slopeSteepest => 'Very steep, 48 dB per octave';
-
-  @override
   String hertz(String value) {
     return '$value Hz';
   }
@@ -5751,4 +5742,18 @@ class L10nEn extends L10n {
 
   @override
   String get themeElStageTile => 'Participant\'s tile';
+
+  @override
+  String get micMonitor => 'Monitoring';
+
+  @override
+  String get micListenAlone =>
+      'Others in the call do not hear you now: your microphone is off for them.';
+
+  @override
+  String get micMonitorOn =>
+      'You hear yourself, and others in the call hear you as usual.';
+
+  @override
+  String get rackModuleIsOff => 'Off';
 }

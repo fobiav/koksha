@@ -479,27 +479,30 @@ class MessageTile extends ConsumerWidget {
       onMenu: (at) => selecting
           ? SelectedMessages(ref, room!).menu(context, at, item)
           : _menu(context, ref, at, file: t.touch && item.sticker == null ? item.attachments.singleOrNull : null),
-      child: flat
-          ? DefaultTextStyle.merge(
-              style: t.text.body,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (first)
-                    AppMessageHead(
-                      name: item.senderName,
-                      time: formatTime(item.ts),
-                      color: ref.watch(personColorProvider(item.sender)),
-                      onTap: selecting ? null : personMenu,
-                    ),
-                  bubble,
-                ],
-              ),
-            )
-          : item.sticker != null || (bigEmoji && item.reply == null && item.forwarded == null)
-          ? bubble
-          : AppBubble(mine: item.mine, first: first, last: last, child: bubble),
+      child: AppFeelSpot(
+        id: item.id,
+        child: flat
+            ? DefaultTextStyle.merge(
+                style: t.text.body,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (first)
+                      AppMessageHead(
+                        name: item.senderName,
+                        time: formatTime(item.ts),
+                        color: ref.watch(personColorProvider(item.sender)),
+                        onTap: selecting ? null : personMenu,
+                      ),
+                    bubble,
+                  ],
+                ),
+              )
+            : item.sticker != null || (bigEmoji && item.reply == null && item.forwarded == null)
+            ? bubble
+            : AppBubble(mine: item.mine, first: first, last: last, child: bubble),
+      ),
     );
   }
 }

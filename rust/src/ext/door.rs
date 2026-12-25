@@ -33,7 +33,7 @@ fn limit(op: &str) -> u32 {
         "store.set" => 300,
         "look" => 60,
         // A slider or a pad under the mouse.
-        "window" | "voice" | "effect" => 3600,
+        "window" | "voice" | "effect" | "feel" => 3600,
         _ => 6000,
     }
 }
@@ -103,7 +103,7 @@ impl Door {
             "store.set" => self.keep(r),
             "toast" => self.tell("toast", json!(clipped(r["text"].as_str(), 300))),
             "fetch" => self.fetch(r),
-            "look" | "effect" => {
+            "look" | "effect" | "feel" => {
                 self.only_app()?;
                 self.needs(Permission::Look)?;
                 self.tell(op, r["value"].clone())

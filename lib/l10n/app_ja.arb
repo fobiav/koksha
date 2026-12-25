@@ -937,7 +937,7 @@
   "micTestTitle": "マイクの音量",
   "micListen": "自分の声を聞く",
   "micListenStop": "停止",
-  "micListenNote": "ヘッドホンの使用をおすすめします。自分の声を聞いている間、通話相手にはあなたの声が届きません。ノイズ除去はここでは働かず、通話中だけ有効です。",
+  "micListenNote": "ヘッドホンの使用をおすすめします。「自分の声を聞く」は通話相手に対してマイクをオフにし、「モニタリング」はオンのままにします。ここで聞こえる音にはノイズ除去は働きません。",
   "screenModeTitle": "共有するもの",
   "screenModeBoth": "映像と音声",
   "screenModeVideo": "映像のみ",
@@ -1481,9 +1481,6 @@
   "pickTimeWrong": "例：18:30",
   "settingAutoGainMemory": "声を一定の大きさに保ち、マイクごとに適切な増幅量を記憶します",
   "settingHighPassSlope": "カットの急さ",
-  "slopeGentle": "ゆるやか、12 dB/オクターブ",
-  "slopeSteep": "急、24 dB/オクターブ",
-  "slopeSteepest": "とても急、48 dB/オクターブ",
   "hertz": "{value} Hz",
   "milliseconds": "{value} ms",
   "settingMicEq": "イコライザー",
@@ -1693,5 +1690,9 @@
   "cameraFlip": "前面・背面カメラの切り替え",
   "themeGroupCall": "通話",
   "themeElStage": "通話エリア",
-  "themeElStageTile": "参加者のタイル"
+  "themeElStageTile": "参加者のタイル",
+  "micMonitor": "モニタリング",
+  "micListenAlone": "いま通話相手にはあなたの声が聞こえません。相手側ではマイクがオフです。",
+  "micMonitorOn": "自分の声が聞こえ、通話相手にもいつも通り届きます。",
+  "rackModuleIsOff": "オフ"
 }

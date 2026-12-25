@@ -1005,7 +1005,7 @@ class L10nFr extends L10n {
       'Ajuste le volume de la voix ; peut le changer au milieu d\'une phrase';
 
   @override
-  String get settingHighPass => 'Filtre des graves';
+  String get settingHighPass => 'Suppression des graves';
 
   @override
   String get settingHighPassDescription =>
@@ -3188,7 +3188,7 @@ class L10nFr extends L10n {
 
   @override
   String get micListenNote =>
-      'Mieux avec un casque. Pendant que vous vous écoutez, les autres dans l\'appel ne vous entendent pas. La suppression du bruit n\'agit pas ici, seulement dans un appel.';
+      'Mieux avec un casque. « M\'entendre » coupe votre micro pour les autres, « Retour micro » le laisse ouvert. La suppression du bruit n\'agit pas sur ce que vous entendez ici.';
 
   @override
   String get screenModeTitle => 'Que partager';
@@ -5055,15 +5055,6 @@ class L10nFr extends L10n {
   String get settingHighPassSlope => 'Pente de la coupure';
 
   @override
-  String get slopeGentle => 'Douce, 12 dB par octave';
-
-  @override
-  String get slopeSteep => 'Raide, 24 dB par octave';
-
-  @override
-  String get slopeSteepest => 'Très raide, 48 dB par octave';
-
-  @override
   String hertz(String value) {
     return '$value Hz';
   }
@@ -5794,4 +5785,18 @@ class L10nFr extends L10n {
 
   @override
   String get themeElStageTile => 'Vignette du participant';
+
+  @override
+  String get micMonitor => 'Retour micro';
+
+  @override
+  String get micListenAlone =>
+      'Les autres ne vous entendent pas en ce moment : votre micro est coupé pour eux.';
+
+  @override
+  String get micMonitorOn =>
+      'Vous vous entendez, et les autres vous entendent comme d\'habitude.';
+
+  @override
+  String get rackModuleIsOff => 'Désactivé';
 }

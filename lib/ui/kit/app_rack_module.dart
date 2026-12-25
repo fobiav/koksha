@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
-import 'app_icon_button.dart';
 import 'app_level_meter.dart';
+import 'app_press_area.dart';
 import 'middle.dart';
 
 /// One module of a sound rack: a switch, a name, how strongly it works right now and its knobs, folded
@@ -16,6 +16,7 @@ class AppRackModule extends StatelessWidget {
     required this.note,
     required this.on,
     required this.switchTooltip,
+    required this.offLabel,
     required this.onSwitch,
     required this.open,
     required this.onToggle,
@@ -27,6 +28,9 @@ class AppRackModule extends StatelessWidget {
   final String note;
   final bool on;
   final String switchTooltip;
+
+  /// "Off": said in words, so that nobody has to compare colours.
+  final String offLabel;
   final VoidCallback onSwitch;
   final bool open;
   final VoidCallback onToggle;
@@ -43,10 +47,10 @@ class AppRackModule extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
-        color: c.surface,
+        color: on ? Color.alphaBlend(c.accentStrong.withValues(alpha: 0.1), c.surface) : c.background,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: on ? c.accent : c.border),
+          side: BorderSide(color: on ? c.accentStrong : c.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,20 +59,25 @@ class AppRackModule extends StatelessWidget {
               borderRadius: radius,
               onTap: onToggle,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+                padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
                 child: Row(
                   children: [
-                    AppIconButton(icon: AppIcons.power, tooltip: switchTooltip, accent: on, onPressed: onSwitch),
-                    const SizedBox(width: 6),
+                    _Power(on: on, tooltip: switchTooltip, onTap: onSwitch),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: AppLine(
                         title,
-                        style: t.text.bodyStrong.copyWith(color: on ? c.text : c.textMuted),
+                        style: t.text.bodyStrong.copyWith(color: on ? c.textStrong : c.textMuted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     if (on && meter != null) ...[const SizedBox(width: 8), meter!, const SizedBox(width: 10)],
+                    if (!on) ...[
+                      const SizedBox(width: 8),
+                      AppLine(offLabel, style: t.text.caption.copyWith(color: c.textFaint)),
+                      const SizedBox(width: 10),
+                    ],
                     Icon(open ? AppIcons.collapse : AppIcons.chevronDown, size: 18, color: c.textMuted),
                   ],
                 ),
@@ -87,6 +96,47 @@ class AppRackModule extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lit when the module works, an empty ring when it does not.
+class _Power extends StatelessWidget {
+  const _Power({required this.on, required this.tooltip, required this.onTap});
+
+  static const _size = 26.0;
+
+  final bool on;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.tokens.colors;
+    final light = c.accentStrong;
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: tooltip,
+      child: AppHover(
+        borderRadius: BorderRadius.circular(_size),
+        tooltip: tooltip,
+        onTap: onTap,
+        child: AppCrisp(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: _size,
+            height: _size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: light.withValues(alpha: on ? 1 : 0),
+              border: Border.all(color: on ? light : c.textFaint, width: 1.5),
+              boxShadow: [BoxShadow(color: light.withValues(alpha: on ? 0.45 : 0), blurRadius: 8)],
+            ),
+            child: Icon(AppIcons.power, size: 14, color: on ? c.onAccentStrong : c.textFaint),
+          ),
         ),
       ),
     );

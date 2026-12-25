@@ -462,17 +462,27 @@ final micMemoryProvider = Provider<void>((ref) {
   });
 });
 
-/// Whether "Hear myself" is on: the call does not hear me meanwhile.
-class MicListening extends Notifier<bool> {
-  @override
-  bool build() => false;
+/// How I listen to myself.
+enum MicListen {
+  off,
 
-  void set(bool on) {
+  /// "Hear myself": the call does not hear me meanwhile.
+  alone,
+
+  /// Monitoring: the call goes on hearing me.
+  live,
+}
+
+class MicListening extends Notifier<MicListen> {
+  @override
+  MicListen build() => MicListen.off;
+
+  void set(MicListen how) {
     // The page may close together with the whole app.
-    if (!ref.mounted || state == on) return;
-    ref.read(microphoneProvider).testListen(on);
-    state = on;
+    if (!ref.mounted || state == how) return;
+    ref.read(microphoneProvider).testListen(how != MicListen.off);
+    state = how;
   }
 }
 
-final micListeningProvider = NotifierProvider<MicListening, bool>(MicListening.new);
+final micListeningProvider = NotifierProvider<MicListening, MicListen>(MicListening.new);

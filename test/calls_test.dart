@@ -2104,7 +2104,12 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           home: Material(
-            child: Consumer(builder: (context, ref, _) => CallPanel(call: ref.watch(activeCallProvider)!)),
+            child: Consumer(
+              builder: (context, ref, _) => switch (ref.watch(fullscreenStreamProvider)) {
+                final target? => FullscreenStreamView(target: target),
+                null => CallPanel(call: ref.watch(activeCallProvider)!),
+              },
+            ),
           ),
         ),
       ),
@@ -2182,6 +2187,21 @@ void main() {
     await tester.tap(find.byTooltip('Watch'));
     await tester.pumpAndSettle();
     expect(engine.watched.values, [ScreenWatch.full]);
+
+    // The same from the full screen, which closes, and with the button in the corner.
+    c.read(fullscreenStreamProvider.notifier).set(const StreamWindowTarget('$bob|B', screen: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FullscreenStreamView), buttons: 2);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sound only'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FullscreenStreamView), findsNothing);
+    expect(engine.watched.values, [ScreenWatch.sound]);
+    await tester.tap(find.byTooltip('Watch'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sound only').first);
+    await tester.pumpAndSettle();
+    expect(engine.watched.values, [ScreenWatch.sound]);
 
     // Bob left only the sound: heard at once, no picture.
     engine.watched.clear();

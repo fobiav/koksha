@@ -294,7 +294,7 @@
   "settingEchoCancellationDescription": "Necesaria cuando los demás suenan por los altavoces",
   "settingAutoGain": "Ganancia automática",
   "settingAutoGainDescription": "Ajusta el volumen de la voz; puede cambiarlo a mitad de una frase",
-  "settingHighPass": "Filtro de graves",
+  "settingHighPass": "Supresión de graves",
   "settingHighPassDescription": "Elimina zumbidos graves y golpes en la mesa",
   "callScreenShare": "Compartir pantalla",
   "callScreenStop": "Dejar de compartir",
@@ -937,7 +937,7 @@
   "micTestTitle": "Nivel del micrófono",
   "micListen": "Oírme",
   "micListenStop": "Detener",
-  "micListenNote": "Mejor con auriculares. Mientras te oyes, los demás en la llamada no te oyen. La supresión de ruido no se aplica aquí, solo en una llamada.",
+  "micListenNote": "Mejor con auriculares. «Oírme» apaga tu micrófono para los demás en la llamada, «Monitorización» lo deja encendido. La supresión de ruido no se aplica a lo que oyes aquí.",
   "screenModeTitle": "Qué compartir",
   "screenModeBoth": "Vídeo y sonido",
   "screenModeVideo": "Solo vídeo",
@@ -1481,9 +1481,6 @@
   "pickTimeWrong": "Por ejemplo, 18:30",
   "settingAutoGainMemory": "Mantiene la voz a un mismo volumen y recuerda la ganancia adecuada para cada micrófono",
   "settingHighPassSlope": "Pendiente del corte",
-  "slopeGentle": "Suave, 12 dB por octava",
-  "slopeSteep": "Pronunciada, 24 dB por octava",
-  "slopeSteepest": "Muy pronunciada, 48 dB por octava",
   "hertz": "{value} Hz",
   "milliseconds": "{value} ms",
   "settingMicEq": "Ecualizador",
@@ -1693,5 +1690,9 @@
   "cameraFlip": "Cámara frontal o trasera",
   "themeGroupCall": "Llamada",
   "themeElStage": "Zona de la llamada",
-  "themeElStageTile": "Recuadro del participante"
+  "themeElStageTile": "Recuadro del participante",
+  "micMonitor": "Monitorización",
+  "micListenAlone": "Ahora los demás en la llamada no te oyen: tu micrófono está apagado para ellos.",
+  "micMonitorOn": "Te oyes, y los demás en la llamada te oyen como siempre.",
+  "rackModuleIsOff": "Apagado"
 }

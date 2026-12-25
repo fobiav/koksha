@@ -22,7 +22,7 @@ pub struct Update {
     pub extension: String,
     /// The chat of the copy that speaks; `None`: the app one.
     pub room_id: Option<String>,
-    /// `look`, `effect`, `voice`, `window`, `toast`, `note`, `draft`, `stopped`, `changed`.
+    /// `look`, `effect`, `feel`, `voice`, `window`, `toast`, `note`, `draft`, `stopped`, `changed`.
     pub kind: String,
     pub json: String,
 }

@@ -240,6 +240,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         if (large && views.length > 1) sideTool(),
         if (large && mini.available)
           AppTileTool(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true)),
+        if (x.screen && !p.local && p.screenSound)
+          AppTileTool(icon: AppIcons.headphones, tooltip: l.callSoundOnly, onPressed: () => _listen(x)),
         AppTileTool(icon: AppIcons.expand, tooltip: l.callFullscreen, onPressed: () => full(x)),
         if (x.screen && !p.local)
           AppTileTool(
@@ -518,6 +520,12 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     );
   }
 
+  /// Leaves only the sound of a stream.
+  Future<void> _listen(_Tile x) {
+    if (_focus == x.key) setState(() => _focus = null);
+    return ref.read(activeCallProvider.notifier).watchScreen(x.participant.identity, ScreenWatch.sound);
+  }
+
   /// Menu of a tile. For a stream, everything its corner buttons ([tools]) do; for a person, the
   /// volume and their profile.
   Future<void> _tileMenu(
@@ -551,7 +559,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       if (tools.isEmpty && _canPopOut(ref, x))
         AppMenuItem(_TileAction.mini, l.windowOpenMini, icon: AppIcons.miniWindow),
       if (!x.screen && p.listening && p.screenOn) AppMenuItem(_TileAction.watch, l.callWatch, icon: AppIcons.play),
-      if (!p.local && p.screenSound && !p.listening && (x.screen || p.soundOnly))
+      if (tools.isEmpty && !p.local && p.screenSound && !p.listening && (x.screen || p.soundOnly))
         AppMenuItem(_TileAction.listen, x.screen ? l.callSoundOnly : l.screenListen, icon: AppIcons.headphones),
       if (!x.screen && p.listening) AppMenuItem(_TileAction.unwatch, l.screenUnlisten, icon: AppIcons.headphonesOff),
       if (!x.screen) ...[
@@ -576,8 +584,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           if (context.mounted) showError(context, e);
         }
       case _TileAction.listen:
-        if (_focus == x.key) setState(() => _focus = null);
-        await ctl.watchScreen(p.identity, ScreenWatch.sound);
+        await _listen(x);
       case _TileAction.unwatch:
         if (_focus == x.key) setState(() => _focus = null);
         await ctl.watchScreen(p.identity, ScreenWatch.off);

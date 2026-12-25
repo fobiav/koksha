@@ -23,6 +23,7 @@ import '../../spaces/state/members_panel.dart';
 import '../state/chat_search.dart';
 import '../state/chats_state.dart';
 import 'add_people.dart';
+import 'chat_feel.dart';
 import 'chat_search.dart';
 import 'composer.dart';
 import 'dialogs.dart';
@@ -169,6 +170,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
         rooms.where((r) => r.roomId == widget.roomId).firstOrNull ??
         // Channels are not in the chat list.
         ref.watch(clientProvider)?.room(roomId: widget.roomId);
+    listenChatFeel(context, ref, room, widget.roomId);
     final timeline = ref.watch(timelineProvider(widget.roomId));
     final typing = ref.watch(typingProvider(widget.roomId));
     final solo = widget.solo;
@@ -308,7 +310,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             children: [
               if (narrow) ...[
                 AppBackButton(tooltip: l.back, onPressed: () => ref.read(selectedRoomProvider.notifier).select(null)),
-                if (!t.touch) const AppGap.s(),
+                SizedBox(width: t.touch ? 4 : t.space.s),
               ],
               if (!searching || roomy) Expanded(child: nameBlock),
               if (peek) ...[

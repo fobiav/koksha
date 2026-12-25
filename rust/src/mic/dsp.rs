@@ -39,6 +39,25 @@ pub struct MicSettings {
 }
 
 impl MicSettings {
+    /// Which modules work; the low cut of another slope is another module.
+    fn modules(&self) -> (Option<u32>, [bool; 8 + EQ_MAX]) {
+        let mut on = [false; 8 + EQ_MAX];
+        on[..8].copy_from_slice(&[
+            self.noise.is_some(),
+            self.clicks,
+            self.gate.is_some(),
+            self.auto_gain,
+            self.compressor.is_some(),
+            self.deess.is_some(),
+            self.limiter.is_some(),
+            self.limited(),
+        ]);
+        for (to, band) in on[8..].iter_mut().zip(&self.eq) {
+            *to = band.is_some();
+        }
+        (self.low_cut.map(|c| c.slope), on)
+    }
+
     /// Whether the limiter works: gain and raised frequencies must not crackle even when it is
     /// turned off.
     fn limited(&self) -> bool {
@@ -255,9 +274,150 @@ fn average_db(samples: &[f32]) -> f32 {
     10.0 * (power + 1e-12).log10()
 }
 
-/// Processing state of one sound stream.
+/// Processing state of one sound stream. New settings take over smoothly: the sound goes through the
+/// old ones and the new ones at once, so it neither breaks nor clicks while a slider is dragged.
 #[derive(Debug, Clone)]
 pub struct Chain {
+    line: Line,
+    /// Nothing before the first sound.
+    settings: Option<MicSettings>,
+    old: Option<Box<Old>>,
+}
+
+/// The settings being left.
+#[derive(Debug, Clone)]
+struct Old {
+    line: Line,
+    settings: MicSettings,
+    sound: Vec<f32>,
+    /// Samples until the new sound is ready, and then until the old one is gone.
+    wait: usize,
+    left: usize,
+    fade: f32,
+}
+
+impl Chain {
+    /// The old sound turns into the new one over this time, seconds.
+    const FADE: f32 = 0.01;
+    /// A module that has just been switched on listens to the voice first, seconds.
+    const WARM_UP: f32 = 0.1;
+
+    /// `auto_db` is the gain found for this microphone earlier.
+    pub fn new(rate: u32, auto_db: f32) -> Self {
+        Self {
+            line: Line::new(rate, auto_db),
+            settings: None,
+            old: None,
+        }
+    }
+
+    /// Whether it is made for a sound of this rate.
+    #[cfg(any(windows, test))]
+    pub fn fits(&self, rate: u32) -> bool {
+        self.line.rate == rate as f32
+    }
+
+    /// The automatic gain found, dB.
+    pub fn auto_db(&self) -> f32 {
+        self.line.auto_db
+    }
+
+    /// The gain is known already; what has been heard no longer counts.
+    #[cfg(any(windows, test))]
+    pub fn set_auto_db(&mut self, db: f32) {
+        self.line.auto_db = db.clamp(AUTO_RANGE.0, AUTO_WHISPER);
+        self.line.speech_db = None;
+        self.line.heard = 0;
+    }
+
+    /// What the modules did with the last chunk.
+    pub fn meters(&self) -> &Meters {
+        &self.line.meters
+    }
+
+    /// The loudest sample of the last chunk after the filters: what the threshold compares with.
+    pub fn peak(&self) -> f32 {
+        self.line.peak
+    }
+
+    /// Average volume of the last chunk after the filters, dB.
+    pub fn level_db(&self) -> f32 {
+        self.line.level_db
+    }
+
+    /// Process samples in place; `full` is the full-scale value (1.0 or 32768.0).
+    pub fn process(&mut self, samples: &mut [f32], full: f32, settings: MicSettings) {
+        let now = match self.settings {
+            // One change at a time: the newest settings wait for a moment.
+            Some(now) if self.old.is_some() || now == settings => now,
+            Some(now) => {
+                self.old = Some(Box::new(self.leave(now, &settings)));
+                settings
+            }
+            None => settings,
+        };
+        self.settings = Some(now);
+        let Some(old) = &mut self.old else {
+            return self.line.process(samples, full, now);
+        };
+        old.sound.clear();
+        old.sound.extend_from_slice(samples);
+        old.line.process(&mut old.sound, full, old.settings);
+        self.line.process(samples, full, now);
+        for (s, before) in samples.iter_mut().zip(&old.sound) {
+            if old.wait > 0 {
+                old.wait -= 1;
+                *s = *before;
+            } else if old.left > 0 {
+                old.left -= 1;
+                *s += (*before - *s) * (old.left as f32 / old.fade);
+            }
+        }
+        if old.left == 0 {
+            self.old = None;
+        }
+    }
+
+    fn leave(&self, settings: MicSettings, new: &MicSettings) -> Old {
+        let rate = self.line.rate;
+        let wait = if new.modules() != settings.modules() {
+            Self::delay(rate as u32, new) + Self::WARM_UP
+        } else if new.limited() {
+            // The limiter holds the sound: the change comes out of it later.
+            LOOKAHEAD
+        } else {
+            0.0
+        };
+        let fade = (rate * Self::FADE).max(1.0);
+        Old {
+            line: self.line.clone(),
+            settings,
+            sound: Vec::new(),
+            wait: (rate * wait) as usize,
+            left: fade as usize,
+            fade,
+        }
+    }
+
+    /// How much later the sound comes out with these settings, seconds.
+    pub fn delay(rate: u32, settings: &MicSettings) -> f32 {
+        let mut out = 0.0;
+        if settings.noise.is_some() {
+            out += Remover::delay(rate as f32);
+        }
+        if settings.clicks {
+            out += Clicks::DELAY;
+        }
+        if settings.limited() {
+            out += LOOKAHEAD;
+        }
+        out
+    }
+}
+
+/// The modules one after another and their state.
+#[derive(Debug, Clone)]
+struct Line {
     rate: f32,
     noise: Remover,
     clicks: Clicks,
@@ -298,9 +458,9 @@ pub struct Chain {
     meters: Meters,
 }
 
-impl Chain {
+impl Line {
     /// `auto_db` is the gain found for this microphone earlier.
-    pub fn new(rate: u32, auto_db: f32) -> Self {
+    fn new(rate: u32, auto_db: f32) -> Self {
         let rate = rate.max(8_000);
         let auto_db = auto_db.clamp(AUTO_RANGE.0, AUTO_WHISPER);
         Self {
@@ -334,33 +494,13 @@ impl Chain {
         }
     }
 
-    /// The automatic gain found, dB.
-    pub fn auto_db(&self) -> f32 {
-        self.auto_db
-    }
-
-    /// What the modules did with the last chunk.
-    pub fn meters(&self) -> &Meters {
-        &self.meters
-    }
-
-    /// The loudest sample of the last chunk after the filters: what the threshold compares with.
-    pub fn peak(&self) -> f32 {
-        self.peak
-    }
-
-    /// Average volume of the last chunk after the filters, dB.
-    pub fn level_db(&self) -> f32 {
-        self.level_db
-    }
-
     /// Fraction of the way to the target per sample with the time constant `seconds`.
     fn step(&self, seconds: f32) -> f32 {
         1.0 - (-1.0 / (self.rate * seconds)).exp()
     }
 
     /// Process samples in place; `full` is the full-scale value (1.0 or 32768.0).
-    pub fn process(&mut self, samples: &mut [f32], full: f32, settings: MicSettings) {
+    fn process(&mut self, samples: &mut [f32], full: f32, settings: MicSettings) {
         for s in samples.iter_mut() {
             *s /= full;
         }
@@ -519,21 +659,6 @@ impl Chain {
         self.voice_db = Some(now);
         // Not the volume of this moment: a word has only begun.
         Some(now)
-    }
-
-    /// How much later the sound comes out with these settings, seconds.
-    pub fn delay(rate: u32, settings: &MicSettings) -> f32 {
-        let mut out = 0.0;
-        if settings.noise.is_some() {
-            out += Remover::delay(rate as f32);
-        }
-        if settings.clicks {
-            out += Clicks::DELAY;
-        }
-        if settings.limited() {
-            out += LOOKAHEAD;
-        }
-        out
     }
 
     /// Adjusts to speech once per chunk (10 ms): raises quiet people smoothly, lowers loud ones
@@ -735,6 +860,79 @@ mod tests {
         let mut out = source.clone();
         Chain::new(RATE, 0.0).process(&mut out, 1.0, MicSettings::default());
         assert!(source.iter().zip(&out).all(|(a, b)| (a - b).abs() < 1e-4));
+    }
+
+    /// The biggest step between neighbouring samples.
+    fn roughness(s: &[f32]) -> f32 {
+        s.windows(2).fold(0.0, |m, w| m.max((w[1] - w[0]).abs()))
+    }
+
+    #[test]
+    fn changed_settings_neither_break_the_sound_nor_click() {
+        let base = MicSettings {
+            low_cut: Some(LowCut {
+                hz: 80.0,
+                slope: 12,
+            }),
+            limiter: Some(Limiter {
+                ceiling_db: -3.0,
+                release: 0.1,
+            }),
+            ..MicSettings::default()
+        };
+        let cut = |hz: f32, slope: u32| MicSettings {
+            low_cut: Some(LowCut { hz, slope }),
+            ..base
+        };
+        // A slider dragged there and back, a steeper cut, a module off and on again.
+        let turns: Vec<MicSettings> = (0..40)
+            .map(|i| cut(80.0 + (i % 20) as f32 * 4.0, 12))
+            .chain([cut(80.0, 48), cut(80.0, 6)])
+            .chain([MicSettings {
+                limiter: None,
+                ..base
+            }])
+            .chain([
+                base,
+                MicSettings {
+                    gain_db: 3.0,
+                    ..base
+                },
+                base,
+            ])
+            .collect();
+        let mut sound = tone(0.3, turns.len() as f32 * 0.2, 440.0);
+        let mut chain = Chain::new(RATE, 0.0);
+        for (i, part) in sound.chunks_mut(480).enumerate() {
+            chain.process(part, 1.0, turns[(i / 20).min(turns.len() - 1)]);
+        }
+        let heard = &sound[4_800..];
+        // The tone alone moves by 0.0173 per sample, 3 dB louder by 0.0244.
+        assert!(roughness(heard) < 0.026, "{}", roughness(heard));
+        for part in heard.chunks(480) {
+            assert!(peak(part) > 0.25, "{}", peak(part));
+        }
+    }
+
+    #[test]
+    fn a_known_gain_does_not_restart_the_sound() {
+        let settings = MicSettings {
+            auto_gain: true,
+            ..MicSettings::default()
+        };
+        let mut chain = Chain::new(RATE, 0.0);
+        let mut sound = tone(0.1, 2.0, 440.0);
+        let (first, second) = sound.split_at_mut(48_000);
+        for part in first.chunks_mut(480) {
+            chain.process(part, 1.0, settings);
+        }
+        chain.set_auto_db(chain.auto_db());
+        assert!(chain.fits(RATE));
+        let start = second.len() / 2;
+        for part in second.chunks_mut(480) {
+            chain.process(part, 1.0, settings);
+        }
+        assert!(peak(&second[..480]) > 0.8 * peak(&second[start..start + 480]));
     }
 
     #[test]
@@ -1106,17 +1304,17 @@ mod tests {
         chain.process(&mut tone(1.0, 0.05, 400.0), 1.0, settings);
         // One time constant is 63 % of the way.
         assert!(
-            (chain.comp_db / full - 0.63).abs() < 0.08,
+            (chain.line.comp_db / full - 0.63).abs() < 0.08,
             "{}",
-            chain.comp_db
+            chain.line.comp_db
         );
         chain.process(&mut tone(1.0, 0.5, 400.0), 1.0, settings);
         let mut silence = vec![0.0; 19_200];
         chain.process(&mut silence, 1.0, settings);
         assert!(
-            (chain.comp_db / full - 0.37).abs() < 0.08,
+            (chain.line.comp_db / full - 0.37).abs() < 0.08,
             "{}",
-            chain.comp_db
+            chain.line.comp_db
         );
     }
 

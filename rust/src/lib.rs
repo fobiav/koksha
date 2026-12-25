@@ -49,6 +49,7 @@ pub mod protect;
 pub mod record;
 pub mod spell;
 pub mod store;
+mod synth;
 mod trials;
 pub mod update;
 pub mod video;

@@ -1877,7 +1877,7 @@ abstract class L10n {
   /// No description provided for @settingHighPass.
   ///
   /// In en, this message translates to:
-  /// **'Low-frequency filter'**
+  /// **'Low-frequency suppression'**
   String get settingHighPass;
 
   /// No description provided for @settingHighPassDescription.
@@ -5735,7 +5735,7 @@ abstract class L10n {
   /// No description provided for @micListenNote.
   ///
   /// In en, this message translates to:
-  /// **'Better with headphones. While you listen to yourself, others in the call do not hear you. Noise suppression does not apply here, it works only in a call.'**
+  /// **'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. Noise suppression does not apply to what you hear here.'**
   String get micListenNote;
 
   /// No description provided for @screenModeTitle.
@@ -9003,24 +9003,6 @@ abstract class L10n {
   /// **'Steepness of the cut'**
   String get settingHighPassSlope;
 
-  /// No description provided for @slopeGentle.
-  ///
-  /// In en, this message translates to:
-  /// **'Gentle, 12 dB per octave'**
-  String get slopeGentle;
-
-  /// No description provided for @slopeSteep.
-  ///
-  /// In en, this message translates to:
-  /// **'Steep, 24 dB per octave'**
-  String get slopeSteep;
-
-  /// No description provided for @slopeSteepest.
-  ///
-  /// In en, this message translates to:
-  /// **'Very steep, 48 dB per octave'**
-  String get slopeSteepest;
-
   /// No description provided for @hertz.
   ///
   /// In en, this message translates to:
@@ -10280,6 +10262,30 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Participant\'s tile'**
   String get themeElStageTile;
+
+  /// No description provided for @micMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitoring'**
+  String get micMonitor;
+
+  /// No description provided for @micListenAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Others in the call do not hear you now: your microphone is off for them.'**
+  String get micListenAlone;
+
+  /// No description provided for @micMonitorOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You hear yourself, and others in the call hear you as usual.'**
+  String get micMonitorOn;
+
+  /// No description provided for @rackModuleIsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get rackModuleIsOff;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

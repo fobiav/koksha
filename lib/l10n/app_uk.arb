@@ -294,7 +294,7 @@
   "settingEchoCancellationDescription": "Потрібне, коли інших чути з колонок",
   "settingAutoGain": "Автопідсилення",
   "settingAutoGainDescription": "Вирівнює гучність голосу; може змінювати її посеред фрази",
-  "settingHighPass": "Фільтр низьких частот",
+  "settingHighPass": "Приглушення низьких частот",
   "settingHighPassDescription": "Прибирає низький гул і стукіт по столу",
   "callScreenShare": "Показати екран",
   "callScreenStop": "Зупинити показ",
@@ -937,7 +937,7 @@
   "micTestTitle": "Рівень мікрофона",
   "micListen": "Чути себе",
   "micListenStop": "Зупинити",
-  "micListenNote": "Краще в навушниках. Поки ви слухаєте себе, інші в дзвінку вас не чують. Шумозаглушення тут не діє, лише в дзвінку.",
+  "micListenNote": "Краще в навушниках. «Чути себе» вимикає мікрофон для співрозмовників, «Моніторинг» залишає його ввімкненим. На те, що ви чуєте тут, шумозаглушення не діє.",
   "screenModeTitle": "Що передавати",
   "screenModeBoth": "Відео та звук",
   "screenModeVideo": "Лише відео",
@@ -1481,9 +1481,6 @@
   "pickTimeWrong": "Наприклад, 18:30",
   "settingAutoGainMemory": "Тримає голос на одній гучності й запам'ятовує потрібне підсилення для кожного мікрофона",
   "settingHighPassSlope": "Крутизна зрізу",
-  "slopeGentle": "Плавно, 12 дБ на октаву",
-  "slopeSteep": "Круто, 24 дБ на октаву",
-  "slopeSteepest": "Дуже круто, 48 дБ на октаву",
   "hertz": "{value} Гц",
   "milliseconds": "{value} мс",
   "settingMicEq": "Еквалайзер",
@@ -1693,5 +1690,9 @@
   "cameraFlip": "Передня чи задня камера",
   "themeGroupCall": "Дзвінок",
   "themeElStage": "Область дзвінка",
-  "themeElStageTile": "Плитка учасника"
+  "themeElStageTile": "Плитка учасника",
+  "micMonitor": "Моніторинг",
+  "micListenAlone": "Зараз співрозмовники вас не чують: для них ваш мікрофон вимкнено.",
+  "micMonitorOn": "Ви чуєте себе, і співрозмовники чують вас як зазвичай.",
+  "rackModuleIsOff": "Вимк."
 }
