@@ -88,9 +88,9 @@ pub fn clear(window: i64) {
     imp::clear(window);
 }
 
-/// Takes a window off the screen at once.
-pub fn cloak(window: i64) {
-    imp::cloak(window);
+/// Takes a window off the screen at once, or puts it back, without the system taking it as hidden.
+pub fn cloak(window: i64, on: bool) {
+    imp::cloak(window, on);
 }
 
 /// A part of the title bar by which the window is dragged, in pixels of the content; `None` when it
@@ -112,7 +112,7 @@ mod imp {
 
     pub fn clear(_window: i64) {}
 
-    pub fn cloak(_window: i64) {}
+    pub fn cloak(_window: i64, _on: bool) {}
 
     pub fn title(_window: i64, _key: i64, _area: Option<super::Area>) {}
 }

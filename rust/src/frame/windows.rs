@@ -79,7 +79,7 @@ fn frame_of(hwnd: HWND) -> Option<&'static Frame> {
 pub fn clear(window: i64) {
     let hwnd = handle(window);
     // The cards move in by themselves.
-    flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED);
+    flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, true);
     // SAFETY: as in `own`; the region is ours and lives until it is deleted here.
     unsafe {
         // Without the compositor's frame the system draws the old one, with a title and buttons,
@@ -124,12 +124,12 @@ pub fn clear(window: i64) {
 }
 
 /// A cloaked window works as usual, only it is not on the screen.
-pub fn cloak(window: i64) {
-    flag(handle(window), DWMWA_CLOAK);
+pub fn cloak(window: i64, on: bool) {
+    flag(handle(window), DWMWA_CLOAK, on);
 }
 
-fn flag(hwnd: HWND, what: DWMWINDOWATTRIBUTE) {
-    let on = BOOL::from(true);
+fn flag(hwnd: HWND, what: DWMWINDOWATTRIBUTE, on: bool) {
+    let on = BOOL::from(on);
     // SAFETY: a setting of our own window, a closed one is refused; the value lives during the call.
     unsafe {
         let _ = DwmSetWindowAttribute(

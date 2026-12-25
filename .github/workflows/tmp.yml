@@ -1,0 +1,46 @@
+name: tmp
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp.yml']
+jobs:
+  popups:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          shared-key: popups
+          cache-on-failure: true
+      - shell: bash
+        run: |
+          pip install -q mss pillow
+          # Notifications are left out of pictures of the screen; here they have to be seen.
+          sed -i 's/if (options.hiddenFromShare) w.setContentProtection(true);//' lib/core/windows/native_windows.dart
+          git diff --stat
+          flutter build windows --release -t tool/windows_smoke.dart
+      - shell: pwsh
+        run: |
+          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"
+          $form = Start-Process powershell -PassThru -ArgumentList '-Command', "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object System.Windows.Forms.Form; `$f.WindowState = 'Maximized'; `$f.BackColor = 'SteelBlue'; [System.Windows.Forms.Application]::Run(`$f)"
+          Start-Sleep 4
+          $rec = Start-Process python -PassThru -NoNewWindow -ArgumentList "tool\rec_tmp.py", "48" -RedirectStandardOutput rec.txt
+          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+          $rec.WaitForExit()
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); echo "== did not exit" }
+          Get-Content rec.txt
+          echo "== result"
+          Get-Content smoke.txt -Encoding utf8
+          if (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet) { exit 1 }

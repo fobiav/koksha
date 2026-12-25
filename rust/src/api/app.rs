@@ -54,10 +54,10 @@ pub fn clear_window(window: i64) {
     crate::frame::clear(window);
 }
 
-/// Takes a window that is about to be closed off the screen, without any animation.
+/// Keeps a window off the screen while it has no picture: just opened or about to be closed.
 #[frb(sync)]
-pub fn hide_window_at_once(window: i64) {
-    crate::frame::cloak(window);
+pub fn cloak_window(window: i64, on: bool) {
+    crate::frame::cloak(window, on);
 }
 
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,
