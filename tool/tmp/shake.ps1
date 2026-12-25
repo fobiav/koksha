@@ -13,6 +13,7 @@ public static class Shake {
   [DllImport("user32")] static extern bool EnumWindows(E e, IntPtr p);
   [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32")] static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);
   static int[] Grab(int x, int y, int w, int h) {
     using (var b = new Bitmap(w, h, PixelFormat.Format32bppRgb)) {
       using (var g = Graphics.FromImage(b)) g.CopyFromScreen(x, y, 0, 0, new Size(w, h));
@@ -20,7 +21,7 @@ public static class Shake {
       var a = new int[w * h]; Marshal.Copy(d.Scan0, a, 0, a.Length); b.UnlockBits(d); return a; } }
   static int Diff(int[] a, int[] b) { int n = 0; for (int i = 0; i < a.Length; i++) if (Math.Abs(((a[i] >> 8) & 255) - ((b[i] >> 8) & 255)) > 20) n++; return n; }
   public static string Run(int pid, int width, int height) {
-    SetProcessDPIAware(); IntPtr win = IntPtr.Zero; int best = 0;
+    SystemParametersInfo(37, 1, IntPtr.Zero, 2); SetProcessDPIAware(); IntPtr win = IntPtr.Zero; int best = 0;
     EnumWindows((h, p) => { uint q; GetWindowThreadProcessId(h, out q); R r; if (q == pid && IsWindowVisible(h) && GetWindowRect(h, out r) && (r.Rr - r.L) * (r.B - r.T) > best) { best = (r.Rr - r.L) * (r.B - r.T); win = h; } return true; }, IntPtr.Zero);
     if (win == IntPtr.Zero) return "no window";
     SetWindowPos(win, new IntPtr(-1), 60, 60, width, height, 0); SetForegroundWindow(win); Thread.Sleep(2500);
