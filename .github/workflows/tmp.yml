@@ -1,0 +1,12 @@
+name: tmp
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+jobs:
+  frame:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: ./tmp_frame.ps1
