@@ -150,6 +150,7 @@ abstract final class AppIcons {
   static const IconData headphones = LucideIcons.headphones;
   static const IconData headphonesOff = LucideIcons.headphoneOff;
   static const IconData expand = LucideIcons.expand;
+  static const IconData shrink = LucideIcons.shrink;
   static const IconData connection = LucideIcons.activity;
   static const IconData stickerAdd = LucideIcons.copyPlus;
   static const IconData spelling = LucideIcons.spellCheck;

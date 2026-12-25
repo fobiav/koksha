@@ -5179,6 +5179,9 @@ class L10nRu extends L10n {
       'Сервер слишком старый и этого не умеет. Сначала обновите его.';
 
   @override
+  String get callToGrid => 'Свернуть к остальным';
+
+  @override
   String get callSideBySide => 'Показать рядом';
 
   @override

@@ -334,24 +334,27 @@ class AppStageFocus extends StatelessWidget {
     child: Column(
       children: [
         Expanded(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              main,
-              if (strip.isNotEmpty && onStrip != null)
-                Positioned(
-                  right: 8,
-                  bottom: 8,
-                  child: AppIdleFade(
-                    child: AppRoundButton(
-                      icon: stripHidden ? AppIcons.collapse : AppIcons.chevronDown,
-                      tooltip: stripTooltip,
-                      size: 28,
-                      onPressed: onStrip,
+          child: LayoutBuilder(
+            builder: (context, box) => Stack(
+              fit: StackFit.expand,
+              children: [
+                main,
+                if (strip.isNotEmpty && onStrip != null)
+                  Positioned(
+                    right: 8,
+                    // In a narrow stage the buttons of the call take the whole row: above them.
+                    bottom: edge && box.maxWidth < 760 ? 72 : 8,
+                    child: AppIdleFade(
+                      child: AppRoundButton(
+                        icon: stripHidden ? AppIcons.collapse : AppIcons.chevronDown,
+                        tooltip: stripTooltip,
+                        size: 28,
+                        onPressed: onStrip,
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         if (strip.isNotEmpty && !stripHidden)

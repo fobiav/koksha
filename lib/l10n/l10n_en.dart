@@ -5180,6 +5180,9 @@ class L10nEn extends L10n {
       'The server is too old for this. Update it first.';
 
   @override
+  String get callToGrid => 'Shrink into the grid';
+
+  @override
   String get callSideBySide => 'Side by side';
 
   @override

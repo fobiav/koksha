@@ -1530,6 +1530,7 @@
   "accountDeleteErase": "Apagar também todas as minhas mensagens e arquivos para todos",
   "accountDeleteEraseHint": "Caso contrário, ficam assinados como “Conta excluída”. Servidores desligados farão isso quando voltarem. O que as pessoas salvaram no computador permanece.",
   "accountDeleteOld": "O servidor é muito antigo. Atualize-o primeiro.",
+  "callToGrid": "Reduzir junto aos outros",
   "callSideBySide": "Lado a lado",
   "callStripHide": "Ocultar os outros",
   "callStripShow": "Mostrar os outros",

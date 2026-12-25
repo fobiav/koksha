@@ -5018,6 +5018,9 @@ class L10nZh extends L10n {
   String get accountDeleteOld => '服务器版本过旧，不支持此操作。请先更新。';
 
   @override
+  String get callToGrid => '缩小到网格';
+
+  @override
   String get callSideBySide => '并排显示';
 
   @override

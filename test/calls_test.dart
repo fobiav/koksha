@@ -1939,6 +1939,7 @@ void main() {
       const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
       const EngineParticipant(identity: '$bob|B', screenOn: true, watching: true),
     ];
+    engine.watched['$bob|B'] = ScreenWatch.full;
     final c = container();
     await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
     engine.changesForTest();
@@ -1991,6 +1992,41 @@ void main() {
 
     // A click makes one large again.
     await tester.tapAt(tester.getTopLeft(find.byType(AppVideoTile).last) + const Offset(60, 60));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('over'), findsOneWidget);
+
+    // One more click puts it back among the others: people and streams in tiles of one size.
+    Offset picture(String name) =>
+        tester.getTopLeft(find.ancestor(of: find.text(name), matching: find.byType(AppVideoTile))) +
+        const Offset(60, 100);
+    final all = sizes().length;
+    await tester.tapAt(picture('Screen: bob'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('above'), findsOneWidget);
+    expect(sizes().toSet(), hasLength(1));
+    expect(sizes().length, all);
+    // A double click only makes it large.
+    final at = picture('Screen: bob');
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('over'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Shrink into the grid'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(sizes().toSet(), hasLength(1));
+
+    // Someone's stream has ended: the own one stays small until it is pressed.
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    engine.changesForTest();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('above'), findsOneWidget);
+    expect(sizes().length, 3);
+    await tester.tapAt(tester.getTopLeft(find.byType(AppVideoTile).first) + const Offset(60, 60));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('over'), findsOneWidget);
     // Everything over the picture hides while the mouse rests.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,18 @@ class _Tile {
   String? get drawBoard => board ? sharedBoard : (screen ? screenBoard(participant.identity) : null);
 }
 
+/// How the tiles are laid out while there is a picture.
+enum _Layout {
+  /// One large tile and a strip of the rest.
+  large,
+
+  /// Streams and cameras of one size, without people who show nothing.
+  sideBySide,
+
+  /// Everyone in tiles of one size, a stream among them.
+  grid,
+}
+
 /// The call stage: tiles of participants and their streams, controls. Above a
 /// chat (`compact`) it has its own height, in a voice channel it takes all the
 /// space.
@@ -72,11 +85,33 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
   /// The chosen large tile; `null` means it is chosen automatically.
   String? _focus;
 
-  /// All streams and cameras of one size instead of one large.
-  bool _sideBySide = false;
+  _Layout _layout = _Layout.large;
+
+  /// Runs right after a tile was made large: the second press of a double one must not put it back.
+  Timer? _enlarged;
+
+  @override
+  void dispose() {
+    _enlarged?.cancel();
+    super.dispose();
+  }
 
   /// The strip under the large tile is put away.
   bool _stripHidden = false;
+
+  void _enlarge(String key) {
+    _enlarged?.cancel();
+    _enlarged = Timer(const Duration(milliseconds: 700), () {});
+    setState(() {
+      _focus = key;
+      _layout = _Layout.large;
+    });
+  }
+
+  void _toGrid() {
+    if (_enlarged?.isActive ?? false) return;
+    setState(() => _layout = _Layout.grid);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,19 +142,17 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     ];
     // With a stream, camera or board one tile is large and the rest form a
     // strip below; with people only it is a grid. The large one: the chosen,
-    // else the stream I watch, the board, a camera, someone's stream with
-    // "Watch".
+    // else the stream I watch, the board, a camera. The own stream and the ones with "Watch" stay
+    // among the others.
     bool video(_Tile x) => x.board || x.screen || x.participant.cameraOn;
     final views = tiles.where(video).toList();
-    int rank(_Tile x) => x.board
-        ? 1
-        : x.screen
-        ? (x.participant.local ? 2 : (x.participant.watching ? 0 : 4))
-        : 3;
-    final sideBySide = _sideBySide && views.length > 1;
-    final focus = sideBySide || views.isEmpty
+    int rank(_Tile x) => x.board ? 1 : (x.screen ? 0 : 2);
+    final sideBySide = _layout == _Layout.sideBySide && views.length > 1;
+    final offered = views.where((x) => !x.screen || (x.participant.watching && !x.participant.local));
+    final focus = sideBySide || _layout == _Layout.grid
         ? null
-        : views.where((x) => x.key == _focus).firstOrNull ?? views.reduce((a, b) => rank(b) < rank(a) ? b : a);
+        : views.where((x) => x.key == _focus).firstOrNull ??
+              (offered.isEmpty ? null : offered.reduce((a, b) => rank(b) < rank(a) ? b : a));
     // What was moved to a separate window only takes up space here.
     final popped = ref.watch(appWindowsProvider).map((o) => o.target).toSet();
     final focusHere =
@@ -138,7 +171,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     ref.listen(drawingProvider.select((d) => d.boardOpen), (_, open) {
       setState(() {
         _focus = open ? 'board' : null;
-        _sideBySide = false;
+        _layout = _Layout.large;
       });
     });
     final ctlState = ref.watch(remoteControlProvider);
@@ -176,12 +209,15 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     void full(_Tile x) =>
         ref.read(fullscreenStreamProvider.notifier).set(StreamWindowTarget(x.participant.identity, screen: x.screen));
-    VoidCallback? choose(_Tile x) => x.key != focus?.key && video(x)
-        ? () => setState(() {
-            _focus = x.key;
-            _sideBySide = false;
-          })
-        : null;
+    // A press makes a picture large, one more puts it back among the others. On a phone a press on the
+    // large one shows the buttons, and one of them does this.
+    VoidCallback? choose(_Tile x) => !video(x)
+        ? null
+        : x.key != focus?.key
+        ? () => _enlarge(x.key)
+        : isAndroid || drawingHere || controllingHere
+        ? null
+        : _toGrid;
 
     AppTileTool drawTool() => AppTileTool(
       icon: AppIcons.draw,
@@ -192,7 +228,12 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     AppTileTool sideTool() => AppTileTool(
       icon: AppIcons.sideBySide,
       tooltip: l.callSideBySide,
-      onPressed: () => setState(() => _sideBySide = true),
+      onPressed: () => setState(() => _layout = _Layout.sideBySide),
+    );
+    AppTileTool gridTool() => AppTileTool(
+      icon: AppIcons.shrink,
+      tooltip: l.callToGrid,
+      onPressed: () => setState(() => _layout = _Layout.grid),
     );
     List<AppTileTool> tools(_Tile x, String name) {
       final p = x.participant;
@@ -238,6 +279,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             onPressed: () => _popOut(ref, l, call, x, mini: true),
           ),
         if (large && views.length > 1) sideTool(),
+        if (large) gridTool(),
         if (large && mini.available)
           AppTileTool(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true)),
         if (x.screen && !p.local && p.screenSound)
@@ -271,6 +313,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
               : [
                   if (focus != null) drawTool(),
                   if (focus != null && views.length > 1) sideTool(),
+                  if (focus != null) gridTool(),
                   AppTileTool(
                     icon: AppIcons.expand,
                     tooltip: l.callFullscreen,
@@ -362,7 +405,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 icon: AppIcons.play,
                 variant: small ? AppButtonVariant.secondary : AppButtonVariant.primary,
                 onPressed: () {
-                  setState(() => _focus = x.key);
+                  _enlarge(x.key);
                   ctl.watchScreen(p.identity, ScreenWatch.full);
                 },
               )
@@ -380,7 +423,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                       icon: AppIcons.play,
                       tooltip: l.callWatch,
                       onPressed: () {
-                        setState(() => _focus = 's:${p.identity}');
+                        _enlarge('s:${p.identity}');
                         ctl.watchScreen(p.identity, ScreenWatch.full);
                       },
                     ),
@@ -416,7 +459,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       for (final x in tiles)
         if (x.key != main?.key && (video(x) || !widget.compact)) x,
     ];
-    final size = main == null && !sideBySide ? stageHeightProvider : stageScreenHeightProvider;
+    final size = views.isEmpty ? stageHeightProvider : stageScreenHeightProvider;
     final titleHeight = widget.title == null ? 0.0 : chatHeaderHeight;
     final height = min(ref.watch(size), widget.maxHeight - titleHeight);
 
@@ -483,7 +526,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           tone: onBoard ? AppRoundTone.success : AppRoundTone.normal,
           onPressed: () {
             draw.openBoard(!onBoard);
-            setState(() => _focus = onBoard ? null : 'board');
+            setState(() {
+              _focus = onBoard ? null : 'board';
+              _layout = _Layout.large;
+            });
           },
         ),
         if (recCtl.supported) CallRecordButton(call: call),
@@ -497,7 +543,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       child: main == null
           ? AppStageGrid(
               corner: miniCorner,
-              maxWidth: sideBySide ? double.infinity : 480,
+              maxWidth: views.isEmpty ? 480 : double.infinity,
               children: [for (final x in sideBySide ? views : tiles) tile(x)],
             )
           : AppStageFocus(
@@ -593,7 +639,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         if (_focus == x.key) setState(() => _focus = null);
         await ctl.watchScreen(p.identity, ScreenWatch.off);
       case _TileAction.watch:
-        setState(() => _focus = 's:${p.identity}');
+        _enlarge('s:${p.identity}');
         await ctl.watchScreen(p.identity, ScreenWatch.full);
     }
   }

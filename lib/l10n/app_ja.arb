@@ -1530,6 +1530,7 @@
   "accountDeleteErase": "自分のメッセージとファイルも全員から消去する",
   "accountDeleteEraseHint": "そうしない場合は「削除されたアカウント」として残ります。停止中のサーバーは再開後に処理します。相手がパソコンに保存したものは残ります。",
   "accountDeleteOld": "サーバーが古いため対応していません。先に更新してください。",
+  "callToGrid": "小さくして並べる",
   "callSideBySide": "並べて表示",
   "callStripHide": "ほかを隠す",
   "callStripShow": "ほかを表示",

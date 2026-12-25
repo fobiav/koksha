@@ -315,10 +315,21 @@ pub fn apply(args: impl Iterator<Item = OsString>) -> i32 {
     }
     if swapped.is_ok() {
         note_version();
+        renew_icons();
     }
     // Whatever happened, the person gets their app back.
     let started = Command::new(folder.join(EXE)).current_dir(&folder).spawn();
     i32::from(swapped.is_err() || started.is_err())
+}
+
+/// Windows keeps the pictures of shortcuts and goes on showing the old icon until it is told.
+fn renew_icons() {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_FLUSHNOWAIT, SHChangeNotify};
+        // SAFETY: only a notice, without anything of ours in it.
+        unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_FLUSHNOWAIT, None, None) };
+    }
 }
 
 /// `2026-01-31T12:00:00.000`, like in the log of the app.

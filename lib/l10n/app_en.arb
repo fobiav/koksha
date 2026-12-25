@@ -2989,6 +2989,10 @@
   "accountDeleteErase": "Also erase all my messages and files for everyone",
   "accountDeleteEraseHint": "Otherwise they stay, signed “Deleted account”. Servers that are off now do it when they are back. What people saved to their computers stays.",
   "accountDeleteOld": "The server is too old for this. Update it first.",
+  "callToGrid": "Shrink into the grid",
+  "@callToGrid": {
+    "description": "Button of the large stream in a call: makes it a tile among people"
+  },
   "callSideBySide": "Side by side",
   "callStripHide": "Hide the others",
   "callStripShow": "Show the others",

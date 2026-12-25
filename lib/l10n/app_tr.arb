@@ -1530,6 +1530,7 @@
   "accountDeleteErase": "Tüm mesajlarımı ve dosyalarımı herkesten sil",
   "accountDeleteEraseHint": "Aksi halde “Silinmiş hesap” imzasıyla kalırlar. Şu an kapalı sunucular açılınca bunu yapar. İnsanların bilgisayarına kaydettikleri kalır.",
   "accountDeleteOld": "Sunucu bunun için çok eski. Önce onu güncelle.",
+  "callToGrid": "Diğerlerinin yanına küçült",
   "callSideBySide": "Yan yana",
   "callStripHide": "Diğerlerini gizle",
   "callStripShow": "Diğerlerini göster",

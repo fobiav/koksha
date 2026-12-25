@@ -25,6 +25,7 @@ import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
+import 'package:koksha/ui/kit/app_video_tile.dart';
 import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
 import 'package:koksha/ui/theme/themes.dart';
 
@@ -613,11 +614,15 @@ void main() {
       EngineParticipant(identity: '$_me|A', local: true, micOn: true, screenOn: true),
       EngineParticipant(identity: 'Anna@example.org|A', micOn: true, screenOn: true, watching: true),
     ];
+    engine.watched['Anna@example.org|A'] = ScreenWatch.full;
     engine.changesForTest();
     await tester.pumpAndSettle();
     await shoot(tester, 'twostreams');
     await tap(find.byTooltip(_t('Side by side')));
     await shoot(tester, 'sidebyside');
+    await tap(find.byType(AppVideoTile).last);
+    await tap(find.byTooltip(_t('Shrink into the grid')));
+    await shoot(tester, 'streamgrid');
     await tap(find.text(_t('Chats')));
     await tap(find.byTooltip(_t('Hang up')).first);
     // The end of a call takes real time.

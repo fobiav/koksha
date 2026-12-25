@@ -1530,6 +1530,7 @@
   "accountDeleteErase": "Auch alle meine Nachrichten und Dateien bei allen löschen",
   "accountDeleteEraseHint": "Sonst bleiben sie mit „Gelöschtes Konto“ gekennzeichnet. Gerade ausgeschaltete Server holen es nach. Was andere auf ihrem Computer gespeichert haben, bleibt.",
   "accountDeleteOld": "Der Server ist dafür zu alt. Aktualisiere ihn zuerst.",
+  "callToGrid": "Zu den anderen verkleinern",
   "callSideBySide": "Nebeneinander",
   "callStripHide": "Andere ausblenden",
   "callStripShow": "Andere anzeigen",

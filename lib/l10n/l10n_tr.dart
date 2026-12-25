@@ -5175,6 +5175,9 @@ class L10nTr extends L10n {
       'Sunucu bunun için çok eski. Önce onu güncelle.';
 
   @override
+  String get callToGrid => 'Diğerlerinin yanına küçült';
+
+  @override
   String get callSideBySide => 'Yan yana';
 
   @override

@@ -1530,6 +1530,7 @@
   "accountDeleteErase": "Borrar también todos mis mensajes y archivos para todos",
   "accountDeleteEraseHint": "Si no, quedarán firmados como «Cuenta eliminada». Los servidores apagados lo harán al volver. Lo que la gente guardó en su ordenador se queda.",
   "accountDeleteOld": "El servidor es demasiado antiguo. Actualízalo primero.",
+  "callToGrid": "Reducir junto a los demás",
   "callSideBySide": "Lado a lado",
   "callStripHide": "Ocultar a los demás",
   "callStripShow": "Mostrar a los demás",
