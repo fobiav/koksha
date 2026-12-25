@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_drag_select.dart';
+import 'app_press_area.dart';
+import 'middle.dart';
 
 /// An equalizer point: around [hz] the sound changes by [gain] dB; the bigger
 /// [q], the narrower the place.
@@ -326,12 +328,14 @@ class AppFrequencyLegend extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 6,
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              AppCrisp(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
               ),
-              Text(label, style: t.text.caption.copyWith(color: t.colors.textMuted)),
+              AppLine(label, style: t.text.caption.copyWith(color: t.colors.textMuted)),
             ],
           ),
       ],

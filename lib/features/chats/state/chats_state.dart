@@ -217,21 +217,6 @@ class LastRooms extends Notifier<Map<bool, String>> {
 
 final lastRoomsProvider = NotifierProvider<LastRooms, Map<bool, String>>(LastRooms.new);
 
-/// A request to show a message in the chat timeline (a reply, a pinned one).
-class JumpTarget extends Notifier<String?> {
-  JumpTarget(this.roomId);
-
-  final String roomId;
-
-  @override
-  String? build() => null;
-
-  void go(String eventId) => state = eventId;
-  void done() => state = null;
-}
-
-final jumpProvider = NotifierProvider.family<JumpTarget, String?, String>(JumpTarget.new);
-
 /// Who is typing in the room.
 class TypingController extends Notifier<List<String>> {
   TypingController(this.roomId);

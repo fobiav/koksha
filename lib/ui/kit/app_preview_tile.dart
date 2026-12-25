@@ -6,6 +6,7 @@ import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_text.dart';
+import 'middle.dart';
 
 /// A selectable tile with a picture and caption (screens and windows to share).
 class AppPreviewTile extends StatelessWidget {
@@ -64,7 +65,7 @@ class AppPreviewTile extends StatelessWidget {
               ),
             ),
             SizedBox(height: t.space.xs),
-            Text(
+            AppLine(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

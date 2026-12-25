@@ -78,12 +78,14 @@ final flashWindowProvider = Provider<void Function()>(
   },
 );
 
-/// Open the chat of a notification or card.
+/// Open the chat of a notification or card at the new message. A stream in full screen would hide it.
 void openNotified(Ref ref, String payload) {
+  ref.read(fullscreenStreamProvider.notifier).set(null);
   if (payload.startsWith(secretPayload)) {
     ref.read(selectedSecretProvider.notifier).select(payload.substring(secretPayload.length));
   } else {
     ref.read(selectedRoomProvider.notifier).select(payload);
+    ref.read(jumpProvider(payload).notifier).goToNewest();
   }
   ref.read(noticesProvider.notifier).clearFor(payload);
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_tooltip.dart';
 
 /// Connection quality as bars, like on a phone: [level] from 0 (no connection)
 /// to 3.
@@ -40,6 +41,6 @@ class AppQualityBars extends StatelessWidget {
         ],
       ),
     );
-    return tooltip == null ? bars : Tooltip(message: tooltip, child: bars);
+    return tooltip == null ? bars : AppTooltip(message: tooltip, child: bars);
   }
 }

@@ -7,6 +7,7 @@ import 'app_icon.dart';
 import 'app_idle.dart';
 import 'app_long_press.dart';
 import 'app_quality_bars.dart';
+import 'middle.dart';
 
 /// A button on a call tile (seen on hover).
 class AppTileTool {
@@ -155,13 +156,13 @@ class _AppVideoTileState extends State<AppVideoTile> {
                             final side = box.biggest.shortestSide;
                             // A stream is not a person: its icon.
                             if (w.icon case final icon? when w.around == null) {
-                              return Icon(icon, size: (side * 0.3).clamp(20, 56).toDouble(), color: c.textMuted);
+                              return Icon(icon, size: (side * 0.3).clamp(20, 56).roundToDouble(), color: c.textMuted);
                             }
                             final avatar = AppAvatar(
                               name: w.name,
                               seed: w.seed,
                               image: w.image,
-                              size: (side * 0.46).clamp(24, 80).toDouble(),
+                              size: (side * 0.46).clamp(24, 80).roundToDouble(),
                             );
                             return w.around?.call(avatar) ?? avatar;
                           },
@@ -192,7 +193,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
                         children: [
                           if (w.icon != null) Icon(w.icon, size: 14, color: _onStage),
                           Flexible(
-                            child: Text(
+                            child: AppLine(
                               w.name,
                               style: t.text.caption.copyWith(color: _onStage),
                               maxLines: 1,
@@ -218,7 +219,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
-                  child: Text(w.note!, style: t.text.caption.copyWith(color: _onStage)),
+                  child: AppLine(w.note!, style: t.text.caption.copyWith(color: _onStage)),
                 ),
               ),
             ),
@@ -249,7 +250,9 @@ class _AppVideoTileState extends State<AppVideoTile> {
       ),
     );
     return MouseRegion(
-      cursor: w.onTap != null || w.onMenu != null ? SystemMouseCursors.click : MouseCursor.defer,
+      cursor: w.onTap != null || (w.onMenu != null && w.video == null && w.action == null)
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: tile,
@@ -261,29 +264,24 @@ class _AppVideoTileState extends State<AppVideoTile> {
 
   Widget _tool(AppTileTool x) => Builder(builder: (context) => _toolButton(context, x));
 
-  Widget _toolButton(BuildContext context, AppTileTool x) => Tooltip(
-    message: x.tooltip,
-    child: Material(
-      type: MaterialType.transparency,
-      child: AppInk(
-        borderRadius: BorderRadius.circular(6),
-        onTap: switch (x.onMenu) {
-          final menu? => () {
-            final box = context.findRenderObject()! as RenderBox;
-            menu(box.localToGlobal(Offset(0, box.size.height + 4)));
-          },
-          null => x.onPressed,
-        },
-        child: SizedBox.square(
-          dimension: 30,
-          child: Icon(
-            x.icon,
-            size: 18,
-            color: x.active
-                ? context.tokens.colors.accent
-                : _onStage.withValues(alpha: x.onPressed == null && x.onMenu == null ? 0.5 : 1),
-          ),
-        ),
+  Widget _toolButton(BuildContext context, AppTileTool x) => AppInk(
+    borderRadius: BorderRadius.circular(6),
+    tooltip: x.tooltip,
+    onTap: switch (x.onMenu) {
+      final menu? => () {
+        final box = context.findRenderObject()! as RenderBox;
+        menu(box.localToGlobal(Offset(0, box.size.height + 4)));
+      },
+      null => x.onPressed,
+    },
+    child: SizedBox.square(
+      dimension: 30,
+      child: Icon(
+        x.icon,
+        size: 18,
+        color: x.active
+            ? context.tokens.colors.accent
+            : _onStage.withValues(alpha: x.onPressed == null && x.onMenu == null ? 0.5 : 1),
       ),
     ),
   );

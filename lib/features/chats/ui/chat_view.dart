@@ -196,7 +196,13 @@ class _ChatViewState extends ConsumerState<ChatView> {
         final id = mounted ? ref.read(jumpProvider(widget.roomId)) : null;
         if (id == null) return;
         ref.read(jumpProvider(widget.roomId).notifier).done();
-        _jumpTo(id);
+        if (ref.read(untouchedRoomProvider) == widget.roomId) ref.read(untouchedRoomProvider.notifier).touch();
+        final newest = ref.read(timelineProvider(widget.roomId)).value?.items.lastOrNull?.id;
+        if (id != JumpTarget.newest) {
+          _jumpTo(id);
+        } else if (newest != null) {
+          _jumpTo(newest);
+        }
       });
     }
     final channel = room?.kind == RoomKind.channel;
@@ -253,43 +259,36 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final nameBlock = Align(
       alignment: Alignment.centerLeft,
       child: AppHover(
-        enabled: peer != null && !room!.peerDeleted || room?.kind == RoomKind.group || hasMedia,
         borderRadius: BorderRadius.circular(context.tokens.radii.s),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: peer != null && !room!.peerDeleted
-              ? () => showPersonCard(context, ref, peer)
-              : room?.kind == RoomKind.group
-              ? () => showMembersDialog(context, ref, room!)
-              : hasMedia
-              ? () => showRoomMediaDialog(context, ref, room!)
-              : null,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (room != null) ...[
-                if (channel)
-                  AppIcon(
-                    room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel,
-                    tone: AppIconTone.muted,
-                  )
-                else
-                  RoomAvatar(room: room, title: title, size: t.touch ? 40 : 32),
-                const AppGap.s(),
-              ],
-              Flexible(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
-                    if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
-                  ],
-                ),
-              ),
+        onTap: peer != null && !room!.peerDeleted
+            ? () => showPersonCard(context, ref, peer)
+            : room?.kind == RoomKind.group
+            ? () => showMembersDialog(context, ref, room!)
+            : hasMedia
+            ? () => showRoomMediaDialog(context, ref, room!)
+            : null,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (room != null) ...[
+              if (channel)
+                AppIcon(room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel, tone: AppIconTone.muted)
+              else
+                RoomAvatar(room: room, title: title, size: t.touch ? 40 : 32),
+              const AppGap.s(),
             ],
-          ),
+            Flexible(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
+                  if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

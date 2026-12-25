@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
-import 'app_long_press.dart';
+import 'app_hover.dart';
+import 'app_icon.dart';
 
 /// A square icon button with a tooltip.
 class AppIconButton extends StatefulWidget {
@@ -35,7 +36,7 @@ class AppIconButton extends StatefulWidget {
   final double size;
   final double iconSize;
 
-  /// Icon in the accent colour ("Send").
+  /// The main icon of its place ("Send"): bright in every theme.
   final bool accent;
 
   /// Off, and it matters (microphone, sound): a red icon.
@@ -62,39 +63,35 @@ class _AppIconButtonState extends State<AppIconButton> {
         : widget.size < 32
         ? widget.size + 8
         : t.tapHeight(widget.size, 44);
-    final iconSize = t.touch ? widget.iconSize * 1.15 : widget.iconSize;
-    final bg = widget.active ? c.active : (_hover && enabled ? c.hover : c.hover.withValues(alpha: 0));
+    final iconSize = centredIcon(context, box: size, icon: t.touch ? widget.iconSize * 1.15 : widget.iconSize);
     final fg = widget.danger
         ? c.danger
         : widget.accent && enabled
-        ? c.accent
+        ? c.accentStrong
         : widget.active
         ? c.textStrong
         : (!enabled ? c.textFaint : (_hover ? c.text : c.textMuted));
-
-    final button = Semantics(
+    final radius = BorderRadius.circular(t.touch ? size : t.radii.s);
+    return Semantics(
       button: true,
       label: widget.tooltip,
-      child: MouseRegion(
-        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: AppLongPress(
-          onMenu: widget.onMenu,
-          child: GestureDetector(
-            onTap: widget.onPressed,
-            onSecondaryTapUp: widget.onMenu == null ? null : (d) => widget.onMenu!(d.globalPosition),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              width: size,
-              height: size,
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.touch ? size : t.radii.s)),
-              child: Icon(widget.icon, size: iconSize, color: fg),
-            ),
+      child: AppHover(
+        borderRadius: radius,
+        tooltip: widget.plain ? null : widget.tooltip,
+        onTap: widget.onPressed,
+        onMenu: widget.onMenu,
+        onHover: (on) => setState(() => _hover = on),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: widget.active ? c.active : c.active.withValues(alpha: 0),
+            borderRadius: radius,
           ),
+          child: Icon(widget.icon, size: iconSize, color: fg),
         ),
       ),
     );
-    return widget.plain ? button : Tooltip(message: widget.tooltip, child: button);
   }
 }

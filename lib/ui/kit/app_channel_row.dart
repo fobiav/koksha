@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_long_press.dart';
+import 'middle.dart';
 
 /// A server channel row: icon and name, 32 points high.
 class AppChannelRow extends StatefulWidget {
@@ -56,7 +57,7 @@ class _AppChannelRowState extends State<AppChannelRow> {
           onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
           child: Container(
             height: t.tapHeight(32, 44),
-            margin: const EdgeInsets.only(bottom: 1),
+            margin: const EdgeInsets.symmetric(vertical: 2),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: w.selected ? c.active : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
@@ -71,7 +72,7 @@ class _AppChannelRowState extends State<AppChannelRow> {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
+                  child: AppLine(
                     w.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -114,7 +115,7 @@ class AppAddRow extends StatelessWidget {
             ),
             SizedBox(width: t.space.m),
             Expanded(
-              child: Text(label, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: AppLine(label, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ],
         ),

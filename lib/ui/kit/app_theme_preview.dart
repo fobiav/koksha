@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'app_theme_spot.dart';
+import 'middle.dart';
 
 /// A small mock-up of a part of the app in the same colours: shows what every
 /// colour of the group changes, even if that part is not on the screen now.
@@ -18,7 +19,7 @@ class AppThemePreview extends StatelessWidget {
     final l = L10n.of(context);
     final small = t.text.caption;
 
-    Widget text(String s, Color color, {bool bold = false}) => Text(
+    Widget text(String s, Color color, {bool bold = false}) => AppLine(
       s,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

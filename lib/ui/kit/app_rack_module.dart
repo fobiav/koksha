@@ -5,6 +5,7 @@ import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_level_meter.dart';
+import 'middle.dart';
 
 /// One module of a sound rack: a switch, a name, how strongly it works right now and its knobs, folded
 /// until needed.
@@ -60,7 +61,7 @@ class AppRackModule extends StatelessWidget {
                     AppIconButton(icon: AppIcons.power, tooltip: switchTooltip, accent: on, onPressed: onSwitch),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
+                      child: AppLine(
                         title,
                         style: t.text.bodyStrong.copyWith(color: on ? c.text : c.textMuted),
                         maxLines: 1,
@@ -79,7 +80,7 @@ class AppRackModule extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(note, style: t.text.caption),
+                    AppLine(note, style: t.text.caption),
                     const SizedBox(height: 10),
                     child,
                   ],
@@ -131,7 +132,7 @@ class AppReductionMeter extends StatelessWidget {
         ),
         SizedBox(
           width: 56,
-          child: Text(label, style: t.text.caption, textAlign: TextAlign.right, maxLines: 1),
+          child: AppLine(label, style: t.text.caption, textAlign: TextAlign.right, maxLines: 1),
         ),
       ],
     );
@@ -153,11 +154,11 @@ class AppRackLevel extends StatelessWidget {
     final t = context.tokens;
     return Row(
       children: [
-        SizedBox(width: 56, child: Text(name, style: t.text.caption, maxLines: 1)),
+        SizedBox(width: 56, child: AppLine(name, style: t.text.caption, maxLines: 1)),
         Expanded(child: AppLevelMeter(level: level)),
         SizedBox(
           width: 64,
-          child: Text(label, style: t.text.caption, textAlign: TextAlign.right, maxLines: 1),
+          child: AppLine(label, style: t.text.caption, textAlign: TextAlign.right, maxLines: 1),
         ),
       ],
     );

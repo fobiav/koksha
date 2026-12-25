@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_press_area.dart';
+import 'middle.dart';
 
 /// The "online" dot on an avatar.
 enum AppPresenceDot { online, idle, busy, dnd, offline }
@@ -115,38 +117,44 @@ class AppAvatar extends StatelessWidget {
         borderRadius: radius,
       ),
       child: icon != null
-          ? Icon(icon, size: size * 0.46, color: t.colors.onAccent)
-          : Text(
+          ? Icon(
+              icon,
+              size: centredIcon(context, box: size, icon: size * 0.46),
+              color: t.colors.onAccent,
+            )
+          : AppCentredText(
               initials,
               style: t.text.bodyStrong.copyWith(color: t.colors.onAccent, fontSize: size * 0.42, height: 1.2),
             ),
     );
     final p = presence;
-    if (p == null) return circle;
+    if (p == null) return AppCrisp(child: circle);
     final c = t.colors;
     final dotColor = presenceColor(p, c);
-    final dot = (size * 0.3).clamp(8.0, 16.0);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          circle,
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Container(
-              width: dot,
-              height: dot,
-              decoration: BoxDecoration(
-                color: dotColor,
-                shape: BoxShape.circle,
-                border: Border.all(color: c.surface, width: dot * 0.2),
+    final dot = (size * 0.3).clamp(8.0, 16.0).roundToDouble();
+    return AppCrisp(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            circle,
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: dot,
+                height: dot,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.surface, width: dot < 13 ? 2 : 3),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -165,19 +173,14 @@ class AppImageSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.tokens.colors;
     final radius = BorderRadius.circular(square ? size * 0.29 : size / 2);
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: c.surfaceRaised,
-        borderRadius: radius,
-        child: AppInk(
-          borderRadius: radius,
-          onTap: onPressed,
-          child: SizedBox.square(
-            dimension: size,
-            child: Icon(AppIcons.add, color: c.textMuted),
-          ),
-        ),
+    return AppInk(
+      color: c.surfaceRaised,
+      borderRadius: radius,
+      tooltip: tooltip,
+      onTap: onPressed,
+      child: SizedBox.square(
+        dimension: size,
+        child: Icon(AppIcons.add, color: c.textMuted),
       ),
     );
   }

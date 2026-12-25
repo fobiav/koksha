@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/features/contacts/ui/person_card.dart';
+import 'package:koksha/features/spaces/ui/members_column.dart';
 import 'package:koksha/features/spaces/ui/space_dialogs.dart';
 import 'package:koksha/features/spaces/ui/space_invite_card.dart';
 import 'package:koksha/ui/kit/kit.dart';
@@ -302,6 +305,21 @@ void main() {
     await tester.tap(find.text('Friends'));
     await tester.pumpAndSettle();
     expect(find.byType(AppMembersRail), findsOneWidget);
+    // An avatar opens the person, the strip stays.
+    await tester.tap(find.descendant(of: find.byType(AppMembersRail), matching: find.byTooltip('Bob')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PersonCard), findsOneWidget);
+    expect(find.byType(AppMembersRail), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    // The edge is pulled out and back.
+    final edge = find.byKey(const ValueKey('members edge'));
+    await tester.drag(edge, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(MembersColumn).last).width, 260);
+    await tester.drag(edge, const Offset(170, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Bob'), findsNothing);
     await tester.tap(find.byTooltip('Show the list with names'));
     await tester.pumpAndSettle();
     expect(find.text('ONLINE — 1'), findsOneWidget);

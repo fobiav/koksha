@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_hover.dart';
+import 'app_icon.dart';
+import 'app_press_area.dart';
+import 'middle.dart';
 
 /// A checkbox with a caption; the whole row is pressable. With an explanation
 /// (`description`) the caption is bold: switches in settings look like this.
@@ -24,45 +27,74 @@ class AppCheckbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final c = t.colors;
-    final box = SizedBox.square(
-      dimension: 18,
-      child: Checkbox(
-        // The value has just become known: it appears as it is, without the ticking animation.
-        key: ValueKey(onChanged == null),
-        value: value,
-        onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
-        activeColor: c.accent,
-        checkColor: c.onAccent,
-        side: BorderSide(color: c.borderStrong),
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+    final note = description;
+    // The note lies under the caption, so the box is level with the caption itself.
+    final title = Row(
+      children: [
+        _Box(on: value, enabled: onChanged != null),
+        const SizedBox(width: _gap),
+        if (leading != null) ...[leading!, SizedBox(width: t.space.s)],
+        Expanded(child: AppLine(label, style: note == null ? t.text.body : t.text.bodyStrong)),
+      ],
+    );
+    return Semantics(
+      checked: value,
+      enabled: onChanged != null,
+      child: AppInk(
+        borderRadius: BorderRadius.circular(t.radii.m),
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: note == null ? 6 : 7),
+          child: note == null
+              ? title
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    title,
+                    Padding(
+                      padding: const EdgeInsets.only(left: _Box.size + _gap),
+                      child: AppLine(note, style: t.text.caption),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
-    final note = description;
-    return AppInk(
-      borderRadius: BorderRadius.circular(t.radii.m),
-      onTap: onChanged == null ? null : () => onChanged!(!value),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: note == null ? 6 : 7),
-        child: Row(
-          crossAxisAlignment: note == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-          children: [
-            box,
-            const SizedBox(width: 10),
-            if (leading != null) ...[leading!, SizedBox(width: t.space.s)],
-            Expanded(
-              child: note == null
-                  ? Text(label, style: t.text.body)
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: t.text.bodyStrong),
-                        Text(note, style: t.text.caption),
-                      ],
-                    ),
-            ),
-          ],
+  }
+
+  static const _gap = 10.0;
+}
+
+/// Only the picture: the whole row is pressed.
+class _Box extends StatelessWidget {
+  const _Box({required this.on, required this.enabled});
+
+  static const size = 18.0;
+
+  final bool on;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.tokens.colors;
+    const time = Duration(milliseconds: 120);
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: AppCrisp(
+        child: AnimatedContainer(
+          duration: time,
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: on ? c.accent : c.accent.withValues(alpha: 0),
+            border: Border.all(color: on ? c.accent : c.borderStrong, width: 1.5),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: AnimatedScale(
+            duration: time,
+            scale: on ? 1 : 0,
+            child: Icon(AppIcons.sent, size: 12, color: c.onAccent),
+          ),
         ),
       ),
     );

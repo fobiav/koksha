@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_drag_shield.dart';
@@ -72,6 +73,7 @@ class _AppFloatingState extends State<AppFloating> {
         cursor: MouseCursor.defer,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down,
           onDoubleTap: widget.onDoubleTap,
           onPanUpdate: (d) => setState(() {
             final p = now();
@@ -101,6 +103,7 @@ class _AppFloatingState extends State<AppFloating> {
                           cursor: SystemMouseCursors.resizeUpLeftDownRight,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
+                            dragStartBehavior: DragStartBehavior.down,
                             onPanUpdate: (d) => setState(() {
                               final p = now();
                               _moving = fit((right: p.right, bottom: p.bottom, width: p.width - d.delta.dx));

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_hover.dart';
+import 'middle.dart';
 
 /// A theme card: a miniature chat in its colours and the title.
 class AppThemeCard extends StatelessWidget {
@@ -38,37 +39,32 @@ class AppThemeCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
+      child: AppInk(
         color: c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: selected ? c.accent : c.accent.withValues(alpha: 0), width: 2),
-        ),
-        child: AppInk(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  height: 54,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(color: colors.chatBackground, borderRadius: BorderRadius.circular(6)),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 5,
-                    children: [
-                      bubble(colors.bubbleTheirs, Alignment.centerLeft),
-                      bubble(colors.bubbleMine, Alignment.centerRight),
-                    ],
-                  ),
+        side: BorderSide(color: selected ? c.accent : c.accent.withValues(alpha: 0), width: 2),
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 54,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(color: colors.chatBackground, borderRadius: BorderRadius.circular(6)),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 5,
+                  children: [
+                    bubble(colors.bubbleTheirs, Alignment.centerLeft),
+                    bubble(colors.bubbleMine, Alignment.centerRight),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(label, style: t.text.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ],
-            ),
+              ),
+              const SizedBox(height: 6),
+              AppLine(label, style: t.text.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
           ),
         ),
       ),

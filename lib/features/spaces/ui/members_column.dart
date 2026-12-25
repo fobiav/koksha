@@ -21,8 +21,6 @@ import 'space_dialogs.dart';
 class MembersColumn extends ConsumerWidget {
   const MembersColumn({super.key, required this.spaceId, required this.wide});
 
-  static const wideWidth = 240.0;
-
   final String spaceId;
   final bool wide;
 
@@ -62,9 +60,12 @@ class MembersColumn extends ConsumerWidget {
         : PersonAvatar(address: m.address, name: m.displayName, size: size);
 
     if (!wide) {
-      Widget small(MemberItem m) => GestureDetector(
-        onSecondaryTapUp: (d) => menu(m, d.globalPosition),
-        child: Tooltip(message: m.displayName, child: avatar(m, 40)),
+      Widget small(MemberItem m) => AppHover(
+        circle: true,
+        tooltip: m.displayName,
+        onTap: m.address == me ? null : () => showPersonCard(context, ref, m.address),
+        onMenu: m.address == me ? null : (at) => menu(m, at),
+        child: avatar(m, 40),
       );
       return AppMembersRail(
         online: [for (final m in online) small(m)],
@@ -85,7 +86,7 @@ class MembersColumn extends ConsumerWidget {
       onMenu: m.address == me ? null : (at) => menu(m, at),
     );
     return Container(
-      width: wideWidth,
+      width: ref.watch(membersWidthProvider),
       color: t.colors.members,
       child: ListView(
         padding: const EdgeInsets.all(8),

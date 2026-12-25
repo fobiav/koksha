@@ -32,17 +32,17 @@ class AppPressable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = Semantics(
+    return Semantics(
       button: true,
       label: label,
       child: AppHover(
-        enabled: onPressed != null,
+        tooltip: tooltip,
         circle: circle,
         padding: padding,
         borderRadius: circle ? null : BorderRadius.circular(context.tokens.radii.s),
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onPressed, child: child),
+        onTap: onPressed,
+        child: child,
       ),
     );
-    return tooltip == null ? body : Tooltip(message: tooltip, child: body);
   }
 }

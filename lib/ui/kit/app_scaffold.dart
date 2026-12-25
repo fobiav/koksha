@@ -5,6 +5,7 @@ import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_window_panel.dart';
+import 'middle.dart';
 
 /// Screen skeleton: title, actions on the right and scrollable content. Inside
 /// [AppWindowPanel] there is also a cross on the right.
@@ -33,7 +34,7 @@ class AppScaffold extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(title, style: t.text.title, overflow: TextOverflow.ellipsis),
+                  child: AppLine(title, style: t.text.title, overflow: TextOverflow.ellipsis),
                 ),
                 ...actions,
                 if (close != null)

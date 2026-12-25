@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'capitals.dart';
+import 'middle.dart';
 
 /// Kind of text. Matches the styles in [AppTypography].
 enum AppTextStyle { display, title, heading, body, bodyStrong, muted, caption, section }
@@ -37,7 +38,7 @@ class AppText extends StatelessWidget {
       AppTextStyle.caption => t.caption,
       AppTextStyle.section => t.section,
     };
-    return Text(
+    return AppLine(
       style == AppTextStyle.section ? capitals(context, text) : text,
       style: s,
       maxLines: maxLines,

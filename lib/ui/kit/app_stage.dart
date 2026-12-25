@@ -9,6 +9,7 @@ import 'app_icon.dart';
 import 'app_idle.dart';
 import 'app_round_button.dart';
 import 'app_theme_spot.dart';
+import 'middle.dart';
 
 /// The call stage in the colours of the theme: tiles and a row of round buttons
 /// at the bottom. With `onResize` the bottom edge can be dragged.
@@ -65,16 +66,16 @@ class AppStage extends StatelessWidget {
   final ValueChanged<double>? onResize;
   final VoidCallback? onResizeEnd;
 
+  /// From the buttons to the bottom edge, the same whatever is on the stage.
+  static const _buttonsBottom = 14.0;
+
   @override
   Widget build(BuildContext context) {
     // On a phone always one row, smaller when it does not fit.
     final only = context.tokens.touch
         ? Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(mainAxisSize: MainAxisSize.min, spacing: 14, children: buttons),
-            ),
+            child: AppRoundRow(buttons: buttons),
           )
         : Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 8, children: buttons);
     final row = above == null ? only : Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [above!, only]);
@@ -100,65 +101,73 @@ class AppStage extends StatelessWidget {
       child: Container(
         color: dark ? const Color(0xFF000000) : colors.stage,
         height: height,
-        child: AppIdle(
-          enabled: over,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final h in header) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: h),
-              Expanded(
-                // The video stays the same widget however the stage looks.
-                key: const ValueKey('stage'),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    child,
-                    if (over && title != null)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: titleHeight,
-                        child: AppIdleFade(
-                          enabled: !titleStays,
-                          child: ColoredBox(color: dark ? const Color(0xB3000000) : colors.surface, child: title),
-                        ),
-                      ),
-                    if (notes.isNotEmpty)
-                      Builder(
-                        builder: (context) => AnimatedPositioned(
-                          duration: const Duration(milliseconds: 150),
-                          left: 12,
-                          top: 8 + (over && (titleStays || AppIdle.shownOf(context)) ? titleHeight : 0),
-                          child: IgnorePointer(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 4,
-                              children: [for (final n in notes) _note(context, n)],
+        // The edge that is dragged lies over the picture and takes no space.
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AppIdle(
+              enabled: over,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final h in header) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: h),
+                  Expanded(
+                    // The video stays the same widget however the stage looks.
+                    key: const ValueKey('stage'),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        child,
+                        if (over && title != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 0,
+                            height: titleHeight,
+                            child: AppIdleFade(
+                              enabled: !titleStays,
+                              child: ColoredBox(color: dark ? const Color(0xB3000000) : colors.surface, child: title),
                             ),
                           ),
-                        ),
-                      ),
-                    if (over && buttons.isNotEmpty)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 12 + buttonsBottom,
-                        child: Center(child: AppIdleFade(child: row)),
-                      ),
-                  ],
-                ),
+                        if (notes.isNotEmpty)
+                          Builder(
+                            builder: (context) => AnimatedPositioned(
+                              duration: const Duration(milliseconds: 150),
+                              left: 12,
+                              top: 8 + (over && (titleStays || AppIdle.shownOf(context)) ? titleHeight : 0),
+                              child: IgnorePointer(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 4,
+                                  children: [for (final n in notes) _note(context, n)],
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (over && buttons.isNotEmpty)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: _buttonsBottom + buttonsBottom,
+                            child: Center(child: AppIdleFade(child: row)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (!over && buttons.isNotEmpty)
+                    Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, _buttonsBottom), child: row),
+                ],
               ),
-              if (!over && buttons.isNotEmpty) Padding(padding: EdgeInsets.all(onResize == null ? 14 : 8), child: row),
-              if (onResize case final resize?)
-                AppResizeEdge(
-                  axis: Axis.vertical,
-                  onDrag: resize,
-                  onEnd: () => onResizeEnd?.call(),
-                  child: SizedBox(height: context.tokens.touch ? 18 : 6),
-                ),
-            ],
-          ),
+            ),
+            if (onResize case final resize?)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: context.tokens.touch ? _buttonsBottom : 6,
+                child: AppResizeEdge(axis: Axis.vertical, onDrag: resize, onEnd: () => onResizeEnd?.call()),
+              ),
+          ],
         ),
       ),
     );
@@ -176,7 +185,7 @@ class AppStage extends StatelessWidget {
         children: [
           if (n.icon case final icon?)
             Icon(icon, size: 12, color: n.danger ? t.colors.danger : const Color(0xFFFFFFFF)),
-          Text(n.text, style: t.text.caption.copyWith(color: const Color(0xFFFFFFFF))),
+          AppLine(n.text, style: t.text.caption.copyWith(color: const Color(0xFFFFFFFF))),
         ],
       ),
     );
@@ -320,9 +329,9 @@ class AppStageMessage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
-            if (title case final x?) Text(x, style: t.display.copyWith(color: c.textStrong)),
+            if (title case final x?) AppLine(x, style: t.display.copyWith(color: c.textStrong)),
             ?top,
-            Text(
+            AppLine(
               text,
               style: t.body.copyWith(color: c.textMuted),
               textAlign: TextAlign.center,

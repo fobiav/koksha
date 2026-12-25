@@ -32,6 +32,7 @@ import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
 import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
+import '../test/support/icon_audit.dart';
 
 final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens');
 
@@ -353,11 +354,18 @@ FakeExtensions _extensions() =>
         ),
       ];
 
+/// Crooked icons on all the screens.
+final _uneven = <String>{};
+
 void main() {
   setUpAll(_loadFonts);
 
   Future<void> shoot(WidgetTester tester, String name) async {
     if (tester.takeException() case final e?) debugPrint('$name: $e');
+    auditIcons(tester).forEach(_uneven.add);
+    auditPresses(tester).forEach(_uneven.add);
+    auditGaps(tester).forEach((p) => _uneven.add('$name: $p'));
+    auditTexts(tester).forEach((p) => _uneven.add('$name: $p'));
     final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
     await tester.runAsync(() async {
       final image = await layer.toImage(Offset.zero & tester.view.physicalSize);
@@ -366,6 +374,8 @@ void main() {
       File('${_out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
   }
+
+  tearDownAll(() => debugPrint('Icons:\n${_uneven.join('\n')}'));
 
   testWidgets('pictures', (tester) async {
     debugDisableShadows = false;

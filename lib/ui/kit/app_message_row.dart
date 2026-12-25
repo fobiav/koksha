@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_icon.dart';
 import 'app_long_press.dart';
+import 'middle.dart';
 
 /// Look of the timeline: bubbles (direct chats and groups) or rows, as in
 /// Discord (server channels).
@@ -252,7 +253,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
                         left: 16 + shift,
                         top: 5,
                         width: 44,
-                        child: Text(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
+                        child: AppLine(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
                       ),
                   ],
                 ),
@@ -408,7 +409,7 @@ class AppMessageHead extends StatelessWidget {
         Flexible(
           child: AppSenderName(name, color: color, style: t.text.bodyStrong, onTap: onTap),
         ),
-        Text(time, style: t.text.caption.copyWith(color: t.colors.textFaint)),
+        AppLine(time, style: t.text.caption.copyWith(color: t.colors.textFaint)),
       ],
     );
   }
@@ -428,7 +429,7 @@ class AppSenderName extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final base = style ?? t.text.muted.copyWith(fontWeight: FontWeight.w600, height: 1.3);
-    final text = Text(
+    final text = AppLine(
       name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -470,9 +471,9 @@ class AppChannelIntro extends StatelessWidget {
             child: Icon(icon, size: 34, color: t.colors.textStrong),
           ),
           const SizedBox(height: 8),
-          Text(title, style: t.text.title),
+          AppLine(title, style: t.text.title),
           const SizedBox(height: 4),
-          Text(text, style: t.text.muted),
+          AppLine(text, style: t.text.muted),
         ],
       ),
     );

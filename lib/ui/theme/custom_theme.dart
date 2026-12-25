@@ -129,18 +129,13 @@ class CustomTheme {
       (c.bubbleText, c.bubbleMine),
       (c.bubbleText, c.bubbleTheirs),
       (c.onAccent, c.accent),
-    ].every((p) => _contrast(p.$1, p.$2) >= 2);
+    ].every((p) => contrastOf(p.$1, p.$2) >= 2);
     return readable ? next : on;
   }
 
   static const _grounds = {
     'background', 'surface', 'surfaceRaised', 'sidebar', 'panel', 'composer', 'members', 'menu', 'window', 'accent', //
   };
-
-  static double _contrast(Color a, Color b) {
-    final (x, y) = (Color.alphaBlend(a, b).computeLuminance(), b.computeLuminance());
-    return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
-  }
 
   CustomTheme _copy({
     Map<String, int>? colors,

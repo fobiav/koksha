@@ -7,6 +7,7 @@ import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_window_panel.dart';
+import 'middle.dart';
 
 /// A page in [AppNavPanel].
 class AppNavPage {
@@ -68,7 +69,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                   padding: const EdgeInsets.all(10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 2,
+                    spacing: 4,
                     children: [
                       for (final p in widget.pages)
                         _NavRow(
@@ -93,7 +94,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                 key: ValueKey(page.id),
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 children: [
-                  if (!narrow) ...[Text(page.label, style: t.text.title), const SizedBox(height: 14)],
+                  if (!narrow) ...[AppLine(page.label, style: t.text.title), const SizedBox(height: 14)],
                   page.builder(context),
                 ],
               );
@@ -115,7 +116,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                       const SizedBox(width: 8),
                     ],
                     Expanded(
-                      child: Text(
+                      child: AppLine(
                         narrow && page != null ? page.label : widget.title,
                         style: t.text.title,
                         maxLines: 1,
@@ -167,28 +168,25 @@ class _NavRow extends StatelessWidget {
     final c = t.colors;
     final color = danger ? c.danger : (selected ? c.textStrong : c.textMuted);
     final radius = BorderRadius.circular(t.radii.m);
-    return Material(
+    return AppInk(
       color: selected ? c.active : c.active.withValues(alpha: 0),
       borderRadius: radius,
-      child: AppInk(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10, vertical: t.touch ? 14 : 8),
-          child: Row(
-            children: [
-              Icon(icon, size: t.touch ? 23 : 18, color: color),
-              SizedBox(width: t.touch ? 20 : 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: (t.touch ? t.text.body : t.text.muted).copyWith(color: color, fontWeight: FontWeight.w500),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10, vertical: t.touch ? 14 : 8),
+        child: Row(
+          children: [
+            Icon(icon, size: t.touch ? 23 : 18, color: color),
+            SizedBox(width: t.touch ? 20 : 10),
+            Expanded(
+              child: AppLine(
+                label,
+                style: (t.touch ? t.text.body : t.text.muted).copyWith(color: color, fontWeight: FontWeight.w500),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

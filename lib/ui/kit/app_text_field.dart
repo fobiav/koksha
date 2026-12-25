@@ -12,6 +12,7 @@ import 'app_menu.dart';
 import 'app_selection_bar.dart';
 import 'app_spell.dart';
 import 'capitals.dart';
+import 'middle.dart';
 
 /// A small button inside a field at its right edge (the date in a search).
 class AppFieldAction extends StatelessWidget {
@@ -33,15 +34,13 @@ class AppFieldAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Tooltip(
-      message: tooltip,
-      child: AppInk(
-        onTap: onPressed,
-        circle: true,
-        child: Padding(
-          padding: EdgeInsets.all(t.touch ? 9 : 5),
-          child: Icon(icon, size: t.touch ? 20 : 17, color: active ? t.colors.accent : t.colors.textMuted),
-        ),
+    return AppInk(
+      tooltip: tooltip,
+      onTap: onPressed,
+      circle: true,
+      child: Padding(
+        padding: EdgeInsets.all(t.touch ? 9 : 5),
+        child: Icon(icon, size: t.touch ? 20 : 17, color: active ? t.colors.accent : t.colors.textMuted),
       ),
     );
   }
@@ -235,7 +234,7 @@ class _AppTextFieldState extends State<AppTextField> {
     final t = context.tokens;
     final c = t.colors;
     final style = w.round ? t.text.muted.copyWith(color: c.text) : t.text.body;
-    final (line, low) = _middleOf(context, style);
+    final (line, low) = middleOf(context, style);
     // Beside buttons a field of one line is as tall as they are.
     final gap = w.bare ? max(4.0, (40 - line) / 2) : (w.round ? 7.0 : t.space.s + 2);
     OutlineInputBorder border(Color color) => OutlineInputBorder(
@@ -247,7 +246,7 @@ class _AppTextFieldState extends State<AppTextField> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (w.label != null) ...[
-          Text(capitals(context, w.label!), style: t.text.section),
+          AppLine(capitals(context, w.label!), style: t.text.section),
           SizedBox(height: t.space.xs + 2),
         ],
         Focus(
@@ -280,17 +279,11 @@ class _AppTextFieldState extends State<AppTextField> {
                 visualDensity: w.bare ? VisualDensity.standard : null,
                 hintText: w.hint,
                 suffixIcon: w.password
-                    ? Tooltip(
-                        message: L10n.of(context).fieldShowPassword,
-                        child: AppInk(
-                          onTap: () => setState(() => _reveal = !_reveal),
-                          circle: true,
-                          child: Icon(
-                            _reveal ? AppIcons.hideOnline : AppIcons.showOnline,
-                            size: 18,
-                            color: c.textMuted,
-                          ),
-                        ),
+                    ? AppInk(
+                        tooltip: L10n.of(context).fieldShowPassword,
+                        onTap: () => setState(() => _reveal = !_reveal),
+                        circle: true,
+                        child: Icon(_reveal ? AppIcons.hideOnline : AppIcons.showOnline, size: 18, color: c.textMuted),
                       )
                     : w.actions.isEmpty
                     ? null
@@ -314,28 +307,12 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         if (error != null) ...[
           SizedBox(height: t.space.xs),
-          Text(error, style: t.text.caption.copyWith(color: c.danger)),
+          AppLine(error, style: t.text.caption.copyWith(color: c.danger)),
         ] else if (w.helper != null) ...[
           SizedBox(height: t.space.xs),
-          Text(w.helper!, style: t.text.caption.copyWith(color: c.textMuted)),
+          AppLine(w.helper!, style: t.text.caption.copyWith(color: c.textMuted)),
         ],
       ],
     );
   }
-}
-
-/// The height of a line and how much lower than its middle the letters lie: it
-/// differs from font to font.
-(double, double) _middleOf(BuildContext context, TextStyle style) {
-  final painter = TextPainter(
-    text: TextSpan(text: 'x', style: DefaultTextStyle.of(context).style.merge(style)),
-    textDirection: TextDirection.ltr,
-    textScaler: MediaQuery.textScalerOf(context),
-  )..layout();
-  final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-  // Between the middle of small letters and of capitals.
-  final letters = baseline - MediaQuery.textScalerOf(context).scale(style.fontSize!) * 0.32;
-  final result = (painter.height, (letters - painter.height / 2).clamp(-3.0, 3.0));
-  painter.dispose();
-  return result;
 }

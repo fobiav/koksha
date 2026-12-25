@@ -26,7 +26,7 @@ public class W : Form {
   }
   public string Info(){ int nc; DwmGetWindowAttribute(Handle,1,out nc,4); R g; return "nc "+nc+" region "+GetWindowRgnBox(Handle,out g); }
   static void Pump(int ms){ var s=Stopwatch.StartNew(); while(s.ElapsedMilliseconds<ms){ Application.DoEvents(); Thread.Sleep(2);} }
-  static void Click(int x,int y){ SetCursorPos(x,y); mouse_event(2,0,0,0,IntPtr.Zero); mouse_event(4,0,0,0,IntPtr.Zero); }
+  static void Press(int x,int y){ SetCursorPos(x,y); mouse_event(2,0,0,0,IntPtr.Zero); mouse_event(4,0,0,0,IntPtr.Zero); }
   int Bright(){ var b=new Bitmap(500,40,PixelFormat.Format24bppRgb); using(var g=Graphics.FromImage(b)) g.CopyFromScreen(40,40,0,0,b.Size); int n=0; for(int x=10;x<490;x+=6){ var c=b.GetPixel(x,10); if(c.R+c.G+c.B>420) n++; } b.Dispose(); return n*100/80; }
   public void Policy(int p){ DwmSetWindowAttribute(Handle,2,ref p,4); }
   public void Margin(int t){ var m=new R{L=0,T=0,Rr=t,B=0}; DwmExtendFrameIntoClientArea(Handle,ref m); }
@@ -37,7 +37,7 @@ public class W : Form {
   public static void Run(string name, Action<W> set, Action<W> after){
     var w=new W(); set(w); w.Show(); Pump(400); Console.WriteLine("== "+name); Console.WriteLine("  shown "+w.Info()); after(w); Pump(400); Console.WriteLine("  set "+w.Info());
     var o=new Form{StartPosition=FormStartPosition.Manual,Location=new Point(600,350),Size=new Size(200,200)}; o.Show(); Pump(200);
-    int worst=0; for(int i=0;i<4;i++){ Click(700,480); for(int k=0;k<10;k++){ Pump(20); worst=Math.Max(worst,w.Bright()); } Click(200,200); for(int k=0;k<10;k++){ Pump(20); worst=Math.Max(worst,w.Bright()); } }
+    int worst=0; for(int i=0;i<4;i++){ Press(700,480); for(int k=0;k<10;k++){ Pump(20); worst=Math.Max(worst,w.Bright()); } Press(200,200); for(int k=0;k<10;k++){ Pump(20); worst=Math.Max(worst,w.Bright()); } }
     w.Text="other"; Pump(100); worst=Math.Max(worst,w.Bright());
     Console.WriteLine("  worst "+worst+"%  "+w.Info());
     var t=Save(name); Console.WriteLine("IMG "+name); for(int i=0;i<t.Length;i+=2000) Console.WriteLine("B64 "+t.Substring(i,Math.Min(2000,t.Length-i)));

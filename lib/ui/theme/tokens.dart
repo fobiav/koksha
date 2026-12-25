@@ -153,6 +153,19 @@ class AppColors {
   /// Message field.
   Color get composer => _element('composer', surface);
 
+  /// An icon in the accent colour that has to catch the eye ("Send"): a pale or a gray accent is
+  /// moved away from the message field until it stands out, in one's own theme too.
+  Color get accentStrong {
+    if (HSLColor.fromColor(accent).saturation < 0.12) return textStrong;
+    final back = composer;
+    final to = back.computeLuminance() < 0.4 ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
+    for (var part = 0.0; part < 1; part += 0.05) {
+      final color = Color.lerp(accent, to, part)!;
+      if (contrastOf(color, back) >= 6) return color;
+    }
+    return textStrong;
+  }
+
   /// Members on the right.
   Color get members => _element('members', surface);
 
@@ -551,3 +564,9 @@ extension AppTokensContext on BuildContext {
 
 /// Sticker outline: white in any theme, it is sent with the picture.
 const stickerOutlineColor = Color(0xFFFFFFFF);
+
+/// How well a colour is seen on another one: from 1 (not at all) to 21 (black on white).
+double contrastOf(Color a, Color b) {
+  final (x, y) = (Color.alphaBlend(a, b).computeLuminance(), b.computeLuminance());
+  return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+}

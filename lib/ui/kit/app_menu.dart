@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'middle.dart';
 
 /// A context menu item.
 class AppMenuItem<T> {
@@ -272,7 +273,7 @@ class _MenuRowState extends State<_MenuRow> {
               SizedBox(width: t.touch ? 16 : t.space.s),
             ],
             Expanded(
-              child: Text(
+              child: AppLine(
                 i.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_long_press.dart';
+import 'middle.dart';
 
 /// A list row: an icon on the left, title, caption, something on the right. The
 /// right mouse button and a long press call [onMenu] with the point of the
@@ -39,7 +40,7 @@ class _AppListTileState extends State<AppListTile> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final bg = widget.selected ? c.active : (_hover ? c.hover : c.hover.withValues(alpha: 0));
+    final bg = widget.selected ? c.active : (_hover && widget.onTap != null ? c.hover : c.hover.withValues(alpha: 0));
     return MouseRegion(
       cursor: widget.onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hover = true),
@@ -61,9 +62,9 @@ class _AppListTileState extends State<AppListTile> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(widget.title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      AppLine(widget.title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
                       if (widget.subtitle != null)
-                        Text(widget.subtitle!, style: t.text.muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        AppLine(widget.subtitle!, style: t.text.muted, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ],
                   ),
                 ),

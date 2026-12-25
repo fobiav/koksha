@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_hover.dart';
-import 'app_long_press.dart';
+import 'middle.dart';
 
 /// A small plate button (reaction, label). `selected` means own/chosen.
 class AppChip extends StatelessWidget {
@@ -19,23 +19,18 @@ class AppChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return AppLongPress(
+    return AppInk(
       onMenu: onMenu,
-      child: GestureDetector(
-        onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
-        child: AppInk(
+      borderRadius: BorderRadius.circular(t.radii.pill),
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: 2),
+        decoration: BoxDecoration(
+          color: selected ? c.accent.withValues(alpha: 0.18) : c.surfaceRaised,
           borderRadius: BorderRadius.circular(t.radii.pill),
-          onTap: onTap,
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: 2),
-            decoration: BoxDecoration(
-              color: selected ? c.accent.withValues(alpha: 0.18) : c.surfaceRaised,
-              borderRadius: BorderRadius.circular(t.radii.pill),
-              border: Border.all(color: selected ? c.accent : c.border),
-            ),
-            child: Text(label, style: t.text.caption.copyWith(color: c.text)),
-          ),
+          border: Border.all(color: selected ? c.accent : c.border),
         ),
+        child: AppLine(label, style: t.text.caption.copyWith(color: c.text)),
       ),
     );
   }
@@ -55,28 +50,23 @@ class AppModeChip extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     final radius = BorderRadius.circular(14);
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: c.accent.withValues(alpha: 0.18),
-        borderRadius: radius,
-        child: AppInk(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                Icon(icon, size: 16, color: c.accent),
-                Text(
-                  label,
-                  style: t.text.muted.copyWith(color: c.accent, fontWeight: FontWeight.w600),
-                ),
-              ],
+    return AppInk(
+      color: c.accent.withValues(alpha: 0.18),
+      borderRadius: radius,
+      tooltip: tooltip,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            Icon(icon, size: 16, color: c.accent),
+            AppLine(
+              label,
+              style: t.text.muted.copyWith(color: c.accent, fontWeight: FontWeight.w600),
             ),
-          ),
+          ],
         ),
       ),
     );

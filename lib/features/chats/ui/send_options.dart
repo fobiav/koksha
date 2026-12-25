@@ -249,7 +249,7 @@ class ScheduledStrip extends ConsumerWidget {
     final l = L10n.of(context);
     final next = items.reduce((a, b) => a.sendAt <= b.sendAt ? a : b);
     final text = next.text?.isNotEmpty == true ? next.text! : (next.hasAttachments ? l.msgFile : l.scheduledUnreadable);
-    return Tooltip(
+    return AppTooltip(
       message: l.scheduledCount(items.length),
       child: AppListTile(
         dense: true,

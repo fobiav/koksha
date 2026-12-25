@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'app_tooltip.dart';
+import 'middle.dart';
 
 /// Lenses of a phone camera over the video: a circle for every [stops], the one
 /// that is on shows the exact zoom. [onFlip] changes the side.
@@ -55,7 +57,7 @@ class AppZoomBar extends StatelessWidget {
             circle(
               on: s == current,
               onTap: () => onZoom(s),
-              child: Text(
+              child: AppLine(
                 s == current ? '${_short(zoom)}×' : _short(s),
                 style: t.text.caption.copyWith(
                   color: s == current ? t.colors.warning : white,
@@ -64,7 +66,7 @@ class AppZoomBar extends StatelessWidget {
               ),
             ),
         if (onFlip case final flip?)
-          Tooltip(
+          AppTooltip(
             message: flipTooltip,
             child: circle(
               onTap: flip,

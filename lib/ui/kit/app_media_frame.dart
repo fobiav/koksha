@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'middle.dart';
 
 /// A 16:9 frame for the camera picture; until there is one, an explanation on a
 /// dark background.
@@ -24,7 +25,7 @@ class AppMediaFrame extends StatelessWidget {
               Center(
                 child: Padding(
                   padding: EdgeInsets.all(t.space.l),
-                  child: Text(
+                  child: AppLine(
                     text,
                     textAlign: TextAlign.center,
                     style: t.text.muted.copyWith(color: const Color(0xFFB9BBBE)),

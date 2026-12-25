@@ -106,6 +106,9 @@ class HomeScreen extends ConsumerWidget {
           final panel = ref.watch(membersPanelProvider);
           final roomy = membersRoomy(context);
           final beside = box.maxWidth > 1100;
+          final membersShown = parent != null && panel.shown(roomy: roomy) && (roomy || beside);
+          final membersOver = parent != null && panel.wide && !beside;
+          final membersEdge = panel.wide ? ref.watch(membersWidthProvider) : AppMembersRail.width;
           return Stack(
             children: [
               Row(
@@ -118,13 +121,25 @@ class HomeScreen extends ConsumerWidget {
                       child: open ?? AppChatBackground(child: Center(child: AppText.muted(L10n.of(context).chatPick))),
                     ),
                   ),
-                  if (parent != null && panel.shown(roomy: roomy) && (roomy || beside))
-                    MembersColumn(spaceId: parent, wide: panel.wide && beside),
+                  if (membersShown) MembersColumn(spaceId: parent, wide: panel.wide && beside),
                 ],
               ),
               // In a medium window the list with names lies above the chat.
-              if (parent != null && panel.wide && !beside)
+              if (membersOver)
                 Positioned(right: 0, top: 0, bottom: 0, child: MembersColumn(spaceId: parent, wide: true)),
+              if (membersShown || membersOver)
+                Positioned(
+                  key: const ValueKey('members edge'),
+                  right: membersEdge - 3,
+                  top: 0,
+                  bottom: 0,
+                  width: 6,
+                  child: AppResizeEdge(
+                    axis: Axis.horizontal,
+                    onDrag: (d) => ref.read(membersPanelProvider.notifier).drag(d, strip: AppMembersRail.width),
+                    onEnd: ref.read(membersPanelProvider.notifier).drop,
+                  ),
+                ),
               // The stream being watched is visible in other chats too.
               const Positioned.fill(child: FloatingStream()),
               // The edge of the list, it can be dragged.

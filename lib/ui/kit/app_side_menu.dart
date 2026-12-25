@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// A menu sliding in from the left (the ☰ button). The rest of the window is
 /// dimmed, a press on it closes the menu.
@@ -75,7 +76,7 @@ class _AppSideMenuItemState extends State<AppSideMenuItem> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
+                child: AppLine(
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -103,30 +104,27 @@ class AppStatusButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return Material(
+    return AppInk(
       color: c.surfaceRaised,
       borderRadius: BorderRadius.circular(t.radii.m),
-      child: AppInk(
-        borderRadius: BorderRadius.circular(t.radii.m),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: presenceColor(dot, c), shape: BoxShape.circle),
-              ),
-              Text(
-                label,
-                style: t.text.caption.copyWith(color: c.textStrong, fontWeight: FontWeight.w600),
-              ),
-              Icon(AppIcons.chevronDown, size: 16, color: c.text),
-            ],
-          ),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: presenceColor(dot, c), shape: BoxShape.circle),
+            ),
+            AppLine(
+              label,
+              style: t.text.caption.copyWith(color: c.textStrong, fontWeight: FontWeight.w600),
+            ),
+            Icon(AppIcons.chevronDown, size: 16, color: c.text),
+          ],
         ),
       ),
     );

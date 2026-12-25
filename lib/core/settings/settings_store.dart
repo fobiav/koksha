@@ -120,6 +120,8 @@ class LayoutSize extends Notifier<double> {
     state = next.clamp(min, max);
   }
 
+  void set(double value) => state = value.clamp(min, max);
+
   /// The mouse was released: remember.
   void save() {
     _dragged = null;

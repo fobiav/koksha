@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use koksha_proto::account::MeResponse;
 use koksha_proto::encoding::{b64_decode, b64_encode};
+use koksha_proto::room::RoomKind;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -28,6 +29,9 @@ const DISMISSED_UNSENT: &str = "prefs.dismissed.unsent";
 pub(super) struct ChatPrefs {
     #[serde(default)]
     pub pinned: Vec<String>,
+    /// "Saved messages" are at the top unless the person has unpinned them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub saved_unpinned: bool,
     /// Muted until this time (ms); `0` means forever.
     #[serde(default)]
     pub muted: BTreeMap<String, i64>,
@@ -228,7 +232,16 @@ impl Client {
 
     /// Pin a chat at the top of the list or unpin it.
     pub async fn set_pinned(&self, room_id: &str, on: bool) -> CoreResult<()> {
+        let saved = self
+            .inner
+            .store
+            .room(room_id)?
+            .is_some_and(|r| r.kind == RoomKind::Saved);
         self.update_prefs(|p| {
+            if saved {
+                p.saved_unpinned = !on;
+                return;
+            }
             p.pinned.retain(|r| r != room_id);
             if on {
                 p.pinned.push(room_id.to_owned());

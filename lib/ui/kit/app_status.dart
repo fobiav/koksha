@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// Tone of a status message.
 enum AppStatusTone { success, warning, danger, info }
@@ -33,7 +34,7 @@ class AppStatus extends StatelessWidget {
           Icon(icon, size: 18, color: color),
           SizedBox(width: t.space.s),
           Flexible(
-            child: Text(text, style: t.text.body.copyWith(color: c.textStrong)),
+            child: AppLine(text, style: t.text.body.copyWith(color: c.textStrong)),
           ),
         ],
       ),

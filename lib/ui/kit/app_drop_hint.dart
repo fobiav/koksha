@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// Over the place where a file is dragged: "Drop to send".
 class AppDropHint extends StatelessWidget {
@@ -26,7 +27,7 @@ class AppDropHint extends StatelessWidget {
             spacing: 12,
             children: [
               Icon(AppIcons.drop, size: 48, color: t.colors.accent),
-              Text(text, style: t.text.heading, textAlign: TextAlign.center),
+              AppLine(text, style: t.text.heading, textAlign: TextAlign.center),
             ],
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/settings/ui/settings_screen.dart';
+import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:koksha/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +21,7 @@ void main() {
     expect(find.text('STATUS'), findsNothing);
     final store = c.read(settingsProvider.notifier);
     expect(store.valueOf(notificationsSetting), isTrue);
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(AppCheckbox).first);
     await tester.pumpAndSettle();
     expect(store.valueOf(notificationsSetting), isFalse);
 

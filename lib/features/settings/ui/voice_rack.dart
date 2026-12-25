@@ -133,7 +133,7 @@ class _Presets extends ConsumerWidget {
               onPressed: current is OwnPreset ? () => ref.read(ownPresetsProvider.notifier).remove(current.name) : null,
             ),
             const SizedBox(width: 6),
-            Tooltip(
+            AppTooltip(
               message: l.rackCompare,
               child: AppSegmented<bool>(
                 segments: const [AppSegment(false, 'A'), AppSegment(true, 'B')],

@@ -7,6 +7,7 @@ import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_long_press.dart';
 import 'app_menu.dart';
+import 'middle.dart';
 
 /// Full-screen picture viewer: paging with arrows, the ← → keys and swipes, a
 /// counter; Esc and a click past the picture close it. `itemBuilder` decides what to show.
@@ -158,7 +159,7 @@ class _AppLightboxState extends State<AppLightbox> {
                   right: t.space.s,
                   child: Row(
                     children: [
-                      Text(widget.counter(_index), style: t.text.body.copyWith(color: fg)),
+                      AppLine(widget.counter(_index), style: t.text.body.copyWith(color: fg)),
                       const Spacer(),
                       for (final a in widget.actions?.call(_index) ?? const <AppLightboxAction>[])
                         AppIconButton(icon: a.icon, tooltip: a.tooltip, onPressed: a.onPressed),

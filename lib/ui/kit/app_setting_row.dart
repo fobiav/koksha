@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'middle.dart';
 
 /// A settings row: title, explanation and a control on the right.
 class AppSettingRow extends StatelessWidget {
@@ -21,8 +22,11 @@ class AppSettingRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: t.text.bodyStrong),
-                if (description != null) ...[SizedBox(height: t.space.xs / 2), Text(description!, style: t.text.muted)],
+                AppLine(title, style: t.text.bodyStrong),
+                if (description != null) ...[
+                  SizedBox(height: t.space.xs / 2),
+                  AppLine(description!, style: t.text.muted),
+                ],
               ],
             ),
           ),

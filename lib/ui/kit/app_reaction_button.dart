@@ -7,6 +7,7 @@ import 'app_emoji_picker.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'middle.dart';
 
 /// The reaction at the corner of a message under the mouse, as in Telegram: a press sets the first
 /// of [emojis]; under the mouse a column of the others grows upwards.
@@ -91,7 +92,7 @@ class _AppReactionButtonState extends State<AppReactionButton> {
                   onTap: () => widget.onPicked(first),
                   child: SizedBox.square(
                     dimension: _small,
-                    child: Center(child: Text(first, style: t.text.body.copyWith(fontSize: 14, height: 1.2))),
+                    child: Center(child: AppLine(first, style: t.text.body.copyWith(fontSize: 14, height: 1.2))),
                   ),
                 ),
         ),
