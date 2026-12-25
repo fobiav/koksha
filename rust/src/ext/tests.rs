@@ -444,6 +444,22 @@ fn official_extensions_work() {
         .expect("fits");
     assert_eq!(b.next("look")["font"], "Nunito");
 
+    let stereo = "official/stereo";
+    b.ext.event(stereo, "button", json!("menu"));
+    assert_eq!(b.next("window")["title"], "Стерео микрофон");
+    b.ext.event(stereo, "call", json!({"active": true}));
+    // Around the head: there is every side in one turn, never right by the ear.
+    let places: Vec<Value> = std::iter::repeat_with(|| b.next("voice"))
+        .filter(|v| !v.is_null())
+        .take(75)
+        .collect();
+    let pans = || places.iter().filter_map(|v| v["pan"].as_f64());
+    assert!(pans().fold(0.0, f64::max) > 0.9 && pans().fold(0.0, f64::min) < -0.9);
+    assert!(places.iter().all(|v| v["distance"].as_f64() > Some(0.2)));
+    b.ext.event(stereo, "call", json!({"active": false}));
+    while !b.next("voice").is_null() {}
+    b.ext.event(stereo, "close", Value::Null);
+
     let rage = "official/ragemode";
     b.ext
         .set_value(rage, "style", json!("blast"))

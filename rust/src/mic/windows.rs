@@ -107,6 +107,9 @@ unsafe extern "system" fn on_process(
     for (_, queue) in lock(&TAPS).iter() {
         lock(queue).push_mono(samples, WEBRTC_FULL, samples.len() as u32 * 100);
     }
+    if crate::stereo::feed(samples, WEBRTC_FULL) {
+        samples.fill(0.0);
+    }
 }
 
 /// The loudest sample sent to the call since the last poll (`f32` as bits).

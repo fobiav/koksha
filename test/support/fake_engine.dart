@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/voice_place.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -72,6 +73,14 @@ class FakeEngine implements CallEngine {
   @override
   Future<void> openMicrophone() async {
     if (micError case final e?) throw e;
+  }
+
+  VoicePlace? place;
+
+  @override
+  Future<bool> setVoicePlace(VoicePlace? place) async {
+    this.place = place;
+    return true;
   }
 
   @override

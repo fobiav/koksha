@@ -12,6 +12,9 @@
 // PulseAudio microphone (`mic_a`, `mic_b`) and an own output (`out_a`, `out_b`): record the outputs
 // and compare them with the microphones.
 //
+// `KOKSHA_SMOKE_EARS=<ears.exe>` (Windows): A moves around, `tool/ears.cpp` listens to what B really
+// plays; the microphone that is off must not be heard from any place.
+//
 // The microphone must give some sound (for example, a tone in a PulseAudio null sink). The result
 // goes to the file from KOKSHA_SMOKE_OUT; the exit code is 0 or 1.
 // With `KOKSHA_SMOKE_CLOSE=1` the window is closed at the end like the one of the app, with all the
@@ -31,6 +34,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
+import 'package:koksha/core/calls/voice_place.dart';
 import 'package:koksha/core/log.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/rust/bridge/frb_generated.dart';
@@ -44,6 +48,8 @@ import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
 import '../test/support/fake_microphone.dart';
 
+/// What tells how loud both channels of a program are.
+final _ears = Platform.environment['KOKSHA_SMOKE_EARS'];
 final _talk = Platform.environment['KOKSHA_SMOKE_TALK'] != null;
 final _log = StringBuffer();
 var _failed = false;
@@ -150,6 +156,7 @@ class _Person {
 
   final String user;
   final Socket socket;
+  int pid = 0;
   Set<String> hears = {};
   final _running = <int, Completer<void>>{};
   int _last = 0;
@@ -172,6 +179,11 @@ class _Person {
 
   /// The cursor goes out of the picture of the own stream or back into it.
   Future<void> cursor(bool shown) => _command(shown ? 'cursor' : 'no cursor');
+
+  /// The voice goes to `pan distance` or, with an empty text, back to normal.
+  Future<void> place(String at) => _command('place', at);
+
+  Future<void> turnMicrophone() => _command('mic');
 
   Future<void> watch(String user) => _command('watch', user);
 
@@ -293,7 +305,7 @@ Future<void> _participant(String user, int port) async {
       clientProvider.overrideWithValue(client),
       soundPlayerProvider.overrideWithValue(FakeSounds()),
       callCipherProvider.overrideWithValue(FakeCipher()),
-      microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
+      if (_ears == null) microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
     ],
   );
   // The tone in the microphone is steady, noise suppression would remove it.
@@ -307,10 +319,12 @@ Future<void> _participant(String user, int port) async {
   if (Platform.environment['KOKSHA_SMOKE_CODEC'] case final name?) {
     box.read(settingsProvider.notifier).set(screenCodecSetting, ScreenCodec.values.byName(name));
   }
+  // One microphone hears everything that is played here: only B plays, and quietly.
+  if (_ears != null) box.read(settingsProvider.notifier).set(callVolumeSetting, user == 'b@x' ? 25 : 0);
   box.listen(activeCallProvider, (_, _) {});
   await appLog.open('${Directory.systemTemp.path}/koksha-smoke-${user.split('@').first}');
   final ctl = box.read(activeCallProvider.notifier);
-  socket.tell({'t': 'hello', 'user': user});
+  socket.tell({'t': 'hello', 'user': user, 'pid': pid});
   Timer.periodic(const Duration(milliseconds: 30), (_) {
     socket.tell({
       't': 'hears',
@@ -376,6 +390,17 @@ Future<void> _participant(String user, int port) async {
         unawaited(run(ctl.setScreenCursor(true)));
       case 'no cursor':
         unawaited(run(ctl.setScreenCursor(false)));
+      case 'place':
+        final at = m['user']! as String;
+        final place = switch (at.split(' ').map(double.tryParse).toList()) {
+          [final pan?, final distance?] => VoicePlace(pan: pan, distance: distance),
+          _ => null,
+        };
+        box.read(voicePlaceProvider.notifier).set('smoke', place);
+        unawaited(run(Future.value()));
+      case 'mic':
+        box.read(selfAudioProvider.notifier).toggleMic();
+        unawaited(run(Future.value()));
       case 'watch':
         unawaited(run(ctl.watchScreen('${m['user']}|D', ScreenWatch.full)));
       case 'listen':
@@ -424,7 +449,7 @@ Future<void> _run() async {
     _Person? person;
     s.told.listen((m) {
       if (person case final p?) return server.handle(p, m);
-      server.people.add(person = _Person(m['user']! as String, s));
+      server.people.add(person = _Person(m['user']! as String, s)..pid = m['pid']! as int);
       if (server.people.length == 3) all.complete();
     });
   });
@@ -459,6 +484,7 @@ Future<void> _run() async {
   await timed('B joins', b.join());
   if (_talk) return Future<void>.delayed(const Duration(seconds: 20));
   await _heard('two people', server);
+  if (_ears case final ears?) return _places(a, b, ears);
   await timed('C joins', c.join());
   await _heard('three people', server);
   if (int.tryParse(Platform.environment['KOKSHA_SMOKE_HURRY'] ?? '') case final times?) {
@@ -554,6 +580,47 @@ Future<void> _hurry(_Person who, int times) async {
   // The very last join must win: nothing from the calls hung up before may get in its way.
   await who.leave();
   await who.join().timeout(const Duration(seconds: 3), onTimeout: () => throw StateError('the last join is stuck'));
+}
+
+/// Where B really hears A from.
+Future<void> _places(_Person a, _Person b, String ears) async {
+  Future<void> check(String what, bool Function(double left, double right) right) async {
+    // A place takes a moment to get through the network.
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    final r = await Process.run(ears, ['${b.pid}', '3000']);
+    final said = (r.stdout as String).trim();
+    final [left, other, ...] = [...said.split(' ').map(double.tryParse), null, null];
+    final ok = left != null && other != null && right(left, other);
+    _failed |= !ok;
+    _say('${ok ? 'ok  ' : 'FAIL'} $what: left, right, dB: $said ${r.stderr}');
+  }
+
+  bool same(double l, double r) => l > -60 && (l - r).abs() < 1.5;
+  bool silent(double l, double r) => l < -75 && r < -75;
+  await check('as usual', same);
+  await a.place('-1 0');
+  await check('at the left ear', (l, r) => l > -60 && l - r > 8);
+  await a.place('1 0');
+  await check('at the right ear', (l, r) => r > -60 && r - l > 8);
+  await a.turnMicrophone();
+  await check('the microphone is off', silent);
+  await a.place('-1 0');
+  await check('the microphone is off and the voice is moved', silent);
+  await a.turnMicrophone();
+  await check('the microphone is on again, at the left ear', (l, r) => l > -60 && l - r > 8);
+  await a.place('');
+  await check('as usual again', same);
+  await a.turnMicrophone();
+  await a.place('1 0');
+  await check('moved while the microphone is off', silent);
+  await a.turnMicrophone();
+  await check('and then turned on', (l, r) => r > -60 && r - l > 8);
+  await b.leave();
+  await b.join();
+  await check('B left and came back', (l, r) => r > -60 && r - l > 8);
+  await a.leave();
+  await a.join();
+  await check('A left and came back', (l, r) => r > -60 && r - l > 8);
 }
 
 Future<void> _moves(String what, _Person person) async {

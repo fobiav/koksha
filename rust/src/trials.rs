@@ -20,6 +20,8 @@ const TRIALS: &str = concat!(
     "WebRTC-Aec3TransparentModeHmm/Enabled/",
     // A frame of a stream is shown as soon as it is decoded.
     "WebRTC-ForcePlayoutDelay/min_ms:0,max_ms:0/",
+    // The voice of a person may come in stereo; without this the two channels are made one.
+    "WebRTC-Audio-OpusDecodeStereoByDefault/Enabled/",
     // One round trip less when connecting.
     "WebRTC-IceHandshakeDtls/Enabled/",
 );
@@ -27,10 +29,27 @@ const TRIALS: &str = concat!(
 /// `portable::string` of libwebrtc (`base/portable.h`).
 #[cfg(any(windows, target_os = "linux"))]
 #[repr(C)]
-struct PortableString {
+pub struct PortableString {
     short: [u8; 48],
     long: *const u8,
     len: usize,
+}
+
+#[cfg(windows)]
+impl PortableString {
+    /// A string that owns no memory; `None`: too long for that.
+    pub fn short(s: &str) -> Option<Self> {
+        let mut short = [0; 48];
+        // A zero ends it.
+        short[..47]
+            .get_mut(..s.len())?
+            .copy_from_slice(s.as_bytes());
+        Some(Self {
+            short,
+            long: std::ptr::null(),
+            len: s.len(),
+        })
+    }
 }
 
 /// `RTCFieldTrials::InitFieldTrialsFromString(const string&)`.

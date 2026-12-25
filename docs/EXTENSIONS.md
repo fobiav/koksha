@@ -60,6 +60,7 @@ Any text (`name`, `description`, `title`, `about`) is a string or several langua
 | Permission | Gives |
 | --- | --- |
 | `look` | `app.look`, `app.effect`, `app.feel` |
+| `voice` | `app.voice`: where the others hear the voice of the person from in a call. The voice itself is not given |
 | `chat.action` | the message in whose menu the person has pressed the item of the extension |
 | `chat.read` | the `message` event: new messages of the chats the person has chosen |
 | `chat.react` | `chat.react` in the chosen chats, in the name of the person |
@@ -125,6 +126,7 @@ Runs once when the extension is turned on.
 | `app.look(look)` | repaints the app; `app.look(null)` puts everything back |
 | `app.effect(effect)` | flying emoji over the app; `null` stops them |
 | `app.feel(feel)` | the app answers what the person does with letters, shaking and sounds; `null` turns it off |
+| `app.voice({ pan, distance })` | moves the voice of the person in a call; `null` puts it back |
 
 ### Windows
 
@@ -224,6 +226,19 @@ app.feel({
 - `fly`: `up`, `hearts`, `jump`, `flame`, `tears`, `rage`, `confetti`, `splat`.
 - Letters and signs beyond the font of the game are drawn as they are. If the person has asked the system for less motion, nothing shakes or flashes.
 
+### The place of the voice
+
+Needs `voice`. In a call the others hear the person from the left, from the right or from afar.
+
+```js
+app.voice({ pan: -1, distance: 0 });   // pan: -1 the left ear … 1 the right one; distance: 0 close … 1 far
+app.voice(null);                       // as usual
+```
+
+- The app moves the voice to a new place smoothly, so for a voice that walks around a timer of 50–100 ms is enough.
+- It works in the app for Windows; elsewhere nothing happens. The others hear it on computers, a phone plays one channel.
+- The last place stays until the next one, so call `app.voice(null)` when it is over. The microphone is still turned on and off only by the person.
+
 ## `koksha.chat((chat) => { … })`
 
 Runs for each chat separately, when something happens there. `chat.kind` is `dm`, `group`, `channel` or `saved`. The name of the chat and its members are not given.
@@ -259,7 +274,7 @@ Runs for each chat separately, when something happens there. `chat.kind` is `dm`
 
 ## Limits
 
-In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows, effects and feels, 300 writes to storage. Over the limit a call throws an error.
+In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows, effects, feels and places of the voice, 300 writes to storage. Over the limit a call throws an error.
 
 One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB.
 
@@ -286,4 +301,4 @@ A file can simply be sent to someone. To let anyone install it, open the page of
 - The code can be read by anyone. Do not keep passwords or keys of sites in it: ask for a key in `settings`.
 - An administrator of a server can withdraw a harmful extension: it is turned off for everyone there.
 
-More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).
+More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [stereo microphone](../rust/extensions/stereo.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).

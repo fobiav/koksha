@@ -2,51 +2,52 @@ name: tmp
 on:
   push:
     branches: [claude/project-thread-q66qki]
-    paths: ['tmp_*.ps1', 'tmp_duck/**']
-env:
-  FLUTTER_VERSION: 3.50.3
+    paths: ['.github/workflows/tmp.yml']
 jobs:
-  duck:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - shell: powershell
-        run: |
-          Start-Service audiosrv
-          git clone -q --depth 1 https://github.com/LABSN/sound-ci-helpers
-          powershell sound-ci-helpers/windows/setup_sound.ps1
-      - uses: ilammy/msvc-dev-cmd@v1
-      - run: cl /nologo /std:c++17 /EHsc tmp_duck/duck.cpp /Fe:duck.exe && duck.exe
-        shell: cmd
-  tiny:
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - shell: powershell
-        run: ./tmp_tiny.ps1
-  frame:
+  stereo:
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        id: app
-        with:
-          path: build/windows/x64/runner/Release
-          key: tmpapp-${{ hashFiles('lib/core/windows/*.dart', 'rust/src/protect.rs', 'windows/**', 'rust/src/input/*') }}
       - uses: subosito/flutter-action@v2
-        if: steps.app.outputs.cache-hit != 'true'
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: 3.50.3
           channel: stable
           cache: true
       - uses: dtolnay/rust-toolchain@stable
-        if: steps.app.outputs.cache-hit != 'true'
       - uses: Swatinem/rust-cache@v2
-        if: steps.app.outputs.cache-hit != 'true'
         with:
           workspaces: rust
-      - run: flutter build windows --release
-        if: steps.app.outputs.cache-hit != 'true'
+      - uses: ilammy/msvc-dev-cmd@v1
+      - shell: cmd
+        run: cl /nologo /std:c++17 /EHsc tool\ears.cpp /Fe:ears.exe
       - shell: powershell
-        run: ./tmp_life.ps1; ./tmp_frame.ps1
+        run: |
+          Start-Service audiosrv
+          git clone -q --depth 1 https://github.com/LABSN/sound-ci-helpers
+          powershell sound-ci-helpers/windows/setup_sound.ps1 | Select-Object -Last 2
+      - shell: bash
+        run: |
+          curl -sSLo lk.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
+          7z x -y -olk lk.zip | tail -1
+          python - <<'T'
+          import wave,struct,math
+          w=wave.open('tone.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
+          w.writeframes(b''.join(struct.pack('<hh',*([int(9000*math.sin(i*2*math.pi*(300+(i//4800%10)*200)/48000))]*2)) for i in range(48000*10)))
+          T
+          sed -i 's/^  EndHungInstance();//; s/if (SendAppLinkToInstance())/if (false)/' windows/runner/main.cpp
+          flutter build windows --release -t tool/calls_smoke.dart
+      - shell: pwsh
+        run: |
+          Start-Process lk\livekit-server.exe -ArgumentList "--dev","--bind","127.0.0.1" -RedirectStandardError lk.log
+          $s = New-Object System.Media.SoundPlayer "$PWD\tone.wav"; $s.PlayLooping()
+          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"; $env:KOKSHA_SMOKE_CLOSE = "1"
+          $env:KOKSHA_SMOKE_EARS = "$PWD\ears.exe"
+          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+          foreach ($i in 1..240) { Start-Sleep 1; if ((Test-Path smoke.txt) -or $p.HasExited) { break } }
+          $done = $p.WaitForExit(15000)
+          echo "exited: $done, code $($p.ExitCode)"
+          if (Test-Path smoke.txt) { Get-Content smoke.txt -Encoding utf8 }
+          Get-ChildItem $env:TEMP -Recurse -Filter koksha.log -ErrorAction SilentlyContinue | % { echo "== $($_.FullName)"; Get-Content $_ -Encoding utf8 -Tail 40 }
+          if (-not $done) { $p.Kill(); exit 1 }
+          if (-not (Select-String -Path smoke.txt -Pattern "^ok" -Quiet) -or (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet)) { exit 1 }

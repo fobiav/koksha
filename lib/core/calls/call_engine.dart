@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show Widget;
 
 import '../settings/setting.dart' show MediaKind;
 import 'call_stats.dart';
+import 'voice_place.dart';
 
 export 'call_stats.dart' show CallStats, LinkQuality, VideoStats;
 
@@ -307,6 +308,10 @@ abstract interface class CallEngine {
   Stream<EngineData> get data;
 
   Future<void> setMicrophone(bool on);
+
+  /// Where the others hear my voice from; `null`: as usual. Lasts until the end of the call.
+  /// `false`: impossible on this system.
+  Future<bool> setVoicePlace(VoicePlace? place);
 
   /// Turn off all call sound (people's volumes are remembered).
   Future<void> setDeafened(bool on);

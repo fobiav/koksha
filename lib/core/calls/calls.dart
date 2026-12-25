@@ -27,6 +27,7 @@ import 'livekit_engine.dart';
 import 'microphone.dart';
 import 'self_audio.dart';
 import 'stream_sounds.dart';
+import 'voice_place.dart';
 
 export '../rust/bridge/api/input.dart' show CursorShape;
 export 'call_cipher.dart' show CallCipher, callCipherProvider;
@@ -412,6 +413,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       }
       _applyMaster();
     });
+    // An extension moves the voice around.
+    ref.listen(voicePlaceProvider, (_, place) => unawaited(_applyPlace(place)));
     // One subscription to both: turning the sound off changes the microphone too.
     ref.listen(_selfProvider, (_, _) => unawaited(_applySelf()));
     ref.onDispose(_teardown);
@@ -554,6 +557,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     if (_engine != engine) return false;
     _applyMuted();
     _applyMaster();
+    if (ref.read(voicePlaceProvider) case final place?) unawaited(_applyPlace(place));
     // Volumes of people from previous calls.
     for (final MapEntry(:key, value: v) in ref.read(callVolumesProvider).entries) {
       final (user, screen) = CallVolumes.parse(key);
@@ -922,6 +926,14 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     } catch (_) {
       // No microphone or no access to it: stay in the call without it.
       if (!gone()) state = state?.copyWith(micOn: false);
+    }
+  }
+
+  Future<void> _applyPlace(VoicePlace? place) async {
+    try {
+      await _engine?.setVoicePlace(place);
+    } catch (e) {
+      appLog.error('Call (the place of the voice)', e);
     }
   }
 

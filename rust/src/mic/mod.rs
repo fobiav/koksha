@@ -18,6 +18,8 @@ mod format;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod noise;
 #[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) mod place;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod sample;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod spectrum;

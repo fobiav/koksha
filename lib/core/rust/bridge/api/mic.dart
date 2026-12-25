@@ -13,6 +13,22 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Whether this system supports the threshold, gain and microphone test.
 bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
 
+/// Where others hear my voice from: `pan` from -1 (the left ear) to 1 (the right one), `distance`
+/// from 0 (close) to 1 (far).
+void micPlace({required double pan, required double distance}) =>
+    RustLib.instance.api.crateApiMicMicPlace(pan: pan, distance: distance);
+
+/// Makes a WebRTC track for the voice in stereo and returns its id; `None`: impossible here. Until
+/// [`mic_stereo_play`] it is silent.
+String? micStereoOpen() => RustLib.instance.api.crateApiMicMicStereoOpen();
+
+/// While on, the voice of the call goes to the stereo track `id` and the usual one is silent.
+void micStereoPlay({required String id, required bool playing}) =>
+    RustLib.instance.api.crateApiMicMicStereoPlay(id: id, playing: playing);
+
+void micStereoClose({required String id}) =>
+    RustLib.instance.api.crateApiMicMicStereoClose(id: id);
+
 /// Takes effect at once.
 void micSet({required MicOptions options}) =>
     RustLib.instance.api.crateApiMicMicSet(options: options);
@@ -242,7 +258,7 @@ class MicLimiter {
           releaseMs == other.releaseMs;
 }
 
-/// Low cut: frequencies below `hz` fall by `slope` dB per octave (12, 24 or 48).
+/// Low cut: frequencies below `hz` fall by `slope` dB per octave (6, 12, 24 or 48).
 class MicLowCut {
   final double hz;
   final int slope;

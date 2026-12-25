@@ -21,6 +21,7 @@ const OFFICIAL: &[&str] = &[
     include_str!("../../extensions/reactions.js"),
     include_str!("../../extensions/looks.js"),
     include_str!("../../extensions/ragemode.js"),
+    include_str!("../../extensions/stereo.js"),
     include_str!("../../extensions/weather.js"),
     include_str!("../../extensions/translator.js"),
 ];
