@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A menu sliding in from the left (the ☰ button). The rest of the window is
@@ -31,7 +32,7 @@ Future<T?> showAppSideMenu<T>(BuildContext context, {required WidgetBuilder buil
 );
 
 /// A side menu item: icon, caption, something on the right.
-class AppSideMenuItem extends StatefulWidget {
+class AppSideMenuItem extends StatelessWidget {
   const AppSideMenuItem({super.key, this.icon, this.leading, required this.label, required this.onTap, this.trailing});
 
   final IconData? icon;
@@ -43,31 +44,16 @@ class AppSideMenuItem extends StatefulWidget {
   final Widget? trailing;
 
   @override
-  State<AppSideMenuItem> createState() => _AppSideMenuItemState();
-}
-
-class _AppSideMenuItemState extends State<AppSideMenuItem> {
-  bool _hover = false;
-
-  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: Container(
-          height: t.sizes.tool,
-          margin: EdgeInsets.symmetric(horizontal: t.space.s),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: t.space.s),
+      child: AppLitRow(
+        onTap: onTap,
+        builder: (_, _) => Container(
+          height: t.sizes.row,
           padding: EdgeInsets.symmetric(horizontal: t.space.s),
-          decoration: BoxDecoration(
-            color: _hover ? c.hover : c.hover.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(t.radii.m),
-          ),
           child: Row(
             children: [
               SizedBox(
@@ -75,19 +61,19 @@ class _AppSideMenuItemState extends State<AppSideMenuItem> {
                 child: OverflowBox(
                   maxWidth: 32,
                   maxHeight: 32,
-                  child: widget.leading ?? Icon(widget.icon, size: t.sizes.iconM, color: c.textMuted),
+                  child: leading ?? Icon(icon, size: t.sizes.iconM, color: c.textMuted),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: AppLine(
-                  widget.label,
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: t.text.label.copyWith(color: c.textStrong, fontWeight: FontWeight.w500),
                 ),
               ),
-              ?widget.trailing,
+              ?trailing,
             ],
           ),
         ),

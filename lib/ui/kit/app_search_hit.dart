@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
-import 'app_hover.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A found message: who, when and the place with the words, which are marked.
@@ -34,11 +34,12 @@ class AppSearchHit extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     final body = t.text.body.copyWith(color: c.text);
-    return AppInk(
-      color: selected ? c.accent.withValues(alpha: 0.14) : c.surface.withValues(alpha: 0),
+    return AppLitRow(
+      selected: selected,
+      chosen: c.accent.withValues(alpha: 0.14),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      builder: (_, _) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

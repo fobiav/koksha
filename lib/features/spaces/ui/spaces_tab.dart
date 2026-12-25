@@ -42,7 +42,7 @@ class _SpaceList extends ConsumerWidget {
     final t = context.tokens;
     final spaces = ref.watch(spacesProvider);
     return ListView(
-      padding: const EdgeInsets.all(8),
+      padding: AppLitRow.around(t, t.space.s),
       children: [
         for (final s in spaces)
           AppChatRow(
@@ -116,6 +116,7 @@ class _ChannelList extends ConsumerWidget {
                 onPressed: () =>
                     s.space.canInvite ? showSpaceInviteDialog(context, ref, s) : showProposeDialog(context, ref, s),
               ),
+              const AppGap.xs(),
               Builder(
                 builder: (bctx) => AppBadged(
                   count: s.space.proposals,
@@ -134,7 +135,7 @@ class _ChannelList extends ConsumerWidget {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(8),
+            padding: AppLitRow.around(t, t.space.s),
             children: [
               const SizedBox(height: 8),
               AppListSection(l.channelsText, trailing: addButton(voice: false)),

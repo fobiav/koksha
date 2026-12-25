@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show SemanticsRole;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -67,7 +68,8 @@ Future<T?> showAppMenuUnder<T>(BuildContext context, Rect anchor, List<AppMenuIt
   final gap = context.tokens.space.xs, edge = context.tokens.space.s;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   final field = overlay.globalToLocal(anchor.topLeft) & anchor.size;
-  final height = items.length * context.tokens.sizes.row + 2 * _menuPadding;
+  final t = context.tokens;
+  final height = items.length * (t.sizes.row + AppLitRow.gap(t)) + _menuPadding(t).vertical;
   final below = overlay.size.height - field.bottom - gap - edge, above = field.top - gap - edge;
   final under = height <= below || below >= above;
   final tall = min(height, under ? below : above);
@@ -80,7 +82,8 @@ Future<T?> showAppMenuUnder<T>(BuildContext context, Rect anchor, List<AppMenuIt
   );
 }
 
-const _menuPadding = 4.0;
+/// From the lights to the edge of a menu.
+EdgeInsets _menuPadding(AppTokens t) => AppLitRow.around(t, t.space.xs);
 
 /// The look of every menu.
 ShapeBorder _menuShape(AppTokens t) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radii.l));
@@ -101,7 +104,7 @@ Future<T?> _showMenu<T>(
     routeSettings: _menuRoute,
     color: c.menu,
     elevation: t.lift,
-    menuPadding: const EdgeInsets.all(_menuPadding),
+    menuPadding: _menuPadding(t),
     constraints: size,
     // The usual animation is the longer the more items there are.
     popUpAnimationStyle: AnimationStyle.noAnimation,
@@ -113,14 +116,14 @@ Future<T?> _showMenu<T>(
         if (i.divider)
           PopupMenuItem<T>(
             enabled: false,
-            height: 9,
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            height: 5,
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: Container(height: 1, color: _line(t)),
           )
         else if (i.child case final child?)
           _MenuChild<T>(child)
         else
-          PopupMenuItem<T>(value: i.value, height: t.sizes.row, padding: EdgeInsets.zero, child: _MenuRow(i)),
+          _MenuPick<T>(i),
     ],
   );
 }
@@ -170,7 +173,7 @@ Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builde
           clipBehavior: Clip.antiAlias,
           shape: _menuShape(t),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(_menuPadding),
+            padding: _menuPadding(t),
             child: AppRows(
               pad: t.space.s,
               child: Builder(builder: builder),
@@ -221,11 +224,11 @@ class _MenuItems<T> extends StatelessWidget {
     children: [
       for (final i in items)
         if (i.divider)
-          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: _line(context.tokens))
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 2), color: _line(context.tokens))
         else if (i.child case final child?)
           child
         else
-          GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onPicked(i.value as T), child: _MenuRow(i)),
+          _MenuRow(i, onTap: () => onPicked(i.value as T)),
     ],
   );
 }
@@ -254,7 +257,7 @@ class AppMenuPanel<T> extends StatelessWidget {
           elevation: t.lift,
           shape: _menuShape(t),
           child: Padding(
-            padding: const EdgeInsets.all(_menuPadding),
+            padding: _menuPadding(t),
             child: _MenuItems<T>(items: items, onPicked: onPicked),
           ),
         ),
@@ -287,36 +290,68 @@ class _MenuChildState<T> extends State<_MenuChild<T>> {
   );
 }
 
-class _MenuRow extends StatefulWidget {
-  const _MenuRow(this.item);
+/// An item of a menu shown as a route: a press closes the menu with its value.
+class _MenuPick<T> extends PopupMenuEntry<T> {
+  const _MenuPick(this.item);
 
-  final AppMenuItem<Object?> item;
+  final AppMenuItem<T> item;
 
   @override
-  State<_MenuRow> createState() => _MenuRowState();
+  double get height => 40;
+
+  @override
+  bool represents(T? value) => value == item.value;
+
+  @override
+  State<_MenuPick<T>> createState() => _MenuPickState<T>();
 }
 
-class _MenuRowState extends State<_MenuRow> {
-  bool _hover = false;
+class _MenuPickState<T> extends State<_MenuPick<T>> {
+  /// Reached with the keyboard.
+  bool _focused = false;
+
+  void _pick() => Navigator.of(context).pop<T>(widget.item.value);
+
+  @override
+  Widget build(BuildContext context) => FocusableActionDetector(
+    onShowFocusHighlight: (on) => setState(() => _focused = on),
+    actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _pick())},
+    child: MergeSemantics(
+      child: Semantics(
+        role: SemanticsRole.menuItem,
+        button: true,
+        child: _MenuRow(widget.item, focused: _focused, onTap: _pick),
+      ),
+    ),
+  );
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow(this.item, {required this.onTap, this.focused = false});
+
+  final AppMenuItem<Object?> item;
+  final bool focused;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final i = widget.item;
+    final i = item;
     // Under the mouse only the background changes.
     final fg = i.danger ? c.danger : (i.selected ? c.onRowActive : c.text);
-    final light = c.textStrong.withValues(alpha: _hover ? 0.09 : 0);
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: Container(
+    final light = c.textStrong.withValues(alpha: 0.09);
+    return AppLitRow(
+      selected: i.selected,
+      lit: light,
+      onTap: onTap,
+      builder: (_, hover) => Container(
         height: t.sizes.row,
         padding: EdgeInsets.symmetric(horizontal: t.touch ? t.space.m : t.space.s),
-        decoration: BoxDecoration(
-          color: i.selected ? Color.alphaBlend(light, c.rowActive) : light,
-          borderRadius: BorderRadius.circular(t.radii.m),
-        ),
+        // Over the colour of the chosen one.
+        decoration: hover && i.selected || focused
+            ? BoxDecoration(color: light, borderRadius: BorderRadius.circular(t.radii.m))
+            : null,
         child: Row(
           children: [
             if (i.icon != null) ...[

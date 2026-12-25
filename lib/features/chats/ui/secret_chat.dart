@@ -290,6 +290,7 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
                       tooltip: l.secretAttach,
                       onPressed: _sending ? null : _attach,
                     ),
+                    const AppGap.xs(),
                     AppIconButton(
                       size: AppIconSize.tool,
                       icon: AppIcons.disappearing,

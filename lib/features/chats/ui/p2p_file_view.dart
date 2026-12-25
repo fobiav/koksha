@@ -96,12 +96,15 @@ class P2pFileView extends ConsumerWidget {
                       tooltip: l.fileOpen,
                       onPressed: () => run(() => openFile(tr!.path!, mime: file.mime)),
                     ),
-                    if (isDesktop)
+                    if (isDesktop) ...[
+                      const AppGap.xs(),
                       AppIconButton(
                         icon: AppIcons.folder,
                         tooltip: l.fileReveal,
                         onPressed: () => revealFile(tr!.path!),
                       ),
+                    ],
+                    const AppGap.xs(),
                     AppIconButton(
                       icon: state == P2pState.seeding ? AppIcons.seedStop : AppIcons.seed,
                       tooltip: state == P2pState.seeding ? l.p2pSeedStop : l.p2pSeedStart,

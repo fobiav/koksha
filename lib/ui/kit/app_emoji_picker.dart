@@ -155,7 +155,7 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
                         borderRadius: BorderRadius.circular(t.radii.s),
                         onTap: () => _scroll.jumpTo(tops[i].clamp(0, _scroll.position.maxScrollExtent)),
                         child: Container(
-                          width: 36,
+                          width: 32,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: i == current ? t.colors.active : null,
@@ -177,10 +177,13 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
   Widget _grid(AppTokens t, int columns, List<String> items) => SliverGrid.builder(
     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: _cell),
     itemCount: items.length,
-    itemBuilder: (_, i) => AppInk(
-      borderRadius: BorderRadius.circular(t.radii.s),
-      onTap: () => widget.onPicked(items[i]),
-      child: Center(child: AppLine(items[i], style: t.text.body.copyWith(fontSize: 22))),
+    itemBuilder: (_, i) => Padding(
+      padding: EdgeInsets.all(t.space.xxs),
+      child: AppInk(
+        borderRadius: BorderRadius.circular(t.radii.s),
+        onTap: () => widget.onPicked(items[i]),
+        child: Center(child: AppLine(items[i], style: t.text.body.copyWith(fontSize: 22))),
+      ),
     ),
   );
 }

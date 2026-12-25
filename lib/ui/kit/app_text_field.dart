@@ -267,9 +267,12 @@ class _AppTextFieldState extends State<AppTextField> {
           listenable: _text!,
           builder: (context, _) => _text!.text.isEmpty
               ? const SizedBox.shrink()
-              : AppFieldAction(icon: AppIcons.close, tooltip: L10n.of(context).fieldClear, onPressed: _clear),
+              : Padding(
+                  padding: EdgeInsets.only(right: w.actions.isEmpty ? 0 : t.space.xs),
+                  child: AppFieldAction(icon: AppIcons.close, tooltip: L10n.of(context).fieldClear, onPressed: _clear),
+                ),
         ),
-      ...w.actions,
+      for (final (i, a) in w.actions.indexed) ...[if (i > 0) SizedBox(width: t.space.xs), a],
     ];
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(t.touch ? half : t.radii.m),

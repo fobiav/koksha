@@ -256,7 +256,7 @@ class _Found extends ConsumerWidget {
       );
     }
     return ListView(
-      padding: const EdgeInsets.all(8),
+      padding: AppLitRow.around(context.tokens, context.tokens.space.s),
       children: [
         if (rooms.isNotEmpty) AppListSection(l.sideSearchChats),
         for (final r in rooms) RoomRow(r),
@@ -447,18 +447,21 @@ class _UserPanel extends ConsumerWidget {
               ),
             ),
           ),
+          const AppGap.xs(),
           AppIconButton(
             icon: mic ? AppIcons.mic : AppIcons.micOff,
             tooltip: mic ? l.callMicOff : l.callMicOn,
             danger: !mic,
             onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
           ),
+          const AppGap.xs(),
           AppIconButton(
             icon: self.deafened ? AppIcons.headphonesOff : AppIcons.headphones,
             tooltip: self.deafened ? l.callSoundOn : l.callSoundOff,
             danger: self.deafened,
             onPressed: ref.read(selfAudioProvider.notifier).toggleDeafen,
           ),
+          const AppGap.xs(),
           AppIconButton(
             icon: AppIcons.settings,
             tooltip: l.userSettings,

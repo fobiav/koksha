@@ -25,6 +25,8 @@ use super::table;
 const START: Duration = Duration::from_secs(2);
 /// Then a frame takes milliseconds; more than this means that the driver hangs.
 const FRAME: Duration = Duration::from_millis(500);
+/// How long one frame may be on its way: what a card may spend on it above the speed.
+const BURST: Duration = Duration::from_millis(100);
 /// After so many failures the card is not used until the next start of the app.
 const FAILURES: u32 = 3;
 /// Smaller pictures cost the processor nothing.
@@ -169,7 +171,7 @@ impl Work {
                 &CODECAPI_AVEncCommonRateControlMode,
                 VARIANT::from(eAVEncCommonRateControlMode_CBR.0 as u32),
             );
-            work.set(&CODECAPI_AVEncCommonMeanBitRate, VARIANT::from(format.bits));
+            work.set_speed(format.bits);
             work.set(&CODECAPI_AVEncMPVDefaultBPictureCount, VARIANT::from(0u32));
             // Key frames come only when a viewer asks: each of them is a jump of the speed.
             work.set(&CODECAPI_AVEncMPVGOPSize, VARIANT::from(format.fps * 600));
@@ -191,6 +193,15 @@ impl Work {
             // SAFETY: both only for the time of the call.
             unsafe { o.SetValue(option, &value) }.is_ok()
         })
+    }
+
+    /// A frame may be larger than the others only by what the network carries in [`BURST`]: a window
+    /// moved over the screen changes a half of it at once, and by default a card spends a whole
+    /// second of the speed on it, so everything after it is late.
+    fn set_speed(&self, bits: u32) {
+        self.set(&CODECAPI_AVEncCommonMeanBitRate, VARIANT::from(bits));
+        let burst = u64::from(bits) * BURST.as_millis() as u64 / 1000;
+        self.set(&CODECAPI_AVEncCommonBufferSize, VARIANT::from(burst as u32));
     }
 
     /// The output is set before the input: encoders ask for this order.
@@ -249,7 +260,7 @@ impl Work {
         unsafe {
             if frame.bits != self.bits {
                 self.bits = frame.bits;
-                self.set(&CODECAPI_AVEncCommonMeanBitRate, VARIANT::from(frame.bits));
+                self.set_speed(frame.bits);
             }
             if frame.key {
                 self.set(&CODECAPI_AVEncVideoForceKeyFrame, VARIANT::from(1u32));

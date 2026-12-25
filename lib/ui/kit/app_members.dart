@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A narrow strip of member avatars to the right of a channel: an "invite"
@@ -97,14 +98,12 @@ class AppMemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(t.radii.m);
     return Opacity(
       opacity: faded ? 0.45 : 1,
-      child: AppInk(
-        borderRadius: radius,
+      child: AppLitRow(
         onTap: onTap,
         onMenu: onMenu,
-        child: Padding(
+        builder: (_, _) => Padding(
           padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xs),
           child: Row(
             spacing: t.space.s,

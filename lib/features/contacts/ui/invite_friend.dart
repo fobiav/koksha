@@ -175,6 +175,7 @@ class _OneTimeState extends ConsumerState<_OneTime> {
               onTap: () => _copy(context, i.link),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
+                spacing: 4,
                 children: [
                   AppIconButton(
                     icon: AppIcons.copy,

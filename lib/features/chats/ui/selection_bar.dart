@@ -166,6 +166,7 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
     }
 
     return Row(
+      spacing: 4,
       children: [
         AppIconButton(icon: AppIcons.close, tooltip: l.commonCancel, onPressed: selected.cancel),
         const AppGap.m(),

@@ -269,7 +269,6 @@ class _Swatch extends StatelessWidget {
     final dot = Container(
       width: size,
       height: size,
-      margin: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: color == null ? null : Color(color!),
         gradient: color != null
@@ -310,6 +309,8 @@ class _ColorsState extends State<_Colors> {
     final l = L10n.of(context);
     final custom = !drawPalette.contains(widget.color);
     return Wrap(
+      spacing: 4,
+      runSpacing: 4,
       children: [
         for (final c in drawPalette)
           _Swatch(

@@ -62,6 +62,7 @@ class AppToolWindow extends StatelessWidget {
                     tooltip: minimized ? l.toolExpand : l.toolCollapse,
                     onPressed: onMinimize,
                   ),
+                  SizedBox(width: t.space.xs),
                   AppIconButton(icon: AppIcons.close, tooltip: l.toolCancel, onPressed: onClose),
                 ],
               ),

@@ -302,6 +302,7 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
             tooltip: l.fileOpen,
             onPressed: () => _run(() => openAttachment(context, ref, a)),
           ),
+          const AppGap.xs(),
           AppIconButton(
             icon: AppIcons.download,
             tooltip: l.fileSave,

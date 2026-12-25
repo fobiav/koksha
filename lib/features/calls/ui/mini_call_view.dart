@@ -57,6 +57,7 @@ class MiniCallView extends ConsumerWidget {
             const AppGap.xs(),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 4,
               children: [
                 AppIconButton(
                   icon: call.micOn ? AppIcons.mic : AppIcons.micOff,

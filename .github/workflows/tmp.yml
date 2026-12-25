@@ -1,0 +1,26 @@
+name: tmp
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp.yml']
+jobs:
+  input:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          cache-on-failure: true
+      - run: cd rust; cargo test --lib --no-run
+      - shell: pwsh
+        run: |
+          $exe = (Get-ChildItem rust\target\debug -Recurse -Filter koksha_core-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+          & $exe input:: --include-ignored --nocapture --test-threads 1 2>&1 | Out-String
+          if ($LASTEXITCODE) { exit 1 }
