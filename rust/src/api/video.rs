@@ -108,3 +108,60 @@ impl VideoReader {
         self.0.seek(ms);
     }
 }
+
+/// A small picture of the own shared screen.
+pub struct ScreenPreview {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+/// Captures a whole screen on the video card, not larger than asked, and returns the id of the
+/// track. An error, here or from [`screen_capture_ready`], says why the usual capture has to be used.
+#[frb(sync)]
+pub fn screen_capture_open(
+    screen: i64,
+    width: u32,
+    height: u32,
+    fps: u32,
+    cursor: bool,
+) -> Result<String, String> {
+    crate::screen::open(crate::screen::Want {
+        screen,
+        width,
+        height,
+        fps,
+        cursor,
+    })
+}
+
+/// Waits for the first picture.
+pub fn screen_capture_ready(id: String) -> Result<(), String> {
+    crate::screen::ready(&id)
+}
+
+#[frb(sync)]
+pub fn screen_capture_cursor(id: String, shown: bool) {
+    crate::screen::show_cursor(&id, shown);
+}
+
+#[frb(sync)]
+pub fn screen_capture_close(id: String) {
+    crate::screen::close(&id);
+}
+
+/// The last picture since the previous question.
+#[frb(sync)]
+pub fn screen_capture_preview(id: String, width: u32) -> Option<ScreenPreview> {
+    crate::screen::preview(&id, width).map(|p| ScreenPreview {
+        width: p.width,
+        height: p.height,
+        rgba: p.rgba,
+    })
+}
+
+/// What the capture on the video card does, for the journal; empty: it is not used.
+#[frb(sync)]
+pub fn screen_capture_state() -> String {
+    crate::screen::state()
+}

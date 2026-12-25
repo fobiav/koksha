@@ -19,6 +19,7 @@ import '../settings/setting.dart' show MediaKind;
 import '../windows/window_seen.dart';
 import 'call_engine.dart';
 import 'call_stats.dart';
+import 'card_screen.dart';
 import 'own_screen.dart';
 import 'phone_call.dart';
 import 'stereo_voice.dart';
@@ -759,6 +760,7 @@ class LiveKitEngine implements CallEngine {
     final shared = _shared;
     final track = published();
     if (shared == null || track == null) return;
+    if (track.mediaStreamTrack case final CardScreen card) return card.showCursor(_cursorShown);
     if (_cursorShown) {
       final bare = _bare;
       if (bare == null) return;
@@ -809,12 +811,23 @@ class LiveKitEngine implements CallEngine {
     if (me == null) return;
     if (sharingScreen) return _changeScreen(me, source, options);
     final soundOnly = options.mode == ScreenMode.sound;
-    final capture = _capture(source, options.quality, idle: soundOnly);
-    final tracks = options.mode == ScreenMode.video
-        ? [await lk.LocalVideoTrack.createScreenShareTrack(capture)]
-        : await lk.LocalVideoTrack.createScreenShareTracksWithAudio(capture);
-    final video = tracks.whereType<lk.LocalVideoTrack>().first;
+    final card = soundOnly ? null : await CardScreen.create(source, _capture(source, options.quality));
+    final capture = _capture(source, options.quality, idle: soundOnly || card != null);
+    final List<lk.LocalTrack> tracks;
+    try {
+      tracks = switch (options.mode) {
+        ScreenMode.video when card != null => const [],
+        ScreenMode.video => [await lk.LocalVideoTrack.createScreenShareTrack(capture)],
+        _ => await lk.LocalVideoTrack.createScreenShareTracksWithAudio(capture),
+      };
+    } catch (_) {
+      await card?.stop();
+      rethrow;
+    }
+    final usual = tracks.whereType<lk.LocalVideoTrack>().firstOrNull;
+    final video = card ?? usual!;
     final sound = tracks.whereType<lk.LocalAudioTrack>().firstOrNull;
+    if (card != null) _idleScreen = usual;
     if (soundOnly) {
       _idleScreen = video;
       if (sound == null) {
@@ -826,7 +839,7 @@ class LiveKitEngine implements CallEngine {
     }
     // The window was closed or the system stopped the stream: end it
     // completely.
-    video.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
+    (usual ?? video).mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
     if (video.mediaStreamTrack.id case final id?) {
       await PhoneCall.watchScreen(id, () => unawaited(stopScreenShare()));
     }
@@ -862,7 +875,8 @@ class LiveKitEngine implements CallEngine {
     final oldBare = _bare;
     lk.LocalVideoTrack? video;
     if (options.mode != ScreenMode.sound) {
-      video = await lk.LocalVideoTrack.createScreenShareTrack(_capture(source, options.quality));
+      final capture = _capture(source, options.quality);
+      video = await CardScreen.create(source, capture) ?? await lk.LocalVideoTrack.createScreenShareTrack(capture);
       try {
         await _publishScreen(me, video, source, options);
       } catch (_) {
@@ -969,7 +983,9 @@ class LiveKitEngine implements CallEngine {
       null => null,
     };
     _screenLimit = null;
-    _screenScale = area == null ? 1.0 : _scaleOf(area, q);
+    // The card has already made it smaller.
+    final small = area == null || video.mediaStreamTrack is CardScreen;
+    _screenScale = small ? 1.0 : _scaleOf(area, q);
     await _fitScreen(video);
   }
 

@@ -21,6 +21,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       : nullptr;
     return apply ? apply() : EXIT_FAILURE;
   }
+  // A helper of the running app, without a window: it captures the screen.
+  if (std::wcsncmp(command_line, L"--capture-screen ", 17) == 0) {
+    HMODULE core = ::LoadLibraryW(L"koksha_core.dll");
+    auto capture = core ? reinterpret_cast<int (*)()>(
+                              ::GetProcAddress(core, "koksha_capture_screen"))
+                        : nullptr;
+    return capture ? capture() : EXIT_FAILURE;
+  }
   EndHungInstance();
   // A koksha:// link goes to the app if it is already running, no second window opens.
   if (SendAppLinkToInstance()) {

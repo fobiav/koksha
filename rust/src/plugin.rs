@@ -6,6 +6,7 @@
 
 use std::ffi::c_void;
 use std::ptr;
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::core::{s, w};
@@ -155,42 +156,56 @@ type Find =
 /// Finds a track by the bytes of its id: a counted reference or null.
 type Lookup = fn(&[u8]) -> *mut c_void;
 
-/// What the plugin itself looks with, and our tracks.
-static LOOKUP: std::sync::OnceLock<(Find, Lookup)> = std::sync::OnceLock::new();
+/// What the plugin itself looks with.
+static PLUGIN_LOOKUP: OnceLock<Find> = OnceLock::new();
+/// Where our tracks are looked for.
+static OUR_LOOKUPS: Mutex<Vec<Lookup>> = Mutex::new(Vec::new());
+
+fn our_lookups() -> MutexGuard<'static, Vec<Lookup>> {
+    OUR_LOOKUPS.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 unsafe extern "system" fn find_everywhere(
     this: *mut c_void,
     out: *mut *mut c_void,
     id: *const CppString,
 ) -> *mut c_void {
-    let Some((plugin, ours)) = LOOKUP.get() else {
+    let Some(plugin) = PLUGIN_LOOKUP.get() else {
         return out.cast();
     };
+    let all = our_lookups().clone();
     // SAFETY: the plugin passes a live string and a place for the reference.
     unsafe {
-        let found = ours((*id).bytes());
-        if found.is_null() {
+        let id_bytes = (*id).bytes();
+        let found = all.iter().map(|ours| ours(id_bytes)).find(|t| !t.is_null());
+        let Some(found) = found else {
             return plugin(this, out, id);
-        }
+        };
         *out = found;
     }
     out.cast()
 }
 
 /// The plugin cannot be given a track, so its way of looking for one is extended: the object gets a
-/// copy of its table with another `MediaTrackForId`. Once for the whole run; call from the interface
+/// copy of its table with another `MediaTrackForId`, once for the whole run. Call from the interface
 /// thread.
 pub fn add_track_lookup(ours: Lookup) -> Option<()> {
     /// All the virtual methods of `FlutterWebRTCBase` and the destructor of the class built on it.
     const METHODS: usize = 5;
-    if LOOKUP.get().is_some() {
+    let mut all = our_lookups();
+    if all.iter().any(|known| std::ptr::fn_addr_eq(*known, ours)) {
+        return Some(());
+    }
+    if PLUGIN_LOOKUP.get().is_some() {
+        all.push(ours);
         return Some(());
     }
     let base = instance()?;
     // SAFETY: in Visual C++ a pointer to the description of the class comes before the methods. The
     // object can be written to, and other threads do not call its methods.
     unsafe {
-        LOOKUP.set((method::<Find>(base, 1), ours)).ok()?;
+        PLUGIN_LOOKUP.set(method::<Find>(base, 1)).ok()?;
+        all.push(ours);
         let object = base.cast::<*const *const c_void>();
         let mut table = [ptr::null::<c_void>(); METHODS + 1];
         ptr::copy_nonoverlapping((*object).sub(1), table.as_mut_ptr(), METHODS + 1);

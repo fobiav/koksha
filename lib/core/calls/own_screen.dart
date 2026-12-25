@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../log.dart';
 import '../windows/native_windows.dart';
+import 'card_screen.dart';
 
 /// The own shared screen, only to see what the others see. Each frame is copied, sent to the video
 /// card and the whole window is drawn anew, all of that on the computer that is busy with the stream
@@ -32,9 +34,14 @@ class _OwnScreenState extends State<OwnScreen> {
   Completer<void>? _frame;
   Size _size = Size.zero;
 
+  /// What the core has given: the plugin cannot show its tracks.
+  ui.Image? _picture;
+  static const _width = 960;
+
   @override
   void initState() {
     super.initState();
+    if (widget.track.mediaStreamTrack case final CardScreen card) return unawaited(_showCard(card));
     _renderer
       ..onFirstFrameRendered = _came
       ..addListener(_resized);
@@ -78,27 +85,49 @@ class _OwnScreenState extends State<OwnScreen> {
     }
   }
 
+  Future<void> _showCard(CardScreen card) async {
+    while (true) {
+      if (!mounted) return;
+      if (windowSeenAt(context)) {
+        if (card.preview(_width) case final p?) {
+          final done = Completer<ui.Image>();
+          ui.decodeImageFromPixels(p.rgba, p.width, p.height, ui.PixelFormat.rgba8888, done.complete);
+          final picture = await done.future;
+          if (!mounted) return picture.dispose();
+          final old = _picture;
+          setState(() => _picture = picture);
+          old?.dispose();
+        }
+      }
+      await Future<void>.delayed(_pause);
+    }
+  }
+
   @override
   void dispose() {
+    _picture?.dispose();
     _renderer.removeListener(_resized);
     _came();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => switch (_renderer.textureId) {
-    final id? when !_size.isEmpty => Center(
-      child: AspectRatio(
-        aspectRatio: _size.aspectRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Texture(textureId: id, filterQuality: FilterQuality.medium),
-            ?widget.over,
-          ],
-        ),
-      ),
+  Widget build(BuildContext context) => switch ((_picture, _renderer.textureId)) {
+    (final picture?, _) => _shown(
+      picture.width / picture.height,
+      RawImage(image: picture, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+    ),
+    (_, final id?) when !_size.isEmpty => _shown(
+      _size.aspectRatio,
+      Texture(textureId: id, filterQuality: FilterQuality.medium),
     ),
     _ => const SizedBox.expand(),
   };
+
+  Widget _shown(double ratio, Widget picture) => Center(
+    child: AspectRatio(
+      aspectRatio: ratio,
+      child: Stack(fit: StackFit.expand, children: [picture, ?widget.over]),
+    ),
+  );
 }

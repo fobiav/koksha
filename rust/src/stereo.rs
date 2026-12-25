@@ -72,7 +72,8 @@ pub fn close(id: &str) {
     drop(old);
 }
 
-fn number() -> u64 {
+/// A number for an id.
+pub fn number() -> u64 {
     use std::hash::{BuildHasher, Hasher};
     std::collections::hash_map::RandomState::new()
         .build_hasher()
