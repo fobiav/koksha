@@ -101,9 +101,7 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
           ),
           const AppGap.m(),
         ],
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        AppButtons(
           children: [
             AppButton(
               label: l.extCatalogue,

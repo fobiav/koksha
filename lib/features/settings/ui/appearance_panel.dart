@@ -45,7 +45,7 @@ class AppearancePanel extends ConsumerWidget {
     final textSize = custom.textScale * CustomTheme.baseTextSize;
 
     Widget title(String text) =>
-        Padding(padding: const EdgeInsets.only(top: 18, bottom: 8), child: AppText.section(text));
+        Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: AppText.section(text));
     Widget range(double value, double min, double max, String label, ValueChanged<double> onChanged) => Row(
       children: [
         Expanded(

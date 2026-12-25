@@ -28,6 +28,9 @@ class L10nPt extends L10n {
   String get fieldShowPassword => 'Mostrar ou ocultar a senha';
 
   @override
+  String get fieldClear => 'Limpar';
+
+  @override
   String get back => 'Voltar';
 
   @override
@@ -3194,15 +3197,6 @@ class L10nPt extends L10n {
   String get screenSoundWindow => 'Som: só deste programa.';
 
   @override
-  String get screenModeBothShort => 'Tudo';
-
-  @override
-  String get screenModeVideoShort => 'Vídeo';
-
-  @override
-  String get screenModeSoundShort => 'Som';
-
-  @override
   String get screenVideoOnlyNote => 'Quem assiste não vai ouvir o computador.';
 
   @override
@@ -3317,6 +3311,56 @@ class L10nPt extends L10n {
   @override
   String get streamSlowViewer =>
       'Qualidade reduzida: um espectador tem internet lenta';
+
+  @override
+  String get streamSlowServer =>
+      'O servidor de chamadas está ocupado com outras transmissões';
+
+  @override
+  String get settingDirectStreams => 'Transmissões diretas';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      'Em chamadas pessoais e grupos de até 5 pessoas, a transmissão vai de pessoa para pessoa, sem passar pelo servidor. Os participantes veem os endereços IP uns dos outros.';
+
+  @override
+  String get settingDirectStreamsBig =>
+      'Diretas também em servidores e grupos grandes';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      'Outros, até desconhecidos, saberão seu endereço IP, e cada espectador ocupa o envio de quem compartilha.';
+
+  @override
+  String get directTitle => 'Caminho';
+
+  @override
+  String get directWay => 'Direto';
+
+  @override
+  String get directServer => 'Pelo servidor';
+
+  @override
+  String get directWayNote => 'Sem o servidor, até 4 espectadores.';
+
+  @override
+  String get directServerNote => 'Os endereços IP ficam ocultos.';
+
+  @override
+  String get directShareTitle => 'Transmitir direto?';
+
+  @override
+  String directShareText(int speed) {
+    return 'Os espectadores saberão seu endereço IP e você os deles. Cada espectador usa até $speed Mbit/s do seu envio.';
+  }
+
+  @override
+  String get directWatchTitle => 'Assistir direto?';
+
+  @override
+  String directWatchText(String name) {
+    return '$name transmite direto, sem o servidor. Vocês saberão o endereço IP um do outro.';
+  }
 
   @override
   String get screenVideoOffByMe => 'Você desligou a imagem da transmissão';

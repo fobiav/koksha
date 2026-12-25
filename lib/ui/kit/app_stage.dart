@@ -73,7 +73,7 @@ class AppStage extends StatelessWidget {
   final VoidCallback? onResizeEnd;
 
   /// From the buttons to the bottom edge, the same whatever is on the stage.
-  static const _buttonsBottom = 14.0;
+  static const _buttonsBottom = 16.0;
 
   @override
   Widget build(BuildContext context) {
@@ -81,9 +81,9 @@ class AppStage extends StatelessWidget {
     final touch = context.tokens.touch;
     final only = Padding(
       padding: EdgeInsets.symmetric(horizontal: touch ? 12 : 8),
-      child: AppRoundRow(buttons: buttons, gap: touch ? 14 : 12),
+      child: AppRoundRow(buttons: buttons, gap: touch ? 12 : 8),
     );
-    final row = above == null ? only : Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [above!, only]);
+    final row = above == null ? only : Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [above!, only]);
     final own = context.tokens;
     final dark = over && picture;
     final light = dark && own.brightness == Brightness.light;
@@ -115,7 +115,7 @@ class AppStage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final h in header) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: h),
+                  for (final h in header) Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 0), child: h),
                   Expanded(
                     // The video stays the same widget however the stage looks.
                     key: const ValueKey('stage'),
@@ -138,7 +138,7 @@ class AppStage extends StatelessWidget {
                           Builder(
                             builder: (context) => AnimatedPositioned(
                               duration: const Duration(milliseconds: 150),
-                              left: 12,
+                              left: 8,
                               top: 8 + (over && (titleStays || AppIdle.shownOf(context)) ? titleHeight : 0),
                               child: IgnorePointer(
                                 child: Column(
@@ -149,7 +149,7 @@ class AppStage extends StatelessWidget {
                               ),
                             ),
                           ),
-                        if (corner case final corner?) Positioned(right: 12, top: 8, child: corner),
+                        if (corner case final corner?) Positioned(right: 8, top: 8, child: corner),
                         if (over && buttons.isNotEmpty)
                           Positioned(
                             left: 0,
@@ -183,14 +183,14 @@ class AppStage extends StatelessWidget {
   Widget _note(BuildContext context, AppStageNote n) {
     final t = context.tokens;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: const Color(0xAA000000), borderRadius: BorderRadius.circular(t.radii.s)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 6,
+        spacing: 4,
         children: [
           if (n.icon case final icon?)
-            Icon(icon, size: 12, color: n.danger ? t.colors.danger : const Color(0xFFFFFFFF)),
+            Icon(icon, size: t.sizes.iconS, color: n.danger ? t.colors.danger : const Color(0xFFFFFFFF)),
           AppLine(n.text, style: t.text.caption.copyWith(color: const Color(0xFFFFFFFF))),
         ],
       ),
@@ -215,7 +215,7 @@ class AppStageCorner extends StatelessWidget {
   final String tooltip;
   final VoidCallback onPressed;
 
-  static const size = 34.0;
+  static const size = 36.0;
 
   @override
   Widget build(BuildContext context) {
@@ -225,14 +225,14 @@ class AppStageCorner extends StatelessWidget {
       label: tooltip,
       child: AppInk(
         color: t.colors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(t.radii.m),
         tooltip: tooltip,
         onTap: onPressed,
         child: SizedBox.square(
           dimension: size,
           child: Icon(
             icon,
-            size: centredIcon(context, box: size, icon: 18),
+            size: centredIcon(context, box: size, icon: 20),
             color: t.colors.textStrong,
           ),
         ),
@@ -364,6 +364,7 @@ class AppStageFocus extends StatelessWidget {
             child: Center(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(spacing: 8, children: [for (final s in strip) SizedBox(width: 150, height: 92, child: s)]),
               ),
             ),

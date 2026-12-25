@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/errors.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import '../../../ui/theme/tokens.dart';
 import '../data/host_repository.dart';
 import '../state/host_server.dart';
 
@@ -20,7 +19,6 @@ class HostCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final t = context.tokens;
     final host = ref.watch(hostProvider);
     final st = host.value;
     final choice = st?.choice;
@@ -65,9 +63,7 @@ class HostCard extends ConsumerWidget {
               AppStatus(tone: AppStatusTone.danger, text: describeError(e, l)),
             ],
             const AppGap.m(),
-            Wrap(
-              spacing: t.space.s,
-              runSpacing: t.space.s,
+            AppButtons(
               children: [
                 if (info == null)
                   AppButton(
@@ -194,9 +190,8 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
           error: _error,
         ),
         const AppGap.l(),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: context.tokens.space.s,
+        AppButtons(
+          end: true,
           children: [
             AppButton(
               label: l.commonCancel,

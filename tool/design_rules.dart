@@ -26,6 +26,41 @@ final rules = <(RegExp, String)>[
   (RegExp(r'''\bText\(\s*['"]'''), 'interface texts only from localization files (L10n)'),
 ];
 
+/// The scale of the design document. Everything between and around things is one of [_gaps], corners
+/// come from `radii`, icons are of [_icons]. A place that needs something else says why at the end of
+/// the line: `// scale: reason`.
+const _gaps = {0, 2, 4, 8, 12, 16, 24, 32};
+const _icons = {16, 20, 24, 48};
+
+/// Pictures drawn point by point: they are not laid out.
+const _drawn = [
+  'lib/ui/kit/feel/',
+  'lib/ui/kit/draw/draw_',
+  'lib/ui/kit/app_mark.dart',
+  'lib/ui/kit/app_system_images.dart',
+  'lib/ui/kit/emoji_data.dart',
+];
+
+final _gap = RegExp(r'SizedBox\((?:width|height): ([0-9.]+)\)|\b(?:spacing|runSpacing): ([0-9.]+)');
+final _insets = RegExp(r'EdgeInsets(?:Directional)?\.\w+\(((?:[^()]|\([^()]*\))*)\)');
+final _number = RegExp(r'(?<![\w.<>] ?)(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])');
+final _corner = RegExp(r'Radius\.circular\((?:\d|\w+\.radii\.\w+ [-+*/])');
+final _icon = RegExp(r'Icon\(.*?\bsize: ([0-9.]+)');
+final _border = RegExp(r'\bBorder\.all\(color: [\w.]*\.border(Strong)?\b');
+final _shadow = RegExp(r'\bBoxShadow\(|\belevation: [1-9]');
+
+Iterable<String> _offScale(String file, String code) sync* {
+  bool off(String? n, Set<int> scale) => n != null && !scale.contains(double.parse(n));
+  if (_gap.allMatches(code).any((m) => off(m[1] ?? m[2], _gaps)) ||
+      _insets.allMatches(code).any((m) => _number.allMatches(m[1]!).any((n) => off(n[1], _gaps)))) {
+    yield 'gaps only from the scale (context.tokens.space): 2, 4, 8, 12, 16, 24, 32';
+  }
+  if (_corner.hasMatch(code)) yield 'corner radii only from tokens (context.tokens.radii)';
+  if (_icon.allMatches(code).any((m) => off(m[1], _icons))) yield 'icons are 16, 20, 24 or 48 (context.tokens.sizes)';
+  if (_border.hasMatch(code)) yield 'cards, menus and windows have no lines around them, they differ by colour';
+  if (_shadow.hasMatch(code)) yield 'shadows only from tokens (context.tokens.lift, context.tokens.shadow)';
+}
+
 /// A violation: file, line, explanation.
 typedef Violation = ({String file, int line, String rule, String code});
 
@@ -52,6 +87,14 @@ List<Violation> checkDesignRules(Directory root) {
       final code = lines[i].split('//').first;
       for (final (re, home, why) in onlyIn) {
         if (rel != home && re.hasMatch(code)) out.add((file: rel, line: i + 1, rule: why, code: lines[i].trim()));
+      }
+      if (!_drawn.any(rel.startsWith) && !rel.startsWith('lib/core/') && !rel.startsWith('lib/l10n/')) {
+        final said = lines[i].contains('// scale: ') || (i > 0 && lines[i - 1].trim().startsWith('// scale: '));
+        if (!said) {
+          for (final why in _offScale(rel, code)) {
+            out.add((file: rel, line: i + 1, rule: why, code: lines[i].trim()));
+          }
+        }
       }
       if (free) continue;
       for (final (re, why) in rules) {

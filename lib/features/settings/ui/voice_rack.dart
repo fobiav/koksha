@@ -40,17 +40,17 @@ class _VoiceRackState extends ConsumerState<VoiceRack> {
           onChanged: (v) => switchRack(ref, on: v),
         ),
         const _Levels(),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         const _Modules(),
         const SizedBox(height: 4),
         const _Sample(),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         AppFold(
           title: l.rackTitle,
           open: _presets,
           onToggle: () => setState(() => _presets = !_presets),
           children: [
-            if (_presets) ...const [_Presets(), SizedBox(height: 14), MicCalibrationButton()],
+            if (_presets) ...const [_Presets(), SizedBox(height: 12), MicCalibrationButton()],
           ],
         ),
       ],
@@ -108,7 +108,7 @@ class _Presets extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppText.section(l.rackPreset),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
@@ -121,7 +121,7 @@ class _Presets extends ConsumerWidget {
                 onChanged: (p) => p == null ? null : loadRack(ref, rack.presets[p]!),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             AppIconButton(
               icon: AppIcons.save,
               tooltip: l.rackPresetSave,
@@ -132,7 +132,7 @@ class _Presets extends ConsumerWidget {
               tooltip: l.rackPresetDelete,
               onPressed: current is OwnPreset ? () => ref.read(ownPresetsProvider.notifier).remove(current.name) : null,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             AppTooltip(
               message: l.rackCompare,
               child: AppSegmented<bool>(
@@ -195,9 +195,7 @@ class _SampleState extends ConsumerState<_Sample> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        AppButtons(
           children: [
             if (sample != null)
               AppButton(
@@ -218,10 +216,10 @@ class _SampleState extends ConsumerState<_Sample> {
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         if (_recording) ...[
           AppText(l.micSampleRecording),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           TweenAnimationBuilder(
             tween: Tween<double>(begin: 0, end: 1),
             duration: VoiceSamples.time,
@@ -250,11 +248,13 @@ class _Levels extends ConsumerWidget {
         AppRackLevel(name: name, level: ((db + 70) / 70).clamp(0, 1), label: _decibels(l, db));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
       children: [
         ValueListenableBuilder(
           valueListenable: ref.watch(micTestProvider).meters,
           builder: (_, m, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
             children: [level(l.rackInput, m.input), level(l.rackOutput, m.output)],
           ),
         ),
@@ -359,14 +359,14 @@ class _Knobs extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: 10,
+          spacing: 8,
           runSpacing: 12,
           children: [for (final s in module.values.whereType<RangeSetting>()) RackKnob(s)],
         ),
         for (final s in module.values.whereType<ChoiceSetting<Object>>()) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           AppText.section(s.title(l)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           AppSelect<Object>(
             value: watchSetting(ref, s),
             options: [for (final o in s.options) (o.value, o.label(l))],
@@ -412,7 +412,7 @@ class _CompressorState extends ConsumerState<_Compressor> {
   Widget build(BuildContext context) {
     final values = compressorOf(<T extends Object>(s) => watchSetting(ref, s));
     return Wrap(
-      spacing: 14,
+      spacing: 12,
       runSpacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [

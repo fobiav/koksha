@@ -473,7 +473,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
                   shape: BoxShape.circle,
                   border: Border.all(color: c.accent),
                 ),
-                child: Icon(AppIcons.moveObject, size: 15, color: c.textStrong),
+                child: Icon(AppIcons.moveObject, size: 16, color: c.textStrong),
               ),
             ),
           ),
@@ -559,7 +559,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
           child: knob(
             tooltip: s.locked ? l.drawUnlock : l.drawLock,
             color: s.locked ? c.warning : c.surfaceRaised,
-            child: Icon(AppIcons.pin, size: 13, color: c.textStrong),
+            child: Icon(AppIcons.pin, size: 16, color: c.textStrong),
           ),
         ),
       ),

@@ -83,14 +83,14 @@ class AppBackdropCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final radius = BorderRadius.circular(t.radii.m + 2);
+    final radius = BorderRadius.circular(t.radii.l);
     return Semantics(
       button: true,
       selected: selected,
       child: AppInk(
         color: c.surfaceRaised,
         clipBehavior: Clip.antiAlias,
-        side: BorderSide(color: selected ? c.accent : c.border, width: 2),
+        side: BorderSide(color: selected ? c.accent : c.accent.withValues(alpha: 0), width: 2),
         borderRadius: radius,
         onTap: onTap,
         child: SizedBox(
@@ -103,7 +103,7 @@ class AppBackdropCard extends StatelessWidget {
                 alignment: Alignment.bottomCenter,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                   color: c.surface.withValues(alpha: 0.75),
                   child: AppLine(
                     label,

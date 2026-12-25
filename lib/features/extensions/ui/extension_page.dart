@@ -44,7 +44,7 @@ class ExtensionPage extends ConsumerWidget {
         children: [
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: AppButton(label: l.extBack, icon: AppIcons.back, variant: AppButtonVariant.ghost, onPressed: onBack),
+            child: AppButton(label: l.extBack, icon: AppIcons.back, onPressed: onBack),
           ),
           const AppGap.s(),
           ExtensionCard(item: item),
@@ -88,9 +88,7 @@ class ExtensionPage extends ConsumerWidget {
           _Journal(item),
           if (item.origin != ExtensionOrigin.official) ...[
             const AppGap.l(),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            AppButtons(
               children: [
                 if (item.origin == ExtensionOrigin.own)
                   AppButton(
@@ -136,7 +134,7 @@ Future<List<String>?> _pickChats(BuildContext context, WidgetRef ref, ExtensionI
             AppTextField(
               controller: search,
               hint: l.msgForwardSearch,
-              round: true,
+              search: true,
               autofocus: true,
               onChanged: (_) => setState(() {}),
             ),
@@ -313,7 +311,7 @@ class _JournalState extends ConsumerState<_Journal> {
         if (entries.isEmpty) AppText.muted(l.extJournalEmpty),
         for (final e in entries)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: AppText.caption('${formatTime(e.ts)}  ${_line(e, l)}'),
           ),
       ],

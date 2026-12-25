@@ -24,28 +24,32 @@ final windowFocusProvider = Provider<bool Function()?>(
 class AppActive extends Notifier<bool> {
   @override
   bool build() {
-    Timer? asking;
-    final listener = AppLifecycleListener(
-      onStateChange: (s) {
-        asking?.cancel();
-        state = s == AppLifecycleState.resumed;
-      },
-    );
-    ref.onDispose(() {
-      listener.dispose();
-      asking?.cancel();
-    });
-    final s = WidgetsBinding.instance.lifecycleState;
-    if (s != null) return s == AppLifecycleState.resumed;
-    // On Windows the state is told only when it changes: an app started in the tray hears nothing
-    // until its window is opened, and would take itself for one in front of the person.
     final focused = ref.watch(windowFocusProvider);
     if (focused != null) {
-      asking = Timer.periodic(const Duration(seconds: 1), (_) => state = focused());
+      // Not from the state of the app: it is put together from all its windows. An app started in the
+      // tray hears nothing until its window is opened, and once a notification has been shown, it
+      // takes the hidden main window for one in front of the person.
+      final listener = AppLifecycleListener(onStateChange: (_) => Timer.run(check));
+      final asking = Timer.periodic(const Duration(seconds: 1), (_) => check());
+      ref.onDispose(() {
+        listener.dispose();
+        asking.cancel();
+      });
       return focused();
     }
+    final listener = AppLifecycleListener(onStateChange: (s) => state = s == AppLifecycleState.resumed);
+    ref.onDispose(listener.dispose);
+    final s = WidgetsBinding.instance.lifecycleState;
+    if (s != null) return s == AppLifecycleState.resumed;
     // On a phone the app may run without a window: nothing has told its state.
     return !isAndroid;
+  }
+
+  /// The state right now, where the system can be asked about it.
+  bool check() {
+    if (!ref.mounted) return false;
+    if (ref.read(windowFocusProvider) case final focused?) state = focused();
+    return state;
   }
 
   void set(bool v) => state = v;

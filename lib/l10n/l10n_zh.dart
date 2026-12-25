@@ -28,6 +28,9 @@ class L10nZh extends L10n {
   String get fieldShowPassword => '显示或隐藏密码';
 
   @override
+  String get fieldClear => '清除';
+
+  @override
   String get back => '返回';
 
   @override
@@ -3097,15 +3100,6 @@ class L10nZh extends L10n {
   String get screenSoundWindow => '声音：仅此程序。';
 
   @override
-  String get screenModeBothShort => '全部';
-
-  @override
-  String get screenModeVideoShort => '视频';
-
-  @override
-  String get screenModeSoundShort => '声音';
-
-  @override
   String get screenVideoOnlyNote => '观看者听不到电脑的声音。';
 
   @override
@@ -3208,6 +3202,54 @@ class L10nZh extends L10n {
 
   @override
   String get streamSlowViewer => '已降低画质：有观看者网速较慢';
+
+  @override
+  String get streamSlowServer => '通话服务器正被其他直播占用';
+
+  @override
+  String get settingDirectStreams => '直连直播';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      '在个人通话和不超过 5 人的群组中，直播不经过服务器，直接传给对方。参与者可以看到彼此的 IP 地址。';
+
+  @override
+  String get settingDirectStreamsBig => '在服务器和大群组中也直连';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      '其他人（包括陌生人）会知道你的 IP 地址，每位观众都会占用分享者的上行带宽。';
+
+  @override
+  String get directTitle => '路径';
+
+  @override
+  String get directWay => '直连';
+
+  @override
+  String get directServer => '通过服务器';
+
+  @override
+  String get directWayNote => '不经过服务器，最多 4 位观众。';
+
+  @override
+  String get directServerNote => 'IP 地址保持隐藏。';
+
+  @override
+  String get directShareTitle => '直连直播？';
+
+  @override
+  String directShareText(int speed) {
+    return '观众会知道你的 IP 地址，你也会知道他们的。每位观众最多占用 $speed Mbit/s 上行带宽。';
+  }
+
+  @override
+  String get directWatchTitle => '直连观看？';
+
+  @override
+  String directWatchText(String name) {
+    return '$name 正在直连直播，不经过服务器。你们会知道彼此的 IP 地址。';
+  }
 
   @override
   String get screenVideoOffByMe => '你已关闭共享的画面';

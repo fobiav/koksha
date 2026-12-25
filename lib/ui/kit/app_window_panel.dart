@@ -33,7 +33,7 @@ class AppWindowPanel extends StatelessWidget {
           autofocus: true,
           child: LayoutBuilder(
             builder: (context, box) {
-              final full = box.maxWidth < width + 40;
+              final full = box.maxWidth < width + 2 * t.space.xl;
               return Stack(
                 alignment: Alignment.center,
                 children: [
@@ -52,7 +52,7 @@ class AppWindowPanel extends StatelessWidget {
                       child: Material(
                         color: t.colors.window,
                         clipBehavior: Clip.antiAlias,
-                        elevation: full ? 0 : 24,
+                        elevation: full ? 0 : t.lift,
                         borderRadius: BorderRadius.circular(full ? 0 : t.radii.l),
                         child: _PanelScope(onClose: onClose, child: child),
                       ),

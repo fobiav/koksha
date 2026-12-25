@@ -250,7 +250,7 @@ class _CallButtons extends ConsumerWidget {
     final drawing = board != null && ref.watch(drawingProvider.select((d) => d.drawingOn == board));
     return Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 10,
+      spacing: 8,
       children: [
         AppRoundButton(
           icon: micOn ? AppIcons.mic : AppIcons.micOff,

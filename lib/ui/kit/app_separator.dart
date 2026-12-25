@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_rows.dart';
 import 'capitals.dart';
 import 'middle.dart';
 
@@ -18,7 +19,7 @@ class AppSeparator extends StatelessWidget {
     final c = t.colors;
     final line = Expanded(child: Container(height: 1, color: alert ? c.danger.withValues(alpha: 0.55) : c.border));
     return Padding(
-      padding: alert ? const EdgeInsets.fromLTRB(16, 10, 16, 0) : const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: EdgeInsets.fromLTRB(t.space.l, alert ? t.space.m : t.space.l, t.space.l, 0),
       child: Row(
         spacing: 8,
         children: [
@@ -46,21 +47,27 @@ class AppListSection extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 32,
-    child: Row(
-      children: [
-        const SizedBox(width: 8),
-        Expanded(
-          child: AppLine(
-            capitals(context, label),
-            style: context.tokens.text.section,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    final rows = AppRows.of(context);
+    return SizedBox(
+      height: context.tokens.sizes.row,
+      child: Row(
+        children: [
+          // In line with the text of the rows below.
+          SizedBox(width: rows.pad - rows.hang),
+          Expanded(
+            child: AppLine(
+              capitals(context, label),
+              style: context.tokens.text.section,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+          ?trailing,
+          // In line with the ends of the rows below.
+          if (trailing != null) SizedBox(width: context.tokens.space.xs),
+        ],
+      ),
+    );
+  }
 }

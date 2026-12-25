@@ -36,7 +36,7 @@ class MutedPanel extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
-              spacing: 10,
+              spacing: 8,
               children: [
                 RoomAvatar(room: room, title: title, size: 32, dot: false),
                 Expanded(child: AppText(title, maxLines: 1)),

@@ -70,7 +70,7 @@ class AppZoomBar extends StatelessWidget {
             message: flipTooltip,
             child: circle(
               onTap: flip,
-              child: const Icon(AppIcons.cameraFlip, size: 18, color: white),
+              child: const Icon(AppIcons.cameraFlip, size: 20, color: white),
             ),
           ),
       ],

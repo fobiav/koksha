@@ -39,8 +39,8 @@ class AppCallLog extends StatelessWidget {
           tooltip: again,
           onTap: onAgain,
           child: SizedBox.square(
-            dimension: 38,
-            child: Icon(missed ? AppIcons.callEnd : AppIcons.call, size: 18, color: c.onAccent),
+            dimension: 40,
+            child: Icon(missed ? AppIcons.callEnd : AppIcons.call, size: t.sizes.iconM, color: c.onAccent),
           ),
         ),
         Flexible(
@@ -53,7 +53,7 @@ class AppCallLog extends StatelessWidget {
               if (onAgain != null)
                 AppHover(
                   borderRadius: BorderRadius.circular(t.radii.s),
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   onTap: onAgain,
                   child: AppLine(again ?? '', style: t.text.caption.copyWith(color: c.link)),
                 ),

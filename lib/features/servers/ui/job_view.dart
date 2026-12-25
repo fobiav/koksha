@@ -71,13 +71,13 @@ class _JobViewState extends ConsumerState<JobView> {
               child: Row(
                 children: [
                   if (i == failedAt)
-                    const AppIcon(AppIcons.error, tone: AppIconTone.danger, size: 18)
+                    const AppIcon(AppIcons.error, tone: AppIconTone.danger, size: 16)
                   else if (i < job.current || job.status == DeployStatus.done)
-                    const AppIcon(AppIcons.check, tone: AppIconTone.success, size: 18)
+                    const AppIcon(AppIcons.check, tone: AppIconTone.success, size: 16)
                   else if (i == job.current)
                     const AppSpinner(size: 18)
                   else
-                    const AppIcon(AppIcons.pending, tone: AppIconTone.muted, size: 18),
+                    const AppIcon(AppIcons.pending, tone: AppIconTone.muted, size: 16),
                   const AppGap.s(),
                   Expanded(child: i <= job.current ? AppText(stepLabel(l, step)) : AppText.muted(stepLabel(l, step))),
                 ],

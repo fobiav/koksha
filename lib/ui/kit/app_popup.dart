@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_back.dart';
+import 'app_card.dart';
 
 /// A panel popping up above an element ([child]) or below it at its right edge:
 /// emoji and stickers above the message field. A press outside or Esc calls
@@ -72,21 +73,21 @@ class _AppPopupState extends State<AppPopup> {
                 link: _link,
                 targetAnchor: widget.below ? Alignment.bottomRight : Alignment.topRight,
                 followerAnchor: widget.below ? Alignment.topRight : Alignment.bottomRight,
-                offset: Offset(0, widget.below ? 8 : -8),
+                offset: Offset(0, widget.below ? t.space.xs : -t.space.xs),
                 child: TapRegion(
                   groupId: this,
                   onTapOutside: (_) => widget.onClose(),
                   child: Material(
                     color: t.colors.surface,
-                    elevation: 12,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(t.radii.l),
-                      side: BorderSide(color: t.colors.border),
-                    ),
+                    elevation: t.lift,
+                    borderRadius: BorderRadius.circular(t.radii.l),
                     child: SizedBox(
                       width: widget.width.clamp(0, size.width - 24),
                       height: widget.height.clamp(0, size.height - 140),
-                      child: Padding(padding: EdgeInsets.all(t.space.m), child: widget.popup(ctx)),
+                      child: AppLayer(
+                        color: t.colors.surface,
+                        child: Padding(padding: EdgeInsets.all(t.space.m), child: widget.popup(ctx)),
+                      ),
                     ),
                   ),
                 ),

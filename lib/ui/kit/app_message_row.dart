@@ -128,7 +128,8 @@ class _AppMessageRowState extends State<AppMessageRow> {
     final top = list == null ? 0.0 : list.localToGlobal(Offset.zero).dy;
     final edge = list == null ? bottom : top + list.size.height;
     _lift = math.max(0, bottom - edge);
-    final above = math.max(0.0, bottom - _lift - top);
+    // The column does not touch what is above the timeline.
+    final above = math.max(0.0, bottom - _lift - top - context.tokens.space.xs);
     final below = math.max(0.0, edge - bottom + _lift + widget.hoverSize.closed);
     _down = above < widget.hoverSize.open && below > above;
     _room = _down ? below : above;
@@ -198,15 +199,18 @@ class _AppMessageRowState extends State<AppMessageRow> {
     if (t.touch) return _TouchRow(w);
     final c = t.colors;
     final flat = w.style == AppMessageStyle.flat;
+    // Half of the gap to the next message of the same person: the light of two rows meets in it.
+    final edge = flat ? t.space.xxs : t.space.xxs / 2;
     final shift = w.selecting ? _checks : 0.0;
-    final left = (w.wide ? 16.0 : (flat ? 72.0 : 62.0)) + shift;
+    final left = (w.wide ? 16.0 : (flat ? 68.0 : 60.0)) + shift;
     final color = w.selected
         ? c.accent.withValues(alpha: 0.18)
         : _hover
         ? c.text.withValues(alpha: 0.035)
         : c.text.withValues(alpha: 0);
     return Padding(
-      padding: EdgeInsets.only(top: w.first ? (flat ? 14 : 10) : 0),
+      // Together with the edges of both rows it makes the gap between people.
+      padding: EdgeInsets.only(top: w.first ? t.space.m - (flat ? 0 : 2 * edge) : 0),
       child: MouseRegion(
         onEnter: (_) => _over(row: true),
         onExit: (_) => _over(row: false),
@@ -228,7 +232,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
                 child: Stack(
                   children: [
                     Padding(
-                      padding: EdgeInsets.fromLTRB(left, flat ? 3 : 1, 16 + _checks - shift, flat ? 3 : 1),
+                      padding: EdgeInsets.fromLTRB(left, edge, 16 + _checks - shift, edge),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: CompositedTransformTarget(
@@ -244,25 +248,28 @@ class _AppMessageRowState extends State<AppMessageRow> {
                     ),
                     if (w.selecting && w.selectable)
                       Positioned(
-                        left: 14,
+                        left: 16,
                         top: 0,
                         bottom: 0,
                         child: Icon(
                           w.selected ? AppIcons.selected : AppIcons.pending,
-                          size: 22,
+                          size: t.sizes.iconL,
                           color: w.selected ? c.accent : c.textMuted,
                         ),
                       ),
                     if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
                       flat
-                          ? Positioned(left: 16 + shift, top: 6, child: w.avatar!)
-                          : Positioned(left: 16 + shift, bottom: 1, child: w.avatar!),
+                          ? Positioned(left: 16 + shift, top: edge, child: w.avatar!)
+                          : Positioned(left: 16 + shift, bottom: edge, child: w.avatar!),
                     if (flat && !w.first && _hover && w.sideTime != null)
                       Positioned(
                         left: 16 + shift,
-                        top: 5,
-                        width: 44,
-                        child: AppLine(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
+                        top: 0,
+                        bottom: 0,
+                        width: 40,
+                        child: Center(
+                          child: AppLine(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
+                        ),
                       ),
                   ],
                 ),
@@ -318,6 +325,7 @@ class _TouchRowState extends State<_TouchRow> {
     final flat = w.style == AppMessageStyle.flat;
     final right = w.mine && !flat;
     final shift = w.selecting ? _checks : 0.0;
+    final edge = flat ? t.space.xxs : t.space.xxs / 2;
     final avatar = w.avatar;
     final left = shift + (avatar == null ? 8.0 : (flat ? 60.0 : 50.0));
     final pullable = w.onReply != null && !w.selecting;
@@ -327,7 +335,7 @@ class _TouchRowState extends State<_TouchRow> {
       children: [
         AnimatedPadding(
           duration: const Duration(milliseconds: 120),
-          padding: EdgeInsets.fromLTRB(right ? 8 + shift : left, flat ? 3 : 1, flat ? 12 : 8, flat ? 3 : 1),
+          padding: EdgeInsets.fromLTRB(right ? 8 + shift : left, edge, flat ? 12 : 8, edge),
           child: Align(
             alignment: right ? Alignment.centerRight : Alignment.centerLeft,
             child: flat
@@ -340,7 +348,7 @@ class _TouchRowState extends State<_TouchRow> {
         ),
         if (w.selecting && w.selectable)
           Positioned(
-            left: 10,
+            left: 8,
             top: 0,
             bottom: 0,
             child: Icon(
@@ -350,11 +358,12 @@ class _TouchRowState extends State<_TouchRow> {
             ),
           ),
         if (avatar != null && (flat ? w.first : w.last))
-          Positioned(left: 8 + shift, top: flat ? 4 : null, bottom: flat ? null : 1, child: avatar),
+          Positioned(left: 8 + shift, top: flat ? edge : null, bottom: flat ? null : edge, child: avatar),
       ],
     );
     return Padding(
-      padding: EdgeInsets.only(top: w.first ? (flat ? 12 : 8) : 1),
+      // Together with the edges of both rows it makes the gap between people.
+      padding: EdgeInsets.only(top: w.first ? t.space.m - (flat ? 0 : 2 * edge) : 0),
       child: AppLongPress(
         onMenu: w.onHold == null
             ? w.onMenu
@@ -375,7 +384,7 @@ class _TouchRowState extends State<_TouchRow> {
               children: [
                 if (_pull > 0)
                   Positioned(
-                    right: 14,
+                    right: 16,
                     top: 0,
                     bottom: 0,
                     child: Opacity(
@@ -469,7 +478,7 @@ class AppChannelIntro extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -477,7 +486,7 @@ class AppChannelIntro extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: t.colors.active, shape: BoxShape.circle),
-            child: Icon(icon, size: 34, color: t.colors.textStrong),
+            child: Icon(icon, size: t.sizes.iconL, color: t.colors.textStrong),
           ),
           const SizedBox(height: 8),
           AppLine(title, style: t.text.title),

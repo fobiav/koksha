@@ -46,7 +46,7 @@ class P2pFileView extends ConsumerWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(AppIcons.direct, size: 28),
+              const Icon(AppIcons.direct, size: 24),
               const SizedBox(width: 8),
               Flexible(
                 child: Column(
@@ -113,7 +113,7 @@ class P2pFileView extends ConsumerWidget {
             ],
           ),
           if (loading) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             AppProgress(value: state == P2pState.downloading && file.size > BigInt.zero ? tr!.done / file.size : null),
           ],
         ],

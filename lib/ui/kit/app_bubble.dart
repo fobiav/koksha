@@ -42,14 +42,14 @@ class AppBubble extends StatelessWidget {
     // Messages of one bundle: corners between them are almost square, the last
     // one has a tail to the avatar.
     final joined = Radius.circular(t.radii.s);
-    final tail = Radius.circular(t.radii.s / 2);
+    final tail = Radius.circular(t.radii.tail);
     final bg = mine ? c.bubbleMine : c.bubbleTheirs;
     final fg = c.bubbleText;
     return AppThemeSpot(
       AppThemePart.bubbles,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 620),
-        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s - 1),
+        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
         decoration: BoxDecoration(
           color: bg,
           border: highlighted ? Border.all(color: c.warning, width: 2) : null,
@@ -66,7 +66,6 @@ class AppBubble extends StatelessWidget {
                   bottomLeft: last ? tail : joined,
                   bottomRight: r,
                 ),
-          boxShadow: [BoxShadow(color: c.border.withValues(alpha: 0.4), offset: const Offset(0, 1), blurRadius: 1)],
         ),
         child: DefaultTextStyle.merge(
           style: t.text.body.copyWith(color: fg),
@@ -125,7 +124,7 @@ class AppHiddenMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppHover(
     borderRadius: BorderRadius.circular(context.tokens.radii.s),
-    padding: const EdgeInsets.symmetric(horizontal: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
     onTap: onOpen,
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -324,7 +323,7 @@ class _RenderBubbleFlow extends RenderBox
   TextDirection _direction;
   TextScaler _scaler;
 
-  static const _gap = 10.0;
+  static const _gap = 8.0;
 
   /// Room for the cursor in selectable text: its lines are slightly shorter.
   static const _caret = 3.0;
@@ -425,12 +424,12 @@ class AppBubbleQuote extends StatelessWidget {
     final bar = titleColor ?? fg;
     final style = t.text.muted.copyWith(color: fg, height: 1.3);
     final quote = Container(
-      margin: const EdgeInsets.only(top: 2, bottom: 4),
-      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
       decoration: BoxDecoration(
         color: fg.withValues(alpha: 0.07),
         border: Border(left: BorderSide(color: bar, width: 3)),
-        borderRadius: BorderRadius.horizontal(right: Radius.circular(t.radii.s / 2)),
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(t.radii.tail)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,7 +484,7 @@ class _AppReactionChipState extends State<AppReactionChip> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final fg = DefaultTextStyle.of(context).style.color ?? t.colors.text;
-    final base = widget.mine ? t.colors.accent.withValues(alpha: 0.45) : fg.withValues(alpha: 0.12);
+    final base = widget.mine ? t.colors.accent : fg.withValues(alpha: 0.12);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
@@ -494,8 +493,8 @@ class _AppReactionChipState extends State<AppReactionChip> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: Container(
-          height: 24,
-          padding: const EdgeInsets.only(left: 6, right: 6),
+          height: t.sizes.small,
+          padding: EdgeInsets.symmetric(horizontal: t.space.s),
           decoration: BoxDecoration(
             color: _hover ? Color.alphaBlend(fg.withValues(alpha: 0.08), base) : base,
             borderRadius: BorderRadius.circular(t.radii.pill),
@@ -509,7 +508,10 @@ class _AppReactionChipState extends State<AppReactionChip> {
               if (widget.count != null)
                 AppLine(
                   '${widget.count}',
-                  style: t.text.caption.copyWith(color: fg, fontWeight: FontWeight.w600),
+                  style: t.text.caption.copyWith(
+                    color: widget.mine ? t.colors.onAccent : fg,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
             ],
           ),

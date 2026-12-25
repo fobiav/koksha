@@ -41,10 +41,10 @@ class ExtensionRights extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     Widget line(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        spacing: 8,
         children: [
           AppIcon(icon, tone: AppIconTone.accent),
           Expanded(child: AppText(text)),

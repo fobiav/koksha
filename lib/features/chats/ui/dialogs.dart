@@ -309,7 +309,7 @@ Future<void> showForwardDialog(BuildContext context, WidgetRef ref, List<String>
             AppTextField(
               controller: search,
               hint: l.msgForwardSearch,
-              round: true,
+              search: true,
               autofocus: true,
               onChanged: (_) => setState(() {}),
             ),

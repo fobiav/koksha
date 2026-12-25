@@ -285,7 +285,7 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(isVideo(a) ? AppIcons.video : AppIcons.file, size: 28),
+        Icon(isVideo(a) ? AppIcons.video : AppIcons.file, size: 24),
         const SizedBox(width: 8),
         Flexible(
           child: Column(

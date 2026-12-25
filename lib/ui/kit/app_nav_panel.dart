@@ -6,6 +6,7 @@ import 'app_back.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_rows.dart';
 import 'app_window_panel.dart';
 import 'middle.dart';
 
@@ -66,7 +67,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Padding(
-                  padding: const EdgeInsets.all(10),
+                  padding: EdgeInsets.all(t.space.s),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 4,
@@ -92,10 +93,14 @@ class _AppNavPanelState extends State<AppNavPanel> {
             ? null
             : ListView(
                 key: ValueKey(page.id),
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                padding: EdgeInsets.all(t.touch ? t.space.l : t.space.xl),
                 children: [
-                  if (!narrow) ...[AppLine(page.label, style: t.text.title), const SizedBox(height: 14)],
-                  page.builder(context),
+                  if (!narrow) ...[AppLine(page.label, style: t.text.title), SizedBox(height: t.space.l)],
+                  AppRows.inside(
+                    context,
+                    padding: t.touch ? t.space.l : t.space.xl,
+                    child: Builder(builder: page.builder),
+                  ),
                 ],
               );
 
@@ -105,7 +110,9 @@ class _AppNavPanelState extends State<AppNavPanel> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                padding: const EdgeInsets.fromLTRB(20, 16, 16, 14),
+                height: t.sizes.header,
+                // The title stands over the icons of the list.
+                padding: EdgeInsets.only(left: t.space.s + t.space.m, right: t.space.s),
                 decoration: BoxDecoration(
                   border: Border(bottom: BorderSide(color: c.border)),
                 ),
@@ -166,27 +173,30 @@ class _NavRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final color = danger ? c.danger : (selected ? c.textStrong : c.textMuted);
+    final color = danger ? c.danger : (selected ? c.onRowActive : c.textMuted);
     final radius = BorderRadius.circular(t.radii.m);
     return AppInk(
-      color: selected ? c.active : c.active.withValues(alpha: 0),
+      color: selected ? c.rowActive : c.rowActive.withValues(alpha: 0),
       borderRadius: radius,
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10, vertical: t.touch ? 14 : 8),
-        child: Row(
-          children: [
-            Icon(icon, size: t.touch ? 23 : 18, color: color),
-            SizedBox(width: t.touch ? 20 : 10),
-            Expanded(
-              child: AppLine(
-                label,
-                style: (t.touch ? t.text.body : t.text.muted).copyWith(color: color, fontWeight: FontWeight.w500),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        padding: EdgeInsets.symmetric(horizontal: t.space.m),
+        child: SizedBox(
+          height: t.sizes.row,
+          child: Row(
+            children: [
+              Icon(icon, size: t.sizes.iconS, color: color),
+              SizedBox(width: t.touch ? t.space.m : t.space.s),
+              Expanded(
+                child: AppLine(
+                  label,
+                  style: (t.touch ? t.text.body : t.text.muted).copyWith(color: color, fontWeight: FontWeight.w500),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

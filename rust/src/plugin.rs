@@ -11,6 +11,8 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::core::{s, w};
 
+use crate::trials::PortableString;
+
 /// Method number `slot` from the table of a C++ object.
 ///
 /// # Safety `object` is a live object with a table no shorter than `slot + 1`, `F` is a function
@@ -345,5 +347,90 @@ impl Drop for SoundTap {
             method::<Attach>(track, REMOVE_SINK)(track, self.sink.cast());
             drop(Box::from_raw(self.sink));
         }
+    }
+}
+
+/// A track whose sound comes from us as is, without any processing.
+pub struct SoundTrack {
+    source: Ref,
+    track: Ref,
+}
+
+// SAFETY: a source takes sound from any thread; references are counted atomically.
+unsafe impl Sync for SoundTrack {}
+
+impl SoundTrack {
+    /// `id` is for the plugin, see [`add_track_lookup`]; `label` is short.
+    pub fn new(id: &str, label: &str) -> Option<Self> {
+        /// The label, the kind and four settings of processing, a byte each. Returns a counted
+        /// reference by the second parameter.
+        type CreateSource = unsafe extern "system" fn(
+            *mut c_void,
+            *mut *mut c_void,
+            *mut PortableString,
+            i32,
+            u32,
+        ) -> *mut c_void;
+        type CreateTrack = unsafe extern "system" fn(
+            *mut c_void,
+            *mut *mut c_void,
+            *mut *mut c_void,
+            *mut PortableString,
+        ) -> *mut c_void;
+        // `RTCPeerConnectionFactory`, with the methods of a desktop.
+        const CREATE_AUDIO_SOURCE: usize = 11;
+        const CREATE_AUDIO_TRACK: usize = 15;
+        const CUSTOM: i32 = 1;
+        const NO_PROCESSING: u32 = 0;
+
+        let factory = factory()?;
+        // SAFETY: the numbers match the pinned version of the plugin. Strings passed by value are
+        // destroyed by the callee, ours are short and own no memory; the same with the reference to
+        // the source, so it gets one of its own.
+        unsafe {
+            let mut out = ptr::null_mut();
+            let mut label = PortableString::short(label)?;
+            method::<CreateSource>(factory, CREATE_AUDIO_SOURCE)(
+                factory,
+                &mut out,
+                &mut label,
+                CUSTOM,
+                NO_PROCESSING,
+            );
+            let source = Ref::from_raw(out)?;
+            let mut given = source.share();
+            let mut name = PortableString::short(id)?;
+            let mut out = ptr::null_mut();
+            method::<CreateTrack>(factory, CREATE_AUDIO_TRACK)(
+                factory, &mut out, &mut given, &mut name,
+            );
+            let track = Ref::from_raw(out)?;
+            Some(Self { source, track })
+        }
+    }
+
+    /// 10 ms of sound, channels one after another in every frame.
+    pub fn push(&self, sound: &[i16], rate: u32, channels: usize) {
+        type CaptureFrame =
+            unsafe extern "system" fn(*mut c_void, *const c_void, i32, i32, usize, usize);
+        /// `RTCAudioSource`: after the counter and the destructor.
+        const CAPTURE_FRAME: usize = 3;
+        let source = self.source.as_ptr();
+        // SAFETY: the method number comes from the header; the sound is only read, during the call.
+        unsafe {
+            method::<CaptureFrame>(source, CAPTURE_FRAME)(
+                source,
+                sound.as_ptr().cast(),
+                16,
+                rate as i32,
+                channels,
+                sound.len() / channels,
+            );
+        }
+    }
+
+    /// One more counted reference to the track, for the plugin.
+    pub fn share(&self) -> *mut c_void {
+        self.track.share()
     }
 }

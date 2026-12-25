@@ -21,6 +21,7 @@ import '../../settings/ui/connection_panel.dart' show linkQualityLabel, linkQual
 import 'call_actions.dart';
 import 'call_buttons.dart';
 import 'call_volume.dart';
+import 'direct_stream.dart';
 import 'draw_layer.dart';
 import 'phone_camera_bar.dart';
 import 'remote_surface.dart';
@@ -409,7 +410,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 variant: small ? AppButtonVariant.secondary : AppButtonVariant.primary,
                 onPressed: () {
                   _enlarge(x.key);
-                  ctl.watchScreen(p.identity, ScreenWatch.full);
+                  watchStream(context, ref, p.identity, ScreenWatch.full);
                 },
               )
             : null,
@@ -427,13 +428,14 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                       tooltip: l.callWatch,
                       onPressed: () {
                         _enlarge('s:${p.identity}');
-                        ctl.watchScreen(p.identity, ScreenWatch.full);
+                        watchStream(context, ref, p.identity, ScreenWatch.full);
                       },
                     ),
                   AppTileTool(
                     icon: p.listening ? AppIcons.headphonesOff : AppIcons.headphones,
                     tooltip: p.listening ? l.screenUnlisten : l.screenListen,
-                    onPressed: () => ctl.watchScreen(p.identity, p.listening ? ScreenWatch.off : ScreenWatch.sound),
+                    onPressed: () =>
+                        watchStream(context, ref, p.identity, p.listening ? ScreenWatch.off : ScreenWatch.sound),
                   ),
                 ],
                 if (video(x)) ...tools(x, name),
@@ -446,7 +448,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     Widget ask(IconData icon, AppIconTone tone, String text, List<Widget> actions) => Row(
       children: [
-        AppIcon(icon, tone: tone, size: 14),
+        AppIcon(icon, tone: tone, size: 16),
         const AppGap.xs(),
         Expanded(child: AppText(text, maxLines: 2)),
         ...actions,
@@ -643,7 +645,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         await ctl.watchScreen(p.identity, ScreenWatch.off);
       case _TileAction.watch:
         _enlarge('s:${p.identity}');
-        await ctl.watchScreen(p.identity, ScreenWatch.full);
+        if (context.mounted) await watchStream(context, ref, p.identity, ScreenWatch.full);
     }
   }
 }
@@ -725,4 +727,5 @@ String? _slow(FlowTrouble? why, {required bool mine, required L10n l}) => switch
   FlowTrouble.sharer => mine ? l.streamSlowMine : l.streamSlowSharer,
   FlowTrouble.computer => mine ? l.streamSlowMyComputer : l.streamSlowComputer,
   FlowTrouble.viewer => l.streamSlowViewer,
+  FlowTrouble.server => l.streamSlowServer,
 };

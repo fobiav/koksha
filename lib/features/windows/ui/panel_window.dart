@@ -26,10 +26,7 @@ class PanelWindow extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       onPanStart: (_) => open.window.startDragging(),
       child: Container(
-        decoration: BoxDecoration(
-          color: t.colors.surface,
-          border: Border.all(color: t.colors.borderStrong),
-        ),
+        color: t.colors.surface,
         child: switch (kind) {
           PanelKind.control => Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -59,12 +56,16 @@ class _Control extends ConsumerWidget {
     // Nobody is let in without an answer, even while another one controls.
     if (s.requests.firstOrNull case final who?) {
       return Row(
-        spacing: 10,
+        spacing: 8,
         children: [
           const AppIcon(AppIcons.remoteControl, tone: AppIconTone.warning),
           Expanded(child: AppText(l.callControlAsk(call.nameOf(who)), maxLines: 2)),
-          AppButton(label: l.callControlDeny, variant: AppButtonVariant.ghost, onPressed: () => ctl.deny(who)),
-          AppButton(label: l.callControlAllow, variant: AppButtonVariant.primary, onPressed: () => ctl.allow(who)),
+          AppButtons(
+            children: [
+              AppButton(label: l.callControlDeny, variant: AppButtonVariant.ghost, onPressed: () => ctl.deny(who)),
+              AppButton(label: l.callControlAllow, variant: AppButtonVariant.primary, onPressed: () => ctl.allow(who)),
+            ],
+          ),
         ],
       );
     }
@@ -74,7 +75,7 @@ class _Control extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          spacing: 10,
+          spacing: 8,
           children: [
             const AppBlinkDot(),
             Expanded(child: AppText(l.callControlledBy(call.nameOf(by)), maxLines: 1)),

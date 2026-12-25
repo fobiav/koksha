@@ -79,7 +79,7 @@ final class PopupWindowTarget extends WindowTarget {
   const PopupWindowTarget();
 }
 
-const popupWidth = 340.0;
+const popupWidth = 360.0;
 
 /// Where the window appears.
 enum WindowPlace {
@@ -104,6 +104,7 @@ class WindowOptions {
     this.onTop = false,
     this.hiddenFromShare = false,
     this.passive = false,
+    this.clear = false,
   });
 
   final String title;
@@ -123,6 +124,9 @@ class WindowOptions {
   /// Never takes the focus, not even when shown or pressed, and is not on the
   /// taskbar.
   final bool passive;
+
+  /// Only what is drawn in the window is seen, with everything behind it (Windows).
+  final bool clear;
 }
 
 /// A window frame drawn by the app itself (in theme colours). Tells listeners
@@ -276,6 +280,7 @@ class AppWindowsController extends Notifier<List<OpenWindow>> {
         onTop: true,
         hiddenFromShare: true,
         passive: true,
+        clear: true,
       ),
     };
     late final NativeWindow window;

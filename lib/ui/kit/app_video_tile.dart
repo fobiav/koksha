@@ -121,7 +121,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
     final t = context.tokens;
     final c = t.colors;
     final w = widget;
-    final radius = w.edge ? BorderRadius.zero : BorderRadius.circular(t.radii.m + 2);
+    final radius = w.edge ? BorderRadius.zero : BorderRadius.circular(t.radii.l);
     final shown = AppIdle.shownOf(context);
     final hover = _hover && shown;
     final gap = w.small ? 4.0 : 8.0;
@@ -187,17 +187,18 @@ class _AppVideoTileState extends State<AppVideoTile> {
                 // In a narrow stage the buttons lie here: the name is above them.
                 builder: (context, box) => Container(
                   alignment: Alignment.bottomLeft,
+                  // scale: the height of the buttons with their gap
                   padding: EdgeInsets.only(bottom: w.edge && w.bottom == null && box.maxWidth < 760 ? 64 : 0),
                   child: _fading(
                     shown || !w.edge,
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: w.small ? 6 : 8, vertical: w.small ? 2 : 3),
-                      decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
+                      padding: EdgeInsets.symmetric(horizontal: w.small ? 4 : 8, vertical: w.small ? 2 : 4),
+                      decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(t.radii.s)),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
-                        spacing: 6,
+                        spacing: 4,
                         children: [
-                          if (w.icon != null) Icon(w.icon, size: 14, color: _onStage),
+                          if (w.icon != null) Icon(w.icon, size: t.sizes.iconS, color: _onStage),
                           Flexible(
                             child: AppLine(
                               w.name,
@@ -206,7 +207,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (w.muted) Icon(AppIcons.micOff, size: 14, color: c.danger),
+                          if (w.muted) Icon(AppIcons.micOff, size: t.sizes.iconS, color: c.danger),
                           if (w.quality case final q?)
                             AppQualityBars(level: q, tooltip: w.qualityHint, idle: _onStage.withValues(alpha: 0.35)),
                         ],
@@ -223,8 +224,8 @@ class _AppVideoTileState extends State<AppVideoTile> {
               top: gap + w.top,
               child: IgnorePointer(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(t.radii.s)),
                   child: AppLine(w.note!, style: t.text.caption.copyWith(color: _onStage)),
                 ),
               ),
@@ -246,8 +247,8 @@ class _AppVideoTileState extends State<AppVideoTile> {
               child: _fading(
                 hover,
                 Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(t.radii.l)),
                   child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [for (final x in w.tools) _tool(x)]),
                 ),
               ),
@@ -271,7 +272,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
   Widget _tool(AppTileTool x) => Builder(builder: (context) => _toolButton(context, x));
 
   Widget _toolButton(BuildContext context, AppTileTool x) => AppInk(
-    borderRadius: BorderRadius.circular(6),
+    borderRadius: BorderRadius.circular(context.tokens.radii.m),
     tooltip: x.tooltip,
     onTap: switch (x.onMenu) {
       final menu? => () {
@@ -281,10 +282,10 @@ class _AppVideoTileState extends State<AppVideoTile> {
       null => x.onPressed,
     },
     child: SizedBox.square(
-      dimension: 30,
+      dimension: 28,
       child: Icon(
         x.icon,
-        size: 18,
+        size: 16,
         color: x.active
             ? context.tokens.colors.accent
             : _onStage.withValues(alpha: x.onPressed == null && x.onMenu == null ? 0.5 : 1),

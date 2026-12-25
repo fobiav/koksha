@@ -7,6 +7,9 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// How much memory the app takes and how much is left, for the journal; empty: unknown here.
+String memoryState() => RustLib.instance.api.crateApiAppMemoryState();
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 bool setCaptureProtection({required bool on_}) =>
@@ -30,6 +33,10 @@ void ownWindowFrame({required PlatformInt64 window, required bool whole}) =>
       window: window,
       whole: whole,
     );
+
+/// Only what is drawn in the window is seen, everything else is what lies behind it.
+void clearWindow({required PlatformInt64 window}) =>
+    RustLib.instance.api.crateApiAppClearWindow(window: window);
 
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,
 /// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.

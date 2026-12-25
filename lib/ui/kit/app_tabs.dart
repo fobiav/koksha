@@ -27,42 +27,47 @@ class AppTabs<T> extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     return Container(
-      height: 45,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      height: t.sizes.row + 2 * t.space.xs,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 2,
         children: [
           for (final tab in tabs)
             Expanded(
-              child: AppHover(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(t.radii.s)),
-                onTap: () => onChanged(tab.value),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: tab.value == value ? c.accent : c.accent.withValues(alpha: 0),
-                        width: 3,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The light touches neither the line nor the other tab.
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xs),
+                    child: AppHover(
+                      borderRadius: BorderRadius.circular(t.radii.m),
+                      onTap: () => onChanged(tab.value),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AppLine(
+                            tab.label,
+                            style: t.text.label.copyWith(color: tab.value == value ? c.textStrong : c.textMuted),
+                          ),
+                          if (tab.count > 0) ...[SizedBox(width: t.space.s), AppBadge(count: tab.count)],
+                        ],
                       ),
                     ),
                   ),
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppLine(
-                        tab.label,
-                        style: t.text.label.copyWith(color: tab.value == value ? c.textStrong : c.textMuted),
-                      ),
-                      if (tab.count > 0) ...[const SizedBox(width: 6), AppBadge(count: tab.count)],
-                    ],
+                  Positioned(
+                    left: t.space.s,
+                    right: t.space.s,
+                    bottom: 0,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      height: 2,
+                      color: tab.value == value ? c.accent : c.accent.withValues(alpha: 0),
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
         ],

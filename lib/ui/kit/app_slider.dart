@@ -115,7 +115,8 @@ class _AppSliderState extends State<AppSlider> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.tokens.colors;
+    final t = context.tokens;
+    final c = t.colors;
     // Inside a message the slider is dragged instead of selecting messages.
     return MetaData(
       metaData: AppDragZone.own,
@@ -125,17 +126,28 @@ class _AppSliderState extends State<AppSlider> {
         behavior: HitTestBehavior.translucent,
         onPointerDown: widget.onReset == null ? null : _down,
         child: SliderTheme(
-          data: SliderTheme.of(context).copyWith(showValueIndicator: ShowValueIndicator.onDrag),
-          child: Slider(
-            value: (_drag ?? widget.value).clamp(widget.min, widget.max),
-            min: widget.min,
-            max: widget.max,
-            label: widget.label,
-            activeColor: c.accent,
-            inactiveColor: c.border,
-            thumbColor: c.accent,
-            onChanged: widget.onChanged == null ? null : _move,
-            onChangeEnd: _end,
+          data: SliderTheme.of(context).copyWith(
+            showValueIndicator: ShowValueIndicator.onDrag,
+            trackHeight: 4,
+            trackShape: const RoundedRectSliderTrackShape(),
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8, elevation: 0, pressedElevation: 0),
+            overlayShape: SliderComponentShape.noOverlay,
+          ),
+          child: SizedBox(
+            height: t.sizes.small,
+            child: Slider(
+              // The track takes the whole width, the thumb never leaves it.
+              padding: EdgeInsets.zero,
+              value: (_drag ?? widget.value).clamp(widget.min, widget.max),
+              min: widget.min,
+              max: widget.max,
+              label: widget.label,
+              activeColor: c.accent,
+              inactiveColor: c.borderStrong,
+              thumbColor: t.brightness == Brightness.dark ? c.textStrong : c.accent,
+              onChanged: widget.onChanged == null ? null : _move,
+              onChangeEnd: _end,
+            ),
           ),
         ),
       ),

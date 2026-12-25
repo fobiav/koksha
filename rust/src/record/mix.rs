@@ -2,21 +2,57 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 use std::collections::VecDeque;
+use std::time::Instant;
 
 pub const RATE: u32 = 48_000;
 
 /// No more than half a second is kept in the queue: otherwise the sound lags.
 const MAX: usize = RATE as usize;
 
+/// The stock of an even queue: pieces of 10 ms come unevenly.
+const STOCK: usize = RATE as usize / 25 * 2;
+
+/// Whole frames of 32-bit stereo from a device; the rest stays.
+pub fn frames(bytes: &mut VecDeque<u8>) -> Vec<f32> {
+    let whole = bytes.len() / 8 * 8;
+    let bytes: Vec<u8> = bytes.drain(..whole).collect();
+    bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|b| f32::from_le_bytes(*b))
+        .collect()
+}
+
 #[derive(Default)]
-pub struct Queue(VecDeque<f32>);
+pub struct Queue {
+    sound: VecDeque<f32>,
+    /// How much is gathered before the sound begins, also after a break.
+    stock: usize,
+    flows: bool,
+}
 
 impl Queue {
+    /// Without gaps between pieces that come late, 40 ms later.
+    pub fn even() -> Self {
+        Self {
+            stock: STOCK,
+            ..Self::default()
+        }
+    }
+
     /// Ready samples (left, right, …).
     pub fn push(&mut self, samples: impl IntoIterator<Item = f32>) {
-        self.0.extend(samples);
-        let extra = self.0.len().saturating_sub(MAX) & !1;
-        self.0.drain(..extra);
+        self.sound.extend(samples);
+        // The clocks of two devices differ a little: the even queue must not grow for hours.
+        let (max, keep) = match self.stock {
+            0 => (MAX, MAX),
+            stock => (stock * 4, stock),
+        };
+        if self.sound.len() > max {
+            let extra = (self.sound.len() - keep + 1) & !1;
+            self.sound.drain(..extra);
+        }
     }
 
     /// Sound of a WebRTC track: 16 bit, any rate and number of channels.
@@ -63,12 +99,39 @@ impl Queue {
 
     /// Add to `out`; what is missing is silence.
     pub fn mix_into(&mut self, out: &mut [f32], audible: bool) {
-        let n = out.len().min(self.0.len());
-        for (o, s) in out.iter_mut().zip(self.0.drain(..n)) {
+        if out.is_empty() || (!self.flows && self.sound.len() < self.stock) {
+            return;
+        }
+        let n = out.len().min(self.sound.len());
+        self.flows = n == out.len();
+        for (o, s) in out.iter_mut().zip(self.sound.drain(..n)) {
             if audible {
                 *o += s;
             }
         }
+    }
+}
+
+/// How much sound it is time to give: an even stream even if the source is silent.
+pub struct Clock {
+    start: Instant,
+    sent: u64,
+}
+
+impl Clock {
+    pub fn new() -> Self {
+        Self {
+            start: Instant::now(),
+            sent: 0,
+        }
+    }
+
+    /// Silence of the needed length into which sources are mixed.
+    pub fn due(&mut self) -> Vec<f32> {
+        let now = self.start.elapsed().as_micros() as u64 * u64::from(RATE) / 1_000_000;
+        let frames = now.saturating_sub(self.sent);
+        self.sent = now;
+        vec![0.0; frames as usize * 2]
     }
 }
 
@@ -99,6 +162,29 @@ mod tests {
         let mut out = vec![0.0; 960];
         q.mix_into(&mut out, true);
         assert!(out.iter().all(|s| (s - 0.5).abs() < 1e-6));
+    }
+
+    #[test]
+    fn an_even_queue_gathers_a_stock_first() {
+        let mut q = Queue::even();
+        let mut out = [0.0; 960];
+        q.push([0.5; 960]);
+        q.mix_into(&mut out, true);
+        assert_eq!(out, [0.0; 960], "one piece is not enough");
+        q.push(vec![0.5; STOCK]);
+        q.mix_into(&mut out, true);
+        assert_eq!(out, [0.5; 960]);
+        // It has run dry: the rest is given, then the stock is gathered again.
+        let mut rest = vec![0.0; STOCK + 2];
+        q.mix_into(&mut rest, true);
+        assert_eq!((rest[STOCK - 1], rest[STOCK]), (0.5, 0.0));
+        q.push([0.5; 960]);
+        let mut out = [0.0; 960];
+        q.mix_into(&mut out, true);
+        assert_eq!(out, [0.0; 960]);
+        // A clock that runs ahead does not make the sound late.
+        q.push(vec![0.5; STOCK * 5]);
+        assert_eq!(q.sound.len(), STOCK);
     }
 
     #[test]

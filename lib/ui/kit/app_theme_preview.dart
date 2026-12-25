@@ -25,9 +25,9 @@ class AppThemePreview extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: small.copyWith(color: color, fontWeight: bold ? FontWeight.w600 : null),
     );
-    Widget box(Color color, List<Widget> children, {double pad = 8, Border? border}) => Container(
+    Widget box(Color color, List<Widget> children, {double pad = 8}) => Container(
       padding: EdgeInsets.all(pad),
-      decoration: BoxDecoration(color: color, border: border, borderRadius: BorderRadius.circular(t.radii.s)),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(t.radii.s)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: children),
     );
     Widget row(String title, String sub, {Color? bg, bool on = false}) => Container(
@@ -40,11 +40,11 @@ class AppThemePreview extends StatelessWidget {
     );
     Widget dot(Color color, String label) => Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 5,
+      spacing: 4,
       children: [
         Container(
-          width: 9,
-          height: 9,
+          width: 8,
+          height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         text(label, c.text),
@@ -53,7 +53,7 @@ class AppThemePreview extends StatelessWidget {
     Widget button(String s) => Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(t.radii.s)),
         child: text(s, c.onAccent, bold: true),
       ),
@@ -61,7 +61,7 @@ class AppThemePreview extends StatelessWidget {
     Widget bubble(String s, {required bool mine}) => Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
           color: mine ? c.bubbleMine : c.bubbleTheirs,
           borderRadius: BorderRadius.circular(t.radii.bubble),
@@ -94,7 +94,7 @@ class AppThemePreview extends StatelessWidget {
       ]),
       AppThemePart.sidebar => box(c.sidebar, [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(color: c.search, borderRadius: BorderRadius.circular(t.radii.pill)),
           child: text(l.sideSearch, c.textFaint),
         ),
@@ -117,26 +117,26 @@ class AppThemePreview extends StatelessWidget {
         box(c.composer, [text(l.previewTyped, c.text), text(l.previewHint, c.textFaint), button(l.previewSend)]),
       ]),
       AppThemePart.members => box(c.members, [dot(c.success, l.previewName), text(l.statusOnline, c.textMuted)]),
-      AppThemePart.menu => box(c.menu, border: Border.all(color: c.border), [
+      AppThemePart.menu => box(c.menu, [
         text(l.previewMenuItem, c.text),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(t.radii.s)),
-          child: text(l.previewMenuHover, c.onAccent),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(color: c.hover, borderRadius: BorderRadius.circular(t.radii.s)),
+          child: text(l.previewMenuHover, c.text),
         ),
       ]),
       AppThemePart.window => box(c.window, [
         text(l.previewWindowTitle, c.textStrong, bold: true),
         text(l.previewWindowText, c.text),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(color: c.surfaceRaised, borderRadius: BorderRadius.circular(t.radii.s)),
           child: text(l.previewField, c.textFaint),
         ),
       ]),
       AppThemePart.call => box(c.stage, [
         Row(
-          spacing: 6,
+          spacing: 8,
           children: [
             for (final name in [l.previewName, l.previewMyName])
               Expanded(
@@ -164,7 +164,7 @@ class AppThemePreview extends StatelessWidget {
       ]),
       AppThemePart.status => box(c.window, [
         Wrap(
-          spacing: 14,
+          spacing: 12,
           runSpacing: 4,
           children: [
             dot(c.success, l.themeColorSuccess),

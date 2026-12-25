@@ -43,12 +43,12 @@ class AppMembersRail extends StatelessWidget {
           circle: true,
           tooltip: addTooltip,
           onTap: add,
-          child: const SizedBox.square(dimension: 40, child: AppIcon(AppIcons.add, tone: AppIconTone.muted)),
+          child: const SizedBox.square(dimension: 36, child: AppIcon(AppIcons.add, tone: AppIconTone.muted)),
         ),
       AppHover(
         tooltip: countTooltip,
         borderRadius: BorderRadius.circular(t.radii.s),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         onTap: onExpand,
         child: AppLine('${online.length}', style: t.text.section),
       ),
@@ -62,7 +62,7 @@ class AppMembersRail extends StatelessWidget {
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 6),
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) => Center(child: items[i]),
       ),
     );
@@ -97,7 +97,7 @@ class AppMemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(6);
+    final radius = BorderRadius.circular(t.radii.m);
     return Opacity(
       opacity: faded ? 0.45 : 1,
       child: AppInk(
@@ -105,9 +105,9 @@ class AppMemberRow extends StatelessWidget {
         onTap: onTap,
         onMenu: onMenu,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xs),
           child: Row(
-            spacing: 10,
+            spacing: t.space.s,
             children: [
               avatar,
               Expanded(
@@ -118,7 +118,7 @@ class AppMemberRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (owner) const AppIcon(AppIcons.owner, tone: AppIconTone.warning, size: 14),
+              if (owner) AppIcon(AppIcons.owner, tone: AppIconTone.warning, size: t.sizes.iconS),
             ],
           ),
         ),

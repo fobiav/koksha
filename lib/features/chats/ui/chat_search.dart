@@ -117,7 +117,8 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
           children: [
             Expanded(
               child: AppTextField(
-                round: true,
+                search: true,
+                eraser: false,
                 fill: t.colors.search,
                 controller: _text,
                 focusNode: _focus,
@@ -141,7 +142,7 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
               ),
             ),
             if (!t.touch) _SearchCounter(roomId: _roomId),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             AppIconButton(
               icon: AppIcons.up,
               tooltip: l.chatSearchOlder,
@@ -175,7 +176,7 @@ class _SearchCounter extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         AppText.caption(s.index < 0 ? total : l.chatSearchCount(s.index + 1, total)),
         const SizedBox(width: 4),
         AppIconButton(
@@ -206,7 +207,7 @@ class ChatSearchFilters extends ConsumerWidget {
     }
     final search = ref.read(chatSearchProvider(roomId).notifier);
     return Container(
-      padding: EdgeInsets.fromLTRB(t.touch ? 10 : 16, 6, t.touch ? 6 : 12, 6),
+      padding: EdgeInsets.fromLTRB(t.touch ? 8 : 16, 8, t.touch ? 8 : 12, 8),
       decoration: BoxDecoration(
         color: t.colors.surface,
         border: Border(bottom: BorderSide(color: t.colors.border)),
@@ -215,8 +216,8 @@ class ChatSearchFilters extends ConsumerWidget {
         children: [
           Expanded(
             child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 if (s.sender case final sender?)
                   AppModeChip(
@@ -255,7 +256,7 @@ class ChatSearchResults extends ConsumerWidget {
       child: end && s.items.isEmpty
           ? Center(child: AppText.muted(l.sideSearchNothing))
           : ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: s.items.length + (end ? 0 : 1),
               itemBuilder: (context, i) {
                 if (i < s.items.length) {

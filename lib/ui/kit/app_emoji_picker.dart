@@ -113,7 +113,7 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
                                   child: AppLine(s.title, style: t.text.caption, maxLines: 1),
                                 ),
                               ),

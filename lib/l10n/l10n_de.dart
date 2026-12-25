@@ -28,6 +28,9 @@ class L10nDe extends L10n {
   String get fieldShowPassword => 'Passwort anzeigen oder verbergen';
 
   @override
+  String get fieldClear => 'Leeren';
+
+  @override
   String get back => 'Zurück';
 
   @override
@@ -3208,15 +3211,6 @@ class L10nDe extends L10n {
   String get screenSoundWindow => 'Ton: nur von diesem Programm.';
 
   @override
-  String get screenModeBothShort => 'Alles';
-
-  @override
-  String get screenModeVideoShort => 'Video';
-
-  @override
-  String get screenModeSoundShort => 'Ton';
-
-  @override
   String get screenVideoOnlyNote => 'Zuschauer hören den Computer nicht.';
 
   @override
@@ -3331,6 +3325,56 @@ class L10nDe extends L10n {
   @override
   String get streamSlowViewer =>
       'Geringere Qualität: Ein Zuschauer hat langsames Internet';
+
+  @override
+  String get streamSlowServer =>
+      'Der Anrufserver ist mit anderen Streams belegt';
+
+  @override
+  String get settingDirectStreams => 'Direkte Streams';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      'In persönlichen Anrufen und Gruppen bis 5 Personen gehen Streams direkt von Person zu Person, am Server vorbei. Teilnehmer sehen die IP-Adressen der anderen.';
+
+  @override
+  String get settingDirectStreamsBig =>
+      'Direkt auch auf Servern und in großen Gruppen';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      'Andere, auch Unbekannte, erfahren deine IP-Adresse, und jeder Zuschauer belastet den Upload des Zeigenden.';
+
+  @override
+  String get directTitle => 'Weg';
+
+  @override
+  String get directWay => 'Direkt';
+
+  @override
+  String get directServer => 'Über den Server';
+
+  @override
+  String get directWayNote => 'Am Server vorbei, bis zu 4 Zuschauer.';
+
+  @override
+  String get directServerNote => 'IP-Adressen bleiben verborgen.';
+
+  @override
+  String get directShareTitle => 'Direkt übertragen?';
+
+  @override
+  String directShareText(int speed) {
+    return 'Zuschauer erfahren deine IP-Adresse und du ihre. Jeder Zuschauer braucht bis zu $speed Mbit/s deines Uploads.';
+  }
+
+  @override
+  String get directWatchTitle => 'Direkt ansehen?';
+
+  @override
+  String directWatchText(String name) {
+    return '$name überträgt direkt, am Server vorbei. Ihr erfahrt gegenseitig eure IP-Adressen.';
+  }
 
   @override
   String get screenVideoOffByMe =>

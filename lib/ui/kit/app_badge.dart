@@ -34,12 +34,12 @@ class AppBadge extends StatelessWidget {
       child: Container(
         height: height,
         constraints: BoxConstraints(minWidth: height),
-        padding: EdgeInsets.symmetric(horizontal: count < 10 ? 0 : 6),
+        padding: EdgeInsets.symmetric(horizontal: count < 10 ? 0 : t.space.s),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.radii.pill)),
         child: Center(
           widthFactor: 1,
           child: AppCentredText(
-            count > 999 ? '999+' : '$count',
+            count > 99 ? '99+' : '$count',
             style: t.text.caption.copyWith(
               color: inverted ? t.colors.accent : t.colors.onAccent,
               fontWeight: FontWeight.w700,

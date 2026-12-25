@@ -2,7 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_hover.dart';
-import 'app_icon.dart';
+
+/// Sizes of [AppIconButton]; the icon in it is always the same.
+enum AppIconSize {
+  /// Beside a text and inside other things.
+  small,
+
+  /// As tall as buttons and fields.
+  row,
+
+  /// In the message field.
+  tool,
+}
 
 /// A square icon button with a tooltip.
 class AppIconButton extends StatefulWidget {
@@ -13,8 +24,7 @@ class AppIconButton extends StatefulWidget {
     required this.onPressed,
     this.active = false,
     this.onMenu,
-    this.size = 32,
-    this.iconSize = 20,
+    this.size = AppIconSize.row,
     this.accent = false,
     this.danger = false,
     this.plain = false,
@@ -33,8 +43,7 @@ class AppIconButton extends StatefulWidget {
   /// Selected (for example, the current section in the side panel).
   final bool active;
 
-  final double size;
-  final double iconSize;
+  final AppIconSize size;
 
   /// The main icon of its place ("Send"): bright in every theme.
   final bool accent;
@@ -57,13 +66,11 @@ class _AppIconButtonState extends State<AppIconButton> {
     final t = context.tokens;
     final c = t.colors;
     final enabled = widget.onPressed != null;
-    // A finger needs more room; small marks next to text grow a little.
-    final size = !t.touch
-        ? widget.size
-        : widget.size < 32
-        ? widget.size + 8
-        : t.tapHeight(widget.size, 44);
-    final iconSize = centredIcon(context, box: size, icon: t.touch ? widget.iconSize * 1.15 : widget.iconSize);
+    final (size, iconSize) = switch (widget.size) {
+      AppIconSize.small => (t.sizes.small, t.sizes.iconS),
+      AppIconSize.row => (t.sizes.row, t.sizes.iconM),
+      AppIconSize.tool => (t.sizes.tool, t.sizes.iconM),
+    };
     final fg = widget.danger
         ? c.danger
         : widget.accent && enabled
@@ -71,7 +78,7 @@ class _AppIconButtonState extends State<AppIconButton> {
         : widget.active
         ? c.textStrong
         : (!enabled ? c.textFaint : (_hover ? c.text : c.textMuted));
-    final radius = BorderRadius.circular(t.touch ? size : t.radii.s);
+    final radius = BorderRadius.circular(t.touch ? size / 2 : t.radii.m);
     return Semantics(
       button: true,
       label: widget.tooltip,

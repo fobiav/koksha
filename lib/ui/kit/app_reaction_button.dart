@@ -79,9 +79,9 @@ class _AppReactionButtonState extends State<AppReactionButton> {
       onExit: (_) => _leave(),
       child: Material(
         color: c.surfaceRaised,
-        elevation: 3,
+        elevation: t.lift,
         clipBehavior: Clip.antiAlias,
-        shape: StadiumBorder(side: BorderSide(color: c.border)),
+        shape: const StadiumBorder(),
         child: AnimatedSize(
           duration: _grow,
           curve: Curves.easeOutCubic,

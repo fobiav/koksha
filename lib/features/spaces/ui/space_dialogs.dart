@@ -211,9 +211,7 @@ Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceIte
           const AppGap.m(),
           AppCard(child: SelectableText(invite.link)),
           const AppGap.m(),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          AppButtons(
             children: [
               AppButton(
                 label: l.spaceInviteCopy,

@@ -30,6 +30,7 @@ class _AppPulseState extends State<AppPulse> with SingleTickerProviderStateMixin
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           boxShadow: [
+            // scale: the pulse itself
             BoxShadow(
               color: color.withValues(alpha: 0.6 * (1 - _anim.value)),
               spreadRadius: 18 * _anim.value,

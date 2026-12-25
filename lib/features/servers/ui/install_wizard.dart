@@ -195,10 +195,9 @@ class _InstallWizardState extends ConsumerState<InstallWizard> {
               const AppGap.s(),
               AppText.muted(l.serversConfirmKeyText),
               const AppGap.m(),
-              Row(
+              AppButtons(
                 children: [
                   AppButton(label: l.serversConfirmKey, variant: AppButtonVariant.primary, onPressed: _confirmKey),
-                  const AppGap.s(),
                   AppButton(
                     label: l.commonCancel,
                     variant: AppButtonVariant.ghost,

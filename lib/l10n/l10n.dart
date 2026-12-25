@@ -146,6 +146,12 @@ abstract class L10n {
   /// **'Show or hide password'**
   String get fieldShowPassword;
 
+  /// No description provided for @fieldClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get fieldClear;
+
   /// No description provided for @back.
   ///
   /// In en, this message translates to:
@@ -5774,24 +5780,6 @@ abstract class L10n {
   /// **'Sound: only from this program.'**
   String get screenSoundWindow;
 
-  /// No description provided for @screenModeBothShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything'**
-  String get screenModeBothShort;
-
-  /// No description provided for @screenModeVideoShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Video'**
-  String get screenModeVideoShort;
-
-  /// No description provided for @screenModeSoundShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Sound'**
-  String get screenModeSoundShort;
-
   /// No description provided for @screenVideoOnlyNote.
   ///
   /// In en, this message translates to:
@@ -5995,6 +5983,90 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Lower quality: a viewer\'s internet is slow'**
   String get streamSlowViewer;
+
+  /// No description provided for @streamSlowServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The call server is shared with other streams'**
+  String get streamSlowServer;
+
+  /// No description provided for @settingDirectStreams.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct streams'**
+  String get settingDirectStreams;
+
+  /// No description provided for @settingDirectStreamsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'In personal calls and groups of up to 5 people, streams go from person to person, past the server. Participants can see each other\'s IP address.'**
+  String get settingDirectStreamsDescription;
+
+  /// No description provided for @settingDirectStreamsBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct streams in spaces and big groups'**
+  String get settingDirectStreamsBig;
+
+  /// No description provided for @settingDirectStreamsBigDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Others, even strangers, will learn your IP address, and each viewer adds to the sharer\'s upload.'**
+  String get settingDirectStreamsBigDescription;
+
+  /// No description provided for @directTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get directTitle;
+
+  /// No description provided for @directWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Directly'**
+  String get directWay;
+
+  /// No description provided for @directServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Through the server'**
+  String get directServer;
+
+  /// No description provided for @directWayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Past the server, up to 4 viewers.'**
+  String get directWayNote;
+
+  /// No description provided for @directServerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'IP addresses stay hidden.'**
+  String get directServerNote;
+
+  /// No description provided for @directShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream directly?'**
+  String get directShareTitle;
+
+  /// No description provided for @directShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewers will learn your IP address and you theirs. Each viewer takes up to {speed} Mbit/s of your upload.'**
+  String directShareText(int speed);
+
+  /// No description provided for @directWatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch directly?'**
+  String get directWatchTitle;
+
+  /// No description provided for @directWatchText.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} streams directly, past the server. You will learn each other\'s IP address.'**
+  String directWatchText(String name);
 
   /// No description provided for @screenVideoOffByMe.
   ///

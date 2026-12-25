@@ -2,8 +2,8 @@
 // front.
 
 import 'dart:math';
-import 'dart:ui' show Size;
 
+import 'package:flutter/painting.dart' show EdgeInsets, Size;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../messaging/messaging.dart';
@@ -81,8 +81,10 @@ final noticesProvider = NotifierProvider<Notices, List<Notice>>(Notices.new);
 /// is not in front (`popupsSetting`).
 final popupsProvider = NotifierProvider<Notices, List<Notice>>(Notices.new);
 
-/// Height of one card in that window.
-const popupHeight = 88.0;
+/// Height of one card in that window, the gap between two of them, and the room for their shadows; the
+/// lower right corner of the window is that of the screen.
+const popupHeight = 88.0, popupGap = 12.0;
+const popupEdges = EdgeInsets.fromLTRB(16, 16, 12, 12);
 
 /// The window of [popupsProvider]: open while there are cards, as high as they
 /// are. Lives as long as the app runs.
@@ -91,8 +93,10 @@ final popupWindowProvider = Provider<void>((ref) {
     final windows = ref.read(appWindowsProvider.notifier);
     final count = ref.read(popupsProvider).length;
     if (count == 0) return windows.close(const PopupWindowTarget());
-    final height = popupHeight * count * max(1, ref.read(customThemeProvider).textScale);
-    windows.openPopup(Size(popupWidth, height));
+    final card = popupHeight * max(1, ref.read(customThemeProvider).textScale);
+    windows.openPopup(
+      Size(popupWidth + popupEdges.horizontal, card * count + popupGap * (count - 1) + popupEdges.vertical),
+    );
   }
 
   ref.listen(popupsProvider, (_, _) => fit());

@@ -18,12 +18,15 @@ import '../messaging/messaging.dart';
 import '../messaging/presence.dart';
 import '../platform.dart';
 import '../poll.dart';
+import '../rust/bridge/api/app.dart' show memoryState;
 import '../rust/bridge/api/video.dart' as bridge;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../sound/sounds.dart';
 import 'call_cipher.dart';
 import 'call_engine.dart';
+import 'direct/direct_choice.dart';
+import 'direct/direct_streams.dart' show directTopic;
 import 'livekit_engine.dart';
 import 'microphone.dart';
 import 'self_audio.dart';
@@ -374,6 +377,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   CallEngine? _engine;
   StreamSubscription<void>? _engineSub;
   StreamSubscription<EngineData>? _dataSub;
+  StreamSubscription<({String? to, Map<String, Object?> message})>? _directSub;
 
   /// Never closed: a change of the account builds only the state anew, this
   /// object and those who listen to it stay.
@@ -431,6 +435,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         unawaited(_engine?.setDevices(devices).catchError((Object _) {}));
       }
       _applyMaster();
+      _applyDirect();
     });
     // An extension moves the voice around.
     ref.listen(voicePlaceProvider, (_, place) => unawaited(_applyPlace(place)));
@@ -438,6 +443,47 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     ref.listen(_selfProvider, (_, _) => unawaited(_applySelf()));
     ref.onDispose(_teardown);
     return null;
+  }
+
+  // --- streams past the server ---
+
+  List<String> _stun = const [];
+
+  /// What was answered in this call to the question about watching directly.
+  bool? _directAnswer;
+
+  RoomItem? get _room => switch (state) {
+    final s? => _client?.room(roomId: s.roomId),
+    null => null,
+  };
+
+  /// Whether to ask before watching this stream: a direct connection shows the IP address, and
+  /// nobody has agreed to that yet.
+  bool asksDirect(String identity) =>
+      _directAnswer == null &&
+      !directSmall(_room) &&
+      !ref.read(settingsProvider.notifier).valueOf(directStreamsBigSetting) &&
+      (state?.participants.any((p) => p.identity == identity && p.directWay) ?? false);
+
+  /// The answer holds until the end of the call.
+  void answerDirect(bool yes) {
+    _directAnswer = yes;
+    _applyDirect();
+  }
+
+  void _applyDirect() {
+    if (state == null) return;
+    final chosen = ref.read(settingsProvider.notifier).valueOf(directSettingOf(_room));
+    _engine?.allowDirect(chosen || (_directAnswer ?? false), stun: _stun);
+  }
+
+  Future<void> _askStun() async {
+    try {
+      _stun = await _client?.stun() ?? const [];
+    } catch (_) {
+      // Without them only connections inside one network remain.
+    }
+    _applyDirect();
   }
 
   MicProcessing? _mic;
@@ -575,6 +621,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final engine = _engine = attempt.engine;
     _engineSub = engine.changes.listen((_) => _onEngine());
     _dataSub = engine.data.listen(_onData);
+    _directSub = engine.directMessages.listen(
+      (m) => unawaited(sendCallData(directTopic, m.message, to: m.to).catchError((Object _) {})),
+    );
+    _applyDirect();
+    if (_stun.isEmpty) unawaited(_askStun());
     if (ref.read(selfAudioProvider).deafened) await engine.setDeafened(true);
     await attempt.prepared;
     if (_engine != engine) return false;
@@ -591,7 +642,18 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     return true;
   }
 
+  String _soundTaken = '';
+
+  /// Which programs the sound of the own stream comes from, once after every change.
+  String _soundState() {
+    final now = bridge.screenSoundState();
+    if (now == _soundTaken) return '';
+    _soundTaken = now;
+    return now.isEmpty ? '' : 'sound $now';
+  }
+
   static const _streamLogPeriod = Duration(seconds: 10);
+  int _streamLogs = 0;
   Timer? _streamLog;
   CallStats? _lastStats;
 
@@ -612,11 +674,13 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _lastStats = now;
     if (now == null || last == null) return;
     final s = now.since(last, _streamLogPeriod.inMilliseconds / 1000);
+    if (isWindows && _streamLogs++ % 6 == 0) appLog.add('App', memoryState());
     final link = '${s.path}, ping ${s.ping} ms, loss ${s.loss?.toStringAsFixed(1)} %';
     if (s.videoOut case final v?) {
       final card = [
         if (isWindows) bridge.screenCaptureState(),
         if (isWindows && v.codec == 'H264') bridge.videoEncoderState(),
+        if (isWindows) _soundState(),
       ].where((t) => t.isNotEmpty).map((t) => '; $t').join();
       appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s of ${s.room ?? '?'} ($link)$card');
     }
@@ -712,8 +776,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _present = const {};
     await _engineSub?.cancel();
     await _dataSub?.cancel();
+    await _directSub?.cancel();
     _engineSub = null;
     _dataSub = null;
+    _directSub = null;
     await e?.disconnect();
   }
 
@@ -773,6 +839,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       try {
         final json = jsonDecode(utf8.decode(cipher.open(key, d.data)));
         if (json is Map<String, Object?>) {
+          if (d.topic == directTopic) {
+            _engine?.directMessage(d.identity, json);
+            return;
+          }
           _callData.add(CallDataMessage(identity: d.identity, topic: d.topic, json: json));
         }
         return;
@@ -1042,9 +1112,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       codec: isAndroid
           ? ((await e.screenCodecs()).contains(ScreenCodec.h264) ? ScreenCodec.h264 : ScreenCodec.vp8)
           : await _screenCodec(e, s.valueOf(screenCodecSetting)),
+      direct: s.valueOf(directSettingOf(_room)),
     );
     final what =
-        '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';
+        '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}, '
+        '${options.direct ? 'directly' : 'through the server'}';
     try {
       if (source.minimized) await e.openWindow(source);
       await e.startScreenShare(source, options);
@@ -1068,6 +1140,13 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     await _engine?.setScreenPart(video: video, sound: sound);
     state = state?.copyWith(screenOn: video, screenSound: sound);
   }
+
+  /// How much (kbit/s) the own stream may take of the channel of the call server when it wants
+  /// [kbps]; `null`: as much as it wants.
+  Future<int?> askChannel(int kbps) async => switch (state) {
+    final s? => _client?.callStream(roomId: s.roomId, kbps: kbps),
+    null => null,
+  };
 
   Future<void> stopScreenShare() async {
     await _engine?.stopScreenShare();
@@ -1108,6 +1187,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _checkSoon = _retryKey = null;
     _givenAgain.clear();
     _prevKey = null;
+    _directAnswer = null;
     _engine = e;
     await _dropEngine();
   }

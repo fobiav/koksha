@@ -24,13 +24,16 @@ class AppChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(t.radii.pill),
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: 2),
+        height: t.sizes.small,
+        padding: EdgeInsets.symmetric(horizontal: t.space.m),
         decoration: BoxDecoration(
-          color: selected ? c.accent.withValues(alpha: 0.18) : c.surfaceRaised,
+          color: selected ? c.accent : c.surfaceRaised,
           borderRadius: BorderRadius.circular(t.radii.pill),
-          border: Border.all(color: selected ? c.accent : c.border),
         ),
-        child: AppLine(label, style: t.text.caption.copyWith(color: c.text)),
+        child: Center(
+          widthFactor: 1,
+          child: AppLine(label, style: t.text.caption.copyWith(color: selected ? c.onAccent : c.text)),
+        ),
       ),
     );
   }
@@ -49,19 +52,20 @@ class AppModeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(t.radii.pill);
     return AppInk(
       color: c.accent.withValues(alpha: 0.18),
       borderRadius: radius,
       tooltip: tooltip,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      child: Container(
+        height: t.sizes.small,
+        padding: EdgeInsets.symmetric(horizontal: t.space.m),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 6,
+          spacing: t.space.s,
           children: [
-            Icon(icon, size: 16, color: c.accent),
+            Icon(icon, size: t.sizes.iconS, color: c.accent),
             AppLine(
               label,
               style: t.text.muted.copyWith(color: c.accent, fontWeight: FontWeight.w600),

@@ -20,6 +20,8 @@ import '../windows/window_seen.dart';
 import 'call_engine.dart';
 import 'call_stats.dart';
 import 'card_screen.dart';
+import 'direct/direct_streams.dart';
+import 'direct/rtc_peer.dart';
 import 'own_screen.dart';
 import 'phone_call.dart';
 import 'stereo_voice.dart';
@@ -153,6 +155,8 @@ class LiveKitEngine implements CallEngine {
   };
 
   void _changed() {
+    if (_closed) return;
+    _syncDirect();
     if (!_changes.isClosed) _changes.add(null);
   }
 
@@ -286,7 +290,7 @@ class LiveKitEngine implements CallEngine {
         }
       })
       ..on<lk.LocalTrackPublishedEvent>((e) {
-        if (e.publication.track?.sender case final sender?) _changeable(sender);
+        if (e.publication.track?.sender case final sender?) RtcPeer.changeable(sender);
       })
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
       ..on<lk.TrackSubscribedEvent>((e) => unawaited(_applyVolume(e.participant)))
@@ -336,7 +340,7 @@ class LiveKitEngine implements CallEngine {
     final missing = <String, int>{};
     for (final p in [...room.remoteParticipants.values]) {
       for (final pub in [...p.trackPublications.values]) {
-        if (!_wanted(p, pub.source) || pub.subscribed || !pub.subscriptionAllowed) continue;
+        if (!_fromServer(p, pub.source) || pub.subscribed || !pub.subscriptionAllowed) continue;
         final times = missing[pub.sid] = (_missing[pub.sid] ?? 0) + 1;
         // One check may fall between the subscription and its answer.
         if (times < 2) continue;
@@ -416,7 +420,92 @@ class LiveKitEngine implements CallEngine {
   }
 
   Future<void> _maybeSubscribe(lk.RemoteParticipant p, lk.RemoteTrackPublication pub) async {
-    if (_wanted(p, pub.source) && !pub.subscribed) await pub.subscribe();
+    _syncDirect();
+    if (_fromServer(p, pub.source) && !pub.subscribed) await pub.subscribe();
+  }
+
+  // --- streams past the server ---
+
+  late final _direct = DirectStreams(
+    open: ({required stun, required onCandidate, required onLink}) =>
+        RtcPeer(stun: stun, onCandidate: onCandidate, onLink: onLink),
+    send: (message, {to}) {
+      if (!_directOut.isClosed) _directOut.add((to: to, message: message));
+    },
+    changed: () => unawaited(_onDirect()),
+  );
+  final _directOut = StreamController<({String? to, Map<String, Object?> message})>.broadcast();
+  bool _directAllowed = false;
+
+  @override
+  Stream<({String? to, Map<String, Object?> message})> get directMessages => _directOut.stream;
+
+  @override
+  void directMessage(String from, Map<String, Object?> message) => _direct.receive(from, message);
+
+  @override
+  Set<String> get directViewers => _direct.viewers;
+
+  @override
+  void allowDirect(bool on, {required List<String> stun}) {
+    _direct.stun = stun;
+    if (_directAllowed == on) return;
+    _directAllowed = on;
+    unawaited(_onDirect());
+  }
+
+  /// Whether [_wanted] has to come from the call server: not while it comes directly or is about to.
+  bool _fromServer(lk.RemoteParticipant p, lk.TrackSource s) =>
+      _wanted(p, s) && !(_isScreen(s) && _direct.holds(p.identity));
+
+  /// Tells the direct connections who is here and whose streams I watch.
+  void _syncDirect() {
+    final people = _room?.remoteParticipants.values;
+    if (people == null || _room?.connectionState != lk.ConnectionState.connected) return;
+    _direct.people({for (final p in people) p.identity});
+    for (final p in people) {
+      final watched = _watching[p.identity] ?? ScreenWatch.off;
+      final shares = p.trackPublications.values.any((x) => _isScreen(x.source));
+      _direct.watch(p.identity, _directAllowed && shares && watched != ScreenWatch.off);
+    }
+  }
+
+  /// A stream has moved to the direct way or back to the server.
+  Future<void> _onDirect() async {
+    if (_closed) return;
+    for (final p in [...?_room?.remoteParticipants.values]) {
+      for (final pub in [...p.trackPublications.values.where((x) => _isScreen(x.source))]) {
+        if (_fromServer(p, pub.source) && !pub.subscribed) await pub.subscribe();
+        if (_direct.up(p.identity) && pub.subscribed) await pub.unsubscribe();
+      }
+      if (_direct.up(p.identity)) await _applyVolume(p);
+    }
+    _pauseUnseen();
+    _changed();
+  }
+
+  /// The own stream for those who watch it directly.
+  void _shareDirect([ScreenShareOptions? options]) {
+    final me = _closed ? null : _room?.localParticipant;
+    final o = options ?? _shared?.$2;
+    if (me == null || o == null || !sharingScreen) return _direct.share(null);
+    final screen = _publication(me, lk.TrackSource.screenShareVideo)?.track;
+    _direct.share(
+      DirectMedia(
+        video: (_cursorShown ? null : _bare?.mediaStreamTrack) ?? screen?.mediaStreamTrack,
+        sound: _publication(me, lk.TrackSource.screenShareAudio)?.track?.mediaStreamTrack,
+        options: o,
+        scale: _screenScale,
+      ),
+    );
+  }
+
+  /// A track of someone's stream: the direct one, if it comes.
+  lk.Track? _screenTrack(lk.Participant p, lk.TrackSource source) {
+    final server = _publications(p, source).where((x) => !x.muted).map((x) => x.track).nonNulls.lastOrNull;
+    if (!_live(p, source) || (server != null && !_direct.up(p.identity))) return server;
+    final direct = _direct.stream(p.identity);
+    return (source == lk.TrackSource.screenShareVideo ? direct?.video : direct?.sound) ?? server;
   }
 
   Future<void> _applyVolume(lk.RemoteParticipant p) async {
@@ -427,6 +516,8 @@ class LiveKitEngine implements CallEngine {
       final silent = _deafened || (!screen && _silenced.contains(user));
       final v = silent ? 0.0 : (_volumes[(user, screen)] ?? 1.0) * _master;
       if (track != null) await rtc.Helper.setVolume(v, track.mediaStreamTrack);
+      final direct = screen ? _direct.stream(p.identity)?.sound : null;
+      if (direct != null) await rtc.Helper.setVolume(v, direct.mediaStreamTrack);
     }
   }
 
@@ -473,10 +564,12 @@ class LiveKitEngine implements CallEngine {
 
   void _startMeter() => _meter = Timer.periodic(_listenStep, (_) => unawaited(_measure()));
 
-  static Future<List<StatEntry>> _reports(lk.Track track, {required bool local}) async {
-    final list = local ? await track.sender?.getStats() : await track.receiver?.getStats();
-    return [for (final r in list ?? const <rtc.StatsReport>[]) StatEntry(r.id, r.type, r.values)];
-  }
+  static Future<List<StatEntry>> _reports(lk.Track track, {required bool local}) =>
+      _entries(local ? track.sender?.getStats() : track.receiver?.getStats());
+
+  static Future<List<StatEntry>> _entries(Future<List<rtc.StatsReport>>? reports) async => [
+    for (final r in await reports ?? const <rtc.StatsReport>[]) StatEntry(r.id, r.type, r.values),
+  ];
 
   void _hear(lk.Participant p, double? level, DateTime now) {
     if (level == null) return;
@@ -543,17 +636,26 @@ class LiveKitEngine implements CallEngine {
     final room = _room;
     if (room == null) return null;
     final reports = <({bool local, List<StatEntry> entries})>[];
+    Future<void> add(bool local, Future<List<StatEntry>> entries) async {
+      try {
+        reports.add((local: local, entries: await entries));
+      } catch (_) {
+        // The track is closing.
+      }
+    }
+
     for (final p in <lk.Participant>[?room.localParticipant, ...room.remoteParticipants.values]) {
       final local = p is lk.LocalParticipant;
       for (final pub in p.trackPublications.values) {
-        final track = pub.track;
-        if (track == null) continue;
-        try {
-          reports.add((local: local, entries: await _reports(track, local: local)));
-        } catch (_) {
-          // The track is closing.
-        }
+        if (pub.track case final track?) await add(local, _reports(track, local: local));
       }
+    }
+    // After the server: the picture of the stream is there, when it goes both ways.
+    for (final peer in _direct.outgoing) {
+      await add(true, _entries(peer.stats()));
+    }
+    for (final p in room.remoteParticipants.values) {
+      if (_direct.up(p.identity)) await add(false, _entries(_direct.stream(p.identity)!.stats()));
     }
     if (reports.isEmpty) return null;
     return readCallStats(reports, _quality(room.localParticipant));
@@ -601,8 +703,10 @@ class LiveKitEngine implements CallEngine {
     _watching[identity] = mode;
     final p = _room?.remoteParticipants.values.where((r) => r.identity == identity).firstOrNull;
     if (p == null) return;
+    _syncDirect();
+    _pauseUnseen();
     for (final pub in p.trackPublications.values.where((x) => _isScreen(x.source))) {
-      final want = _wanted(p, pub.source);
+      final want = _fromServer(p, pub.source);
       if (want && !pub.subscribed) await pub.subscribe();
       if (!want && pub.subscribed) await pub.unsubscribe();
     }
@@ -765,6 +869,7 @@ class LiveKitEngine implements CallEngine {
       final bare = _bare;
       if (bare == null) return;
       await track.sender!.replaceTrack(track.mediaStreamTrack);
+      _shareDirect();
       if (shared.$2.mode == ScreenMode.video) {
         _bare = null;
         await bare.stop();
@@ -790,6 +895,7 @@ class LiveKitEngine implements CallEngine {
     // A paused picture stays paused.
     bare.mediaStreamTrack.enabled = track.mediaStreamTrack.enabled;
     await track.sender!.replaceTrack(bare.mediaStreamTrack);
+    _shareDirect();
   }
 
   @override
@@ -801,6 +907,7 @@ class LiveKitEngine implements CallEngine {
     if (!same) _cursorShown = true;
     _shared = (source, options);
     if (!_cursorShown) await _applyCursor();
+    _shareDirect();
   });
 
   @override
@@ -886,6 +993,9 @@ class LiveKitEngine implements CallEngine {
       }
       video.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
       _changed();
+      // With the new source the old capture without the cursor has no meaning.
+      _cursorShown = true;
+      _shareDirect(options);
       if (oldVideo.isNotEmpty) await Future<void>.delayed(_overlap);
     }
     // Stopping any capture also stops the sound in the plugin, so the new
@@ -1003,6 +1113,7 @@ class LiveKitEngine implements CallEngine {
     if (scale < _screenScale && sent.text('qualityLimitationReason') != 'none') return;
     if ((scale - _screenScale).abs() < 0.02 * _screenScale) return;
     _screenScale = scale;
+    _shareDirect();
     await _fitScreen(screen);
   }
 
@@ -1031,25 +1142,39 @@ class LiveKitEngine implements CallEngine {
   @override
   Future<String?> screenLimitedBy() async {
     final track = _ownScreen;
-    if (track == null) return null;
-    String? why;
-    double? room;
-    for (final e in await _reports(track, local: true)) {
-      if (e.type == 'outbound-rtp') {
-        why = e.text('qualityLimitationReason') ?? why;
-        await _followSize(track, e);
+    final full = screenSpeed;
+    if (track == null || full == null) return null;
+    final ways = [
+      // Every connection has a limit of its own; the one to the server counts while someone watches.
+      if (track.sender case final sender?) (sender.getStats(), _screenLimit ?? full),
+      for (final peer in _direct.outgoing) (peer.stats(), full),
+    ];
+    final reasons = <String?>[];
+    for (final (reports, limit) in ways) {
+      String? why;
+      double? room;
+      var sends = false;
+      for (final e in await _entries(reports)) {
+        if (e.type == 'outbound-rtp' && (e.text('kind') ?? e.text('mediaType')) != 'audio') {
+          sends = (e.number('framesPerSecond') ?? 0) > 0;
+          why = e.text('qualityLimitationReason');
+          if (sends) await _followSize(track, e);
+        }
+        if (e.type == 'candidate-pair') room = e.number('availableOutgoingBitrate') ?? room;
       }
-      if (e.type == 'candidate-pair') room = e.number('availableOutgoingBitrate') ?? room;
+      if (!sends) continue;
+      // WebRTC also says so when the chosen speed itself is small for the size of the picture.
+      if (why == 'bandwidth' && (room ?? 0) > 0.8 * 1000 * limit) why = null;
+      reasons.add(why == 'none' ? null : why);
     }
-    // WebRTC also says so when the chosen speed itself is small for the size of the picture.
-    if (why == 'bandwidth' && (room ?? 0) > 0.8 * 1000 * (_screenLimit ?? screenSpeed ?? 0)) return null;
-    return why == 'none' ? null : why;
+    if (reasons.contains('cpu')) return 'cpu';
+    // One slow connection of several is the trouble of that viewer.
+    return reasons.isNotEmpty && reasons.every((r) => r == 'bandwidth') ? 'bandwidth' : null;
   }
 
   @override
   Future<ScreenArrival?> screenArrival(String identity) async {
-    final p = _participant(identity);
-    final track = p == null ? null : _publication(p, lk.TrackSource.screenShareVideo)?.track;
+    final track = _video(identity, lk.TrackSource.screenShareVideo);
     if (track == null) return null;
     ScreenArrival? found;
     int? ping;
@@ -1075,25 +1200,12 @@ class LiveKitEngine implements CallEngine {
   Future<void> _fitScreen(lk.Track? video) async {
     final sender = video?.sender;
     if (sender == null) return;
-    final params = _changeable(sender);
+    final params = RtcPeer.changeable(sender);
     for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
       e.scaleResolutionDownBy = _screenScale;
       if ((_screenLimit ?? screenSpeed) case final kbps?) e.maxBitrate = kbps * 1000;
     }
     if (!await sender.setParameters(params)) appLog.add('Stream', 'the size and the speed are refused');
-  }
-
-  /// The plugin remembers what a sender was like before the connection was agreed on, without the
-  /// numbers of its streams, and sends that back with every change. WebRTC takes it for an attempt
-  /// to change the numbers and refuses everything: the size, the speed, the pause of a stream that
-  /// nobody watches. LiveKit changes the same object, so one cleaning helps it too.
-  static rtc.RTCRtpParameters _changeable(rtc.RTCRtpSender sender) {
-    final params = sender.parameters;
-    for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
-      e.ssrc = null;
-      if (e.scalabilityMode?.isEmpty ?? false) e.scalabilityMode = null;
-    }
-    return params;
   }
 
   @override
@@ -1114,12 +1226,10 @@ class LiveKitEngine implements CallEngine {
     _changed();
   }
 
-  lk.AudioTrack? _screenSound(String identity) =>
-      _participant(identity)?.audioTrackPublications
-          .where((t) => t.source == lk.TrackSource.screenShareAudio && !t.muted)
-          .map((t) => t.track)
-          .whereType<lk.AudioTrack>()
-          .lastOrNull;
+  lk.AudioTrack? _screenSound(String identity) => switch (_participant(identity)) {
+    final p? => _screenTrack(p, lk.TrackSource.screenShareAudio) as lk.AudioTrack?,
+    null => null,
+  };
 
   @override
   String? screenSoundId(String identity) => _screenSound(identity)?.mediaStreamTrack.id;
@@ -1168,6 +1278,7 @@ class LiveKitEngine implements CallEngine {
         await me.removePublishedTrack(pub.sid);
       }
     }
+    _direct.share(null);
     await _dropCaptures();
     _changed();
   }
@@ -1318,6 +1429,7 @@ class LiveKitEngine implements CallEngine {
     _meter?.cancel();
     if (_listened.isNotEmpty) voices.voicesWatch(tracks: _listened = const []);
     _watchdog?.cancel();
+    _direct.close();
     _meter = _watchdog = null;
     final unused = _microphone;
     _microphone = null;
@@ -1344,6 +1456,7 @@ class LiveKitEngine implements CallEngine {
     _room = null;
     await _changes.close();
     await _data.close();
+    await _directOut.close();
   }
 
   EngineParticipant _of(lk.Participant p, {bool local = false}) => EngineParticipant(
@@ -1362,6 +1475,8 @@ class LiveKitEngine implements CallEngine {
             : _watching[p.identity] != ScreenWatch.off),
     local: local,
     quality: _quality(p),
+    directWay: _direct.offers(p.identity),
+    direct: _direct.up(p.identity),
   );
 
   @override
@@ -1382,12 +1497,10 @@ class LiveKitEngine implements CallEngine {
         : room.remoteParticipants.values.where((r) => r.identity == identity).firstOrNull;
   }
 
-  lk.VideoTrack? _video(String identity, lk.TrackSource source) =>
-      _participant(identity)?.videoTrackPublications
-          .where((t) => t.source == source && !t.muted)
-          .map((t) => t.track)
-          .whereType<lk.VideoTrack>()
-          .lastOrNull;
+  lk.VideoTrack? _video(String identity, lk.TrackSource source) => switch (_participant(identity)) {
+    final p? => _screenTrack(p, source) as lk.VideoTrack?,
+    null => null,
+  };
 
   Widget? _camera(String identity, {required bool mirror}) {
     final track = _video(identity, lk.TrackSource.camera);
@@ -1433,7 +1546,14 @@ class LiveKitEngine implements CallEngine {
       track: track,
       over: over,
     ),
-    final track => _TrackView(key: ValueKey(track.sid), engine: this, identity: identity, track: track, over: over),
+    // The direct track has no number of the server.
+    final track => _TrackView(
+      key: ValueKey(track.sid ?? track.mediaStreamTrack.id),
+      engine: this,
+      identity: identity,
+      track: track,
+      over: over,
+    ),
   };
 
   String? _keptScreen;
@@ -1475,6 +1595,16 @@ class LiveKitEngine implements CallEngine {
         }
       }
     }
+    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
+      final track = _direct.stream(p.identity)?.video;
+      if (track == null) continue;
+      final seen = _views.any((v) => v.widget.track == track && v.windowSeen) || _keptScreen == p.identity;
+      if (seen || now) {
+        _direct.show(p.identity, seen);
+      } else {
+        later = true;
+      }
+    }
     if (later) {
       _pausing ??= Timer(const Duration(seconds: 1), () {
         _pausing = null;
@@ -1487,12 +1617,7 @@ class LiveKitEngine implements CallEngine {
   ScreenTracks? screenTracks(String identity) {
     final video = _video(identity, lk.TrackSource.screenShareVideo)?.mediaStreamTrack.id;
     if (video == null) return null;
-    final sound = _participant(identity)?.audioTrackPublications
-        .where((t) => t.source == lk.TrackSource.screenShareAudio)
-        .map((t) => t.track?.mediaStreamTrack.id)
-        .nonNulls
-        .lastOrNull;
-    return ScreenTracks(video, sound: sound);
+    return ScreenTracks(video, sound: _screenSound(identity)?.mediaStreamTrack.id);
   }
 
   @override

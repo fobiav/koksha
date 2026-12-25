@@ -28,6 +28,9 @@ class L10nTr extends L10n {
   String get fieldShowPassword => 'Parolayı göster veya gizle';
 
   @override
+  String get fieldClear => 'Temizle';
+
+  @override
   String get back => 'Geri';
 
   @override
@@ -3187,15 +3190,6 @@ class L10nTr extends L10n {
   String get screenSoundWindow => 'Ses: yalnızca bu program.';
 
   @override
-  String get screenModeBothShort => 'Hepsi';
-
-  @override
-  String get screenModeVideoShort => 'Görüntü';
-
-  @override
-  String get screenModeSoundShort => 'Ses';
-
-  @override
   String get screenVideoOnlyNote => 'İzleyenler bilgisayarın sesini duymaz.';
 
   @override
@@ -3305,6 +3299,55 @@ class L10nTr extends L10n {
   @override
   String get streamSlowViewer =>
       'Kalite düşürüldü: bir izleyicinin interneti yavaş';
+
+  @override
+  String get streamSlowServer => 'Arama sunucusu diğer yayınlarla meşgul';
+
+  @override
+  String get settingDirectStreams => 'Doğrudan yayınlar';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      'Kişisel aramalarda ve en fazla 5 kişilik gruplarda yayın sunucuya uğramadan kişiden kişiye gider. Katılımcılar birbirinin IP adresini görür.';
+
+  @override
+  String get settingDirectStreamsBig =>
+      'Sunucularda ve büyük gruplarda da doğrudan';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      'Tanımadıklarınız dahil diğerleri IP adresinizi öğrenir ve her izleyici paylaşanın yükleme hızını kullanır.';
+
+  @override
+  String get directTitle => 'Yol';
+
+  @override
+  String get directWay => 'Doğrudan';
+
+  @override
+  String get directServer => 'Sunucu üzerinden';
+
+  @override
+  String get directWayNote => 'Sunucuya uğramadan, en fazla 4 izleyici.';
+
+  @override
+  String get directServerNote => 'IP adresleri gizli kalır.';
+
+  @override
+  String get directShareTitle => 'Doğrudan yayınlansın mı?';
+
+  @override
+  String directShareText(int speed) {
+    return 'İzleyiciler IP adresinizi, siz de onlarınkini öğrenirsiniz. Her izleyici yükleme hızınızın $speed Mbit/s kadarını kullanır.';
+  }
+
+  @override
+  String get directWatchTitle => 'Doğrudan izlensin mi?';
+
+  @override
+  String directWatchText(String name) {
+    return '$name sunucuya uğramadan doğrudan yayın yapıyor. Birbirinizin IP adresini öğreneceksiniz.';
+  }
 
   @override
   String get screenVideoOffByMe => 'Paylaşımın görüntüsünü kapattın';

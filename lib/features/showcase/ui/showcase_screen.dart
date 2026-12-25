@@ -54,9 +54,7 @@ class _Sample extends StatelessWidget {
           AppText.muted(l.showcaseSample),
           AppText.caption(l.showcaseSample),
           const AppGap.m(),
-          Wrap(
-            spacing: context.tokens.space.s,
-            runSpacing: context.tokens.space.s,
+          AppButtons(
             children: [
               AppButton(label: l.showcasePrimary, variant: AppButtonVariant.primary, onPressed: () {}),
               AppButton(label: l.showcaseSecondary, icon: AppIcons.add, onPressed: () {}),

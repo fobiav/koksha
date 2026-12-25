@@ -18,16 +18,16 @@ class MicTestPanel extends ConsumerWidget {
     if (!ref.watch(microphoneProvider).supported) return const SizedBox.shrink();
     final l = L10n.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText.section(l.micTestTitle),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           const MicLevelBar(),
           const AppGap.s(),
           const MicListenButtons(),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           AppText.caption(l.micListenNote),
         ],
       ),

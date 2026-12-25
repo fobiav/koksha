@@ -115,9 +115,7 @@ Future<void> showProposalsDialog(BuildContext context, WidgetRef ref, SpaceItem 
                 leading: PersonAvatar(address: p.address, name: p.name, size: 36, dot: false),
                 title: p.name,
                 subtitle: l.proposalBy(p.byName),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 8,
+                trailing: AppButtons(
                   children: [
                     AppButton(
                       label: l.contactsAccept,

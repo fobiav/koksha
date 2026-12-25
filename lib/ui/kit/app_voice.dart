@@ -140,8 +140,9 @@ class _AppVoiceStripState extends State<AppVoiceStrip> {
       child: Row(
         children: [
           const SizedBox(width: 12),
-          Icon(Icons.circle, size: 10, color: t.colors.danger.withValues(alpha: on ? 1 : 0.3)),
-          const SizedBox(width: 10),
+          // scale: a lamp, not an icon
+          Icon(Icons.circle, size: 12, color: t.colors.danger.withValues(alpha: on ? 1 : 0.3)),
+          const SizedBox(width: 8),
           AppLine('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}', style: t.text.body),
           Expanded(
             child: AppLine(

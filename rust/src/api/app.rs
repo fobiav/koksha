@@ -10,6 +10,12 @@ pub fn init_app() {
     crate::trials::set();
 }
 
+/// How much memory the app takes and how much is left, for the journal; empty: unknown here.
+#[frb(sync)]
+pub fn memory_state() -> String {
+    crate::crash::memory()
+}
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 #[frb(sync)]
@@ -40,6 +46,12 @@ pub fn mouse_over_maximize_button() -> bool {
 #[frb(sync)]
 pub fn own_window_frame(window: i64, whole: bool) {
     crate::frame::own(window, whole);
+}
+
+/// Only what is drawn in the window is seen, everything else is what lies behind it.
+#[frb(sync)]
+pub fn clear_window(window: i64) {
+    crate::frame::clear(window);
 }
 
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,

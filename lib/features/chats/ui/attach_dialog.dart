@@ -69,7 +69,7 @@ Future<AttachChoice?> showAttachDialog(
           for (final p in files)
             Padding(
               key: ValueKey(p),
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 8),
               child: _FilePreview(
                 path: p,
                 // One picture is shown whole, several take less room each.
@@ -153,7 +153,7 @@ class _FilePreview extends StatelessWidget {
         ? AppIcons.video
         : AppIcons.file;
     final row = AppListTile(
-      leading: AppIcon(icon, size: 28),
+      leading: AppIcon(icon, size: 24),
       title: _baseName(path),
       subtitle: size,
       trailing: AppIconButton(icon: AppIcons.close, tooltip: L10n.of(context).attachRemove, onPressed: onRemove),

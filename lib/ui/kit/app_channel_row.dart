@@ -5,7 +5,7 @@ import 'app_hover.dart';
 import 'app_long_press.dart';
 import 'middle.dart';
 
-/// A server channel row: icon and name, 32 points high.
+/// A server channel row: icon and name.
 class AppChannelRow extends StatefulWidget {
   const AppChannelRow({
     super.key,
@@ -44,7 +44,7 @@ class _AppChannelRowState extends State<AppChannelRow> {
     final w = widget;
     final t = context.tokens;
     final c = t.colors;
-    final fg = w.selected ? c.textStrong : (w.strong ? c.textStrong : (_hover ? c.text : c.textMuted));
+    final fg = w.selected ? c.onRowActive : (w.strong ? c.textStrong : (_hover ? c.text : c.textMuted));
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
@@ -56,29 +56,31 @@ class _AppChannelRowState extends State<AppChannelRow> {
           onTap: w.onTap,
           onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
           child: Container(
-            height: t.tapHeight(32, 44),
-            margin: const EdgeInsets.symmetric(vertical: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            height: t.sizes.row,
+            margin: EdgeInsets.symmetric(vertical: t.space.xxs),
+            // What stands at the end is centred in a column as wide as a small button.
+            padding: EdgeInsets.only(left: t.space.m, right: t.space.xs),
             decoration: BoxDecoration(
-              color: w.selected ? c.active : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
-              borderRadius: BorderRadius.circular(t.radii.s),
+              color: w.selected ? c.rowActive : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
+              borderRadius: BorderRadius.circular(t.radii.m),
             ),
             child: Row(
               children: [
                 Icon(
                   w.icon,
-                  size: 18,
-                  color: w.live ? c.success : (w.selected ? c.textStrong.withValues(alpha: 0.7) : c.textMuted),
+                  size: t.sizes.iconS,
+                  color: w.live ? c.success : (w.selected ? c.onRowActive.withValues(alpha: 0.7) : c.textMuted),
                 ),
-                const SizedBox(width: 6),
+                SizedBox(width: t.space.s),
                 Expanded(
                   child: AppLine(
                     w.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: t.text.body.copyWith(color: fg, height: 1.2, fontWeight: w.strong ? FontWeight.w600 : null),
+                    style: t.text.body.copyWith(color: fg, fontWeight: w.strong ? FontWeight.w600 : null),
                   ),
                 ),
+                SizedBox(width: t.space.xs),
                 ?w.trailing,
               ],
             ),
@@ -102,16 +104,20 @@ class AppAddRow extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     return AppInk(
-      borderRadius: BorderRadius.circular(t.radii.m * 1.25),
+      borderRadius: BorderRadius.circular(t.radii.m),
       onTap: onTap,
       child: SizedBox(
-        height: 64,
+        height: t.sizes.chat,
         child: Row(
           children: [
-            const SizedBox(width: 10),
+            SizedBox(width: t.space.m),
             CustomPaint(
-              painter: _DashedPainter(c.borderStrong, 14),
-              child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 20, color: c.success)),
+              painter: _DashedPainter(c.borderStrong, t.radii.l),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(icon, size: t.sizes.iconM, color: c.success),
+              ),
             ),
             SizedBox(width: t.space.m),
             Expanded(

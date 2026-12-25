@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_press_area.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A checkbox with a caption; the whole row is pressable. With an explanation
@@ -32,37 +33,45 @@ class AppCheckbox extends StatelessWidget {
     final title = Row(
       children: [
         _Box(on: value, enabled: onChanged != null),
-        const SizedBox(width: _gap),
+        SizedBox(width: t.space.s),
         if (leading != null) ...[leading!, SizedBox(width: t.space.s)],
         Expanded(child: AppLine(label, style: note == null ? t.text.body : t.text.bodyStrong)),
       ],
     );
-    return Semantics(
-      checked: value,
-      enabled: onChanged != null,
-      child: AppInk(
-        borderRadius: BorderRadius.circular(t.radii.m),
-        onTap: onChanged == null ? null : () => onChanged!(!value),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8, vertical: note == null ? 6 : 7),
-          child: note == null
-              ? title
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    title,
-                    Padding(
-                      padding: const EdgeInsets.only(left: _Box.size + _gap),
-                      child: AppLine(note, style: t.text.caption),
+    return AppRowHang(
+      child: Builder(
+        builder: (context) => Semantics(
+          checked: value,
+          enabled: onChanged != null,
+          child: AppInk(
+            borderRadius: BorderRadius.circular(t.radii.m),
+            onTap: onChanged == null ? null : () => onChanged!(!value),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppRows.of(context).pad,
+                vertical: note == null ? 0 : t.space.s,
+              ),
+              child: note == null
+                  ? ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: t.sizes.row),
+                      child: title,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        title,
+                        Padding(
+                          padding: EdgeInsets.only(left: _Box.size + t.space.s),
+                          child: AppLine(note, style: t.text.caption),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+            ),
+          ),
         ),
       ),
     );
   }
-
-  static const _gap = 10.0;
 }
 
 /// Only the picture: the whole row is pressed.
@@ -76,7 +85,8 @@ class _Box extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.tokens.colors;
+    final t = context.tokens;
+    final c = t.colors;
     const time = Duration(milliseconds: 120);
     return Opacity(
       opacity: enabled ? 1 : 0.5,
@@ -88,11 +98,12 @@ class _Box extends StatelessWidget {
           decoration: BoxDecoration(
             color: c.accentStrong.withValues(alpha: on ? 1 : 0),
             border: Border.all(color: on ? c.accentStrong : c.textFaint, width: 1.5),
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(t.radii.s),
           ),
           child: AnimatedScale(
             duration: time,
             scale: on ? 1 : 0,
+            // scale: inside a box of 18
             child: Icon(AppIcons.sent, size: 12, color: c.onAccentStrong),
           ),
         ),

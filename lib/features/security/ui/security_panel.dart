@@ -32,8 +32,7 @@ class SecurityPanel extends ConsumerWidget {
               AppSettingRow(
                 title: l.recoveryTitle,
                 description: st == null ? null : (st.recovery ? l.recoveryOn : l.recoveryOff),
-                control: Wrap(
-                  spacing: context.tokens.space.xs,
+                control: AppButtons(
                   children: [
                     AppButton(
                       label: st?.recovery == true ? l.recoveryReplace : l.recoveryEnable,

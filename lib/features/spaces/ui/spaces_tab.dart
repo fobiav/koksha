@@ -42,7 +42,7 @@ class _SpaceList extends ConsumerWidget {
     final t = context.tokens;
     final spaces = ref.watch(spacesProvider);
     return ListView(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(8),
       children: [
         for (final s in spaces)
           AppChatRow(
@@ -85,7 +85,7 @@ class _ChannelList extends ConsumerWidget {
     Widget? addButton({required bool voice}) => s.space.canCreateChannels
         ? AppIconButton(
             icon: AppIcons.add,
-            iconSize: 16,
+            size: AppIconSize.small,
             tooltip: l.channelNew,
             onPressed: () => showNewChannelDialog(context, ref, s, voice: voice),
           )
@@ -95,8 +95,8 @@ class _ChannelList extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          height: 51,
-          margin: const EdgeInsets.symmetric(horizontal: 6),
+          height: t.sizes.header,
+          padding: EdgeInsets.symmetric(horizontal: t.space.s),
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: t.colors.border)),
           ),
@@ -134,12 +134,12 @@ class _ChannelList extends ConsumerWidget {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(8),
             children: [
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               AppListSection(l.channelsText, trailing: addButton(voice: false)),
               for (final ch in text) ..._channel(context, ref, ch, calls[ch.roomId]),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               AppListSection(l.channelsVoice, trailing: addButton(voice: true)),
               for (final ch in voice) ..._channel(context, ref, ch, calls[ch.roomId]),
             ],
@@ -167,7 +167,7 @@ class _ChannelList extends ConsumerWidget {
       ),
       for (final m in _uniqueUsers(call))
         Padding(
-          padding: const EdgeInsets.only(left: 28),
+          padding: const EdgeInsets.only(left: 32),
           child: AppListTile(
             dense: true,
             leading: PersonAvatar(address: m.user, name: m.name, size: 24, dot: false),
@@ -203,16 +203,15 @@ class _ChannelTrailing extends ConsumerWidget {
     final voice = channel.channel?.voice == true;
     final chatOpen = voice && ref.watch(voiceChatProvider) && ref.watch(selectedRoomProvider) == id;
     final icons = [
-      if (channel.channel?.private == true) const AppIcon(AppIcons.lock, tone: AppIconTone.muted, size: 14),
-      if (channel.muted) const AppIcon(AppIcons.muted, tone: AppIconTone.muted, size: 14),
+      if (channel.channel?.private == true) const AppIcon(AppIcons.lock, tone: AppIconTone.muted, size: 16),
+      if (channel.muted) const AppIcon(AppIcons.muted, tone: AppIconTone.muted, size: 16),
       if (channel.unread > 0 || channel.markedUnread) AppBadge(count: channel.unread, muted: channel.muted),
       // The row itself joins the call, this only opens the chat.
       if (voice)
         AppIconButton(
           icon: AppIcons.chat,
           tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
-          size: 24,
-          iconSize: 15,
+          size: AppIconSize.small,
           active: chatOpen,
           onPressed: () {
             final chat = ref.read(voiceChatProvider.notifier);
@@ -223,6 +222,15 @@ class _ChannelTrailing extends ConsumerWidget {
         ),
     ];
     if (icons.isEmpty) return const SizedBox.shrink();
-    return Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: icons);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final i in icons)
+          ConstrainedBox(
+            constraints: BoxConstraints(minWidth: context.tokens.sizes.small),
+            child: Center(widthFactor: 1, child: i),
+          ),
+      ],
+    );
   }
 }

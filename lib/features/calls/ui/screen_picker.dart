@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
+import '../../../core/calls/direct/direct_choice.dart';
 import '../../../core/errors.dart';
+import '../../../core/messaging/messaging.dart';
 import '../../../core/notifications/call_service.dart';
 import '../../../core/platform.dart';
 import '../../../core/settings/settings_registry.dart';
@@ -13,6 +15,7 @@ import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
+import 'direct_stream.dart';
 
 /// Choosing a screen or window, quality and sound, and starting to share or,
 /// while sharing, changing the stream.
@@ -174,17 +177,9 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
     final quality = watchSetting(ref, screenQualitySetting);
     final codec = watchSetting(ref, screenCodecSetting);
     final picture = mode != ScreenMode.sound || !isWindows;
-    final modes = AppSegmented<ScreenMode>(
-      expand: true,
-      segments: [
-        for (final o in screenModeSetting.options)
-          AppSegment(o.value, switch (o.value) {
-            ScreenMode.both => l.screenModeBothShort,
-            ScreenMode.video => l.screenModeVideoShort,
-            ScreenMode.sound => l.screenModeSoundShort,
-          }),
-      ],
+    final modes = AppSelect<ScreenMode>(
       value: mode,
+      options: [for (final o in screenModeSetting.options) (o.value, o.label(l))],
       onChanged: (v) => store.set(screenModeSetting, v),
     );
     final qualities = _field(
@@ -229,6 +224,24 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
         ScreenCodec.vp8 => l.screenCodecVp8Note,
       },
     );
+    final roomId = ref.watch(activeCallProvider.select((c) => c?.roomId));
+    final room = roomId == null ? null : ref.read(clientProvider)?.room(roomId: roomId);
+    final way = directSettingOf(room);
+    final direct = watchSetting(ref, way);
+    Future<void> choose(bool on) async {
+      if (on && !directSmall(room) && !await confirmDirectStream(context, quality)) return;
+      store.set(way, on);
+    }
+
+    final ways = _field(
+      l.directTitle,
+      AppSelect<bool>(
+        value: direct,
+        options: [(true, l.directWay), (false, l.directServer)],
+        onChanged: (v) => unawaited(choose(v)),
+      ),
+      direct ? l.directWayNote : l.directServerNote,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: context.tokens.space.l,
@@ -249,6 +262,7 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
           Expanded(
             child: AppDimmed(dimmed: !picture, child: field),
           ),
+        Expanded(child: ways),
       ],
     );
   }

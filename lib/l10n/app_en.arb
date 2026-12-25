@@ -6,6 +6,7 @@
   "navSettings": "Settings",
   "navShowcase": "Component showcase",
   "fieldShowPassword": "Show or hide password",
+  "fieldClear": "Clear",
   "back": "Back",
   "close": "Close",
   "chatsTitle": "Chats",
@@ -1851,9 +1852,6 @@
   "screenModeSound": "Sound only",
   "screenSoundScreen": "Sound: everything playing on the computer except the call.",
   "screenSoundWindow": "Sound: only from this program.",
-  "screenModeBothShort": "Everything",
-  "screenModeVideoShort": "Video",
-  "screenModeSoundShort": "Sound",
   "screenVideoOnlyNote": "Viewers will not hear the computer.",
   "callScreenChoose": "Choose a screen or a window",
   "screenQualityTitle": "What matters more",
@@ -1895,6 +1893,34 @@
   "streamSlowComputer": "The sharer's computer is not keeping up",
   "streamSlowMyComputer": "Your computer is not keeping up",
   "streamSlowViewer": "Lower quality: a viewer's internet is slow",
+  "streamSlowServer": "The call server is shared with other streams",
+  "settingDirectStreams": "Direct streams",
+  "settingDirectStreamsDescription": "In personal calls and groups of up to 5 people, streams go from person to person, past the server. Participants can see each other's IP address.",
+  "settingDirectStreamsBig": "Direct streams in spaces and big groups",
+  "settingDirectStreamsBigDescription": "Others, even strangers, will learn your IP address, and each viewer adds to the sharer's upload.",
+  "directTitle": "Path",
+  "directWay": "Directly",
+  "directServer": "Through the server",
+  "directWayNote": "Past the server, up to 4 viewers.",
+  "directServerNote": "IP addresses stay hidden.",
+  "directShareTitle": "Stream directly?",
+  "directShareText": "Viewers will learn your IP address and you theirs. Each viewer takes up to {speed} Mbit/s of your upload.",
+  "@directShareText": {
+    "placeholders": {
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "directWatchTitle": "Watch directly?",
+  "directWatchText": "{name} streams directly, past the server. You will learn each other's IP address.",
+  "@directWatchText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "screenVideoOffByMe": "You turned the stream picture off",
   "screenListen": "Listen to the stream",
   "screenUnlisten": "Stop listening to the stream",

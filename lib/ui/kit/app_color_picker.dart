@@ -95,6 +95,7 @@ class _AppColorPickerState extends State<AppColorPicker> {
               decoration: BoxDecoration(
                 color: _hsv.toColor(),
                 borderRadius: BorderRadius.circular(t.radii.m),
+                // scale: a colour like the one under it must be seen
                 border: Border.all(color: t.colors.borderStrong),
               ),
             ),
@@ -129,6 +130,7 @@ class _AppColorPickerState extends State<AppColorPicker> {
                     decoration: BoxDecoration(
                       color: Color(p),
                       borderRadius: BorderRadius.circular(t.radii.s),
+                      // scale: a colour like the one under it must be seen
                       border: Border.all(color: t.colors.borderStrong),
                     ),
                   ),
@@ -166,6 +168,7 @@ class AppColorSwatch extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(t.radii.s),
+          // scale: a colour like the one under it must be seen
           border: Border.all(color: t.colors.borderStrong),
         ),
       ),

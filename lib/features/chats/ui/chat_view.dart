@@ -266,8 +266,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final nameBlock = Align(
       alignment: Alignment.centerLeft,
       child: AppHover(
-        borderRadius: BorderRadius.circular(context.tokens.radii.s),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        borderRadius: BorderRadius.circular(t.radii.m),
+        padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xs),
         onTap: peer != null && !room!.peerDeleted
             ? () => showPersonCard(context, ref, peer)
             : room?.kind == RoomKind.group
@@ -304,7 +304,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
         final roomy = box.maxWidth >= 760;
         return Container(
           height: chatHeaderHeight,
-          padding: EdgeInsets.only(left: t.touch ? 0 : t.space.l - 6, right: t.touch ? 4 : t.space.l),
+          padding: EdgeInsets.only(left: t.touch ? 0 : t.space.s, right: t.touch ? t.space.xs : t.space.s),
           decoration: over
               ? null
               : BoxDecoration(
@@ -648,7 +648,7 @@ class _Timeline extends ConsumerWidget {
       findChildIndexCallback: (key) => rows[(key as ValueKey<String>).value],
       reverse: true,
       shrinkWrap: items.length < _short,
-      padding: const EdgeInsets.only(top: 10, bottom: 8),
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
       itemCount: items.length + (head ? 1 : 0),
       itemBuilder: (context, i) {
         onRow(i);

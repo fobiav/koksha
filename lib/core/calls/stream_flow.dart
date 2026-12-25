@@ -3,6 +3,9 @@
 // viewer is known to the viewer alone, and a stream that does not fit there stands
 // still and tears the voices. So viewers tell the sharer how much of the stream
 // reaches them (topic `flow`, spec 07 §7.8), and the sharer sends less for a while.
+//
+// Every viewer who gets the stream from the call server also takes a part of its channel, so the
+// sharer asks how much they may take together (spec 07 §7.10).
 
 import 'dart:async';
 import 'dart:math';
@@ -108,7 +111,10 @@ enum FlowTrouble {
   computer,
 
   /// Another viewer (for the sharer: any viewer): less is sent because of them.
-  viewer;
+  viewer,
+
+  /// The channel of the call server is shared with other streams.
+  server;
 
   static FlowTrouble? named(Object? name) => values.asNameMap()[name];
 }
@@ -127,6 +133,15 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
   final _mineUntil = <String, Duration>{};
 
   FlowLimit? _limit;
+
+  /// Those who watch my stream, by their own words.
+  final _viewers = <String>{};
+
+  /// What the server allows for one viewer, kbit/s.
+  int? _channel;
+  int _asked = 0;
+  Duration _askedAt = Duration.zero;
+  bool _asking = false;
   FlowTrouble? _told;
   Duration _toldAt = Duration.zero;
   Timer? _timer;
@@ -136,7 +151,7 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
 
   @override
   Map<String, FlowTrouble> build() {
-    final sub = _call.callData.where((m) => m.topic == flowTopic).listen(_onMessage);
+    final sub = _call.callData.where((m) => m.topic == flowTopic || m.topic == watchTopic).listen(_onMessage);
     ref.onDispose(() {
       sub.cancel();
       _timer?.cancel();
@@ -150,6 +165,9 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
       _mineUntil.clear();
       _limit = null;
       _told = null;
+      _viewers.clear();
+      _channel = null;
+      _asked = 0;
       if (stateOrNull?.isNotEmpty ?? false) state = const {};
       if (on) _timer = Timer.periodic(flowStep, (_) => unawaited(_step()));
     });
@@ -159,6 +177,10 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
   void _onMessage(CallDataMessage m) {
     final me = ref.read(activeCallProvider)?.participants.where((p) => p.local).firstOrNull?.identity;
     final j = m.json;
+    if (m.topic == watchTopic) {
+      if (j['of'] == me) j['on'] == true ? _viewers.add(m.identity) : _viewers.remove(m.identity);
+      return;
+    }
     switch (j['t']) {
       case 'tight' when j['to'] == me:
         final came = j['kbps'];
@@ -204,6 +226,8 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
       final came = _watches.putIfAbsent(id, ArrivalWatch.new).tight(arrival, passed);
       if (came == null) continue;
       _mineUntil[id] = now + _linger;
+      // A direct connection slows down by itself, and the others have nothing to do with it.
+      if (people.any((p) => p.identity == id && p.direct)) continue;
       // Several are sent while it lasts: a lost one does not matter.
       await _call.sendCallData(flowTopic, {'t': 'tight', 'to': id, 'kbps': came}, fast: true);
     }
@@ -213,6 +237,7 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
   Future<void> _share() async {
     final engine = _call.engine;
     final full = engine?.screenSpeed;
+    await _shareChannel(full);
     if (engine == null || full == null) {
       _limit = null;
       _told = null;
@@ -226,6 +251,7 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
     final why = switch (await engine.screenLimitedBy()) {
       'cpu' => FlowTrouble.computer,
       _ when _limit?.limited ?? false => FlowTrouble.viewer,
+      _ when _channel != null && _channel! < full => FlowTrouble.server,
       'bandwidth' => FlowTrouble.sharer,
       _ => null,
     };
@@ -237,9 +263,48 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
   }
 
   Future<void> _apply(String? why) async {
-    final now = _limit!.now;
-    if (why != null) appLog.add('Stream', 'speed $now of ${_limit!.full} kbit/s: $why');
+    final full = _call.engine?.screenSpeed;
+    if (full == null) return;
+    final now = min(_limit?.now ?? full, _channel ?? full);
+    if (why != null) appLog.add('Stream', 'speed $now of $full kbit/s: $why');
     await _call.engine?.limitScreen(now);
+  }
+
+  /// Streams tell the server about themselves this often (it forgets the silent ones).
+  static const _channelNews = Duration(seconds: 10);
+
+  /// A smaller picture is unreadable: rather a full channel than that.
+  static const _channelFloor = 500;
+
+  Future<void> _shareChannel(int? full) async {
+    final engine = _call.engine;
+    final present = {
+      for (final p in ref.read(activeCallProvider)?.participants ?? const <EngineParticipant>[])
+        if (!p.local) p.identity,
+    };
+    _viewers.removeWhere((id) => !present.contains(id));
+    final direct = engine?.directViewers ?? const <String>{};
+    final viewers = full == null ? 0 : _viewers.where((id) => !direct.contains(id)).length;
+    final wants = viewers * (full ?? 0);
+    if (wants == _asked && (wants == 0 || _clock.elapsed - _askedAt < _channelNews) || _asking) return;
+    _asked = wants;
+    _askedAt = _clock.elapsed;
+    _asking = true;
+    int? allowed;
+    try {
+      allowed = await _call.askChannel(wants);
+    } catch (_) {
+      // The next time: everything stays as it is.
+      return;
+    } finally {
+      _asking = false;
+    }
+    final each = allowed == null || viewers == 0 || allowed >= wants
+        ? null
+        : max(allowed ~/ viewers, min(_channelFloor, full!));
+    if (each == _channel) return;
+    _channel = each;
+    await _apply(each == null ? 'the server has enough place' : 'the server shares its channel, $viewers viewers');
   }
 
   void _show() {

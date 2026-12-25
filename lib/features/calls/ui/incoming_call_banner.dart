@@ -24,7 +24,7 @@ class IncomingCallBanner extends ConsumerWidget {
     final group = room != null && room.kind.shared ? room.title : null;
     return Material(
       color: t.colors.surfaceRaised,
-      elevation: 8,
+      elevation: t.lift,
       borderRadius: BorderRadius.circular(t.radii.l),
       child: Padding(
         padding: EdgeInsets.all(t.space.m),

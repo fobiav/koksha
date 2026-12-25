@@ -22,13 +22,13 @@ void main() {
   );
 
   testWidgets('the buttons of a call stay in one row, smaller when there is little room', (tester) async {
-    for (final width in [900.0, 460.0, 340.0]) {
+    for (final width in [900.0, 420.0, 340.0]) {
       await show(tester, Size(width, 500), stage());
       final places = [for (var i = 0; i < 8; i++) tester.getRect(find.byType(AppRoundButton).at(i))];
       expect(places.map((r) => r.top).toSet(), hasLength(1), reason: 'at $width');
       expect(places.first.left, greaterThanOrEqualTo(0));
       expect(places.last.right, lessThanOrEqualTo(width));
-      expect(places.first.width, width == 900 ? 52 : lessThan(52));
+      expect(places.first.width, width == 900 ? 48 : lessThan(48));
     }
   });
 

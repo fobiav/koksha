@@ -179,9 +179,8 @@ class _ThemeEditorWindowState extends ConsumerState<ThemeEditorWindow> {
         minimized: _minimized,
         onMinimize: () => setState(() => _minimized = !_minimized),
         onClose: () => _close(keep: false),
-        footer: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          spacing: 8,
+        footer: AppButtons(
+          end: true,
           children: [
             AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => _close(keep: false)),
             AppButton(label: l.themeEditorDone, variant: AppButtonVariant.primary, onPressed: () => _close(keep: true)),
@@ -219,9 +218,7 @@ class _ThemeEditorWindowState extends ConsumerState<ThemeEditorWindow> {
               ),
             ),
             const AppGap.s(),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            AppButtons(
               children: [
                 AppButton(
                   label: l.themeCopy,

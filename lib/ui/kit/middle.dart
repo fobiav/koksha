@@ -13,13 +13,16 @@ abstract final class LetterMiddle {
   static const capitals = 0.355;
 }
 
-/// The height of a line and how much lower than its middle the letters lie.
-(double, double) middleOf(BuildContext context, TextStyle? style, {double letters = LetterMiddle.text}) {
+/// The height of a line and the room above and below its letters.
+typedef LineMetricsOf = ({double line, double above, double below});
+
+LineMetricsOf middleOf(BuildContext context, TextStyle? style, {double letters = LetterMiddle.text}) {
   final full = DefaultTextStyle.of(context).style.merge(style);
   final scaler = MediaQuery.textScalerOf(context);
   final size = scaler.scale(full.fontSize ?? 14);
   final (line, baseline) = _measured.of(full, size);
-  return (line, (baseline - size * letters - line / 2).clamp(-3.0, 3.0));
+  final middle = baseline - size * letters;
+  return (line: line, above: middle, below: line - middle);
 }
 
 /// One line of interface text whose letters lie in the middle of it. Everything but messages is
@@ -69,53 +72,80 @@ class AppCentredText extends StatelessWidget {
 }
 
 /// The same for a text of several styles; [style] is the main one.
-class AppLifted extends StatelessWidget {
-  const AppLifted({super.key, required this.style, this.letters = LetterMiddle.text, required this.child});
+class AppLifted extends SingleChildRenderObjectWidget {
+  const AppLifted({super.key, required this.style, this.letters = LetterMiddle.text, required Widget super.child});
 
   final TextStyle? style;
   final double letters;
-  final Widget child;
 
   @override
-  Widget build(BuildContext context) => _Lift(
-    by: middleOf(context, style, letters: letters).$2,
-    ratio: MediaQuery.devicePixelRatioOf(context),
-    child: child,
-  );
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderEvenLine(middleOf(context, style, letters: letters), MediaQuery.devicePixelRatioOf(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) => (renderObject as _RenderEvenLine)
+    ..metrics = middleOf(context, style, letters: letters)
+    ..pixels = MediaQuery.devicePixelRatioOf(context);
 }
 
-/// Moves only the picture, by whole pixels of the screen: letters stay sharp, sizes stay the same.
-class _Lift extends SingleChildRenderObjectWidget {
-  const _Lift({required this.by, required this.ratio, super.child});
+/// Lays a line out by its letters and not by the box of the font: the room above the letters is equal
+/// to the room below them. The height stays that of the line, so everything around it (a button, a row)
+/// only has to centre it.
+class _RenderEvenLine extends RenderShiftedBox {
+  _RenderEvenLine(this._metrics, this._pixels) : super(null);
 
-  final double by;
-  final double ratio;
+  LineMetricsOf _metrics;
+  set metrics(LineMetricsOf value) {
+    if (value == _metrics) return;
+    _metrics = value;
+    markNeedsLayout();
+  }
 
-  double get _shift => -(by * ratio).round() / ratio;
+  double _pixels;
+  set pixels(double value) {
+    if (value == _pixels) return;
+    _pixels = value;
+    markNeedsLayout();
+  }
 
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderLift(_shift);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderLift renderObject) => renderObject.shift = _shift;
-}
-
-class _RenderLift extends RenderProxyBox {
-  _RenderLift(this._shift);
-
-  double _shift;
-  set shift(double value) {
-    if (value == _shift) return;
-    _shift = value;
-    markNeedsPaint();
-    markNeedsSemanticsUpdate();
+  /// Whole pixels of the screen: letters stay sharp.
+  double get _top {
+    final (line: _, :above, :below) = _metrics;
+    return ((below - above) / 2 * _pixels).round() / _pixels;
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) => super.paint(context, offset.translate(0, _shift));
+  double computeMinIntrinsicWidth(double height) => child?.getMinIntrinsicWidth(height) ?? 0;
 
   @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.translateByDouble(0, _shift, 0, 1);
+  double computeMaxIntrinsicWidth(double height) => child?.getMaxIntrinsicWidth(height) ?? 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => child?.getMinIntrinsicHeight(width) ?? 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => child?.getMaxIntrinsicHeight(width) ?? 0;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => child?.getDryLayout(constraints) ?? constraints.smallest;
+
+  @override
+  double? computeDryBaseline(BoxConstraints constraints, TextBaseline baseline) {
+    final y = child?.getDryBaseline(constraints, baseline);
+    return y == null ? null : y + _top;
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(constraints, parentUsesSize: true);
+    size = child.size;
+    (child.parentData! as BoxParentData).offset = Offset(0, _top);
+  }
 }
 
 final _measured = _Measured();

@@ -33,20 +33,23 @@ class AppThemeSpot extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(foregroundPainter: _SpotPainter(part, context.tokens.colors.warning), child: child);
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: _SpotPainter(part, context.tokens.colors.warning, context.tokens.radii.l),
+    child: child,
+  );
 }
 
 class _SpotPainter extends CustomPainter {
-  _SpotPainter(this.part, this.color) : super(repaint: AppThemeSpots.current);
+  _SpotPainter(this.part, this.color, this.radius) : super(repaint: AppThemeSpots.current);
 
   final AppThemePart part;
   final Color color;
+  final double radius;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (AppThemeSpots.current.value != part) return;
-    final r = RRect.fromRectAndRadius((Offset.zero & size).deflate(1.5), const Radius.circular(6));
+    final r = RRect.fromRectAndRadius((Offset.zero & size).deflate(1.5), Radius.circular(radius));
     canvas
       ..drawRRect(r, Paint()..color = color.withValues(alpha: 0.12))
       ..drawRRect(

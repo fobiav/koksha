@@ -94,8 +94,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                 leading: _avatar(p),
                 title: p.displayName,
                 subtitle: p.address,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+                trailing: AppButtons(
                   children: [
                     if (!known.contains(p.address))
                       AppButton(
@@ -103,7 +102,6 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                         icon: AppIcons.personAdd,
                         onPressed: () => showContactRequestDialog(context, ref, p.address, p.displayName),
                       ),
-                    const AppGap.s(),
                     AppButton(
                       label: l.contactsWrite,
                       variant: AppButtonVariant.ghost,

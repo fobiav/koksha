@@ -326,7 +326,7 @@ class AppFrequencyLegend extends StatelessWidget {
         ])
           Row(
             mainAxisSize: MainAxisSize.min,
-            spacing: 6,
+            spacing: 8,
             children: [
               AppCrisp(
                 child: Container(

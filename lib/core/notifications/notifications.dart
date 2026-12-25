@@ -127,7 +127,7 @@ final messageNotificationsProvider = Provider<void>((ref) {
     required String text,
   }) async {
     if (setting(messageSoundSetting)) ref.read(soundPlayerProvider).play(AppSound.message);
-    if (ref.read(appActiveProvider) || ref.read(activeWindowProvider) != null) {
+    if (ref.read(appActiveProvider.notifier).check() || ref.read(activeWindowProvider) != null) {
       if (setting(noticeCardsSetting)) {
         ref.read(noticesProvider.notifier).add(payload: payload, address: address, title: title, text: text);
       }
@@ -151,7 +151,7 @@ final messageNotificationsProvider = Provider<void>((ref) {
     if (prev != null && prev.callId != next?.callId) ref.read(popupsProvider.notifier).clearFor(prev.roomId);
     if (next == null || prev?.callId == next.callId) return;
     // A phone rings with its own ringtone, see `phoneRingProvider`.
-    if (isAndroid || ref.read(appActiveProvider)) return;
+    if (isAndroid || ref.read(appActiveProvider.notifier).check()) return;
     ref.read(flashWindowProvider)();
     if (!setting(notificationsSetting)) return;
     final caller = next.members.where((m) => m.user == next.startedBy).firstOrNull?.name ?? next.startedBy;

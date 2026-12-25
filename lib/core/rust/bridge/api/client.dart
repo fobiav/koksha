@@ -72,6 +72,10 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// The current call in a room.
   Future<CallInfo?> call({required String roomId});
 
+  /// How much (kbit/s) the own stream may take of the channel of the call server when it wants
+  /// `kbps`; `None`: as much as it wants.
+  Future<int?> callStream({required String roomId, required int kbps});
+
   /// The backup server answers while the home one does not.
   Future<bool> canUseBackup();
 
@@ -508,6 +512,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
   List<StickerPackRef> stickerPacks();
 
   void stop();
+
+  /// Servers that tell a device its external address (`host:port`): for direct streams.
+  Future<List<String>> stun();
 
   /// Send new room keys to the backup (before logging out).
   Future<void> syncKeyBackup();

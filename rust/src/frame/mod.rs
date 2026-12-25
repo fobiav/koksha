@@ -83,6 +83,11 @@ pub fn own(window: i64, whole: bool) {
     imp::own(window, whole);
 }
 
+/// Makes a window without a frame clear where nothing is drawn in it.
+pub fn clear(window: i64) {
+    imp::clear(window);
+}
+
 /// A part of the title bar by which the window is dragged, in pixels of the content; `None` when it
 /// is gone. `key` tells the parts of one window apart.
 pub fn title(window: i64, key: i64, area: Option<Area>) {
@@ -99,6 +104,8 @@ use self::windows as imp;
 #[cfg(not(windows))]
 mod imp {
     pub fn own(_window: i64, _whole: bool) {}
+
+    pub fn clear(_window: i64) {}
 
     pub fn title(_window: i64, _key: i64, _area: Option<super::Area>) {}
 }

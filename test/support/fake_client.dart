@@ -341,6 +341,19 @@ class FakeClient extends Fake implements KokshaClient {
   Future<void> pingCall({required String roomId}) async {}
 
   @override
+  Future<List<String>> stun() async => const ['stun.test:3478'];
+
+  /// Asked by streams, and what they may take.
+  final channelAsked = <int>[];
+  int? channel;
+
+  @override
+  Future<int?> callStream({required String roomId, required int kbps}) async {
+    channelAsked.add(kbps);
+    return channel;
+  }
+
+  @override
   Future<void> sendCallKey({
     required String roomId,
     required String callId,

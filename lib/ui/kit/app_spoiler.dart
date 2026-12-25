@@ -45,10 +45,10 @@ class _AppSpoilerState extends State<AppSpoiler> {
                 borderRadius: BorderRadius.circular(t.radii.pill),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
+                  spacing: 4,
                   children: [
                     const Icon(AppIcons.spoiler, size: 16, color: Colors.white),
                     AppLine(widget.hint, style: t.text.caption.copyWith(color: Colors.white)),

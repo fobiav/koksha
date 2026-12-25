@@ -300,20 +300,22 @@ class _ServerFilesListState extends ConsumerState<ServerFilesList> {
           const AppDivider(),
           SizedBox(
             height: 320,
-            child: ListView.builder(
-              itemCount: shown.length,
-              itemBuilder: (_, i) {
-                final f = shown[i];
-                return AppCheckbox(
-                  value: _selected.contains(f.uri),
-                  label: l.storageFileLine(
-                    serverFileLabel(l, f),
-                    formatSize(f.size.toInt(), l),
-                    formatShortDate(f.createdAt.toInt(), l),
-                  ),
-                  onChanged: _busy ? null : (v) => setState(() => v ? _selected.add(f.uri) : _selected.remove(f.uri)),
-                );
-              },
+            child: AppRowHang(
+              child: ListView.builder(
+                itemCount: shown.length,
+                itemBuilder: (_, i) {
+                  final f = shown[i];
+                  return AppCheckbox(
+                    value: _selected.contains(f.uri),
+                    label: l.storageFileLine(
+                      serverFileLabel(l, f),
+                      formatSize(f.size.toInt(), l),
+                      formatShortDate(f.createdAt.toInt(), l),
+                    ),
+                    onChanged: _busy ? null : (v) => setState(() => v ? _selected.add(f.uri) : _selected.remove(f.uri)),
+                  );
+                },
+              ),
             ),
           ),
         ],

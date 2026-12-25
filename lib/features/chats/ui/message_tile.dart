@@ -326,6 +326,7 @@ class MessageTile extends ConsumerWidget {
             ),
           ]
         : null;
+    final noted = ref.watch(extensionsProvider.select((s) => !s.asking && s.notes[item.id] != null));
     final body =
         content ??
         <Widget>[
@@ -341,7 +342,7 @@ class MessageTile extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(AppIcons.forward, size: 14),
+                  const Icon(AppIcons.forward, size: 16),
                   const SizedBox(width: 4),
                   Flexible(
                     child: AppBubbleText(
@@ -408,10 +409,10 @@ class MessageTile extends ConsumerWidget {
             )
           else if (hasText)
             AppBubbleText(serviceText(item, l), italic: true, muted: true),
-          ExtensionNotes(item.id),
+          if (noted) ExtensionNotes(item.id),
           if (item.reactions.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 1),
+              padding: const EdgeInsets.only(top: 4),
               child: Wrap(
                 spacing: 4,
                 runSpacing: 4,
@@ -443,7 +444,7 @@ class MessageTile extends ConsumerWidget {
     final meta = _Meta(item: item, roomId: roomId, time: !flat);
     final bubble = AppBubbleContent(
       meta: meta,
-      lastText: item.reactions.isEmpty && !closed && !bigEmoji ? parts : null,
+      lastText: item.reactions.isEmpty && !noted && !closed && !bigEmoji ? parts : null,
       inline: item.reactions.isNotEmpty,
       children: body,
     );
@@ -558,17 +559,17 @@ class _Meta extends ConsumerWidget {
         spacing: 4,
         children: [
           if (item.ttl != null && item.kind == ItemKind.message) DisappearTimer(item: item, roomId: roomId),
-          if (item.silent && item.mine) AppTooltip(message: l.msgSilent, child: const Icon(AppIcons.muted, size: 12)),
-          if (pinned) AppTooltip(message: l.msgPinned, child: const Icon(AppIcons.pin, size: 11)),
+          if (item.silent && item.mine) AppTooltip(message: l.msgSilent, child: const Icon(AppIcons.muted, size: 16)),
+          if (pinned) AppTooltip(message: l.msgPinned, child: const Icon(AppIcons.pin, size: 16)),
           if (item.edited) AppLine(l.msgEdited, style: style),
           if (time) AppLine(formatTime(item.ts), style: style),
-          if (item.state == SendState.sending) const Icon(AppIcons.clock, size: 12),
+          if (item.state == SendState.sending) const Icon(AppIcons.clock, size: 16),
           if (time && item.mine && item.state == SendState.sent && item.kind == ItemKind.message)
             AppTooltip(
               message: item.read ? l.msgRead : l.msgDelivered,
               child: Icon(
                 item.read ? AppIcons.readByOthers : AppIcons.sent,
-                size: 13,
+                size: 16,
                 color: item.read ? t.colors.read : null,
               ),
             ),
@@ -622,7 +623,7 @@ class _DisappearTimerState extends ConsumerState<DisappearTimer> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(AppIcons.disappearing, size: 12),
+          const Icon(AppIcons.disappearing, size: 16),
           const SizedBox(width: 2),
           AppBubbleText(label, small: true, muted: true),
         ],
