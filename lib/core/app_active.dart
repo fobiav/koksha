@@ -1,19 +1,45 @@
 // Whether the person sees the app: the state of its window.
 
+import 'dart:async' show Timer;
+import 'dart:io' show Platform;
+
 import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'platform.dart';
+import 'windows/native_windows.dart' show mainWindow;
+
+/// Windows: asks the system whether the main window has the focus. `null`: there is nobody to ask.
+final windowFocusProvider = Provider<bool Function()?>(
+  (_) => Platform.isWindows ? () => mainWindow()?.isFocused ?? false : null,
+);
 
 /// The app window is in front (focused and not minimised).
 class AppActive extends Notifier<bool> {
   @override
   bool build() {
-    final listener = AppLifecycleListener(onStateChange: (s) => state = s == AppLifecycleState.resumed);
-    ref.onDispose(listener.dispose);
+    Timer? asking;
+    final listener = AppLifecycleListener(
+      onStateChange: (s) {
+        asking?.cancel();
+        state = s == AppLifecycleState.resumed;
+      },
+    );
+    ref.onDispose(() {
+      listener.dispose();
+      asking?.cancel();
+    });
     final s = WidgetsBinding.instance.lifecycleState;
+    if (s != null) return s == AppLifecycleState.resumed;
+    // On Windows the state is told only when it changes: an app started in the tray hears nothing
+    // until its window is opened, and would take itself for one in front of the person.
+    final focused = ref.watch(windowFocusProvider);
+    if (focused != null) {
+      asking = Timer.periodic(const Duration(seconds: 1), (_) => state = focused());
+      return focused();
+    }
     // On a phone the app may run without a window: nothing has told its state.
-    return s == null ? !isAndroid : s == AppLifecycleState.resumed;
+    return !isAndroid;
   }
 
   void set(bool v) => state = v;

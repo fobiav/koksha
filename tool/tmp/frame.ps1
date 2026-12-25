@@ -118,8 +118,11 @@ foreach ($hidden in @($false, $true)) {
       [F]::SetForegroundWindow($h) | Out-Null; [F]::SetWindowPos($h, [IntPtr]::Zero, 60, 60, 800, 560, 0x14) | Out-Null; Start-Sleep 1
       foreach ($i in 1..3) { [F]::Drag($h, $sw, $sh, "koksha", 120) }; [F]::Drag($h, $sw, $sh, "koksha", 10)
       [F]::Pull($h, 865, 300, 60, 0, $sw, $sh, "right edge from outside"); [F]::Pull($h, 54, 54, 20, 30, $sw, $sh, "left top corner from outside"); [F]::Pull($h, 400, ((New-Object F+R) | % { $r = $_; [F]::GetWindowRect($h, [ref]$r) | Out-Null; $r.B + 5 }), 0, 40, $sw, $sh, "bottom edge from outside")
+      [F]::SetWindowPos($h, [IntPtr]::Zero, 60, 60, 800, 560, 0x14) | Out-Null; Start-Sleep 1; $c = New-Object F+R; [F]::GetClientRect($h, [ref]$c) | Out-Null; $o = New-Object F+P; [F]::ClientToScreen($h, [ref]$o) | Out-Null; echo "DRAG content $($o.X),$($o.Y) $($c.Rr)x$($c.B)"
+      $re = $o.X + $c.Rr; $be = $o.Y + $c.B
+      [F]::Pull($h, ($re + 2), 300, 60, 0, $sw, $sh, "right edge, 2 px outside the content"); [F]::Pull($h, 400, ($be + 2), 0, 30, $sw, $sh, "bottom edge, 2 px outside the content"); [F]::Pull($h, 400, ($o.Y + 1), 0, 20, $sw, $sh, "top edge, 1 px inside the content")
       $r = New-Object F+R; [F]::GetWindowRect($h, [ref]$r) | Out-Null
-      [F]::Click(($r.L + 300), ($r.T + 15), $sw, $sh, $true, 1); Corner "menu of the title" $r.L $r.T 500 140; [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
+      [F]::Click(($r.L + 300), ($r.T + 15), $sw, $sh, $true, 1); echo "DRAG after the right click:"; [F]::Windows($p.Id); Corner "menu of the title" $r.L $r.T 700 400; [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
       [F]::Click(($r.L + 300), ($r.T + 15), $sw, $sh, $false, 2); $z = New-Object F+R; [F]::GetWindowRect($h, [ref]$z) | Out-Null; echo "DRAG double click: $($z.L),$($z.T) $($z.Rr-$z.L)x$($z.B-$z.T)"; Corner "double click" ($sw - 200) 0 200 60
       [F]::Click(($r.L + 300), 15, $sw, $sh, $false, 2); [F]::GetWindowRect($h, [ref]$z) | Out-Null; echo "DRAG and again: $($z.L),$($z.T) $($z.Rr-$z.L)x$($z.B-$z.T)"
       Start-Sleep 1; continue }

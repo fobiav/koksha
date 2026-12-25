@@ -37,7 +37,7 @@ Future<void> _run(ProviderContainer c) async {
     await _pause(1500);
     final o = c.read(appWindowsProvider).where((o) => o.target == const PopupWindowTarget()).firstOrNull;
     _say(
-      '$when: open ${o != null} lifecycle ${WidgetsBinding.instance.lifecycleState} frames ${WidgetsBinding.instance.framesEnabled} views ${WidgetsBinding.instance.platformDispatcher.views.map((v) => v.physicalSize).join(' ')}',
+      '$when: open ${o != null} taken as active ${c.read(appActiveProvider)} focused ${main.isFocused} lifecycle ${WidgetsBinding.instance.lifecycleState} frames ${WidgetsBinding.instance.framesEnabled} views ${WidgetsBinding.instance.platformDispatcher.views.map((v) => v.physicalSize).join(' ')}',
     );
     await _phase('popup $when', 3500);
     popups.clear();
@@ -48,7 +48,9 @@ Future<void> _run(ProviderContainer c) async {
   if (hidden) {
     await popup('started hidden');
     main.show();
-    await _pause(1500);
+    main.focus();
+    await _pause(2500);
+    _say('shown: taken as active ${c.read(appActiveProvider)} focused ${main.isFocused} lifecycle ${WidgetsBinding.instance.lifecycleState}');
     main.hide();
     await _pause(1500);
     await popup('shown and hidden again');

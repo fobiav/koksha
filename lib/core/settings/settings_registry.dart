@@ -73,14 +73,14 @@ final stayConnectedSetting = ToggleSetting(
   visible: () => isAndroid,
 );
 
-/// Notifications in windows of our own instead of the system ones: Windows 10
+/// Notifications in windows of our own instead of the system ones: Windows
 /// silently drops those of the system in many cases.
 final popupsSetting = ToggleSetting(
   key: 'notifications.popups',
   section: SettingsSection.notifications,
   title: (l) => l.settingPopups,
   description: (l) => l.settingPopupsDescription,
-  defaultValue: isWindows10,
+  defaultValue: isWindows,
   visible: () => isWindows,
 );
 
