@@ -131,10 +131,10 @@ class AppColors {
     'panel': 'sidebar',
     'composer': 'surface',
     'members': 'surface',
-    'menu': 'background',
+    'menu': 'surfaceRaised',
     'window': 'background',
     'rowHover': 'hover',
-    'rowActive': 'accent',
+    'rowActive': 'active',
     'stage': 'chatBackground',
     'stageTile': 'surface',
   };
@@ -177,14 +177,18 @@ class AppColors {
   Color get members => _element('members', surface);
 
   /// Menu.
-  Color get menu => _element('menu', background);
+  Color get menu => _element('menu', surfaceRaised);
 
   /// Windows and settings.
   Color get window => _element('window', background);
 
   /// The chat under the cursor and the selected one.
   Color get rowHover => _element('rowHover', hover);
-  Color get rowActive => _element('rowActive', accent);
+  Color get rowActive => _element('rowActive', active);
+
+  /// Text on the selected one.
+  Color get onRowActive =>
+      [textStrong, onAccent].reduce((a, b) => contrastOf(b, rowActive) > contrastOf(a, rowActive) ? b : a);
 
   /// The area of a call and a tile of a person without a picture.
   Color get stage => _element('stage', chatBackground);
@@ -282,7 +286,10 @@ class AppColors {
     surface: o['surface'] ?? surface,
     surfaceRaised: o['surfaceRaised'] ?? surfaceRaised,
     hover: o['hover'] ?? hover,
-    active: o['active'] ?? active,
+    // What is selected follows one's own accent.
+    active:
+        o['active'] ??
+        (o['accent'] == null ? active : Color.lerp(o['surface'] ?? surface, o['accent'], bubbleShare * 0.75)!),
     border: o['border'] ?? border,
     borderStrong: o['borderStrong'] ?? borderStrong,
     text: o['text'] ?? text,
@@ -596,6 +603,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
   double get lift => 12;
 
   /// The same for what draws its shadow itself.
+  // scale: the only shadow
   List<BoxShadow> get shadow => const [BoxShadow(color: Color(0x73000000), blurRadius: 12, offset: Offset(0, 4))];
 
   AppTypography get text => AppTypography(colors, scale: touch ? textScale * _touchText : textScale);

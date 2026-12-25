@@ -18,15 +18,15 @@ class SoundThemeRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
+        spacing: 8,
         children: [
           AppText.section(soundThemeSetting.title(l)),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final o in soundThemeSetting.options)
                 AppChip(
@@ -74,10 +74,10 @@ class SoundRow extends ConsumerWidget {
     final value = watchSetting(ref, setting);
     final player = ref.read(soundPlayerProvider);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
+        spacing: 8,
         children: [
           AppText.section(setting.title(l)),
           Row(

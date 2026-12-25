@@ -43,10 +43,8 @@ class CallMicButton extends ConsumerWidget {
     final l = L10n.of(context);
     final store = ref.read(settingsProvider.notifier);
     Widget toggle(ToggleSetting s) => Consumer(
-      builder: (_, ref, _) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: AppCheckbox(value: watchSetting(ref, s), label: s.title(l), onChanged: (v) => store.set(s, v)),
-      ),
+      builder: (_, ref, _) =>
+          AppCheckbox(value: watchSetting(ref, s), label: s.title(l), onChanged: (v) => store.set(s, v)),
     );
     final (mic, speaker) = (store.valueOf(microphoneSetting), store.valueOf(speakerSetting));
     final picked = await showAppLiveMenuAbove<Object>(

@@ -23,10 +23,7 @@ class AppSettingRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppLine(title, style: t.text.bodyStrong),
-                if (description != null) ...[
-                  SizedBox(height: t.space.xs / 2),
-                  AppLine(description!, style: t.text.muted),
-                ],
+                if (description != null) ...[SizedBox(height: t.space.xxs), AppLine(description!, style: t.text.muted)],
               ],
             ),
           ),

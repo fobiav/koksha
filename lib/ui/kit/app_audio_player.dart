@@ -55,7 +55,7 @@ class AppAudioPlayer extends StatelessWidget {
                   width: 36,
                   height: 36,
                   child: Padding(
-                    padding: const EdgeInsets.all(9),
+                    padding: const EdgeInsets.all(8),
                     child: CircularProgressIndicator(strokeWidth: 2, color: t.colors.accent),
                   ),
                 )

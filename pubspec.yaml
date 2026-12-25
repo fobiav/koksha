@@ -46,6 +46,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+  connectivity_plus_platform_interface: any
+  crypto: any
 flutter:
   uses-material-design: true
   generate: true

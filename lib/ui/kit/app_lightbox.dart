@@ -134,6 +134,7 @@ class _AppLightboxState extends State<AppLightbox> {
                   itemCount: widget.count,
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (context, i) => Padding(
+                    // scale: the buttons are above the picture
                     padding: t.touch ? EdgeInsets.zero : EdgeInsets.fromLTRB(t.space.xl, 64, t.space.xl, t.space.xl),
                     child: _Zoom(
                       onZoom: (on) => setState(() => _zoomed = on),

@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 
-/// An on/off switch. On: filled with the bright accent; off: empty with a small gray circle, so the two
-/// differ in every theme and not only by colour.
+/// An on/off switch. On: filled with the bright accent; off: gray with a gray circle.
 class AppSwitch extends StatelessWidget {
   const AppSwitch({super.key, required this.value, required this.onChanged});
 
@@ -18,7 +17,7 @@ class AppSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final (on, off) = (t.colors.accentStrong, t.colors.textFaint);
+    final (on, off) = (t.colors.accentStrong, t.colors.borderStrong);
     final change = onChanged;
     void toggle() => change?.call(!value);
     return Semantics(
@@ -36,17 +35,16 @@ class AppSwitch extends StatelessWidget {
               duration: _time,
               width: 36,
               height: 20,
-              padding: EdgeInsets.all(value ? 2 : 3.5),
+              padding: EdgeInsets.all(t.space.xxs),
               alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              decoration: BoxDecoration(
-                color: on.withValues(alpha: value ? 1 : 0),
-                border: Border.all(color: value ? on : off, width: 1.5),
-                borderRadius: BorderRadius.circular(t.radii.pill),
-              ),
+              decoration: BoxDecoration(color: value ? on : off, borderRadius: BorderRadius.circular(t.radii.pill)),
               child: AspectRatio(
                 aspectRatio: 1,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(color: value ? t.colors.onAccentStrong : off, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: value ? t.colors.onAccentStrong : t.colors.textMuted,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ),

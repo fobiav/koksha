@@ -39,8 +39,8 @@ class AppPinBar extends StatelessWidget {
       color: c.surface,
       onTap: onTap,
       child: Container(
-        height: 50,
-        padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        height: 48,
+        padding: EdgeInsets.fromLTRB(t.space.l, t.space.xs, t.space.s, t.space.xs),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: c.border)),
         ),
@@ -54,16 +54,16 @@ class AppPinBar extends StatelessWidget {
                   Flexible(
                     child: Container(
                       width: 3,
-                      height: count == 1 ? 34 : 12,
+                      height: count == 1 ? 32 : 12,
                       decoration: BoxDecoration(
                         color: c.accent.withValues(alpha: i == index % _dots ? 1 : 0.35),
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(t.radii.pill),
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: t.space.s),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

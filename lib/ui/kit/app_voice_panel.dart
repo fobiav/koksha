@@ -47,7 +47,7 @@ class AppVoicePanel extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     Widget button(IconData icon, String tooltip, VoidCallback onTap, {Color? bg, Color? fg, double? width}) {
-      final radius = BorderRadius.circular(6);
+      final radius = BorderRadius.circular(t.radii.m);
       return AppInk(
         color: bg ?? c.surfaceRaised,
         borderRadius: radius,
@@ -55,8 +55,8 @@ class AppVoicePanel extends StatelessWidget {
         onTap: onTap,
         child: SizedBox(
           width: width,
-          height: 32,
-          child: Icon(icon, size: 20, color: fg ?? c.text),
+          height: t.sizes.row,
+          child: Icon(icon, size: t.sizes.iconM, color: fg ?? c.text),
         ),
       );
     }
@@ -73,13 +73,13 @@ class AppVoicePanel extends StatelessWidget {
               ),
               ?trailing,
               const SizedBox(width: 8),
-              button(AppIcons.callEnd, leaveTooltip, onLeave, bg: c.danger, fg: c.onAccent, width: 32),
+              button(AppIcons.callEnd, leaveTooltip, onLeave, bg: c.danger, fg: c.onAccent, width: t.sizes.row),
             ],
           ),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(
-              spacing: 6,
+              spacing: 8,
               children: [
                 for (final a in actions)
                   Expanded(
@@ -140,7 +140,7 @@ class _Box extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.tokens.colors;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: c.panel,
         border: Border(top: BorderSide(color: c.border)),

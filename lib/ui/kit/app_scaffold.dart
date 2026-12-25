@@ -4,6 +4,7 @@ import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_rows.dart';
 import 'app_window_panel.dart';
 import 'middle.dart';
 
@@ -30,7 +31,8 @@ class AppScaffold extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
+            height: t.sizes.header,
+            padding: EdgeInsets.only(left: t.space.xl, right: t.space.s),
             child: Row(
               children: [
                 Expanded(
@@ -44,13 +46,13 @@ class AppScaffold extends StatelessWidget {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              padding: EdgeInsets.fromLTRB(t.space.xl, t.space.s, t.space.xl, t.space.xl),
               child: Align(
                 alignment: Alignment.topCenter,
                 heightFactor: 1,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: body,
+                  child: AppRows.inside(context, padding: t.space.xl, child: body),
                 ),
               ),
             ),

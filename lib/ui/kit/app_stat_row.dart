@@ -20,7 +20,7 @@ class AppStatRow extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Expanded(child: AppLine(label, style: t.text.muted)),
@@ -57,10 +57,10 @@ class AppPingChip extends StatelessWidget {
     final c = t.colors;
     return AppInk(
       tooltip: tooltip,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(t.radii.s),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: AppLine(
           label,
           style: t.text.caption.copyWith(

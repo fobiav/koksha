@@ -75,7 +75,7 @@ class _SideMenu extends ConsumerWidget {
         Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -90,7 +90,7 @@ class _SideMenu extends ConsumerWidget {
                       presence: statusDot(status),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   if (me != null)
                     AddressText(
                       me.address,
@@ -98,7 +98,7 @@ class _SideMenu extends ConsumerWidget {
                       style: AppTextStyle.caption,
                     ),
                   if (privacy != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Builder(
                       builder: (bctx) => AppStatusButton(
                         dot: statusDot(status),
@@ -114,8 +114,8 @@ class _SideMenu extends ConsumerWidget {
               ),
             ),
             Positioned(
-              top: 10,
-              right: 10,
+              top: 8,
+              right: 8,
               child: AppIconButton(
                 icon: AppIcons.close,
                 tooltip: l.sideMenuClose,
@@ -141,7 +141,7 @@ class _SideMenu extends ConsumerWidget {
         const AppDivider(),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
               item(AppIcons.bookmark, l.sideSaved, () => openSaved(host, hostRef)),
               item(
@@ -169,7 +169,7 @@ class _SideMenu extends ConsumerWidget {
                 ),
               // The program's own machine, not a place to talk: apart from the
               // servers with channels above.
-              const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: AppDivider()),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: AppDivider()),
               item(AppIcons.settings, l.navSettings, open(AppSection.settings)),
               item(AppIcons.host, l.navServers, open(AppSection.servers)),
               AppSideMenuItem(
@@ -183,7 +183,7 @@ class _SideMenu extends ConsumerWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(18, t.space.m, 18, t.space.m),
+          padding: EdgeInsets.fromLTRB(16, t.space.m, 16, t.space.m),
           child: GestureDetector(
             // The component showcase is for development and has no menu item.
             onLongPress: () => Navigator.of(context).pop(open(AppSection.showcase)),

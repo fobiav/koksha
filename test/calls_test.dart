@@ -2432,6 +2432,8 @@ void main() {
     await tester.tap(find.byTooltip('Turn camera on'));
     await tester.pumpAndSettle();
     expect(find.text('camera , mirror true'), findsOneWidget);
+    await tester.ensureVisible(find.text('Mirror my view'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Mirror my view'));
     await tester.pumpAndSettle();
     expect(find.text('camera , mirror false'), findsOneWidget);

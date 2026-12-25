@@ -15,6 +15,7 @@ import 'package:koksha/app/app_windows_host.dart';
 import 'package:koksha/core/accounts/accounts.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notifications.dart';
+import 'package:koksha/core/rust/bridge/frb_generated.dart';
 import 'package:koksha/core/windows/native_windows.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/ui/kit/kit.dart';
@@ -114,8 +115,9 @@ Future<void> _run(ProviderContainer c) async {
 
 void main() {
   enableNativeWindows();
-  runZonedGuarded(() {
+  runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    await RustLib.init();
     FlutterError.onError = (e) => _check('Flutter error: ${e.exceptionAsString()}', false);
     final c = ProviderContainer(
       overrides: [clientProvider.overrideWithValue(null), currentSessionProvider.overrideWithValue(null)],

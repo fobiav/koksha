@@ -61,9 +61,13 @@ class _AppSideMenuItemState extends State<AppSideMenuItem> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: Container(
-          height: t.tapHeight(42, 50),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          color: _hover ? c.hover : c.hover.withValues(alpha: 0),
+          height: t.sizes.tool,
+          margin: EdgeInsets.symmetric(horizontal: t.space.s),
+          padding: EdgeInsets.symmetric(horizontal: t.space.s),
+          decoration: BoxDecoration(
+            color: _hover ? c.hover : c.hover.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(t.radii.m),
+          ),
           child: Row(
             children: [
               SizedBox(
@@ -71,7 +75,7 @@ class _AppSideMenuItemState extends State<AppSideMenuItem> {
                 child: OverflowBox(
                   maxWidth: 32,
                   maxHeight: 32,
-                  child: widget.leading ?? Icon(widget.icon, size: 20, color: c.textMuted),
+                  child: widget.leading ?? Icon(widget.icon, size: t.sizes.iconM, color: c.textMuted),
                 ),
               ),
               const SizedBox(width: 12),
@@ -109,22 +113,25 @@ class AppStatusButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(t.radii.m),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: presenceColor(dot, c), shape: BoxShape.circle),
-            ),
-            AppLine(
-              label,
-              style: t.text.caption.copyWith(color: c.textStrong, fontWeight: FontWeight.w600),
-            ),
-            Icon(AppIcons.chevronDown, size: 16, color: c.text),
-          ],
+        padding: EdgeInsets.symmetric(horizontal: t.space.m),
+        child: SizedBox(
+          height: t.sizes.row,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: t.space.s,
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: presenceColor(dot, c), shape: BoxShape.circle),
+              ),
+              AppLine(
+                label,
+                style: t.text.caption.copyWith(color: c.textStrong, fontWeight: FontWeight.w600),
+              ),
+              Icon(AppIcons.chevronDown, size: t.sizes.iconS, color: c.text),
+            ],
+          ),
         ),
       ),
     );

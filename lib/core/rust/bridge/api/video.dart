@@ -98,6 +98,18 @@ ScreenPreview? screenCapturePreview({required String id, required int width}) =>
 String screenCaptureState() =>
     RustLib.instance.api.crateApiVideoScreenCaptureState();
 
+/// Takes the sound of the computer for a stream, always without this app, and returns the id of the
+/// track. `window` is the id of the shared window, `None`: everything that plays.
+String screenSoundOpen({String? window}) =>
+    RustLib.instance.api.crateApiVideoScreenSoundOpen(window: window);
+
+void screenSoundClose({required String id}) =>
+    RustLib.instance.api.crateApiVideoScreenSoundClose(id: id);
+
+/// How the sound of the stream is taken, for the journal; empty: it is not.
+String screenSoundState() =>
+    RustLib.instance.api.crateApiVideoScreenSoundState();
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VideoReader>>
 abstract class VideoReader implements RustOpaqueInterface {
   PlatformInt64 durationMs();

@@ -14,7 +14,7 @@ class AppTooltip extends StatelessWidget {
   final bool byMouse;
   final Widget child;
 
-  static const _gap = 8.0;
+  static const _gap = 4.0;
 
   static Offset _place(TooltipPositionContext p) {
     final below = p.target.dy + p.targetSize.height / 2 + _gap;

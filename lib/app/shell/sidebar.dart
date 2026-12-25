@@ -127,7 +127,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
             SizedBox(
               height: 56,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
                 child: Row(
                   children: [
                     AppBadged(
@@ -138,7 +138,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                         onPressed: () => showSideMenu(context, ref),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: AppTextField(
                         search: true,
@@ -256,7 +256,7 @@ class _Found extends ConsumerWidget {
       );
     }
     return ListView(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(8),
       children: [
         if (rooms.isNotEmpty) AppListSection(l.sideSearchChats),
         for (final r in rooms) RoomRow(r),
@@ -343,8 +343,7 @@ class _CallStatus extends ConsumerWidget {
             AppIconButton(
               icon: AppIcons.lock,
               tooltip: '${l.callEncrypted}. ${l.codeTitle}',
-              size: 24,
-              iconSize: 14,
+              size: AppIconSize.small,
               onPressed: () => showCodeDialog(context, code),
             ),
           if (ping != null) ...[
@@ -416,7 +415,7 @@ class _UserPanel extends ConsumerWidget {
     return Container(
       height: 56,
       // In line with the voice panel above.
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: t.colors.panel,
         border: Border(top: BorderSide(color: t.colors.border)),

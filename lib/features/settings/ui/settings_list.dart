@@ -67,12 +67,12 @@ class SettingsList extends ConsumerWidget {
       HotkeySetting() => HotkeyRow(s),
       ChoiceSetting() when identical(s, soundThemeSetting) => const SoundThemeRow(),
       ChoiceSetting() => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppText.section(s.title(l)),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             if (identical(s, themeSetting))
               const _ThemeCards()
             else
@@ -81,7 +81,7 @@ class SettingsList extends ConsumerWidget {
                 options: [for (final o in s.options) (o.value, o.label(l))],
                 onChanged: (v) => store.set(s, v),
               ),
-            if (s.description?.call(l) case final note?) ...[const SizedBox(height: 6), AppText.caption(note)],
+            if (s.description?.call(l) case final note?) ...[const SizedBox(height: 8), AppText.caption(note)],
           ],
         ),
       ),
@@ -122,7 +122,7 @@ class _RangeRow extends ConsumerWidget {
     final l = L10n.of(context);
     final value = watchSetting(ref, setting);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -161,12 +161,12 @@ class _DeviceSelect extends ConsumerWidget {
         if (d.kind == setting.kind) d,
     ];
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppText.section(setting.title(l)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           AppSelect<String>(
             value: value,
             options: [

@@ -531,6 +531,7 @@ void main() {
     expect(mic.started.last, ('usb', ''));
 
     await tester.ensureVisible(find.text('Hear myself').first);
+    await tester.pump();
     await tester.tap(find.text('Hear myself').first);
     await tester.pump();
     expect(mic.listening, isTrue);

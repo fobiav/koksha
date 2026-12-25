@@ -3,22 +3,41 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A context menu item.
 class AppMenuItem<T> {
-  const AppMenuItem(T this.value, this.label, {this.icon, this.danger = false}) : divider = false, child = null;
+  const AppMenuItem(T this.value, this.label, {this.icon, this.danger = false, this.selected = false})
+    : divider = false,
+      child = null;
 
   /// Something to use right in the menu, without closing it (a slider).
-  const AppMenuItem.child(Widget this.child) : value = null, label = '', icon = null, danger = false, divider = false;
+  const AppMenuItem.child(Widget this.child)
+    : value = null,
+      label = '',
+      icon = null,
+      danger = false,
+      selected = false,
+      divider = false;
 
   /// A line between groups of items.
-  const AppMenuItem.divider() : value = null, label = '', icon = null, danger = false, divider = true, child = null;
+  const AppMenuItem.divider()
+    : value = null,
+      label = '',
+      icon = null,
+      danger = false,
+      selected = false,
+      divider = true,
+      child = null;
 
   final T? value;
   final String label;
   final IconData? icon;
   final bool danger;
+
+  /// The present choice in a list of options.
+  final bool selected;
   final bool divider;
   final Widget? child;
 }
@@ -29,8 +48,7 @@ const _menuRoute = RouteSettings(name: 'menu');
 /// Closes the menus on top, leaving dialogs and screens open.
 void closeAppMenus(NavigatorState navigator) => navigator.popUntil((r) => r.settings.name != _menuRoute.name);
 
-/// A context menu at [position]. Returns the chosen value. The item under the
-/// mouse is filled with the accent (a dangerous one with red).
+/// A context menu at [position]. Returns the chosen value.
 Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuItem<T>> items, {Widget? header}) {
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   // The window may have its own title bar above: the point is counted from it.
@@ -46,10 +64,10 @@ Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuIte
 /// Options of the field [anchor]: right under it and as wide as it is, but not narrower than
 /// [minWidth]. Where there is no room below, right above it.
 Future<T?> showAppMenuUnder<T>(BuildContext context, Rect anchor, List<AppMenuItem<T>> items, {double minWidth = 0}) {
-  const gap = 4.0, edge = 8.0;
+  final gap = context.tokens.space.xs, edge = context.tokens.space.s;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   final field = overlay.globalToLocal(anchor.topLeft) & anchor.size;
-  final height = items.length * context.tokens.tapHeight(_rowHeight, _rowHeightTouch) + 2 * _menuPadding;
+  final height = items.length * context.tokens.sizes.row + 2 * _menuPadding;
   final below = overlay.size.height - field.bottom - gap - edge, above = field.top - gap - edge;
   final under = height <= below || below >= above;
   final tall = min(height, under ? below : above);
@@ -62,8 +80,10 @@ Future<T?> showAppMenuUnder<T>(BuildContext context, Rect anchor, List<AppMenuIt
   );
 }
 
-const _menuPadding = 6.0;
-const _rowHeight = 34.0, _rowHeightTouch = 46.0;
+const _menuPadding = 4.0;
+
+/// The look of every menu.
+ShapeBorder _menuShape(AppTokens t) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radii.l));
 
 /// From the left or the right side of [at], where there is more room.
 Future<T?> _showMenu<T>(
@@ -80,30 +100,27 @@ Future<T?> _showMenu<T>(
     context: context,
     routeSettings: _menuRoute,
     color: c.menu,
-    elevation: 12,
+    elevation: t.lift,
     menuPadding: const EdgeInsets.all(_menuPadding),
     constraints: size,
     // The usual animation is the longer the more items there are.
     popUpAnimationStyle: AnimationStyle.noAnimation,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(t.radii.m),
-      side: BorderSide(color: c.border),
-    ),
+    shape: _menuShape(t),
     position: RelativeRect.fromRect(at, Offset.zero & overlay.size),
     items: [
-      if (header != null) PopupMenuItem<T>(enabled: false, child: header),
+      if (header != null) PopupMenuItem<T>(enabled: false, padding: EdgeInsets.all(t.space.s), child: header),
       for (final i in items)
         if (i.divider)
           PopupMenuItem<T>(
             enabled: false,
             height: 9,
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Container(height: 1, color: c.border),
+            child: Container(height: 1, color: _line(t)),
           )
         else if (i.child case final child?)
           _MenuChild<T>(child)
         else
-          PopupMenuItem<T>(value: i.value, height: 34, padding: EdgeInsets.zero, child: _MenuRow(i)),
+          PopupMenuItem<T>(value: i.value, height: t.sizes.row, padding: EdgeInsets.zero, child: _MenuRow(i)),
     ],
   );
 }
@@ -146,15 +163,15 @@ Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builde
       delegate: _AboveLayout(at),
       child: Material(
         color: t.colors.menu,
-        elevation: 12,
+        elevation: t.lift,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(t.radii.m),
-          side: BorderSide(color: t.colors.border),
-        ),
+        shape: _menuShape(t),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(6),
-          child: Builder(builder: builder),
+          padding: const EdgeInsets.all(_menuPadding),
+          child: AppRows(
+            pad: t.space.s,
+            child: Builder(builder: builder),
+          ),
         ),
       ),
     ),
@@ -168,7 +185,7 @@ class _AboveLayout extends SingleChildLayoutDelegate {
 
   final Rect anchor;
 
-  static const _gap = 8.0;
+  static const _gap = 4.0;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints(
@@ -200,7 +217,7 @@ class _MenuItems<T> extends StatelessWidget {
     children: [
       for (final i in items)
         if (i.divider)
-          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: context.tokens.colors.border)
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: _line(context.tokens))
         else if (i.child case final child?)
           child
         else
@@ -230,13 +247,10 @@ class AppMenuPanel<T> extends StatelessWidget {
         width: 260,
         child: Material(
           color: t.colors.menu,
-          elevation: 12,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(t.radii.m),
-            side: BorderSide(color: t.colors.border),
-          ),
+          elevation: t.lift,
+          shape: _menuShape(t),
           child: Padding(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(_menuPadding),
             child: _MenuItems<T>(items: items, onPicked: onPicked),
           ),
         ),
@@ -252,7 +266,7 @@ class _MenuChild<T> extends PopupMenuEntry<T> {
   final Widget child;
 
   @override
-  double get height => 52;
+  double get height => 56;
 
   @override
   bool represents(T? value) => false;
@@ -265,7 +279,7 @@ class _MenuChildState<T> extends State<_MenuChild<T>> {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 260,
-    child: Padding(padding: const EdgeInsets.fromLTRB(10, 6, 0, 2), child: widget.child),
+    child: Padding(padding: EdgeInsets.all(context.tokens.space.s), child: widget.child),
   );
 }
 
@@ -286,29 +300,31 @@ class _MenuRowState extends State<_MenuRow> {
     final t = context.tokens;
     final c = t.colors;
     final i = widget.item;
-    final fg = _hover ? c.onAccent : (i.danger ? c.danger : c.text);
+    // Under the mouse only the background changes.
+    final fg = i.danger ? c.danger : (i.selected ? c.onRowActive : c.text);
+    final light = c.textStrong.withValues(alpha: _hover ? 0.09 : 0);
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: Container(
-        height: t.tapHeight(_rowHeight, _rowHeightTouch),
-        padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10),
+        height: t.sizes.row,
+        padding: EdgeInsets.symmetric(horizontal: t.touch ? t.space.m : t.space.s),
         decoration: BoxDecoration(
-          color: _hover ? (i.danger ? c.danger : c.accent) : null,
-          borderRadius: BorderRadius.circular(t.radii.s),
+          color: i.selected ? Color.alphaBlend(light, c.rowActive) : light,
+          borderRadius: BorderRadius.circular(t.radii.m),
         ),
         child: Row(
           children: [
             if (i.icon != null) ...[
-              Icon(i.icon, size: t.touch ? 22 : 18, color: fg),
-              SizedBox(width: t.touch ? 16 : t.space.s),
+              Icon(i.icon, size: t.sizes.iconS, color: fg),
+              SizedBox(width: t.touch ? t.space.m : t.space.s),
             ],
             Expanded(
               child: AppLine(
                 i.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: (t.touch ? t.text.body : t.text.muted).copyWith(color: fg, height: 1.2),
+                style: (t.touch ? t.text.body : t.text.muted).copyWith(color: fg),
               ),
             ),
           ],
@@ -317,3 +333,6 @@ class _MenuRowState extends State<_MenuRow> {
     );
   }
 }
+
+/// A line between groups of items, seen on the colour of the menu.
+Color _line(AppTokens t) => t.colors.textStrong.withValues(alpha: 0.09);

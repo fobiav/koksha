@@ -22,9 +22,9 @@ class ExtensionPanels extends ConsumerWidget {
     final panels = ref.watch(extensionsProvider.select((s) => s.asking ? null : s.panels));
     if (panels == null || panels.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       child: Column(
-        spacing: 6,
+        spacing: 8,
         children: [
           for (final e in panels.entries.take(_most))
             AppInfoPanel(
@@ -209,8 +209,7 @@ class ExtensionNotes extends ConsumerWidget {
               ),
               AppIconButton(
                 icon: AppIcons.close,
-                size: 24,
-                iconSize: 14,
+                size: AppIconSize.small,
                 tooltip: l.extNoteClose,
                 onPressed: () => ref.read(extensionsProvider.notifier).closeNote(n.key, message),
               ),

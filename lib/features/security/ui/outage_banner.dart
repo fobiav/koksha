@@ -134,10 +134,8 @@ class _MoveToBackupState extends ConsumerState<_MoveToBackup> {
           onSubmitted: (_) => _submit(),
         ),
         const AppGap.l(),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
+        AppButtons(
+          end: true,
           children: [
             AppButton(
               label: l.authCancel,

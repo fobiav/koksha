@@ -108,9 +108,7 @@ class PersonCard extends ConsumerWidget {
           ],
         ),
         const AppGap.m(),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
+        AppButtons(
           children: [
             if (dm != null)
               AppButton(

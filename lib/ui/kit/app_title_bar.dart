@@ -189,7 +189,6 @@ class _ModeSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final c = t.colors;
     final on = mode.on;
     return Semantics(
       label: mode.label,
@@ -200,17 +199,17 @@ class _ModeSwitch extends StatelessWidget {
           onTap: () => mode.onChanged?.call(!on),
           child: switch (mode.words) {
             final words? => _words(t, words),
-            null => _switch(c),
+            null => _switch(t),
           },
         ),
       ),
     );
   }
 
-  Widget _switch(AppColors c) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+  Widget _switch(AppTokens t) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     child: Row(
-      spacing: 7,
+      spacing: 8,
       children: [
         AppLine.emoji(mode.icon, style: const TextStyle(fontSize: 14)),
         AnimatedContainer(
@@ -220,13 +219,13 @@ class _ModeSwitch extends StatelessWidget {
           padding: const EdgeInsets.all(2),
           alignment: mode.on ? Alignment.centerRight : Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: mode.on ? mode.color : c.textFaint.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(8),
+            color: mode.on ? mode.color : t.colors.textFaint.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(t.radii.pill),
           ),
           child: AspectRatio(
             aspectRatio: 1,
             child: DecoratedBox(
-              decoration: BoxDecoration(color: mode.on ? Colors.white : c.textMuted, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: mode.on ? Colors.white : t.colors.textMuted, shape: BoxShape.circle),
             ),
           ),
         ),
@@ -243,7 +242,7 @@ class _ModeSwitch extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: back.withValues(alpha: chosen ? 1 : 0),
-        borderRadius: BorderRadius.circular(t.radii.s - 2),
+        borderRadius: BorderRadius.circular(t.radii.inside(t.radii.s, t.space.xxs)),
       ),
       child: AppLine(
         text,
@@ -325,7 +324,7 @@ class _CaptionButtonState extends State<_CaptionButton> {
           child: Container(
             width: 46,
             color: red ? c.danger : (_hover ? c.hover : null),
-            child: Icon(widget.icon, size: 15, color: red ? c.onAccent : c.text),
+            child: Icon(widget.icon, size: 16, color: red ? c.onAccent : c.text),
           ),
         ),
       ),

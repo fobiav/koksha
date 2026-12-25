@@ -39,12 +39,11 @@ class AppRoundButton extends StatelessWidget {
   final void Function(Rect button)? onMore;
   final bool autofocus;
 
-  static const _usual = 52.0;
-
   @override
   Widget build(BuildContext context) {
     final c = context.tokens.colors;
-    final size = this.size ?? context.dependOnInheritedWidgetOfExactType<_RowSize>()?.size ?? _usual;
+    final size =
+        this.size ?? context.dependOnInheritedWidgetOfExactType<_RowSize>()?.size ?? context.tokens.sizes.large;
     final (bg, fg) = switch (tone) {
       AppRoundTone.normal => (c.surfaceRaised, c.textStrong),
       AppRoundTone.active => (c.textStrong, c.background),
@@ -66,11 +65,7 @@ class AppRoundButton extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(
-              icon,
-              size: centredIcon(context, box: size, icon: size * 0.45),
-              color: fg,
-            ),
+            child: Icon(icon, size: context.tokens.sizes.iconL, color: fg),
           ),
         ),
       ),
@@ -96,14 +91,12 @@ class AppRoundButton extends StatelessWidget {
               bottom: -4,
               child: AppInk(
                 color: c.surfaceRaised,
-                side: BorderSide(color: c.borderStrong),
+                // Cut out of the button it lies on.
+                side: BorderSide(color: c.stage, width: 2),
                 circle: true,
                 tooltip: moreTooltip,
                 onTap: open,
-                child: SizedBox.square(
-                  dimension: 22,
-                  child: Icon(AppIcons.settings, size: centredIcon(context, box: 22, icon: 13), color: c.textStrong),
-                ),
+                child: SizedBox.square(dimension: 24, child: Icon(AppIcons.settings, size: 16, color: c.textStrong)),
               ),
             ),
           ],
@@ -115,7 +108,7 @@ class AppRoundButton extends StatelessWidget {
 
 /// Round buttons in one row on a narrow screen: all of them fit, a little smaller if need be.
 class AppRoundRow extends StatelessWidget {
-  const AppRoundRow({super.key, required this.buttons, this.gap = 14});
+  const AppRoundRow({super.key, required this.buttons, this.gap = 8});
 
   final List<Widget> buttons;
   final double gap;
@@ -126,7 +119,7 @@ class AppRoundRow extends StatelessWidget {
       final room = (box.maxWidth - gap * (buttons.length - 1)) / max(1, buttons.length);
       return _RowSize(
         // Even, so that the icons stand on whole pixels.
-        size: min(AppRoundButton._usual, (room / 2).floorToDouble() * 2),
+        size: min(context.tokens.sizes.large, (room / 2).floorToDouble() * 2),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: gap, children: buttons),
       );
     },
@@ -185,21 +178,21 @@ class AppFloatingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.tokens.colors;
+    final t = context.tokens;
+    final c = t.colors;
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
         AppInk(
           color: main ? c.accent : c.surfaceRaised,
-          elevation: 4,
-          side: main ? BorderSide.none : BorderSide(color: c.border),
+          elevation: t.lift,
           circle: true,
           tooltip: tooltip,
           onTap: onPressed,
           child: SizedBox.square(
-            dimension: main ? 56 : (context.tokens.touch ? 44 : 40),
-            child: Icon(icon, size: main ? 24 : 20, color: main ? c.onAccent : c.textStrong),
+            dimension: main ? t.sizes.header : t.sizes.tool,
+            child: Icon(icon, size: main ? t.sizes.iconL : t.sizes.iconM, color: main ? c.onAccent : c.textStrong),
           ),
         ),
         if (count > 0)

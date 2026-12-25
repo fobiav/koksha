@@ -122,6 +122,15 @@ Everything is in `rust/src/account/recovery.rs`. The password and the phrase nev
 
 Not allowed outside `lib/ui/`: `Color(…)`, `Colors.…`, `TextStyle(…)`, standard Flutter buttons and fields, `Icons.…`, numeric corner radii and interface texts as strings in `Text('…')`. The check is `tool/design_rules.dart`; the test `test/design_rules_test.dart` and CI run it. If a component or a token is missing, add it to `lib/ui/` (and to the showcase, `features/showcase`).
 
+Everywhere, the components included, sizes come from one scale (`AppTokens`), and the same check watches it:
+
+- Gaps are 2, 4, 8, 12, 16, 24 or 32 (`space`). Corners are 6 for check boxes and hints, 8 for what is pressed, 12 for what holds other things, 16 for bubbles (`radii`); a thing with an inset inside a rounded one takes `radii.inside`. Icons are 16 beside text, 20 in buttons, 24 in the call and on a phone, 48 where a picture is missing. Heights are in `sizes`.
+- Cards, menus and windows differ from what is under them by colour (`AppLayer`), without lines. The only shadow is `lift` / `shadow`. Neighbouring panels have one line between them.
+- Things are centred by layout only. A picture or a text that looks off is never moved by a few pixels: its box is wrong.
+- Buttons side by side have one width: `AppButtons`.
+- A row that lights up keeps its text in line with the text around it, its light goes into the padding: `AppRows`.
+- A place that really needs another number says why: `// scale: reason`.
+
 What the components take care of, so screens do not have to:
 
 - Only what can be pressed is lit under the pointer, over its whole area; everything acts on release.

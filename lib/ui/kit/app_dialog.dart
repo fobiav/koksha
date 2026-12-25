@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_button.dart';
+import 'app_card.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A window above the screen: a title with a cross, content, buttons on their
@@ -24,48 +27,50 @@ Future<T?> showAppDialog<T>(
     builder: (ctx) {
       final t = ctx.tokens;
       final dialog = Dialog(
-        backgroundColor: t.colors.window,
+        backgroundColor: t.colors.surface,
         clipBehavior: Clip.antiAlias,
-        elevation: 24,
+        elevation: t.lift,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radii.l)),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: width, maxHeight: 640),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
-                  child: Row(
-                    children: [
-                      Expanded(child: AppLine(title, style: t.text.title)),
-                      AppIconButton(
-                        icon: AppIcons.close,
-                        tooltip: L10n.of(ctx).close,
-                        onPressed: () => Navigator.of(ctx).pop(),
-                      ),
-                    ],
+        child: AppLayer(
+          color: t.colors.surface,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: width, maxHeight: 640),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (title != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(t.space.l, t.space.s, t.space.s, 0),
+                    child: Row(
+                      children: [
+                        Expanded(child: AppLine(title, style: t.text.title)),
+                        AppIconButton(
+                          icon: AppIcons.close,
+                          tooltip: L10n.of(ctx).close,
+                          onPressed: () => Navigator.of(ctx).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      t.space.l,
+                      title == null ? t.space.l : t.space.s,
+                      t.space.l,
+                      t.space.l,
+                    ),
+                    child: AppRows.inside(ctx, padding: t.space.l, child: content(ctx)),
                   ),
                 ),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(20, title == null ? 24 : 8, 20, actions == null ? 20 : 14),
-                  child: content(ctx),
-                ),
-              ),
-              if (actions != null)
-                Container(
-                  color: t.colors.surface,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: t.space.s,
-                    runSpacing: t.space.s,
-                    children: actions(ctx),
+                if (actions != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(t.space.l, 0, t.space.l, t.space.l),
+                    child: AppButtons(end: true, children: actions(ctx)),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       );

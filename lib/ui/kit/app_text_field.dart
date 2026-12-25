@@ -312,6 +312,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 // Otherwise fields are lower on a computer.
                 visualDensity: VisualDensity.standard,
                 hintText: w.hint,
+                hintMaxLines: 1,
                 prefixIcon: w.search
                     ? Padding(
                         padding: EdgeInsets.only(left: t.space.m, right: t.space.s),

@@ -165,3 +165,21 @@ pub fn screen_capture_preview(id: String, width: u32) -> Option<ScreenPreview> {
 pub fn screen_capture_state() -> String {
     crate::screen::state()
 }
+
+/// Takes the sound of the computer for a stream, always without this app, and returns the id of the
+/// track. `window` is the id of the shared window, `None`: everything that plays.
+#[frb(sync)]
+pub fn screen_sound_open(window: Option<String>) -> Result<String, String> {
+    crate::sound::open(window.as_deref())
+}
+
+#[frb(sync)]
+pub fn screen_sound_close(id: String) {
+    crate::sound::close(&id);
+}
+
+/// How the sound of the stream is taken, for the journal; empty: it is not.
+#[frb(sync)]
+pub fn screen_sound_state() -> String {
+    crate::sound::state()
+}

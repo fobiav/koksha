@@ -65,7 +65,7 @@ class PopupCards extends ConsumerWidget {
     final popups = ref.read(popupsProvider.notifier);
     return ColoredBox(
       // Only Windows can show what is behind the window.
-      color: isWindows ? const Color(0x00000000) : context.tokens.colors.background,
+      color: context.tokens.colors.background.withValues(alpha: isWindows ? 0 : 1),
       child: Padding(
         padding: popupEdges,
         child: Column(

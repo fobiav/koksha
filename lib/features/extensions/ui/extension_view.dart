@@ -103,7 +103,7 @@ class ExtensionView extends StatelessWidget {
   Widget _column(List<Object?> children) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
-    spacing: 10,
+    spacing: 8,
     children: [
       for (final c in children.take(_childrenMax))
         if (c is Map && c['kind'] == 'button')

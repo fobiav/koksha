@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Boris'), findsOneWidget);
     expect(find.text('Anna'), findsNothing);
-    await tester.tap(find.byTooltip('Cancel'));
+    await tester.tap(find.byTooltip('Clear'));
     await tester.pumpAndSettle();
     expect(find.text('Anna'), findsOneWidget);
 

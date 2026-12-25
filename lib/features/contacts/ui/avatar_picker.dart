@@ -85,9 +85,7 @@ class AvatarField extends ConsumerWidget {
           current ?? AppImageSlot(tooltip: l.avatarPick, square: square, onPressed: pick),
         const AppGap.m(),
         Flexible(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          child: AppButtons(
             children: [
               AppButton(label: has ? l.avatarChange : l.avatarPick, variant: AppButtonVariant.ghost, onPressed: pick),
               if (has)

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_card.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_level_meter.dart';
 import 'app_press_area.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// One module of a sound rack: a switch, a name, how strongly it works right now and its knobs, folded
@@ -43,59 +45,67 @@ class AppRackModule extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final radius = BorderRadius.circular(t.radii.m);
+    final base = AppLayer.cardOn(context);
+    final color = on ? Color.alphaBlend(c.accentStrong.withValues(alpha: 0.12), base) : base;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: t.space.m),
       child: Material(
-        color: on ? Color.alphaBlend(c.accentStrong.withValues(alpha: 0.1), c.surface) : c.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: on ? c.accentStrong : c.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppInk(
-              borderRadius: radius,
-              onTap: onToggle,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-                child: Row(
-                  children: [
-                    _Power(on: on, tooltip: switchTooltip, onTap: onSwitch),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: AppLine(
-                        title,
-                        style: t.text.bodyStrong.copyWith(color: on ? c.textStrong : c.textMuted),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+        color: color,
+        borderRadius: BorderRadius.circular(t.radii.l),
+        child: AppLayer(
+          color: color,
+          child: Padding(
+            padding: EdgeInsets.all(t.space.xs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppInk(
+                  borderRadius: BorderRadius.circular(t.radii.inside(t.radii.l, t.space.xs)),
+                  onTap: onToggle,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+                    child: Row(
+                      children: [
+                        _Power(on: on, tooltip: switchTooltip, onTap: onSwitch),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: AppLine(
+                            title,
+                            style: t.text.bodyStrong.copyWith(color: on ? c.textStrong : c.textMuted),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (on && meter != null) ...[const SizedBox(width: 8), meter!, const SizedBox(width: 8)],
+                        if (!on) ...[
+                          const SizedBox(width: 8),
+                          AppLine(offLabel, style: t.text.caption.copyWith(color: c.textFaint)),
+                          const SizedBox(width: 8),
+                        ],
+                        Icon(open ? AppIcons.collapse : AppIcons.chevronDown, size: t.sizes.iconS, color: c.textMuted),
+                      ],
+                    ),
+                  ),
+                ),
+                if (open)
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: AppRows.inside(
+                      context,
+                      padding: t.space.m,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AppLine(note, style: t.text.caption),
+                          const SizedBox(height: 12),
+                          child,
+                        ],
                       ),
                     ),
-                    if (on && meter != null) ...[const SizedBox(width: 8), meter!, const SizedBox(width: 10)],
-                    if (!on) ...[
-                      const SizedBox(width: 8),
-                      AppLine(offLabel, style: t.text.caption.copyWith(color: c.textFaint)),
-                      const SizedBox(width: 10),
-                    ],
-                    Icon(open ? AppIcons.collapse : AppIcons.chevronDown, size: 18, color: c.textMuted),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
-            if (open)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppLine(note, style: t.text.caption),
-                    const SizedBox(height: 10),
-                    child,
-                  ],
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -106,7 +116,7 @@ class AppRackModule extends StatelessWidget {
 class _Power extends StatelessWidget {
   const _Power({required this.on, required this.tooltip, required this.onTap});
 
-  static const _size = 26.0;
+  static const _size = 28.0;
 
   final bool on;
   final String tooltip;
@@ -133,9 +143,10 @@ class _Power extends StatelessWidget {
               shape: BoxShape.circle,
               color: light.withValues(alpha: on ? 1 : 0),
               border: Border.all(color: on ? light : c.textFaint, width: 1.5),
+              // scale: the light of a lamp
               boxShadow: [BoxShadow(color: light.withValues(alpha: on ? 0.45 : 0), blurRadius: 8)],
             ),
-            child: Icon(AppIcons.power, size: 14, color: on ? c.onAccentStrong : c.textFaint),
+            child: Icon(AppIcons.power, size: 16, color: on ? c.onAccentStrong : c.textFaint),
           ),
         ),
       ),

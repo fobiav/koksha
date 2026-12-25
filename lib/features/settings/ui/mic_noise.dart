@@ -59,9 +59,9 @@ class _MicNoiseRowState extends ConsumerState<MicNoiseRow> {
           variant: AppButtonVariant.secondary,
           onPressed: _recording ? null : _record,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         AppText.caption(note),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         RackKnob(micDenoiseAmountSetting),
       ],
     );

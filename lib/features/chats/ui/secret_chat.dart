@@ -194,7 +194,7 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
               ),
               AppIconButton(
                 icon: AppIcons.lock,
-                iconSize: 16,
+                size: AppIconSize.small,
                 tooltip: l.codeTitle,
                 onPressed: chat.code.isEmpty ? null : () => showCodeDialog(context, chat.code, secret: true),
               ),
@@ -231,15 +231,13 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
                       const AppGap.s(),
                       AppText.muted(l.secretHint, align: TextAlign.center),
                       const AppGap.l(),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      AppButtons(
                         children: [
                           AppButton(
                             label: l.secretDecline,
                             variant: AppButtonVariant.ghost,
                             onPressed: () => _run(() => _c.secretClose(chatId: widget.chatId)),
                           ),
-                          const AppGap.s(),
                           AppButton(
                             label: l.secretAccept,
                             variant: AppButtonVariant.primary,
@@ -283,17 +281,17 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
             color: t.colors.chatBackground,
             child: ComposerBox(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Row(
                   children: [
                     AppIconButton(
-                      size: 40,
+                      size: AppIconSize.tool,
                       icon: AppIcons.attach,
                       tooltip: l.secretAttach,
                       onPressed: _sending ? null : _attach,
                     ),
                     AppIconButton(
-                      size: 40,
+                      size: AppIconSize.tool,
                       icon: AppIcons.disappearing,
                       tooltip: _ttl == null ? l.secretTtlOff : l.secretTtlAfter(formatTtl(_ttl!, l)),
                       active: _ttl != null,
@@ -314,7 +312,7 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
                     ),
                     const AppGap.s(),
                     AppIconButton(
-                      size: 40,
+                      size: AppIconSize.tool,
                       accent: true,
                       icon: AppIcons.send,
                       tooltip: l.composerSend,
@@ -447,7 +445,7 @@ class _SecretFileViewState extends ConsumerState<SecretFileView> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(isVideo(widget.file) ? AppIcons.video : AppIcons.file, size: 28),
+        Icon(isVideo(widget.file) ? AppIcons.video : AppIcons.file, size: 24),
         const SizedBox(width: 8),
         Flexible(
           child: Column(

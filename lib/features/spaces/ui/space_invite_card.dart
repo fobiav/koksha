@@ -49,7 +49,7 @@ class _SpaceInviteViewState extends ConsumerState<SpaceInviteView> {
           AppText.caption(l.spaceInviteTitle),
           const AppGap.s(),
           Row(
-            spacing: 10,
+            spacing: 8,
             children: [
               AppAvatar.square(name: i.name, seed: i.space),
               Expanded(child: AppText.title(i.name, maxLines: 2)),

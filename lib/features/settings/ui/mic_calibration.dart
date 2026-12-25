@@ -42,10 +42,10 @@ class MicCalibrationButton extends ConsumerWidget {
           icon: AppIcons.mic,
           onPressed: busy ? null : () => showMicCalibration(context, ref),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         AppText.caption(busy ? l.micCalInCall : l.micCalNote),
         const MicVoicesView(),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -212,7 +212,7 @@ class _CalibrationState extends ConsumerState<_Calibration> {
       children: [
         if (title != null) ...[
           AppText.section(measuring ? '${l.micCalStep(_step.index, _Step.done.index - 1)}. $title' : title),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
         ],
         AppText(text),
         if (_step == _Step.done)

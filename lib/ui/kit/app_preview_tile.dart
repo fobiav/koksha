@@ -36,15 +36,14 @@ class AppPreviewTile extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     return AppInk(
-      borderRadius: BorderRadius.circular(t.radii.m),
+      borderRadius: BorderRadius.circular(t.radii.l),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         padding: EdgeInsets.all(t.space.xs),
         decoration: BoxDecoration(
-          color: selected ? c.active : c.surfaceRaised,
-          borderRadius: BorderRadius.circular(t.radii.m),
-          border: Border.all(color: selected ? c.accent : c.border, width: selected ? 2 : 1),
+          color: selected ? c.rowActive : c.surfaceRaised,
+          borderRadius: BorderRadius.circular(t.radii.l),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,14 +51,17 @@ class AppPreviewTile extends StatelessWidget {
             AspectRatio(
               aspectRatio: 16 / 9,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(t.radii.s),
+                borderRadius: BorderRadius.circular(t.radii.inside(t.radii.l, t.space.xs)),
                 child: ColoredBox(
                   color: c.background,
                   child: image != null && image!.isNotEmpty
                       ? Image.memory(image!, fit: BoxFit.contain, gaplessPlayback: true, cacheWidth: 480)
                       : Column(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: [AppIcon(icon, size: 32), if (note case final note?) AppText.caption(note)],
+                          children: [
+                            AppIcon(icon, size: t.sizes.iconL),
+                            if (note case final note?) AppText.caption(note),
+                          ],
                         ),
                 ),
               ),
@@ -69,7 +71,7 @@ class AppPreviewTile extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: t.text.caption.copyWith(color: selected ? c.textStrong : c.text),
+              style: t.text.caption.copyWith(color: selected ? c.onRowActive : c.text),
             ),
           ],
         ),
@@ -92,8 +94,7 @@ class AppPreviewGrid extends StatelessWidget {
     final t = context.tokens;
     final gap = t.space.s;
     final caption = MediaQuery.textScalerOf(context).scale(t.text.caption.fontSize!) * t.text.caption.height!;
-    // The frame of the chosen tile is the wider one.
-    final edge = (t.space.xs + 2) * 2;
+    final edge = t.space.xs * 2;
     return LayoutBuilder(
       builder: (context, space) {
         final width = (space.maxWidth - gap * 3) / 4;
@@ -105,7 +106,7 @@ class AppPreviewGrid extends StatelessWidget {
             crossAxisCount: 4,
             mainAxisSpacing: gap,
             crossAxisSpacing: gap,
-            mainAxisExtent: ((width - edge + 2) * 9 / 16 + edge + t.space.xs + caption).ceilToDouble() + 1,
+            mainAxisExtent: ((width - edge) * 9 / 16 + edge + t.space.xs + caption).ceilToDouble() + 1,
           ),
           children: children,
         );

@@ -43,7 +43,7 @@ class AppSearchHit extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             leading,
-            const SizedBox(width: 10),
+            SizedBox(width: t.space.m),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

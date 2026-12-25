@@ -63,11 +63,10 @@ class AppInfoPanel extends StatelessWidget {
     AppLine line(String text, TextStyle style) =>
         AppLine(text, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
     final first = Row(
-      spacing: card ? 11 : 9,
+      spacing: t.space.s,
       children: [
-        _icon(c, icon, card ? 34 : 20),
-        if (title.isNotEmpty)
-          line(title, card ? t.text.display.copyWith(fontSize: 24 * t.text.scale, height: 1.2) : t.text.bodyStrong),
+        _icon(c, icon, card ? 32 : t.sizes.iconM),
+        if (title.isNotEmpty) line(title, card ? t.text.title : t.text.bodyStrong),
         Expanded(
           child: card
               ? Column(
@@ -84,13 +83,13 @@ class AppInfoPanel extends StatelessWidget {
     );
     return AppInk(
       color: c.surfaceRaised,
-      borderRadius: BorderRadius.circular(t.radii.m),
+      borderRadius: BorderRadius.circular(card ? t.radii.l : t.radii.m),
       tooltip: tooltip,
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: card ? 10 : 7),
+        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: card ? t.space.m : 0),
         child: !card
-            ? first
+            ? SizedBox(height: t.sizes.row, child: first)
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 8,
@@ -101,10 +100,10 @@ class AppInfoPanel extends StatelessWidget {
                       for (final x in cells)
                         Expanded(
                           child: Column(
-                            spacing: 3,
+                            spacing: t.space.xs,
                             children: [
                               line(x.top, t.text.caption),
-                              _icon(c, x.icon, 18),
+                              _icon(c, x.icon, t.sizes.iconS),
                               line(x.bottom, t.text.caption.copyWith(color: c.text, fontWeight: FontWeight.w600)),
                             ],
                           ),

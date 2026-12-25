@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_card.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A tool window above the screen (theme editor): does not dim or cover the
@@ -38,20 +40,17 @@ class AppToolWindow extends StatelessWidget {
     final l = L10n.of(context);
     return Material(
       color: t.colors.window,
-      elevation: 16,
+      elevation: t.lift,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(t.radii.l),
-        side: BorderSide(color: t.colors.borderStrong),
-      ),
+      borderRadius: BorderRadius.circular(t.radii.l),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           MouseRegion(
             cursor: SystemMouseCursors.move,
             child: Container(
-              height: barHeight - 2,
-              padding: const EdgeInsets.only(left: 14, right: 6),
+              height: barHeight,
+              padding: EdgeInsets.only(left: t.space.m, right: t.space.xs),
               color: t.colors.surface,
               child: Row(
                 children: [
@@ -72,13 +71,7 @@ class AppToolWindow extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: child),
             ),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: t.colors.border)),
-              ),
-              child: footer,
-            ),
+            Container(padding: EdgeInsets.all(t.space.m), color: t.colors.surface, child: footer),
           ],
         ],
       ),
@@ -106,35 +99,52 @@ class AppFold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final radius = BorderRadius.circular(t.radii.m);
+    final color = AppLayer.cardOn(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.symmetric(vertical: t.space.m / 2),
       child: Material(
-        color: t.colors.surface,
-        borderRadius: radius,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppInk(
-              borderRadius: radius,
-              onTap: onToggle,
-              onHover: (on) => on ? onHover?.call() : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                child: Row(
-                  children: [
-                    Expanded(child: AppLine(title, style: t.text.bodyStrong)),
-                    Icon(open ? AppIcons.collapse : AppIcons.chevronDown, size: 18, color: t.colors.textMuted),
-                  ],
+        color: color,
+        borderRadius: BorderRadius.circular(t.radii.l),
+        child: AppLayer(
+          color: color,
+          child: Padding(
+            padding: EdgeInsets.all(t.space.xs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppInk(
+                  borderRadius: BorderRadius.circular(t.radii.inside(t.radii.l, t.space.xs)),
+                  onTap: onToggle,
+                  onHover: (on) => on ? onHover?.call() : null,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: t.space.s),
+                    child: SizedBox(
+                      height: t.sizes.row,
+                      child: Row(
+                        children: [
+                          Expanded(child: AppLine(title, style: t.text.bodyStrong)),
+                          Icon(
+                            open ? AppIcons.collapse : AppIcons.chevronDown,
+                            size: t.sizes.iconS,
+                            color: t.colors.textMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (open)
+                  Padding(
+                    padding: EdgeInsets.all(t.space.s),
+                    child: AppRows.inside(
+                      context,
+                      padding: t.space.m,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                    ),
+                  ),
+              ],
             ),
-            if (open)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-              ),
-          ],
+          ),
         ),
       ),
     );

@@ -144,7 +144,7 @@ class ContactRequestCard extends ConsumerWidget {
     final l = L10n.of(context);
     final r = request;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: AppCard(
         padding: 12,
         child: Column(
@@ -169,9 +169,7 @@ class ContactRequestCard extends ConsumerWidget {
             AppText.muted(l.contactWants),
             if (r.note case final note? when note.isNotEmpty) ...[const AppGap.xs(), AppText(l.quoted(note))],
             const AppGap.s(),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            AppButtons(
               children: [
                 AppButton(
                   label: l.contactsAccept,

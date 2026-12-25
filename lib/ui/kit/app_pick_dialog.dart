@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_button.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
@@ -45,12 +46,11 @@ class AppPickDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final line = BorderSide(color: c.border);
     return Dialog(
-      backgroundColor: c.window,
+      backgroundColor: c.surface,
       insetPadding: const EdgeInsets.all(16),
       clipBehavior: Clip.antiAlias,
-      elevation: 24,
+      elevation: t.lift,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radii.l)),
       child: ConstrainedBox(
         constraints: BoxConstraints.loose(_size),
@@ -58,7 +58,7 @@ class AppPickDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 14, 8),
+              padding: EdgeInsets.fromLTRB(t.space.l, t.space.s, t.space.s, t.space.s),
               child: Row(
                 children: [
                   Expanded(child: AppLine(title, style: t.text.title)),
@@ -71,33 +71,30 @@ class AppPickDialog extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.background,
-                  border: Border(top: line, bottom: line),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 1),
-                  child: CustomScrollView(
-                    slivers: [
-                      for (final s in sections)
-                        SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 20), sliver: s),
-                      const SliverToBoxAdapter(child: SizedBox(height: 10)),
-                    ],
-                  ),
+              child: ColoredBox(
+                color: c.background,
+                child: CustomScrollView(
+                  slivers: [
+                    for (final s in sections)
+                      SliverPadding(
+                        padding: EdgeInsets.symmetric(horizontal: t.space.l),
+                        sliver: s,
+                      ),
+                    SliverToBoxAdapter(child: SizedBox(height: t.space.s)),
+                  ],
                 ),
               ),
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: options),
+            Padding(padding: EdgeInsets.fromLTRB(t.space.l, t.space.m, t.space.l, 0), child: options),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+              padding: EdgeInsets.all(t.space.l),
               child: Row(
                 spacing: t.space.s,
                 children: [
                   Expanded(
                     child: AppLine(hint, style: t.text.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ),
-                  ...actions,
+                  AppButtons(children: actions),
                 ],
               ),
             ),
@@ -168,7 +165,7 @@ class AppFoldSection extends StatelessWidget {
           count: count,
           open: open,
           onToggle: onToggle,
-          height: 18 + MediaQuery.textScalerOf(context).scale(context.tokens.text.label.fontSize!) * 1.6,
+          height: context.tokens.sizes.row,
           tokens: context.tokens,
         ),
       ),
@@ -212,15 +209,15 @@ class _Heading extends SliverPersistentHeaderDelegate {
         child: Semantics(
           expanded: open,
           child: AppHover(
-            borderRadius: BorderRadius.circular(t.radii.s),
+            borderRadius: BorderRadius.circular(t.radii.m),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             onTap: onToggle,
             child: Row(
               children: [
-                Icon(open ? AppIcons.chevronDown : AppIcons.next, size: 16, color: c.textMuted),
-                const SizedBox(width: 6),
+                Icon(open ? AppIcons.chevronDown : AppIcons.next, size: t.sizes.iconS, color: c.textMuted),
+                SizedBox(width: t.space.s),
                 AppText.section(title),
-                const SizedBox(width: 6),
+                SizedBox(width: t.space.s),
                 Expanded(
                   child: AppLine('$count', style: t.text.caption.copyWith(color: c.textFaint)),
                 ),

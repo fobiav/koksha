@@ -75,10 +75,8 @@ class _PersonalState extends State<_Personal> {
         const AppGap.m(),
         AppCard(child: SelectableText(_invite.link)),
         const AppGap.m(),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          runSpacing: 8,
+        AppButtons(
+          end: true,
           children: [
             AppButton(
               label: l.spaceInviteRenew,

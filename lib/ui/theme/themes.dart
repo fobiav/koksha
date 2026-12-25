@@ -190,11 +190,14 @@ ThemeData buildThemeData(AppTokens t) {
     scrollbarTheme: ScrollbarThemeData(
       thumbColor: WidgetStatePropertyAll(c.scroll),
       thickness: const WidgetStatePropertyAll(8),
-      radius: const Radius.circular(4),
+      radius: Radius.circular(t.radii.tail),
     ),
     tooltipTheme: TooltipThemeData(
-      decoration: BoxDecoration(color: c.surfaceRaised, borderRadius: BorderRadius.circular(t.radii.s)),
-      textStyle: t.text.caption.copyWith(color: c.text),
+      constraints: BoxConstraints(minHeight: t.sizes.small),
+      padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xs),
+      // Dark in every theme: seen over anything.
+      decoration: BoxDecoration(color: const Color(0xF2050709), borderRadius: BorderRadius.circular(t.radii.s)),
+      textStyle: t.text.caption.copyWith(color: const Color(0xFFFFFFFF)),
     ),
     extensions: [t],
   );

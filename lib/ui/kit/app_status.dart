@@ -31,7 +31,7 @@ class AppStatus extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: color),
+          Icon(icon, size: t.sizes.iconS, color: color),
           SizedBox(width: t.space.s),
           Flexible(
             child: AppLine(text, style: t.text.body.copyWith(color: c.textStrong)),

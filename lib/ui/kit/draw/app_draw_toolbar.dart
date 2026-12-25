@@ -131,8 +131,8 @@ class AppDrawToolbar extends StatelessWidget {
             active: true,
             onPressed: () => onCollapsed(false),
           ),
-          const SizedBox(width: 6),
-          _Swatch(color: brush.color, size: 14),
+          SizedBox(width: t.space.xs),
+          _Swatch(color: brush.color, size: 16),
         ],
       );
     }
@@ -171,7 +171,7 @@ class AppDrawToolbar extends StatelessWidget {
         children: [
           tools,
           ConstrainedBox(
-            constraints: BoxConstraints(minWidth: min(_settingsWidth, box.maxWidth), minHeight: 32),
+            constraints: BoxConstraints(minWidth: min(_settingsWidth, box.maxWidth), minHeight: t.sizes.row),
             child: Wrap(
               spacing: t.space.s,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -255,7 +255,7 @@ class AppDrawToolbar extends StatelessWidget {
 
 /// A colour circle; without `color`, a rainbow ("custom colour").
 class _Swatch extends StatelessWidget {
-  const _Swatch({required this.color, this.selected = false, this.size = 22, this.tooltip, this.onTap});
+  const _Swatch({required this.color, this.selected = false, this.size = 24, this.tooltip, this.onTap});
 
   final int? color;
   final bool selected;
@@ -395,14 +395,13 @@ class _Slider extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      if (label case final label?) Flexible(child: AppText.caption(label, maxLines: 1)),
+      if (label case final label?) ...[Flexible(child: AppText.caption(label, maxLines: 1)), const SizedBox(width: 8)],
       SizedBox(
         width: 110,
-        // Not taller than the buttons: the board needs the height.
-        height: 32,
         child: AppSlider(value: value, min: min, max: max, onChanged: onChanged),
       ),
-      SizedBox(width: 38, child: AppText.caption(text)),
+      const SizedBox(width: 8),
+      SizedBox(width: 32, child: AppText.caption(text)),
     ],
   );
 }
@@ -437,13 +436,13 @@ class _TextControls extends StatelessWidget {
       return SizedBox(
         width: width,
         child: popups
-            ? AppSelect<T>(dense: true, value: value, options: options, onChanged: onChanged)
+            ? AppSelect<T>(value: value, options: options, onChanged: onChanged)
             : AppButton(label: options[at].$2, onPressed: () => onChanged(options[(at + 1) % options.length].$1)),
       );
     }
 
     return Wrap(
-      spacing: 6,
+      spacing: 8,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
@@ -522,7 +521,7 @@ class _BackgroundButtonState extends State<_BackgroundButton> {
       popup: (_) => SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
+          spacing: 12,
           children: [
             Wrap(
               children: [
@@ -582,11 +581,11 @@ class AppDrawObjectPanel extends StatelessWidget {
     final t = context.tokens;
     return Material(
       color: t.colors.surface,
-      elevation: 8,
-      borderRadius: BorderRadius.circular(t.radii.m),
+      elevation: t.lift,
+      borderRadius: BorderRadius.circular(t.radii.l),
       child: Container(
         constraints: const BoxConstraints(maxWidth: maxWidth),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: EdgeInsets.all(t.space.xs),
         child: controls,
       ),
     );
@@ -629,7 +628,7 @@ class AppDrawObjectControls extends StatelessWidget {
             popups: !onScreen,
           ),
         Wrap(
-          spacing: 6,
+          spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (s.tool != DrawTool.image && !s.locked)

@@ -70,10 +70,9 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
 
   /// Below this width the volume slider stands above its button.
   static const _wide = 380.0;
-  static const _button = 32.0;
 
-  /// From the bottom edge to the top of the buttons.
-  static const _barHeight = 42.0;
+  /// Above and below the buttons.
+  static const _above = 12.0, _below = 2.0;
 
   Widget _volume() => Listener(
     onPointerDown: (_) => setState(() => _held = true),
@@ -86,6 +85,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final w = widget;
+    final button = t.sizes.row, barHeight = _above + button + _below;
     final white = t.text.caption.copyWith(color: Colors.white);
     final total = w.duration.inMilliseconds.toDouble();
     return MouseRegion(
@@ -109,7 +109,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), shape: BoxShape.circle),
-                    child: const Icon(AppIcons.play, color: Colors.white, size: 26),
+                    child: const Icon(AppIcons.play, color: Colors.white, size: 24),
                   ),
                 ),
               if (!w.started && total > 0)
@@ -117,7 +117,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                   left: 8,
                   bottom: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(t.radii.s),
@@ -135,7 +135,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                     behavior: HitTestBehavior.opaque,
                     onTap: () {},
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+                      padding: const EdgeInsets.fromLTRB(4, _above, 4, _below),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
@@ -183,10 +183,10 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                 ),
                 if (video.maxWidth <= _wide && (_volumeHover || _held))
                   Positioned(
-                    right: 4 + (w.onExpand == null ? 0 : _button),
-                    bottom: _barHeight,
-                    width: _button,
-                    height: max(40, min(110, video.maxHeight - _barHeight - 4)),
+                    right: 4 + (w.onExpand == null ? 0 : button),
+                    bottom: barHeight,
+                    width: button,
+                    height: max(40, min(110, video.maxHeight - barHeight - 4)),
                     child: MouseRegion(
                       onEnter: (_) => setState(() => _volumeHover = true),
                       onExit: (_) => setState(() => _volumeHover = false),

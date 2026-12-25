@@ -15,7 +15,6 @@ use wasapi::{
     AudioClient, AudioClientProperties, DeviceEnumerator, Direction, Role, SampleType,
     StreamCategory, StreamMode, WaveFormat,
 };
-use windows::Win32::Foundation::HWND;
 use windows::Win32::Media::MediaFoundation::{
     IMFSinkWriter, MF_MT_AUDIO_AVG_BYTES_PER_SECOND, MF_MT_AUDIO_BITS_PER_SAMPLE,
     MF_MT_AUDIO_BLOCK_ALIGNMENT, MF_MT_AUDIO_NUM_CHANNELS, MF_MT_AUDIO_SAMPLES_PER_SECOND,
@@ -23,7 +22,6 @@ use windows::Win32::Media::MediaFoundation::{
     MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample, MFCreateSinkWriterFromURL,
     MFMediaType_Audio, MFSTARTUP_LITE, MFStartup,
 };
-use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 use windows::core::{GUID, HSTRING};
 use windows_capture::encoder::{
     AudioSettingsBuilder, ContainerSettingsBuilder, VideoEncoder, VideoSettingsBuilder,
@@ -31,8 +29,9 @@ use windows_capture::encoder::{
 };
 
 use super::StreamSound;
-use super::mix::{Queue, RATE, to_pcm16};
+use super::mix::{Clock, Queue, RATE, frames, to_pcm16};
 use crate::plugin::{self, Ref, SoundTap};
+use crate::sound::{Capture, Of};
 
 /// Mixing rate of the sound.
 const TICK: Duration = Duration::from_millis(20);
@@ -69,16 +68,11 @@ impl Recorder {
     pub fn call(path: &str, mic_on: bool) -> Result<Self, String> {
         let stop = Arc::new(AtomicBool::new(false));
         let mic_on = Arc::new(AtomicBool::new(mic_on));
-        let app = Shared::default();
+        let app = Capture::start(Of::Us);
         let mic = Shared::default();
-        let pid = std::process::id();
         // The file is opened here, to report an error at once.
         let mut file = SoundFile::create(path)?;
-        let mut sources = vec![spawn_source(
-            Source::Process { pid, only: true },
-            &app,
-            &stop,
-        )];
+        let mut sources = Vec::new();
         let mic_tap = record_mic(&mic, &stop, &mut sources);
         let writer = std::thread::spawn({
             let (stop, mic_on) = (stop.clone(), mic_on.clone());
@@ -88,7 +82,7 @@ impl Recorder {
                 while !stop.load(Ordering::Relaxed) {
                     std::thread::sleep(TICK);
                     let mut samples = clock.due();
-                    lock(&app).mix_into(&mut samples, true);
+                    app.mix_into(&mut samples);
                     lock(&mic).mix_into(&mut samples, mic_on.load(Ordering::Relaxed));
                     file.write(&to_pcm16(&samples))?;
                 }
@@ -119,6 +113,7 @@ impl Recorder {
         let mic = Shared::default();
         let mut sources = Vec::new();
         let mut taps = Vec::new();
+        let mut computer = None;
         match &sound {
             StreamSound::None => {}
             StreamSound::Track(id) => {
@@ -127,23 +122,8 @@ impl Recorder {
                     taps.push(Tap::sound(t, queue.clone()));
                 }
             }
-            StreamSound::System => sources.push(spawn_source(
-                Source::Process {
-                    pid: std::process::id(),
-                    only: false,
-                },
-                &queue,
-                &stop,
-            )),
-            StreamSound::Window(id) => {
-                if let Some(pid) = window_process(id) {
-                    sources.push(spawn_source(
-                        Source::Process { pid, only: true },
-                        &queue,
-                        &stop,
-                    ));
-                }
-            }
+            StreamSound::System => computer = Some(Capture::start(Of::Others)),
+            StreamSound::Window(id) => computer = Of::window(id).map(Capture::start),
         }
         let (tx, rx) = std::sync::mpsc::sync_channel::<Picture>(FRAMES_WAITING);
         taps.push(Tap::video(track, tx));
@@ -152,7 +132,17 @@ impl Recorder {
         let writer = std::thread::spawn({
             let (stop, mic_on, voices) = (stop.clone(), mic_on.clone(), voices.clone());
             let path = path.to_owned();
-            move || write_stream(&path, &rx, &queue, &mic, &mic_on, &voices, &stop)
+            let sound = move |out: &mut [f32]| {
+                lock(&queue).mix_into(out, true);
+                if let Some(c) = &computer {
+                    c.mix_into(out);
+                }
+                lock(&mic).mix_into(out, mic_on.load(Ordering::Relaxed));
+                for (_, voice) in lock(&voices).iter() {
+                    lock(voice).mix_into(out, true);
+                }
+            };
+            move || write_stream(&path, &rx, sound, &stop)
         });
         Ok(Self {
             stop,
@@ -207,29 +197,6 @@ impl Recorder {
 impl Drop for Recorder {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
-    }
-}
-
-/// How much sound it is time to write: an even stream even if the source is silent.
-struct Clock {
-    start: Instant,
-    sent: u64,
-}
-
-impl Clock {
-    fn new() -> Self {
-        Self {
-            start: Instant::now(),
-            sent: 0,
-        }
-    }
-
-    /// Silence of the needed length into which sources are mixed.
-    fn due(&mut self) -> Vec<f32> {
-        let now = self.start.elapsed().as_micros() as u64 * u64::from(RATE) / 1_000_000;
-        let frames = now.saturating_sub(self.sent);
-        self.sent = now;
-        vec![0.0; frames as usize * 2]
     }
 }
 
@@ -342,10 +309,7 @@ struct Picture {
 fn write_stream(
     path: &str,
     frames: &std::sync::mpsc::Receiver<Picture>,
-    queue: &Shared,
-    mic: &Shared,
-    mic_on: &AtomicBool,
-    voices: &Voices,
+    sound: impl Fn(&mut [f32]),
     stop: &AtomicBool,
 ) -> Result<(), String> {
     let _ = wasapi::initialize_mta();
@@ -384,11 +348,7 @@ fn write_stream(
         next = frames.recv_timeout(TICK).ok();
         let mut samples = clock.due();
         if !samples.is_empty() {
-            lock(queue).mix_into(&mut samples, true);
-            lock(mic).mix_into(&mut samples, mic_on.load(Ordering::Relaxed));
-            for (_, voice) in lock(voices).iter() {
-                lock(voice).mix_into(&mut samples, true);
-            }
+            sound(&mut samples);
             encoder
                 .send_audio_buffer(&to_pcm16(&samples), 0)
                 .map_err(text)?;
@@ -410,17 +370,6 @@ fn fit(f: &Picture, width: usize, height: usize) -> Vec<u8> {
         out[to..to + w * 4].copy_from_slice(&f.data[from..from + w * 4]);
     }
     out
-}
-
-/// Process of a window from the sharing list.
-fn window_process(id: &str) -> Option<u32> {
-    let hwnd = id.parse::<isize>().ok()?;
-    let mut pid = 0;
-    // SAFETY: only asks; `pid` outlives the call.
-    unsafe {
-        GetWindowThreadProcessId(HWND(hwnd as *mut _), Some(&mut pid));
-    }
-    (pid != 0).then_some(pid)
 }
 
 // --- Subscribing to WebRTC tracks ---
@@ -556,16 +505,7 @@ type Attach = unsafe extern "system" fn(*mut c_void, *mut c_void);
 const ADD_RENDERER: usize = 8;
 const REMOVE_RENDERER: usize = 9;
 
-// --- System sound ---
-
-enum Source {
-    /// What a process plays (`only`) or everything except it.
-    Process {
-        pid: u32,
-        only: bool,
-    },
-    Mic,
-}
+// --- Microphone ---
 
 /// The microphone of the call into `queue`; if WebRTC does not give it, the system one.
 fn record_mic(
@@ -575,69 +515,41 @@ fn record_mic(
 ) -> Option<crate::mic::Tap> {
     let tap = crate::mic::tap(queue.clone());
     if tap.is_none() {
-        sources.push(spawn_source(Source::Mic, queue, stop));
+        let (queue, stop) = (queue.clone(), stop.clone());
+        sources.push(std::thread::spawn(move || {
+            // There is no microphone: silence takes its place in the recording.
+            let _ = capture_mic(&queue, &stop);
+        }));
     }
     tap
 }
 
-fn spawn_source(source: Source, queue: &Shared, stop: &Arc<AtomicBool>) -> JoinHandle<()> {
-    let (queue, stop) = (queue.clone(), stop.clone());
-    std::thread::spawn(move || {
-        // The source did not open (no microphone): silence takes its place in the recording.
-        let _ = capture_source(&source, &queue, &stop);
-    })
-}
-
-fn capture_source(source: &Source, queue: &Shared, stop: &AtomicBool) -> Result<(), String> {
-    let e = |e: wasapi::WasapiError| e.to_string();
+/// The microphone of the system until stopped.
+fn capture_mic(queue: &Shared, stop: &AtomicBool) -> Result<(), wasapi::WasapiError> {
     let _ = wasapi::initialize_mta();
     let format = WaveFormat::new(32, 32, SampleType::Float, RATE as usize, 2, None);
-    let mut client = match source {
-        Source::Process { pid, only } => {
-            AudioClient::new_application_loopback_client(*pid, *only).map_err(e)?
-        }
-        Source::Mic => {
-            let enumerator = DeviceEnumerator::new().map_err(e)?;
-            let device = enumerator
-                .get_default_device_for_role(Direction::Capture, Role::Communications)
-                .map_err(e)?;
-            let client = device.get_iaudioclient().map_err(e)?;
-            // Communication mode: Windows can subtract from the microphone what the speakers play.
-            let _ = client.set_properties(
-                AudioClientProperties::new().set_category(StreamCategory::Communications),
-            );
-            client
-        }
-    };
+    let mut client = DeviceEnumerator::new()?
+        .get_default_device_for_role(Direction::Capture, Role::Communications)?
+        .get_iaudioclient()?;
+    // Communication mode: Windows can subtract from the microphone what the speakers play.
+    let _ = client
+        .set_properties(AudioClientProperties::new().set_category(StreamCategory::Communications));
     let mode = StreamMode::EventsShared {
         autoconvert: true,
         buffer_duration_hns: 0,
     };
-    client
-        .initialize_client(&format, Direction::Capture, mode, None)
-        .map_err(e)?;
-    if matches!(source, Source::Mic) {
-        enable_aec(&client);
-    }
-    let event = client.set_get_eventhandle().map_err(e)?;
-    let capture = client.get_audiocaptureclient().map_err(e)?;
-    client.start_stream().map_err(e)?;
+    client.initialize_client(&format, Direction::Capture, mode, None)?;
+    enable_aec(&client);
+    let event = client.set_get_eventhandle()?;
+    let capture = client.get_audiocaptureclient()?;
+    client.start_stream()?;
     let mut bytes = VecDeque::<u8>::new();
     while !stop.load(Ordering::Relaxed) {
-        // Silence in loopback means no packets: wait briefly and check for a stop.
         if event.wait_for_event(100).is_err() {
             continue;
         }
-        capture.read_from_device_to_deque(&mut bytes).map_err(e)?;
-        let whole = bytes.len() / 8 * 8;
-        let samples: Vec<u8> = bytes.drain(..whole).collect();
-        lock(queue).push(
-            samples
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
-        );
+        capture.read_from_device_to_deque(&mut bytes)?;
+        lock(queue).push(frames(&mut bytes));
     }
     let _ = client.stop_stream();
     Ok(())

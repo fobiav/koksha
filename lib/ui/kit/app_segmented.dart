@@ -34,23 +34,33 @@ class AppSegmented<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
+    final inner = BorderRadius.circular(t.radii.inside(t.radii.m, t.space.xs));
     Widget segment(AppSegment<T> s) => AppHover(
-      borderRadius: BorderRadius.circular(t.radii.s),
+      borderRadius: inner,
       onTap: onChanged == null ? null : () => onChanged!(s.value),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
-        alignment: expand ? Alignment.center : null,
-        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s - (expand ? 0 : 2)),
+        // Together with the edges as tall as a field.
+        height: t.sizes.row - 2 * t.space.xs,
+        padding: EdgeInsets.symmetric(horizontal: t.space.m),
         decoration: BoxDecoration(
-          color: s.value == value ? c.active : c.active.withValues(alpha: 0),
-          borderRadius: BorderRadius.circular(t.radii.s),
+          color: s.value == value ? c.rowActive : c.rowActive.withValues(alpha: 0),
+          borderRadius: inner,
         ),
-        child: AppLine(s.label, style: t.text.label.copyWith(color: s.value == value ? c.textStrong : c.textMuted)),
+        child: Center(
+          widthFactor: expand ? null : 1,
+          child: AppLine(
+            s.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.text.label.copyWith(color: s.value == value ? c.onRowActive : c.textMuted),
+          ),
+        ),
       ),
     );
     final bar = Container(
       padding: EdgeInsets.all(t.space.xs),
-      decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(t.radii.m)),
+      decoration: BoxDecoration(color: c.surfaceRaised, borderRadius: BorderRadius.circular(t.radii.m)),
       // Wrap, not Row: on a narrow screen options move to a new line.
       child: expand
           ? Row(

@@ -403,7 +403,7 @@ class _ComposerState extends ConsumerState<Composer> {
         ? const SizedBox(width: 40, height: 40, child: Center(child: AppSpinner()))
         : Builder(
             builder: (context) => AppIconButton(
-              size: 40,
+              size: AppIconSize.tool,
               icon: AppIcons.attach,
               tooltip: l.composerAttach,
               onPressed: mode.editing != null
@@ -417,7 +417,7 @@ class _ComposerState extends ConsumerState<Composer> {
             ),
           );
     final emoji = AppIconButton(
-      size: 40,
+      size: AppIconSize.tool,
       icon: phone && open ? AppIcons.keyboard : AppIcons.emoji,
       tooltip: l.composerEmoji,
       active: _panel == _Panel.emoji,
@@ -433,7 +433,7 @@ class _ComposerState extends ConsumerState<Composer> {
         CommandHints(key: _hints, text: _text),
         if (bar != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),
+            padding: EdgeInsets.fromLTRB(t.space.m, t.space.xs, t.space.xs, 0),
             child: Row(
               children: [
                 AppIcon(mode.editing != null ? AppIcons.edit : AppIcons.reply, tone: AppIconTone.accent),
@@ -454,7 +454,7 @@ class _ComposerState extends ConsumerState<Composer> {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          padding: EdgeInsets.all(t.space.xs),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             spacing: 4,
@@ -462,7 +462,12 @@ class _ComposerState extends ConsumerState<Composer> {
               if (_voice == null)
                 phone ? emoji : attach
               else if (_voice == _Voice.locked)
-                AppIconButton(icon: AppIcons.delete, size: 40, tooltip: l.commonCancel, onPressed: _cancelVoice),
+                AppIconButton(
+                  icon: AppIcons.delete,
+                  size: AppIconSize.tool,
+                  tooltip: l.commonCancel,
+                  onPressed: _cancelVoice,
+                ),
               if (_voice case final voice?)
                 Expanded(child: AppVoiceStrip(hint: voice == _Voice.held ? l.voiceSlide : l.voiceMessage))
               else
@@ -497,7 +502,7 @@ class _ComposerState extends ConsumerState<Composer> {
                 attach
               else ...[
                 AppIconButton(
-                  size: 40,
+                  size: AppIconSize.tool,
                   icon: AppIcons.sticker,
                   tooltip: l.composerStickers,
                   active: _panel == _Panel.stickers,
@@ -521,7 +526,7 @@ class _ComposerState extends ConsumerState<Composer> {
                         onLock: () => setState(() => _voice = _Voice.locked),
                       )
                     : AppIconButton(
-                        size: 40,
+                        size: AppIconSize.tool,
                         accent: true,
                         icon: AppIcons.send,
                         tooltip: l.composerSend,
@@ -591,13 +596,7 @@ class ComposerBox extends StatelessWidget {
         child: AppFeelSpot(
           id: AppFeelState.composerSpot,
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: t.colors.composer,
-              borderRadius: BorderRadius.circular(t.radii.l + 2),
-              boxShadow: [
-                BoxShadow(color: t.colors.border.withValues(alpha: 0.6), offset: const Offset(0, 1), blurRadius: 3),
-              ],
-            ),
+            decoration: BoxDecoration(color: t.colors.composer, borderRadius: BorderRadius.circular(t.radii.l)),
             child: child,
           ),
         ),

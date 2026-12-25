@@ -22,9 +22,7 @@ class StickersPanel extends ConsumerWidget {
       children: [
         AppText.muted(l.stickersHint),
         const AppGap.m(),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        AppButtons(
           children: [
             AppButton(
               label: l.stickerMake,

@@ -56,12 +56,7 @@ class _CataloguePageState extends ConsumerState<CataloguePage> {
         children: [
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: AppButton(
-              label: l.extBack,
-              icon: AppIcons.back,
-              variant: AppButtonVariant.ghost,
-              onPressed: widget.onBack,
-            ),
+            child: AppButton(label: l.extBack, icon: AppIcons.back, onPressed: widget.onBack),
           ),
           const AppGap.s(),
           AppText.muted(l.extCatalogueHint),
@@ -140,21 +135,17 @@ class _PublicCard extends ConsumerWidget {
           ),
           if (mine || admin) ...[
             const AppGap.s(),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            AppButtons(
               children: [
                 if (mine) ...[
                   AppButton(
                     label: l.extHelpers,
                     icon: AppIcons.group,
-                    variant: AppButtonVariant.ghost,
                     onPressed: () => _pickHelpers(context, ref, item),
                   ),
                   AppButton(
                     label: l.extUnpublish,
                     icon: AppIcons.delete,
-                    variant: AppButtonVariant.ghost,
                     onPressed: () => change(
                       l.extUnpublish,
                       l.extUnpublishAsk(item.title),
@@ -166,7 +157,6 @@ class _PublicCard extends ConsumerWidget {
                   AppButton(
                     label: l.extWithdraw,
                     icon: AppIcons.warning,
-                    variant: AppButtonVariant.ghost,
                     onPressed: () => change(
                       l.extWithdraw,
                       l.extWithdrawAsk(item.title),

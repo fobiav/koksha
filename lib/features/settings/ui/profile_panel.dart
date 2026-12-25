@@ -120,9 +120,7 @@ class _AvatarButtonsState extends ConsumerState<_AvatarButtons> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final has = ref.watch(personAvatarUriProvider(widget.session.address)) != null;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return AppButtons(
       children: [
         AppButton(
           label: has ? l.profilePhotoChange : l.profilePhotoSet,
@@ -196,7 +194,7 @@ class _GenderRow extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppText.section(l.profileGender),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           AppSelect<String>(
             value: ref.watch(clientPrefProvider(genderPref)) ?? '',
             options: [('', l.profileGenderNone), ('m', l.profileGenderMale), ('f', l.profileGenderFemale)],
@@ -208,7 +206,7 @@ class _GenderRow extends ConsumerWidget {
               }
             },
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           AppText.caption(l.profileGenderHint),
         ],
       ),

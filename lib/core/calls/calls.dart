@@ -641,6 +641,16 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     return true;
   }
 
+  String _soundTaken = '';
+
+  /// Which programs the sound of the own stream comes from, once after every change.
+  String _soundState() {
+    final now = bridge.screenSoundState();
+    if (now == _soundTaken) return '';
+    _soundTaken = now;
+    return now.isEmpty ? '' : 'sound $now';
+  }
+
   static const _streamLogPeriod = Duration(seconds: 10);
   Timer? _streamLog;
   CallStats? _lastStats;
@@ -667,6 +677,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       final card = [
         if (isWindows) bridge.screenCaptureState(),
         if (isWindows && v.codec == 'H264') bridge.videoEncoderState(),
+        if (isWindows) _soundState(),
       ].where((t) => t.isNotEmpty).map((t) => '; $t').join();
       appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s of ${s.room ?? '?'} ($link)$card');
     }

@@ -279,7 +279,7 @@ class _MonthGridState extends State<_MonthGrid> {
           Row(
             children: [
               for (var i = row * 7 - empty + 1; i <= row * 7 - empty + 7; i++)
-                Expanded(child: i < 1 || i > days ? const SizedBox(height: 36) : _cell(i, first, last)),
+                Expanded(child: i < 1 || i > days ? SizedBox(height: context.tokens.sizes.row) : _cell(i, first, last)),
             ],
           ),
       ],

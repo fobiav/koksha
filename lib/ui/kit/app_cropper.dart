@@ -103,8 +103,8 @@ class AppCropper extends StatelessWidget {
       child: CustomPaint(size: Size.square(side), painter: _CropPainter(controller)),
     );
     return Wrap(
-      spacing: 18,
-      runSpacing: 18,
+      spacing: 16,
+      runSpacing: 16,
       children: [
         SizedBox(
           width: _view,
@@ -135,7 +135,7 @@ class AppCropper extends StatelessWidget {
               const AppGap.s(),
               Row(
                 children: [
-                  const AppIcon(AppIcons.search, size: 18, tone: AppIconTone.muted),
+                  const AppIcon(AppIcons.search, size: 16, tone: AppIconTone.muted),
                   Expanded(
                     child: ListenableBuilder(
                       listenable: controller,
@@ -152,7 +152,7 @@ class AppCropper extends StatelessWidget {
           width: 150,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
+            spacing: 8,
             children: [AppText.caption(previewLabel), preview(96), preview(48), preview(32), AppText.caption(hint)],
           ),
         ),

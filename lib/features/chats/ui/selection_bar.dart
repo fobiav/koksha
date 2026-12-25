@@ -198,7 +198,7 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
         focusNode: _focus,
         child: Container(
           height: chatHeaderHeight,
-          padding: EdgeInsets.symmetric(horizontal: t.touch ? 6 : t.space.l),
+          padding: EdgeInsets.symmetric(horizontal: t.touch ? 8 : t.space.l),
           decoration: BoxDecoration(
             color: t.colors.surface,
             border: Border(bottom: BorderSide(color: t.colors.border)),
@@ -207,18 +207,21 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
               ? _icons(context, selected, count)
               : Row(
                   children: [
-                    AppButton(
-                      label: l.msgForward,
-                      icon: AppIcons.forward,
-                      variant: AppButtonVariant.primary,
-                      onPressed: selected.canForward ? () => selected.forward(context) : null,
-                    ),
-                    const AppGap.s(),
-                    AppButton(
-                      label: l.msgDelete,
-                      icon: AppIcons.delete,
-                      variant: AppButtonVariant.danger,
-                      onPressed: selected.canDelete ? () => selected.delete(context) : null,
+                    AppButtons(
+                      children: [
+                        AppButton(
+                          label: l.msgForward,
+                          icon: AppIcons.forward,
+                          variant: AppButtonVariant.primary,
+                          onPressed: selected.canForward ? () => selected.forward(context) : null,
+                        ),
+                        AppButton(
+                          label: l.msgDelete,
+                          icon: AppIcons.delete,
+                          variant: AppButtonVariant.danger,
+                          onPressed: selected.canDelete ? () => selected.delete(context) : null,
+                        ),
+                      ],
                     ),
                     const AppGap.m(),
                     Expanded(child: AppText.muted(l.msgSelectedCount(count), maxLines: 1)),

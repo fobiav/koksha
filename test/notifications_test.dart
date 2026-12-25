@@ -235,13 +235,13 @@ void main() {
     expect(sys.shown, isEmpty);
     final w = windows.opened.single;
     expect(w.options.passive, isTrue);
-    expect(w.options.size.height, popupHeight);
+    expect(w.options.size.height, popupHeight + popupEdges.vertical);
     expect(c.read(roomOnScreenProvider), isNull);
 
     client.push(msg('!b'));
     await flush();
     expect(windows.opened, hasLength(1), reason: 'one window for all cards');
-    expect(w.size!.height, popupHeight * 2);
+    expect(w.size!.height, popupHeight * 2 + popupGap + popupEdges.vertical);
 
     c.read(appActiveProvider.notifier).set(true);
     await flush();

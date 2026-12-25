@@ -80,13 +80,10 @@ class _AppSelectionBarState extends State<AppSelectionBar> {
         delegate: _Above(overlay.globalToLocal(_at)),
         child: TextFieldTapRegion(
           child: Material(
-            color: t.colors.background,
-            elevation: 8,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(t.radii.m),
-              side: BorderSide(color: t.colors.border),
-            ),
-            child: Padding(padding: const EdgeInsets.all(4), child: widget.bar),
+            color: t.colors.menu,
+            elevation: t.lift,
+            borderRadius: BorderRadius.circular(t.radii.l),
+            child: Padding(padding: EdgeInsets.all(t.space.xs), child: widget.bar),
           ),
         ),
       );
@@ -106,7 +103,7 @@ class _Above extends SingleChildLayoutDelegate {
   @override
   Offset getPositionForChild(Size size, Size child) => Offset(
     (at.dx - child.width / 2).clamp(8, math.max(8, size.width - child.width - 8)),
-    math.max(4, at.dy - child.height - 6),
+    math.max(4, at.dy - child.height - 4),
   );
 
   @override

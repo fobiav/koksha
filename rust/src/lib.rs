@@ -51,6 +51,7 @@ mod plugin;
 pub mod protect;
 pub mod record;
 mod screen;
+mod sound;
 pub mod spell;
 #[cfg(windows)]
 mod stereo;

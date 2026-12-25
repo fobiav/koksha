@@ -35,6 +35,7 @@ class AppQualityBars extends StatelessWidget {
               height: size * i / 3,
               decoration: BoxDecoration(
                 color: i <= level || (level == 0 && i == 1) ? on : idle ?? c.borderStrong,
+                // scale: bars of 4 points
                 borderRadius: BorderRadius.circular(1),
               ),
             ),

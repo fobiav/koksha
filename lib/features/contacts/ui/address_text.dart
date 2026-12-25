@@ -43,7 +43,7 @@ class _AddressTextState extends State<AddressText> {
   @override
   Widget build(BuildContext context) => AppPressable(
     onPressed: _copy,
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -448,7 +448,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     Widget ask(IconData icon, AppIconTone tone, String text, List<Widget> actions) => Row(
       children: [
-        AppIcon(icon, tone: tone, size: 14),
+        AppIcon(icon, tone: tone, size: 16),
         const AppGap.xs(),
         Expanded(child: AppText(text, maxLines: 2)),
         ...actions,
