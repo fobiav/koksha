@@ -83,11 +83,10 @@ final unreadBadgesProvider = Provider<void>((ref) {
     final color = ref.read(modeColorProvider);
     // Of the sizes the system asks for: a scaled picture is blurred.
     final ratio = PlatformDispatcher.instance.views.firstOrNull?.devicePixelRatio ?? 1;
-    final pictures = color == null
-        ? const <Uint8List>[]
-        : [
-            for (final size in const [32, 16]) await markPng((size * ratio).round(), color: color),
-          ];
+    // The usual icon is a picture too: when a window has none, the taskbar goes on showing the last one.
+    final pictures = [
+      for (final size in const [32, 16]) await markPng((size * ratio).round(), color: color ?? AppMark.usual),
+    ];
     if (color == ref.read(modeColorProvider)) shell.setWindowIcon(pictures);
   }
 
