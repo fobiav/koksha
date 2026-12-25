@@ -7,6 +7,7 @@
 #include "app_links/app_links_plugin_c_api.h"
 #include "flutter_window.h"
 #include "hung_instance.h"
+#include "taskbar.h"
 #include "utils.h"
 #include "webrtc_audio.h"
 
@@ -37,6 +38,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
+  UseWindowIconOnTaskbar();
   TuneWebRtcSound();
 
   flutter::DartProject project(L"data");

@@ -63,6 +63,7 @@ void main() {
     expect(close.right, greaterThan(780), reason: 'the buttons stay at the edge');
     final face = tester.getCenter(find.text('🙂'));
     final mark = tester.getRect(find.byType(AppMark));
+    expect(mark.center.dy, closeTo(AppTitleBar.height / 2, 1));
     core.calls.clear();
     await tester.tap(find.text('🙂'));
     expect(core.calls, ['ui ragemode 3 [true]']);
@@ -108,6 +109,8 @@ void main() {
       ),
     );
     expect(MediaQuery.sizeOf(inner).height, 600 - AppTitleBar.height);
+    // In the middle of the bar, one pixel of which is its lower edge.
+    expect(tester.getCenter(find.byType(AppMark)).dy, closeTo(AppTitleBar.height / 2, 1));
     await tester.tap(find.byIcon(AppIcons.windowMinimize));
     await tester.tap(find.byIcon(AppIcons.close));
     expect(frame.log, ['minimize', 'close']);

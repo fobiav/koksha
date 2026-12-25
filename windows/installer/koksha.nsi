@@ -182,6 +182,9 @@ Section
     CreateShortCut "$DESKTOP\$SHORTCUT.lnk" "$INSTDIR\koksha.exe"
   ${EndIf}
 
+  ; Windows remembers the pictures of shortcuts: they are to be read anew.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x3000, p 0, p 0)'
+
   ${GetSize} "$INSTDIR" "/S=0K" $1 $2 $3
   WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "$SHORTCUT"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"

@@ -25,16 +25,32 @@ function Icon($h) { $w = (Get-Process koksha | ? { $_.MainWindowHandle -ne 0 } |
 $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
 $exe = "$env:LOCALAPPDATA\Programs\space.koksha\koksha.exe"
 function End { Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
-foreach ($v in "0.1.21", "0.1.22") {
-  curl.exe -sSLo "$d\setup-$v.exe" "https://github.com/fobiav/koksha/releases/download/v$v/koksha-windows-x64-setup.exe"
-  Start-Process "$d\setup-$v.exe" -ArgumentList "/S" -Wait; End
-  Start-Process $exe; Start-Sleep 12; Shot "$v started"
-}
-Get-ChildItem $menu | % { "MENU $($_.Name)" }
+$v = "0.1.21"
+curl.exe -sSLo "$d\setup.exe" "https://github.com/fobiav/koksha/releases/download/v$v/koksha-windows-x64-setup.exe"
+Start-Process "$d\setup.exe" -ArgumentList "/S" -Wait; End
+Start-Process $exe; Start-Sleep 12; Shot "$v started"
+$old = Get-Process koksha | Select-Object -First 1
+$new = "$env:TEMP\upd\update\new"; mkdir "$env:TEMP\upd\update" -Force | Out-Null; Copy-Item "$here\..\..\build\windows\x64\runner\Release" $new -Recurse
+Start-Process "$new\koksha.exe" -WorkingDirectory $new -ArgumentList "--apply-update", "`"$(Split-Path $exe)`"", $old.Id
+$old.CloseMainWindow() | Out-Null; Start-Sleep 25; Shot "updated"
 Icon $red; Shot "window icon red"
 Icon ([IntPtr]::Zero); Shot "window icon usual"
-[S]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero); Shot "ASSOCCHANGED"
-End; Remove-Item "$menu\Koksha*.lnk"; Start-Sleep 5
-Start-Process $exe; Start-Sleep 10; Shot "no link in the menu"
-Icon $red; Shot "no link in the menu, window icon red"
+End
+
+$menu = "$menu\Koksha.lnk"
+@"
+<?xml version="1.0" encoding="utf-8"?>
+<LayoutModificationTemplate xmlns="http://schemas.microsoft.com/Start/2014/LayoutModification" xmlns:defaultlayout="http://schemas.microsoft.com/Start/2014/FullDefaultLayout" xmlns:start="http://schemas.microsoft.com/Start/2014/StartLayout" xmlns:taskbar="http://schemas.microsoft.com/Start/2014/TaskbarLayout" Version="1">
+<CustomTaskbarLayoutCollection PinListPlacement="Replace"><defaultlayout:TaskbarLayout><taskbar:TaskbarPinList>
+<taskbar:DesktopApp DesktopApplicationLinkPath="$menu" />
+</taskbar:TaskbarPinList></defaultlayout:TaskbarLayout></CustomTaskbarLayoutCollection></LayoutModificationTemplate>
+"@ | Set-Content "$d\layout.xml" -Encoding utf8
+$k = "HKCU:\Software\Policies\Microsoft\Windows\Explorer"; New-Item $k -Force | Out-Null
+Set-ItemProperty $k StartLayoutFile "$d\layout.xml" -Type ExpandString; Set-ItemProperty $k LockedStartLayout 1 -Type DWord
+Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 8
+if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 10 }
+$bar = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
+Get-ChildItem $bar | % { "PINNED $($_.Name)" }
+Shot "pinned, not started"
+Start-Process $exe; Start-Sleep 12; Shot "pinned, the app started"
 End
