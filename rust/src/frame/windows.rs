@@ -125,9 +125,28 @@ pub fn clear(window: i64) {
     }
 }
 
+pub fn note(what: &str, hwnd: HWND) {
+    use std::io::Write;
+    let Ok(path) = std::env::var("KOKSHA_NOTE") else { return };
+    let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(path) else { return };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+    let r = area_of(hwnd);
+    let seen = unsafe { IsWindowVisible(hwnd).as_bool() };
+    let _ = writeln!(f, "{now:.3} {:x} {what} {},{} {}x{} visible {seen} cloaked {} style {:x}", hwnd.0 as usize & 0xffffff, r.left, r.top, r.right - r.left, r.bottom - r.top, cloaked(hwnd), style(hwnd));
+}
+
+fn variant() -> &'static str {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(|| std::env::var("KOKSHA_VARIANT").unwrap_or_default())
+}
+
 /// A cloaked window works as usual, only it is not on the screen.
 pub fn cloak(window: i64) {
     let hwnd = handle(window);
+    note("cloak", hwnd);
+    if variant() != "0" {
+        flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, true);
+    }
     flag(hwnd, DWMWA_CLOAK, true);
     if let Some(frame) = frame_of(hwnd) {
         follow(hwnd, frame);
@@ -153,6 +172,7 @@ fn cloaked(hwnd: HWND) -> bool {
 /// picture of the content only with a frame drawn after the window is seen.
 pub fn reveal(window: i64, background: u32) {
     let hwnd = handle(window);
+    note("reveal", hwnd);
     if !cloaked(hwnd) {
         return;
     }
@@ -174,7 +194,25 @@ pub fn reveal(window: i64, background: u32) {
             ReleaseDC(Some(hwnd), paper);
             let _ = GdiFlush();
         }
+        use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, LWA_ALPHA, SetLayeredWindowAttributes, WS_EX_LAYERED};
+        if variant() == "c" {
+            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
+            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
+        }
+        if variant() == "b" {
+            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED.0 as isize);
+            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 0, LWA_ALPHA);
+        }
         flag(hwnd, DWMWA_CLOAK, false);
+        if variant() == "b" {
+            let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN);
+            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
+            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
+            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
+            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+        }
+        note("uncloaked", hwnd);
         let _ = RedrawWindow(
             Some(hwnd),
             None,
@@ -202,6 +240,7 @@ fn flag(hwnd: HWND, what: DWMWINDOWATTRIBUTE, on: bool) {
 
 pub fn own(window: i64, whole: bool) {
     let hwnd = handle(window);
+    note("own", hwnd);
     let old = before_windows_11();
     let whole = whole || old;
     // SAFETY: a window of our process on this thread; a closed one is refused by the system.
@@ -279,6 +318,7 @@ pub fn own(window: i64, whole: bool) {
                 );
             }
         }
+        note("owned", hwnd);
         if let Some(frame) = frame_of(hwnd) {
             frame.settling.set(false);
             follow(hwnd, frame);
@@ -368,6 +408,9 @@ unsafe extern "system" fn frame(
             return DefWindowProcW(hwnd, message, wparam, lparam);
         };
         let pass = || call(frame.before, hwnd, message, wparam, lparam);
+        if matches!(message, 0x31f | 0x31e | 0x18 | 0x47 | 0x86 | 0x85 | 0x14 | 0x0f | 0x6 | 0x5 | 0x7d | 0xae | 0xaf | 0x2e0 | 0x0c | 0x83 | 0x31a | 0x320) {
+            note(&format!("message {message:x} {:x}", wparam.0), hwnd);
+        }
         match message {
             // Alt alone opens no menu, see `windows/runner/flutter_window.cpp`.
             WM_SYSCOMMAND if wparam.0 as u32 & 0xfff0 == SC_KEYMENU && lparam.0 == 0 => LRESULT(0),

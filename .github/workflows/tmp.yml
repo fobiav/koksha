@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
+        os: [windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -22,7 +22,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
-          shared-key: popups
+          shared-key: popups-fast
           cache-on-failure: true
       - shell: bash
         run: |
@@ -30,18 +30,22 @@ jobs:
           # Notifications are left out of pictures of the screen; here they have to be seen.
           sed -i 's/if (options.hiddenFromShare) w.setContentProtection(true);//' lib/core/windows/native_windows.dart
           git diff --stat
+          export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=64 CARGO_PROFILE_RELEASE_OPT_LEVEL=1
           flutter build windows --release -t tool/windows_smoke.dart
       - shell: pwsh
         run: |
           $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"
           $form = Start-Process powershell -PassThru -ArgumentList '-Command', "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object System.Windows.Forms.Form; `$f.WindowState = 'Maximized'; `$f.BackColor = 'SteelBlue'; [System.Windows.Forms.Application]::Run(`$f)"
           Start-Sleep 4
-          $rec = Start-Process python -PassThru -NoNewWindow -ArgumentList "tool\rec_tmp.py", "48" -RedirectStandardOutput rec.txt
-          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
-          $rec.WaitForExit()
-          if (-not $p.WaitForExit(60000)) { $p.Kill(); echo "== did not exit" }
-          Get-Content rec.txt
-          echo "== result"
-          Get-Content smoke.txt -Encoding utf8
-          if (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet) { exit 1 }
-# 2
+          foreach ($v in '0', 'a', 'b', 'c') {
+            echo "== variant $v"
+            $env:KOKSHA_VARIANT = $v
+            $env:KOKSHA_NOTE = "$PWD\note$v.txt"
+            $rec = Start-Process python -PassThru -NoNewWindow -ArgumentList "tool\rec_tmp.py", "43" -RedirectStandardOutput rec.txt
+            $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+            $rec.WaitForExit()
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); echo "== did not exit" }
+            Get-Content rec.txt | ForEach-Object { $_ -replace '^PNG ', "PNG $v-" }
+            Get-Content note$v.txt | ForEach-Object { "note $v $_" }
+            Get-Content smoke.txt -Encoding utf8 | Select-String FAIL
+          }
