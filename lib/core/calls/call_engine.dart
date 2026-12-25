@@ -250,6 +250,9 @@ abstract interface class CallEngine {
   /// changes without ending for those who watch it.
   Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options);
 
+  /// Android: the question of the system about sharing the screen.
+  Future<bool> askScreen();
+
   /// Whether my stream is on (picture and sound may be paused).
   bool get sharingScreen;
 
@@ -310,6 +313,12 @@ abstract interface class CallEngine {
 
   /// [mirror]: as in a mirror, only on my screen.
   Future<void> setCamera(bool on, {String device = '', CameraQuality quality = CameraQuality.p720, bool mirror = true});
+
+  /// The own picture is shown to me as in a mirror.
+  void setMirror(bool on);
+
+  /// The track of the own camera, while it is on.
+  String? get cameraTrack;
   Future<void> disconnect();
 
   /// Participants (the own one has `local`).

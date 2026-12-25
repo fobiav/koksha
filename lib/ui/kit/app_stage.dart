@@ -23,6 +23,7 @@ class AppStage extends StatelessWidget {
     this.header = const [],
     this.notes = const [],
     this.buttons = const [],
+    this.above,
     this.buttonsBottom = 0,
     this.height,
     this.onResize,
@@ -44,6 +45,9 @@ class AppStage extends StatelessWidget {
 
   final List<Widget> buttons;
 
+  /// A row over the buttons, hides with them.
+  final Widget? above;
+
   /// With [over]: how much the strip of small tiles takes below the buttons.
   final double buttonsBottom;
 
@@ -55,7 +59,7 @@ class AppStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // On a phone always one row, smaller when it does not fit.
-    final row = context.tokens.touch
+    final only = context.tokens.touch
         ? Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: FittedBox(
@@ -64,6 +68,7 @@ class AppStage extends StatelessWidget {
             ),
           )
         : Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 8, children: buttons);
+    final row = above == null ? only : Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [above!, only]);
     return Theme(
       data: buildThemeData(tokensFor(AppThemeId.dark).copyWith(touch: context.tokens.touch)),
       child: Container(

@@ -1689,5 +1689,6 @@
   "extUnpublish": "Katalogdan kaldır",
   "extUnpublishAsk": "“{name}” katalogdan kaldırılsın mı? Yükleyenlerde kalır.",
   "extWithdraw": "Zararlı olarak geri çek",
-  "extWithdrawAsk": "“{name}” geri çekilsin mi? Bu sunucudaki herkeste kapanır ve burada yeniden yayımlanamaz."
+  "extWithdrawAsk": "“{name}” geri çekilsin mi? Bu sunucudaki herkeste kapanır ve burada yeniden yayımlanamaz.",
+  "cameraFlip": "Ön veya arka kamera"
 }

@@ -1689,5 +1689,6 @@
   "extUnpublish": "Quitar del catálogo",
   "extUnpublishAsk": "¿Quitar «{name}» del catálogo? Quienes ya la tienen la conservarán.",
   "extWithdraw": "Retirar por dañina",
-  "extWithdrawAsk": "¿Retirar «{name}»? Se desactivará para todos en este servidor y no se podrá volver a publicar aquí."
+  "extWithdrawAsk": "¿Retirar «{name}»? Se desactivará para todos en este servidor y no se podrá volver a publicar aquí.",
+  "cameraFlip": "Cámara frontal o trasera"
 }

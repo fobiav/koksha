@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
@@ -17,6 +18,7 @@ import '../rust/bridge/api/voices.dart' as voices;
 import '../settings/setting.dart' show MediaKind;
 import 'call_engine.dart';
 import 'call_stats.dart';
+import 'phone_call.dart';
 
 /// WebRTC reads its options once, so this goes before everything else: a frame
 /// of a stream is shown as soon as it is decoded, and the connection takes one
@@ -765,6 +767,9 @@ class LiveKitEngine implements CallEngine {
     if (!_cursorShown) await _applyCursor();
   });
 
+  @override
+  Future<bool> askScreen() => rtc.Helper.requestCapturePermission();
+
   Future<void> _startScreenShare(ScreenSource source, ScreenShareOptions options) async {
     final me = _room?.localParticipant;
     if (me == null) return;
@@ -788,6 +793,9 @@ class LiveKitEngine implements CallEngine {
     // The window was closed or the system stopped the stream: end it
     // completely.
     video.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
+    if (video.mediaStreamTrack.id case final id?) {
+      await PhoneCall.watchScreen(id, () => unawaited(stopScreenShare()));
+    }
     if (sound != null) await _publishScreenSound(me, sound);
     _changed();
   }
@@ -917,7 +925,15 @@ class LiveKitEngine implements CallEngine {
     );
     // The capture gives the screen in its native size; scale it down to the
     // chosen one.
-    final area = bridge.sourceSize(sourceId: source.id, window: source.window);
+    final area = switch (bridge.sourceSize(sourceId: source.id, window: source.window)) {
+      final s? => Size(s.width.toDouble(), s.height.toDouble()),
+      // A phone can be turned at any moment: its longer side is the width.
+      null when isAndroid => switch (PlatformDispatcher.instance.displays.firstOrNull?.size) {
+        final s? => Size(s.longestSide, s.shortestSide),
+        null => null,
+      },
+      null => null,
+    };
     _screenScale = area == null ? 1.0 : math.max(1.0, math.max(area.width / q.width, area.height / q.height));
     await _fitScreen(video);
   }
@@ -1161,11 +1177,13 @@ class LiveKitEngine implements CallEngine {
   Widget? _camera(String identity, {required bool mirror}) {
     final track = _video(identity, lk.TrackSource.camera);
     if (track == null) return null;
-    return lk.VideoTrackRenderer(
+    final view = lk.VideoTrackRenderer(
       track,
       fit: lk.VideoViewFit.cover,
       mirrorMode: mirror ? lk.VideoViewMirrorMode.mirror : lk.VideoViewMirrorMode.off,
     );
+    // The library zooms the own camera itself, but knows only the lens that is on.
+    return identity == _room?.localParticipant?.identity ? IgnorePointer(child: view) : view;
   }
 
   @override
@@ -1175,6 +1193,19 @@ class LiveKitEngine implements CallEngine {
   }
 
   bool _mirror = true;
+
+  @override
+  void setMirror(bool on) {
+    if (_mirror == on) return;
+    _mirror = on;
+    _changed();
+  }
+
+  @override
+  String? get cameraTrack => switch (_room?.localParticipant?.identity) {
+    final me? => _video(me, lk.TrackSource.camera)?.mediaStreamTrack.id,
+    null => null,
+  };
 
   @override
   Widget? screenOf(String identity, {Widget? over}) => switch (_video(identity, lk.TrackSource.screenShareVideo)) {

@@ -3329,5 +3329,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cameraFlip": "Front or back camera"
 }

@@ -1689,5 +1689,6 @@
   "extUnpublish": "Aus dem Katalog nehmen",
   "extUnpublishAsk": "„{name}“ aus dem Katalog nehmen? Wer sie installiert hat, behält sie.",
   "extWithdraw": "Als schädlich zurückziehen",
-  "extWithdrawAsk": "„{name}“ zurückziehen? Sie wird für alle auf diesem Server abgeschaltet und kann hier nicht erneut veröffentlicht werden."
+  "extWithdrawAsk": "„{name}“ zurückziehen? Sie wird für alle auf diesem Server abgeschaltet und kann hier nicht erneut veröffentlicht werden.",
+  "cameraFlip": "Front- oder Rückkamera"
 }

@@ -108,6 +108,11 @@ class FakeEngine implements CallEngine {
     shareOptions = options;
   }
 
+  bool screenAllowed = true;
+
+  @override
+  Future<bool> askScreen() async => screenAllowed;
+
   @override
   Future<void> stopScreenShare() async => sharing = null;
 
@@ -225,6 +230,14 @@ class FakeEngine implements CallEngine {
 
   @override
   bool get disconnected => lost;
+
+  final mirrors = <bool>[];
+
+  @override
+  void setMirror(bool on) => mirrors.add(on);
+
+  @override
+  String? get cameraTrack => 'camera';
 
   @override
   Widget? videoOf(String identity) => null;

@@ -18,11 +18,14 @@ object AppEngine {
                     override fun onEngineWillDestroy() {
                         engine = null
                         Connection.detach()
+                        PhoneCall.detach(context.applicationContext)
                     }
                 },
             )
             Connection.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
             FileOpener.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
+            PhoneCall.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
+            PhoneCamera.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
         }
 
     /** Run the app without a window, if it does not run yet. */

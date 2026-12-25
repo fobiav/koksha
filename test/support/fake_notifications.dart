@@ -27,7 +27,8 @@ class FakeNotifications implements SystemNotifications {
     required String payload,
     required bool mic,
     required bool camera,
-  }) async => calls.add('$title $payload mic:$mic camera:$camera');
+    required bool screen,
+  }) async => calls.add('$title $payload mic:$mic camera:$camera${screen ? ' screen' : ''}');
 
   @override
   Future<void> hideCall() async => calls.add('end');

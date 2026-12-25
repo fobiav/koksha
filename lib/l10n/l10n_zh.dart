@@ -5549,4 +5549,7 @@ class L10nZh extends L10n {
   String extWithdrawAsk(String name) {
     return '撤下“$name”？它将对此服务器上的所有人停用，并且无法再次在此发布。';
   }
+
+  @override
+  String get cameraFlip => '切换前后摄像头';
 }

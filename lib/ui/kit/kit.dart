@@ -94,6 +94,7 @@ export 'app_video_tile.dart';
 export 'app_voice.dart';
 export 'app_voice_panel.dart';
 export 'app_window_panel.dart';
+export 'app_zoom_bar.dart';
 export 'draw/app_draw_surface.dart';
 export 'draw/app_draw_toolbar.dart';
 export 'draw/draw_model.dart';

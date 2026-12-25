@@ -5603,4 +5603,7 @@ class L10nJa extends L10n {
   String extWithdrawAsk(String name) {
     return '「$name」を取り下げますか？このサーバーの全員でオフになり、ここで再び公開することはできません。';
   }
+
+  @override
+  String get cameraFlip => '前面・背面カメラの切り替え';
 }

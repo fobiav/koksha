@@ -646,7 +646,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _checkAlone();
     try {
       if (before.cameraOn) await setCamera(true);
-      if (before.sharing && shared != null && _engine == engine) {
+      // A phone would have to ask about the screen again.
+      if (before.sharing && shared != null && !isAndroid && _engine == engine) {
         await startScreenShare(shared, mode: _sharedMode);
         final video = _sharedMode != ScreenMode.sound && !before.screenOn;
         final sound = _sharedMode != ScreenMode.video && !before.screenSound;
@@ -963,8 +964,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final options = ScreenShareOptions(
       // Only Windows can capture system sound.
       mode: isWindows ? mode ?? s.valueOf(screenModeSetting) : ScreenMode.video,
-      quality: s.valueOf(screenQualitySetting),
-      codec: s.valueOf(screenCodecSetting),
+      quality: isAndroid ? ScreenQuality.sharp : s.valueOf(screenQualitySetting),
+      // Phones have a chip for H.264, the others would heat the processor.
+      codec: isAndroid
+          ? ((await e.screenCodecs()).contains(ScreenCodec.h264) ? ScreenCodec.h264 : ScreenCodec.vp8)
+          : s.valueOf(screenCodecSetting),
     );
     final what =
         '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';

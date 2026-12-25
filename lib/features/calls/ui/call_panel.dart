@@ -21,6 +21,7 @@ import 'call_actions.dart';
 import 'call_buttons.dart';
 import 'call_volume.dart';
 import 'draw_layer.dart';
+import 'phone_camera_bar.dart';
 import 'remote_surface.dart';
 
 /// A call tile: a participant's camera, their stream or the common board.
@@ -308,7 +309,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         small: small,
         edge: edge,
         top: top,
-        video: unwatched
+        // The own screen on a phone would show itself in itself.
+        video: unwatched || (x.screen && p.local && isAndroid)
             ? null
             : x.screen
             ? Stack(
@@ -325,7 +327,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                     RemoteControlSurface(identity: p.identity, aspect: ctlState.aspect),
                 ],
               )
-            : (p.cameraOn ? engine?.videoOf(p.identity) : null),
+            : switch (p.cameraOn ? engine?.videoOf(p.identity) : null) {
+                final view? when p.local && isAndroid => PhoneCameraPinch(child: view),
+                final view => view,
+              },
         around: ring ? (avatar) => ScreenSoundRing(identity: p.identity, child: avatar) : null,
         note: !soundTile
             ? (!x.screen && mutedByAdmin.contains(p.user) ? l.callMutedByAdmin : null)
@@ -445,6 +450,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           ),
         if (drawingHere) CallDrawToolbar(board: drawTarget),
       ],
+      above: isAndroid && call.cameraOn ? const PhoneCameraBar() : null,
       buttons: [
         CallMicButton(call: call),
         AppRoundButton(
@@ -454,7 +460,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           onPressed: self.toggleDeafen,
         ),
         CallCameraButton(call: call),
-        if (isDesktop) CallScreenButton(call: call),
+        if (isDesktop || isAndroid) CallScreenButton(call: call),
         AppRoundButton(
           icon: AppIcons.board,
           tooltip: onBoard ? l.callBoardClose : l.callBoardOpen,

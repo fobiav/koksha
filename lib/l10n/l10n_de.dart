@@ -5775,4 +5775,7 @@ class L10nDe extends L10n {
   String extWithdrawAsk(String name) {
     return '„$name“ zurückziehen? Sie wird für alle auf diesem Server abgeschaltet und kann hier nicht erneut veröffentlicht werden.';
   }
+
+  @override
+  String get cameraFlip => 'Front- oder Rückkamera';
 }

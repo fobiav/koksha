@@ -5732,4 +5732,7 @@ class L10nTr extends L10n {
   String extWithdrawAsk(String name) {
     return '“$name” geri çekilsin mi? Bu sunucudaki herkeste kapanır ve burada yeniden yayımlanamaz.';
   }
+
+  @override
+  String get cameraFlip => 'Ön veya arka kamera';
 }

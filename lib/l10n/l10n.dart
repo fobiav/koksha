@@ -10256,6 +10256,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Withdraw “{name}”? It will be turned off for everyone on this server and cannot be published here again.'**
   String extWithdrawAsk(String name);
+
+  /// No description provided for @cameraFlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Front or back camera'**
+  String get cameraFlip;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

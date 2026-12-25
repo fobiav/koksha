@@ -5740,4 +5740,7 @@ class L10nRu extends L10n {
   String extWithdrawAsk(String name) {
     return 'Снять «$name»? Оно выключится у всех на этом сервере, и опубликовать его здесь снова будет нельзя.';
   }
+
+  @override
+  String get cameraFlip => 'Передняя или задняя камера';
 }

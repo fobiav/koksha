@@ -157,16 +157,18 @@ class CallScreenButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!isDesktop) return const SizedBox.shrink();
+    if (!isDesktop && !isAndroid) return const SizedBox.shrink();
     final l = L10n.of(context);
     final on = call.sharing;
     return AppRoundButton(
       icon: on ? AppIcons.screenStop : AppIcons.screenShare,
       tooltip: on ? l.callScreenStop : l.callScreenShare,
       tone: on ? AppRoundTone.success : AppRoundTone.normal,
-      onPressed: on ? ref.read(activeCallProvider.notifier).stopScreenShare : () => pickAndShareScreen(context, ref),
+      onPressed: on
+          ? ref.read(activeCallProvider.notifier).stopScreenShare
+          : () => isAndroid ? sharePhoneScreen(context, ref) : pickAndShareScreen(context, ref),
       moreTooltip: l.screenOptions,
-      onMore: on ? (button) => _menu(context, ref, button) : null,
+      onMore: on && isDesktop ? (button) => _menu(context, ref, button) : null,
     );
   }
 }

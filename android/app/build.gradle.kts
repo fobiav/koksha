@@ -67,4 +67,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Comes with flutter_webrtc (the same version as in its build.gradle), needed here only to compile PhoneCamera.kt.
+    compileOnly("io.github.webrtc-sdk:android:150.7871.09")
 }

@@ -5761,4 +5761,7 @@ class L10nEs extends L10n {
   String extWithdrawAsk(String name) {
     return '¿Retirar «$name»? Se desactivará para todos en este servidor y no se podrá volver a publicar aquí.';
   }
+
+  @override
+  String get cameraFlip => 'Cámara frontal o trasera';
 }

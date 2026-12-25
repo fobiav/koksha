@@ -5739,4 +5739,7 @@ class L10nEn extends L10n {
   String extWithdrawAsk(String name) {
     return 'Withdraw “$name”? It will be turned off for everyone on this server and cannot be published here again.';
   }
+
+  @override
+  String get cameraFlip => 'Front or back camera';
 }

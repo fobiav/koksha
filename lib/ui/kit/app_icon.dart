@@ -59,6 +59,7 @@ abstract final class AppIcons {
   static const IconData photo = LucideIcons.camera;
   static const IconData camera = LucideIcons.video;
   static const IconData cameraOff = LucideIcons.videoOff;
+  static const IconData cameraFlip = LucideIcons.switchCamera;
   static const IconData screenShare = LucideIcons.monitor;
   static const IconData screenStop = LucideIcons.monitorOff;
   static const IconData monitor = LucideIcons.monitor;

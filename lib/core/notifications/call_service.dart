@@ -4,15 +4,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../calls/calls.dart';
+import '../calls/phone_call.dart';
 import '../messaging/messaging.dart';
 import '../platform.dart';
 import 'notifications.dart';
 
 /// What the notification was shown for.
-typedef _Shown = ({String roomId, bool mic, bool camera});
+typedef _Shown = ({String roomId, bool mic, bool camera, bool screen});
 
 class CallService extends Notifier<void> {
   _Shown? _shown;
+
+  /// The person has just allowed to share the screen, see [prepareScreen].
+  bool _screenSoon = false;
 
   @override
   void build() {
@@ -21,14 +25,14 @@ class CallService extends Notifier<void> {
     ref.listen(activeCallProvider, (_, call) => _update(call), fireImmediately: true);
     ref.listen(appActiveProvider, (_, _) => _update(ref.read(activeCallProvider)));
     ref.onDispose(() {
-      if (_shown != null) system.hideCall().ignore();
+      if (_shown != null) _end(system);
     });
   }
 
   void _update(ActiveCall? call) {
     final system = ref.read(systemNotificationsProvider);
     if (call == null) {
-      if (_shown != null) system.hideCall().ignore();
+      if (_shown != null) _end(system);
       _shown = null;
       return;
     }
@@ -43,11 +47,40 @@ class CallService extends Notifier<void> {
       // Kept once given: a muted microphone may be turned on in the background.
       mic: (was?.mic ?? false) || me.micOn,
       camera: (was?.camera ?? false) || me.cameraOn,
+      screen: _screenSoon || call.sharing,
     );
+    if (call.sharing) _screenSoon = false;
     if (next == _shown) return;
+    if (_shown == null) PhoneCall.awake(on: true).ignore();
     _shown = next;
     final title = ref.read(clientProvider)?.room(roomId: call.roomId)?.title ?? '';
-    system.showCall(title: title, payload: call.roomId, mic: next.mic, camera: next.camera).ignore();
+    system
+        .showCall(title: title, payload: call.roomId, mic: next.mic, camera: next.camera, screen: next.screen)
+        .ignore();
+  }
+
+  static void _end(SystemNotifications system) {
+    system.hideCall().ignore();
+    PhoneCall.awake(on: false).ignore();
+  }
+
+  /// Android gives the screen only to an app whose notification already says
+  /// so, and lets it say so only after the person has agreed.
+  Future<void> prepareScreen() async {
+    // The question of the system has just closed: the app is about to return.
+    for (var i = 0; i < 20 && !ref.read(appActiveProvider); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    _screenSoon = true;
+    _update(ref.read(activeCallProvider));
+    // The service starts a moment later, and nothing tells when.
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+
+  /// The sharing could not begin.
+  void screenFailed() {
+    _screenSoon = false;
+    _update(ref.read(activeCallProvider));
   }
 }
 

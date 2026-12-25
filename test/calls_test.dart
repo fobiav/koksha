@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/call_stats.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
+import 'package:koksha/core/calls/phone_camera.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/errors.dart';
@@ -28,6 +29,7 @@ import 'package:koksha/features/calls/ui/call_actions.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
+import 'package:koksha/features/calls/ui/phone_camera_bar.dart';
 import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
 import 'package:koksha/l10n/l10n.dart';
@@ -41,7 +43,8 @@ import 'package:koksha/ui/kit/kit.dart'
         AppVideoTile,
         DrawStroke,
         DrawTool,
-        boardAspect;
+        boardAspect,
+        AppZoomBar;
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -227,6 +230,49 @@ void main() {
     await c.read(activeCallProvider.notifier).leave();
     await flush();
     expect(sys.calls.last, 'end');
+  });
+
+  test('a phone shares its screen after the notification says so, and does not return to it by itself', () async {
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugPhoneOverride = true;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugPhoneOverride = null);
+    TestWidgetsFlutterBinding.ensureInitialized();
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    engine.people = const [EngineParticipant(identity: '$me|A', local: true, micOn: true)];
+    final sys = FakeNotifications();
+    final c = container(notifications: sys);
+    c.read(appActiveProvider.notifier).set(true);
+    c.listen(callServiceProvider, (_, _) {});
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.join('!r');
+    engine.changesForTest();
+    await flush();
+
+    // The question of the system covers the app for a moment.
+    c.read(appActiveProvider.notifier).set(false);
+    final ready = c.read(callServiceProvider.notifier).prepareScreen();
+    await flush();
+    expect(sys.calls, hasLength(1));
+    c.read(appActiveProvider.notifier).set(true);
+    await ready;
+    expect(sys.calls.last, endsWith('!r mic:true camera:false screen'));
+
+    await ctl.startScreenShare(const ScreenSource(id: '', name: '', window: false));
+    expect(engine.shareOptions?.codec, ScreenCodec.h264);
+    expect(engine.shareOptions?.mode, ScreenMode.video);
+    await flush();
+    expect(sys.calls, hasLength(2));
+
+    await ctl.stopScreenShare();
+    await flush();
+    expect(sys.calls.last, endsWith('!r mic:true camera:false'));
   });
 
   test('the first in the call makes the key and hands it to those who join, a new one after someone leaves', () async {
@@ -1646,6 +1692,119 @@ void main() {
       ], local: true),
       0.3,
     );
+  });
+
+  test('the lens on is the last one not further than the zoom', () {
+    expect(stopAt([0.6, 1, 3], 0.7), 0.6);
+    expect(stopAt([0.6, 1, 3], 1), 1);
+    expect(stopAt([0.6, 1, 3], 2.9), 1);
+    expect(stopAt([0.6, 1, 3], 8), 3);
+    expect(stopAt([1, 3], 0.5), isNull);
+  });
+
+  testWidgets('lenses, two fingers and "front or back" of the camera of a phone', (tester) async {
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugPhoneOverride = true;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugPhoneOverride = null);
+    final asked = <String>[];
+    var front = false;
+    var zoom = 1.0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('koksha/camera'), (call) async {
+      final a = call.arguments as Map<Object?, Object?>;
+      if (a['track'] != 'camera') return null;
+      if (call.method == 'zoom') zoom = a['zoom']! as double;
+      if (call.method == 'flip') (front, zoom) = (!front, 1.0);
+      asked.add(call.method == 'zoom' ? 'zoom ${zoom.toStringAsFixed(1)}' : call.method);
+      return {
+        'front': front,
+        'zoom': zoom,
+        'min': front ? 1.0 : 0.5,
+        'max': 10.0,
+        'stops': front ? [1.0] : [0.5, 1.0, 3.0],
+        'canFlip': true,
+      };
+    });
+
+    engine.people = const [EngineParticipant(identity: '$me|A', local: true, micOn: true, cameraOn: true)];
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final c = container();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          supportedLocales: L10n.supportedLocales,
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const Material(
+            child: Column(
+              children: [
+                Expanded(
+                  child: PhoneCameraPinch(
+                    child: SizedBox.expand(child: ColoredBox(color: Color(0xFF000000))),
+                  ),
+                ),
+                PhoneCameraBar(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(AppZoomBar), findsNothing);
+    await tester.runAsync(() async {
+      await c.read(activeCallProvider.notifier).join('!r');
+      await c.read(activeCallProvider.notifier).setCamera(true);
+    });
+    await tester.pumpAndSettle();
+    expect(asked, ['state']);
+    // The back camera is not a mirror.
+    expect(engine.mirrors.last, isFalse);
+
+    // The number of the lens that is on carries the zoom.
+    await tester.tap(find.textContaining('3'));
+    await tester.pumpAndSettle();
+    expect(asked.last, 'zoom 3.0');
+
+    // Fingers twice as far from each other: twice the zoom, over any lens.
+    await tester.tap(find.textContaining('1'));
+    await tester.pumpAndSettle();
+    final a = await tester.startGesture(const Offset(300, 200));
+    final b = await tester.startGesture(const Offset(400, 200));
+    await b.moveTo(const Offset(500, 200));
+    await tester.pump();
+    expect(asked.last, 'zoom 2.0');
+    await b.moveTo(const Offset(3000, 200));
+    await tester.pump();
+    expect(asked.last, 'zoom 10.0');
+    await a.up();
+    await b.up();
+
+    // Back in the app the zoom is asked for again.
+    c.read(appActiveProvider.notifier).set(false);
+    await tester.pump();
+    c.read(appActiveProvider.notifier).set(true);
+    asked.clear();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(asked, ['zoom 10.0']);
+
+    await tester.tap(find.byTooltip('Front or back camera'));
+    await tester.pumpAndSettle();
+    expect(asked.last, 'flip');
+    expect(engine.mirrors.last, isTrue);
   });
 
   testWidgets('a question before a call, an ongoing call is joined at once', (tester) async {

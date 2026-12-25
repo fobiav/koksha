@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
 import '../../../core/errors.dart';
+import '../../../core/notifications/call_service.dart';
 import '../../../core/platform.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
@@ -36,6 +37,20 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
   try {
     await ctl.startScreenShare(picked);
   } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// On a phone the system itself asks what to share.
+Future<void> sharePhoneScreen(BuildContext context, WidgetRef ref) async {
+  final ctl = ref.read(activeCallProvider.notifier);
+  final service = ref.read(callServiceProvider.notifier);
+  try {
+    if (await ctl.engine?.askScreen() != true) return;
+    await service.prepareScreen();
+    await ctl.startScreenShare(const ScreenSource(id: '', name: '', window: false));
+  } catch (e) {
+    service.screenFailed();
     if (context.mounted) showError(context, e);
   }
 }
