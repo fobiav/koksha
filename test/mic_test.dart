@@ -63,7 +63,7 @@ void main() {
     expect(version, '1.7.0');
   });
 
-  test('without the rack the voice stays as it is, only at the right volume', () async {
+  test('without the rack the voice stays as it is, only at the right volume and without the hum', () async {
     final c = ProviderContainer(
       overrides: [
         microphoneProvider.overrideWithValue(mic),
@@ -79,7 +79,8 @@ void main() {
     await c.pump();
     final e = mic.effects!;
     expect((e.autoGain, e.clicks, e.gainDb), (true, false, 0));
-    expect((e.gate, e.lowCut, e.deess, e.compressor, e.limiter), (null, null, null, null, null));
+    expect((e.gate, e.deess, e.compressor, e.limiter), (null, null, null, null));
+    expect(e.lowCut, (hz: 100.0, slope: 12), reason: 'only the hum is removed');
     expect((e.eq, e.normal, e.whisper), (const <EqPoint>[], null, null));
     expect(c.read(settingsProvider.notifier).valueOf(noiseSuppressionSetting), isFalse);
   });
@@ -397,9 +398,11 @@ void main() {
     // Any module is turned on by itself; what was left on before does not come back with it.
     store.set(micDeessSetting, true);
     await tester.pump();
-    expect(working(), isEmpty);
+    expect(working(), [micLowCutSetting], reason: 'on by default');
     Finder power(String module) =>
         find.descendant(of: find.widgetWithText(AppRackModule, module), matching: find.byIcon(AppIcons.power));
+    await _press(tester, power('Low-frequency filter'));
+    expect(working(), isEmpty);
     await _press(tester, power('Low-frequency filter'));
     expect(working(), [micLowCutSetting]);
     expect(store.valueOf(voiceRackSetting), isFalse, reason: 'the low cut works without the rack');
