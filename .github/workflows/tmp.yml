@@ -44,11 +44,18 @@ jobs:
           $s = New-Object System.Media.SoundPlayer "$PWD\tone.wav"; $s.PlayLooping()
           $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"; $env:KOKSHA_SMOKE_CLOSE = "1"
           $env:KOKSHA_SMOKE_EARS = "$PWD\ears.exe"
-          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
-          foreach ($i in 1..240) { Start-Sleep 1; if ((Test-Path smoke.txt) -or $p.HasExited) { break } }
-          $done = $p.WaitForExit(15000)
-          echo "exited: $done, code $($p.ExitCode)"
-          if (Test-Path smoke.txt) { Get-Content smoke.txt -Encoding utf8 }
-          Get-ChildItem $env:TEMP -Recurse -Filter koksha.log -ErrorAction SilentlyContinue | % { echo "== $($_.FullName)"; Get-Content $_ -Encoding utf8 -Tail 40 }
-          if (-not $done) { $p.Kill(); exit 1 }
-          if (-not (Select-String -Path smoke.txt -Pattern "^ok" -Quiet) -or (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet)) { exit 1 }
+          $bad = 0
+          foreach ($echo in "", "1") {
+            $env:KOKSHA_SMOKE_ECHO = if ($echo) { $echo } else { $null }
+            Remove-Item smoke.txt -ErrorAction SilentlyContinue
+            $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+            foreach ($i in 1..240) { Start-Sleep 1; if ((Test-Path smoke.txt) -or $p.HasExited) { break } }
+            $done = $p.WaitForExit(15000)
+            echo "== echo canceller '$echo': exited $done, code $($p.ExitCode)"
+            if (Test-Path smoke.txt) { Get-Content smoke.txt -Encoding utf8 }
+            if (-not $done) { $p.Kill(); $bad = 1 }
+            if (-not (Select-String -Path smoke.txt -Pattern "^ok" -Quiet) -or (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet)) { $bad = 1 }
+            Start-Sleep 2
+          }
+          Get-ChildItem $env:TEMP -Recurse -Filter koksha.log -ErrorAction SilentlyContinue | % { echo "== $($_.FullName)"; Get-Content $_ -Encoding utf8 -Tail 25 }
+          exit $bad

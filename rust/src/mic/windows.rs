@@ -8,7 +8,7 @@
 
 use std::collections::VecDeque;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -75,7 +75,12 @@ fn renew(rate: i32) {
     }
 }
 
-unsafe extern "system" fn on_initialize(_: *mut Processing, rate: i32, _channels: i32) {
+/// Channels of the processed sound. There are two when something in the call is sent in stereo and
+/// the echo canceller is off.
+static CHANNELS: AtomicI32 = AtomicI32::new(1);
+
+unsafe extern "system" fn on_initialize(_: *mut Processing, rate: i32, channels: i32) {
+    CHANNELS.store(channels, Ordering::Relaxed);
     renew(rate);
 }
 
@@ -109,6 +114,12 @@ unsafe extern "system" fn on_process(
     }
     if crate::stereo::feed(samples, WEBRTC_FULL) {
         samples.fill(0.0);
+    }
+    if CHANNELS.load(Ordering::Relaxed) == 2 {
+        // SAFETY: the plugin gives only the first channel, but channels lie one after another in
+        // one block (`ChannelBuffer` of WebRTC). Left as it is, the second one would carry the
+        // unprocessed microphone past everything above.
+        unsafe { std::ptr::copy_nonoverlapping(buffer, buffer.add(frames), frames) };
     }
 }
 
