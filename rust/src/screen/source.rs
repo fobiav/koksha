@@ -1,50 +1,55 @@
 //! The capture for WebRTC: a source that takes pictures from us, its track, and the thread that
-//! makes the pictures.
+//! takes the pictures from the helper.
 
 use std::ffi::c_void;
+use std::io::{BufRead, BufReader, Write};
+use std::os::windows::process::CommandExt;
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::thread::JoinHandle;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows::core::{s, w};
 
-use super::card::Ready;
-use super::duplicate::{Duplicate, Look};
-use super::{Preview, Want, fit};
+use super::helper::{Memory, Told};
+use super::{Preview, Ready, Want};
 use crate::plugin::{self, Ref, method};
 use crate::trials::PortableString;
 
-/// A still screen is sent again after this: a new viewer waits for a picture.
-const STILL: Duration = Duration::from_millis(100);
-/// The system has taken the screen away: how soon to ask again.
-const AWAY: Duration = Duration::from_millis(100);
-/// The card or the whole driver has gone.
-const LOST: Duration = Duration::from_millis(500);
+/// The helper has ended by itself: a driver has gone. How soon to start another.
+const AGAIN: Duration = Duration::from_millis(500);
 /// Nobody looks at the preview after this long without a question.
 const LOOKED: Duration = Duration::from_secs(1);
-/// The start of a driver.
-const START: Duration = Duration::from_secs(3);
+/// The start of the helper and of a driver.
+const START: Duration = Duration::from_secs(5);
 
 struct Capture {
     /// The id of the track for the plugin.
     id: String,
     track: Ref,
-    screen: i64,
     shared: Arc<Shared>,
-    /// `None`: has ended.
-    thread: Option<JoinHandle<()>>,
 }
 
+#[derive(Default)]
 struct Shared {
     stop: AtomicBool,
     cursor: AtomicBool,
+    helper: Mutex<Option<(Child, ChildStdin)>>,
+    /// How the start has ended.
+    started: Mutex<Option<Result<(), String>>>,
+    starts: Condvar,
     preview: Mutex<Asked>,
-    /// Milliseconds for a picture, smoothed, and its size.
-    spent: Mutex<(f64, (u32, u32))>,
+    state: Mutex<String>,
+}
+
+impl Shared {
+    fn start_ended(&self, how: Result<(), String>) {
+        lock(&self.started).get_or_insert(how);
+        self.starts.notify_all();
+    }
 }
 
 #[derive(Default)]
@@ -66,58 +71,54 @@ pub fn open(want: Want) -> Result<String, String> {
     let (source, track) = make.source(&id).ok_or("no source of video")?;
     plugin::add_track_lookup(find).ok_or("the plugin is not known")?;
     let shared = Arc::new(Shared {
-        stop: AtomicBool::new(false),
         cursor: AtomicBool::new(want.cursor),
-        preview: Mutex::default(),
-        spent: Mutex::default(),
+        ..Default::default()
     });
-    free(want.screen);
-    let (tell, started) = channel();
-    let own = shared.clone();
-    let thread = std::thread::Builder::new()
+    let (own, name) = (shared.clone(), id.clone());
+    std::thread::Builder::new()
         .name("screen capture".into())
-        .spawn(move || run(want, &own, &make, source, &tell))
+        .spawn(move || {
+            while !own.stop.load(Ordering::Relaxed) {
+                let ended = run(&name, want, &own, &make, &source);
+                // The first error is the answer to the one who opens the capture.
+                own.start_ended(Err(ended));
+                std::thread::sleep(AGAIN);
+            }
+        })
         .map_err(|e| e.to_string())?;
-    match started.recv_timeout(START) {
-        Ok(Ok(())) => {}
-        other => {
-            shared.stop.store(true, Ordering::Relaxed);
-            return Err(match other {
-                Ok(Err(e)) => e,
-                _ => "the card does not answer".into(),
-            });
-        }
-    }
     lock(&ALL).push(Capture {
         id: id.clone(),
         track,
-        screen: want.screen,
         shared,
-        thread: Some(thread),
     });
     Ok(id)
 }
 
-/// The system gives a screen to an app once. While one stream is being replaced by another, the old
-/// one stays with its last picture.
-fn free(screen: i64) {
-    let mut threads = Vec::new();
-    for c in lock(&ALL).iter_mut().filter(|c| c.screen == screen) {
-        c.shared.stop.store(true, Ordering::Relaxed);
-        threads.extend(c.thread.take());
-    }
-    for thread in threads {
-        let _ = thread.join();
-    }
+fn shared(id: &str) -> Option<Arc<Shared>> {
+    Some(lock(&ALL).iter().find(|c| c.id == id)?.shared.clone())
 }
 
-fn with<T>(id: &str, f: impl FnOnce(&Shared) -> T) -> Option<T> {
-    let shared = lock(&ALL).iter().find(|c| c.id == id)?.shared.clone();
-    Some(f(&shared))
+pub fn ready(id: &str) -> Result<(), String> {
+    let shared = shared(id).ok_or("closed")?;
+    let started = lock(&shared.started);
+    let (mut started, _) = shared
+        .starts
+        .wait_timeout_while(started, START, |s| s.is_none())
+        .unwrap_or_else(|e| e.into_inner());
+    started
+        .take()
+        .unwrap_or(Err("the helper does not answer".into()))
 }
 
 pub fn show_cursor(id: &str, on: bool) {
-    with(id, |c| c.cursor.store(on, Ordering::Relaxed));
+    let Some(shared) = shared(id) else {
+        return;
+    };
+    shared.cursor.store(on, Ordering::Relaxed);
+    if let Some((_, input)) = lock(&shared.helper).as_mut() {
+        // If it has gone, the next one is started with the right cursor.
+        let _ = writeln!(input, "{}", u8::from(on));
+    }
 }
 
 pub fn close(id: &str) {
@@ -127,24 +128,23 @@ pub fn close(id: &str) {
     drop(all);
     for c in closed {
         c.shared.stop.store(true, Ordering::Relaxed);
+        if let Some((helper, _)) = lock(&c.shared.helper).as_mut() {
+            let _ = helper.kill();
+        }
     }
 }
 
 pub fn preview(id: &str, width: u32) -> Option<Preview> {
-    with(id, |c| {
-        let mut asked = lock(&c.preview);
-        asked.last = Some((Instant::now(), width));
-        asked.picture.take()
-    })?
+    let shared = shared(id)?;
+    let mut asked = lock(&shared.preview);
+    asked.last = Some((Instant::now(), width));
+    asked.picture.take()
 }
 
 /// What the last capture does, for the journal; empty: there is none.
 pub fn state() -> String {
-    let Some(shared) = lock(&ALL).last().map(|c| c.shared.clone()) else {
-        return String::new();
-    };
-    let (spent, (width, height)) = *lock(&shared.spent);
-    format!("captured on the card {width}x{height}, {spent:.1} ms")
+    let last = lock(&ALL).last().map(|c| c.shared.clone());
+    last.map(|c| lock(&c.state).clone()).unwrap_or_default()
 }
 
 /// Our track for the plugin, a reference already counted.
@@ -155,69 +155,73 @@ fn find(id: &[u8]) -> *mut c_void {
     }
 }
 
-fn run(want: Want, shared: &Shared, make: &Make, source: Ref, tell: &Sender<Result<(), String>>) {
-    let mut screen = match Duplicate::open(want.screen) {
-        Ok(screen) => {
-            let _ = tell.send(Ok(()));
-            screen
-        }
-        Err(e) => {
-            let _ = tell.send(Err(e.to_string()));
-            return;
-        }
+/// Starts the helper and sends its pictures until it ends; returns why it has ended.
+fn run(id: &str, want: Want, shared: &Shared, make: &Make, source: &Ref) -> String {
+    let name = format!("Local\\koksha-{id}");
+    let memory = match Memory::create(&name, want) {
+        Ok(memory) => memory,
+        Err(e) => return e.to_string(),
     };
-    let period = Duration::from_secs(1) / want.fps.clamp(1, 240);
-    let mut due = Instant::now();
-    let mut sent = Instant::now();
-    let mut cursor = want.cursor;
-    let mut shown = false;
-    while !shared.stop.load(Ordering::Relaxed) {
-        std::thread::sleep(due.saturating_duration_since(Instant::now()));
-        let still = (sent + STILL).saturating_duration_since(Instant::now());
-        // Everything that has changed since the last picture comes as one: the extra pictures of a
-        // fast screen cost nothing.
-        let changed = match screen.look(still.as_millis() as u32) {
-            Ok(Look::Changed) => true,
-            Ok(Look::Same) => false,
-            Err(_) => {
-                std::thread::sleep(AWAY);
-                false
-            }
-        };
-        let now_cursor = shared.cursor.load(Ordering::Relaxed);
-        if !changed && now_cursor == cursor && shown && sent.elapsed() < STILL {
-            continue;
-        }
-        cursor = now_cursor;
-        // The speed is kept on average, and a long pause is not caught up with.
-        due = (due + period).max(Instant::now().checked_sub(period).unwrap_or(due));
-        sent = Instant::now();
-        let size = fit(screen.seen(), (want.width, want.height));
-        let pointer = if cursor { screen.pointer } else { None };
-        let painted = screen.painter.paint(size, screen.turn, pointer, |picture| {
-            make.send(&source, &picture);
-            show(shared, &picture);
-        });
-        match painted {
-            Ok(done) => {
-                shown |= done.is_some();
-                let ms = sent.elapsed().as_secs_f64() * 1000.0;
-                let (spent, seen) = &mut *lock(&shared.spent);
-                *spent += (ms - *spent) * 0.05;
-                *seen = screen.seen();
-            }
-            Err(_) => loop {
-                std::thread::sleep(LOST);
-                if shared.stop.load(Ordering::Relaxed) {
-                    return;
+    let want = Want {
+        cursor: shared.cursor.load(Ordering::Relaxed),
+        ..want
+    };
+    let started = std::env::current_exe().and_then(|app| {
+        Command::new(app)
+            .arg(super::ARGUMENT)
+            .args(want.arguments())
+            .arg(&name)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW.0)
+            .spawn()
+    });
+    let mut helper = match started {
+        Ok(helper) => helper,
+        Err(e) => return e.to_string(),
+    };
+    let (Some(input), Some(output)) = (helper.stdin.take(), helper.stdout.take()) else {
+        return "no way to talk".into();
+    };
+    *lock(&shared.helper) = Some((helper, input));
+    let mut why = String::from("the helper has ended");
+    // Closed before the helper was put in its place.
+    if !shared.stop.load(Ordering::Relaxed) {
+        for line in BufReader::new(output).lines() {
+            match line.ok().as_deref().and_then(Told::parse) {
+                Some(Told::Picture {
+                    place,
+                    width,
+                    height,
+                    spent,
+                }) => {
+                    shared.start_ended(Ok(()));
+                    let Some(bytes) = memory.picture(place, width, height) else {
+                        break;
+                    };
+                    let picture = Ready {
+                        width,
+                        height,
+                        row: width,
+                        bytes,
+                    };
+                    make.send(source, &picture);
+                    show(shared, &picture);
+                    *lock(&shared.state) =
+                        format!("captured on the card, {:.1} ms", f64::from(spent) / 1000.0);
                 }
-                if let Ok(again) = Duplicate::open(want.screen) {
-                    screen = again;
-                    break;
-                }
-            },
+                Some(Told::Failed(e)) => why = e,
+                None => break,
+            }
         }
     }
+    let helper = lock(&shared.helper).take();
+    if let Some((mut helper, _)) = helper {
+        let _ = helper.kill();
+        let _ = helper.wait();
+    }
+    why
 }
 
 /// A small copy for the one who shares, if they are looking.

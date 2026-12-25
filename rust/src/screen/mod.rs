@@ -3,22 +3,33 @@
 //! than the encoding. Here the extra frames are never taken, the picture is made smaller by the card,
 //! and only the small one comes to the memory, in the form encoders want.
 //!
+//! Windows gives a screen to a program only once, and the capture of the plugin, which is also needed
+//! for the sound of a stream, already holds it. So the pictures are made by a helper: the same
+//! program started with [`ARGUMENT`], without a window. A driver that fails takes only the helper
+//! with it. The pictures come through shared memory, the rest is lines of text.
+//!
 //! The pictures go into a video source of our own, and its track is found by the plugin as the track
 //! of the stereo voice is ([`crate::plugin::add_track_lookup`]). If a card or a driver cannot do it,
-//! [`open`] says so before anything is shown, and the usual capture is used.
+//! [`ready`] says so before anything is shown, and the usual capture is used.
 //!
 //! `duplicate` takes the picture and the cursor from the system, `card` draws, [`pointer`] turns the
-//! shapes of cursors into pictures, `source` is the WebRTC side.
+//! shapes of cursors into pictures, `helper` is the program that does it, `source` is the WebRTC side.
 
 #[cfg(windows)]
 mod card;
 #[cfg(windows)]
 mod duplicate;
+#[cfg(windows)]
+mod helper;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer;
 #[cfg(windows)]
 mod source;
+
+/// The program started with it is the helper.
+#[cfg(windows)]
+const ARGUMENT: &str = "--capture-screen";
 
 /// What to capture and how.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,6 +43,40 @@ pub struct Want {
     pub cursor: bool,
 }
 
+#[cfg(windows)]
+impl Want {
+    fn arguments(self) -> [String; 5] {
+        [
+            self.screen.to_string(),
+            self.width.to_string(),
+            self.height.to_string(),
+            self.fps.to_string(),
+            u8::from(self.cursor).to_string(),
+        ]
+    }
+
+    fn parse(mut from: impl Iterator<Item = String>) -> Option<Self> {
+        let mut next = || from.next()?.parse::<i64>().ok();
+        Some(Self {
+            screen: next()?,
+            width: next()?.try_into().ok()?,
+            height: next()?.try_into().ok()?,
+            fps: next()?.try_into().ok()?,
+            cursor: next()? != 0,
+        })
+    }
+}
+
+/// A picture of the screen as it goes to the encoder: I420 with rows of `row` bytes; both colours
+/// lie side by side under the brightness.
+#[cfg(windows)]
+struct Ready<'a> {
+    width: usize,
+    height: usize,
+    row: usize,
+    bytes: &'a [u8],
+}
+
 /// A small picture for the one who shares: RGBA.
 pub struct Preview {
     pub width: u32,
@@ -39,14 +84,26 @@ pub struct Preview {
     pub rgba: Vec<u8>,
 }
 
-/// Starts the capture and returns the id of its track; an error says why it is not possible here.
-/// Call from the interface thread.
+/// Starts the capture and returns the id of its track. Whether it works says [`ready`]. Call from the
+/// interface thread.
 pub fn open(want: Want) -> Result<String, String> {
     #[cfg(windows)]
     return source::open(want);
     #[cfg(not(windows))]
     {
         let _ = want;
+        Err("not on this system".into())
+    }
+}
+
+/// Waits for the first picture; an error says why the capture is not possible here. Not on the
+/// interface thread.
+pub fn ready(id: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    return source::ready(id);
+    #[cfg(not(windows))]
+    {
+        let _ = id;
         Err("not on this system".into())
     }
 }

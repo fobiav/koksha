@@ -7,7 +7,7 @@ use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::core::{PCSTR, Result, s};
 
-use super::Turn;
+use super::{Ready, Turn};
 
 const SHADER: &str = include_str!("shader.hlsl");
 
@@ -60,15 +60,6 @@ struct Pointer {
     usual: ID3D11ShaderResourceView,
     inverting: Option<ID3D11ShaderResourceView>,
     size: (u32, u32),
-}
-
-/// A picture of the screen as it goes to the encoder: I420 with rows of `row` bytes; both colours
-/// lie side by side under the brightness.
-pub struct Ready<'a> {
-    pub width: usize,
-    pub height: usize,
-    pub row: usize,
-    pub bytes: &'a [u8],
 }
 
 pub struct Painter {

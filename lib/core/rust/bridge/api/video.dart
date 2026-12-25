@@ -62,7 +62,7 @@ Future<bool> stickerView({
 );
 
 /// Captures a whole screen on the video card, not larger than asked, and returns the id of the
-/// track. An error says why the usual capture has to be used. On the interface thread.
+/// track. An error, here or from [`screen_capture_ready`], says why the usual capture has to be used.
 String screenCaptureOpen({
   required PlatformInt64 screen,
   required int width,
@@ -76,6 +76,10 @@ String screenCaptureOpen({
   fps: fps,
   cursor: cursor,
 );
+
+/// Waits for the first picture.
+Future<void> screenCaptureReady({required String id}) =>
+    RustLib.instance.api.crateApiVideoScreenCaptureReady(id: id);
 
 void screenCaptureCursor({required String id, required bool shown}) =>
     RustLib.instance.api.crateApiVideoScreenCaptureCursor(id: id, shown: shown);

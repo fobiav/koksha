@@ -117,7 +117,7 @@ pub struct ScreenPreview {
 }
 
 /// Captures a whole screen on the video card, not larger than asked, and returns the id of the
-/// track. An error says why the usual capture has to be used. On the interface thread.
+/// track. An error, here or from [`screen_capture_ready`], says why the usual capture has to be used.
 #[frb(sync)]
 pub fn screen_capture_open(
     screen: i64,
@@ -133,6 +133,11 @@ pub fn screen_capture_open(
         fps,
         cursor,
     })
+}
+
+/// Waits for the first picture.
+pub fn screen_capture_ready(id: String) -> Result<(), String> {
+    crate::screen::ready(&id)
 }
 
 #[frb(sync)]

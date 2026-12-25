@@ -20,7 +20,7 @@ class CardScreen extends MediaStreamTrackNative {
     final screen = int.tryParse(source.id);
     if (!isWindows || source.window || screen == null) return null;
     final size = options.params.dimensions;
-    final String id;
+    String? id;
     try {
       id = bridge.screenCaptureOpen(
         screen: screen,
@@ -29,7 +29,9 @@ class CardScreen extends MediaStreamTrackNative {
         fps: options.maxFrameRate?.round() ?? 30,
         cursor: true,
       );
+      await bridge.screenCaptureReady(id: id);
     } catch (e) {
+      if (id != null) bridge.screenCaptureClose(id: id);
       appLog.add('Stream', 'the screen is captured in the usual way: $e');
       return null;
     }
