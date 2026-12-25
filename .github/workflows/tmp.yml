@@ -1,0 +1,47 @@
+name: tmp
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp.yml']
+jobs:
+  popups:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          cache-on-failure: true
+      - run: flutter build windows --release -t tool/windows_smoke.dart
+      - shell: pwsh
+        run: |
+          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          # Something bright behind, to see the edges of the cards.
+          $form = Start-Process powershell -PassThru -ArgumentList '-Command', "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object System.Windows.Forms.Form; `$f.WindowState = 'Maximized'; `$f.BackColor = 'SteelBlue'; [System.Windows.Forms.Application]::Run(`$f)"
+          Start-Sleep 4
+          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
+          foreach ($n in 1..3) {
+            foreach ($i in 1..60) { if (Test-Path "smoke.txt.shot$n") { break }; Start-Sleep 1 }
+            Start-Sleep 1
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap 440, 420
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Width - 440, $b.Height - 420, 0, 0, $bmp.Size)
+            $m = New-Object System.IO.MemoryStream; $bmp.Save($m, 'Png')
+            echo "PNG round$n $([Convert]::ToBase64String($m.ToArray()))"
+          }
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); echo "== did not exit" }
+          echo "== result"
+          Get-Content smoke.txt -Encoding utf8
+          if (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet) { exit 1 }
