@@ -2,24 +2,39 @@ name: tmp
 on:
   push:
     branches: [claude/project-thread-q66qki]
-    paths: [tmp_frame.ps1]
+    paths: ['tmp_*.ps1']
 env:
   FLUTTER_VERSION: 3.50.3
 jobs:
+  tiny:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: ./tmp_tiny.ps1
   frame:
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: app
+        with:
+          path: build/windows/x64/runner/Release
+          key: tmpapp-${{ hashFiles('lib/core/windows/*.dart', 'rust/src/protect.rs', 'windows/**') }}
       - uses: subosito/flutter-action@v2
+        if: steps.app.outputs.cache-hit != 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.app.outputs.cache-hit != 'true'
       - uses: Swatinem/rust-cache@v2
+        if: steps.app.outputs.cache-hit != 'true'
         with:
           workspaces: rust
       - run: flutter build windows --release
+        if: steps.app.outputs.cache-hit != 'true'
       - shell: powershell
-        run: ./tmp_frame.ps1
+        run: ./tmp_life.ps1; ./tmp_frame.ps1
