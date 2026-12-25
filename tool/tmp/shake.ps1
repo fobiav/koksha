@@ -28,16 +28,16 @@ public static class Shake {
     int gw = 130, gh = 30, gx = w.L + 10, gy = w.T + 2;
     SetCursorPos(5, 5); Thread.Sleep(500);
     var still = Grab(gx, gy, gw, gh); int ink = 0; foreach (var c in still) if (((c >> 8) & 255) > 110) ink++;
-    var diffs = new List<int>(); var kinds = new Dictionary<string,int>(); bool go = true; int shots = 0;
+    var diffs = new List<int>(); var kinds = new Dictionary<string,int>(); bool go = true; int widest = 0; int shots = 0;
     var t = new Thread(() => { while (go) { var a = Grab(gx, gy, gw, gh); diffs.Add(Diff(still, a)); shots++;
       int l = -1, r = -1, tp = -1, bt = -1; int n = 0; for (int yy = 0; yy < gh; yy++) for (int xx = 0; xx < gw; xx++) if (((a[yy * gw + xx] >> 8) & 255) > 90) { n++; if (l < 0 || xx < l) l = xx; if (xx > r) r = xx; if (tp < 0) tp = yy; bt = yy; }
       string key = l + "-" + r + " " + tp + "-" + bt + " ink " + n; int have; kinds.TryGetValue(key, out have); kinds[key] = have + 1; } });
     SetCursorPos(w.Rr - 3, w.B - 3); Thread.Sleep(200); mouse_event(2, 0, 0, 0, IntPtr.Zero); Thread.Sleep(200); t.Start();
-    int cx = w.Rr - 3, cy = w.B - 3; for (int i = 0; i < 400; i++) { int k = i % 80 < 40 ? 3 : -3; cx += k; cy += k; SetCursorPos(cx, cy); Thread.Sleep(10); }
-    R e; GetWindowRect(win, out e); go = false; t.Join(); mouse_event(4, 0, 0, 0, IntPtr.Zero);
+    int cx = w.Rr - 3, cy = w.B - 3; for (int i = 0; i < 400; i++) { int k = i % 80 < 40 ? 3 : -3; cx += k; cy += k; SetCursorPos(cx, cy); Thread.Sleep(10); if (i % 80 == 40) { R o; GetWindowRect(win, out o); widest = o.Rr - o.L; } }
+    R e; GetWindowRect(win, out e); string pic; using (var b = new Bitmap(1024, 768)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(0, 0, 0, 0, new Size(1024, 768)); using (var small = new Bitmap(b, new Size(512, 384))) using (var m = new System.IO.MemoryStream()) { small.Save(m, ImageFormat.Jpeg); pic = Convert.ToBase64String(m.ToArray()); } } go = false; t.Join(); mouse_event(4, 0, 0, 0, IntPtr.Zero);
     int bad = 0, max = 0; foreach (var d in diffs) { if (d > 12) bad++; if (d > max) max = d; }
     R mid; GetWindowRect(win, out mid);
-    return string.Format("window {0}x{1}, ends {2}x{3}; ink {4}; pictures {5}, not like the still one {6}, worst {7} of {8}; kinds: {9}", w.Rr - w.L, w.B - w.T, mid.Rr - mid.L, mid.B - mid.T, ink, shots, bad, max, still.Length, string.Join(" | ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(kinds, q => q.Value), 14), q => q.Value + "x " + q.Key)));
+    return string.Format("window {0}x{1}, ends {2}x{3}; ink {4}; pictures {5}, not like the still one {6}, worst {7} of {8}; kinds: {9}; widest {10}\nPIC {11}", w.Rr - w.L, w.B - w.T, mid.Rr - mid.L, mid.B - mid.T, ink, shots, bad, max, still.Length, string.Join(" | ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(kinds, q => q.Value), 14), q => q.Value + "x " + q.Key)), widest, pic);
   }
 }
 "@

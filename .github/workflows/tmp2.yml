@@ -16,3 +16,4 @@ jobs:
           $exe = (Get-ChildItem k -Recurse -Filter koksha.exe | Select-Object -First 1).FullName
           powershell -ExecutionPolicy Bypass -File tool/tmp/shake.ps1 -Exe $exe
 # 2
+# 3
