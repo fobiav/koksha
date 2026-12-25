@@ -209,4 +209,48 @@ void main() {
     await tester.pump();
     expect(board.strokes, isEmpty);
   });
+
+  test('the trail of the pointer is one smooth shape', () async {
+    const size = Size(400, 400);
+    final board = DrawBoard();
+    final now = DrawBoard.now();
+    // An arc whose points stand at different distances, as from a real mouse.
+    final turns = [
+      for (var v = 0.2, i = 0; v < 2.8; i++, v += const [0.05, 0.3, 0.12][i % 3]) v,
+    ];
+    Offset at(double turn, double radius) => Offset(200 + radius * cos(turn), 200 + radius * sin(turn));
+    board
+      ..laserTimes['a'] = [for (final v in turns) now - 1000 + (v * 300).round()]
+      ..put(
+        DrawStroke(
+          id: 'a',
+          author: 'me',
+          tool: DrawTool.laser,
+          color: 0xFFFFFFFF,
+          width: 20,
+          alpha: 1,
+          tail: 5000,
+          points: [for (final v in turns) at(v, 120) / 400],
+          done: false,
+          fade: 0,
+        ),
+      );
+    final bytes = (await (await renderBoard(board, size)).toByteData())!;
+    double seen(Offset p) {
+      final (x, y) = (p.dx.floor(), p.dy.floor());
+      double pixel(int x, int y) => bytes.getUint8((y * 400 + x) * 4 + 3).toDouble();
+      final (u, v) = (p.dx - x, p.dy - y);
+      return (pixel(x, y) * (1 - u) + pixel(x + 1, y) * u) * (1 - v) +
+          (pixel(x, y + 1) * (1 - u) + pixel(x + 1, y + 1) * u) * v;
+    }
+
+    // Along the glow nothing jumps: neither notches nor places painted twice.
+    for (final radius in [109.0, 131.0]) {
+      final glow = [for (var v = 0.5; v < 2.4; v += 0.01) seen(at(v, radius))];
+      expect(glow.reduce(min), greaterThan(5));
+      for (var i = 1; i < glow.length; i++) {
+        expect((glow[i] - glow[i - 1]).abs(), lessThan(2.5), reason: 'a step at $i of $radius');
+      }
+    }
+  });
 }

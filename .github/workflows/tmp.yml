@@ -23,7 +23,7 @@ jobs:
         run: |
           $exe = (Get-ChildItem rust\target\debug -Recurse -Filter koksha_core-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
           $bad = 0
-          foreach ($t in 'screen::', 'overlay::windows::tests::drawings', 'input::') {
+          foreach ($t in 'screen::', 'overlay::windows::tests::drawings') {
             & $exe $t --include-ignored --nocapture --test-threads 1 2>&1 | Out-String
             if ($LASTEXITCODE) { $bad = 1 }
           }

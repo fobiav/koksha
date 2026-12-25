@@ -1,5 +1,9 @@
-//! The drawings window on Windows: a layered frameless window (`UpdateLayeredWindow`) that input
-//! passes through. Lives in its own thread and follows the place of the shared window.
+//! The drawings window on Windows: a see-through frameless window that input passes through. Lives
+//! in its own thread and follows the place of the shared window.
+//!
+//! The picture is put into the window as usual and the system takes its opacity into account.
+//! `UpdateLayeredWindow` would be simpler, but the system refuses to keep such windows out of a
+//! capture, and viewers would see every drawing twice.
 
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -7,22 +11,25 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
+use windows::Win32::Foundation::{COLORREF, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::{
+    DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DwmEnableBlurBehindWindow,
+};
 use windows::Win32::Graphics::Gdi::{
-    AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
-    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, HDC,
-    HGDIOBJ, SelectObject,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleDC, CreateDIBSection,
+    CreateRectRgn, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HBITMAP, HDC, HGDIOBJ, ReleaseDC,
+    SRCCOPY, SelectObject,
 };
 use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GW_HWNDNEXT, GW_HWNDPREV,
     GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetTopWindow, GetWindow, GetWindowLongPtrW,
     GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, IsIconic, IsWindowVisible,
-    MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SetPropW, SetWindowDisplayAffinity, SetWindowPos, ShowWindow,
-    TranslateMessage, ULW_ALPHA, UPDATELAYEREDWINDOWINFO, UpdateLayeredWindowIndirect,
-    WDA_EXCLUDEFROMCAPTURE, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    LWA_ALPHA, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetLayeredWindowAttributes, SetPropW,
+    SetWindowDisplayAffinity, SetWindowPos, ShowWindow, TranslateMessage, WDA_EXCLUDEFROMCAPTURE,
+    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
+    WS_POPUP,
 };
 use windows::core::w;
 
@@ -111,10 +118,17 @@ fn run(first: Scene, rx: &mpsc::Receiver<Scene>) {
         };
         let visible = !empty && target_visible(&target);
         if let Some(c) = &canvas {
+            if drawn != Some(at) {
+                let (w, h) = (c.size.0 as i32, c.size.1 as i32);
+                // SAFETY: the place of our own window.
+                let _ = unsafe {
+                    SetWindowPos(hwnd, None, at.x, at.y, w, h, SWP_NOACTIVATE | SWP_NOZORDER)
+                };
+            }
             if drawn.is_none() {
-                c.show(hwnd, at, None);
-            } else if dirty.is_some() || drawn != Some(at) {
-                c.show(hwnd, at, dirty.as_ref());
+                c.show(hwnd, None);
+            } else if dirty.is_some() {
+                c.show(hwnd, dirty.as_ref());
             }
             drawn = Some(at);
         }
@@ -237,32 +251,30 @@ impl Canvas {
     }
 
     /// Give the picture to the window; `dirty`: only this part has changed.
-    fn show(&self, hwnd: HWND, at: POINT, dirty: Option<&RECT>) {
-        let size = SIZE {
-            cx: self.size.0 as i32,
-            cy: self.size.1 as i32,
-        };
-        let from = POINT::default();
-        let blend = BLENDFUNCTION {
-            BlendOp: AC_SRC_OVER as u8,
-            BlendFlags: 0,
-            SourceConstantAlpha: 255,
-            AlphaFormat: AC_SRC_ALPHA as u8,
-        };
-        let info = UPDATELAYEREDWINDOWINFO {
-            cbSize: size_of::<UPDATELAYEREDWINDOWINFO>() as u32,
-            pptDst: &at,
-            psize: &size,
-            hdcSrc: self.dc,
-            pptSrc: &from,
-            pblend: &blend,
-            dwFlags: ULW_ALPHA,
-            prcDirty: dirty.map_or(ptr::null(), ptr::from_ref),
-            ..Default::default()
-        };
-        // SAFETY: everything `info` points to lives until the end of the call; the window is ours.
+    fn show(&self, hwnd: HWND, dirty: Option<&RECT>) {
+        let (w, h) = (self.size.0 as i32, self.size.1 as i32);
+        let part = dirty.copied().unwrap_or(RECT {
+            left: 0,
+            top: 0,
+            right: w,
+            bottom: h,
+        });
+        let (x, y) = (part.left, part.top);
+        // SAFETY: both contexts are alive, the window is ours.
         unsafe {
-            let _ = UpdateLayeredWindowIndirect(hwnd, &info);
+            let to = GetDC(Some(hwnd));
+            let _ = BitBlt(
+                to,
+                x,
+                y,
+                part.right - x,
+                part.bottom - y,
+                Some(self.dc),
+                x,
+                y,
+                SRCCOPY,
+            );
+            ReleaseDC(Some(hwnd), to);
         }
     }
 }
@@ -311,8 +323,28 @@ fn create(topmost: bool) -> Option<HWND> {
             None,
             None,
         )
-        .inspect(|hwnd| not_full_screen(*hwnd))
+        .inspect(|hwnd| {
+            see_through(*hwnd);
+            not_full_screen(*hwnd);
+        })
         .ok()
+    }
+}
+
+/// The system shows the window as opaque as its pixels are.
+fn see_through(hwnd: HWND) {
+    // SAFETY: settings of our own window; the region is empty: nothing behind is blurred.
+    unsafe {
+        let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+        let region = CreateRectRgn(0, 0, -1, -1);
+        let blur = DWM_BLURBEHIND {
+            dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
+            fEnable: true.into(),
+            hRgnBlur: region,
+            ..Default::default()
+        };
+        let _ = DwmEnableBlurBehindWindow(hwnd, &blur);
+        let _ = DeleteObject(HGDIOBJ(region.0));
     }
 }
 
@@ -414,7 +446,7 @@ pub fn under_own(hwnd: HWND) -> HWND {
 
 #[cfg(test)]
 mod tests {
-    use windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
+    use windows::Win32::Graphics::Gdi::GetPixel;
     use windows::Win32::UI::WindowsAndMessaging::{
         FindWindowW, SetForegroundWindow, WDA_NONE, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
     };
@@ -507,6 +539,8 @@ mod tests {
         let target = Target::Window(hwnd.0 as isize);
         let r = input::windows::rect(&target).unwrap_or_default();
         let size = ((r.right - r.left) as u32, (r.bottom - r.top) as u32);
+        let bare = (r.left + 170, r.top + 170);
+        let before = pixel(bare.0, bare.1);
         assert!(show(target, layer(size, 100, 100, RED_PIXEL, false)));
         assert!(show(target, layer(size, 200, 200, RED_PIXEL, false)));
         wait(500);
@@ -519,6 +553,13 @@ mod tests {
             RED,
             "the second part is not over the window"
         );
+        assert_eq!(seen(bare.0, bare.1), before, "nothing is drawn there");
+        // Half of a black pixel over what is under it.
+        assert!(show(target, layer(size, 150, 150, [0, 0, 0, 128], false)));
+        wait(200);
+        let half = seen(bare.0, bare.1);
+        println!("== under the window {before:06x}, through a half {half:06x}");
+        assert!((half & 0xff).abs_diff((before & 0xff) / 2) < 4);
         assert!(show(target, layer(size, 100, 100, [0; 4], false)));
         wait(200);
         assert_ne!(seen(a.0, a.1), RED, "erased");
