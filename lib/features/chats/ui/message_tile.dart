@@ -468,13 +468,15 @@ class MessageTile extends ConsumerWidget {
               child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
             ),
       hoverAction: reactable
-          ? AppReactionButton(
-              emojis: {favoriteReaction, ...quickReactions}.toList(),
+          ? ({required down}) => AppReactionButton(
+              down: down,
+              emojis: _cornerReactions,
               onPicked: (key) => _react(context, ref, key),
               moreTooltip: l.msgReactMore,
               onMore: () => _react(context, ref, null),
             )
           : null,
+      hoverSize: (closed: AppReactionButton.small, open: AppReactionButton.heightOf(_cornerReactions.length)),
       onTap: tapToSelect,
       onMenu: (at) => selecting
           ? SelectedMessages(ref, room!).menu(context, at, item)
@@ -506,6 +508,9 @@ class MessageTile extends ConsumerWidget {
     );
   }
 }
+
+/// Of the button at the corner of a message.
+final _cornerReactions = {favoriteReaction, ...quickReactions}.toList();
 
 /// The value of "Other reactions" in the quick row.
 const _moreReactions = '+';

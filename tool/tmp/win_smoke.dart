@@ -14,7 +14,9 @@ import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 final _dir = Platform.environment['KOKSHA_PHASES']!;
-void _say(String s) => File('$_dir\\log.txt').writeAsStringSync('${DateTime.now().toIso8601String().substring(14, 23)} $s\n', mode: FileMode.append, flush: true);
+void _say(String s) => File(
+  '$_dir\\log.txt',
+).writeAsStringSync('${DateTime.now().toIso8601String().substring(14, 23)} $s\n', mode: FileMode.append, flush: true);
 Future<void> _pause(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
 Future<void> _phase(String s, [int ms = 6000]) async {
   _say('PHASE $s');
@@ -34,7 +36,9 @@ Future<void> _run(ProviderContainer c) async {
     popups.add(payload: '!${n++}', address: '', title: 'Anna', text: when);
     await _pause(1500);
     final o = c.read(appWindowsProvider).where((o) => o.target == const PopupWindowTarget()).firstOrNull;
-    _say('$when: open ${o != null} lifecycle ${WidgetsBinding.instance.lifecycleState} frames ${WidgetsBinding.instance.framesEnabled} views ${WidgetsBinding.instance.platformDispatcher.views.map((v) => v.physicalSize).join(' ')}');
+    _say(
+      '$when: open ${o != null} lifecycle ${WidgetsBinding.instance.lifecycleState} frames ${WidgetsBinding.instance.framesEnabled} views ${WidgetsBinding.instance.platformDispatcher.views.map((v) => v.physicalSize).join(' ')}',
+    );
     await _phase('popup $when', 3500);
     popups.clear();
     await _pause(1500);
@@ -106,9 +110,11 @@ Future<void> main() async {
         ),
       ),
     );
-    unawaited(_run(c).catchError((Object e) => _say('error $e')).whenComplete(() async {
-      await _phase('end', 500);
-      exit(0);
-    }));
+    unawaited(
+      _run(c).catchError((Object e) => _say('error $e')).whenComplete(() async {
+        await _phase('end', 500);
+        exit(0);
+      }),
+    );
   }, (e, _) => _say('error $e'));
 }
