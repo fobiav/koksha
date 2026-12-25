@@ -298,7 +298,7 @@ final micLowCutSetting = ToggleSetting(
   section: SettingsSection.calls,
   title: (l) => l.settingHighPass,
   description: (l) => l.settingHighPassDescription,
-  defaultValue: false,
+  defaultValue: true,
   visible: () => isWindows,
 );
 final micLowCutHzSetting = _knob('high_pass_hz', (l) => l.rackFrequency, 100, 40, 300, _hz, ratio: true);

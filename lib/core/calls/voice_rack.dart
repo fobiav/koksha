@@ -117,7 +117,7 @@ T _valueIn<T extends Object>(RackValues values, Setting<T> s) => (values[s] ?? s
 
 /// Presets that come with the app.
 enum FactoryPreset {
-  /// Nothing but the limiter: a clean start for own tuning.
+  /// Nothing but the low cut and the limiter: a clean start for own tuning.
   clean,
 
   /// The voice as it is, slightly evened out.
