@@ -71,7 +71,7 @@ function Shot($h, $what) {
   $o = New-Object Drawing.Bitmap $s, $s; $k = 0
   foreach ($at in @(@(($r.L-13), ($r.T-13)), @(($r.Rr-13), ($r.T-13)), @(($r.L-13), ($r.B-13)), @(($r.Rr-13), ($r.B-13)))) {
     $q = [Drawing.Graphics]::FromImage($o); $q.CopyFromScreen($at[0], $at[1], 0, 0, $o.Size); $q.Dispose()
-    if ($k -eq 0) { $row = (0..25 | % { $o.GetPixel($_, 25).Name.Substring(2) }) -join ' '; echo "  left $row"; $row = (0..25 | % { $o.GetPixel(25, $_).Name.Substring(2) }) -join ' '; echo "  top  $row" }
+    if ($k -eq 0) { $row = (0..25 | % { '{0:x6}' -f ($o.GetPixel($_, 25).ToArgb() -band 0xffffff) }) -join ' '; echo "  left $row"; $row = (0..25 | % { '{0:x6}' -f ($o.GetPixel(25, $_).ToArgb() -band 0xffffff) }) -join ' '; echo "  top  $row" }
     $g.DrawImage($o, (New-Object Drawing.Rectangle ($k*($s*$z+4)), 0, ($s*$z), ($s*$z))); $k++ }
   $m = New-Object IO.MemoryStream; $p.Save($m, [Drawing.Imaging.ImageFormat]::Png)
   $script:n++; echo "SHOT $script:n $what"; echo ("PNG $script:n " + [Convert]::ToBase64String($m.ToArray()))
