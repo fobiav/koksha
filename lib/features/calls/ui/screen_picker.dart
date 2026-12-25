@@ -23,7 +23,10 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   // The last choice could have been made with another graphics card.
   final store = ref.read(settingsProvider.notifier);
-  if (!codecs.contains(store.valueOf(screenCodecSetting))) store.set(screenCodecSetting, codecs.first);
+  final codec = store.valueOf(screenCodecSetting);
+  if (codec != ScreenCodec.auto && !codecs.contains(codec)) store.set(screenCodecSetting, ScreenCodec.auto);
+  // It is tried once and that takes a moment: by the time the source is chosen it is ready.
+  ref.read(cardEncoderProvider)().ignore();
   final engine = ctl.engine;
   if (engine == null) return;
   final now = ref.read(activeCallProvider)?.sharedId;
@@ -226,13 +229,21 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
                     value: codec,
                     options: [
                       for (final c in ScreenCodec.values)
-                        (c, widget.codecs.contains(c) ? c.label : l.screenCodecMissing(c.label)),
+                        (
+                          c,
+                          c == ScreenCodec.auto
+                              ? l.screenCodecAuto
+                              : widget.codecs.contains(c)
+                              ? c.label
+                              : l.screenCodecMissing(c.label),
+                        ),
                     ],
                     onChanged: (v) {
-                      if (widget.codecs.contains(v)) store.set(screenCodecSetting, v);
+                      if (v == ScreenCodec.auto || widget.codecs.contains(v)) store.set(screenCodecSetting, v);
                     },
                   ),
                   switch (codec) {
+                    ScreenCodec.auto => l.screenCodecAutoNote,
                     ScreenCodec.vp9 => l.screenCodecVp9Note,
                     ScreenCodec.av1 => l.screenCodecAv1Note,
                     ScreenCodec.h264 => l.screenCodecH264Note,

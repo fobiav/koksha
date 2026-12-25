@@ -154,17 +154,26 @@ class _FlutterWindow implements NativeWindow {
 
 wm.Window? _main;
 
+/// The main window; asked for the first time while there are no others.
+wm.Window? mainWindow() => _main ??= wm.WindowManager.instance.getCurrent();
+
 /// The system window in which [context] is drawn.
 wm.Window? nativeWindowAt(BuildContext context) {
   final controller = nativeWindowsEnabled ? fw.WindowScope.maybeOf(context) : null;
   return controller is fw.WindowController ? nativeWindowOf(controller) : _main;
 }
 
+/// Whether anything of the window with [context] can be on the screen: not minimised and not in the
+/// tray. `true` when it is not known.
+bool windowSeenAt(BuildContext context) {
+  final window = isDesktop ? nativeWindowAt(context) : null;
+  return window == null || (window.isVisible && !window.isMinimized);
+}
+
 /// Removes the system title bar of the main window.
 ({WindowFrame frame, void Function() dispose})? mainWindowFrame() {
-  final window = wm.WindowManager.instance.getCurrent();
+  final window = mainWindow();
   if (window == null) return null;
-  _main = window;
   final frame = _Frame(window, main: true);
   return (frame: frame, dispose: frame.dispose);
 }

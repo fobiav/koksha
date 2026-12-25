@@ -31,6 +31,7 @@ mod crash;
 pub mod crypto;
 pub mod deploy;
 pub mod e2ee;
+pub mod encoder;
 pub mod error;
 pub mod ext;
 pub mod host;

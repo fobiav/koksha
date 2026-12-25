@@ -3155,7 +3155,14 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get screenCodecVp9Note => 'いちばんのおすすめ：同じ通信量でより鮮明です。';
+  String get screenCodecAuto => '自動';
+
+  @override
+  String get screenCodecAutoNote =>
+      '対応していればグラフィックボードで処理し、負担が最も軽くなります。非対応ならVP9です。';
+
+  @override
+  String get screenCodecVp9Note => '同じ通信量で鮮明ですが、CPUに負担がかかります。';
 
   @override
   String get screenCodecAv1Note =>
@@ -3163,7 +3170,7 @@ class L10nJa extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'グラフィックボードで処理：負担が最も軽く、ゲームに向きます。映像は少しやわらかくなります。';
+      '対応していればグラフィックボードで処理：負担が最も軽く、ゲームに向きます。映像は少しやわらかくなります。';
 
   @override
   String get screenCodecVp8Note => '互換性は最高ですが、鮮明さは最も低くなります。他で動かないときに。';

@@ -420,11 +420,15 @@ final screenQualitySetting = ChoiceSetting<ScreenQuality>(
 );
 
 final screenCodecSetting = ChoiceSetting<ScreenCodec>(
-  key: 'calls.screen_codec',
+  // Not `calls.screen_codec`: there was no choice by itself, and everyone
+  // begins with it.
+  key: 'calls.stream_codec',
   section: SettingsSection.calls,
   title: (l) => l.screenCodecTitle,
-  defaultValue: ScreenCodec.vp9,
-  options: [for (final c in ScreenCodec.values) SettingOption(c, (_) => c.label)],
+  defaultValue: ScreenCodec.auto,
+  options: [
+    for (final c in ScreenCodec.values) SettingOption(c, (l) => c == ScreenCodec.auto ? l.screenCodecAuto : c.label),
+  ],
 );
 
 final cameraQualitySetting = ChoiceSetting<CameraQuality>(

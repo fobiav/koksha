@@ -18,6 +18,7 @@ import '../platform.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../update/update.dart';
+import '../windows/native_windows.dart' show mainWindow;
 import '../windows/windows.dart';
 import 'close_button.dart';
 
@@ -47,7 +48,7 @@ class DesktopShell {
 
   void start() {
     final l = texts();
-    _window = WindowManager.instance.getCurrent();
+    _window = mainWindow();
     _window?.minimumSize = mainWindowMinimum.toNative();
     if (_window case final w?) onCloseButton(w, keep: () => !_quitting && closeToTray(), hide: w.hide);
 

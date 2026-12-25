@@ -3244,7 +3244,15 @@ class L10nFr extends L10n {
   }
 
   @override
-  String get screenCodecVp9Note => 'Le meilleur choix : net à débit égal.';
+  String get screenCodecAuto => 'Auto';
+
+  @override
+  String get screenCodecAutoNote =>
+      'La carte graphique encode si elle le peut : le plus léger pour l\'ordinateur. Sinon, VP9.';
+
+  @override
+  String get screenCodecVp9Note =>
+      'Net à débit égal, mais sollicite le processeur.';
 
   @override
   String get screenCodecAv1Note =>
@@ -3252,7 +3260,7 @@ class L10nFr extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'Encodé par la carte graphique : le plus léger pour l\'ordinateur, bon pour les jeux. L\'image est un peu plus douce.';
+      'Encodé par la carte graphique si elle le peut : le plus léger pour l\'ordinateur, bon pour les jeux. L\'image est un peu plus douce.';
 
   @override
   String get screenCodecVp8Note =>

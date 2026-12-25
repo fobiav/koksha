@@ -128,6 +128,11 @@ class FakeEngine implements CallEngine {
   @override
   Widget? screenOf(String identity, {Widget? over}) => over;
 
+  String? keptScreen;
+
+  @override
+  void keepScreen(String? identity) => keptScreen = identity;
+
   @override
   ScreenTracks? screenTracks(String identity) => ScreenTracks('v:$identity', sound: 'a:$identity');
 

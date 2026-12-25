@@ -5834,10 +5834,22 @@ abstract class L10n {
   /// **'{name} (not supported)'**
   String screenCodecMissing(String name);
 
+  /// No description provided for @screenCodecAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get screenCodecAuto;
+
+  /// No description provided for @screenCodecAutoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The graphics card encodes if it can, which is the lightest for the computer. Otherwise VP9.'**
+  String get screenCodecAutoNote;
+
   /// No description provided for @screenCodecVp9Note.
   ///
   /// In en, this message translates to:
-  /// **'The best default: sharp at the same bandwidth.'**
+  /// **'Sharp at the same bandwidth, but loads the processor.'**
   String get screenCodecVp9Note;
 
   /// No description provided for @screenCodecAv1Note.
@@ -5849,7 +5861,7 @@ abstract class L10n {
   /// No description provided for @screenCodecH264Note.
   ///
   /// In en, this message translates to:
-  /// **'Encoded by the graphics card: lightest on the computer, good for games. The picture is slightly softer.'**
+  /// **'Encoded by the graphics card if it can: lightest on the computer, good for games. The picture is slightly softer.'**
   String get screenCodecH264Note;
 
   /// No description provided for @screenCodecVp8Note.

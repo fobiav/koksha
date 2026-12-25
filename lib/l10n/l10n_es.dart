@@ -3232,8 +3232,15 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Automático';
+
+  @override
+  String get screenCodecAutoNote =>
+      'Codifica la tarjeta gráfica si puede: es lo más ligero para el ordenador. Si no, VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'La mejor opción: nítido con el mismo ancho de banda.';
+      'Nítido con el mismo ancho de banda, pero carga el procesador.';
 
   @override
   String get screenCodecAv1Note =>
@@ -3241,7 +3248,7 @@ class L10nEs extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'Lo codifica la tarjeta gráfica: es el más ligero para el ordenador y bueno para juegos. La imagen es algo más suave.';
+      'Lo codifica la tarjeta gráfica si puede: es el más ligero para el ordenador y bueno para juegos. La imagen es algo más suave.';
 
   @override
   String get screenCodecVp8Note =>

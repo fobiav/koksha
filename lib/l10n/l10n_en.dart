@@ -3221,8 +3221,15 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Auto';
+
+  @override
+  String get screenCodecAutoNote =>
+      'The graphics card encodes if it can, which is the lightest for the computer. Otherwise VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'The best default: sharp at the same bandwidth.';
+      'Sharp at the same bandwidth, but loads the processor.';
 
   @override
   String get screenCodecAv1Note =>
@@ -3230,7 +3237,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'Encoded by the graphics card: lightest on the computer, good for games. The picture is slightly softer.';
+      'Encoded by the graphics card if it can: lightest on the computer, good for games. The picture is slightly softer.';
 
   @override
   String get screenCodecVp8Note =>

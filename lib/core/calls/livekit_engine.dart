@@ -16,8 +16,10 @@ import '../platform.dart';
 import '../rust/bridge/api/input.dart' as bridge;
 import '../rust/bridge/api/voices.dart' as voices;
 import '../settings/setting.dart' show MediaKind;
+import '../windows/window_seen.dart';
 import 'call_engine.dart';
 import 'call_stats.dart';
+import 'own_screen.dart';
 import 'phone_call.dart';
 import 'stereo_voice.dart';
 import 'voice_place.dart';
@@ -715,7 +717,7 @@ class LiveKitEngine implements CallEngine {
     } catch (_) {
       // The plugin cannot tell, so all of them are offered.
     }
-    return ScreenCodec.values.toSet();
+    return ScreenCodec.values.toSet()..remove(ScreenCodec.auto);
   }
 
   /// What the own stream shows now.
@@ -1276,8 +1278,11 @@ class LiveKitEngine implements CallEngine {
   Widget? _camera(String identity, {required bool mirror}) {
     final track = _video(identity, lk.TrackSource.camera);
     if (track == null) return null;
-    final view = lk.VideoTrackRenderer(
-      track,
+    final view = _TrackView(
+      key: ValueKey(track.sid),
+      engine: this,
+      identity: identity,
+      track: track,
       fit: lk.VideoViewFit.cover,
       mirrorMode: mirror ? lk.VideoViewMirrorMode.mirror : lk.VideoViewMirrorMode.off,
     );
@@ -1309,8 +1314,60 @@ class LiveKitEngine implements CallEngine {
   @override
   Widget? screenOf(String identity, {Widget? over}) => switch (_video(identity, lk.TrackSource.screenShareVideo)) {
     null => null,
-    final track => _ScreenView(key: ValueKey(track.sid), track: track, over: over),
+    final track when isDesktop && track is lk.LocalVideoTrack => OwnScreen(
+      key: ValueKey(track.sid),
+      track: track,
+      over: over,
+    ),
+    final track => _TrackView(key: ValueKey(track.sid), engine: this, identity: identity, track: track, over: over),
   };
+
+  String? _keptScreen;
+
+  @override
+  void keepScreen(String? identity) {
+    _keptScreen = identity;
+    _pauseUnseen();
+  }
+
+  /// Everything that shows someone's video now.
+  final _views = <_TrackViewState>{};
+
+  /// Videos paused here at least once. LiveKit itself pauses what has no view at all, but after the
+  /// first order from outside it leaves the video to us for good.
+  final _managed = <lk.RemoteTrackPublication>{};
+  Timer? _pausing;
+
+  /// The server does not send a video that only hidden windows show. It returns at once and stops
+  /// a moment later: views move from place to place, and a quick look at the desktop is nothing.
+  void _pauseUnseen({bool now = false}) {
+    var later = false;
+    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
+      for (final pub in p.videoTrackPublications) {
+        final track = pub.track;
+        if (track == null) continue;
+        final views = _views.where((v) => v.widget.track == track);
+        final seen = views.any((v) => v.windowSeen);
+        final kept = pub.source == lk.TrackSource.screenShareVideo && _keptScreen == p.identity;
+        if (!_managed.contains(pub) && !kept && (seen || views.isEmpty)) continue;
+        if (seen || kept) {
+          _managed.add(pub);
+          unawaited(pub.enable());
+        } else if (now) {
+          _managed.add(pub);
+          unawaited(pub.disable());
+        } else {
+          later = true;
+        }
+      }
+    }
+    if (later) {
+      _pausing ??= Timer(const Duration(seconds: 1), () {
+        _pausing = null;
+        _pauseUnseen(now: true);
+      });
+    }
+  }
 
   @override
   ScreenTracks? screenTracks(String identity) {
@@ -1342,25 +1399,57 @@ class LiveKitEngine implements CallEngine {
   }
 }
 
-/// The whole shared screen and a layer of drawings exactly over its picture.
-class _ScreenView extends StatefulWidget {
-  const _ScreenView({super.key, required this.track, this.over});
+/// A video of a participant and a layer of drawings exactly over its picture.
+class _TrackView extends StatefulWidget {
+  const _TrackView({
+    super.key,
+    required this.engine,
+    required this.identity,
+    required this.track,
+    this.fit = lk.VideoViewFit.contain,
+    this.mirrorMode = lk.VideoViewMirrorMode.off,
+    this.over,
+  });
 
+  final LiveKitEngine engine;
+  final String identity;
   final lk.VideoTrack track;
+  final lk.VideoViewFit fit;
+  final lk.VideoViewMirrorMode mirrorMode;
   final Widget? over;
 
   @override
-  State<_ScreenView> createState() => _ScreenViewState();
+  State<_TrackView> createState() => _TrackViewState();
 }
 
-class _ScreenViewState extends State<_ScreenView> {
+class _TrackViewState extends State<_TrackView> with WindowSeen {
   final _renderer = rtc.RTCVideoRenderer();
   late final Future<void> _ready = _renderer.initialize();
 
   @override
+  void initState() {
+    super.initState();
+    widget.engine._views.add(this);
+    widget.engine._pauseUnseen();
+  }
+
+  @override
   void dispose() {
+    widget.engine._views.remove(this);
+    widget.engine._pauseUnseen();
     unawaited(_ready.whenComplete(_renderer.dispose));
     super.dispose();
+  }
+
+  /// Every frame given to the picture makes the video card draw the window, even a hidden one.
+  @override
+  void onWindowSeen(bool seen) {
+    widget.engine._pauseUnseen();
+    unawaited(
+      _ready.then((_) {
+        if (mounted) _renderer.srcObject = windowSeen ? widget.track.mediaStream : null;
+      }),
+    );
   }
 
   @override
@@ -1368,20 +1457,27 @@ class _ScreenViewState extends State<_ScreenView> {
     future: _ready,
     builder: (context, ready) {
       if (ready.connectionState != ConnectionState.done || ready.hasError) return const SizedBox.expand();
+      final video = lk.VideoTrackRenderer(
+        widget.track,
+        cachedRenderer: _renderer,
+        fit: widget.fit,
+        mirrorMode: widget.mirrorMode,
+      );
+      final over = widget.over;
+      if (over == null) return video;
       return Stack(
         fit: StackFit.expand,
         children: [
-          lk.VideoTrackRenderer(widget.track, cachedRenderer: _renderer, mirrorMode: lk.VideoViewMirrorMode.off),
-          if (widget.over case final over?)
-            ValueListenableBuilder(
-              valueListenable: _renderer,
-              builder: (_, video, child) => video.width == 0 || video.height == 0
-                  ? const SizedBox.shrink()
-                  : Center(
-                      child: AspectRatio(aspectRatio: video.aspectRatio, child: child),
-                    ),
-              child: over,
-            ),
+          video,
+          ValueListenableBuilder(
+            valueListenable: _renderer,
+            builder: (_, video, child) => video.width == 0 || video.height == 0
+                ? const SizedBox.shrink()
+                : Center(
+                    child: AspectRatio(aspectRatio: video.aspectRatio, child: child),
+                  ),
+            child: over,
+          ),
         ],
       );
     },

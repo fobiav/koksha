@@ -3129,14 +3129,20 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get screenCodecVp9Note => '最佳选择：相同带宽下更清晰。';
+  String get screenCodecAuto => '自动';
+
+  @override
+  String get screenCodecAutoNote => '显卡支持时由显卡编码，对电脑负担最小。否则使用 VP9。';
+
+  @override
+  String get screenCodecVp9Note => '相同带宽下更清晰，但占用处理器。';
 
   @override
   String get screenCodecAv1Note =>
       '最清晰，但处理器负担大。适合高性能电脑和 RTX 40、RX 7000、Intel Arc 显卡。';
 
   @override
-  String get screenCodecH264Note => '由显卡编码：对电脑负担最小，适合游戏。画面略微柔和。';
+  String get screenCodecH264Note => '显卡支持时由显卡编码：对电脑负担最小，适合游戏。画面略微柔和。';
 
   @override
   String get screenCodecVp8Note => '兼容性最好，但清晰度最低。其他都不行时使用。';

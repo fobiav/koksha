@@ -3223,8 +3223,15 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Авто';
+
+  @override
+  String get screenCodecAutoNote =>
+      'Кодирует видеокарта, если умеет: так компьютеру легче всего. Если нет, то VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'Лучший выбор по умолчанию: чётко при том же трафике.';
+      'Чётко при том же трафике, но нагружает процессор.';
 
   @override
   String get screenCodecAv1Note =>
@@ -3232,7 +3239,7 @@ class L10nRu extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'Кодирует видеокарта: меньше всего грузит компьютер, хорошо для игр. Картинка чуть мыльнее.';
+      'Кодирует видеокарта, если умеет: меньше всего грузит компьютер, хорошо для игр. Картинка чуть мыльнее.';
 
   @override
   String get screenCodecVp8Note =>

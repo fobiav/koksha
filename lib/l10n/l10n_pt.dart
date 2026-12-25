@@ -3228,8 +3228,15 @@ class L10nPt extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Automático';
+
+  @override
+  String get screenCodecAutoNote =>
+      'A placa de vídeo codifica, se puder: é o mais leve para o computador. Senão, VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'A melhor escolha: nítido com a mesma banda.';
+      'Nítido com a mesma banda, mas carrega o processador.';
 
   @override
   String get screenCodecAv1Note =>
@@ -3237,7 +3244,7 @@ class L10nPt extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'Codificado pela placa de vídeo: o mais leve para o computador, bom para jogos. A imagem é um pouco mais suave.';
+      'Codificado pela placa de vídeo, se puder: o mais leve para o computador, bom para jogos. A imagem é um pouco mais suave.';
 
   @override
   String get screenCodecVp8Note =>

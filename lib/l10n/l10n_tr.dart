@@ -3221,7 +3221,15 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get screenCodecVp9Note => 'En iyi seçim: aynı veri hızında daha net.';
+  String get screenCodecAuto => 'Otomatik';
+
+  @override
+  String get screenCodecAutoNote =>
+      'Yapabiliyorsa ekran kartı kodlar: bilgisayar için en hafifi. Yoksa VP9.';
+
+  @override
+  String get screenCodecVp9Note =>
+      'Aynı veri hızında net, ama işlemciyi yorar.';
 
   @override
   String get screenCodecAv1Note =>
@@ -3229,7 +3237,7 @@ class L10nTr extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'Ekran kartı kodlar: bilgisayar için en hafifi, oyunlar için iyi. Görüntü biraz daha yumuşaktır.';
+      'Yapabiliyorsa ekran kartı kodlar: bilgisayar için en hafifi, oyunlar için iyi. Görüntü biraz daha yumuşaktır.';
 
   @override
   String get screenCodecVp8Note =>

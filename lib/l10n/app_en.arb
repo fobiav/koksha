@@ -1868,9 +1868,11 @@
       }
     }
   },
-  "screenCodecVp9Note": "The best default: sharp at the same bandwidth.",
+  "screenCodecAuto": "Auto",
+  "screenCodecAutoNote": "The graphics card encodes if it can, which is the lightest for the computer. Otherwise VP9.",
+  "screenCodecVp9Note": "Sharp at the same bandwidth, but loads the processor.",
   "screenCodecAv1Note": "The sharpest, but heavy on the processor. For powerful computers and RTX 40, RX 7000, Intel Arc cards.",
-  "screenCodecH264Note": "Encoded by the graphics card: lightest on the computer, good for games. The picture is slightly softer.",
+  "screenCodecH264Note": "Encoded by the graphics card if it can: lightest on the computer, good for games. The picture is slightly softer.",
   "screenCodecVp8Note": "The most compatible but the softest. If nothing else works.",
   "screenVideoPause": "Turn picture off",
   "screenVideoResume": "Turn picture on",

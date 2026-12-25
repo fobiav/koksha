@@ -3225,8 +3225,15 @@ class L10nUk extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Авто';
+
+  @override
+  String get screenCodecAutoNote =>
+      'Кодує відеокарта, якщо вміє: так комп\'ютеру найлегше. Якщо ні, то VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'Найкращий вибір: чітко за тієї самої швидкості.';
+      'Чітко за тієї самої швидкості, але навантажує процесор.';
 
   @override
   String get screenCodecAv1Note =>
@@ -3234,7 +3241,7 @@ class L10nUk extends L10n {
 
   @override
   String get screenCodecH264Note =>
-      'Кодує відеокарта: найлегше для комп\'ютера, добре для ігор. Картинка трохи м\'якша.';
+      'Кодує відеокарта, якщо вміє: найлегше для комп\'ютера, добре для ігор. Картинка трохи м\'якша.';
 
   @override
   String get screenCodecVp8Note =>
