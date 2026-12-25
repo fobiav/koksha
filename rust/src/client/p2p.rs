@@ -178,7 +178,7 @@ impl Client {
     }
 
     /// Without STUN only connections inside the own network remain.
-    async fn stun(&self) -> Vec<String> {
+    pub async fn stun(&self) -> Vec<String> {
         self.server_info().await.map(|i| i.stun).unwrap_or_default()
     }
 

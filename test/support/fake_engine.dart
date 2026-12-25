@@ -168,6 +168,22 @@ class FakeEngine implements CallEngine {
 
   bool screenCursor = true;
 
+  bool? directAllowed;
+  final direct = StreamController<({String? to, Map<String, Object?> message})>.broadcast();
+  final directHeard = <(String, Map<String, Object?>)>[];
+
+  @override
+  Set<String> directViewers = const {};
+
+  @override
+  void allowDirect(bool on, {required List<String> stun}) => directAllowed = on;
+
+  @override
+  void directMessage(String from, Map<String, Object?> message) => directHeard.add((from, message));
+
+  @override
+  Stream<({String? to, Map<String, Object?> message})> get directMessages => direct.stream;
+
   int? speed;
   String? limitedBy;
   final arrivals = <String, ScreenArrival>{};
@@ -246,6 +262,8 @@ class FakeEngine implements CallEngine {
         speaking: p.speaking,
         local: p.local,
         quality: p.quality,
+        directWay: p.directWay,
+        direct: p.direct,
         watching: p.local || watched[p.identity] == ScreenWatch.full,
         listening:
             !p.local &&

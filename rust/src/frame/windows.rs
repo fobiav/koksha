@@ -2,12 +2,15 @@ use std::cell::{Cell, RefCell};
 
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
-    DWMNCRP_ENABLED, DWMNCRP_USEWINDOWSTYLE, DWMWA_NCRENDERING_POLICY,
-    DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
+    DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMNCRP_DISABLED, DWMNCRP_ENABLED,
+    DWMNCRP_USEWINDOWSTYLE, DWMWA_NCRENDERING_POLICY, DWMWA_WINDOW_CORNER_PREFERENCE,
+    DWMWCP_DONOTROUND, DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea,
+    DwmSetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::{
-    ClientToScreen, GetMonitorInfoW, GetWindowRgnBox, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-    MonitorFromRect, RGN_ERROR, ScreenToClient, SetWindowRgn,
+    ClientToScreen, CreateRectRgn, DeleteObject, GetMonitorInfoW, GetWindowRgnBox,
+    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, RGN_ERROR, ScreenToClient,
+    SetWindowRgn,
 };
 use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
 use windows::Win32::UI::Controls::MARGINS;
@@ -69,6 +72,39 @@ fn frame_of(hwnd: HWND) -> Option<&'static Frame> {
     // SAFETY: the property is set by `own` to a `Frame` that lives until the window is destroyed.
     // Everything about a window happens on its thread, and nothing keeps the reference.
     unsafe { GetPropW(hwnd, FRAME).0.cast::<Frame>().as_ref() }
+}
+
+/// The compositor mixes what is drawn in the window with what is behind it once it is asked to blur
+/// that; the area to blur is empty.
+pub fn clear(window: i64) {
+    let hwnd = handle(window);
+    // SAFETY: as in `own`; the region is ours and lives until it is deleted here.
+    unsafe {
+        let nowhere = CreateRectRgn(0, 0, -1, -1);
+        let blur = DWM_BLURBEHIND {
+            dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
+            fEnable: true.into(),
+            hRgnBlur: nowhere,
+            ..Default::default()
+        };
+        let _ = DwmEnableBlurBehindWindow(hwnd, &blur);
+        let _ = DeleteObject(nowhere.into());
+        // The cards have shadows and corners of their own (the corners matter to Windows 11 only).
+        let policy = DWMNCRP_DISABLED;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_NCRENDERING_POLICY,
+            std::ptr::from_ref(&policy).cast(),
+            size_of_val(&policy) as u32,
+        );
+        let corners = DWMWCP_DONOTROUND;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            std::ptr::from_ref(&corners).cast(),
+            size_of_val(&corners) as u32,
+        );
+    }
 }
 
 pub fn own(window: i64, whole: bool) {

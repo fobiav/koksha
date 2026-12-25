@@ -28,6 +28,9 @@ class L10nFr extends L10n {
   String get fieldShowPassword => 'Afficher ou masquer le mot de passe';
 
   @override
+  String get fieldClear => 'Effacer';
+
+  @override
   String get back => 'Retour';
 
   @override
@@ -3210,15 +3213,6 @@ class L10nFr extends L10n {
   String get screenSoundWindow => 'Son : seulement ce programme.';
 
   @override
-  String get screenModeBothShort => 'Tout';
-
-  @override
-  String get screenModeVideoShort => 'Vidéo';
-
-  @override
-  String get screenModeSoundShort => 'Son';
-
-  @override
   String get screenVideoOnlyNote =>
       'Les spectateurs n\'entendront pas l\'ordinateur.';
 
@@ -3333,6 +3327,56 @@ class L10nFr extends L10n {
   @override
   String get streamSlowViewer =>
       'Qualité réduite : un spectateur a une connexion lente';
+
+  @override
+  String get streamSlowServer =>
+      'Le serveur d\'appel est occupé par d\'autres diffusions';
+
+  @override
+  String get settingDirectStreams => 'Diffusions directes';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      'Dans les appels personnels et les groupes de 5 personnes au plus, la diffusion va de personne à personne, sans passer par le serveur. Les participants voient les adresses IP des autres.';
+
+  @override
+  String get settingDirectStreamsBig =>
+      'Directes aussi sur les serveurs et dans les grands groupes';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      'Les autres, même inconnus, verront votre adresse IP, et chaque spectateur charge l\'envoi de celui qui partage.';
+
+  @override
+  String get directTitle => 'Chemin';
+
+  @override
+  String get directWay => 'Directement';
+
+  @override
+  String get directServer => 'Par le serveur';
+
+  @override
+  String get directWayNote => 'Sans le serveur, jusqu\'à 4 spectateurs.';
+
+  @override
+  String get directServerNote => 'Les adresses IP restent cachées.';
+
+  @override
+  String get directShareTitle => 'Diffuser directement ?';
+
+  @override
+  String directShareText(int speed) {
+    return 'Les spectateurs verront votre adresse IP et vous les leurs. Chaque spectateur prend jusqu\'à $speed Mbit/s de votre envoi.';
+  }
+
+  @override
+  String get directWatchTitle => 'Regarder directement ?';
+
+  @override
+  String directWatchText(String name) {
+    return '$name diffuse directement, sans le serveur. Vous verrez chacun l\'adresse IP de l\'autre.';
+  }
 
   @override
   String get screenVideoOffByMe => 'Vous avez coupé l\'image du partage';

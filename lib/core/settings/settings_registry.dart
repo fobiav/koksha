@@ -441,6 +441,24 @@ final cardDecodingSetting = ToggleSetting(
   visible: () => isWindows,
 );
 
+/// In calls of two and small groups streams go past the call server.
+final directStreamsSetting = ToggleSetting(
+  key: 'calls.direct_streams',
+  section: SettingsSection.calls,
+  title: (l) => l.settingDirectStreams,
+  description: (l) => l.settingDirectStreamsDescription,
+  defaultValue: true,
+);
+
+/// The same in spaces and big groups, where people may not know each other.
+final directStreamsBigSetting = ToggleSetting(
+  key: 'calls.direct_streams_big',
+  section: SettingsSection.calls,
+  title: (l) => l.settingDirectStreamsBig,
+  description: (l) => l.settingDirectStreamsBigDescription,
+  defaultValue: false,
+);
+
 final cameraQualitySetting = ChoiceSetting<CameraQuality>(
   key: 'calls.camera_quality',
   section: SettingsSection.calls,
@@ -590,6 +608,8 @@ final List<Setting<Object>> appSettings = [
   micLowCutSetting,
   micGainSetting,
   cardDecodingSetting,
+  directStreamsSetting,
+  directStreamsBigSetting,
   voiceRackSetting,
   ...drawHotkeySettings.values,
   closeToTraySetting,

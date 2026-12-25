@@ -18,7 +18,7 @@ import 'package:window_manager/windowing.dart';
 
 import '../log.dart';
 import '../platform.dart';
-import '../rust/bridge/api/app.dart' show mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
+import '../rust/bridge/api/app.dart' show clearWindow, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -54,7 +54,11 @@ class FlutterWindowBackend implements WindowBackend {
         native.show();
       });
     }
-    return _FlutterWindow(controller, options.frameless || native == null || !isWindows ? null : _Frame(native));
+    return _FlutterWindow(
+      controller,
+      options.frameless || native == null || !isWindows ? null : _Frame(native),
+      edge: options.clear ? 0 : 20,
+    );
   }
 }
 
@@ -67,6 +71,7 @@ void _apply(wm.Window w, WindowOptions options) {
     w.setFrameless(true);
     if (isWindows && !options.passive) ownWindowFrame(window: _handle(w), whole: true);
   }
+  if (options.clear && isWindows) clearWindow(window: _handle(w));
   if (options.hiddenFromShare) w.setContentProtection(true);
   final place = options.place;
   if (place != WindowPlace.auto) {
@@ -74,7 +79,7 @@ void _apply(wm.Window w, WindowOptions options) {
     if (area != null) {
       final size = options.size;
       if (place == WindowPlace.corner) {
-        _toCorner(w, size);
+        _toCorner(w, size, edge: options.clear ? 0 : 20);
       } else {
         w.bounds = (Offset(area.center.dx - size.width / 2, area.top + 8) & size).toNative();
       }
@@ -86,10 +91,10 @@ void _apply(wm.Window w, WindowOptions options) {
   if (options.passive) w.showInactive();
 }
 
-void _toCorner(wm.Window w, Size size) {
+void _toCorner(wm.Window w, Size size, {required double edge}) {
   final area = na.DisplayManager.instance.getPrimary()?.workArea.toRect();
   if (area == null) return;
-  w.bounds = (Offset(area.right - size.width - 20, area.bottom - size.height - 20) & size).toNative();
+  w.bounds = (Offset(area.right - size.width - edge, area.bottom - size.height - edge) & size).toNative();
 }
 
 class _Delegate with fw.WindowControllerDelegate {
@@ -102,9 +107,12 @@ class _Delegate with fw.WindowControllerDelegate {
 }
 
 class _FlutterWindow implements NativeWindow {
-  _FlutterWindow(this._c, this.frame);
+  _FlutterWindow(this._c, this.frame, {required this.edge});
 
   final fw.WindowController _c;
+
+  /// Between the window in the corner and the edges of the screen.
+  final double edge;
 
   @override
   final _Frame? frame;
@@ -142,7 +150,7 @@ class _FlutterWindow implements NativeWindow {
   @override
   void fitCorner(Size size) {
     final w = _c.isDestroyed ? null : nativeWindowOf(_c);
-    if (w != null) _toCorner(w, size);
+    if (w != null) _toCorner(w, size, edge: edge);
   }
 
   @override

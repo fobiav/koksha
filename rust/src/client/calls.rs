@@ -2,8 +2,10 @@
 //! and video go through LiveKit in the interface; the core gives the token, knows who is in the
 //! call and delivers the keys.
 
+use koksha_proto::ErrorCode;
 use koksha_proto::call::{
     CallKeyContent, CallResponse, CallState, DeclineCallRequest, JoinCallResponse, MuteCallRequest,
+    StreamLoad,
 };
 use koksha_proto::encoding::{b64_decode, b64_encode};
 
@@ -172,6 +174,25 @@ impl Client {
                 }),
             )
             .await
+    }
+
+    /// How much (kbit/s) the own stream may take of the channel of the call server when it wants
+    /// `kbps`; `None`: as much as it wants. A server that does not know the question sets no limit.
+    pub async fn call_stream(&self, room_id: &str, kbps: u32) -> CoreResult<Option<u32>> {
+        let r: CoreResult<StreamLoad> = self
+            .inner
+            .api
+            .send(
+                Method::POST,
+                &["rooms", room_id, "call", "stream"],
+                &StreamLoad { kbps: Some(kbps) },
+            )
+            .await;
+        match r {
+            Ok(load) => Ok(load.kbps),
+            Err(e) if e.api_code == Some(ErrorCode::NotFound) => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 
     /// "Still in the call", every 30 s while the device is in it.

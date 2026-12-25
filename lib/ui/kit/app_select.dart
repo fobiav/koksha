@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -21,9 +19,9 @@ class AppSelect<T> extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     final box = context.findRenderObject()! as RenderBox;
-    final picked = await showAppMenu<(T,)>(context, box.localToGlobal(box.size.bottomLeft(const Offset(0, 4))), [
+    final picked = await showAppMenuUnder<(T,)>(context, box.localToGlobal(Offset.zero) & box.size, [
       for (final (v, label) in options) AppMenuItem((v,), label, icon: v == value ? AppIcons.sent : null),
-    ], width: dense ? max(200, box.size.width) : box.size.width);
+    ], minWidth: dense ? 200 : 0);
     if (picked != null && picked.$1 != value) onChanged?.call(picked.$1);
   }
 

@@ -66,7 +66,12 @@ class _CataloguePageState extends ConsumerState<CataloguePage> {
           const AppGap.s(),
           AppText.muted(l.extCatalogueHint),
           const AppGap.m(),
-          AppTextField(controller: _search, hint: l.extCatalogueSearch, round: true, onChanged: (_) => setState(() {})),
+          AppTextField(
+            controller: _search,
+            hint: l.extCatalogueSearch,
+            search: true,
+            onChanged: (_) => setState(() {}),
+          ),
           const AppGap.m(),
           switch (ref.watch(catalogueProvider)) {
             AsyncData(:final value) => _list(value, l),
@@ -313,7 +318,7 @@ Future<void> _pickHelpers(BuildContext context, WidgetRef ref, PublicExtension i
             AppTextField(
               controller: search,
               hint: l.extHelpersSearch,
-              round: true,
+              search: true,
               autofocus: true,
               onChanged: (_) => setState(() {}),
             ),

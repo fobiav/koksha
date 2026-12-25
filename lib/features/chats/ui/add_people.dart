@@ -95,7 +95,7 @@ class _AddFromContactsState extends ConsumerState<AddFromContacts> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (people.length >= _searchFrom) ...[
-          AppTextField(controller: _search, hint: l.msgForwardSearch, round: true, onChanged: (_) => setState(() {})),
+          AppTextField(controller: _search, hint: l.msgForwardSearch, search: true, onChanged: (_) => setState(() {})),
           const AppGap.s(),
         ],
         for (final p in people)

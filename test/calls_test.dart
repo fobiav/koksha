@@ -1499,6 +1499,58 @@ void main() {
     expect(said.last, containsPair('to', '$bob|B'));
   });
 
+  test('streams share the channel of the call server, direct viewers take nothing of it', () async {
+    final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
+    c.listen(streamFlowProvider, (_, _) {});
+    client.channel = 6000;
+    engine
+      ..speed = 8000
+      ..people = [
+        const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+        const EngineParticipant(identity: '$bob|B'),
+      ];
+    engine.changesForTest();
+    engine.receive('$bob|B', watchTopic, seal({'of': '$me|A', 'on': true}));
+    await flush();
+    await Future<void>.delayed(flowStep * 1.2);
+    expect(client.channelAsked, [8000]);
+    expect(engine.limits, [6000]);
+    expect(c.read(streamFlowProvider), {'$me|A': FlowTrouble.server});
+    engine.directViewers = {'$bob|B'};
+    await Future<void>.delayed(flowStep * 1.2);
+    expect(client.channelAsked, [8000, 0]);
+    expect(engine.limits, [6000, 8000]);
+  });
+
+  test('streams go directly in small chats, in the others after a yes', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    expect(engine.directAllowed, isTrue);
+    final ctl = c.read(activeCallProvider.notifier);
+    await ctl.startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false));
+    expect(engine.shareOptions?.direct, isTrue);
+    engine.direct.add((to: '$bob|B', message: {'t': 'ask', 's': '1'}));
+    engine.receive('$bob|B', 'direct', seal({'t': 'way', 'on': true}));
+    await flush();
+    expect(decode(engine.sent.last.$2), {'t': 'ask', 's': '1'});
+    expect(engine.directHeard.single.$2, {'t': 'way', 'on': true});
+    c.read(settingsProvider.notifier).set(directStreamsSetting, false);
+    expect(engine.directAllowed, isFalse);
+  });
+
+  test('in a space a direct stream asks first', () async {
+    final (c, _, _) = await recordingCall(RoomKind.channel, Role.member);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, directWay: true),
+    ];
+    engine.changesForTest();
+    await flush();
+    final ctl = c.read(activeCallProvider.notifier);
+    expect((engine.directAllowed, ctl.asksDirect('$bob|B')), (false, true));
+    ctl.answerDirect(true);
+    expect((engine.directAllowed, ctl.asksDirect('$bob|B')), (true, false));
+  });
+
   test('remote control: viewers see the cursor of the sharer until control ends', () async {
     final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
     c.listen(remoteCursorsProvider, (_, _) {});

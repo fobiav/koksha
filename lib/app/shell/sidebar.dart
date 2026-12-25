@@ -85,12 +85,6 @@ class _SidebarState extends ConsumerState<Sidebar> {
     });
   }
 
-  void _clear() {
-    _query.clear();
-    _days = null;
-    _onQuery('');
-  }
-
   /// [button]: the round one in the corner, the menu opens above it.
   Future<void> _compose({Offset at = Offset.zero, Rect? button}) async {
     final l = L10n.of(context);
@@ -147,7 +141,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: AppTextField(
-                        round: true,
+                        search: true,
                         fill: t.colors.search,
                         controller: _query,
                         focusNode: _focus,
@@ -156,10 +150,8 @@ class _SidebarState extends ConsumerState<Sidebar> {
                         actions: [SearchDaysButton(days: _days, onPicked: (v) => setState(() => _days = v))],
                       ),
                     ),
-                    if (searching || !t.touch) const SizedBox(width: 10),
-                    if (searching)
-                      AppIconButton(icon: AppIcons.close, tooltip: l.authCancel, onPressed: _clear)
-                    else if (!t.touch)
+                    if (!t.touch) SizedBox(width: t.space.xs),
+                    if (!t.touch)
                       Builder(
                         builder: (bctx) => AppIconButton(
                           icon: AppIcons.compose,

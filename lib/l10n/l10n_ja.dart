@@ -28,6 +28,9 @@ class L10nJa extends L10n {
   String get fieldShowPassword => 'パスワードの表示を切り替え';
 
   @override
+  String get fieldClear => 'クリア';
+
+  @override
   String get back => '戻る';
 
   @override
@@ -3122,15 +3125,6 @@ class L10nJa extends L10n {
   String get screenSoundWindow => '音声：このプログラムのみ。';
 
   @override
-  String get screenModeBothShort => 'すべて';
-
-  @override
-  String get screenModeVideoShort => '映像';
-
-  @override
-  String get screenModeSoundShort => '音声';
-
-  @override
   String get screenVideoOnlyNote => '視聴者にコンピューターの音は聞こえません。';
 
   @override
@@ -3234,6 +3228,54 @@ class L10nJa extends L10n {
 
   @override
   String get streamSlowViewer => '画質を下げています：視聴者の回線が遅いため';
+
+  @override
+  String get streamSlowServer => '通話サーバーは他の配信と共有されています';
+
+  @override
+  String get settingDirectStreams => '直接配信';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      '個人通話と5人までのグループでは、配信はサーバーを通らず相手に直接届きます。参加者は互いのIPアドレスを見ることができます。';
+
+  @override
+  String get settingDirectStreamsBig => 'サーバーや大きなグループでも直接配信';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      '知らない人にもIPアドレスが知られます。視聴者が増えるほど配信者の上り回線を使います。';
+
+  @override
+  String get directTitle => '経路';
+
+  @override
+  String get directWay => '直接';
+
+  @override
+  String get directServer => 'サーバー経由';
+
+  @override
+  String get directWayNote => 'サーバーを通らず、4人まで。';
+
+  @override
+  String get directServerNote => 'IPアドレスは隠れます。';
+
+  @override
+  String get directShareTitle => '直接配信しますか？';
+
+  @override
+  String directShareText(int speed) {
+    return '視聴者とあなたは互いのIPアドレスを知ることになります。視聴者1人につき上り回線を最大$speed Mbit/s使います。';
+  }
+
+  @override
+  String get directWatchTitle => '直接視聴しますか？';
+
+  @override
+  String directWatchText(String name) {
+    return '$nameさんはサーバーを通さず直接配信しています。互いのIPアドレスを知ることになります。';
+  }
 
   @override
   String get screenVideoOffByMe => 'この共有の映像をオフにしています';

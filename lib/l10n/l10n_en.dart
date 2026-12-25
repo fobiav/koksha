@@ -28,6 +28,9 @@ class L10nEn extends L10n {
   String get fieldShowPassword => 'Show or hide password';
 
   @override
+  String get fieldClear => 'Clear';
+
+  @override
   String get back => 'Back';
 
   @override
@@ -3187,15 +3190,6 @@ class L10nEn extends L10n {
   String get screenSoundWindow => 'Sound: only from this program.';
 
   @override
-  String get screenModeBothShort => 'Everything';
-
-  @override
-  String get screenModeVideoShort => 'Video';
-
-  @override
-  String get screenModeSoundShort => 'Sound';
-
-  @override
   String get screenVideoOnlyNote => 'Viewers will not hear the computer.';
 
   @override
@@ -3305,6 +3299,55 @@ class L10nEn extends L10n {
 
   @override
   String get streamSlowViewer => 'Lower quality: a viewer\'s internet is slow';
+
+  @override
+  String get streamSlowServer => 'The call server is shared with other streams';
+
+  @override
+  String get settingDirectStreams => 'Direct streams';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      'In personal calls and groups of up to 5 people, streams go from person to person, past the server. Participants can see each other\'s IP address.';
+
+  @override
+  String get settingDirectStreamsBig =>
+      'Direct streams in spaces and big groups';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      'Others, even strangers, will learn your IP address, and each viewer adds to the sharer\'s upload.';
+
+  @override
+  String get directTitle => 'Path';
+
+  @override
+  String get directWay => 'Directly';
+
+  @override
+  String get directServer => 'Through the server';
+
+  @override
+  String get directWayNote => 'Past the server, up to 4 viewers.';
+
+  @override
+  String get directServerNote => 'IP addresses stay hidden.';
+
+  @override
+  String get directShareTitle => 'Stream directly?';
+
+  @override
+  String directShareText(int speed) {
+    return 'Viewers will learn your IP address and you theirs. Each viewer takes up to $speed Mbit/s of your upload.';
+  }
+
+  @override
+  String get directWatchTitle => 'Watch directly?';
+
+  @override
+  String directWatchText(String name) {
+    return '$name streams directly, past the server. You will learn each other\'s IP address.';
+  }
 
   @override
   String get screenVideoOffByMe => 'You turned the stream picture off';

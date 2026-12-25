@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/desktop/desktop.dart';
 import '../core/notifications/notifications.dart';
+import '../core/platform.dart';
 import '../features/chats/state/stickers_state.dart';
 import '../features/contacts/ui/person_avatar.dart';
 import '../l10n/l10n.dart';
@@ -21,7 +22,7 @@ class NoticeStack extends ConsumerWidget {
     final touch = context.tokens.touch;
     final cards = Column(
       mainAxisSize: MainAxisSize.min,
-      spacing: 8,
+      spacing: context.tokens.space.m,
       children: [
         for (final i in ref.watch(stickerImportsProvider))
           AppProgressCard(
@@ -54,8 +55,8 @@ class NoticeStack extends ConsumerWidget {
   }
 }
 
-/// The same cards in the window in the corner of the screen, one under another
-/// and as wide as the window.
+/// The same cards in the window in the corner of the screen, the newest one at the bottom. Nothing
+/// but the cards and their shadows is seen of the window.
 class PopupCards extends ConsumerWidget {
   const PopupCards({super.key});
 
@@ -63,28 +64,32 @@ class PopupCards extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final popups = ref.read(popupsProvider.notifier);
     return ColoredBox(
-      color: context.tokens.colors.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final n in ref.watch(popupsProvider))
-            Expanded(
-              key: ValueKey(n.id),
-              child: AppNoticeCard(
-                flat: true,
-                life: n.life,
-                avatar: PersonAvatar(address: n.address, name: n.title, dot: false),
-                title: n.title,
-                text: n.text,
-                onTap: () {
-                  popups.clearFor(n.payload);
-                  ref.read(openNotifiedProvider)(n.payload);
-                  ref.read(desktopShellProvider)?.show();
-                },
-                onClose: () => popups.remove(n.id),
+      // Only Windows can show what is behind the window.
+      color: isWindows ? const Color(0x00000000) : context.tokens.colors.background,
+      child: Padding(
+        padding: popupEdges,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: popupGap,
+          children: [
+            for (final n in ref.watch(popupsProvider).reversed)
+              Expanded(
+                key: ValueKey(n.id),
+                child: AppNoticeCard(
+                  life: n.life,
+                  avatar: PersonAvatar(address: n.address, name: n.title, dot: false),
+                  title: n.title,
+                  text: n.text,
+                  onTap: () {
+                    popups.clearFor(n.payload);
+                    ref.read(openNotifiedProvider)(n.payload);
+                    ref.read(desktopShellProvider)?.show();
+                  },
+                  onClose: () => popups.remove(n.id),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

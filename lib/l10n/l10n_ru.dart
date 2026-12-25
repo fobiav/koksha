@@ -28,6 +28,9 @@ class L10nRu extends L10n {
   String get fieldShowPassword => 'Показать или скрыть пароль';
 
   @override
+  String get fieldClear => 'Очистить';
+
+  @override
   String get back => 'Назад';
 
   @override
@@ -3189,15 +3192,6 @@ class L10nRu extends L10n {
   String get screenSoundWindow => 'Звук — только этой программы.';
 
   @override
-  String get screenModeBothShort => 'Всё';
-
-  @override
-  String get screenModeVideoShort => 'Видео';
-
-  @override
-  String get screenModeSoundShort => 'Звук';
-
-  @override
   String get screenVideoOnlyNote => 'Зрители не услышат звук компьютера.';
 
   @override
@@ -3307,6 +3301,55 @@ class L10nRu extends L10n {
   @override
   String get streamSlowViewer =>
       'Качество снижено: у зрителя медленный интернет';
+
+  @override
+  String get streamSlowServer => 'Канал сервера занят другими трансляциями';
+
+  @override
+  String get settingDirectStreams => 'Трансляции напрямую';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      'В личных звонках и группах до 5 человек трансляция идёт от участника к участнику, мимо сервера. Участники видят IP-адреса друг друга.';
+
+  @override
+  String get settingDirectStreamsBig =>
+      'Напрямую на серверах и в больших группах';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      'Другие, даже незнакомые, узнают ваш IP-адрес, а каждый зритель нагружает интернет показывающего.';
+
+  @override
+  String get directTitle => 'Путь';
+
+  @override
+  String get directWay => 'Напрямую';
+
+  @override
+  String get directServer => 'Через сервер';
+
+  @override
+  String get directWayNote => 'Мимо сервера, до 4 зрителей.';
+
+  @override
+  String get directServerNote => 'IP-адреса участников скрыты.';
+
+  @override
+  String get directShareTitle => 'Показывать напрямую?';
+
+  @override
+  String directShareText(int speed) {
+    return 'Зрители узнают ваш IP-адрес, а вы их. Каждый зритель займёт до $speed Мбит/с вашей отдачи.';
+  }
+
+  @override
+  String get directWatchTitle => 'Смотреть напрямую?';
+
+  @override
+  String directWatchText(String name) {
+    return '$name показывает напрямую, мимо сервера. Вы узнаете IP-адреса друг друга.';
+  }
 
   @override
   String get screenVideoOffByMe => 'Видео трансляции выключено вами';

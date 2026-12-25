@@ -21,16 +21,18 @@ class AppNoticeCard extends StatefulWidget {
     required this.onTap,
     required this.onClose,
     this.life = const Duration(seconds: 6),
-    this.flat = false,
   });
 
-  static const width = 340.0;
+  static const width = 360.0;
+
+  /// The height with the longest text.
+  static const height = 88.0;
 
   /// On a phone a card takes the whole width of the screen, on a tablet no more than this.
   static const touchWidth = 520.0;
 
   static BoxConstraints size(AppTokens t) => t.touch
-      ? const BoxConstraints(minHeight: 84, minWidth: double.infinity)
+      ? const BoxConstraints(minHeight: height, minWidth: double.infinity)
       : const BoxConstraints.tightFor(width: width);
 
   final Widget avatar;
@@ -39,10 +41,6 @@ class AppNoticeCard extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback onClose;
   final Duration life;
-
-  /// Fills the place it is given, with square corners and no shadow: a window of
-  /// its own.
-  final bool flat;
 
   @override
   State<AppNoticeCard> createState() => _AppNoticeCardState();
@@ -72,7 +70,7 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final radius = widget.flat ? BorderRadius.zero : BorderRadius.circular(t.radii.l);
+    final radius = BorderRadius.circular(t.radii.l);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 1, end: 0),
       duration: const Duration(milliseconds: 200),
@@ -85,23 +83,16 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
         onEnter: (_) => _timer?.cancel(),
         onExit: (_) => _arm(),
         child: Container(
-          constraints: widget.flat ? null : AppNoticeCard.size(t),
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: [
-              if (!widget.flat)
-                BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
-            ],
-          ),
+          constraints: AppNoticeCard.size(t),
+          decoration: BoxDecoration(borderRadius: radius, boxShadow: t.shadow),
           child: AppInk(
             color: c.surface,
-            side: BorderSide(color: c.borderStrong),
             borderRadius: radius,
             onTap: widget.onTap,
             child: Padding(
-              padding: t.touch ? const EdgeInsets.fromLTRB(16, 14, 8, 14) : const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              padding: EdgeInsets.all(t.space.m),
               child: Row(
-                spacing: t.touch ? 14 : 10,
+                spacing: t.space.m,
                 children: [
                   widget.avatar,
                   Expanded(
@@ -109,7 +100,6 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
-                      spacing: t.touch ? 3 : 0,
                       children: [
                         AppLine(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
                         AppLine(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.text.muted),
@@ -146,14 +136,11 @@ class AppProgressCard extends StatelessWidget {
     return IgnorePointer(
       child: Container(
         constraints: AppNoticeCard.size(t),
-        padding: EdgeInsets.all(t.touch ? 16 : 12),
+        padding: EdgeInsets.all(t.space.m),
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(t.radii.l),
-          border: Border.all(color: c.borderStrong),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
-          ],
+          boxShadow: t.shadow,
         ),
         child: DefaultTextStyle(
           style: t.text.body,
@@ -165,7 +152,7 @@ class AppProgressCard extends StatelessWidget {
               Row(
                 spacing: 8,
                 children: [
-                  AppIcon(icon, tone: AppIconTone.muted, size: 18),
+                  AppIcon(icon, tone: AppIconTone.muted, size: t.sizes.iconM),
                   Expanded(
                     child: AppLine(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
                   ),

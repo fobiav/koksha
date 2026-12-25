@@ -28,6 +28,9 @@ class L10nUk extends L10n {
   String get fieldShowPassword => 'Показати або сховати пароль';
 
   @override
+  String get fieldClear => 'Очистити';
+
+  @override
   String get back => 'Назад';
 
   @override
@@ -3191,15 +3194,6 @@ class L10nUk extends L10n {
   String get screenSoundWindow => 'Звук: лише цієї програми.';
 
   @override
-  String get screenModeBothShort => 'Усе';
-
-  @override
-  String get screenModeVideoShort => 'Відео';
-
-  @override
-  String get screenModeSoundShort => 'Звук';
-
-  @override
   String get screenVideoOnlyNote => 'Глядачі не чутимуть звук комп\'ютера.';
 
   @override
@@ -3308,6 +3302,55 @@ class L10nUk extends L10n {
 
   @override
   String get streamSlowViewer => 'Якість знижено: у глядача повільний інтернет';
+
+  @override
+  String get streamSlowServer => 'Канал сервера зайнятий іншими трансляціями';
+
+  @override
+  String get settingDirectStreams => 'Трансляції напряму';
+
+  @override
+  String get settingDirectStreamsDescription =>
+      'В особистих дзвінках і групах до 5 людей трансляція йде від учасника до учасника, повз сервер. Учасники бачать IP-адреси одне одного.';
+
+  @override
+  String get settingDirectStreamsBig =>
+      'Напряму на серверах і у великих групах';
+
+  @override
+  String get settingDirectStreamsBigDescription =>
+      'Інші, навіть незнайомі, дізнаються вашу IP-адресу, а кожен глядач навантажує інтернет того, хто показує.';
+
+  @override
+  String get directTitle => 'Шлях';
+
+  @override
+  String get directWay => 'Напряму';
+
+  @override
+  String get directServer => 'Через сервер';
+
+  @override
+  String get directWayNote => 'Повз сервер, до 4 глядачів.';
+
+  @override
+  String get directServerNote => 'IP-адреси учасників приховані.';
+
+  @override
+  String get directShareTitle => 'Показувати напряму?';
+
+  @override
+  String directShareText(int speed) {
+    return 'Глядачі дізнаються вашу IP-адресу, а ви їхні. Кожен глядач займе до $speed Мбіт/с вашої віддачі.';
+  }
+
+  @override
+  String get directWatchTitle => 'Дивитися напряму?';
+
+  @override
+  String directWatchText(String name) {
+    return '$name показує напряму, повз сервер. Ви дізнаєтеся IP-адреси одне одного.';
+  }
 
   @override
   String get screenVideoOffByMe => 'Ви вимкнули картинку трансляції';

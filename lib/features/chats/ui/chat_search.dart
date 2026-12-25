@@ -117,7 +117,8 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
           children: [
             Expanded(
               child: AppTextField(
-                round: true,
+                search: true,
+                eraser: false,
                 fill: t.colors.search,
                 controller: _text,
                 focusNode: _focus,

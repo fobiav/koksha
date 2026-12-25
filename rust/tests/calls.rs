@@ -124,6 +124,11 @@ async fn call_ring_join_key_and_leave() {
     assert_eq!(got.call_id, call.call_id);
     assert_eq!(got.sender, anna_s.address);
     anna.ping_call(&dm).await.expect("ping");
+    // A stream asks how much of the channel of the server it may take.
+    let mine = anna.call_stream(&dm, 60_000).await.expect("stream");
+    assert_eq!(mine, Some(60_000));
+    let shared = boris.call_stream(&dm, 60_000).await.expect("stream");
+    assert_eq!(shared, Some(42_500));
 
     // Boris leaves, then Anna: the call has ended.
     boris.leave_call(&dm).await.expect("leave");

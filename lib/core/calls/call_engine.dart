@@ -24,6 +24,8 @@ class EngineParticipant {
     this.listening = false,
     this.local = false,
     this.quality = LinkQuality.unknown,
+    this.directWay = false,
+    this.direct = false,
   });
 
   /// `address|device`.
@@ -50,6 +52,12 @@ class EngineParticipant {
 
   /// Their connection to the call server.
   final LinkQuality quality;
+
+  /// Their stream can be watched directly, past the call server.
+  final bool directWay;
+
+  /// It comes to me directly now.
+  final bool direct;
 
   String get user => identity.split('|').first;
 }
@@ -94,6 +102,7 @@ class ScreenShareOptions {
     this.mode = ScreenMode.both,
     this.quality = ScreenQuality.smooth,
     this.codec = ScreenCodec.auto,
+    this.direct = false,
   });
 
   final ScreenMode mode;
@@ -101,6 +110,9 @@ class ScreenShareOptions {
 
   /// The engine gets a real one, never [ScreenCodec.auto].
   final ScreenCodec codec;
+
+  /// To every viewer straight, past the call server, where a connection is possible.
+  final bool direct;
 }
 
 /// Height of the camera picture.
@@ -294,6 +306,18 @@ abstract interface class CallEngine {
   /// Whether the mouse cursor is part of the picture of the own stream. While someone controls the
   /// screen, it is shown apart from the picture, without its delay. Lasts until the stream ends.
   Future<void> setScreenCursor(bool shown);
+
+  /// Whether I may watch streams directly, past the call server ([stun]: who tells the external
+  /// address, `host:port`).
+  void allowDirect(bool on, {required List<String> stun});
+
+  /// A message for the direct connections (topic `direct`) from a participant and to one of them or
+  /// to all.
+  void directMessage(String from, Map<String, Object?> message);
+  Stream<({String? to, Map<String, Object?> message})> get directMessages;
+
+  /// Who gets the own stream directly now.
+  Set<String> get directViewers;
 
   /// The chosen speed of the picture of the own stream (kbit/s), `null` without one.
   int? get screenSpeed;

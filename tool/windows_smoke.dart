@@ -21,6 +21,8 @@ import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as na;
 
+/// Where the result goes; files beside it tell when to take a picture of the screen.
+final _out = Platform.environment['KOKSHA_SMOKE_OUT'];
 final _log = StringBuffer();
 var _failed = false;
 
@@ -60,15 +62,31 @@ Future<void> _run(ProviderContainer c) async {
   main?.hide();
   await _pause();
   final popups = c.read(popupsProvider.notifier);
-  popups.add(payload: '!1', address: '', title: 'Anna', text: 'Hello');
-  await _pause(500);
-  _check('notification window is open', views() == 2 && opened(popup) != null);
-  popups.add(payload: '!2', address: '', title: 'Boris', text: 'Hi');
-  await _pause();
-  _check('both cards are drawn', _count<AppNoticeCard>() == 2);
-  _check('notifications do not take the focus', !(opened(popup)?.active ?? true));
-  await _pause(6500);
-  _check('notifications go away by themselves', views() == 1 && opened(popup) == null);
+  c.listen(appActiveProvider, (_, on) {
+    if (on) popups.clear();
+  });
+  // One, several at once, then again: the app must not take itself for one in front after the first.
+  for (final (round, names) in const [
+    ['Anna'],
+    ['Anna', 'Boris', 'Anna'],
+    ['Boris'],
+  ].indexed) {
+    final n = round + 1;
+    for (final (i, name) in names.indexed) {
+      final seen = c.read(appActiveProvider.notifier).check() || c.read(activeWindowProvider) != null;
+      final state = WidgetsBinding.instance.lifecycleState?.name;
+      _check('$n.${i + 1}: the app knows it is not in front (state of the app: $state)', !seen);
+      popups.add(payload: '!$name', address: '', title: name, text: 'Message ${i + 1}: shall we go tomorrow?');
+      await _pause(400);
+    }
+    await _pause();
+    _check('$n: notification window is open', views() == 2 && opened(popup) != null);
+    _check('$n: ${names.length} cards are drawn', _count<AppNoticeCard>() == names.length);
+    _check('$n: notifications do not take the focus', !(opened(popup)?.active ?? true));
+    if (_out case final out?) File('$out.shot$n').writeAsStringSync('');
+    await _pause(8000);
+    _check('$n: notifications go away by themselves', views() == 1 && opened(popup) == null);
+  }
   main?.show();
   await _pause();
 
@@ -115,8 +133,7 @@ void main() {
 }
 
 void _finish() {
-  final out = Platform.environment['KOKSHA_SMOKE_OUT'];
-  if (out != null) File(out).writeAsStringSync(_log.toString(), flush: true);
+  if (_out case final out?) File(out).writeAsStringSync(_log.toString(), flush: true);
   stdout.write(_log);
   exit(_failed ? 1 : 0);
 }

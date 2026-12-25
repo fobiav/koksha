@@ -223,7 +223,7 @@ class _UsersState extends ConsumerState<_Users> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTextField(hint: l.adminUserSearch, round: true, onChanged: (v) => setState(() => _query = v)),
+            AppTextField(hint: l.adminUserSearch, search: true, onChanged: (v) => setState(() => _query = v)),
             const AppGap.s(),
             for (final u in found)
               AppListTile(

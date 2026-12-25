@@ -21,6 +21,9 @@
 // Windows the stream goes through the encoder of the system, as it would through the video card, and
 // with `KOKSHA_DECODER=system` it is decoded in the same way.
 //
+// `KOKSHA_SMOKE_DIRECT=1`: A shares the screen, B watches it directly, then through the server, then
+// directly again.
+//
 // The microphone must give some sound (for example, a tone in a PulseAudio null sink). The result
 // goes to the file from KOKSHA_SMOKE_OUT; the exit code is 0 or 1.
 // With `KOKSHA_SMOKE_CLOSE=1` the window is closed at the end like the one of the app, with all the
@@ -59,6 +62,7 @@ import '../test/support/fake_microphone.dart';
 /// What tells how loud both channels of a program are.
 final _ears = Platform.environment['KOKSHA_SMOKE_EARS'];
 final _hide = Platform.environment['KOKSHA_SMOKE_HIDE'] != null;
+final _direct = Platform.environment['KOKSHA_SMOKE_DIRECT'] != null;
 final _talk = Platform.environment['KOKSHA_SMOKE_TALK'] != null;
 final _log = StringBuffer();
 var _failed = false;
@@ -136,6 +140,7 @@ class _Server {
           ..fps = m['fps']! as int
           ..height = m['height']! as int
           ..moves = m['moves']! as int
+          ..direct = m['direct']! as bool
           ..stream = m['stream']! as String
           ..card = m['card']! as String;
       case 'done':
@@ -204,6 +209,12 @@ class _Person {
 
   /// A window by a part of its title; it must be minimized.
   Future<void> shareMinimized(String title) => _command('minimized', title);
+
+  /// Whether streams may go past the server.
+  Future<void> directly(bool on) => _command(on ? 'directly' : 'through the server');
+
+  /// The watched stream comes past the server.
+  bool direct = false;
 
   /// How many times the equalizer of the stream has moved.
   int moves = 0;
@@ -340,6 +351,7 @@ Future<void> _participant(String user, int port) async {
   if (Platform.environment['KOKSHA_SMOKE_CODEC'] case final name?) {
     box.read(settingsProvider.notifier).set(screenCodecSetting, ScreenCodec.values.byName(name));
   }
+  box.read(settingsProvider.notifier).set(directStreamsBigSetting, _direct);
   // One microphone hears everything that is played here: only B plays, and quietly.
   if (_ears != null) box.read(settingsProvider.notifier).set(callVolumeSetting, user == 'b@x' ? 25.0 : 0.0);
   box.listen(activeCallProvider, (_, _) {});
@@ -348,7 +360,7 @@ Future<void> _participant(String user, int port) async {
   }
   await appLog.open('${Directory.systemTemp.path}/koksha-smoke-${user.split('@').first}');
   final ctl = box.read(activeCallProvider.notifier);
-  if (_hide) {
+  if (_hide || _direct) {
     mainWindow();
     runApp(UncontrolledProviderScope(container: box, child: const _Screens()));
   }
@@ -386,6 +398,7 @@ Future<void> _participant(String user, int port) async {
       'fps': video?.fps ?? 0,
       'height': video?.height ?? 0,
       'moves': moves,
+      'direct': box.read(activeCallProvider)?.participants.any((p) => p.direct) ?? false,
       'stream': stream,
       'card': stats?.videoIn == null ? videoEncoderState() : videoDecoderState(),
     });
@@ -429,6 +442,9 @@ Future<void> _participant(String user, int port) async {
         final window = WindowManager.instance.getCurrent();
         Platform.isWindows ? window?.minimize() : window?.hide();
         unawaited(run(Future.value()));
+      case 'directly' || 'through the server':
+        box.read(settingsProvider.notifier).set(directStreamsBigSetting, m['t'] == 'directly');
+        unawaited(run(ctl.startScreenShare(ctl.sharedSource!)));
       case 'cursor':
         unawaited(run(ctl.setScreenCursor(true)));
       case 'no cursor':
@@ -553,6 +569,7 @@ Future<void> _run() async {
     return;
   }
   if (_hide) return _hiding(a, b);
+  if (_direct) return _directly(a, b);
   final streamOnly = Platform.environment['KOKSHA_SMOKE_STREAM'] != null;
   for (var i = 1; i <= 4 && !streamOnly; i++) {
     await b.leave();
@@ -737,6 +754,38 @@ class _Noise extends CustomPainter {
 
   @override
   bool shouldRepaint(_Noise old) => old.frame != frame;
+}
+
+Future<void> _directly(_Person a, _Person b) async {
+  Future<void> way(String what, bool direct) async {
+    await _seen(what, b);
+    final clock = Stopwatch()..start();
+    while (b.direct != direct && clock.elapsed.inSeconds < 10) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final ok = b.direct == direct;
+    _failed |= !ok;
+    await Future<void>.delayed(const Duration(seconds: 8));
+    _say(
+      '${ok ? 'ok  ' : 'FAIL'} $what: ${b.direct ? 'directly' : 'through the server'}\n'
+      '     sending ${a.stream}\n     receiving ${b.stream}',
+    );
+  }
+
+  await a.share();
+  await b.watch('a@x');
+  await way('the stream', true);
+  await a.cursor(false);
+  await way('without the cursor', true);
+  await a.cursor(true);
+  await a.directly(false);
+  await way('switched to the server', false);
+  await a.directly(true);
+  await way('switched back', true);
+  await b.leave();
+  await b.join();
+  await b.watch('a@x');
+  await way('B left and came back', true);
 }
 
 Future<void> _hiding(_Person a, _Person b) async {

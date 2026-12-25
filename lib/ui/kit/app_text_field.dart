@@ -34,20 +34,24 @@ class AppFieldAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    // As far from the edges of the field on every side, and its corner follows that of the field.
+    final size = t.sizes.row - 2 * t.space.xs;
+    final radius = BorderRadius.circular(t.touch ? size / 2 : t.radii.inside(t.radii.m, t.space.xs));
     return AppInk(
       tooltip: tooltip,
       onTap: onPressed,
-      circle: true,
-      child: Padding(
-        padding: EdgeInsets.all(t.touch ? 9 : 5),
-        child: Icon(icon, size: t.touch ? 20 : 17, color: active ? t.colors.accent : t.colors.textMuted),
+      borderRadius: radius,
+      child: SizedBox.square(
+        dimension: size,
+        child: Icon(icon, size: t.sizes.iconS, color: active ? t.colors.accent : t.colors.textMuted),
       ),
     );
   }
 }
 
 /// A single-line input field with a caption and error text. `password: true`:
-/// characters are hidden, with a "show" button on the right.
+/// characters are hidden, with a "show" button on the right. `search: true`: a
+/// magnifier on the left and a cross on the right once there is something to erase.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -67,7 +71,8 @@ class AppTextField extends StatefulWidget {
     this.minLines,
     this.submitOnEnter = false,
     this.bare = false,
-    this.round = false,
+    this.search = false,
+    this.eraser = true,
     this.fill,
     this.onKey,
     this.onPaste,
@@ -104,8 +109,10 @@ class AppTextField extends StatefulWidget {
   /// Without a frame and background, inside its own panel (the message field).
   final bool bare;
 
-  /// Round edges: search.
-  final bool round;
+  final bool search;
+
+  /// `false`: a search with a cross of its own beside the field.
+  final bool eraser;
 
   /// Own field colour; `null` for the usual one.
   final Color? fill;
@@ -133,6 +140,16 @@ class AppTextField extends StatefulWidget {
 class _AppTextFieldState extends State<AppTextField> {
   bool _reveal = false;
 
+  /// A search without a controller from outside: the cross has to erase it.
+  TextEditingController? _ownText;
+  TextEditingController? get _text =>
+      widget.controller ?? (widget.search ? _ownText ??= TextEditingController() : null);
+
+  void _clear() {
+    _text?.clear();
+    widget.onChanged?.call('');
+  }
+
   /// Own focus if none is given from outside: the field is found by it.
   late final FocusNode _ownFocus = FocusNode();
   FocusNode get _focus => widget.focusNode ?? _ownFocus;
@@ -140,6 +157,7 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   void dispose() {
     _ownFocus.dispose();
+    _ownText?.dispose();
     super.dispose();
   }
 
@@ -233,12 +251,28 @@ class _AppTextFieldState extends State<AppTextField> {
     final error = w.error;
     final t = context.tokens;
     final c = t.colors;
-    final style = w.round ? t.text.muted.copyWith(color: c.text) : t.text.body;
-    final (line, low) = middleOf(context, style);
-    // Beside buttons a field of one line is as tall as they are.
-    final gap = w.bare ? max(4.0, (40 - line) / 2) : (w.round ? 7.0 : t.space.s + 2);
+    final style = t.text.body;
+    // A field of one line is as tall as the buttons beside it, with the letters in its middle.
+    final (:line, :above, :below) = middleOf(context, style);
+    final half = max(w.bare ? t.sizes.tool : t.sizes.row, line + 2 * t.space.xs) / 2;
+    final actions = [
+      if (w.password)
+        AppFieldAction(
+          icon: _reveal ? AppIcons.hideOnline : AppIcons.showOnline,
+          tooltip: L10n.of(context).fieldShowPassword,
+          onPressed: () => setState(() => _reveal = !_reveal),
+        ),
+      if (w.search && w.eraser)
+        ListenableBuilder(
+          listenable: _text!,
+          builder: (context, _) => _text!.text.isEmpty
+              ? const SizedBox.shrink()
+              : AppFieldAction(icon: AppIcons.close, tooltip: L10n.of(context).fieldClear, onPressed: _clear),
+        ),
+      ...w.actions,
+    ];
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(w.round ? t.radii.pill : t.radii.s),
+      borderRadius: BorderRadius.circular(t.touch ? half : t.radii.m),
       borderSide: w.bare ? BorderSide.none : BorderSide(color: color, width: 2),
     );
     return Column(
@@ -247,7 +281,7 @@ class _AppTextFieldState extends State<AppTextField> {
       children: [
         if (w.label != null) ...[
           AppLine(capitals(context, w.label!), style: t.text.section),
-          SizedBox(height: t.space.xs + 2),
+          SizedBox(height: t.space.s),
         ],
         Focus(
           canRequestFocus: false,
@@ -255,7 +289,7 @@ class _AppTextFieldState extends State<AppTextField> {
           onKeyEvent: _onKey,
           child: _withBar(
             TextField(
-              controller: w.controller,
+              controller: _text,
               focusNode: _focus,
               contextMenuBuilder: _menu,
               spellCheckConfiguration: _multiline ? AppSpell.of(context)?.configuration(c.danger) : null,
@@ -275,28 +309,32 @@ class _AppTextFieldState extends State<AppTextField> {
               cursorColor: c.accent,
               decoration: InputDecoration(
                 isDense: true,
-                // As tall as the buttons beside it on a computer too, where fields are lower.
-                visualDensity: w.bare ? VisualDensity.standard : null,
+                // Otherwise fields are lower on a computer.
+                visualDensity: VisualDensity.standard,
                 hintText: w.hint,
-                suffixIcon: w.password
-                    ? AppInk(
-                        tooltip: L10n.of(context).fieldShowPassword,
-                        onTap: () => setState(() => _reveal = !_reveal),
-                        circle: true,
-                        child: Icon(_reveal ? AppIcons.hideOnline : AppIcons.showOnline, size: 18, color: c.textMuted),
+                prefixIcon: w.search
+                    ? Padding(
+                        padding: EdgeInsets.only(left: t.space.m, right: t.space.s),
+                        child: Icon(AppIcons.search, size: t.sizes.iconS, color: c.textMuted),
                       )
-                    : w.actions.isEmpty
+                    : null,
+                prefixIconConstraints: const BoxConstraints(),
+                suffixIcon: actions.isEmpty
                     ? null
                     : Padding(
-                        padding: const EdgeInsets.only(right: 5),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: w.actions),
+                        padding: EdgeInsets.only(right: t.space.xs),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: actions),
                       ),
-                suffixIconConstraints: w.actions.isEmpty ? null : const BoxConstraints(),
-                hintStyle: (w.round ? t.text.muted : t.text.body).copyWith(color: c.textFaint),
+                suffixIconConstraints: const BoxConstraints(),
+                hintStyle: style.copyWith(color: c.textFaint),
                 filled: !w.bare,
                 fillColor: w.fill ?? c.surfaceRaised,
-                contentPadding: EdgeInsets.symmetric(horizontal: w.bare ? 6 : (w.round ? 14 : t.space.m))
-                    .copyWith(top: gap - low, bottom: gap + low),
+                contentPadding: EdgeInsets.only(
+                  left: w.search ? 0 : (w.bare ? t.space.xs : t.space.m),
+                  right: actions.isEmpty ? (w.bare ? t.space.xs : t.space.m) : t.space.xs,
+                  top: half - above,
+                  bottom: half - below,
+                ),
                 border: border(w.fill ?? c.surfaceRaised),
                 enabledBorder: border(error == null ? w.fill ?? c.surfaceRaised : c.danger),
                 focusedBorder: border(error == null ? c.accent : c.danger),

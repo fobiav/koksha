@@ -363,12 +363,70 @@ class AppColors {
 @immutable
 class AppSpacing {
   const AppSpacing();
+
+  /// Between messages of one author.
+  double get xxs => 2;
+
+  /// Between neighbours, from what lights up to the edge around it.
   double get xs => 4;
+
+  /// Between an icon and its text, from a list to the edges of its panel.
   double get s => 8;
+
+  /// Inside of rows and cards, between cards.
   double get m => 12;
+
+  /// Sides of a window and of a button.
   double get l => 16;
+
+  /// Edges of a page.
   double get xl => 24;
+
+  /// Around what stands alone on an empty screen.
   double get xxl => 32;
+}
+
+/// Heights of what is pressed and typed in, and sizes of icons. There are no others.
+@immutable
+class AppSizes {
+  const AppSizes({this.touch = false});
+
+  /// A finger needs at least [_finger].
+  final bool touch;
+
+  static const _finger = 44.0;
+
+  double _tap(double mouse) => touch && mouse < _finger ? _finger : mouse;
+
+  /// A button beside a text, inside a field.
+  double get small => touch ? 36 : 28;
+
+  /// A button, a field, a row of a menu or of settings.
+  double get row => _tap(36);
+
+  /// A button in the message field.
+  double get tool => _tap(40);
+
+  /// The message field, a button of a call.
+  double get large => touch ? 52 : 48;
+
+  /// The header of a panel.
+  double get header => 56;
+
+  /// A row of the chat list.
+  double get chat => touch ? 72 : 64;
+
+  /// Beside a text.
+  double get iconS => touch ? 20 : 16;
+
+  /// In a button.
+  double get iconM => touch ? 24 : 20;
+
+  /// In a call and in large buttons.
+  double get iconL => 24;
+
+  /// Alone on an empty screen, over a picture.
+  double get iconXl => 48;
 }
 
 /// Corner radii.
@@ -379,9 +437,21 @@ class AppRadii {
   /// Base corner radius; the others are computed from it, so one setting in the
   /// theme editor changes everything consistently.
   final double base;
+
+  /// Check boxes, hints, labels on pictures.
   double get s => base * 0.75;
+
+  /// What is pressed: buttons, fields, rows.
   double get m => base;
+
+  /// What holds other things: cards, menus, windows.
   double get l => base * 1.5;
+
+  /// The corner of a bubble at its tail and between bubbles of one author.
+  double get tail => base / 2;
+
+  /// The corner of what lies inside another corner with a [gap] between them.
+  double inside(double outer, double gap) => outer > gap ? outer - gap : 0;
 
   /// Message bubbles.
   double get bubble => bubbleBase ?? base * 2;
@@ -519,6 +589,14 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// Height of something to press: [mouse] on a computer, no less than a finger
   /// needs on a phone.
   double tapHeight(double mouse, [double finger = 48]) => touch && mouse < finger ? finger : mouse;
+
+  AppSizes get sizes => AppSizes(touch: touch);
+
+  /// The shadow of everything that lies over the window: menus, windows, notices.
+  double get lift => 12;
+
+  /// The same for what draws its shadow itself.
+  List<BoxShadow> get shadow => const [BoxShadow(color: Color(0x73000000), blurRadius: 12, offset: Offset(0, 4))];
 
   AppTypography get text => AppTypography(colors, scale: touch ? textScale * _touchText : textScale);
 

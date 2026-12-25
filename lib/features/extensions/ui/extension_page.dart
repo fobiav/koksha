@@ -136,7 +136,7 @@ Future<List<String>?> _pickChats(BuildContext context, WidgetRef ref, ExtensionI
             AppTextField(
               controller: search,
               hint: l.msgForwardSearch,
-              round: true,
+              search: true,
               autofocus: true,
               onChanged: (_) => setState(() {}),
             ),

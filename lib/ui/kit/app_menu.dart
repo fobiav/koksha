@@ -31,34 +31,65 @@ void closeAppMenus(NavigatorState navigator) => navigator.popUntil((r) => r.sett
 
 /// A context menu at [position]. Returns the chosen value. The item under the
 /// mouse is filled with the accent (a dangerous one with red).
-///
-/// [width]: exactly this wide (options of a field).
-Future<T?> showAppMenu<T>(
+Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuItem<T>> items, {Widget? header}) {
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  // The window may have its own title bar above: the point is counted from it.
+  return _showMenu(
+    context,
+    overlay.globalToLocal(position) & const Size(1, 1),
+    items,
+    header: header,
+    size: const BoxConstraints(minWidth: 200, maxWidth: 320),
+  );
+}
+
+/// Options of the field [anchor]: right under it and as wide as it is, but not narrower than
+/// [minWidth]. Where there is no room below, right above it.
+Future<T?> showAppMenuUnder<T>(BuildContext context, Rect anchor, List<AppMenuItem<T>> items, {double minWidth = 0}) {
+  const gap = 4.0, edge = 8.0;
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  final field = overlay.globalToLocal(anchor.topLeft) & anchor.size;
+  final height = items.length * context.tokens.tapHeight(_rowHeight, _rowHeightTouch) + 2 * _menuPadding;
+  final below = overlay.size.height - field.bottom - gap - edge, above = field.top - gap - edge;
+  final under = height <= below || below >= above;
+  final tall = min(height, under ? below : above);
+  final width = max(field.width, minWidth);
+  return _showMenu(
+    context,
+    Rect.fromLTWH(field.left, under ? field.bottom + gap : field.top - gap - tall, field.width, 1),
+    items,
+    size: BoxConstraints(minWidth: width, maxWidth: width, maxHeight: tall),
+  );
+}
+
+const _menuPadding = 6.0;
+const _rowHeight = 34.0, _rowHeightTouch = 46.0;
+
+/// From the left or the right side of [at], where there is more room.
+Future<T?> _showMenu<T>(
   BuildContext context,
-  Offset position,
+  Rect at,
   List<AppMenuItem<T>> items, {
   Widget? header,
-  double? width,
+  required BoxConstraints size,
 }) {
   final t = context.tokens;
   final c = t.colors;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  // The window may have its own title bar above: the point is counted from it.
-  final at = overlay.globalToLocal(position);
   return showMenu<T>(
     context: context,
     routeSettings: _menuRoute,
     color: c.menu,
     elevation: 12,
-    menuPadding: const EdgeInsets.all(6),
-    constraints: BoxConstraints(minWidth: width ?? 200, maxWidth: width ?? 320),
+    menuPadding: const EdgeInsets.all(_menuPadding),
+    constraints: size,
     // The usual animation is the longer the more items there are.
     popUpAnimationStyle: AnimationStyle.noAnimation,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(t.radii.m),
       side: BorderSide(color: c.border),
     ),
-    position: RelativeRect.fromRect(at & const Size(1, 1), Offset.zero & overlay.size),
+    position: RelativeRect.fromRect(at, Offset.zero & overlay.size),
     items: [
       if (header != null) PopupMenuItem<T>(enabled: false, child: header),
       for (final i in items)
@@ -260,7 +291,7 @@ class _MenuRowState extends State<_MenuRow> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: Container(
-        height: t.tapHeight(34, 46),
+        height: t.tapHeight(_rowHeight, _rowHeightTouch),
         padding: EdgeInsets.symmetric(horizontal: t.touch ? 14 : 10),
         decoration: BoxDecoration(
           color: _hover ? (i.danger ? c.danger : c.accent) : null,

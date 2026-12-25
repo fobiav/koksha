@@ -42,6 +42,12 @@ pub fn own_window_frame(window: i64, whole: bool) {
     crate::frame::own(window, whole);
 }
 
+/// Only what is drawn in the window is seen, everything else is what lies behind it.
+#[frb(sync)]
+pub fn clear_window(window: i64) {
+    crate::frame::clear(window);
+}
+
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,
 /// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.
 #[frb(sync)]

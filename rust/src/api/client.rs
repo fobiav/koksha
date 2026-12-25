@@ -570,6 +570,12 @@ impl KokshaClient {
 
     // --- direct file transfer ----------------------------------------------
 
+    /// Servers that tell a device its external address (`host:port`): for direct streams.
+    pub async fn stun(&self) -> R<Vec<String>> {
+        let c = self.0.clone();
+        on_core(async move { Ok(c.stun().await) }).await
+    }
+
     /// The largest file for an ordinary upload, bytes; 0 if unknown.
     pub async fn file_max(&self) -> R<u64> {
         let c = self.0.clone();
@@ -987,6 +993,13 @@ impl KokshaClient {
     pub async fn decline_call(&self, room_id: String, call_id: String) -> R<()> {
         let c = self.0.clone();
         on_core(async move { c.decline_call(&room_id, &call_id).await }).await
+    }
+
+    /// How much (kbit/s) the own stream may take of the channel of the call server when it wants
+    /// `kbps`; `None`: as much as it wants.
+    pub async fn call_stream(&self, room_id: String, kbps: u32) -> R<Option<u32>> {
+        let c = self.0.clone();
+        on_core(async move { c.call_stream(&room_id, kbps).await }).await
     }
 
     pub async fn ping_call(&self, room_id: String) -> R<()> {
