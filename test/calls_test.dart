@@ -13,6 +13,7 @@ import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/phone_camera.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
+import 'package:koksha/core/calls/voice_place.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/errors.dart';
 import 'package:koksha/core/messaging/messaging.dart';
@@ -543,6 +544,31 @@ void main() {
     await old;
     await flush();
     expect(c.read(activeCallProvider)?.phase, CallPhase.live);
+  });
+
+  test('an extension moves the voice; the place comes along into the next call', () async {
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final c = container();
+    final ctl = c.read(activeCallProvider.notifier), places = c.read(voicePlaceProvider.notifier);
+    await ctl.join('!r');
+    expect(engine.place, isNull);
+    places.set('stereo', const VoicePlace(pan: -1));
+    await flush();
+    expect(engine.place, const VoicePlace(pan: -1));
+    await ctl.leave();
+    engine = FakeEngine();
+    await ctl.join('!r');
+    expect(engine.place, const VoicePlace(pan: -1));
+    // Turned off: as usual.
+    places.keep(const {});
+    await flush();
+    expect(engine.place, isNull);
   });
 
   test('no microphone: the call goes on without it', () async {

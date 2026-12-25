@@ -80,6 +80,7 @@ koksha.app((app) => {
       ui.toggle(say('on'), chosen.on, set('on')),
       ui.choice(say('mode'), MODES.map((value) => ({ value, title: say(value) })), chosen.mode, set('mode')),
       ui.pad({
+        aspect: 1.8,
         value: { x: (at.x + 1) / 2, y: (at.y + 1) / 2 },
         marks: [{ x: 0.5, y: 0.5, icon: '👤', label: say('you') }],
         // Whoever takes the voice by hand wants it to stay there.

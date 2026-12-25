@@ -72,7 +72,15 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - WebRTC options the plugin does not give are set by the core (`rust/src/trials.rs`): stream frames are shown without waiting, and the echo canceller does not mute people who speak at once at the start of a call. It uses objects of the pinned plugin version, so check it with `KOKSHA_SMOKE_TALK` (`tool/calls_smoke.dart`) after an update.
 - Who is speaking: on Windows the core listens to the sound itself (`rust/src/voices.rs`), elsewhere the volume comes from WebRTC reports.
 - A phone in a call (`android/.../PhoneCall.kt`, `PhoneCamera.kt`): the notification of the call keeps the app alive (`call_service.dart`), the processor and Wi-Fi are kept awake while the screen is off. The lenses of a side are one zoom (`lib/core/calls/phone_camera.dart`). Sharing the screen: the system asks the person, then the notification gets the type `mediaProjection`, only then the capture starts.
-- The sound of the microphone: processing in `rust/src/mic/`. The basic settings are few; everything else is the "voice rack" (`lib/core/calls/voice_rack.dart`, `lib/features/settings/ui/voice_rack.dart`): a chain of modules with knobs, off by default. A preset is only a set of values of settings. Settings of the rack are not in `appSettings`: the rack itself shows them.
+- The sound of the microphone: processing in `rust/src/mic/`. The basic settings are few; everything else is the "voice rack" (`lib/core/calls/voice_rack.dart`, `lib/features/settings/ui/voice_rack.dart`): a chain of modules with knobs, off by default. New settings take over by a short crossfade, a running chain is never restarted (`mic/dsp.rs`). A preset is only a set of values of settings. Settings of the rack are not in `appSettings`: the rack itself shows them.
+
+- The voice from a chosen place (Windows): WebRTC has one channel for a microphone, so `rust/src/stereo.rs` makes a second track with two (`mic/place.rs` puts the voice on its place) and the usual one is silent meanwhile. `lib/core/calls/stereo_voice.dart` is the only file that uses the insides of the media libraries. **Nothing is fed into that track while the microphone is off**: the engine stops it before it turns the microphone off and starts it after. Check with `KOKSHA_SMOKE_EARS`.
+- Windows lowers other programs for "communications" devices; the app opens its sound in the usual role (`windows/runner/webrtc_audio.cpp`), so games and music stay as loud.
+- Remote control (`rust/src/input/`) types and clicks with `SendInput`, as a mouse and a keyboard would.
+
+## The feel
+
+`lib/core/feel` and `lib/ui/kit/feel` draw what `app.feel` of an extension describes: letters out of the message field, shaking, fire. Sounds are made by the synthesizer of the core (`rust/src/synth`), there are no sound files. An extension only describes; typed text never goes to it.
 
 ## Extensions
 
@@ -97,9 +105,21 @@ Everything is in `rust/src/account/recovery.rs`. The password and the phrase nev
 - The error `gone` carries the new address in `CoreError.movedTo`.
 - Only `accountBackupProvider` updates the data copy in the background.
 
+## The window
+
+- On Windows the frame is ours (`lib/app/window_frame.dart`, `windows/runner`): the messages with which the system draws its old frame are swallowed. A window that is not shown yet or has lost its size must not show it either.
+- A menu stays up to date while it is open: it is built from providers, not from a list made at the press.
+
 ## Look rules (checked automatically)
 
 Not allowed outside `lib/ui/`: `Color(…)`, `Colors.…`, `TextStyle(…)`, standard Flutter buttons and fields, `Icons.…`, numeric corner radii and interface texts as strings in `Text('…')`. The check is `tool/design_rules.dart`; the test `test/design_rules_test.dart` and CI run it. If a component or a token is missing, add it to `lib/ui/` (and to the showcase, `features/showcase`).
+
+What the components take care of, so screens do not have to:
+
+- Only what can be pressed is lit under the pointer, over its whole area; everything acts on release.
+- A hint is under its element; a gap between neighbours is at least 4.
+- Lines and pictures are on whole pixels at any system scale (`AppLine`).
+- On and off must be told apart at a glance in every theme: on is filled with `onAccentStrong`, off is empty and grey.
 
 So every new button is an `AppButton`: it takes colours from tokens and follows the theme and the theme editor by itself.
 
