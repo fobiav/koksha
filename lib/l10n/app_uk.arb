@@ -956,6 +956,8 @@
   "screenQualitySharpNote": "Текст, код, браузер, малювання. До 1440p, до 30 кадрів.",
   "screenQualitySmoothNote": "Ігри та відео. 1080p, 60 кадрів.",
   "screenQualityEconomyNote": "Повільний інтернет у вас або в друзів. 720p, 30 кадрів.",
+  "settingCardDecoding": "Декодувати трансляції на відеокарті",
+  "settingCardDecodingDescription": "Процесор менше навантажений. Вимкніть, якщо картинка трансляцій псується.",
   "screenCodecTitle": "Кодек",
   "screenCodecMissing": "{name} (не підтримується)",
   "screenCodecAuto": "Авто",

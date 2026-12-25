@@ -5846,6 +5846,18 @@ abstract class L10n {
   /// **'Slow internet for you or your friends. 720p, 30 fps.'**
   String get screenQualityEconomyNote;
 
+  /// No description provided for @settingCardDecoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Decode streams on the video card'**
+  String get settingCardDecoding;
+
+  /// No description provided for @settingCardDecodingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The processor works less. Turn off if the picture of streams is broken.'**
+  String get settingCardDecodingDescription;
+
   /// No description provided for @screenCodecTitle.
   ///
   /// In en, this message translates to:

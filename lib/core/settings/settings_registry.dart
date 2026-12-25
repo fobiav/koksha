@@ -431,6 +431,16 @@ final screenCodecSetting = ChoiceSetting<ScreenCodec>(
   ],
 );
 
+/// Watched streams are decoded by the video card where it can.
+final cardDecodingSetting = ToggleSetting(
+  key: 'calls.card_decoding',
+  section: SettingsSection.calls,
+  title: (l) => l.settingCardDecoding,
+  description: (l) => l.settingCardDecodingDescription,
+  defaultValue: true,
+  visible: () => isWindows,
+);
+
 final cameraQualitySetting = ChoiceSetting<CameraQuality>(
   key: 'calls.camera_quality',
   section: SettingsSection.calls,
@@ -579,6 +589,7 @@ final List<Setting<Object>> appSettings = [
   highPassSetting,
   micLowCutSetting,
   micGainSetting,
+  cardDecodingSetting,
   voiceRackSetting,
   ...drawHotkeySettings.values,
   closeToTraySetting,

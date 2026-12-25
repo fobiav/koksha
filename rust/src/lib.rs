@@ -29,6 +29,7 @@ pub mod client;
 pub mod clipboard;
 mod crash;
 pub mod crypto;
+mod decoder;
 pub mod deploy;
 pub mod e2ee;
 pub mod encoder;

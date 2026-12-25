@@ -956,6 +956,8 @@
   "screenQualitySharpNote": "Metin, kod, tarayıcı, çizim. 1440p ve 30 fps'ye kadar.",
   "screenQualitySmoothNote": "Oyunlar ve video. 1080p, 60 fps.",
   "screenQualityEconomyNote": "Sende ya da arkadaşlarında internet yavaşsa. 720p, 30 fps.",
+  "settingCardDecoding": "Yayınları ekran kartında çöz",
+  "settingCardDecodingDescription": "İşlemci daha az çalışır. Yayın görüntüsü bozulursa kapatın.",
   "screenCodecTitle": "Kodek",
   "screenCodecMissing": "{name} (desteklenmiyor)",
   "screenCodecAuto": "Otomatik",

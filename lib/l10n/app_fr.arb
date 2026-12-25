@@ -956,6 +956,8 @@
   "screenQualitySharpNote": "Texte, code, navigateur, dessin. Jusqu'à 1440p et 30 i/s.",
   "screenQualitySmoothNote": "Jeux et vidéo. 1080p, 60 i/s.",
   "screenQualityEconomyNote": "Internet lent chez vous ou vos amis. 720p, 30 i/s.",
+  "settingCardDecoding": "Décoder les diffusions sur la carte graphique",
+  "settingCardDecodingDescription": "Le processeur travaille moins. À désactiver si l’image des diffusions est abîmée.",
   "screenCodecTitle": "Codec",
   "screenCodecMissing": "{name} (non pris en charge)",
   "screenCodecAuto": "Auto",

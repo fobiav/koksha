@@ -956,6 +956,8 @@
   "screenQualitySharpNote": "文章、コード、ブラウザー、お絵描き向け。最大1440p、30 fps。",
   "screenQualitySmoothNote": "ゲームと動画向け。1080p、60 fps。",
   "screenQualityEconomyNote": "自分や友だちの回線が遅いとき向け。720p、30 fps。",
+  "settingCardDecoding": "配信をグラフィックボードでデコード",
+  "settingCardDecodingDescription": "プロセッサの負荷が減ります。配信の映像が乱れる場合はオフにしてください。",
   "screenCodecTitle": "コーデック",
   "screenCodecMissing": "{name}（未対応）",
   "screenCodecAuto": "自動",

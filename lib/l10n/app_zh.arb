@@ -956,6 +956,8 @@
   "screenQualitySharpNote": "文字、代码、浏览器、绘画。最高 1440p、30 fps。",
   "screenQualitySmoothNote": "游戏和视频。1080p、60 fps。",
   "screenQualityEconomyNote": "你或朋友的网络较慢时使用。720p、30 fps。",
+  "settingCardDecoding": "用显卡解码直播",
+  "settingCardDecodingDescription": "减轻处理器负担。如果直播画面异常，请关闭。",
   "screenCodecTitle": "编解码器",
   "screenCodecMissing": "{name}（不支持）",
   "screenCodecAuto": "自动",

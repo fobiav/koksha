@@ -3225,6 +3225,13 @@ class L10nTr extends L10n {
       'Sende ya da arkadaşlarında internet yavaşsa. 720p, 30 fps.';
 
   @override
+  String get settingCardDecoding => 'Yayınları ekran kartında çöz';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'İşlemci daha az çalışır. Yayın görüntüsü bozulursa kapatın.';
+
+  @override
   String get screenCodecTitle => 'Kodek';
 
   @override

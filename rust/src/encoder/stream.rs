@@ -5,13 +5,13 @@ const START: [u8; 4] = [0, 0, 0, 1];
 
 const IDR: u8 = 5;
 const SEI: u8 = 6;
-const SPS: u8 = 7;
+pub const SPS: u8 = 7;
 const PPS: u8 = 8;
 const DELIMITER: u8 = 9;
 const FILLER: u8 = 12;
 
 /// Pieces of a frame without the start codes.
-fn pieces(frame: &[u8]) -> impl Iterator<Item = &[u8]> {
+pub fn pieces(frame: &[u8]) -> impl Iterator<Item = &[u8]> {
     let mut rest = after_start(frame);
     std::iter::from_fn(move || {
         let from = rest?;
@@ -35,7 +35,7 @@ fn after_start(bytes: &[u8]) -> Option<&[u8]> {
     Some(&bytes[at + 3..])
 }
 
-fn kind(piece: &[u8]) -> u8 {
+pub fn kind(piece: &[u8]) -> u8 {
     piece[0] & 0x1f
 }
 

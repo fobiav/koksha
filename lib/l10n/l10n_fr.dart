@@ -3249,6 +3249,14 @@ class L10nFr extends L10n {
       'Internet lent chez vous ou vos amis. 720p, 30 i/s.';
 
   @override
+  String get settingCardDecoding =>
+      'Décoder les diffusions sur la carte graphique';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'Le processeur travaille moins. À désactiver si l’image des diffusions est abîmée.';
+
+  @override
   String get screenCodecTitle => 'Codec';
 
   @override

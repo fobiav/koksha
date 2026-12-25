@@ -3236,6 +3236,14 @@ class L10nEs extends L10n {
       'Internet lento, tuyo o de tus amigos. 720p, 30 fps.';
 
   @override
+  String get settingCardDecoding =>
+      'Decodificar transmisiones en la tarjeta gráfica';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'El procesador trabaja menos. Desactívalo si la imagen de las transmisiones se ve mal.';
+
+  @override
   String get screenCodecTitle => 'Códec';
 
   @override

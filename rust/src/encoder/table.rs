@@ -37,13 +37,13 @@ fn u16_at(image: &[u8], at: usize) -> Option<usize> {
     Some(usize::from(u16::from_le_bytes(b.try_into().ok()?)))
 }
 
-fn u32_at(image: &[u8], at: usize) -> Option<usize> {
+pub fn u32_at(image: &[u8], at: usize) -> Option<usize> {
     let b = image.get(at..at.checked_add(4)?)?;
     Some(u32::from_le_bytes(b.try_into().ok()?) as usize)
 }
 
 /// A section of the image by name, where it lies in memory.
-fn section(image: &[u8], name: &[u8]) -> Option<Range<usize>> {
+pub fn section(image: &[u8], name: &[u8]) -> Option<Range<usize>> {
     let pe = u32_at(image, 0x3c)?;
     let count = u16_at(image, pe + 6)?;
     let first = pe + 24 + u16_at(image, pe + 20)?;
@@ -59,7 +59,7 @@ fn section(image: &[u8], name: &[u8]) -> Option<Range<usize>> {
     })
 }
 
-fn find(image: &[u8], within: &Range<usize>, what: &[u8]) -> Option<usize> {
+pub fn find(image: &[u8], within: &Range<usize>, what: &[u8]) -> Option<usize> {
     image[within.clone()]
         .windows(what.len())
         .position(|w| w == what)
@@ -140,7 +140,7 @@ pub fn find_table(image: &[u8], base: usize) -> Option<usize> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     const BASE: usize = 0x1_8000_0000;
@@ -152,20 +152,25 @@ mod tests {
         image[at..at + bytes.len()].copy_from_slice(bytes);
     }
 
-    /// A small library: four functions of 0x40 bytes, each takes the address of its string.
-    fn library(order: [usize; 4]) -> Vec<u8> {
+    /// An empty library with these sections, each of 0x1000 bytes.
+    pub fn sections(list: &[(&str, usize)]) -> Vec<u8> {
         let mut image = vec![0; 0x4000];
         put(&mut image, 0x3c, &0x80u32.to_le_bytes());
-        put(&mut image, 0x80 + 6, &3u16.to_le_bytes());
+        put(&mut image, 0x80 + 6, &(list.len() as u16).to_le_bytes());
         put(&mut image, 0x80 + 20, &0u16.to_le_bytes());
-        let sections = [(".text", TEXT), (".rdata", RDATA), (".pdata", PDATA)];
-        for (i, (name, start)) in sections.into_iter().enumerate() {
+        for (i, (name, start)) in list.iter().enumerate() {
             let at = 0x80 + 24 + 40 * i;
             put(&mut image, at, name.as_bytes());
-            let size = if name == ".pdata" { 4 * 12 } else { 0x1000 };
+            let size = if *name == ".pdata" { 4 * 12 } else { 0x1000 };
             put(&mut image, at + 8, &(size as u32).to_le_bytes());
-            put(&mut image, at + 12, &(start as u32).to_le_bytes());
+            put(&mut image, at + 12, &(*start as u32).to_le_bytes());
         }
+        image
+    }
+
+    /// A small library: four functions of 0x40 bytes, each takes the address of its string.
+    fn library(order: [usize; 4]) -> Vec<u8> {
+        let mut image = sections(&[(".text", TEXT), (".rdata", RDATA), (".pdata", PDATA)]);
         for (n, (_, string)) in METHODS.iter().enumerate() {
             let text = RDATA + 0x100 * (n + 1);
             put(&mut image, text, string);
@@ -198,11 +203,8 @@ mod tests {
         assert_eq!(find_table(&[], BASE), None);
     }
 
-    /// `KOKSHA_WEBRTC_DLL=<libwebrtc.dll> cargo test --release real_library -- --ignored`: do it
-    /// after every update of `flutter_webrtc`.
-    #[test]
-    #[ignore = "needs the library of the plugin for Windows"]
-    fn the_table_is_found_in_the_real_library() {
+    /// The library from `KOKSHA_WEBRTC_DLL`, with pointers for the address `base`.
+    pub fn real_library(base: usize) -> Vec<u8> {
         let path = std::env::var_os("KOKSHA_WEBRTC_DLL").expect("KOKSHA_WEBRTC_DLL");
         let file = std::fs::read(path).expect("the library");
         // Lays the sections out the way Windows does.
@@ -215,6 +217,17 @@ mod tests {
             let size = at(16).min(at(8));
             put(&mut image, at(12), &file[at(20)..at(20) + size]);
         }
+        let own = &file[pe + 24 + 24..pe + 24 + 32];
+        assert_eq!(own, base.to_le_bytes(), "the address of the library");
+        image
+    }
+
+    /// `KOKSHA_WEBRTC_DLL=<libwebrtc.dll> cargo test --release real_library -- --ignored`: do it
+    /// after every update of `flutter_webrtc`.
+    #[test]
+    #[ignore = "needs the library of the plugin for Windows"]
+    fn the_table_is_found_in_the_real_library() {
+        let image = real_library(BASE);
         let started = std::time::Instant::now();
         let table = find_table(&image, BASE);
         println!("{table:x?} in {:?}", started.elapsed());

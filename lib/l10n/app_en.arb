@@ -1863,6 +1863,8 @@
   "screenQualitySharpNote": "Text, code, browser, drawing. Up to 1440p and 30 fps.",
   "screenQualitySmoothNote": "Games and video. 1080p, 60 fps.",
   "screenQualityEconomyNote": "Slow internet for you or your friends. 720p, 30 fps.",
+  "settingCardDecoding": "Decode streams on the video card",
+  "settingCardDecodingDescription": "The processor works less. Turn off if the picture of streams is broken.",
   "screenCodecTitle": "Codec",
   "screenCodecMissing": "{name} (not supported)",
   "@screenCodecMissing": {

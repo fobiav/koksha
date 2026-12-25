@@ -3133,6 +3133,12 @@ class L10nZh extends L10n {
   String get screenQualityEconomyNote => '你或朋友的网络较慢时使用。720p、30 fps。';
 
   @override
+  String get settingCardDecoding => '用显卡解码直播';
+
+  @override
+  String get settingCardDecodingDescription => '减轻处理器负担。如果直播画面异常，请关闭。';
+
+  @override
   String get screenCodecTitle => '编解码器';
 
   @override

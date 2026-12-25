@@ -3229,6 +3229,13 @@ class L10nUk extends L10n {
       'Повільний інтернет у вас або в друзів. 720p, 30 кадрів.';
 
   @override
+  String get settingCardDecoding => 'Декодувати трансляції на відеокарті';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'Процесор менше навантажений. Вимкніть, якщо картинка трансляцій псується.';
+
+  @override
   String get screenCodecTitle => 'Кодек';
 
   @override

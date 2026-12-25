@@ -3225,6 +3225,13 @@ class L10nEn extends L10n {
       'Slow internet for you or your friends. 720p, 30 fps.';
 
   @override
+  String get settingCardDecoding => 'Decode streams on the video card';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'The processor works less. Turn off if the picture of streams is broken.';
+
+  @override
   String get screenCodecTitle => 'Codec';
 
   @override

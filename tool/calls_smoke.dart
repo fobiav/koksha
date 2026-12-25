@@ -18,7 +18,8 @@
 //
 // `KOKSHA_SMOKE_HIDE=1`: A shares the screen with a picture that always changes, B watches it, hides
 // the window and opens it again; the stream must stop and return. With `KOKSHA_ENCODER=system` on
-// Windows the stream goes through the encoder of the system, as it would through the video card.
+// Windows the stream goes through the encoder of the system, as it would through the video card, and
+// with `KOKSHA_DECODER=system` it is decoded in the same way.
 //
 // The microphone must give some sound (for example, a tone in a PulseAudio null sink). The result
 // goes to the file from KOKSHA_SMOKE_OUT; the exit code is 0 or 1.
@@ -42,7 +43,7 @@ import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/voice_place.dart';
 import 'package:koksha/core/log.dart';
 import 'package:koksha/core/messaging/messaging.dart';
-import 'package:koksha/core/rust/bridge/api/video.dart' show videoEncoderState;
+import 'package:koksha/core/rust/bridge/api/video.dart' show videoDecoderState, videoEncoderState;
 import 'package:koksha/core/rust/bridge/frb_generated.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
@@ -386,7 +387,7 @@ Future<void> _participant(String user, int port) async {
       'height': video?.height ?? 0,
       'moves': moves,
       'stream': stream,
-      'card': videoEncoderState(),
+      'card': stats?.videoIn == null ? videoEncoderState() : videoDecoderState(),
     });
   });
   await for (final m in socket.told) {
@@ -743,7 +744,7 @@ Future<void> _hiding(_Person a, _Person b) async {
   await b.watch('a@x');
   await _seen('the stream', b);
   await Future<void>.delayed(const Duration(seconds: 12));
-  _say('     sending ${a.stream}; ${a.card}\n     receiving ${b.stream}');
+  _say('     sending ${a.stream}; ${a.card}\n     receiving ${b.stream}; ${b.card}');
   await b.show(false);
   final clock = Stopwatch()..start();
   // The server is told a moment later, not at every quick look at the desktop.

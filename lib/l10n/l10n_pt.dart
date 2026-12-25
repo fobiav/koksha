@@ -3232,6 +3232,14 @@ class L10nPt extends L10n {
       'Internet lenta, sua ou dos amigos. 720p, 30 fps.';
 
   @override
+  String get settingCardDecoding =>
+      'Decodificar transmissões na placa de vídeo';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'O processador trabalha menos. Desative se a imagem das transmissões ficar com defeito.';
+
+  @override
   String get screenCodecTitle => 'Codec';
 
   @override

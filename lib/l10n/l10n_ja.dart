@@ -3158,6 +3158,13 @@ class L10nJa extends L10n {
   String get screenQualityEconomyNote => '自分や友だちの回線が遅いとき向け。720p、30 fps。';
 
   @override
+  String get settingCardDecoding => '配信をグラフィックボードでデコード';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'プロセッサの負荷が減ります。配信の映像が乱れる場合はオフにしてください。';
+
+  @override
   String get screenCodecTitle => 'コーデック';
 
   @override

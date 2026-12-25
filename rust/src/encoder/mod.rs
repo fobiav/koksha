@@ -10,10 +10,10 @@
 
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
-mod stream;
+pub(crate) mod stream;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
-mod table;
+pub(crate) mod table;
 #[cfg(windows)]
 mod windows;
 

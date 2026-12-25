@@ -52,6 +52,16 @@ final cardEncoderProvider = Provider<Future<String?> Function()>(
       () async => isWindows ? await bridge.videoCardEncoder() : null,
 );
 
+/// Lets the video card decode watched streams, or leaves them to the processor (replaced in tests).
+/// Gives the names of what the card decodes.
+final cardDecodersProvider = Provider<Future<List<String>> Function(bool on)>((ref) {
+  return (on) async {
+    if (!isWindows) return const [];
+    bridge.setVideoCardDecoding(allowed: on);
+    return on ? await bridge.videoCardDecoders() : const [];
+  };
+});
+
 /// System devices to choose from (replaced in tests). Listing them takes the
 /// system up to a second, so the list stays and follows the changes: menus open
 /// at once.
@@ -542,6 +552,12 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// Asks the server to join and opens the microphone meanwhile. Without a microphone the call
   /// goes on in silence.
   _Attempt _open(String roomId) {
+    // The card is asked early: the first watched stream already goes to it.
+    unawaited(
+      ref
+          .read(cardDecodersProvider)(ref.read(settingsProvider.notifier).valueOf(cardDecodingSetting))
+          .then((_) {}, onError: (Object e) => appLog.error('Decoders of the video card', e)),
+    );
     final engine = ref.read(callEngineFactoryProvider)();
     final mic = ref.read(microphoneProvider);
     final self = ref.read(selfAudioProvider);
@@ -609,7 +625,12 @@ class ActiveCallController extends Notifier<ActiveCall?> {
         for (final MapEntry(:key, :value) in s.sound.entries)
           if (value >= 1) '$key ${value.round()}',
       ].join(', ');
-      appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s ($link)${sound.isEmpty ? '' : '; sound: $sound'}');
+      final card = isWindows ? bridge.videoDecoderState() : '';
+      appLog.add(
+        'Stream',
+        'receiving $v, ${s.receiveKbps} kbit/s ($link)${card.isEmpty ? '' : '; $card'}'
+            '${sound.isEmpty ? '' : '; sound: $sound'}',
+      );
     }
   }
 
