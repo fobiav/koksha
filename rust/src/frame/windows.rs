@@ -3,9 +3,9 @@ use std::cell::{Cell, RefCell};
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMNCRP_DISABLED, DWMNCRP_ENABLED,
-    DWMNCRP_USEWINDOWSTYLE, DWMWA_NCRENDERING_POLICY, DWMWA_WINDOW_CORNER_PREFERENCE,
-    DWMWCP_DONOTROUND, DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea,
-    DwmSetWindowAttribute,
+    DWMNCRP_USEWINDOWSTYLE, DWMWA_CLOAK, DWMWA_NCRENDERING_POLICY, DWMWA_TRANSITIONS_FORCEDISABLED,
+    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWINDOWATTRIBUTE,
+    DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, CreateRectRgn, DeleteObject, GetMonitorInfoW, GetWindowRgnBox,
@@ -28,9 +28,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_DPICHANGED, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCDESTROY,
     WM_NCHITTEST, WM_NCLBUTTONDOWN, WM_NCPAINT, WM_NCRBUTTONDOWN, WM_NCRBUTTONUP, WM_SETICON,
     WM_SETTEXT, WM_SHOWWINDOW, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING, WNDPROC,
-    WS_CAPTION, WS_THICKFRAME,
+    WS_CAPTION, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
 };
-use windows::core::{PCWSTR, w};
+use windows::core::{BOOL, PCWSTR, w};
 
 use super::shadow::{EDGE_OUTSIDE, Shadow};
 use super::{Area, Place, edge};
@@ -78,8 +78,24 @@ fn frame_of(hwnd: HWND) -> Option<&'static Frame> {
 /// that; the area to blur is empty.
 pub fn clear(window: i64) {
     let hwnd = handle(window);
+    // The cards move in by themselves.
+    flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED);
     // SAFETY: as in `own`; the region is ours and lives until it is deleted here.
     unsafe {
+        // Without the compositor's frame the system draws the old one, with a title and buttons,
+        // whenever another window of the app comes to the front. A bare window has none at all.
+        let framed = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) & !(framed.0 as isize);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_POPUP.0 as isize);
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
         let nowhere = CreateRectRgn(0, 0, -1, -1);
         let blur = DWM_BLURBEHIND {
             dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
@@ -103,6 +119,24 @@ pub fn clear(window: i64) {
             DWMWA_WINDOW_CORNER_PREFERENCE,
             std::ptr::from_ref(&corners).cast(),
             size_of_val(&corners) as u32,
+        );
+    }
+}
+
+/// A cloaked window works as usual, only it is not on the screen.
+pub fn cloak(window: i64) {
+    flag(handle(window), DWMWA_CLOAK);
+}
+
+fn flag(hwnd: HWND, what: DWMWINDOWATTRIBUTE) {
+    let on = BOOL::from(true);
+    // SAFETY: a setting of our own window, a closed one is refused; the value lives during the call.
+    unsafe {
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            what,
+            std::ptr::from_ref(&on).cast(),
+            size_of_val(&on) as u32,
         );
     }
 }

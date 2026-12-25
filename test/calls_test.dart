@@ -83,6 +83,9 @@ class FakeInput implements RemoteInput {
   @override
   void key(int hid, bool down) => log.add('k $hid $down');
 
+  @override
+  String journal() => '';
+
   RemoteCursor? pointer;
 
   @override

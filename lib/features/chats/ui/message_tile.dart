@@ -524,6 +524,7 @@ class _QuickReactions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
+    spacing: 4,
     children: [
       for (final r in quickReactions) AppEmojiButton(emoji: r, onTap: () => onPicked(r)),
       AppIconButton(

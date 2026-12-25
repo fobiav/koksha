@@ -20,20 +20,16 @@ class CallVolumeSlider extends ConsumerWidget {
     ref.watch(callVolumesProvider);
     final value = ref.read(callVolumesProvider.notifier).of(user, screen: screen);
     final percent = l.callVolumePercent((value * 100).round());
-    return Row(
-      children: [
-        Expanded(
-          child: AppSlider(
-            value: value,
-            max: 2,
-            divisions: 40,
-            label: percent,
-            onChanged: (v) => ctl.setVolume(user, v, screen: screen),
-            onReset: () => ctl.setVolume(user, 1, screen: screen),
-          ),
-        ),
-        SizedBox(width: 48, child: AppText(percent, maxLines: 1)),
-      ],
+    return AppSliderLine(
+      slider: AppSlider(
+        value: value,
+        max: 2,
+        divisions: 40,
+        label: percent,
+        onChanged: (v) => ctl.setVolume(user, v, screen: screen),
+        onReset: () => ctl.setVolume(user, 1, screen: screen),
+      ),
+      text: percent,
     );
   }
 }

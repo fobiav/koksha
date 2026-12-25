@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
-import 'app_hover.dart';
-import 'app_long_press.dart';
+import 'app_rows.dart';
 import 'middle.dart';
 
 /// A server channel row: icon and name.
-class AppChannelRow extends StatefulWidget {
+class AppChannelRow extends StatelessWidget {
   const AppChannelRow({
     super.key,
     required this.icon,
@@ -33,60 +32,42 @@ class AppChannelRow extends StatefulWidget {
   final void Function(Offset position)? onMenu;
 
   @override
-  State<AppChannelRow> createState() => _AppChannelRowState();
-}
-
-class _AppChannelRowState extends State<AppChannelRow> {
-  bool _hover = false;
-
-  @override
   Widget build(BuildContext context) {
-    final w = widget;
+    final w = this;
     final t = context.tokens;
     final c = t.colors;
-    final fg = w.selected ? c.onRowActive : (w.strong ? c.textStrong : (_hover ? c.text : c.textMuted));
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: AppLongPress(
-        onMenu: w.onMenu,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: w.onTap,
-          onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
-          child: Container(
-            height: t.sizes.row,
-            margin: EdgeInsets.symmetric(vertical: t.space.xxs),
-            // What stands at the end is centred in a column as wide as a small button.
-            padding: EdgeInsets.only(left: t.space.m, right: t.space.xs),
-            decoration: BoxDecoration(
-              color: w.selected ? c.rowActive : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
-              borderRadius: BorderRadius.circular(t.radii.m),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  w.icon,
-                  size: t.sizes.iconS,
-                  color: w.live ? c.success : (w.selected ? c.onRowActive.withValues(alpha: 0.7) : c.textMuted),
+    return AppLitRow(
+      selected: w.selected,
+      onTap: w.onTap,
+      onMenu: w.onMenu,
+      builder: (_, hover) {
+        final fg = w.selected ? c.onRowActive : (w.strong ? c.textStrong : (hover ? c.text : c.textMuted));
+        return Container(
+          height: t.sizes.row,
+          // What stands at the end is centred in a column as wide as a small button.
+          padding: EdgeInsets.only(left: t.space.m, right: t.space.xs),
+          child: Row(
+            children: [
+              Icon(
+                w.icon,
+                size: t.sizes.iconS,
+                color: w.live ? c.success : (w.selected ? c.onRowActive.withValues(alpha: 0.7) : c.textMuted),
+              ),
+              SizedBox(width: t.space.s),
+              Expanded(
+                child: AppLine(
+                  w.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.text.body.copyWith(color: fg, fontWeight: w.strong ? FontWeight.w600 : null),
                 ),
-                SizedBox(width: t.space.s),
-                Expanded(
-                  child: AppLine(
-                    w.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.text.body.copyWith(color: fg, fontWeight: w.strong ? FontWeight.w600 : null),
-                  ),
-                ),
-                SizedBox(width: t.space.xs),
-                ?w.trailing,
-              ],
-            ),
+              ),
+              SizedBox(width: t.space.xs),
+              ?w.trailing,
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -103,10 +84,9 @@ class AppAddRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return AppInk(
-      borderRadius: BorderRadius.circular(t.radii.m),
+    return AppLitRow(
       onTap: onTap,
-      child: SizedBox(
+      builder: (_, _) => SizedBox(
         height: t.sizes.chat,
         child: Row(
           children: [

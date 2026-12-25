@@ -155,8 +155,8 @@ Set<String> auditPresses(WidgetTester tester) {
   return problems;
 }
 
-/// What has its own background (a button, a card, a field) never sticks to a neighbour, also when the
-/// neighbour is only lit under the mouse.
+/// What has its own background (a button, a card, a field) or is lit under the mouse never sticks to a
+/// neighbour or to the edge of the panel it lies on.
 Set<String> auditGaps(WidgetTester tester) {
   final filled = <(Rect, Element)>[];
   final lit = <(Rect, Element)>[];
@@ -172,7 +172,18 @@ Set<String> auditGaps(WidgetTester tester) {
     return r.overlaps(view) && r.shortestSide > 14 ? r : null;
   }
 
-  const inner = {'AppTooltip', 'AppLongPress', 'AppPressArea', 'AppCrisp', 'AppThemeSpot', 'AppHover', 'AppInk'};
+  const inner = {
+    'AppLitRow',
+    'AppRowHang',
+    'AppRows',
+    'AppTooltip',
+    'AppLongPress',
+    'AppPressArea',
+    'AppCrisp',
+    'AppThemeSpot',
+    'AppHover',
+    'AppInk',
+  };
   bool rounded(BorderRadiusGeometry? r) => r != null && r != BorderRadius.zero;
   for (final e in find.byWidgetPredicate((_) => true).evaluate()) {
     final w = e.widget;
@@ -183,10 +194,19 @@ Set<String> auditGaps(WidgetTester tester) {
         (color?.a ?? 0) > 0.05 && (rounded(borderRadius) || shape != null),
       _ => false,
     };
-    final light = w is AppHover && w.onTap != null || w is AppInk && w.onTap != null;
+    // Rows of a phone light up from edge to edge, videos and pictures do not light up at all.
+    final light = switch (w) {
+      AppHover() => w.onTap != null && w.light && (w.circle || rounded(w.borderRadius)),
+      AppInk() => w.onTap != null && w.light && (w.circle || rounded(w.borderRadius)),
+      AppPressArea() => w.pressable && _litRow(e),
+      _ => false,
+    };
     if (!shown && !light) continue;
-    final r = rectOf(e);
-    if (r != null && seen(r, e)) (shown ? filled : lit).add((r, e));
+    var r = rectOf(e);
+    if (r == null || !seen(r, e)) continue;
+    // The light goes beyond the button.
+    if (w is AppHover) r = w.padding.inflateRect(r);
+    (shown ? filled : lit).add((r, e));
   }
   String name(Element e) {
     final names = <String>[];
@@ -206,21 +226,62 @@ Set<String> auditGaps(WidgetTester tester) {
   }
 
   final problems = <String>{};
-  for (var i = 0; i < filled.length; i++) {
-    final (a, ea) = filled[i];
-    for (final (b, eb) in [...filled.skip(i + 1), ...lit]) {
+  for (final (r, e) in lit) {
+    e.visitAncestorElements((a) {
+      final box = a.renderObject;
+      if (a is! RenderObjectElement || box is! RenderBox || !box.hasSize) return true;
+      final panel = switch (a.widget) {
+        DecoratedBox(:final decoration) => _visible(decoration),
+        ColoredBox(:final color) => color.a > 0,
+        PhysicalShape() || PhysicalModel() || ClipRect() || ClipRRect() || Viewport() => true,
+        _ => false,
+      };
+      if (!panel) return true;
+      final cuts = a.widget is ClipRect || a.widget is Viewport;
+      final p = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+      // Its own background.
+      if ((p.width - r.width).abs() < 1 && (p.height - r.height).abs() < 1) return true;
+      final edges = {
+        'left': r.left - p.left,
+        'top': r.top - p.top,
+        'right': p.right - r.right,
+        'bottom': p.bottom - r.bottom,
+      };
+      for (final MapEntry(key: side, value: gap) in edges.entries) {
+        // What only cuts has no visible edge of its own; a list is also scrolled under its edges.
+        if (gap >= (cuts ? -0.5 : 4) || a.widget is Viewport && (side == 'top' || side == 'bottom')) continue;
+        problems.add('touches the edge, ${gap.toStringAsFixed(1)} $side: ${name(e)} in ${a.widget.runtimeType}');
+      }
+      return false;
+    });
+  }
+  // Messages of one author stand closer.
+  bool bubbles(Element a, Element b) => [a, b].every((e) => e.findAncestorWidgetOfExactType<AppBubble>() != null);
+  final all = [...filled, ...lit];
+  for (var i = 0; i < all.length; i++) {
+    final (a, ea) = all[i];
+    for (final (b, eb) in all.skip(i + 1)) {
       final across = min(a.bottom, b.bottom) - max(a.top, b.top);
       final along = min(a.right, b.right) - max(a.left, b.left);
       final side = across > min(a.height, b.height) * 0.5 ? max(a.left, b.left) - min(a.right, b.right) : 99.0;
       final below = along > min(a.width, b.width) * 0.5 ? max(a.top, b.top) - min(a.bottom, b.bottom) : 99.0;
       final gap = min(side, below);
-      if (gap < -0.5 || gap >= 4) continue;
+      if (gap < -0.5 || gap >= 4 || gap >= 2 && bubbles(ea, eb)) continue;
       problems.add(
         'stick together, ${gap.toStringAsFixed(1)} ${side < below ? 'beside' : 'below'}: ${name(ea)} | ${name(eb)}',
       );
     }
   }
   return problems;
+}
+
+bool _litRow(Element e) {
+  var row = false;
+  e.visitAncestorElements((a) {
+    if (a.widget case final AppLitRow w) row = !w.flat;
+    return a.widget is! AppLitRow && a.widget is! AppHover && a.widget is! AppInk;
+  });
+  return row;
 }
 
 /// A line of text alone in a button or a field, or beside an icon, lies in the middle of it.
@@ -258,6 +319,41 @@ Set<String> auditTexts(WidgetTester tester) {
       }
       return false;
     });
+  }
+  return problems;
+}
+
+/// Sliders: beside them, texts, icons and buttons keep at least 8 away along the line and never lie
+/// on the thumb.
+Set<String> auditSliders(WidgetTester tester) {
+  final problems = <String>{};
+  Rect rect(RenderBox b) => MatrixUtils.transformRect(b.getTransformTo(null), Offset.zero & b.size);
+  for (final e in find.byType(AppSlider).hitTestable().evaluate()) {
+    final slider = e.renderObject! as RenderBox;
+    final r = rect(slider);
+    final row = e.findAncestorWidgetOfExactType<Row>();
+    if (row == null) continue;
+    Element? holder;
+    e.visitAncestorElements((a) {
+      holder = a;
+      return a.widget != row;
+    });
+    void visit(Element n) {
+      if (n == e) return;
+      final o = n.renderObject;
+      final solid =
+          n.widget is AppIconButton || n.widget is AppIcon || (o is RenderParagraph && n is RenderObjectElement);
+      if (solid && o is RenderBox && o.hasSize && !o.size.isEmpty) {
+        final other = rect(o);
+        final level = other.top < r.bottom && other.bottom > r.top;
+        final gap = max(other.left - r.right, r.left - other.right);
+        if (level && gap < 7.9) problems.add('${gap.toStringAsFixed(1)} between a slider and ${n.widget.runtimeType}');
+        return;
+      }
+      n.visitChildren(visit);
+    }
+
+    holder!.visitChildren(visit);
   }
   return problems;
 }

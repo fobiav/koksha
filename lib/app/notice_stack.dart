@@ -66,29 +66,38 @@ class PopupCards extends ConsumerWidget {
     return ColoredBox(
       // Only Windows can show what is behind the window.
       color: context.tokens.colors.background.withValues(alpha: isWindows ? 0 : 1),
-      child: Padding(
-        padding: popupEdges,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: popupGap,
-          children: [
-            for (final n in ref.watch(popupsProvider).reversed)
-              Expanded(
-                key: ValueKey(n.id),
-                child: AppNoticeCard(
-                  life: n.life,
-                  avatar: PersonAvatar(address: n.address, name: n.title, dot: false),
-                  title: n.title,
-                  text: n.text,
-                  onTap: () {
-                    popups.clearFor(n.payload);
-                    ref.read(openNotifiedProvider)(n.payload);
-                    ref.read(desktopShellProvider)?.show();
-                  },
-                  onClose: () => popups.remove(n.id),
+      // From the corner up: the window gets its new size a moment earlier or later than the cards
+      // change, and they must not be squeezed meanwhile.
+      child: OverflowBox(
+        alignment: Alignment.bottomCenter,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: Padding(
+          padding: popupEdges,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: popupGap,
+            children: [
+              for (final n in ref.watch(popupsProvider).reversed)
+                SizedBox(
+                  key: ValueKey(n.id),
+                  height: ref.watch(popupCardHeightProvider),
+                  child: AppNoticeCard(
+                    life: n.life,
+                    avatar: PersonAvatar(address: n.address, name: n.title, dot: false),
+                    title: n.title,
+                    text: n.text,
+                    onTap: () {
+                      popups.clearFor(n.payload);
+                      ref.read(openNotifiedProvider)(n.payload);
+                      ref.read(desktopShellProvider)?.show();
+                    },
+                    onClose: () => popups.remove(n.id),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

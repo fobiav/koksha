@@ -162,8 +162,10 @@ class _AppLightboxState extends State<AppLightbox> {
                     children: [
                       AppLine(widget.counter(_index), style: t.text.body.copyWith(color: fg)),
                       const Spacer(),
-                      for (final a in widget.actions?.call(_index) ?? const <AppLightboxAction>[])
+                      for (final a in widget.actions?.call(_index) ?? const <AppLightboxAction>[]) ...[
                         AppIconButton(icon: a.icon, tooltip: a.tooltip, onPressed: a.onPressed),
+                        SizedBox(width: t.space.xs),
+                      ],
                       AppIconButton(
                         icon: AppIcons.close,
                         tooltip: widget.closeTooltip,

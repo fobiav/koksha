@@ -46,13 +46,10 @@ class AppearancePanel extends ConsumerWidget {
 
     Widget title(String text) =>
         Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: AppText.section(text));
-    Widget range(double value, double min, double max, String label, ValueChanged<double> onChanged) => Row(
-      children: [
-        Expanded(
-          child: AppSlider(value: value, min: min, max: max, divisions: (max - min).round(), onChanged: onChanged),
-        ),
-        SizedBox(width: 56, child: AppText.muted(label, align: TextAlign.end)),
-      ],
+    Widget range(double value, double min, double max, String label, ValueChanged<double> onChanged) => AppSliderLine(
+      slider: AppSlider(value: value, min: min, max: max, divisions: (max - min).round(), onChanged: onChanged),
+      text: label,
+      textWidth: 56,
     );
 
     return Column(
@@ -280,18 +277,15 @@ class _Backdrops extends ConsumerWidget {
           ),
           const AppGap.s(),
           AppText.caption(l.gradStrength),
-          Row(
-            children: [
-              Expanded(
-                child: AppSlider(
-                  value: b.strength,
-                  min: ChatBackdrop.minStrength,
-                  max: ChatBackdrop.maxStrength,
-                  onChanged: (v) => store.set(custom.withBackdrop(gradient(strength: v))),
-                ),
-              ),
-              SizedBox(width: 56, child: AppText.muted(l.percent((b.strength * 100).round()), align: TextAlign.end)),
-            ],
+          AppSliderLine(
+            slider: AppSlider(
+              value: b.strength,
+              min: ChatBackdrop.minStrength,
+              max: ChatBackdrop.maxStrength,
+              onChanged: (v) => store.set(custom.withBackdrop(gradient(strength: v))),
+            ),
+            text: l.percent((b.strength * 100).round()),
+            textWidth: 56,
           ),
         ],
       ],

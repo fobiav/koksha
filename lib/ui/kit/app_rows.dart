@@ -2,6 +2,8 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_long_press.dart';
+import 'app_press_area.dart';
 
 /// How rows that light up under the mouse stand in what holds them. The light is wider than the text of
 /// the row, so in a window or a card it goes into the padding around: the text of the row stays in line
@@ -106,5 +108,104 @@ class _RenderHang extends RenderShiftedBox {
     if (!hitTestChildren(result, position: position)) return false;
     result.add(BoxHitTestEntry(this, position));
     return true;
+  }
+}
+
+/// A row that lights up under the mouse and may be the chosen one. Every row of a list or a menu is one:
+/// it keeps its distance to the rows around it by itself, so two lights never touch. The gap belongs to
+/// the rows too: a press there is not lost.
+class AppLitRow extends StatefulWidget {
+  const AppLitRow({
+    super.key,
+    required this.builder,
+    this.onTap,
+    this.onMenu,
+    this.selected = false,
+    this.flat = false,
+    this.cursor,
+    this.lit,
+    this.chosen,
+  });
+
+  /// `hover`: the mouse is over the row.
+  final Widget Function(BuildContext context, bool hover) builder;
+
+  /// `null`: nothing to press, no light.
+  final VoidCallback? onTap;
+
+  /// The right mouse button or a long press, at the point of the press.
+  final ValueChanged<Offset>? onMenu;
+  final bool selected;
+
+  /// From edge to edge without corners and gaps: the lists of a phone.
+  final bool flat;
+
+  /// `null`: the usual one for what can be pressed.
+  final MouseCursor? cursor;
+
+  /// The colours under the mouse and of the chosen row; `null`: those of the theme.
+  final Color? lit;
+  final Color? chosen;
+
+  /// Above and below every row.
+  static double _half(AppTokens t) => t.space.xxs;
+
+  /// From one row to the next.
+  static double gap(AppTokens t) => 2 * _half(t);
+
+  /// Around a list of rows, so that [edge] is left from the lights to the edges.
+  static EdgeInsets around(AppTokens t, double edge) =>
+      EdgeInsets.symmetric(horizontal: edge, vertical: edge - _half(t));
+
+  @override
+  State<AppLitRow> createState() => _AppLitRowState();
+}
+
+class _AppLitRowState extends State<AppLitRow> {
+  bool _hover = false;
+
+  void _set(bool on) {
+    if (mounted && _hover != on) setState(() => _hover = on);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final t = context.tokens;
+    final c = t.colors;
+    final lit = w.lit ?? c.rowHover;
+    final radius = w.flat ? null : BorderRadius.circular(t.radii.m);
+    return MouseRegion(
+      cursor: w.cursor ?? (w.onTap == null ? MouseCursor.defer : SystemMouseCursors.click),
+      onEnter: (_) => _set(true),
+      onExit: (_) => _set(false),
+      child: AppLongPress(
+        onMenu: w.onMenu,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: w.onTap,
+          onTapDown: t.touch && w.onTap != null ? (_) => _set(true) : null,
+          onTapUp: t.touch && w.onTap != null ? (_) => _set(false) : null,
+          onTapCancel: t.touch && w.onTap != null ? () => _set(false) : null,
+          onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: w.flat ? 0 : AppLitRow._half(t)),
+            child: AppPressArea(
+              borderRadius: radius,
+              pressable: w.onTap != null,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: w.selected
+                      ? w.chosen ?? c.rowActive
+                      : (_hover && w.onTap != null ? lit : lit.withValues(alpha: 0)),
+                  borderRadius: radius,
+                ),
+                child: w.builder(context, _hover),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

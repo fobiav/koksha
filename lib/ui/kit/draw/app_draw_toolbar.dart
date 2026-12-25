@@ -269,7 +269,6 @@ class _Swatch extends StatelessWidget {
     final dot = Container(
       width: size,
       height: size,
-      margin: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: color == null ? null : Color(color!),
         gradient: color != null
@@ -310,6 +309,8 @@ class _ColorsState extends State<_Colors> {
     final l = L10n.of(context);
     final custom = !drawPalette.contains(widget.color);
     return Wrap(
+      spacing: 4,
+      runSpacing: 4,
       children: [
         for (final c in drawPalette)
           _Swatch(
@@ -397,11 +398,13 @@ class _Slider extends StatelessWidget {
     children: [
       if (label case final label?) ...[Flexible(child: AppText.caption(label, maxLines: 1)), const SizedBox(width: 8)],
       SizedBox(
-        width: 110,
-        child: AppSlider(value: value, min: min, max: max, onChanged: onChanged),
+        width: 150,
+        child: AppSliderLine(
+          slider: AppSlider(value: value, min: min, max: max, onChanged: onChanged),
+          text: text,
+          textWidth: 36,
+        ),
       ),
-      const SizedBox(width: 8),
-      SizedBox(width: 32, child: AppText.caption(text)),
     ],
   );
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
@@ -8,9 +9,20 @@ import 'package:koksha/core/calls/direct/sdp.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 
 class FakePeer implements DirectPeer {
-  FakePeer(this.onLink);
+  FakePeer(this.onLink, this.onData);
 
   final void Function(bool up) onLink;
+  final void Function(String topic, Uint8List data) onData;
+
+  /// Whether the other side listens.
+  bool listens = true;
+
+  @override
+  bool send(String topic, Uint8List data, {required bool fast}) {
+    if (listens) log.add('$topic ${data.length} ${fast ? 'fast' : 'sure'}');
+    return listens;
+  }
+
   final log = <String>[];
   Object? broken;
   bool closed = false;
@@ -60,8 +72,8 @@ class Net {
 
   DirectStreams add(String name) {
     final streams = people[name] = DirectStreams(
-      open: ({required stun, required onCandidate, required onLink}) {
-        final peer = FakePeer(onLink);
+      open: ({required stun, required onCandidate, required onLink, required onData}) {
+        final peer = FakePeer(onLink, onData);
         peers.putIfAbsent(name, () => []).add(peer);
         return peer;
       },
@@ -72,12 +84,16 @@ class Net {
         }
       },
       changed: () {},
+      onData: (from, topic, data) => heard.add('$name: $topic ${data.length} from $from'),
     );
     for (final MapEntry(:key, :value) in people.entries) {
       value.people({...people.keys}..remove(key));
     }
     return streams;
   }
+
+  /// Messages of the call that came directly.
+  final heard = <String>[];
 
   FakePeer peer(String name) => peers[name]!.last;
 
@@ -96,6 +112,30 @@ class Net {
 const _direct = DirectMedia(options: ScreenShareOptions(codec: ScreenCodec.h264, direct: true));
 
 void main() {
+  test('messages of the call take the direct way while there is one', () async {
+    final net = Net();
+    final a = net.add('a'), b = net.add('b');
+    final data = Uint8List(3);
+    b.watch('a', true);
+    a.share(_direct);
+    await pumpEventQueue();
+    expect(b.sendData('a', 'ctl', data, fast: true), isFalse, reason: 'not connected yet');
+    net.link('a', 'b', up: true);
+    expect(b.sendData('a', 'ctl', data, fast: true), isTrue);
+    expect(a.sendData('b', 'ctl', data, fast: false), isTrue);
+    expect(net.peer('b').log.last, 'ctl 3 fast');
+    expect(net.peer('a').log.last, 'ctl 3 sure');
+    expect(a.sendData('c', 'ctl', data, fast: false), isFalse, reason: 'nobody there');
+    net.peer('a').onData('ctl', data);
+    expect(net.heard, ['a: ctl 3 from b']);
+    // An older version does not listen.
+    net.peer('b').listens = false;
+    expect(b.sendData('a', 'ctl', data, fast: true), isFalse);
+    net.link('a', 'b', up: false);
+    expect(a.sendData('b', 'ctl', data, fast: false), isFalse);
+    net.close();
+  });
+
   test('a stream goes directly and follows the changes of the sharer', () async {
     final net = Net();
     final a = net.add('a'), b = net.add('b');

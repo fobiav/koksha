@@ -84,6 +84,7 @@ class FormatBar extends StatelessWidget {
     final l = L10n.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: 4,
       children: [
         for (final f in TextFormat.values)
           AppIconButton(icon: f.icon, tooltip: f.label(l), onPressed: () => applyFormat(controller, f)),

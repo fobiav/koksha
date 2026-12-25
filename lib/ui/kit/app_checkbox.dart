@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
-import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_press_area.dart';
 import 'app_rows.dart';
@@ -43,10 +42,9 @@ class AppCheckbox extends StatelessWidget {
         builder: (context) => Semantics(
           checked: value,
           enabled: onChanged != null,
-          child: AppInk(
-            borderRadius: BorderRadius.circular(t.radii.m),
+          child: AppLitRow(
             onTap: onChanged == null ? null : () => onChanged!(!value),
-            child: Padding(
+            builder: (context, _) => Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppRows.of(context).pad,
                 vertical: note == null ? 0 : t.space.s,

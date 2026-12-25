@@ -26,7 +26,8 @@ class AppReactionButton extends StatefulWidget {
   static const small = 28.0;
 
   /// Of the open column with [count] emojis.
-  static double heightOf(int count) => (count + 1) * _AppReactionButtonState._row + 2 * _AppReactionButtonState._gap;
+  static double heightOf(int count) =>
+      (count + 1) * (_AppReactionButtonState._row + _AppReactionButtonState._gap) + _AppReactionButtonState._gap;
 
   final List<String> emojis;
   final ValueChanged<String> onPicked;
@@ -42,8 +43,8 @@ class AppReactionButton extends StatefulWidget {
 
 class _AppReactionButtonState extends State<AppReactionButton> {
   static const _row = 36.0;
-  static const _gap = 2.0;
-  static const _wide = 40.0;
+  static const _gap = 4.0;
+  static const _wide = _row + 2 * _gap;
   static const _grow = Duration(milliseconds: 160);
 
   /// The mouse only passes by: the column does not open.
@@ -95,6 +96,7 @@ class _AppReactionButtonState extends State<AppReactionButton> {
                     padding: const EdgeInsets.symmetric(vertical: _gap),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
+                      spacing: _gap,
                       children: widget.down ? column : column.reversed.toList(),
                     ),
                   ),

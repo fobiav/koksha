@@ -206,3 +206,69 @@ impl Duplicate {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::overlay::{Layer, Patch, excluded, hide, show};
+
+    /// Needs a real desktop: `cargo test screen:: -- --ignored`.
+    #[test]
+    #[ignore = "draws on the screen"]
+    fn a_stream_has_neither_drawings_nor_the_cursor() {
+        use windows::Win32::UI::WindowsAndMessaging::SetCursorPos;
+        let mut screen = Duplicate::open(0).expect("the screen");
+        let size = screen.seen();
+        // How bright the squares under a drawing and under the cursor are: the least and the most.
+        let mut look = |what: &str| {
+            for _ in 0..10 {
+                let _ = screen.look(50);
+            }
+            let turn = screen.turn;
+            let seen = screen
+                .painter
+                .paint(size, turn, None, |p| {
+                    [(205, 205), (300, 300)].map(|(x, y): (usize, usize)| {
+                        let rows = (y..y + 14).map(|y| &p.bytes[y * p.row + x..][..14]);
+                        let all = || rows.clone().flatten().copied();
+                        (all().min(), all().max())
+                    })
+                })
+                .expect("a picture");
+            println!("== {what}: {seen:?}");
+            seen
+        };
+        let place = |x, y| {
+            // SAFETY: moves the cursor.
+            let _ = unsafe { SetCursorPos(x, y) };
+            std::thread::sleep(Duration::from_millis(200));
+        };
+        let drawing = |rgba: [u8; 4], empty| Layer {
+            size,
+            empty,
+            patch: Patch {
+                x: 200,
+                y: 200,
+                width: 40,
+                height: 40,
+                rgba: rgba.repeat(40 * 40),
+            },
+        };
+        place(50, 50);
+        look("nothing");
+        assert!(show("0", false, drawing([255; 4], false)));
+        std::thread::sleep(Duration::from_millis(500));
+        println!("== kept out: {}", excluded());
+        let white = look("a white drawing");
+        assert!(show("0", false, drawing([0, 0, 0, 255], false)));
+        std::thread::sleep(Duration::from_millis(200));
+        let black = look("a black drawing");
+        place(302, 302);
+        let pointed = look("a black drawing and the cursor");
+        hide();
+        assert_eq!(white, black, "the drawing is in the stream");
+        assert_eq!(black, pointed, "the cursor is in the stream");
+    }
+}

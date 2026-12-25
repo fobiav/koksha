@@ -61,6 +61,7 @@ class _Pack extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          spacing: 4,
           children: [
             Expanded(child: AppText.heading(pack.name, maxLines: 1)),
             if (pack.own && content.value?.telegram != null)

@@ -77,6 +77,12 @@ pub fn input_stop_pressed() -> bool {
     input::stop_pressed()
 }
 
+/// What the controller's input was like since the last question, for the journal; empty: nothing.
+#[frb(sync)]
+pub fn input_journal() -> String {
+    input::journal()
+}
+
 /// The system cursor over the shared source.
 #[frb(non_opaque)]
 pub struct InputCursor {

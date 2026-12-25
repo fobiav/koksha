@@ -127,6 +127,7 @@ class _Presets extends ConsumerWidget {
               tooltip: l.rackPresetSave,
               onPressed: on ? () => _save(context, ref, current is OwnPreset ? current.name : '') : null,
             ),
+            const AppGap.xs(),
             AppIconButton(
               icon: AppIcons.delete,
               tooltip: l.rackPresetDelete,

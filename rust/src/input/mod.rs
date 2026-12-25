@@ -6,9 +6,14 @@
 //! may have different layouts. Protection: input never reaches windows of this app; if the person
 //! at the computer moves the mouse, the input goes silent for a second; when control ends, all
 //! pressed buttons and keys are released. Windows only so far (`windows.rs`).
+//!
+//! The input is sent to the system by a thread of its own: neither the drawing of the interface nor
+//! a slow system makes the controller wait.
 
-use std::collections::BTreeSet;
-use std::sync::{Mutex, MutexGuard};
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::thread::JoinHandle;
 
 #[cfg(windows)]
 mod owner;
@@ -79,19 +84,85 @@ pub struct Cursor {
     pub own: bool,
 }
 
+/// What the controller has asked for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Work {
+    Move(f64, f64),
+    Button(Button, bool),
+    Wheel(i32),
+    Key(u16, bool),
+}
+
+/// Input that waits for its turn.
 #[derive(Default)]
+struct Queue {
+    works: VecDeque<Work>,
+    over: bool,
+    /// For the journal: how many movements came and how many of them were already out of date.
+    moves: u32,
+    skipped: u32,
+}
+
+impl Queue {
+    /// Of movements one after another only the last one matters: however slow the computer is,
+    /// the cursor is never behind the controller by more than one of them.
+    fn add(&mut self, work: Work) {
+        if let Work::Move(..) = work {
+            self.moves += 1;
+            if let Some(last @ Work::Move(..)) = self.works.back_mut() {
+                self.skipped += 1;
+                *last = work;
+                return;
+            }
+        }
+        self.works.push_back(work);
+    }
+}
+
+/// Between the interface and the thread that sends the input to the system.
+#[derive(Default)]
+struct Shared {
+    queue: Mutex<Queue>,
+    came: Condvar,
+    /// The last asked point is over a window of this app: the cursor did not go there, and a press
+    /// must not land where it stayed.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    blocked: AtomicBool,
+    /// The longest work since the last question, microseconds.
+    slowest: AtomicU32,
+}
+
+impl Shared {
+    fn add(&self, work: Work) {
+        lock(&self.queue).add(work);
+        self.came.notify_one();
+    }
+
+    /// Waits for the next work; `None`: control is over.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn next(&self) -> Option<Work> {
+        let mut queue = self
+            .came
+            .wait_while(lock(&self.queue), |q| q.works.is_empty() && !q.over)
+            .unwrap_or_else(|e| e.into_inner());
+        if queue.over {
+            return None;
+        }
+        queue.works.pop_front()
+    }
+}
+
 struct State {
-    target: Option<Target>,
-    buttons: BTreeSet<Button>,
-    keys: BTreeSet<u16>,
+    shared: Arc<Shared>,
+    thread: Option<JoinHandle<()>>,
     #[cfg(windows)]
-    injector: windows::Injector,
+    eye: windows::Eye,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
-fn state() -> MutexGuard<'static, Option<State>> {
-    STATE.lock().unwrap_or_else(|e| e.into_inner())
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Whether this system can accept someone's input.
@@ -105,12 +176,26 @@ pub fn begin(source_id: &str, window: bool) -> Option<(u32, u32)> {
     let target = Target::parse(source_id, window)?;
     let size = size_of_target(&target)?;
     end();
-    *state() = Some(State {
-        target: Some(target),
-        ..State::default()
-    });
+    let shared = Arc::new(Shared::default());
     #[cfg(windows)]
     owner::watch(true);
+    #[cfg(windows)]
+    let thread = {
+        let shared = shared.clone();
+        std::thread::Builder::new()
+            .name("remote-input".into())
+            .spawn(move || windows::Injector::new(target).work(&shared))
+            .ok()?
+    };
+    *lock(&STATE) = Some(State {
+        shared,
+        #[cfg(windows)]
+        thread: Some(thread),
+        #[cfg(not(windows))]
+        thread: None,
+        #[cfg(windows)]
+        eye: windows::Eye::new(target),
+    });
     Some(size)
 }
 
@@ -137,20 +222,11 @@ fn size_of_target(_target: &Target) -> Option<(u32, u32)> {
 pub fn end() {
     #[cfg(windows)]
     owner::watch(false);
-    let Some(mut s) = state().take() else { return };
-    #[cfg(windows)]
-    {
-        for b in std::mem::take(&mut s.buttons) {
-            s.injector.button(b, false);
-        }
-        for k in std::mem::take(&mut s.keys) {
-            s.injector.key(k, false);
-        }
-    }
-    #[cfg(not(windows))]
-    {
-        s.buttons.clear();
-        s.keys.clear();
+    let Some(s) = lock(&STATE).take() else { return };
+    lock(&s.shared.queue).over = true;
+    s.shared.came.notify_one();
+    if let Some(thread) = s.thread {
+        let _ = thread.join();
     }
 }
 
@@ -168,10 +244,10 @@ pub fn stop_pressed() -> bool {
 
 /// Where the cursor is and what it looks like; `None` when nobody controls or the source is gone.
 pub fn cursor() -> Option<Cursor> {
-    let mut guard = state();
+    let mut guard = lock(&STATE);
     let s = guard.as_mut()?;
     #[cfg(windows)]
-    return s.injector.look(&s.target?);
+    return s.eye.look(s.shared.blocked.load(Ordering::Relaxed));
     #[cfg(not(windows))]
     {
         let _ = s;
@@ -179,59 +255,54 @@ pub fn cursor() -> Option<Cursor> {
     }
 }
 
+/// What has happened since the last question, for the journal; empty: nothing.
+pub fn journal() -> String {
+    let guard = lock(&STATE);
+    let Some(s) = guard.as_ref() else {
+        return String::new();
+    };
+    let (moves, skipped) = {
+        let mut q = lock(&s.shared.queue);
+        (std::mem::take(&mut q.moves), std::mem::take(&mut q.skipped))
+    };
+    let slowest = f64::from(s.shared.slowest.swap(0, Ordering::Relaxed)) / 1000.0;
+    #[cfg(windows)]
+    let taken = owner::taken();
+    #[cfg(not(windows))]
+    let taken = 0;
+    if moves == 0 && taken == 0 {
+        return String::new();
+    }
+    format!(
+        "{moves} movements, {skipped} out of date, the slowest {slowest:.1} ms, the owner took the mouse {taken} times"
+    )
+}
+
+fn add(work: Work) {
+    if let Some(s) = lock(&STATE).as_ref() {
+        s.shared.add(work);
+    }
+}
+
 /// Cursor to a point (fractions of the source).
 pub fn move_to(x: f64, y: f64) {
-    let mut guard = state();
-    let Some(s) = guard.as_mut() else { return };
-    #[cfg(windows)]
-    if let Some(t) = s.target {
-        s.injector.move_to(&t, x, y);
-    }
-    #[cfg(not(windows))]
-    let _ = (s.target.as_ref(), x, y);
+    add(Work::Move(x, y));
 }
 
 pub fn button(button: Button, down: bool) {
-    let mut guard = state();
-    let Some(s) = guard.as_mut() else { return };
-    // Only what was pressed through us is released.
-    let known = down && s.buttons.insert(button) || !down && s.buttons.remove(&button);
-    #[cfg(windows)]
-    if known {
-        s.injector.button(button, down);
-    }
-    #[cfg(not(windows))]
-    let _ = known;
+    add(Work::Button(button, down));
 }
 
 /// Wheel: clicks, up is positive.
 pub fn wheel(notches: i32) {
-    let mut guard = state();
-    let Some(s) = guard.as_mut() else { return };
-    #[cfg(windows)]
-    s.injector.wheel(notches);
-    #[cfg(not(windows))]
-    let _ = (s, notches);
+    add(Work::Wheel(notches));
 }
 
 /// A key by its USB HID code.
 pub fn key(hid: u32, down: bool) {
-    let Some(scan) = scan_code(hid) else { return };
-    let mut guard = state();
-    let Some(s) = guard.as_mut() else { return };
-    // Repeated presses while holding pass through; only what was pressed through us is released.
-    let known = if down {
-        s.keys.insert(scan);
-        true
-    } else {
-        s.keys.remove(&scan)
-    };
-    #[cfg(windows)]
-    if known {
-        s.injector.key(scan, down);
+    if let Some(scan) = scan_code(hid) {
+        add(Work::Key(scan, down));
     }
-    #[cfg(not(windows))]
-    let _ = known;
 }
 
 /// Which keys (USB HID codes) are held now, in any program. Nothing is intercepted.
@@ -349,6 +420,25 @@ mod tests {
         end();
         key(0x0007_0004, true);
         button(Button::Left, true);
-        assert!(state().is_none());
+        assert!(lock(&STATE).is_none());
+    }
+
+    #[test]
+    fn only_the_last_movement_waits() {
+        let mut q = Queue::default();
+        q.add(Work::Move(0.1, 0.1));
+        q.add(Work::Move(0.2, 0.2));
+        q.add(Work::Button(Button::Left, true));
+        q.add(Work::Move(0.3, 0.3));
+        q.add(Work::Move(0.4, 0.4));
+        assert_eq!(
+            q.works,
+            [
+                Work::Move(0.2, 0.2),
+                Work::Button(Button::Left, true),
+                Work::Move(0.4, 0.4)
+            ]
+        );
+        assert_eq!((q.moves, q.skipped), (4, 2));
     }
 }

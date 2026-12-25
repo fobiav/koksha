@@ -54,6 +54,12 @@ pub fn clear_window(window: i64) {
     crate::frame::clear(window);
 }
 
+/// Takes a window that is about to be closed off the screen, without any animation.
+#[frb(sync)]
+pub fn hide_window_at_once(window: i64) {
+    crate::frame::cloak(window);
+}
+
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,
 /// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.
 #[frb(sync)]

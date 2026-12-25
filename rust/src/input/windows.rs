@@ -2,13 +2,18 @@
 //! cursor too: a cursor that is only put somewhere (`SetCursorPos`) is not a moving mouse for the
 //! Start menu and other new windows of the system, nothing lights up under it there.
 
+use std::collections::BTreeSet;
 use std::mem::size_of;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     DEVMODEW, DISPLAY_DEVICEW, ENUM_CURRENT_SETTINGS, EnumDisplayDevicesW, EnumDisplaySettingsW,
+};
+use windows::Win32::System::Threading::{
+    GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
@@ -27,19 +32,42 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::PCWSTR;
 
-use super::{Button, Cursor, CursorShape, Target, owner};
+use super::{Button, Cursor, CursorShape, Shared, Target, Work, owner};
 
-#[derive(Default)]
-pub struct Injector {
-    /// The last asked point is over a window of this app: the cursor did not go there, and a press
-    /// must not land where it stayed.
-    blocked: bool,
-    /// The source on the desktop and when it was asked for.
-    area: Option<(RECT, Instant)>,
+/// Where the source is on the desktop. It rarely moves, and it is needed many times a second.
+struct Area {
+    target: Target,
+    known: Option<(RECT, Instant)>,
 }
 
-/// A screen or a window rarely moves, and the cursor is asked for and moved many times a second.
-const AREA_FRESH: Duration = Duration::from_millis(300);
+impl Area {
+    fn get(&mut self) -> Option<RECT> {
+        let fresh = match self.target {
+            Target::Window(_) => Duration::from_millis(300),
+            Target::Screen(_) => Duration::from_secs(2),
+        };
+        if let Some((r, at)) = self.known
+            && at.elapsed() < fresh
+        {
+            return Some(r);
+        }
+        let r = rect(&self.target)?;
+        self.known = Some((r, Instant::now()));
+        Some(r)
+    }
+}
+
+/// Sends the input to the system; lives in its thread.
+pub struct Injector {
+    area: Area,
+    blocked: bool,
+    /// Only what was pressed through us is released.
+    buttons: BTreeSet<Button>,
+    keys: BTreeSet<u16>,
+}
+
+/// Looks at the cursor for the controller and the viewers.
+pub struct Eye(Area);
 
 /// Rectangle of the target on the desktop (pixels).
 pub fn rect(target: &Target) -> Option<RECT> {
@@ -182,6 +210,7 @@ pub fn key_down(scan: u16) -> bool {
 }
 
 fn send(inputs: &[INPUT]) {
+    owner::sending();
     // SAFETY: an INPUT array with the right structure size.
     unsafe {
         SendInput(inputs, size_of::<INPUT>() as i32);
@@ -234,19 +263,103 @@ fn mouse(flags: MOUSE_EVENT_FLAGS, data: i32) -> INPUT {
                 mouseData: data as u32,
                 dwFlags: flags,
                 time: 0,
-                dwExtraInfo: 0,
+                dwExtraInfo: owner::MARK,
             },
         },
     }
 }
 
+impl Eye {
+    pub fn new(target: Target) -> Self {
+        Self(Area {
+            target,
+            known: None,
+        })
+    }
+
+    /// The cursor as the controller and the viewers have to see it.
+    pub fn look(&mut self, blocked: bool) -> Option<Cursor> {
+        let r = self.0.get()?;
+        let (x, y) = cursor()?;
+        let own = owner::at_mouse();
+        let part = |v: i32, from: i32, to: i32| f64::from(v - from) / f64::from((to - from).max(1));
+        let (x, y) = (part(x, r.left, r.right), part(y, r.top, r.bottom));
+        let inside = (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y);
+        Some(Cursor {
+            x: x.clamp(0.0, 1.0),
+            y: y.clamp(0.0, 1.0),
+            shape: match (inside, blocked && !own) {
+                (false, _) => CursorShape::None,
+                (true, true) => CursorShape::Forbidden,
+                (true, false) => shape(),
+            },
+            own,
+        })
+    }
+}
+
 impl Injector {
+    pub fn new(target: Target) -> Self {
+        Self {
+            area: Area {
+                target,
+                known: None,
+            },
+            blocked: false,
+            buttons: BTreeSet::new(),
+            keys: BTreeSet::new(),
+        }
+    }
+
+    /// Until control is over; then everything pressed is released.
+    pub(super) fn work(mut self, shared: &Shared) {
+        // SAFETY: a setting of this thread.
+        let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
+        while let Some(work) = shared.next() {
+            let begun = Instant::now();
+            match work {
+                Work::Move(x, y) => {
+                    self.move_to(x, y);
+                    shared.blocked.store(self.blocked, Ordering::Relaxed);
+                }
+                Work::Button(b, down) => {
+                    let known = down && self.buttons.insert(b) || !down && self.buttons.remove(&b);
+                    if known {
+                        self.button(b, down);
+                    }
+                }
+                Work::Wheel(notches) => self.wheel(notches),
+                // Repeated presses while holding pass through.
+                Work::Key(k, down) => {
+                    let known = if down {
+                        self.keys.insert(k);
+                        true
+                    } else {
+                        self.keys.remove(&k)
+                    };
+                    if known {
+                        self.key(k, down);
+                    }
+                }
+            }
+            shared
+                .slowest
+                .fetch_max(begun.elapsed().as_micros() as u32, Ordering::Relaxed);
+        }
+        for b in std::mem::take(&mut self.buttons) {
+            self.button(b, false);
+        }
+        for k in std::mem::take(&mut self.keys) {
+            self.key(k, false);
+        }
+    }
+
     /// Cursor to a point (fractions 0…1 of the target).
-    pub fn move_to(&mut self, target: &Target, x: f64, y: f64) {
+    fn move_to(&mut self, x: f64, y: f64) {
         if owner::at_mouse() {
             return;
         }
-        let Some(r) = self.area(target) else { return };
+        let Some(r) = self.area.get() else { return };
         let px = r.left + ((r.right - r.left) as f64 * x.clamp(0.0, 1.0)) as i32;
         let py = r.top + ((r.bottom - r.top) as f64 * y.clamp(0.0, 1.0)) as i32;
         self.blocked = own_window_at(px, py);
@@ -256,43 +369,12 @@ impl Injector {
         move_mouse(px, py);
     }
 
-    fn area(&mut self, target: &Target) -> Option<RECT> {
-        if let Some((r, at)) = self.area
-            && at.elapsed() < AREA_FRESH
-        {
-            return Some(r);
-        }
-        let r = rect(target)?;
-        self.area = Some((r, Instant::now()));
-        Some(r)
-    }
-
-    /// The cursor as the controller and the viewers have to see it.
-    pub fn look(&mut self, target: &Target) -> Option<Cursor> {
-        let r = self.area(target)?;
-        let (x, y) = cursor()?;
-        let own = owner::at_mouse();
-        let part = |v: i32, from: i32, to: i32| f64::from(v - from) / f64::from((to - from).max(1));
-        let (x, y) = (part(x, r.left, r.right), part(y, r.top, r.bottom));
-        let inside = (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y);
-        Some(Cursor {
-            x: x.clamp(0.0, 1.0),
-            y: y.clamp(0.0, 1.0),
-            shape: match (inside, self.blocked && !own) {
-                (false, _) => CursorShape::None,
-                (true, true) => CursorShape::Forbidden,
-                (true, false) => shape(),
-            },
-            own,
-        })
-    }
-
     fn over_own(&self) -> bool {
         self.blocked || cursor().is_some_and(|(x, y)| own_window_at(x, y))
     }
 
     /// Foreign input is not accepted while the person at the computer uses the mouse.
-    pub fn button(&mut self, button: Button, down: bool) {
+    fn button(&mut self, button: Button, down: bool) {
         // A release always passes, otherwise the button gets stuck.
         if down && (owner::at_mouse() || self.over_own()) {
             return;
@@ -309,7 +391,7 @@ impl Injector {
     }
 
     /// Wheel: `notches` clicks, up is positive.
-    pub fn wheel(&mut self, notches: i32) {
+    fn wheel(&mut self, notches: i32) {
         if owner::at_mouse() || self.over_own() {
             return;
         }
@@ -317,7 +399,7 @@ impl Injector {
     }
 
     /// A key by its scan code (high byte `0xE0` marks an extended one).
-    pub fn key(&mut self, scan: u16, down: bool) {
+    fn key(&mut self, scan: u16, down: bool) {
         if down && owner::at_mouse() {
             return;
         }
@@ -336,9 +418,84 @@ impl Injector {
                     wScan: scan & 0xFF,
                     dwFlags: flags | KEYBD_EVENT_FLAGS(0),
                     time: 0,
-                    dwExtraInfo: 0,
+                    dwExtraInfo: owner::MARK,
                 },
             },
         }]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::input;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+
+    /// Moves the real cursor: only by hand or in a job of its own.
+    #[test]
+    #[ignore = "moves the mouse of this computer"]
+    fn input_reaches_the_system_and_is_not_taken_for_the_owner() {
+        let stop = Arc::new(AtomicBool::new(false));
+        // A busy computer: twice as many threads as it has, all of usual priority.
+        let load: Vec<_> = (0..std::thread::available_parallelism().map_or(4, |n| n.get()) * 2)
+            .map(|_| {
+                let stop = stop.clone();
+                std::thread::spawn(move || {
+                    let mut n = 0u64;
+                    while !stop.load(Ordering::Relaxed) {
+                        n = std::hint::black_box(n.wrapping_mul(31) + 1);
+                    }
+                })
+            })
+            .collect();
+        let size = input::begin("0", false).expect("a screen");
+        std::thread::sleep(Duration::from_millis(500));
+        let (mut own, mut late, mut worst) = (0, 0, Duration::ZERO);
+        for i in 0..300 {
+            let x = 0.2 + 0.6 * f64::from(i) / 300.0;
+            input::move_to(x, 0.5);
+            let asked = Instant::now();
+            let want = (f64::from(size.0) * x) as i32;
+            loop {
+                if cursor().is_some_and(|(cx, _)| (cx - want).abs() <= 2) {
+                    break;
+                }
+                if asked.elapsed() > Duration::from_millis(500) {
+                    late += 1;
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            worst = worst.max(asked.elapsed());
+            if input::cursor().is_some_and(|c| c.own) {
+                own += 1;
+            }
+            std::thread::sleep(Duration::from_millis(8));
+        }
+        println!(
+            "== {} ; worst {worst:?}, late {late}, own {own}",
+            input::journal()
+        );
+        // Something that is not ours.
+        std::thread::sleep(Duration::from_millis(100));
+        let mut alien = [mouse(MOUSEEVENTF_MOVE, 0); 5];
+        for a in &mut alien {
+            a.Anonymous.mi.dx = 20;
+            a.Anonymous.mi.dwExtraInfo = 0;
+        }
+        // SAFETY: an INPUT array with the right structure size.
+        unsafe { SendInput(&alien, size_of::<INPUT>() as i32) };
+        std::thread::sleep(Duration::from_millis(100));
+        let taken = owner::at_mouse();
+        input::end();
+        stop.store(true, Ordering::Relaxed);
+        for t in load {
+            let _ = t.join();
+        }
+        println!("== an alien movement is seen: {taken}");
+        // A virtual computer may stand still for a moment as a whole.
+        assert!(late <= 3, "{late} movements were late");
+        assert_eq!((own, taken), (0, true));
     }
 }

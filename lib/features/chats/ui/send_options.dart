@@ -219,6 +219,7 @@ class ScheduledButtons extends ConsumerWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: 4,
       children: [
         AppIconButton(
           icon: AppIcons.send,

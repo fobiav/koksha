@@ -38,6 +38,10 @@ void ownWindowFrame({required PlatformInt64 window, required bool whole}) =>
 void clearWindow({required PlatformInt64 window}) =>
     RustLib.instance.api.crateApiAppClearWindow(window: window);
 
+/// Takes a window that is about to be closed off the screen, without any animation.
+void hideWindowAtOnce({required PlatformInt64 window}) =>
+    RustLib.instance.api.crateApiAppHideWindowAtOnce(window: window);
+
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,
 /// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.
 void windowTitleArea({

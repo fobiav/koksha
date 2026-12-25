@@ -195,7 +195,7 @@ class RoomList extends ConsumerWidget {
     return ListView(
       // On a phone the last chat is not under the round button.
       // scale: the height of the button
-      padding: t.touch ? EdgeInsets.only(bottom: 56 + 2 * t.space.l) : EdgeInsets.all(t.space.s),
+      padding: t.touch ? EdgeInsets.only(bottom: 56 + 2 * t.space.l) : AppLitRow.around(t, t.space.s),
       children: [
         for (final r in requests)
           ContactRequestCard(

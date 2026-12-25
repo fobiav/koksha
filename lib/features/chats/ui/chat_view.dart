@@ -267,7 +267,6 @@ class _ChatViewState extends ConsumerState<ChatView> {
       alignment: Alignment.centerLeft,
       child: AppHover(
         borderRadius: BorderRadius.circular(t.radii.m),
-        padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xs),
         onTap: peer != null && !room!.peerDeleted
             ? () => showPersonCard(context, ref, peer)
             : room?.kind == RoomKind.group
@@ -275,27 +274,34 @@ class _ChatViewState extends ConsumerState<ChatView> {
             : hasMedia
             ? () => showRoomMediaDialog(context, ref, room!)
             : null,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (room != null) ...[
-              if (channel)
-                AppIcon(room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel, tone: AppIconTone.muted)
-              else
-                RoomAvatar(room: room, title: title, size: t.touch ? 40 : 32),
-              const AppGap.s(),
-            ],
-            Flexible(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
-                  if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
-                ],
+        child: Container(
+          height: t.sizes.tool,
+          padding: EdgeInsets.symmetric(horizontal: t.space.s),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (room != null) ...[
+                if (channel)
+                  AppIcon(
+                    room.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel,
+                    tone: AppIconTone.muted,
+                  )
+                else
+                  RoomAvatar(room: room, title: title, size: t.touch ? 40 : 32),
+                const AppGap.s(),
+              ],
+              Flexible(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
+                    if (subtitle.isNotEmpty) AppText.caption(subtitle, maxLines: 1),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -304,7 +310,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
         final roomy = box.maxWidth >= 760;
         return Container(
           height: chatHeaderHeight,
-          padding: EdgeInsets.only(left: t.touch ? 0 : t.space.s, right: t.touch ? t.space.xs : t.space.s),
+          padding: EdgeInsets.symmetric(horizontal: t.touch ? t.space.xs : t.space.s),
           decoration: over
               ? null
               : BoxDecoration(
@@ -315,9 +321,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
             children: [
               if (narrow) ...[
                 AppBackButton(tooltip: l.back, onPressed: () => ref.read(selectedRoomProvider.notifier).select(null)),
-                SizedBox(width: t.touch ? 4 : t.space.s),
+                const AppGap.xs(),
               ],
-              if (!searching || roomy) Expanded(child: nameBlock),
+              if (!searching || roomy) ...[Expanded(child: nameBlock), const AppGap.xs()],
               if (peek) ...[
                 const AppGap.s(),
                 AppModeChip(
@@ -332,7 +338,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                 // the name and the buttons.
                 roomy ? SizedBox(width: math.min(520, box.maxWidth * 0.55), child: search) : Expanded(child: search!)
               else if (room != null) ...[
-                if (!t.touch) const AppGap.s(),
+                t.touch ? const AppGap.xs() : const AppGap.s(),
                 AppIconButton(
                   icon: searchAction.icon,
                   tooltip: searchAction.label(l),
@@ -342,7 +348,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
               if (!searching || roomy) ...[
                 if (solo) ...[const AppGap.s(), _OnTopButton(target: ChatWindowTarget(widget.roomId))],
                 if (!solo && !channel && room != null && room.kind != RoomKind.saved && canWrite(room) && !inCall) ...[
-                  if (!t.touch) const AppGap.s(),
+                  t.touch ? const AppGap.xs() : const AppGap.s(),
                   AppIconButton(
                     icon: AppIcons.call,
                     tooltip: ongoing != null ? l.callJoin : l.callStart,
@@ -351,7 +357,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   ),
                 ],
                 if (!solo && room != null && canAddPeople(room)) ...[
-                  if (!t.touch) const AppGap.s(),
+                  t.touch ? const AppGap.xs() : const AppGap.s(),
                   AppIconButton(
                     icon: AppIcons.personAdd,
                     tooltip: l.peopleAdd,
@@ -359,7 +365,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   ),
                 ],
                 if (room != null && !channel && room.kind != RoomKind.saved) ...[
-                  if (!t.touch) const AppGap.s(),
+                  t.touch ? const AppGap.xs() : const AppGap.s(),
                   Builder(
                     builder: (bctx) => AppIconButton(
                       icon: AppIcons.more,
@@ -378,7 +384,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   ),
                 ],
                 if ((voice || phoneCall) && !solo) ...[
-                  if (!t.touch) const AppGap.s(),
+                  t.touch ? const AppGap.xs() : const AppGap.s(),
                   AppIconButton(
                     icon: AppIcons.chat,
                     tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
@@ -387,7 +393,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   ),
                 ],
                 if (channel && !solo) ...[
-                  if (!t.touch) const AppGap.s(),
+                  t.touch ? const AppGap.xs() : const AppGap.s(),
                   AppIconButton(
                     icon: AppIcons.group,
                     tooltip: l.membersTitle,

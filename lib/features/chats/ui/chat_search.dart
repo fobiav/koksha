@@ -148,11 +148,13 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
               tooltip: l.chatSearchOlder,
               onPressed: s.index + 1 < s.items.length || (s.next != null && !s.searching) ? _search.older : null,
             ),
+            const AppGap.xs(),
             AppIconButton(
               icon: AppIcons.down,
               tooltip: l.chatSearchNewer,
               onPressed: s.index > 0 ? _search.newer : null,
             ),
+            const AppGap.xs(),
             AppIconButton(icon: AppIcons.close, tooltip: l.close, onPressed: _search.close),
           ],
         ),
@@ -256,7 +258,7 @@ class ChatSearchResults extends ConsumerWidget {
       child: end && s.items.isEmpty
           ? Center(child: AppText.muted(l.sideSearchNothing))
           : ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: AppLitRow.around(context.tokens, context.tokens.space.s),
               itemCount: s.items.length + (end ? 0 : 1),
               itemBuilder: (context, i) {
                 if (i < s.items.length) {

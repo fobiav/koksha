@@ -18,7 +18,8 @@ import 'package:window_manager/windowing.dart';
 
 import '../log.dart';
 import '../platform.dart';
-import '../rust/bridge/api/app.dart' show clearWindow, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
+import '../rust/bridge/api/app.dart'
+    show clearWindow, hideWindowAtOnce, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -71,12 +72,11 @@ void _apply(wm.Window w, WindowOptions options) {
     w.setFrameless(true);
     if (isWindows && !options.passive) ownWindowFrame(window: _handle(w), whole: true);
   }
-  if (options.clear && isWindows) {
-    // The shadow of the window itself is seen through it as a dark box.
-    w.hasShadow = false;
-    clearWindow(window: _handle(w));
-  }
+  // The shadow of the window itself is seen through it as a dark box.
+  if (options.clear && isWindows) w.hasShadow = false;
   if (options.hiddenFromShare) w.setContentProtection(true);
+  // The last word on the frame: the library puts its own back.
+  if (options.clear && isWindows) clearWindow(window: _handle(w));
   final place = options.place;
   if (place != WindowPlace.auto) {
     final area = na.DisplayManager.instance.getPrimary()?.workArea.toRect();
@@ -140,6 +140,9 @@ class _FlutterWindow implements NativeWindow {
   @override
   void close() {
     frame?.dispose();
+    // How a window closes is not shown: without its content it is a white box.
+    final w = _c.isDestroyed || !isWindows ? null : nativeWindowOf(_c);
+    if (w != null) hideWindowAtOnce(window: _handle(w));
     _c.destroy();
   }
 

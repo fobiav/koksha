@@ -1,6 +1,8 @@
 // [DirectPeer] on WebRTC.
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
@@ -13,11 +15,12 @@ import 'sdp.dart';
 const _soundBitrate = 128000;
 
 class RtcPeer implements DirectPeer {
-  RtcPeer({required this.stun, required this.onCandidate, required this.onLink});
+  RtcPeer({required this.stun, required this.onCandidate, required this.onLink, required this.onData});
 
   final List<String> stun;
   final void Function(Map<String, Object?> candidate) onCandidate;
   final void Function(bool up) onLink;
+  final void Function(String topic, Uint8List data) onData;
 
   rtc.RTCPeerConnection? _pc;
   bool _agreed = false;
@@ -46,8 +49,74 @@ class RtcPeer implements DirectPeer {
           case _:
         }
       }
-      ..onTrack = _onTrack;
+      ..onTrack = _onTrack
+      ..onDataChannel = _carry;
     return pc;
+  }
+
+  // --- messages ---
+
+  /// Made by the sharer. In one everything comes in its order, from the other a late message is
+  /// never waited for.
+  static const _sure = 'sure', _fast = 'fast';
+  final _channels = <String, rtc.RTCDataChannel>{};
+
+  /// The other side listens to the channels: older versions do not.
+  bool _heard = false;
+
+  Future<void> _openChannels(rtc.RTCPeerConnection pc) async {
+    _carry(await pc.createDataChannel(_sure, rtc.RTCDataChannelInit()..binaryType = 'binary'));
+    _carry(
+      await pc.createDataChannel(
+        _fast,
+        rtc.RTCDataChannelInit()
+          ..binaryType = 'binary'
+          ..ordered = false
+          ..maxRetransmits = 0,
+      ),
+    );
+  }
+
+  void _carry(rtc.RTCDataChannel channel) {
+    final label = channel.label;
+    if (label != _sure && label != _fast) return;
+    _channels[label!] = channel;
+    void greet() {
+      if (label == _sure) unawaited(channel.send(_packed('', Uint8List(0))).catchError((Object _) {}));
+    }
+
+    channel
+      ..onDataChannelState = (s) {
+        if (s == rtc.RTCDataChannelState.RTCDataChannelOpen) greet();
+      }
+      ..onMessage = (m) {
+        _heard = true;
+        if (!m.isBinary || m.binary.isEmpty) return;
+        final data = m.binary, length = data.first;
+        if (length == 0 || data.length <= length) return;
+        onData(utf8.decode(data.sublist(1, 1 + length), allowMalformed: true), data.sublist(1 + length));
+      };
+    if (channel.state == rtc.RTCDataChannelState.RTCDataChannelOpen) greet();
+  }
+
+  /// The length of the topic, the topic, the message.
+  static rtc.RTCDataChannelMessage _packed(String topic, Uint8List data) {
+    final name = utf8.encode(topic);
+    return rtc.RTCDataChannelMessage.fromBinary(
+      (BytesBuilder(copy: false)
+            ..addByte(name.length)
+            ..add(name)
+            ..add(data))
+          .takeBytes(),
+    );
+  }
+
+  @override
+  bool send(String topic, Uint8List data, {required bool fast}) {
+    final channel = _channels[fast ? _fast : _sure];
+    if (!_heard || channel == null || channel.state != rtc.RTCDataChannelState.RTCDataChannelOpen) return false;
+    unawaited(channel.send(_packed(topic, data)).catchError((Object _) {}));
+    return true;
   }
 
   @override
@@ -79,6 +148,7 @@ class RtcPeer implements DirectPeer {
   Future<String> offer(DirectMedia media) async {
     final pc = await _connection();
     if (_video == null) {
+      await _openChannels(pc);
       final label = _label = await rtc.createLocalMediaStream('koksha-direct');
       final svc = media.options.codec == ScreenCodec.vp9 || media.options.codec == ScreenCodec.av1;
       _video = await pc.addTransceiver(
@@ -225,7 +295,14 @@ class RtcPeer implements DirectPeer {
     pc
       ?..onConnectionState = null
       ..onIceCandidate = null
-      ..onTrack = null;
+      ..onTrack = null
+      ..onDataChannel = null;
+    for (final channel in _channels.values) {
+      channel
+        ..onMessage = null
+        ..onDataChannelState = null;
+    }
+    _channels.clear();
     await pc?.close();
     await pc?.dispose();
     await video?.dispose();

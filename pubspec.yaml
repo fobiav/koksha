@@ -2,7 +2,7 @@ name: koksha
 description: "Koksha, a federated messenger"
 publish_to: 'none'
 
-version: 0.1.26+25
+version: 0.1.27+26
 
 environment:
   sdk: ^3.14.3

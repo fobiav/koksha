@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_slider.dart';
 import 'middle.dart';
 
 /// "3:07".
@@ -71,20 +72,10 @@ class AppAudioPlayer extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 AppLine(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.body),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                    overlayShape: SliderComponentShape.noOverlay,
-                    activeTrackColor: t.colors.accent,
-                    inactiveTrackColor: t.colors.border,
-                    thumbColor: t.colors.accent,
-                  ),
-                  child: Slider(
-                    value: value,
-                    max: max <= 0 ? 1 : max,
-                    onChanged: max <= 0 ? null : (v) => onSeek(Duration(milliseconds: v.round())),
-                  ),
+                AppSlider(
+                  value: value,
+                  max: max <= 0 ? 1 : max,
+                  onChanged: max <= 0 ? null : (v) => onSeek(Duration(milliseconds: v.round())),
                 ),
                 AppLine(
                   duration == null ? clockText(position) : '${clockText(position)} / ${clockText(total)}',

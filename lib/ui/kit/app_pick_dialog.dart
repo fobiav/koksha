@@ -75,11 +75,7 @@ class AppPickDialog extends StatelessWidget {
                 color: c.background,
                 child: CustomScrollView(
                   slivers: [
-                    for (final s in sections)
-                      SliverPadding(
-                        padding: EdgeInsets.symmetric(horizontal: t.space.l),
-                        sliver: s,
-                      ),
+                    ...sections,
                     SliverToBoxAdapter(child: SizedBox(height: t.space.s)),
                   ],
                 ),
@@ -169,7 +165,13 @@ class AppFoldSection extends StatelessWidget {
           tokens: context.tokens,
         ),
       ),
-      if (open) SliverToBoxAdapter(child: child),
+      if (open)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: context.tokens.space.l),
+            child: child,
+          ),
+        ),
     ],
   );
 }
@@ -205,23 +207,25 @@ class _Heading extends SliverPersistentHeaderDelegate {
       height: height,
       color: c.background,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xs),
         child: Semantics(
           expanded: open,
           child: AppHover(
             borderRadius: BorderRadius.circular(t.radii.m),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
             onTap: onToggle,
-            child: Row(
-              children: [
-                Icon(open ? AppIcons.chevronDown : AppIcons.next, size: t.sizes.iconS, color: c.textMuted),
-                SizedBox(width: t.space.s),
-                AppText.section(title),
-                SizedBox(width: t.space.s),
-                Expanded(
-                  child: AppLine('$count', style: t.text.caption.copyWith(color: c.textFaint)),
-                ),
-              ],
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: t.space.s),
+              child: Row(
+                children: [
+                  Icon(open ? AppIcons.chevronDown : AppIcons.next, size: t.sizes.iconS, color: c.textMuted),
+                  SizedBox(width: t.space.s),
+                  AppText.section(title),
+                  SizedBox(width: t.space.s),
+                  Expanded(
+                    child: AppLine('$count', style: t.text.caption.copyWith(color: c.textFaint)),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

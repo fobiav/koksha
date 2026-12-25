@@ -120,6 +120,8 @@ class LiveKitEngine implements CallEngine {
 
   @override
   Future<void> sendData(String topic, Uint8List data, {bool fast = false, String? to}) async {
+    // What makes and ends the direct way itself goes by the server.
+    if (to != null && topic != directTopic && _direct.sendData(to, topic, data, fast: fast)) return;
     await _room?.localParticipant?.publishData(
       data,
       reliable: !fast,
@@ -427,12 +429,15 @@ class LiveKitEngine implements CallEngine {
   // --- streams past the server ---
 
   late final _direct = DirectStreams(
-    open: ({required stun, required onCandidate, required onLink}) =>
-        RtcPeer(stun: stun, onCandidate: onCandidate, onLink: onLink),
+    open: ({required stun, required onCandidate, required onLink, required onData}) =>
+        RtcPeer(stun: stun, onCandidate: onCandidate, onLink: onLink, onData: onData),
     send: (message, {to}) {
       if (!_directOut.isClosed) _directOut.add((to: to, message: message));
     },
     changed: () => unawaited(_onDirect()),
+    onData: (from, topic, data) {
+      if (!_data.isClosed) _data.add(EngineData(identity: from, topic: topic, data: data));
+    },
   );
   final _directOut = StreamController<({String? to, Map<String, Object?> message})>.broadcast();
   bool _directAllowed = false;

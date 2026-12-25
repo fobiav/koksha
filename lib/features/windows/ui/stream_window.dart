@@ -86,6 +86,7 @@ class _StreamWindowState extends ConsumerState<StreamWindow> {
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
                         children: [
                           AppIconButton(
                             icon: AppIcons.pin,

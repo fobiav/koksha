@@ -77,6 +77,7 @@ class _YoutubeCardState extends ConsumerState<YoutubeCard> with AutomaticKeepAli
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
+                spacing: 4,
                 children: [
                   AppIconButton(
                     icon: AppIcons.openExternal,

@@ -43,6 +43,9 @@ void inputEnd() => RustLib.instance.api.crateApiInputInputEnd();
 /// Whether the emergency stop (Esc twice) was pressed since the last question.
 bool inputStopPressed() => RustLib.instance.api.crateApiInputInputStopPressed();
 
+/// What the controller's input was like since the last question, for the journal; empty: nothing.
+String inputJournal() => RustLib.instance.api.crateApiInputInputJournal();
+
 /// Where the cursor is now; `None` when nobody controls.
 InputCursor? inputCursor() => RustLib.instance.api.crateApiInputInputCursor();
 
