@@ -53,6 +53,6 @@ jobs:
             if (-not (Select-String -Path smoke.txt -Pattern "^ok" -Quiet) -or (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet)) { $bad = 1 }
             Get-Process koksha -ErrorAction SilentlyContinue | Stop-Process -Force
             Get-ChildItem $env:TEMP -Recurse -Filter koksha.log -ErrorAction SilentlyContinue | % { echo "-- $($_.FullName)"; Get-Content $_ -Encoding utf8 -Tail 12; Clear-Content $_ -ErrorAction SilentlyContinue }
-            Start-Sleep 2
+            Start-Sleep 5
           }
           exit $bad

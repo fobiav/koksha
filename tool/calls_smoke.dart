@@ -671,12 +671,25 @@ class _Screens extends ConsumerStatefulWidget {
   ConsumerState<_Screens> createState() => _ScreensState();
 }
 
-class _ScreensState extends ConsumerState<_Screens> with SingleTickerProviderStateMixin {
-  late final _time = AnimationController(vsync: this, duration: const Duration(seconds: 60))..repeat();
+class _ScreensState extends ConsumerState<_Screens> {
+  /// Only where the screen is shared from, and slowly: without a video card three moving windows take
+  /// the whole computer, and calls cannot even connect.
+  late final _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+    final people = ref.read(activeCallProvider)?.participants ?? const <EngineParticipant>[];
+    if (people.any((p) => p.local && p.screenOn)) _frame.value++;
+  });
+  final _frame = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
 
   @override
   void dispose() {
-    _time.dispose();
+    _timer.cancel();
+    _frame.dispose();
     super.dispose();
   }
 
@@ -690,11 +703,9 @@ class _ScreensState extends ConsumerState<_Screens> with SingleTickerProviderSta
           for (final p in call?.participants ?? const <EngineParticipant>[])
             if (p.local ? p.screenOn : p.watching)
               Expanded(child: engine?.screenOf(p.identity) ?? const Text('no picture')),
-          Expanded(
-            child: AnimatedBuilder(
-              animation: _time,
-              builder: (_, _) => CustomPaint(size: Size.infinite, painter: _Noise((_time.value * 3600).round())),
-            ),
+          ValueListenableBuilder(
+            valueListenable: _frame,
+            builder: (_, frame, _) => CustomPaint(size: const Size(400, 200), painter: _Noise(frame)),
           ),
         ],
       ),
@@ -711,7 +722,7 @@ class _Noise extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final random = Random(frame);
     final paint = Paint();
-    for (var i = 0; i < 400; i++) {
+    for (var i = 0; i < 100; i++) {
       paint.color = Color(0xff000000 | random.nextInt(0xffffff));
       canvas.drawRect(
         Offset(random.nextDouble() * size.width, random.nextDouble() * size.height) & const Size(60, 40),
