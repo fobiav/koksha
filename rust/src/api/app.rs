@@ -10,6 +10,12 @@ pub fn init_app() {
     crate::trials::set();
 }
 
+/// How much memory the app takes and how much is left, for the journal; empty: unknown here.
+#[frb(sync)]
+pub fn memory_state() -> String {
+    crate::crash::memory()
+}
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 #[frb(sync)]

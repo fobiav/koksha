@@ -10,6 +10,7 @@ import 'app/system_services.dart';
 import 'core/desktop/desktop.dart';
 import 'core/log.dart';
 import 'core/platform.dart';
+import 'core/rust/bridge/api/update.dart' show appVersion;
 import 'core/rust/bridge/frb_generated.dart';
 import 'core/settings/settings_file.dart';
 import 'core/settings/settings_store.dart';
@@ -28,6 +29,7 @@ Future<void> main(List<String> args) async {
     appLog.error('Start, the core', e, s);
     return runApp(StartFailedApp(error: e));
   }
+  appLog.add('Start', 'version ${appVersion()}');
   final settings = ThrottledSettingsBackend(await FileSettingsBackend.open());
   // With the --hidden switch (autostart) the window is not shown: on Windows
   // the launcher itself decides (windows/runner), other systems are handled

@@ -85,7 +85,9 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final w = widget;
-    final button = t.sizes.row, barHeight = _above + button + _below;
+    final button = t.sizes.row;
+    // Right on the button: the mouse must not fall between them.
+    final volumeBottom = button + _below;
     final white = t.text.caption.copyWith(color: Colors.white);
     final total = w.duration.inMilliseconds.toDouble();
     return MouseRegion(
@@ -184,9 +186,9 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                 if (video.maxWidth <= _wide && (_volumeHover || _held))
                   Positioned(
                     right: 4 + (w.onExpand == null ? 0 : button),
-                    bottom: barHeight,
+                    bottom: volumeBottom,
                     width: button,
-                    height: max(40, min(110, video.maxHeight - barHeight - 4)),
+                    height: max(40, min(110, video.maxHeight - volumeBottom - 4)),
                     child: MouseRegion(
                       onEnter: (_) => setState(() => _volumeHover = true),
                       onExit: (_) => setState(() => _volumeHover = false),

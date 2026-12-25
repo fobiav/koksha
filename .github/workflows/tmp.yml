@@ -4,47 +4,6 @@ on:
     branches: [claude/project-thread-q66qki]
     paths: ['.github/workflows/tmp.yml']
 jobs:
-  popups:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2022, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.3
-          channel: stable
-          cache: true
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-          cache-on-failure: true
-      - run: flutter build windows --release -t tool/windows_smoke.dart
-      - shell: pwsh
-        run: |
-          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          # Something bright behind, to see the edges of the cards.
-          $form = Start-Process powershell -PassThru -ArgumentList '-Command', "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object System.Windows.Forms.Form; `$f.WindowState = 'Maximized'; `$f.BackColor = 'SteelBlue'; [System.Windows.Forms.Application]::Run(`$f)"
-          Start-Sleep 4
-          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
-          foreach ($n in 1..3) {
-            foreach ($i in 1..300) { if (Test-Path "smoke.txt.shot$n") { break }; Start-Sleep -Milliseconds 200 }
-            Start-Sleep -Milliseconds 700
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap 440, 420
-            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Width - 440, $b.Height - 420, 0, 0, $bmp.Size)
-            $m = New-Object System.IO.MemoryStream; $bmp.Save($m, 'Png')
-            echo "PNG round$n $([Convert]::ToBase64String($m.ToArray()))"
-          }
-          if (-not $p.WaitForExit(60000)) { $p.Kill(); echo "== did not exit" }
-          echo "== result"
-          Get-Content smoke.txt -Encoding utf8
-          if (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet) { exit 1 }
   sound:
     strategy:
       fail-fast: false
@@ -77,7 +36,7 @@ jobs:
           $tone = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-Command', "`$s = New-Object System.Media.SoundPlayer '$PWD\tone.wav'; `$s.PlayLooping(); Start-Sleep 600"
           $env:KOKSHA_TEST_TONE = $tone.Id; $env:KOKSHA_TEST_PARENT = $PID
           Start-Sleep 3
-          $exe = (Get-ChildItem rust\target\debug\deps\koksha_core-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+          $exe = (Get-ChildItem rust\target\debug -Recurse -Filter koksha_core-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
           $run = "--ignored", "--nocapture", "--exact"
           $bad = 0
           echo "== own sound"
@@ -91,47 +50,3 @@ jobs:
           $mixer = Start-Process $exe -PassThru -WindowStyle Hidden -ArgumentList ($run + "sound::capture::tests::a_mixer")
           & $exe $run sound::capture::tests::a_program_that_repeats_us_is_left_out 2>&1 | Out-String; if ($LASTEXITCODE) { $bad = 1 }
           exit $bad
-  stream:
-    runs-on: windows-2022
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.3
-          channel: stable
-          cache: true
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-          cache-on-failure: true
-      - shell: powershell
-        run: |
-          Start-Service audiosrv
-          git clone -q --depth 1 https://github.com/LABSN/sound-ci-helpers
-          powershell sound-ci-helpers/windows/setup_sound.ps1 | Select-Object -Last 2
-      - shell: bash
-        run: |
-          curl -sSLo lk.zip https://github.com/livekit/livekit/releases/download/v1.14.1/livekit_1.14.1_windows_amd64.zip
-          7z x -y -olk lk.zip | tail -1
-          python - <<'T'
-          import wave,struct,math
-          w=wave.open('tone.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
-          w.writeframes(b''.join(struct.pack('<hh',*([int(9000*math.sin(i*2*math.pi*(300+(i//4800%10)*200)/48000))]*2)) for i in range(48000*10)))
-          T
-          sed -i 's/^  EndHungInstance();//; s/if (SendAppLinkToInstance())/if (false)/' windows/runner/main.cpp
-          flutter build windows --release -t tool/calls_smoke.dart
-      - shell: pwsh
-        run: |
-          Start-Process lk\livekit-server.exe -ArgumentList "--dev","--bind","127.0.0.1" -RedirectStandardError lk.log
-          $s = New-Object System.Media.SoundPlayer "$PWD\tone.wav"; $s.PlayLooping()
-          $env:KOKSHA_SMOKE_OUT = "$PWD\smoke.txt"; $env:KOKSHA_SMOKE_CLOSE = "1"; $env:KOKSHA_SMOKE_SOUND = "1"
-          $p = Start-Process build\windows\x64\runner\Release\koksha.exe -PassThru
-          foreach ($i in 1..240) { Start-Sleep 1; if ((Test-Path smoke.txt) -or $p.HasExited) { break } }
-          $done = $p.WaitForExit(15000)
-          echo "== exited $done, code $($p.ExitCode)"
-          if (Test-Path smoke.txt) { Get-Content smoke.txt -Encoding utf8 }
-          Get-ChildItem $env:TEMP -Recurse -Filter koksha.log -ErrorAction SilentlyContinue | % { echo "== $($_.FullName)"; Get-Content $_ -Encoding utf8 -Tail 25 }
-          if (-not $done) { $p.Kill(); exit 1 }
-          if (-not (Select-String -Path smoke.txt -Pattern "^ok" -Quiet) -or (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet)) { exit 1 }

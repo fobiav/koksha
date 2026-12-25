@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn a_ring_of_reused_numbers_ends() {
-        let ring = |p: u32| Some(if p == 5 { 6 } else { 5 });
+        let ring = |p: u32| (p < 9).then_some(if p == 5 { 6 } else { 5 });
         assert_eq!(pick(&[5], 99, None, ring), [5]);
     }
 }

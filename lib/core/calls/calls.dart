@@ -18,6 +18,7 @@ import '../messaging/messaging.dart';
 import '../messaging/presence.dart';
 import '../platform.dart';
 import '../poll.dart';
+import '../rust/bridge/api/app.dart' show memoryState;
 import '../rust/bridge/api/video.dart' as bridge;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
@@ -652,6 +653,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   }
 
   static const _streamLogPeriod = Duration(seconds: 10);
+  int _streamLogs = 0;
   Timer? _streamLog;
   CallStats? _lastStats;
 
@@ -672,6 +674,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _lastStats = now;
     if (now == null || last == null) return;
     final s = now.since(last, _streamLogPeriod.inMilliseconds / 1000);
+    if (isWindows && _streamLogs++ % 6 == 0) appLog.add('App', memoryState());
     final link = '${s.path}, ping ${s.ping} ms, loss ${s.loss?.toStringAsFixed(1)} %';
     if (s.videoOut case final v?) {
       final card = [

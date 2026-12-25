@@ -16,8 +16,14 @@ pub fn thread_id() -> u32 {
     0
 }
 
+/// How much memory the app takes and how much is left, for the log; empty: unknown here.
+#[cfg(not(windows))]
+pub fn memory() -> String {
+    String::new()
+}
+
 #[cfg(windows)]
-pub use windows_only::{report_hang, thread_id, watch};
+pub use windows_only::{memory, report_hang, thread_id, watch};
 
 #[cfg(windows)]
 mod windows_only {
@@ -36,9 +42,11 @@ mod windows_only {
         GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
         GetModuleFileNameW, GetModuleHandleExW,
     };
+    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
     use windows::Win32::System::Threading::{
-        GetCurrentThreadId, OpenThread, ResumeThread, SuspendThread, THREAD_GET_CONTEXT,
-        THREAD_SUSPEND_RESUME,
+        GetCurrentProcess, GetCurrentThreadId, OpenThread, ResumeThread, SuspendThread,
+        THREAD_GET_CONTEXT, THREAD_SUSPEND_RESUME,
     };
     use windows::core::PCWSTR;
 
@@ -93,6 +101,8 @@ mod windows_only {
                 place(r.ExceptionAddress)
             );
         }
+        // The usual cause of a stop inside a library is memory that has run out.
+        let _ = write!(text, ", {}", memory());
         let mut frames = [std::ptr::null_mut(); 40];
         // SAFETY: the buffer is ours, its length is known from the slice.
         let count = unsafe { RtlCaptureStackBackTrace(0, &mut frames, None) };
@@ -113,6 +123,33 @@ mod windows_only {
         {
             let _ = file.write_all(text.as_bytes());
         }
+    }
+
+    pub fn memory() -> String {
+        let mut own = PROCESS_MEMORY_COUNTERS_EX {
+            cb: size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
+            ..Default::default()
+        };
+        let mut all = MEMORYSTATUSEX {
+            dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+            ..Default::default()
+        };
+        // SAFETY: both places outlive the calls and have their size filled in; the first structure
+        // is a longer form of the one in the signature.
+        let known = unsafe {
+            GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut own).cast(), own.cb).is_ok()
+                && GlobalMemoryStatusEx(&mut all).is_ok()
+        };
+        if !known {
+            return String::new();
+        }
+        let mb = |bytes: u64| bytes / (1024 * 1024);
+        format!(
+            "memory {} MB, left {} of {} MB",
+            mb(own.PrivateUsage as u64),
+            mb(all.ullAvailPageFile),
+            mb(all.ullTotalPageFile)
+        )
     }
 
     pub fn thread_id() -> u32 {
