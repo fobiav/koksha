@@ -54,10 +54,6 @@ jobs:
           pip install -q mss pillow
           # Notifications are left out of pictures of the screen; here they have to be seen.
           sed -i 's/if (options.hiddenFromShare) w.setContentProtection(true);//' lib/core/windows/native_windows.dart
-          if false; then
-            sed -i 's/cloakWindow(window: \([^;]*\), on_: \(true\|false\|on\))/cloakWindow(window: \1, on_: false)/' lib/core/windows/native_windows.dart
-            sed -i '/cloak(window, true);/d; /TRANSITIONS_FORCEDISABLED, true/d' rust/src/frame/windows.rs
-          fi
           git diff --stat
           flutter build windows --release -t tool/windows_smoke.dart
       - shell: pwsh
