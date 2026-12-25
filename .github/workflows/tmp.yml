@@ -2,10 +2,22 @@ name: tmp
 on:
   push:
     branches: [claude/project-thread-q66qki]
-    paths: ['tmp_*.ps1']
+    paths: ['tmp_*.ps1', 'tmp_duck/**']
 env:
   FLUTTER_VERSION: 3.50.3
 jobs:
+  duck:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          Start-Service audiosrv
+          git clone -q --depth 1 https://github.com/LABSN/sound-ci-helpers
+          powershell sound-ci-helpers/windows/setup_sound.ps1
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: cl /nologo /std:c++17 /EHsc tmp_duck/duck.cpp /Fe:duck.exe && duck.exe
+        shell: cmd
   tiny:
     runs-on: windows-2022
     steps:
