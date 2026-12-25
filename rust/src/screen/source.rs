@@ -6,6 +6,7 @@ use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
@@ -32,7 +33,10 @@ struct Capture {
     /// The id of the track for the plugin.
     id: String,
     track: Ref,
+    screen: i64,
     shared: Arc<Shared>,
+    /// `None`: has ended.
+    thread: Option<JoinHandle<()>>,
 }
 
 struct Shared {
@@ -67,9 +71,10 @@ pub fn open(want: Want) -> Result<String, String> {
         preview: Mutex::default(),
         spent: Mutex::default(),
     });
+    free(want.screen);
     let (tell, started) = channel();
     let own = shared.clone();
-    std::thread::Builder::new()
+    let thread = std::thread::Builder::new()
         .name("screen capture".into())
         .spawn(move || run(want, &own, &make, source, &tell))
         .map_err(|e| e.to_string())?;
@@ -86,9 +91,24 @@ pub fn open(want: Want) -> Result<String, String> {
     lock(&ALL).push(Capture {
         id: id.clone(),
         track,
+        screen: want.screen,
         shared,
+        thread: Some(thread),
     });
     Ok(id)
+}
+
+/// The system gives a screen to an app once. While one stream is being replaced by another, the old
+/// one stays with its last picture.
+fn free(screen: i64) {
+    let mut threads = Vec::new();
+    for c in lock(&ALL).iter_mut().filter(|c| c.screen == screen) {
+        c.shared.stop.store(true, Ordering::Relaxed);
+        threads.extend(c.thread.take());
+    }
+    for thread in threads {
+        let _ = thread.join();
+    }
 }
 
 fn with<T>(id: &str, f: impl FnOnce(&Shared) -> T) -> Option<T> {
