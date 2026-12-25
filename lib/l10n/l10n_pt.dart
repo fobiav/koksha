@@ -3194,7 +3194,19 @@ class L10nPt extends L10n {
   String get screenSoundWindow => 'Som: só deste programa.';
 
   @override
-  String get screenSoundOnlyNote => 'Nenhuma imagem é enviada.';
+  String get screenModeBothShort => 'Tudo';
+
+  @override
+  String get screenModeVideoShort => 'Vídeo';
+
+  @override
+  String get screenModeSoundShort => 'Som';
+
+  @override
+  String get screenVideoOnlyNote => 'Quem assiste não vai ouvir o computador.';
+
+  @override
+  String get callScreenChoose => 'Escolha uma tela ou uma janela';
 
   @override
   String get screenQualityTitle => 'O que importa mais';
@@ -3210,7 +3222,7 @@ class L10nPt extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Texto, código, navegador, desenho. Até 1440p e 30 fps, as letras ficam nítidas.';
+      'Texto, código, navegador, desenho. Até 1440p e 30 fps.';
 
   @override
   String get screenQualitySmoothNote => 'Jogos e vídeo. 1080p, 60 fps.';
@@ -3232,7 +3244,7 @@ class L10nPt extends L10n {
 
   @override
   String get screenCodecAutoNote =>
-      'A placa de vídeo codifica, se puder: é o mais leve para o computador. Senão, VP9.';
+      'A placa de vídeo codifica, se puder; senão, VP9.';
 
   @override
   String get screenCodecVp9Note =>
@@ -3240,15 +3252,14 @@ class L10nPt extends L10n {
 
   @override
   String get screenCodecAv1Note =>
-      'O mais nítido, mas pesado para o processador. Para computadores potentes e placas RTX 40, RX 7000 e Intel Arc.';
+      'Ainda mais nítido, mas pesa mais no processador.';
 
   @override
   String get screenCodecH264Note =>
-      'Codificado pela placa de vídeo, se puder: o mais leve para o computador, bom para jogos. A imagem é um pouco mais suave.';
+      'A placa de vídeo codifica, se puder. Imagem um pouco mais suave.';
 
   @override
-  String get screenCodecVp8Note =>
-      'O mais compatível, mas o menos nítido. Se nada mais funcionar.';
+  String get screenCodecVp8Note => 'O mais compatível, mas o menos nítido.';
 
   @override
   String get screenVideoPause => 'Desligar a imagem';

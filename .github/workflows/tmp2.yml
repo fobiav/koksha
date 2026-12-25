@@ -1,0 +1,17 @@
+name: tmp2
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp2.yml']
+jobs:
+  shake:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/fobiav/koksha/releases/download/v0.1.21/koksha-windows-x64-portable.zip -OutFile k.zip
+          Expand-Archive k.zip k
+          $exe = (Get-ChildItem k -Recurse -Filter koksha.exe | Select-Object -First 1).FullName
+          powershell -ExecutionPolicy Bypass -File tool/tmp/shake.ps1 -Exe $exe

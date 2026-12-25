@@ -3122,7 +3122,19 @@ class L10nJa extends L10n {
   String get screenSoundWindow => '音声：このプログラムのみ。';
 
   @override
-  String get screenSoundOnlyNote => '映像は一切送信されません。';
+  String get screenModeBothShort => 'すべて';
+
+  @override
+  String get screenModeVideoShort => '映像';
+
+  @override
+  String get screenModeSoundShort => '音声';
+
+  @override
+  String get screenVideoOnlyNote => '視聴者にコンピューターの音は聞こえません。';
+
+  @override
+  String get callScreenChoose => '画面またはウィンドウを選んでください';
 
   @override
   String get screenQualityTitle => '重視するもの';
@@ -3137,8 +3149,7 @@ class L10nJa extends L10n {
   String get screenQualityEconomy => '節約';
 
   @override
-  String get screenQualitySharpNote =>
-      '文章、コード、ブラウザー、お絵描き向け。最大 1440p、30 fps で文字がくっきりします。';
+  String get screenQualitySharpNote => '文章、コード、ブラウザー、お絵描き向け。最大1440p、30 fps。';
 
   @override
   String get screenQualitySmoothNote => 'ゲームと動画向け。1080p、60 fps。';
@@ -3158,22 +3169,19 @@ class L10nJa extends L10n {
   String get screenCodecAuto => '自動';
 
   @override
-  String get screenCodecAutoNote =>
-      '対応していればグラフィックボードで処理し、負担が最も軽くなります。非対応ならVP9です。';
+  String get screenCodecAutoNote => '対応していればグラフィックボードで処理、非対応ならVP9。';
 
   @override
   String get screenCodecVp9Note => '同じ通信量で鮮明ですが、CPUに負担がかかります。';
 
   @override
-  String get screenCodecAv1Note =>
-      '最も鮮明ですが、CPU への負担が大きくなります。高性能なコンピューターや RTX 40、RX 7000、Intel Arc 向けです。';
+  String get screenCodecAv1Note => 'さらに鮮明ですが、CPUの負担も大きくなります。';
 
   @override
-  String get screenCodecH264Note =>
-      '対応していればグラフィックボードで処理：負担が最も軽く、ゲームに向きます。映像は少しやわらかくなります。';
+  String get screenCodecH264Note => '対応していればグラフィックボードで処理。映像は少しやわらかめ。';
 
   @override
-  String get screenCodecVp8Note => '互換性は最高ですが、鮮明さは最も低くなります。他で動かないときに。';
+  String get screenCodecVp8Note => '互換性は最高ですが、鮮明さは最も低めです。';
 
   @override
   String get screenVideoPause => '映像をオフ';

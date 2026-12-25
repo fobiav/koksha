@@ -50,6 +50,7 @@ export 'app_nav_panel.dart';
 export 'app_notice.dart';
 export 'app_pad.dart';
 export 'app_particles.dart';
+export 'app_pick_dialog.dart';
 export 'app_pin_bar.dart';
 export 'app_pointer.dart';
 export 'app_popup.dart';

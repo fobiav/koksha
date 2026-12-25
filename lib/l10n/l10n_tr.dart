@@ -3187,7 +3187,19 @@ class L10nTr extends L10n {
   String get screenSoundWindow => 'Ses: yalnızca bu program.';
 
   @override
-  String get screenSoundOnlyNote => 'Hiç görüntü gönderilmez.';
+  String get screenModeBothShort => 'Hepsi';
+
+  @override
+  String get screenModeVideoShort => 'Görüntü';
+
+  @override
+  String get screenModeSoundShort => 'Ses';
+
+  @override
+  String get screenVideoOnlyNote => 'İzleyenler bilgisayarın sesini duymaz.';
+
+  @override
+  String get callScreenChoose => 'Bir ekran ya da pencere seç';
 
   @override
   String get screenQualityTitle => 'Ne daha önemli';
@@ -3203,7 +3215,7 @@ class L10nTr extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Metin, kod, tarayıcı, çizim. 1440p\'ye ve 30 fps\'ye kadar, harfler net kalır.';
+      'Metin, kod, tarayıcı, çizim. 1440p ve 30 fps\'ye kadar.';
 
   @override
   String get screenQualitySmoothNote => 'Oyunlar ve video. 1080p, 60 fps.';
@@ -3225,23 +3237,21 @@ class L10nTr extends L10n {
 
   @override
   String get screenCodecAutoNote =>
-      'Yapabiliyorsa ekran kartı kodlar: bilgisayar için en hafifi. Yoksa VP9.';
+      'Yapabiliyorsa ekran kartı kodlar, yoksa VP9.';
 
   @override
   String get screenCodecVp9Note =>
       'Aynı veri hızında net, ama işlemciyi yorar.';
 
   @override
-  String get screenCodecAv1Note =>
-      'En neti, ama işlemciyi çok yorar. Güçlü bilgisayarlar ve RTX 40, RX 7000, Intel Arc kartları için.';
+  String get screenCodecAv1Note => 'Daha da net, ama işlemciyi daha çok yorar.';
 
   @override
   String get screenCodecH264Note =>
-      'Yapabiliyorsa ekran kartı kodlar: bilgisayar için en hafifi, oyunlar için iyi. Görüntü biraz daha yumuşaktır.';
+      'Yapabiliyorsa ekran kartı kodlar. Görüntü biraz daha yumuşak.';
 
   @override
-  String get screenCodecVp8Note =>
-      'En uyumlusu ama en az neti. Başka hiçbir şey çalışmazsa.';
+  String get screenCodecVp8Note => 'En uyumlusu, ama en az net olanı.';
 
   @override
   String get screenVideoPause => 'Görüntüyü kapat';

@@ -115,20 +115,19 @@ class AppRoundButton extends StatelessWidget {
 
 /// Round buttons in one row on a narrow screen: all of them fit, a little smaller if need be.
 class AppRoundRow extends StatelessWidget {
-  const AppRoundRow({super.key, required this.buttons});
+  const AppRoundRow({super.key, required this.buttons, this.gap = 14});
 
   final List<Widget> buttons;
-
-  static const _gap = 14.0;
+  final double gap;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final room = (box.maxWidth - _gap * (buttons.length - 1)) / max(1, buttons.length);
+      final room = (box.maxWidth - gap * (buttons.length - 1)) / max(1, buttons.length);
       return _RowSize(
         // Even, so that the icons stand on whole pixels.
         size: min(AppRoundButton._usual, (room / 2).floorToDouble() * 2),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: _gap, children: buttons),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: gap, children: buttons),
       );
     },
   );

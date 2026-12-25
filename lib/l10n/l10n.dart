@@ -5774,11 +5774,35 @@ abstract class L10n {
   /// **'Sound: only from this program.'**
   String get screenSoundWindow;
 
-  /// No description provided for @screenSoundOnlyNote.
+  /// No description provided for @screenModeBothShort.
   ///
   /// In en, this message translates to:
-  /// **'No picture is sent at all.'**
-  String get screenSoundOnlyNote;
+  /// **'Everything'**
+  String get screenModeBothShort;
+
+  /// No description provided for @screenModeVideoShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get screenModeVideoShort;
+
+  /// No description provided for @screenModeSoundShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get screenModeSoundShort;
+
+  /// No description provided for @screenVideoOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewers will not hear the computer.'**
+  String get screenVideoOnlyNote;
+
+  /// No description provided for @callScreenChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a screen or a window'**
+  String get callScreenChoose;
 
   /// No description provided for @screenQualityTitle.
   ///
@@ -5807,7 +5831,7 @@ abstract class L10n {
   /// No description provided for @screenQualitySharpNote.
   ///
   /// In en, this message translates to:
-  /// **'Text, code, browser, drawing. Up to 1440p, up to 30 fps, letters stay crisp.'**
+  /// **'Text, code, browser, drawing. Up to 1440p and 30 fps.'**
   String get screenQualitySharpNote;
 
   /// No description provided for @screenQualitySmoothNote.
@@ -5843,7 +5867,7 @@ abstract class L10n {
   /// No description provided for @screenCodecAutoNote.
   ///
   /// In en, this message translates to:
-  /// **'The graphics card encodes if it can, which is the lightest for the computer. Otherwise VP9.'**
+  /// **'The video card encodes if it can, otherwise VP9.'**
   String get screenCodecAutoNote;
 
   /// No description provided for @screenCodecVp9Note.
@@ -5855,19 +5879,19 @@ abstract class L10n {
   /// No description provided for @screenCodecAv1Note.
   ///
   /// In en, this message translates to:
-  /// **'The sharpest, but heavy on the processor. For powerful computers and RTX 40, RX 7000, Intel Arc cards.'**
+  /// **'Even sharper, but much heavier on the processor.'**
   String get screenCodecAv1Note;
 
   /// No description provided for @screenCodecH264Note.
   ///
   /// In en, this message translates to:
-  /// **'Encoded by the graphics card if it can: lightest on the computer, good for games. The picture is slightly softer.'**
+  /// **'The video card encodes if it can. Slightly softer picture.'**
   String get screenCodecH264Note;
 
   /// No description provided for @screenCodecVp8Note.
   ///
   /// In en, this message translates to:
-  /// **'The most compatible but the softest. If nothing else works.'**
+  /// **'Works everywhere, but the least sharp.'**
   String get screenCodecVp8Note;
 
   /// No description provided for @screenVideoPause.

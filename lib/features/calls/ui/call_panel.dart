@@ -408,6 +408,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     );
 
     final main = focus;
+    // With a large tile the button is among the ones of that tile.
+    final miniCorner = main == null && mini.available;
     // In a call above a chat, people without a camera under the stream only get
     // in the way.
     final strip = [
@@ -485,14 +487,16 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           },
         ),
         if (recCtl.supported) CallRecordButton(call: call),
-        const CallExtensionsButton(),
-        if (main == null && mini.available)
-          AppRoundButton(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true)),
+        if (ref.watch(callExtensionButtonsProvider).isNotEmpty) const CallExtensionsButton(),
         AppRoundButton(icon: AppIcons.callEnd, tooltip: l.callHangUp, tone: AppRoundTone.danger, onPressed: ctl.leave),
       ],
+      corner: miniCorner
+          ? AppStageCorner(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true))
+          : null,
       buttonsBottom: strip.isEmpty || _stripHidden ? 0 : AppStageFocus.stripHeight,
       child: main == null
           ? AppStageGrid(
+              corner: miniCorner,
               maxWidth: sideBySide ? double.infinity : 480,
               children: [for (final x in sideBySide ? views : tiles) tile(x)],
             )

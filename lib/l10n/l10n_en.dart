@@ -3187,7 +3187,19 @@ class L10nEn extends L10n {
   String get screenSoundWindow => 'Sound: only from this program.';
 
   @override
-  String get screenSoundOnlyNote => 'No picture is sent at all.';
+  String get screenModeBothShort => 'Everything';
+
+  @override
+  String get screenModeVideoShort => 'Video';
+
+  @override
+  String get screenModeSoundShort => 'Sound';
+
+  @override
+  String get screenVideoOnlyNote => 'Viewers will not hear the computer.';
+
+  @override
+  String get callScreenChoose => 'Choose a screen or a window';
 
   @override
   String get screenQualityTitle => 'What matters more';
@@ -3203,7 +3215,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Text, code, browser, drawing. Up to 1440p, up to 30 fps, letters stay crisp.';
+      'Text, code, browser, drawing. Up to 1440p and 30 fps.';
 
   @override
   String get screenQualitySmoothNote => 'Games and video. 1080p, 60 fps.';
@@ -3225,7 +3237,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenCodecAutoNote =>
-      'The graphics card encodes if it can, which is the lightest for the computer. Otherwise VP9.';
+      'The video card encodes if it can, otherwise VP9.';
 
   @override
   String get screenCodecVp9Note =>
@@ -3233,15 +3245,14 @@ class L10nEn extends L10n {
 
   @override
   String get screenCodecAv1Note =>
-      'The sharpest, but heavy on the processor. For powerful computers and RTX 40, RX 7000, Intel Arc cards.';
+      'Even sharper, but much heavier on the processor.';
 
   @override
   String get screenCodecH264Note =>
-      'Encoded by the graphics card if it can: lightest on the computer, good for games. The picture is slightly softer.';
+      'The video card encodes if it can. Slightly softer picture.';
 
   @override
-  String get screenCodecVp8Note =>
-      'The most compatible but the softest. If nothing else works.';
+  String get screenCodecVp8Note => 'Works everywhere, but the least sharp.';
 
   @override
   String get screenVideoPause => 'Turn picture off';

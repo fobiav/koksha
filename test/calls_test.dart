@@ -120,6 +120,10 @@ void main() {
   late List<bool> mini;
   late FakeWindows windows;
 
+  /// The encoder of the video card, if this computer has one.
+  String? card;
+  setUp(() => card = null);
+
   ProviderContainer container({ScreenOverlay? overlay, SystemNotifications? notifications}) {
     final c = ProviderContainer(
       overrides: [
@@ -129,6 +133,7 @@ void main() {
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         soundPlayerProvider.overrideWithValue(sounds),
         callCipherProvider.overrideWithValue(FakeCipher()),
+        cardEncoderProvider.overrideWithValue(() async => card),
         microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
         callRecorderProvider.overrideWithValue(recorder),
         remoteInputProvider.overrideWithValue(input),
@@ -694,6 +699,14 @@ void main() {
     expect(c.read(activeCallProvider)?.screenOn, isTrue);
     await ctl.stopScreenShare();
     expect(engine.sharing, isNull);
+
+    // With a video card that encodes, "Auto" gives it the work; a chosen codec stays.
+    card = 'NVIDIA H.264 Encoder MFT';
+    await ctl.startScreenShare(window);
+    expect(engine.shareOptions?.codec, ScreenCodec.h264);
+    c.read(settingsProvider.notifier).set(screenCodecSetting, ScreenCodec.av1);
+    await ctl.startScreenShare(window);
+    expect(engine.shareOptions?.codec, ScreenCodec.av1);
   });
 
   test('ringing until someone answers; volume and "Watch"', () async {
@@ -2142,9 +2155,22 @@ void main() {
     );
     await tester.tap(find.byTooltip('Share screen'));
     await tester.pumpAndSettle();
+    // Screens and windows are in one list, each part folds and stays folded.
     expect(find.text('Screen 1'), findsOneWidget);
-    await tester.tap(find.text('Windows'));
+    expect(find.text('Browser'), findsOneWidget);
+    await tester.tap(find.text('SCREENS'));
     await tester.pumpAndSettle();
+    expect(find.text('Screen 1'), findsNothing);
+    expect(find.text('Browser'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Share screen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Screen 1'), findsNothing);
+    await tester.tap(find.text('SCREENS'));
+    await tester.pumpAndSettle();
+    expect(find.text('Screen 1'), findsOneWidget);
+    expect(find.text('Choose a screen or a window'), findsOneWidget);
     // Pictures come after the list; the ones still missing are asked for again.
     Uint8List? picture() => tester.widget<AppPreviewTile>(find.widgetWithText(AppPreviewTile, 'Browser')).image;
     expect(picture(), isNull);

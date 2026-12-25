@@ -403,6 +403,7 @@ void main() {
         extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         microphoneProvider.overrideWithValue(_microphone()),
+        miniWindowProvider.overrideWithValue((_) {}),
         settingsBackendProvider.overrideWithValue(
           MemorySettingsBackend({
             'appearance.theme': _theme.name,
@@ -543,6 +544,11 @@ void main() {
     engine.changesForTest();
     await tester.pumpAndSettle();
     await shoot(tester, 'voice');
+    tester.view.physicalSize = const Size(800, 560);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'voicemin');
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pumpAndSettle();
     engine.people = const [
       EngineParticipant(identity: '$_me|A', local: true, micOn: true),
       EngineParticipant(identity: 'Anna@example.org|A', micOn: true, screenOn: true),
@@ -552,6 +558,24 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.byTooltip(_t('Voice channel chat')).last);
     await shoot(tester, 'voicescreen');
+    // Choosing what to share, in the usual and in the smallest window.
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugWindowsOverride = true;
+    engine.sources = [
+      for (final (i, name) in ['1', '2'].indexed) ScreenSource(id: 's$i', name: 'Screen $name', window: false),
+      for (final (i, name) in ['Koksha', 'Notes', 'Browser', 'Files', 'Music', 'Editor', 'Terminal'].indexed)
+        ScreenSource(id: 'w$i', name: name, window: true, minimized: i.isOdd),
+    ];
+    await tap(find.byTooltip(_t('Share screen')).last);
+    await tap(find.text('Notes'));
+    await shoot(tester, 'share');
+    tester.view.physicalSize = const Size(800, 560);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'sharemin');
+    tester.view.physicalSize = const Size(1280, 800);
+    await tap(find.text(_t('Cancel')));
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugWindowsOverride = null;
     engine.people = const [
       EngineParticipant(identity: '$_me|A', local: true, micOn: true, screenOn: true),
       EngineParticipant(identity: 'Anna@example.org|A', micOn: true, screenOn: true, watching: true),

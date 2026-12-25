@@ -77,3 +77,39 @@ class AppPreviewTile extends StatelessWidget {
     );
   }
 }
+
+/// Tiles four in a row, as tall as their pictures and captions need.
+class AppPreviewGrid extends StatelessWidget {
+  const AppPreviewGrid({super.key, required this.children, this.bottom = 0});
+
+  final List<AppPreviewTile> children;
+
+  /// The space after the last row.
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final gap = t.space.s;
+    final caption = MediaQuery.textScalerOf(context).scale(t.text.caption.fontSize!) * t.text.caption.height!;
+    // The frame of the chosen tile is the wider one.
+    final edge = (t.space.xs + 2) * 2;
+    return LayoutBuilder(
+      builder: (context, space) {
+        final width = (space.maxWidth - gap * 3) / 4;
+        return GridView(
+          padding: EdgeInsets.only(bottom: bottom),
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisSpacing: gap,
+            crossAxisSpacing: gap,
+            mainAxisExtent: ((width - edge + 2) * 9 / 16 + edge + t.space.xs + caption).ceilToDouble() + 1,
+          ),
+          children: children,
+        );
+      },
+    );
+  }
+}

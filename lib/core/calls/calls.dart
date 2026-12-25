@@ -982,8 +982,16 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// Trying the encoder of the card connects it to H.264, so this goes before the stream also when
   /// the codec was chosen by hand.
   Future<ScreenCodec> _screenCodec(CallEngine engine, ScreenCodec chosen) async {
-    final (card, codecs) = await (ref.read(cardEncoderProvider)(), engine.screenCodecs()).wait;
+    if (chosen != ScreenCodec.auto && chosen != ScreenCodec.h264) return chosen;
+    // Asked for H.264 too: from then on the video card encodes it.
+    String? card;
+    try {
+      card = await ref.read(cardEncoderProvider)();
+    } catch (e) {
+      appLog.error('Encoder of the video card', e);
+    }
     if (chosen != ScreenCodec.auto) return chosen;
+    final codecs = await engine.screenCodecs();
     if (card != null && codecs.contains(ScreenCodec.h264)) return ScreenCodec.h264;
     return codecs.contains(ScreenCodec.vp9) ? ScreenCodec.vp9 : codecs.first;
   }
