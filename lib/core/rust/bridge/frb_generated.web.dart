@@ -312,6 +312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomItem dco_decode_box_autoadd_room_item(dynamic raw);
 
   @protected
+  ScreenPreview dco_decode_box_autoadd_screen_preview(dynamic raw);
+
+  @protected
   SendOptions dco_decode_box_autoadd_send_options(dynamic raw);
 
   @protected
@@ -833,6 +836,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomItem? dco_decode_opt_box_autoadd_room_item(dynamic raw);
 
   @protected
+  ScreenPreview? dco_decode_opt_box_autoadd_screen_preview(dynamic raw);
+
+  @protected
   SpaceCode? dco_decode_opt_box_autoadd_space_code(dynamic raw);
 
   @protected
@@ -960,6 +966,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ScheduledItem dco_decode_scheduled_item(dynamic raw);
+
+  @protected
+  ScreenPreview dco_decode_screen_preview(dynamic raw);
 
   @protected
   SecretChatItem dco_decode_secret_chat_item(dynamic raw);
@@ -1374,6 +1383,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RoomItem sse_decode_box_autoadd_room_item(SseDeserializer deserializer);
+
+  @protected
+  ScreenPreview sse_decode_box_autoadd_screen_preview(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SendOptions sse_decode_box_autoadd_send_options(SseDeserializer deserializer);
@@ -2005,6 +2019,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RoomItem? sse_decode_opt_box_autoadd_room_item(SseDeserializer deserializer);
 
   @protected
+  ScreenPreview? sse_decode_opt_box_autoadd_screen_preview(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SpaceCode? sse_decode_opt_box_autoadd_space_code(
     SseDeserializer deserializer,
   );
@@ -2154,6 +2173,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ScheduledItem sse_decode_scheduled_item(SseDeserializer deserializer);
+
+  @protected
+  ScreenPreview sse_decode_screen_preview(SseDeserializer deserializer);
 
   @protected
   SecretChatItem sse_decode_secret_chat_item(SseDeserializer deserializer);
@@ -2682,6 +2704,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_room_item(
     RoomItem self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_screen_preview(
+    ScreenPreview self,
     SseSerializer serializer,
   );
 
@@ -3513,6 +3541,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_screen_preview(
+    ScreenPreview? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_space_code(
     SpaceCode? self,
     SseSerializer serializer,
@@ -3694,6 +3728,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_scheduled_item(ScheduledItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_screen_preview(ScreenPreview self, SseSerializer serializer);
 
   @protected
   void sse_encode_secret_chat_item(

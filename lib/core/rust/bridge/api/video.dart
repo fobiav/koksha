@@ -61,6 +61,39 @@ Future<bool> stickerView({
   still: still,
 );
 
+/// Captures a whole screen on the video card, not larger than asked, and returns the id of the
+/// track. An error says why the usual capture has to be used. On the interface thread.
+String screenCaptureOpen({
+  required PlatformInt64 screen,
+  required int width,
+  required int height,
+  required int fps,
+  required bool cursor,
+}) => RustLib.instance.api.crateApiVideoScreenCaptureOpen(
+  screen: screen,
+  width: width,
+  height: height,
+  fps: fps,
+  cursor: cursor,
+);
+
+void screenCaptureCursor({required String id, required bool shown}) =>
+    RustLib.instance.api.crateApiVideoScreenCaptureCursor(id: id, shown: shown);
+
+void screenCaptureClose({required String id}) =>
+    RustLib.instance.api.crateApiVideoScreenCaptureClose(id: id);
+
+/// The last picture since the previous question.
+ScreenPreview? screenCapturePreview({required String id, required int width}) =>
+    RustLib.instance.api.crateApiVideoScreenCapturePreview(
+      id: id,
+      width: width,
+    );
+
+/// What the capture on the video card does, for the journal; empty: it is not used.
+String screenCaptureState() =>
+    RustLib.instance.api.crateApiVideoScreenCaptureState();
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VideoReader>>
 abstract class VideoReader implements RustOpaqueInterface {
   PlatformInt64 durationMs();
@@ -84,6 +117,31 @@ abstract class VideoReader implements RustOpaqueInterface {
   Future<void> seek({required PlatformInt64 ms});
 
   int width();
+}
+
+/// A small picture of the own shared screen.
+class ScreenPreview {
+  final int width;
+  final int height;
+  final Uint8List rgba;
+
+  const ScreenPreview({
+    required this.width,
+    required this.height,
+    required this.rgba,
+  });
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ rgba.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScreenPreview &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          rgba == other.rgba;
 }
 
 /// A frame: BGRA, rows from top to bottom.

@@ -614,11 +614,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final s = now.since(last, _streamLogPeriod.inMilliseconds / 1000);
     final link = '${s.path}, ping ${s.ping} ms, loss ${s.loss?.toStringAsFixed(1)} %';
     if (s.videoOut case final v?) {
-      final card = isWindows && v.codec == 'H264' ? bridge.videoEncoderState() : '';
-      appLog.add(
-        'Stream',
-        'sending $v, ${s.sendKbps} kbit/s of ${s.room ?? '?'} ($link)${card.isEmpty ? '' : '; $card'}',
-      );
+      final card = [
+        if (isWindows) bridge.screenCaptureState(),
+        if (isWindows && v.codec == 'H264') bridge.videoEncoderState(),
+      ].where((t) => t.isNotEmpty).map((t) => '; $t').join();
+      appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s of ${s.room ?? '?'} ($link)$card');
     }
     if (s.videoIn case final v?) {
       final sound = [

@@ -50,6 +50,7 @@ pub mod p2p;
 mod plugin;
 pub mod protect;
 pub mod record;
+mod screen;
 pub mod spell;
 #[cfg(windows)]
 mod stereo;
