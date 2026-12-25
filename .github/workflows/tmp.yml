@@ -33,7 +33,7 @@ jobs:
         id: app
         with:
           path: build/windows/x64/runner/Release
-          key: tmpapp-${{ hashFiles('lib/core/windows/*.dart', 'rust/src/protect.rs', 'windows/**') }}
+          key: tmpapp-${{ hashFiles('lib/core/windows/*.dart', 'rust/src/protect.rs', 'windows/**', 'rust/src/input/*') }}
       - uses: subosito/flutter-action@v2
         if: steps.app.outputs.cache-hit != 'true'
         with:

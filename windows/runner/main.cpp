@@ -37,7 +37,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-  UseFullQualityMicrophone();
+  TuneWebRtcSound();
 
   flutter::DartProject project(L"data");
 

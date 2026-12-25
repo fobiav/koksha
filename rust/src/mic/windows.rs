@@ -267,7 +267,9 @@ pub fn test_spectrum() -> Spectrum {
     sound.spectrum(RATE as f32)
 }
 
-/// The chosen device or, if missing, the default communication device.
+/// The chosen device or, if missing, the default communication device. It is opened by its name and
+/// not as "the communication device": otherwise Windows takes the stream for a call and turns down
+/// all other programs, sometimes even when the person has told it not to.
 fn device(id: &str, direction: Direction) -> Result<Device, wasapi::WasapiError> {
     let all = DeviceEnumerator::new()?;
     if !id.is_empty()
@@ -275,7 +277,8 @@ fn device(id: &str, direction: Direction) -> Result<Device, wasapi::WasapiError>
     {
         return Ok(d);
     }
-    all.get_default_device_for_role(direction, Role::Communications)
+    let call = all.get_default_device_for_role(direction, Role::Communications)?;
+    all.get_device(&call.get_id()?)
 }
 
 fn open(id: &str, direction: Direction) -> Result<AudioClient, wasapi::WasapiError> {

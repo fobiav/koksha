@@ -1,5 +1,6 @@
-//! Input on Windows: the cursor by `SetCursorPos`; buttons, wheel and keys by `SendInput` (keys by
-//! scan codes, the layout does not matter).
+//! Input on Windows: everything by `SendInput` (keys by scan codes, the layout does not matter). The
+//! cursor too: a cursor that is only put somewhere (`SetCursorPos`) is not a moving mouse for the
+//! Start menu and other new windows of the system, nothing lights up under it there.
 
 use std::mem::size_of;
 use std::time::{Duration, Instant};
@@ -12,9 +13,10 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
     KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, MAPVK_VSC_TO_VK_EX,
-    MOUSE_EVENT_FLAGS, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
-    MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL,
-    MOUSEINPUT, MapVirtualKeyW, SendInput, VIRTUAL_KEY,
+    MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
+    MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, MapVirtualKeyW,
+    SendInput, VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CURSOR_SHOWING, CURSORINFO, GA_ROOT, GetAncestor, GetCursorInfo, GetCursorPos,
@@ -25,15 +27,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::PCWSTR;
 
-use super::{Button, Cursor, CursorShape, Target};
-
-/// The real mouse moved: foreign input is silent for this long.
-const OVERRIDE: Duration = Duration::from_secs(1);
+use super::{Button, Cursor, CursorShape, Target, owner};
 
 #[derive(Default)]
 pub struct Injector {
-    last: Option<(i32, i32)>,
-    paused_until: Option<Instant>,
     /// The last asked point is over a window of this app: the cursor did not go there, and a press
     /// must not land where it stayed.
     blocked: bool,
@@ -191,6 +188,42 @@ fn send(inputs: &[INPUT]) {
     }
 }
 
+/// Moves the mouse to a point of the desktop.
+fn move_mouse(x: i32, y: i32) {
+    // The system counts in 65536ths of the whole desktop and rounds down.
+    let part = |v: i32, from: i32, size: i32| {
+        let size = i64::from(size.max(1));
+        ((i64::from(v - from) * 65_536 + size - 1) / size) as i32
+    };
+    // SAFETY: only reads metrics.
+    let (dx, dy) = unsafe {
+        (
+            part(
+                x,
+                GetSystemMetrics(SM_XVIRTUALSCREEN),
+                GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            ),
+            part(
+                y,
+                GetSystemMetrics(SM_YVIRTUALSCREEN),
+                GetSystemMetrics(SM_CYVIRTUALSCREEN),
+            ),
+        )
+    };
+    let mut input = mouse(
+        MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+        0,
+    );
+    input.Anonymous.mi.dx = dx;
+    input.Anonymous.mi.dy = dy;
+    send(&[input]);
+    // Over a window with higher rights the system does not take such input.
+    if cursor().is_some_and(|(cx, cy)| (cx - x).abs() > 2 || (cy - y).abs() > 2) {
+        // SAFETY: moves the cursor to a point of the desktop.
+        let _ = unsafe { SetCursorPos(x, y) };
+    }
+}
+
 fn mouse(flags: MOUSE_EVENT_FLAGS, data: i32) -> INPUT {
     INPUT {
         r#type: INPUT_MOUSE,
@@ -208,21 +241,9 @@ fn mouse(flags: MOUSE_EVENT_FLAGS, data: i32) -> INPUT {
 }
 
 impl Injector {
-    /// Foreign input is not accepted now: the person at the computer is moving the mouse.
-    fn paused(&mut self) -> bool {
-        let now = Instant::now();
-        if let (Some(last), Some(cur)) = (self.last, cursor())
-            && ((last.0 - cur.0).abs() > 8 || (last.1 - cur.1).abs() > 8)
-        {
-            self.paused_until = Some(now + OVERRIDE);
-            self.last = Some(cur);
-        }
-        self.paused_until.is_some_and(|t| now < t)
-    }
-
     /// Cursor to a point (fractions 0…1 of the target).
     pub fn move_to(&mut self, target: &Target, x: f64, y: f64) {
-        if self.paused() {
+        if owner::at_mouse() {
             return;
         }
         let Some(r) = self.area(target) else { return };
@@ -232,10 +253,7 @@ impl Injector {
         if self.blocked {
             return;
         }
-        // SAFETY: moves the cursor to a point of the desktop.
-        if unsafe { SetCursorPos(px, py) }.is_ok() {
-            self.last = Some((px, py));
-        }
+        move_mouse(px, py);
     }
 
     fn area(&mut self, target: &Target) -> Option<RECT> {
@@ -253,7 +271,7 @@ impl Injector {
     pub fn look(&mut self, target: &Target) -> Option<Cursor> {
         let r = self.area(target)?;
         let (x, y) = cursor()?;
-        let own = self.paused();
+        let own = owner::at_mouse();
         let part = |v: i32, from: i32, to: i32| f64::from(v - from) / f64::from((to - from).max(1));
         let (x, y) = (part(x, r.left, r.right), part(y, r.top, r.bottom));
         let inside = (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y);
@@ -273,9 +291,10 @@ impl Injector {
         self.blocked || cursor().is_some_and(|(x, y)| own_window_at(x, y))
     }
 
+    /// Foreign input is not accepted while the person at the computer uses the mouse.
     pub fn button(&mut self, button: Button, down: bool) {
         // A release always passes, otherwise the button gets stuck.
-        if down && (self.paused() || self.over_own()) {
+        if down && (owner::at_mouse() || self.over_own()) {
             return;
         }
         let flags = match (button, down) {
@@ -291,7 +310,7 @@ impl Injector {
 
     /// Wheel: `notches` clicks, up is positive.
     pub fn wheel(&mut self, notches: i32) {
-        if self.paused() || self.over_own() {
+        if owner::at_mouse() || self.over_own() {
             return;
         }
         send(&[mouse(MOUSEEVENTF_WHEEL, notches.clamp(-20, 20) * 120)]);
@@ -299,7 +318,7 @@ impl Injector {
 
     /// A key by its scan code (high byte `0xE0` marks an extended one).
     pub fn key(&mut self, scan: u16, down: bool) {
-        if down && self.paused() {
+        if down && owner::at_mouse() {
             return;
         }
         let mut flags = KEYEVENTF_SCANCODE;

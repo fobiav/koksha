@@ -7,6 +7,7 @@
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "user32.lib")
 template <class T> struct P { T* p = nullptr; T* operator->() { return p; } T** operator&() { return &p; } };
+#include "../windows/runner/webrtc_audio.cpp"
 static volatile long ducks = 0, unducks = 0;
 struct N : IAudioVolumeDuckNotification {
   ULONG __stdcall AddRef() { return 2; } ULONG __stdcall Release() { return 1; }
@@ -24,7 +25,7 @@ int wmain(int argc, wchar_t** argv) {
   CoInitializeEx(nullptr, COINIT_MULTITHREADED);
   P<IMMDeviceEnumerator> e; check("enumerator", CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&e)));
   if (argc > 1) {
-    std::wstring how = argv[1]; EDataFlow flow = how[0] == L'c' ? eCapture : eRender;
+    std::wstring how = argv[1]; if (how[1] == L'x') check("ours", CreateInstanceForWebRtc(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&e))); EDataFlow flow = how[0] == L'c' ? eCapture : eRender;
     P<IMMDevice> d; ERole role = how[1] == L'm' ? eConsole : eCommunications;
     HRESULT hr = e->GetDefaultAudioEndpoint(flow, role, &d); if (FAILED(hr)) { printf("  no device %lx\n", hr); return 0; }
     if (how[1] == L'i') { LPWSTR id; d->GetId(&id); check("by id", e->GetDevice(id, &d)); }
@@ -35,7 +36,7 @@ int wmain(int argc, wchar_t** argv) {
   P<IAudioSessionManager2> m; check("manager", d->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr, (void**)&m));
   N n; check("notify", m->RegisterDuckNotification(L"", &n));
   wchar_t self[400]; GetModuleFileNameW(nullptr, self, 400);
-  for (auto how : {L"rm", L"rr", L"ri", L"rmc", L"ric", L"cm", L"cr", L"ci", L"cmc", L"cic"}) {
+  for (auto how : {L"rm", L"rr", L"ri", L"rx", L"rmc", L"ric", L"cm", L"cr", L"ci", L"cx", L"cmc", L"cic"}) {
     ducks = unducks = 0; std::wstring line = std::wstring(L"\"") + self + L"\" " + how;
     STARTUPINFOW s{sizeof s}; PROCESS_INFORMATION p{}; fflush(stdout);
     CreateProcessW(nullptr, line.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &s, &p); WaitForSingleObject(p.hProcess, 6000); Sleep(700);

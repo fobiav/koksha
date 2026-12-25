@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::sync::{Mutex, MutexGuard};
 
 #[cfg(windows)]
-mod stop_key;
+mod owner;
 #[cfg(windows)]
 pub(crate) mod windows;
 
@@ -110,7 +110,7 @@ pub fn begin(source_id: &str, window: bool) -> Option<(u32, u32)> {
         ..State::default()
     });
     #[cfg(windows)]
-    stop_key::watch(true);
+    owner::watch(true);
     Some(size)
 }
 
@@ -136,7 +136,7 @@ fn size_of_target(_target: &Target) -> Option<(u32, u32)> {
 /// Finish: release everything pressed and accept nothing more.
 pub fn end() {
     #[cfg(windows)]
-    stop_key::watch(false);
+    owner::watch(false);
     let Some(mut s) = state().take() else { return };
     #[cfg(windows)]
     {
@@ -158,7 +158,7 @@ pub fn end() {
 pub fn stop_pressed() -> bool {
     #[cfg(windows)]
     {
-        stop_key::take()
+        owner::take()
     }
     #[cfg(not(windows))]
     {
