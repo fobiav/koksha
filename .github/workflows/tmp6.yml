@@ -1,0 +1,16 @@
+name: tmp6
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp6.yml']
+jobs:
+  hook:
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: ./tool/tmp/hook.ps1
