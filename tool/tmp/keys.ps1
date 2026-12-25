@@ -40,7 +40,7 @@ foreach($f in @($env:AT -split ' ')){ [K]::Click($x,$r.t+[int]$f) }
 "typed ab: ";[K]::Tap(0x41);[K]::Tap(0x42);[K]::Mode($h)
 # Shift+Alt, both orders of pressing and releasing.
 $S=0xA0;$A=0xA4
-$ways=@{'alt shift, shift up first'=@($A,$S,$S,$A);'alt shift, alt up first'=@($A,$S,$A,$S);'shift alt, alt up first'=@($S,$A,$A,$S);'shift alt, shift up first'=@($S,$A,$S,$A);'alt alone'=@($A,$A)}
+$ways=[ordered]@{'alt shift, shift up first'=@($A,$S,$S,$A);'alt shift, alt up first'=@($A,$S,$A,$S);'shift alt, alt up first'=@($S,$A,$A,$S);'shift alt, shift up first'=@($S,$A,$S,$A);'alt alone'=@($A,$A)}
 $i=0
 foreach($w in $ways.Keys){
  $k=$ways[$w];$half=$k.Count/2
@@ -52,4 +52,7 @@ foreach($w in $ways.Keys){
  Shot "way$i";$i++
  [K]::Tap(0x1B);Start-Sleep -Milliseconds 200
 }
+[K]::Key($A,$false);[K]::Tap(0x20);[K]::Key($A,$true);Start-Sleep -Milliseconds 400
+"alt space (a menu is right here): $([K]::Mode($h))"
+[K]::Tap(0x1B)
 Stop-Process -Id $p.Id -Force

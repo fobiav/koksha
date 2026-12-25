@@ -40,11 +40,11 @@ mod imp {
         CallWindowProcW, DefWindowProcW, EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO,
         FlashWindowEx, GA_ROOT, GWLP_WNDPROC, GetAncestor, GetClassNameW, GetClientRect,
         GetCursorPos, GetPropW, GetWindowLongPtrW, GetWindowThreadProcessId, HTMAXBUTTON, IsIconic,
-        IsZoomed, RemovePropW, SMTO_ABORTIFHUNG, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
-        SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SendMessageTimeoutW, SetPropW,
+        IsZoomed, RemovePropW, SC_KEYMENU, SMTO_ABORTIFHUNG, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+        SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SendMessageTimeoutW, SetPropW,
         SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos, WDA_EXCLUDEFROMCAPTURE,
         WDA_NONE, WM_NCACTIVATE, WM_NCDESTROY, WM_NCHITTEST, WM_NCPAINT, WM_SETICON, WM_SETTEXT,
-        WNDPROC, WindowFromPoint,
+        WM_SYSCOMMAND, WNDPROC, WindowFromPoint,
     };
     use windows::core::{BOOL, PCWSTR, w};
 
@@ -158,6 +158,10 @@ mod imp {
         lparam: LPARAM,
     ) -> LRESULT {
         unsafe {
+            // Alt alone opens no menu, see `windows/runner/flutter_window.cpp`.
+            if message == WM_SYSCOMMAND && wparam.0 as u32 & 0xfff0 == SC_KEYMENU && lparam.0 == 0 {
+                return LRESULT(0);
+            }
             let ours = matches!(
                 message,
                 WM_NCPAINT | WM_NCACTIVATE | WM_SETTEXT | WM_SETICON | DRAW_CAPTION | DRAW_FRAME

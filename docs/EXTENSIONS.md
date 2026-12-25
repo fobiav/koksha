@@ -123,6 +123,7 @@ Runs once when the extension is turned on.
 | `app.on('call', ({ active }) => {})` | the person has entered or left a call |
 | `app.on('close', () => {})` | the person has closed the window of the extension |
 | `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
+| `app.panel(panel)` | a small panel over the chats; `app.panel(null)` takes it away |
 | `app.look(look)` | repaints the app; `app.look(null)` puts everything back |
 | `app.effect(effect)` | flying emoji over the app; `null` stops them |
 | `app.feel(feel)` | the app answers what the person does with letters, shaking and sounds; `null` turns it off |
@@ -171,6 +172,21 @@ Figures of a canvas:
 ```
 
 A game: keep the state in variables, change it in `setInterval` (50 ms at best, 20 pictures a second) and call `app.window`. No more than 3600 windows a minute.
+
+### The panel over the chats
+
+One line, or a card if there are `cells`. For what is worth a glance: the weather, a countdown, a score.
+
+```js
+app.panel({
+  icon: 'sun',              // sun, cloud-sun, cloud, fog, rain, snow, storm, pin or an emoji
+  title: '+4°',             // up to 30 characters
+  text: 'Riga',             // up to 80
+  side: 'wind 3 m/s',       // at the right edge, up to 30
+  cells: [{ top: '12:00', icon: 'rain', bottom: '+5°' }],   // up to 6, may be left out
+  onPress: () => {},        // may be left out
+});
+```
 
 ### The look
 
@@ -274,7 +290,7 @@ Runs for each chat separately, when something happens there. `chat.kind` is `dm`
 
 ## Limits
 
-In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows, effects, feels and places of the voice, 300 writes to storage. Over the limit a call throws an error.
+In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks and panels each, 3600 windows, effects, feels and places of the voice, 300 writes to storage. Over the limit a call throws an error.
 
 One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB.
 

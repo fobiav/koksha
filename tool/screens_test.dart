@@ -476,13 +476,30 @@ void main() {
     await tester.pumpAndSettle();
     await shoot(tester, 'search');
     await tap(find.byTooltip(_t('Close')).last);
+    container.read(extensionsProvider.notifier).start('');
+    final core = container.read(extensionsCoreProvider) as FakeExtensions;
+    core.push('weather', 'panel', {'icon': 'cloud-sun', 'title': '+4°', 'text': 'Рига', 'side': 'ветер 3 м/с'});
+    await tester.pumpAndSettle();
+    await shoot(tester, 'weather');
+    core.push('weather', 'panel', {
+      'icon': 'cloud-sun',
+      'title': '+4°',
+      'text': 'Рига, малооблачно',
+      'side': 'ветер 3 м/с, от -1° до +7°',
+      'cells': [
+        for (final (i, icon) in const ['cloud', 'sun', 'rain', 'storm', 'snow'].indexed)
+          {'top': '${12 + i * 3}:00', 'icon': icon, 'bottom': '+${5 - i}°'},
+      ],
+    });
+    await tester.pumpAndSettle();
+    await shoot(tester, 'weathercard');
+    core.push('weather', 'panel', null);
     await tap(find.text(_t('Servers')));
     await shoot(tester, 'servers');
     await tap(find.text('Koksha'));
     await shoot(tester, 'server');
     await tap(find.byTooltip(_t('Show the list with names')));
     await shoot(tester, 'members');
-    container.read(extensionsProvider.notifier).start('');
     await tap(find.byTooltip(_t('Settings')));
     for (final (i, name) in const [
       'Voice and microphone',

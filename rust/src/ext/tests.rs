@@ -479,7 +479,15 @@ fn official_extensions_work() {
     assert_eq!(b.did(), "react r1 m1 🤡");
 
     b.ext.event("official/weather", "button", json!("open"));
-    assert_eq!(b.next("window")["title"], "Город");
+    assert_eq!(b.next("window")["title"], "Погода");
+    b.ext
+        .set_value("official/weather", "panel", json!("card"))
+        .expect("fits");
+    let panel = b.next("panel");
+    assert_eq!(panel["text"], "Выбрать город для погоды");
+    let press = panel["onPress"]["call"].as_u64().expect("a function");
+    b.ext.ui("official/weather", press, json!([]));
+    assert_eq!(b.next("window")["title"], "Погода");
     b.ext.command("official/weather", "r1", "weather", " ");
     assert!(b.next("toast").as_str().expect("text").contains("/weather"));
 

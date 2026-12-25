@@ -6,6 +6,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/theme/custom_theme.dart';
@@ -101,6 +102,54 @@ class ExtensionWindow {
   final Object? content;
 }
 
+/// A small panel of an extension over the chats, for example the weather: only these fields.
+class ExtensionPanel {
+  const ExtensionPanel({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.side,
+    required this.cells,
+    required this.press,
+  });
+
+  final String icon;
+  final String title;
+  final String text;
+
+  /// At the right edge.
+  final String side;
+
+  /// With them the panel is a card: what is above, the icon, what is below.
+  final List<({String top, String icon, String bottom})> cells;
+
+  /// The function of the extension a press calls.
+  final Object? press;
+
+  static ExtensionPanel? parse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    String text(Object? v, int max) {
+      final s = v is String || v is num ? '$v'.replaceAll(RegExp(r'\s+'), ' ').trim() : '';
+      return s.characters.take(max).toString();
+    }
+
+    final cells = json['cells'];
+    final panel = ExtensionPanel(
+      icon: text(json['icon'], 12),
+      title: text(json['title'], 30),
+      text: text(json['text'], 80),
+      side: text(json['side'], 30),
+      cells: [
+        if (cells is List)
+          for (final c in cells.take(6))
+            if (c is Map) (top: text(c['top'], 8), icon: text(c['icon'], 12), bottom: text(c['bottom'], 8)),
+      ],
+      press: json['onPress'],
+    );
+    return panel.title.isEmpty && panel.text.isEmpty ? null : panel;
+  }
+}
+
 /// Things that have to be told once.
 class ExtensionToast {
   ExtensionToast(this.extension, this.text);
@@ -124,6 +173,7 @@ class ExtensionsState {
     this.effects = const {},
     this.feels = const {},
     this.windows = const {},
+    this.panels = const {},
     this.notes = const {},
     this.toast,
     this.draft,
@@ -141,6 +191,7 @@ class ExtensionsState {
   /// How the app answers actions, see [Feel].
   final Map<String, Feel> feels;
   final Map<String, ExtensionWindow> windows;
+  final Map<String, ExtensionPanel> panels;
 
   /// Under messages: message → extension → text.
   final Map<String, Map<String, String>> notes;
@@ -165,6 +216,7 @@ class ExtensionsState {
     Map<String, Map<String, dynamic>>? effects,
     Map<String, Feel>? feels,
     Map<String, ExtensionWindow>? windows,
+    Map<String, ExtensionPanel>? panels,
     Map<String, Map<String, String>>? notes,
     ExtensionToast? toast,
     ExtensionDraft? draft,
@@ -176,6 +228,7 @@ class ExtensionsState {
     effects: effects ?? this.effects,
     feels: feels ?? this.feels,
     windows: windows ?? this.windows,
+    panels: panels ?? this.panels,
     notes: notes ?? this.notes,
     toast: toast ?? this.toast,
     draft: draft ?? this.draft,
@@ -247,6 +300,7 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
       effects: kept(state.effects),
       feels: kept(state.feels),
       windows: kept(state.windows),
+      panels: kept(state.panels),
     );
     ref.read(voicePlaceProvider.notifier).keep(on);
   }
@@ -275,6 +329,7 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
           effects: _with(state.effects, id, null),
           feels: _with(state.feels, id, null),
           windows: _with(state.windows, id, null),
+          panels: _with(state.panels, id, null),
         );
         ref.read(voicePlaceProvider.notifier).set(id, null);
       case 'look':
@@ -285,6 +340,8 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
         state = state.copyWith(feels: _with(state.feels, id, Feel.parse(value)));
       case 'voice':
         ref.read(voicePlaceProvider.notifier).set(id, VoicePlace.parse(value));
+      case 'panel':
+        state = state.copyWith(panels: _with(state.panels, id, ExtensionPanel.parse(value)));
       case 'window':
         state = state.copyWith(
           windows: _with(

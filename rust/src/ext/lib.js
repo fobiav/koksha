@@ -101,6 +101,7 @@
 
   // A window is a tree of plain objects; functions in it get numbers, the app sends them back.
   let calls = new Map();
+  let pressPanel = null;
   const gone = (n) => n === null || n === undefined || n === false;
   const packed = (node, into) => {
     if (typeof node === 'function') {
@@ -167,6 +168,15 @@
       effect: (value) => ask({ op: 'effect', value: value ?? null }),
       feel: (value) => ask({ op: 'feel', value: value ?? null }),
       voice: (value) => ask({ op: 'voice', value: value ?? null }),
+      panel: (value) => {
+        if (!value) {
+          pressPanel = null;
+          return ask({ op: 'panel', value: null });
+        }
+        const { onPress, ...shown } = value;
+        pressPanel = onPress ? { call: next(), f: onPress } : null;
+        ask({ op: 'panel', value: { ...shown, onPress: pressPanel && { call: pressPanel.call } } });
+      },
       window: (title, content) => {
         const fresh = new Map();
         const value = content ? { title: text(title), content: packed(content, fresh) } : null;
@@ -205,7 +215,7 @@
       case 'net':
         return arrived(e);
       case 'ui': {
-        const f = calls.get(e.call);
+        const f = pressPanel?.call === e.call ? pressPanel.f : calls.get(e.call);
         if (f) run(f, ...(e.args ?? []));
         return;
       }

@@ -36,6 +36,7 @@ export 'app_hover.dart';
 export 'app_icon.dart';
 export 'app_icon_button.dart';
 export 'app_idle.dart';
+export 'app_info_panel.dart';
 export 'app_keyboard_slot.dart';
 export 'app_knob.dart';
 export 'app_level_meter.dart';

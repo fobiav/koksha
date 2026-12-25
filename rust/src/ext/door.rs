@@ -31,7 +31,7 @@ fn limit(op: &str) -> u32 {
         "react" | "fetch" => 60,
         "toast" | "note" | "draft" => 30,
         "store.set" => 300,
-        "look" => 60,
+        "look" | "panel" => 60,
         // A slider or a pad under the mouse.
         "window" | "voice" | "effect" | "feel" => 3600,
         _ => 6000,
@@ -113,7 +113,8 @@ impl Door {
                 self.needs(Permission::Voice)?;
                 self.tell(op, r["value"].clone())
             }
-            "window" => {
+            // Drawn by the app from plain fields: the extension cannot look like anything else there.
+            "window" | "panel" => {
                 self.only_app()?;
                 self.tell(op, r["value"].clone())
             }

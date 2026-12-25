@@ -1,4 +1,4 @@
-// What extensions add to a chat: hints of commands and notes under messages.
+// What extensions add to chats: panels over the list, hints of commands, notes under messages.
 
 import 'dart:async';
 
@@ -9,6 +9,41 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+
+/// Small panels of extensions (the weather) over the chats and servers.
+class ExtensionPanels extends ConsumerWidget {
+  const ExtensionPanels({super.key});
+
+  /// More would push the chats away.
+  static const _most = 3;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final panels = ref.watch(extensionsProvider.select((s) => s.asking ? null : s.panels));
+    if (panels == null || panels.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      child: Column(
+        spacing: 6,
+        children: [
+          for (final e in panels.entries.take(_most))
+            AppInfoPanel(
+              icon: e.value.icon,
+              title: e.value.title,
+              text: e.value.text,
+              side: e.value.side,
+              cells: e.value.cells,
+              // Always seen whose it is.
+              tooltip: L10n.of(context).extWindowOf(ref.read(extensionsProvider).item(e.key)?.name ?? e.key),
+              onTap: e.value.press == null
+                  ? null
+                  : () => ref.read(extensionsProvider.notifier).ui(e.key, e.value.press, const []),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Commands that begin like what is typed, above the message field. One of them is marked: the
 /// arrows move the mark, Enter or Tab puts the command into the field, Escape hides the list.

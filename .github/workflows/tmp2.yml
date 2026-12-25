@@ -6,19 +6,25 @@ on:
 jobs:
   keys:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          cache-on-failure: true
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: flutter build windows --release
       - shell: powershell
         env:
           AT: '330'
         run: |
-          curl.exe -sSLo k.zip https://github.com/fobiav/koksha/releases/latest/download/koksha-windows-x64-portable.zip
-          Expand-Archive k.zip app
           mkdir shots | Out-Null
-          $exe = (Get-ChildItem app -Recurse -Filter koksha.exe | Select-Object -First 1).FullName
-          powershell -ExecutionPolicy Bypass -File tool\tmp\keys.ps1 -Exe $exe -Out "$PWD\shots"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots
+          powershell -ExecutionPolicy Bypass -File tool\tmp\keys.ps1 -Exe "$PWD\build\windows\x64\runner\Release\koksha.exe" -Out "$PWD\shots" | Tee-Object keys.txt
+          if (Select-String -Path keys.txt -Pattern 'shift.*MENU MODE') { exit 1 }

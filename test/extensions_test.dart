@@ -94,6 +94,48 @@ void main() {
     expect(find.text('inside'), findsOneWidget);
   });
 
+  testWidgets('a panel over the chats: a line, a card, a press', (tester) async {
+    final core = FakeExtensions([fakeExtension(name: 'Weather')]);
+    final ctl = await open(tester, core, const HomeScreen());
+    core.push('weather', 'panel', {
+      'icon': 'sun',
+      'title': '+4°',
+      'text': 'Riga\nand more',
+      'side': 'wind 3 m/s',
+      'onPress': {'call': 7},
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Riga and more'), findsOneWidget, reason: 'one line only');
+    final line = tester.getSize(find.byType(AppInfoPanel)).height;
+    await tester.tap(find.byType(AppInfoPanel));
+    expect(core.calls, ['ui weather 7 []']);
+
+    core.push('weather', 'panel', {
+      'icon': 'rain',
+      'title': '+5°',
+      'text': 'Riga',
+      'cells': [
+        {'top': '12:00', 'icon': 'rain', 'bottom': '+6°'},
+        {'top': '15:00', 'icon': 'nothing', 'bottom': 1},
+        'junk',
+      ],
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('12:00'), findsOneWidget);
+    expect(tester.getSize(find.byType(AppInfoPanel)).height, greaterThan(line));
+
+    core.push('weather', 'panel', {'icon': 'sun'});
+    await tester.pumpAndSettle();
+    expect(find.byType(AppInfoPanel), findsNothing, reason: 'nothing to read in it');
+    core.push('weather', 'panel', {'text': 'Riga'});
+    await tester.pumpAndSettle();
+    expect(find.byType(AppInfoPanel), findsOneWidget);
+    core.push('weather', 'stopped', null);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppInfoPanel), findsNothing);
+    expect(ctl, isNotNull);
+  });
+
   testWidgets('a command is chosen with the arrows', (tester) async {
     final core = FakeExtensions([
       fakeExtension(

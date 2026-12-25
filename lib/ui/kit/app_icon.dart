@@ -138,6 +138,14 @@ abstract final class AppIcons {
   static const IconData menu = LucideIcons.menu;
   static const IconData compose = LucideIcons.pencil;
   static const IconData chevronDown = LucideIcons.chevronDown;
+  static const IconData sun = LucideIcons.sun;
+  static const IconData cloudSun = LucideIcons.cloudSun;
+  static const IconData cloud = LucideIcons.cloud;
+  static const IconData fog = LucideIcons.cloudFog;
+  static const IconData rain = LucideIcons.cloudRain;
+  static const IconData snow = LucideIcons.snowflake;
+  static const IconData storm = LucideIcons.cloudLightning;
+  static const IconData mapPin = LucideIcons.mapPin;
   static const IconData palette = LucideIcons.palette;
   static const IconData headphones = LucideIcons.headphones;
   static const IconData headphonesOff = LucideIcons.headphoneOff;
