@@ -465,6 +465,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           },
         ),
         if (recCtl.supported) CallRecordButton(call: call),
+        const CallExtensionsButton(),
         if (main == null && mini.available)
           AppRoundButton(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true)),
         AppRoundButton(icon: AppIcons.callEnd, tooltip: l.callHangUp, tone: AppRoundTone.danger, onPressed: ctl.leave),

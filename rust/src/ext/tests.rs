@@ -1,0 +1,418 @@
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::time::{Duration, Instant};
+
+use super::super::worker::PATIENCE;
+use super::*;
+
+/// Chats of a test: writes down what extensions do.
+struct TestChats {
+    did: Mutex<Sender<String>>,
+    kept: Mutex<HashMap<String, Vec<u8>>>,
+}
+
+impl Chats for TestChats {
+    fn kind(&self, _: &str) -> &'static str {
+        "group"
+    }
+    fn title(&self, room: &str) -> String {
+        room.to_owned()
+    }
+    fn react(&self, room: &str, message: &str, emoji: &str) -> Result<(), String> {
+        let did = format!("react {room} {message} {emoji}");
+        self.did
+            .lock()
+            .expect("lock")
+            .send(did)
+            .map_err(|e| e.to_string())
+    }
+    fn send(&self, room: &str, text: &str, _: Option<String>, ext: &str) -> Result<(), String> {
+        let did = format!("send {room} {text} ({ext})");
+        self.did
+            .lock()
+            .expect("lock")
+            .send(did)
+            .map_err(|e| e.to_string())
+    }
+    fn load(&self, ext: &str, room: &str) -> Option<Vec<u8>> {
+        self.kept
+            .lock()
+            .expect("lock")
+            .get(&format!("{ext} {room}"))
+            .cloned()
+    }
+    fn save(&self, ext: &str, room: &str, bytes: &[u8]) -> Result<(), String> {
+        let key = format!("{ext} {room}");
+        self.kept.lock().expect("lock").insert(key, bytes.to_vec());
+        Ok(())
+    }
+    fn forget(&self, ext: &str) {
+        self.kept
+            .lock()
+            .expect("lock")
+            .retain(|k, _| !k.starts_with(ext));
+    }
+}
+
+struct Bench {
+    dir: PathBuf,
+    ext: Extensions,
+    updates: broadcast::Receiver<Update>,
+    did: Receiver<String>,
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.dir).ok();
+    }
+}
+
+fn bench() -> Bench {
+    let dir =
+        std::env::temp_dir().join(format!("koksha-ext-{}", hash(&crate::crypto::random_id())));
+    let ext = Extensions::with_official(&dir, "ru", &[]);
+    let (did, heard) = channel();
+    ext.set_chats_of_account(Some(Arc::new(TestChats {
+        did: Mutex::new(did),
+        kept: Mutex::default(),
+    })));
+    Bench {
+        dir,
+        updates: ext.subscribe(),
+        ext,
+        did: heard,
+    }
+}
+
+fn file(header: &Value, code: &str) -> String {
+    let mut all = json!({
+        "api": 1, "id": "probe", "name": "Probe", "version": "1.0.0", "description": "A test",
+    });
+    for (k, v) in header.as_object().expect("an object") {
+        all[k] = v.clone();
+    }
+    format!("/* koksha-extension\n{all}\n*/\n{code}")
+}
+
+impl Bench {
+    /// Installs and agrees to everything.
+    fn put(&self, header: &Value, code: &str) -> String {
+        let id = self
+            .ext
+            .install(&file(header, code), None)
+            .expect("installs");
+        let consent = self.item(&id).manifest.consent();
+        self.ext.allow(&id, &consent).expect("allows");
+        id
+    }
+
+    fn item(&self, id: &str) -> Item {
+        let all = self.ext.list();
+        all.into_iter().find(|i| i.id == id).expect("is there")
+    }
+
+    /// The next thing of a kind.
+    fn next(&mut self, kind: &str) -> Value {
+        let until = Instant::now() + PATIENCE;
+        while Instant::now() < until {
+            match self.updates.try_recv() {
+                Ok(u) if u.kind == kind => return serde_json::from_str(&u.json).expect("json"),
+                Ok(_) => {}
+                Err(_) => std::thread::sleep(Duration::from_millis(5)),
+            }
+        }
+        panic!("no {kind}, the journal: {:?}", self.journals());
+    }
+
+    fn journals(&self) -> Vec<Entry> {
+        let all = self.ext.list();
+        all.iter().flat_map(|i| self.ext.journal(&i.id)).collect()
+    }
+
+    /// Waits for a line in the journal.
+    fn wrote(&self, id: &str, text: &str) {
+        let until = Instant::now() + PATIENCE;
+        while Instant::now() < until {
+            if self.ext.journal(id).iter().any(|e| e.text.contains(text)) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("no {text:?} in {:?}", self.ext.journal(id));
+    }
+
+    fn message(&self, room: &str, id: &str, text: &str) {
+        self.ext.message(&Fresh {
+            id: id.into(),
+            room_id: room.into(),
+            sender: "anna@example.org".into(),
+            sender_name: "Anna".into(),
+            text: text.into(),
+            ts: 1,
+            ..Fresh::default()
+        });
+    }
+
+    fn did(&self) -> String {
+        self.did
+            .recv_timeout(PATIENCE)
+            .unwrap_or_else(|_| panic!("nothing was done, the journal: {:?}", self.journals()))
+    }
+
+    fn did_nothing(&self) {
+        assert_eq!(self.did.recv_timeout(Duration::from_millis(300)).ok(), None);
+    }
+}
+
+const CLOWN: &str = "koksha.chat((chat) => chat.on('message', (m) => {
+    if (!m.mine) chat.react(m, chat.settings.emoji);
+}));";
+
+fn clown() -> Value {
+    json!({
+        "permissions": ["chat.read", "chat.react"],
+        "settings": [{ "key": "emoji", "type": "emoji", "title": "Reaction", "default": "🤡" }],
+    })
+}
+
+#[test]
+fn works_only_after_the_person_agrees_and_only_in_chosen_chats() {
+    let b = bench();
+    let id = b
+        .ext
+        .install(&file(&clown(), CLOWN), None)
+        .expect("installs");
+    assert!(!b.item(&id).enabled && !b.item(&id).running);
+    assert!(b.ext.enable(&id, true).is_err(), "nothing is allowed yet");
+    let consent = b.item(&id).manifest.consent();
+    assert!(
+        b.ext.allow(&id, "[[],[]]").is_err(),
+        "something else was shown"
+    );
+    b.ext.allow(&id, &consent).expect("allows");
+    b.message("r1", "m1", "hi");
+    b.did_nothing();
+    b.ext
+        .set_chats(&id, false, vec!["r1".into()])
+        .expect("chats");
+    b.message("r2", "m2", "hi");
+    b.message("r1", "m3", "hi");
+    assert_eq!(b.did(), "react r1 m3 🤡");
+    b.ext.set_value(&id, "emoji", json!("🎄")).expect("fits");
+    b.ext.set_chats(&id, true, vec![]).expect("all");
+    b.message("r2", "m4", "hi");
+    assert_eq!(b.did(), "react r2 m4 🎄");
+    b.ext.enable(&id, false).expect("turns off");
+    b.message("r2", "m5", "hi");
+    b.did_nothing();
+}
+
+#[test]
+fn a_new_version_that_wants_more_waits_for_consent() {
+    let b = bench();
+    let id = b.put(&clown(), CLOWN);
+    let mut more = clown();
+    more["version"] = json!("1.0.1");
+    b.ext.install(&file(&more, CLOWN), None).expect("updates");
+    assert!(b.item(&id).running, "it needs the same");
+    more["permissions"] = json!(["chat.read", "chat.react", "chat.send"]);
+    b.ext.install(&file(&more, CLOWN), None).expect("updates");
+    assert!(!b.item(&id).running && !b.item(&id).allowed);
+    let mut site = clown();
+    site["hosts"] = json!(["api.example.com"]);
+    b.ext.install(&file(&site, CLOWN), None).expect("updates");
+    assert!(!b.item(&id).running, "a new site is asked about too");
+}
+
+#[test]
+fn nothing_can_be_allowed_or_installed_from_inside() {
+    let mut b = bench();
+    b.put(
+        &json!({ "permissions": ["look", "voice", "chat.read", "chat.react", "chat.send"] }),
+        "koksha.app((app) => {
+            const found = [];
+            const walk = (o, path, seen = new Set()) => {
+                if (!o || (typeof o !== 'object' && typeof o !== 'function') || seen.has(o)) return;
+                seen.add(o);
+                for (const k of Object.getOwnPropertyNames(o)) {
+                    let v; try { v = o[k]; } catch { continue; }
+                    found.push(k);
+                    walk(v, path + '.' + k, seen);
+                }
+            };
+            walk(app); walk(globalThis.koksha); walk(globalThis.ui);
+            const bad = /allow|install|enable|permission|grant|consent|extension/i;
+            app.window('found', ui.text(JSON.stringify([
+                found.filter((k) => bad.test(k)),
+                typeof globalThis.__ask, typeof globalThis.__start,
+            ])));
+        });",
+    );
+    let found = b.next("window")["content"]["text"].to_string();
+    assert_eq!(found, r#""[[],\"undefined\",\"undefined\"]""#);
+}
+
+#[test]
+fn requests_without_permission_are_refused() {
+    let b = bench();
+    let code = "koksha.app((app) => {
+        const no = (name, f) => { try { f(); app.log(name + ' passed'); }
+            catch (e) { app.log(name + ' refused'); } };
+        no('look', () => app.look({}));
+        no('effect', () => app.effect({}));
+        no('voice', () => app.voice({}));
+        app.fetch('https://example.com/').then(() => app.log('fetch passed'),
+            () => app.log('fetch refused'));
+    });
+    koksha.chat((chat) => chat.on('command', () => {
+        for (const f of [() => chat.react('m', '🤡'), () => chat.send('spam')]) {
+            try { f(); chat.log('chat passed'); } catch (e) { chat.log('chat refused'); }
+        }
+        chat.log('end');
+    }));";
+    let id = b.put(
+        &json!({ "commands": [{ "name": "try", "about": "x" }] }),
+        code,
+    );
+    b.ext.command(&id, "r1", "try", "");
+    b.wrote(&id, "end");
+    b.wrote(&id, "fetch refused");
+    let journal = b.ext.journal(&id);
+    assert!(
+        !journal.iter().any(|e| e.text.contains("passed")),
+        "{journal:?}"
+    );
+    b.did_nothing();
+}
+
+#[test]
+fn copies_of_chats_do_not_know_each_other() {
+    let b = bench();
+    let code = "let all = [];
+        koksha.chat((chat) => chat.on('message', (m) => {
+            all.push(m.text);
+            globalThis.shared = (globalThis.shared ?? '') + m.text;
+            chat.storage.set('kept', [...(chat.storage.get('kept') ?? []), m.text]);
+            chat.send(JSON.stringify([all, globalThis.shared, chat.storage.get('kept')]));
+        }));";
+    let id = b.put(&json!({ "permissions": ["chat.read", "chat.send"] }), code);
+    b.ext.set_chats(&id, true, vec![]).expect("all");
+    b.message("r1", "m1", "secret");
+    assert_eq!(
+        b.did(),
+        r#"send r1 [["secret"],"secret",["secret"]] (Probe)"#
+    );
+    b.message("r2", "m2", "x");
+    assert_eq!(b.did(), r#"send r2 [["x"],"x",["x"]] (Probe)"#);
+}
+
+#[test]
+fn reading_chats_with_internet_is_not_for_all_chats() {
+    let b = bench();
+    let header = json!({ "permissions": ["chat.read"], "hosts": ["api.example.com"] });
+    let id = b.put(&header, "");
+    assert!(b.ext.set_chats(&id, true, vec![]).is_err());
+    assert!(b.ext.set_chats(&id, false, vec!["r1".into()]).is_ok());
+}
+
+#[test]
+fn people_have_no_addresses() {
+    let b = bench();
+    let code = "koksha.chat((chat) => chat.on('message', (m) =>
+        chat.send(JSON.stringify([m, chat.settings.who === m.author.id]))));";
+    let header = json!({
+        "permissions": ["chat.read", "chat.send"],
+        "settings": [{ "key": "who", "type": "person", "title": "Who" }],
+    });
+    let id = b.put(&header, code);
+    b.ext.set_chats(&id, true, vec![]).expect("all");
+    let who = json!("anna@example.org");
+    b.ext.set_value(&id, "who", who).expect("fits");
+    b.message("r1", "m1", "hi");
+    let did = b.did();
+    assert!(
+        !did.contains("example.org") && did.contains("true]"),
+        "{did}"
+    );
+}
+
+#[test]
+fn a_flood_is_stopped() {
+    let b = bench();
+    let code = "koksha.chat((chat) => chat.on('message', () => {
+        for (let i = 0; i < 100; i++) chat.send('spam ' + i);
+    }));";
+    let id = b.put(&json!({ "permissions": ["chat.read", "chat.send"] }), code);
+    b.ext.set_chats(&id, true, vec![]).expect("all");
+    b.message("r1", "m1", "hi");
+    b.wrote(&id, "too many");
+    assert_eq!(b.did.try_iter().count(), 10);
+}
+
+#[test]
+fn a_hanging_extension_is_turned_off_and_the_rest_works() {
+    let b = bench();
+    let id = b.put(
+        &json!({}),
+        "koksha.app((app) => setInterval(() => { for (;;) {} }, 50));",
+    );
+    let mut good = clown();
+    good["id"] = json!("good");
+    let good = b.put(&good, CLOWN);
+    let until = Instant::now() + PATIENCE;
+    while b.item(&id).enabled && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let item = b.item(&id);
+    assert!(!item.enabled && !item.running);
+    assert!(item.problem.is_some_and(|p| p.contains("too long")));
+    assert!(b.item(&good).running);
+}
+
+#[test]
+fn windows_timers_and_presses() {
+    let mut b = bench();
+    let id = b.put(
+        &json!({}),
+        "koksha.app((app) => {
+            let n = 0;
+            const show = () => app.window('Counter', ui.column(ui.text(n),
+                ui.button('More', () => { n += 1; show(); })));
+            setTimeout(show, 60);
+        });",
+    );
+    let w = b.next("window");
+    assert_eq!(w["content"]["children"][0]["text"], "0");
+    let call = w["content"]["children"][1]["onPress"]["call"].as_u64();
+    b.ext.ui(&id, call.expect("a number"), json!([]));
+    assert_eq!(b.next("window")["content"]["children"][0]["text"], "1");
+}
+
+#[test]
+fn choices_live_through_a_restart_and_a_failed_start_holds_extensions() {
+    let b = bench();
+    let id = b.put(&clown(), CLOWN);
+    b.ext.set_chats(&id, true, vec![]).expect("all");
+    let again = Extensions::with_official(&b.dir, "ru", &[]);
+    assert!(again.is_running() && again.list()[0].all_chats);
+    // That start has not told that all is well.
+    let held = Extensions::with_official(&b.dir, "ru", &[]);
+    assert!(held.held() && !held.is_running());
+    held.release().expect("releases");
+    assert!(held.is_running());
+    held.started();
+    let fine = Extensions::with_official(&b.dir, "ru", &[]);
+    assert!(!fine.held() && fine.is_running());
+    // A file changed by someone else does not run.
+    for f in std::fs::read_dir(b.dir.join("extensions")).expect("a folder") {
+        let path = f.expect("a file").path();
+        if path.extension().is_some_and(|e| e == "js") {
+            std::fs::write(&path, file(&clown(), "koksha.app(() => {})")).expect("writes");
+        }
+    }
+    fine.started();
+    assert!(
+        Extensions::with_official(&b.dir, "ru", &[])
+            .list()
+            .is_empty()
+    );
+}

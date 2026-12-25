@@ -9,6 +9,7 @@ mod avatars;
 mod calls;
 mod contacts;
 mod deletion;
+mod extensions;
 mod files;
 pub mod links;
 mod manage;
@@ -101,6 +102,8 @@ struct Inner {
     nudge: tokio::sync::Notify,
     /// Messages of others from the stream while it catches up after a break; `None`: it goes live.
     missed: Mutex<Option<Vec<koksha_proto::room::RoomEvent>>>,
+    /// Messages for extensions.
+    fresh: extensions::FreshMessages,
     /// Own visibility settings.
     privacy: Mutex<PrivacySettings>,
     /// When the disappearing messages I opened will disappear (`event_id` → ms).
@@ -217,6 +220,7 @@ impl Client {
                 away: std::sync::atomic::AtomicBool::new(false),
                 nudge: tokio::sync::Notify::new(),
                 missed: Mutex::default(),
+                fresh: extensions::FreshMessages::default(),
                 members: Mutex::default(),
                 keys_asked: Mutex::default(),
                 privacy: Mutex::new(PrivacySettings::default()),

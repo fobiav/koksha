@@ -5450,4 +5450,186 @@ class L10nTr extends L10n {
 
   @override
   String get rackFrequency => 'Frekans';
+
+  @override
+  String get extTitle => 'Uzantılar';
+
+  @override
+  String get extHint =>
+      'Koksha\'nın görünümünü ve davranışını değiştiren küçük programlar. Her biri ayrı çalışır ve yalnızca izin verdiğiniz şeyi yapabilir.';
+
+  @override
+  String get extOfficial => 'Resmî';
+
+  @override
+  String get extOwn => 'Kendi';
+
+  @override
+  String get extPublic => 'Kullanıcılardan';
+
+  @override
+  String get extOwnEmpty =>
+      'Dosyalarınızdaki uzantılar burada görünür. Onları yalnızca siz görürsünüz.';
+
+  @override
+  String get extFromFile => 'Dosyadan yükle';
+
+  @override
+  String get extGuide => 'Kendin nasıl yaparsın';
+
+  @override
+  String get extHeld =>
+      'Önceki başlatma başarısız oldu, bu yüzden uzantılar durduruldu.';
+
+  @override
+  String get extHeldRelease => 'Yeniden aç';
+
+  @override
+  String extAsk(String name) {
+    return '“$name” için izin verilsin mi?';
+  }
+
+  @override
+  String get extAllow => 'İzin ver';
+
+  @override
+  String get extPermLook =>
+      'Renkleri, yazı tipini ve arka planı değiştirmek, uygulamanın üzerinde efekt göstermek';
+
+  @override
+  String get extPermVoice =>
+      'Aramalarda sesinizin nereden duyulduğunu değiştirmek. Sesin kendisini almaz';
+
+  @override
+  String get extPermAction =>
+      'Bir iletinin menüsünde ögesine bastığınızda o iletiyi almak';
+
+  @override
+  String get extPermRead => 'Seçtiğiniz sohbetlerdeki yeni iletileri okumak';
+
+  @override
+  String get extPermReact =>
+      'Seçtiğiniz sohbetlerde sizin adınıza tepki vermek';
+
+  @override
+  String get extPermSend =>
+      'Seçtiğiniz sohbetlerde sizin adınıza ileti göndermek';
+
+  @override
+  String extPermHosts(String hosts) {
+    return 'Şu sitelere erişmek: $hosts';
+  }
+
+  @override
+  String get extPermNone =>
+      'Özel bir şey yok: yalnızca kendi pencereleri ve ayarları';
+
+  @override
+  String get extPermLeak =>
+      'Sohbetleri okur ve internete bağlanır; seçilen sohbetlerin metni bu sitelere gidebilir. Dikkatle seçin.';
+
+  @override
+  String get extPermNever =>
+      'Uzantılar parolaları, anahtarları, dosyaları, sohbet listesini ve gizli sohbetleri asla almaz.';
+
+  @override
+  String extProblem(String text) {
+    return 'Kendiliğinden kapandı: $text';
+  }
+
+  @override
+  String get extWantsMore =>
+      'Yeni sürüm başka izinler istiyor. Görmek için açın.';
+
+  @override
+  String get extNoChats => 'Çalışacağı sohbetleri seçin';
+
+  @override
+  String get extOptions => 'Seçenekler';
+
+  @override
+  String get extBack => 'Tüm uzantılar';
+
+  @override
+  String get extChats => 'Nerede çalışır';
+
+  @override
+  String get extAllChats => 'Tüm sohbetlerde';
+
+  @override
+  String get extChooseChats => 'Sohbet seç';
+
+  @override
+  String extChatsCount(int count) {
+    return 'Seçilen: $count';
+  }
+
+  @override
+  String get extRights => 'İzinler';
+
+  @override
+  String get extJournal => 'Neler yaptı';
+
+  @override
+  String get extJournalEmpty => 'Henüz bir şey yok';
+
+  @override
+  String extJournalFetch(String text) {
+    return '$text isteği';
+  }
+
+  @override
+  String extJournalSend(String text) {
+    return 'İleti: $text';
+  }
+
+  @override
+  String extJournalReact(String text) {
+    return 'Tepki $text';
+  }
+
+  @override
+  String extJournalError(String text) {
+    return 'Hata: $text';
+  }
+
+  @override
+  String get extRemove => 'Sil';
+
+  @override
+  String extRemoveAsk(String name) {
+    return '“$name” kaydettiği her şeyle birlikte silinsin mi?';
+  }
+
+  @override
+  String extVersion(String version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String extWindowOf(String name) {
+    return '“$name” uzantısının penceresi.';
+  }
+
+  @override
+  String get extWindowSecrets => 'Buraya parola yazmayın.';
+
+  @override
+  String extVia(String name) {
+    return '“$name” ile';
+  }
+
+  @override
+  String get extActionRefused => 'Bu ileti uzantılara verilmez';
+
+  @override
+  String get extAnyone => 'Herkes';
+
+  @override
+  String get extNoteClose => 'Gizle';
+
+  @override
+  String errorExtension(String message) {
+    return 'Uzantı çalışmadı: $message';
+  }
 }

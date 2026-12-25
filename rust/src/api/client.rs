@@ -96,6 +96,10 @@ pub fn delete_local_data(data_dir: String, address: String) -> R<()> {
 pub struct KokshaClient(Client);
 
 impl KokshaClient {
+    pub(crate) fn core(&self) -> Client {
+        self.0.clone()
+    }
+
     /// Opens the local database of the account; `data_dir` is the app data folder.
     #[frb(sync)]
     pub fn open(session: Session, data_dir: String) -> R<KokshaClient> {

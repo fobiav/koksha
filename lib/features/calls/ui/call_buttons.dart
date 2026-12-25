@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
+import '../../../core/extensions/extensions.dart';
 import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
 import '../../../core/settings/settings_registry.dart';
@@ -241,5 +242,32 @@ class CallRecordButton extends ConsumerWidget {
           ),
     ]);
     act?.call();
+  }
+}
+
+/// Buttons of extensions in a call, in one menu.
+class CallExtensionsButton extends ConsumerWidget {
+  const CallExtensionsButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = [
+      for (final e in ref.watch(extensionsProvider).running)
+        for (final b in e.callButtons) (e.id, b),
+    ];
+    if (all.isEmpty) return const SizedBox.shrink();
+    return Builder(
+      builder: (context) => AppRoundButton(
+        icon: AppIcons.extension,
+        tooltip: L10n.of(context).extTitle,
+        onPressed: () async {
+          final box = context.findRenderObject()! as RenderBox;
+          final picked = await showAppMenuAbove<(String, String)>(context, box.localToGlobal(Offset.zero) & box.size, [
+            for (final (id, b) in all) AppMenuItem((id, b.id), '${b.icon} ${b.title}'.trim()),
+          ]);
+          if (picked case (final id, final button)) ref.read(extensionsProvider.notifier).button(id, button);
+        },
+      ),
+    );
   }
 }

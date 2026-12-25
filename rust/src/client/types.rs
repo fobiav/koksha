@@ -392,6 +392,8 @@ pub struct TimelineItem {
     pub spoiler: bool,
     /// For `Call`: how the call ended.
     pub call: Option<CallLogItem>,
+    /// Sent by an extension of the author: its name.
+    pub via: Option<String>,
 }
 
 /// An ended call in the timeline.

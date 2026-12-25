@@ -406,12 +406,16 @@ class AppBubbleQuote extends StatelessWidget {
     this.italic = false,
     this.titleColor,
     this.onTap,
+    this.lines = 1,
   });
 
   final String title;
   final String text;
   final bool italic;
   final Color? titleColor;
+
+  /// How many lines of the text fit.
+  final int lines;
 
   /// Go to the message being replied to.
   final VoidCallback? onTap;
@@ -442,7 +446,7 @@ class AppBubbleQuote extends StatelessWidget {
           ),
           Text(
             text,
-            maxLines: 1,
+            maxLines: lines,
             overflow: TextOverflow.ellipsis,
             style: style.copyWith(color: fg.withValues(alpha: 0.75), fontStyle: italic ? FontStyle.italic : null),
           ),

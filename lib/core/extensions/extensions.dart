@@ -1,0 +1,359 @@
+// Extensions: the list, what they show and hear. The rights live in the core
+// (`rust/src/ext`), here is only what a person sees. Nothing in this file gives
+// a right by itself: "allow" and "install" are called from the windows of
+// `features/extensions` after a press.
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../ui/theme/custom_theme.dart';
+import '../../ui/theme/themes.dart';
+import '../calls/calls.dart';
+import '../calls/voice_place.dart';
+import '../language.dart';
+import '../log.dart';
+import '../messaging/messaging.dart';
+import '../rust/bridge/api/extensions.dart' as core;
+import '../rust/bridge/api/extensions.dart';
+
+export '../rust/bridge/api/extensions.dart'
+    show
+        ExtensionEntry,
+        ExtensionField,
+        ExtensionFieldKind,
+        ExtensionItem,
+        ExtensionJournalEntry,
+        ExtensionOption,
+        ExtensionOrigin,
+        ExtensionPermission;
+
+/// The functions of the core; tests put in their own.
+class ExtensionsCore {
+  const ExtensionsCore();
+
+  void open(String dataDir, String language) => core.extensionsOpen(dataDir: dataDir, language: language);
+  Stream<ExtensionUpdate> updates() => core.extensionsUpdates();
+  void setAccount(KokshaClient? client) =>
+      client == null ? core.extensionsNoAccount() : core.extensionsSetAccount(client: client);
+  void started() => core.extensionsStarted();
+  bool held() => core.extensionsHeld();
+  void release() => core.extensionsRelease();
+  List<ExtensionItem> list() => core.extensionsList();
+  ExtensionItem inspect(String source) => core.extensionInspect(source: source);
+  String install(String source) => core.extensionInstall(source: source);
+  void remove(String id) => core.extensionRemove(id: id);
+  void allow(String id, String consent) => core.extensionAllow(id: id, consent: consent);
+  void enable(String id, {required bool on}) => core.extensionEnable(id: id, on_: on);
+  void setChats(String id, {required bool all, required List<String> chats}) =>
+      core.extensionSetChats(id: id, all: all, chats: chats);
+  void setValue(String id, String key, Object? value) =>
+      core.extensionSetValue(id: id, key: key, value: jsonEncode(value));
+  void ui(String id, int call, List<Object?> args) => core.extensionUi(id: id, call: call, args: jsonEncode(args));
+  void event(String id, String kind, Object? value) =>
+      core.extensionEvent(id: id, kind: kind, value: jsonEncode(value));
+  void command(String id, String roomId, String name, String args) =>
+      core.extensionCommand(id: id, roomId: roomId, name: name, args: args);
+  bool action(KokshaClient client, String id, String action, String eventId) =>
+      core.extensionAction(client: client, id: id, action: action, eventId: eventId);
+  List<ExtensionJournalEntry> journal(String id) => core.extensionJournal(id: id);
+  String? source(String id) => core.extensionSource(id: id);
+}
+
+final extensionsCoreProvider = Provider<ExtensionsCore>((_) => const ExtensionsCore());
+
+/// What an extension does to the look of the whole app.
+class ExtensionLook {
+  const ExtensionLook({this.base, required this.theme});
+
+  /// The built-in theme it is made for; `null` is the chosen one.
+  final AppThemeId? base;
+  final CustomTheme theme;
+
+  static ExtensionLook? parse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final theme = CustomTheme.decode(jsonEncode(json));
+    return theme == null ? null : ExtensionLook(base: AppThemeId.values.asNameMap()[json['base']], theme: theme);
+  }
+}
+
+/// A window of an extension: a tree of plain nodes, drawn by `ExtensionView`.
+class ExtensionWindow {
+  const ExtensionWindow(this.title, this.content);
+
+  final String title;
+  final Object? content;
+}
+
+/// Things that have to be told once.
+class ExtensionToast {
+  ExtensionToast(this.extension, this.text);
+
+  final String extension;
+  final String text;
+}
+
+class ExtensionDraft {
+  ExtensionDraft(this.roomId, this.text);
+
+  final String roomId;
+  final String text;
+}
+
+class ExtensionsState {
+  const ExtensionsState({
+    this.items = const [],
+    this.held = false,
+    this.looks = const {},
+    this.effects = const {},
+    this.windows = const {},
+    this.notes = const {},
+    this.toast,
+    this.draft,
+    this.asking = false,
+  });
+
+  final List<ExtensionItem> items;
+
+  /// They wait because the previous start of the app has failed.
+  final bool held;
+
+  final Map<String, ExtensionLook> looks;
+  final Map<String, Map<String, dynamic>> effects;
+  final Map<String, ExtensionWindow> windows;
+
+  /// Under messages: message → extension → text.
+  final Map<String, Map<String, String>> notes;
+  final ExtensionToast? toast;
+  final ExtensionDraft? draft;
+
+  /// A window with the rights is open: nothing of any extension may be on the
+  /// screen, so it can neither cover the window nor repaint it.
+  final bool asking;
+
+  ExtensionItem? item(String id) => items.where((i) => i.id == id).firstOrNull;
+  Iterable<ExtensionItem> get running => items.where((i) => i.running);
+
+  /// The look on the screen: of the extension turned on last.
+  ExtensionLook? get look => asking ? null : looks.values.lastOrNull;
+
+  ExtensionsState copyWith({
+    List<ExtensionItem>? items,
+    bool? held,
+    Map<String, ExtensionLook>? looks,
+    Map<String, Map<String, dynamic>>? effects,
+    Map<String, ExtensionWindow>? windows,
+    Map<String, Map<String, String>>? notes,
+    ExtensionToast? toast,
+    ExtensionDraft? draft,
+    bool? asking,
+  }) => ExtensionsState(
+    items: items ?? this.items,
+    held: held ?? this.held,
+    looks: looks ?? this.looks,
+    effects: effects ?? this.effects,
+    windows: windows ?? this.windows,
+    notes: notes ?? this.notes,
+    toast: toast ?? this.toast,
+    draft: draft ?? this.draft,
+    asking: asking ?? this.asking,
+  );
+}
+
+/// How long the app has to live for its start to count as a good one.
+const _settled = Duration(seconds: 12);
+
+/// Notes kept under messages.
+const _notesMax = 500;
+
+class ExtensionsNotifier extends Notifier<ExtensionsState> {
+  ExtensionsCore get _core => ref.read(extensionsCoreProvider);
+
+  @override
+  ExtensionsState build() => const ExtensionsState();
+
+  /// Opens the list and starts what is turned on. Called once, by the services
+  /// of the app: interface tests do without extensions.
+  void start(String dataDir) {
+    _core.open(dataDir, ref.read(localeProvider).languageCode);
+    final updates = _core.updates().listen(_hear);
+    final settled = Timer(_settled, _core.started);
+    ref
+      ..onDispose(updates.cancel)
+      ..onDispose(settled.cancel)
+      ..listen(localeProvider, (_, l) {
+        _core.open(dataDir, l.languageCode);
+        read();
+      })
+      ..listen(clientProvider, (_, c) {
+        _core.setAccount(c);
+        state = state.copyWith(notes: {});
+      }, fireImmediately: true)
+      ..listen(activeCallProvider.select((c) => c != null), (_, inCall) {
+        for (final i in state.running) {
+          _core.event(i.id, 'call', {'active': inCall});
+        }
+      });
+    read();
+  }
+
+  void read() {
+    final items = _core.list();
+    // What is not running shows nothing.
+    final on = {
+      for (final i in items)
+        if (i.running) i.id,
+    };
+    Map<String, T> kept<T>(Map<String, T> all) => {
+      for (final e in all.entries)
+        if (on.contains(e.key)) e.key: e.value,
+    };
+    state = state.copyWith(
+      items: items,
+      held: _core.held(),
+      looks: kept(state.looks),
+      effects: kept(state.effects),
+      windows: kept(state.windows),
+    );
+    ref.read(voicePlaceProvider.notifier).keep(on);
+  }
+
+  static Map<String, T> _with<T>(Map<String, T> all, String key, T? value) {
+    // The last changed one is the last in the map.
+    final next = {...all}..remove(key);
+    if (value != null) next[key] = value;
+    return next;
+  }
+
+  void _hear(ExtensionUpdate u) {
+    final Object? value;
+    try {
+      value = jsonDecode(u.json);
+    } on FormatException {
+      return;
+    }
+    final id = u.extension_;
+    switch (u.kind) {
+      case 'changed':
+        read();
+      case 'stopped':
+        state = state.copyWith(
+          looks: _with(state.looks, id, null),
+          effects: _with(state.effects, id, null),
+          windows: _with(state.windows, id, null),
+        );
+        ref.read(voicePlaceProvider.notifier).set(id, null);
+      case 'look':
+        state = state.copyWith(looks: _with(state.looks, id, ExtensionLook.parse(value)));
+      case 'effect':
+        state = state.copyWith(effects: _with(state.effects, id, value is Map<String, dynamic> ? value : null));
+      case 'voice':
+        ref.read(voicePlaceProvider.notifier).set(id, VoicePlace.parse(value));
+      case 'window':
+        state = state.copyWith(
+          windows: _with(
+            state.windows,
+            id,
+            value is Map<String, dynamic> ? ExtensionWindow('${value['title'] ?? ''}', value['content']) : null,
+          ),
+        );
+      case 'toast':
+        state = state.copyWith(toast: ExtensionToast(id, '$value'));
+      case 'draft' when u.roomId != null:
+        state = state.copyWith(draft: ExtensionDraft(u.roomId!, '$value'));
+      case 'note' when value is Map<String, dynamic>:
+        _note(id, '${value['message']}', '${value['text'] ?? ''}');
+    }
+  }
+
+  void _note(String id, String message, String text) {
+    final under = _with(state.notes[message] ?? const <String, String>{}, id, text.isEmpty ? null : text);
+    final notes = _with(state.notes, message, under.isEmpty ? null : under);
+    if (notes.length > _notesMax) notes.remove(notes.keys.first);
+    state = state.copyWith(notes: notes);
+  }
+
+  void closeNote(String id, String message) => _note(id, message, '');
+
+  void closeWindow(String id) {
+    state = state.copyWith(windows: _with(state.windows, id, null));
+    _core.event(id, 'close', null);
+  }
+
+  void ui(String id, Object? call, List<Object?> args) {
+    if (call case {'call': final int number} when !state.asking) _core.ui(id, number, args);
+  }
+
+  void button(String id, String button) => _core.event(id, 'button', button);
+
+  /// The extension that knows `/name`, if the text is a command.
+  ExtensionItem? commandOf(String text) {
+    final name = _command(text).$1;
+    return name == null ? null : state.running.where((i) => i.commands.any((c) => c.id == name)).firstOrNull;
+  }
+
+  static (String?, String) _command(String text) {
+    final m = RegExp(r'^/([a-z0-9-]+)(?:\s+([\s\S]*))?$').firstMatch(text.trim());
+    return (m?.group(1), m?.group(2) ?? '');
+  }
+
+  bool command(String roomId, String text) {
+    final owner = commandOf(text);
+    if (owner == null) return false;
+    final (name, args) = _command(text);
+    _core.command(owner.id, roomId, name!, args);
+    return true;
+  }
+
+  /// `false`: this message is not for extensions.
+  bool action(KokshaClient client, String id, String action, String message) =>
+      _core.action(client, id, action, message);
+
+  void setAsking({required bool on}) => state = state.copyWith(asking: on);
+
+  void release() {
+    _core.release();
+    read();
+  }
+
+  ExtensionItem inspect(String source) => _core.inspect(source);
+
+  String install(String source) {
+    final id = _core.install(source);
+    appLog.add('Extensions', 'installed $id');
+    read();
+    return id;
+  }
+
+  void allow(ExtensionItem item) {
+    _core.allow(item.id, item.consent);
+    appLog.add('Extensions', 'allowed ${item.id} ${item.version}: ${item.consent}');
+    read();
+  }
+
+  void enable(String id, {required bool on}) {
+    _core.enable(id, on: on);
+    read();
+  }
+
+  void remove(String id) {
+    _core.remove(id);
+    read();
+  }
+
+  void setChats(String id, {required bool all, required List<String> chats}) {
+    _core.setChats(id, all: all, chats: chats);
+    read();
+  }
+
+  void setValue(String id, String key, Object? value) {
+    _core.setValue(id, key, value);
+    read();
+  }
+
+  List<ExtensionJournalEntry> journal(String id) => _core.journal(id);
+  String? source(String id) => _core.source(id);
+}
+
+final extensionsProvider = NotifierProvider<ExtensionsNotifier, ExtensionsState>(ExtensionsNotifier.new);

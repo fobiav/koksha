@@ -47,6 +47,8 @@ netdev = "0.48"
 rusty_vp9 = "0.4"
 webp-animation = "0.10"
 nnnoiseless = { version = "0.5.2", default-features = false }
+# Extensions run inside a WebAssembly interpreter (`src/ext`).
+wasmi = { version = "2.0", default-features = false, features = ["std", "stable", "validate", "auto-dispatch"] }
 
 # Pictures and files in the clipboard.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

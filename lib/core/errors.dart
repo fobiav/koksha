@@ -31,6 +31,7 @@ String describeError(Object error, L10n l, {Map<ErrorCode, String> api = const {
     CoreErrorKind.notRelay => l.errorNotRelay,
     CoreErrorKind.record => l.errorRecord,
     CoreErrorKind.p2P => l.errorP2p(error.message),
+    CoreErrorKind.extension_ => l.errorExtension(error.message),
     CoreErrorKind.api => switch (error.apiCode) {
       final code? when api.containsKey(code) => api[code]!,
       ErrorCode.rateLimited => l.errorRateLimited,

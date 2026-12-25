@@ -9,6 +9,7 @@ import '../../../core/settings/setting.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../admin/ui/admin_panel.dart';
+import '../../extensions/ui/extensions_panel.dart';
 import '../../security/state/security_state.dart';
 import '../../security/ui/security_panel.dart';
 import '../../update/ui/update_views.dart';
@@ -80,6 +81,12 @@ class SettingsScreen extends ConsumerWidget {
           icon: AppIcons.palette,
           label: l.settingsSectionAppearance,
           builder: (_) => const AppearancePanel(),
+        ),
+        AppNavPage(
+          id: 'extensions',
+          icon: AppIcons.extension,
+          label: l.extTitle,
+          builder: (_) => const ExtensionsPanel(),
         ),
         AppNavPage(
           id: 'stickers',

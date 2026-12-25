@@ -3121,5 +3121,144 @@
   "rackKnee": "Knee",
   "rackMakeup": "Makeup",
   "rackCeiling": "Ceiling",
-  "rackFrequency": "Frequency"
+  "rackFrequency": "Frequency",
+  "extTitle": "Extensions",
+  "extHint": "Small programs that change the look and behaviour of Koksha. Each works apart from the others and can do only what you have allowed.",
+  "extOfficial": "Official",
+  "extOwn": "Own",
+  "extPublic": "From people",
+  "extOwnEmpty": "Extensions from your files will be here. Only you see them.",
+  "extFromFile": "Install from a file",
+  "extGuide": "How to make your own",
+  "extHeld": "The previous start of the app failed, so extensions are stopped.",
+  "extHeldRelease": "Turn on again",
+  "extAsk": "Allow “{name}”?",
+  "@extAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extAllow": "Allow",
+  "extPermLook": "Change colours, the font and the background, show effects over the app",
+  "extPermVoice": "Change where your voice is heard from in calls. It does not get the sound itself",
+  "extPermAction": "Get a message when you press its item in the menu of that message",
+  "extPermRead": "Read new messages in the chats you choose",
+  "extPermReact": "Put reactions in your name in the chats you choose",
+  "extPermSend": "Send messages in your name in the chats you choose",
+  "extPermHosts": "Reach these sites: {hosts}",
+  "@extPermHosts": {
+    "placeholders": {
+      "hosts": {
+        "type": "String"
+      }
+    }
+  },
+  "extPermNone": "Nothing special: only its own windows and settings",
+  "extPermLeak": "It reads chats and goes to the internet, so the text of the chosen chats may leave for these sites. Choose chats with care.",
+  "extPermNever": "Extensions never get passwords, keys, files, the list of chats or secret chats.",
+  "extProblem": "Turned off by itself: {text}",
+  "@extProblem": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "extWantsMore": "The new version needs other rights. Turn it on to see which.",
+  "extNoChats": "Choose the chats it works in",
+  "extOptions": "Options",
+  "extBack": "All extensions",
+  "extChats": "Where it works",
+  "extAllChats": "In all chats",
+  "extChooseChats": "Choose chats",
+  "extChatsCount": "Chosen: {count}",
+  "@extChatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extRights": "Rights",
+  "extJournal": "What it has been doing",
+  "extJournalEmpty": "Nothing yet",
+  "extJournalFetch": "Request to {text}",
+  "@extJournalFetch": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "extJournalSend": "Message in: {text}",
+  "@extJournalSend": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "extJournalReact": "Reaction {text}",
+  "@extJournalReact": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "extJournalError": "Error: {text}",
+  "@extJournalError": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "extRemove": "Delete",
+  "extRemoveAsk": "Delete “{name}” with everything it has saved?",
+  "@extRemoveAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extVersion": "Version {version}",
+  "@extVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "extWindowOf": "Window of the extension “{name}”.",
+  "@extWindowOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extWindowSecrets": "Do not type passwords here.",
+  "extVia": "via “{name}”",
+  "@extVia": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extActionRefused": "This message is not given to extensions",
+  "extAnyone": "Anyone",
+  "extNoteClose": "Hide",
+  "errorExtension": "The extension did not work: {message}",
+  "@errorExtension": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  }
 }

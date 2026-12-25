@@ -69,7 +69,13 @@ void main() {
   // ignore: invalid_use_of_visible_for_testing_member
   tearDown(() => debugPhoneOverride = null);
 
-  Future<void> flush() => Future<void>.delayed(const Duration(milliseconds: 5));
+  /// Turns of the event loop, not a fixed time: the first run of the code may
+  /// take longer than any short wait.
+  Future<void> flush() async {
+    for (var i = 0; i < 20; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
 
   Future<void> window(List<AppLifecycleState> states) async {
     for (final s in states) {

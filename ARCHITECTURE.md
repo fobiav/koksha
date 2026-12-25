@@ -73,6 +73,14 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - Who is speaking: on Windows the core listens to the sound itself (`rust/src/voices.rs`), elsewhere the volume comes from WebRTC reports.
 - The sound of the microphone: processing in `rust/src/mic/`. The basic settings are few; everything else is the "voice rack" (`lib/core/calls/voice_rack.dart`, `lib/features/settings/ui/voice_rack.dart`): a chain of modules with knobs, off by default. A preset is only a set of values of settings. Settings of the rack are not in `appSettings`: the rack itself shows them.
 
+## Extensions
+
+- An extension is one JavaScript file. It runs in QuickJS compiled to WebAssembly (`rust/ext_vm`, built by `tool/build_ext_vm.sh` into `rust/src/ext/vm.wasm`) inside the `wasmi` interpreter, with limits on time and memory. There are no files, network, clock tricks or processes inside; the only way out is `rust/src/ext/door.rs`, which checks every request against the rights the person has allowed.
+- One copy runs for the app and one for each chat (`worker.rs`); copies cannot talk to each other, so a chat cannot leak into another one.
+- `registry.rs` holds the list, the choices of the person and the consent. Consent is the text of the rights: other rights ask again. No request of `door.rs` can change it, and while the consent window is open nothing of any extension is drawn (`ExtensionsState.asking`).
+- `net.rs` is the only network: https, hosts named in the header, public addresses only.
+- The interface: `lib/core/extensions` (state), `lib/features/extensions` (settings page, windows, effects, consent). Windows are trees of plain nodes drawn by `ExtensionView` from the kit; an extension never gets a canvas over the app or its input events.
+
 ## Own server
 
 The section **Own server** (`features/servers`) and the button on the first screen. The wizard asks for the address, login and a password or key, shows the fingerprint of the server key for confirmation, then the settings, then the progress by steps. There is one task for the whole app (`deployJobProvider`). The core stream ends with `done` or `failed`. The list (`myServersProvider`, in `SecretStore`) keeps the login address, the fingerprint and the result; the SSH password and key are asked for before every task and never saved.

@@ -9806,6 +9806,294 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Frequency'**
   String get rackFrequency;
+
+  /// No description provided for @extTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions'**
+  String get extTitle;
+
+  /// No description provided for @extHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Small programs that change the look and behaviour of Koksha. Each works apart from the others and can do only what you have allowed.'**
+  String get extHint;
+
+  /// No description provided for @extOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Official'**
+  String get extOfficial;
+
+  /// No description provided for @extOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own'**
+  String get extOwn;
+
+  /// No description provided for @extPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'From people'**
+  String get extPublic;
+
+  /// No description provided for @extOwnEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions from your files will be here. Only you see them.'**
+  String get extOwnEmpty;
+
+  /// No description provided for @extFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Install from a file'**
+  String get extFromFile;
+
+  /// No description provided for @extGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'How to make your own'**
+  String get extGuide;
+
+  /// No description provided for @extHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous start of the app failed, so extensions are stopped.'**
+  String get extHeld;
+
+  /// No description provided for @extHeldRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on again'**
+  String get extHeldRelease;
+
+  /// No description provided for @extAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow “{name}”?'**
+  String extAsk(String name);
+
+  /// No description provided for @extAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get extAllow;
+
+  /// No description provided for @extPermLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Change colours, the font and the background, show effects over the app'**
+  String get extPermLook;
+
+  /// No description provided for @extPermVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Change where your voice is heard from in calls. It does not get the sound itself'**
+  String get extPermVoice;
+
+  /// No description provided for @extPermAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a message when you press its item in the menu of that message'**
+  String get extPermAction;
+
+  /// No description provided for @extPermRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read new messages in the chats you choose'**
+  String get extPermRead;
+
+  /// No description provided for @extPermReact.
+  ///
+  /// In en, this message translates to:
+  /// **'Put reactions in your name in the chats you choose'**
+  String get extPermReact;
+
+  /// No description provided for @extPermSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send messages in your name in the chats you choose'**
+  String get extPermSend;
+
+  /// No description provided for @extPermHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach these sites: {hosts}'**
+  String extPermHosts(String hosts);
+
+  /// No description provided for @extPermNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing special: only its own windows and settings'**
+  String get extPermNone;
+
+  /// No description provided for @extPermLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'It reads chats and goes to the internet, so the text of the chosen chats may leave for these sites. Choose chats with care.'**
+  String get extPermLeak;
+
+  /// No description provided for @extPermNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions never get passwords, keys, files, the list of chats or secret chats.'**
+  String get extPermNever;
+
+  /// No description provided for @extProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off by itself: {text}'**
+  String extProblem(String text);
+
+  /// No description provided for @extWantsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version needs other rights. Turn it on to see which.'**
+  String get extWantsMore;
+
+  /// No description provided for @extNoChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the chats it works in'**
+  String get extNoChats;
+
+  /// No description provided for @extOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get extOptions;
+
+  /// No description provided for @extBack.
+  ///
+  /// In en, this message translates to:
+  /// **'All extensions'**
+  String get extBack;
+
+  /// No description provided for @extChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it works'**
+  String get extChats;
+
+  /// No description provided for @extAllChats.
+  ///
+  /// In en, this message translates to:
+  /// **'In all chats'**
+  String get extAllChats;
+
+  /// No description provided for @extChooseChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose chats'**
+  String get extChooseChats;
+
+  /// No description provided for @extChatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen: {count}'**
+  String extChatsCount(int count);
+
+  /// No description provided for @extRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Rights'**
+  String get extRights;
+
+  /// No description provided for @extJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'What it has been doing'**
+  String get extJournal;
+
+  /// No description provided for @extJournalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet'**
+  String get extJournalEmpty;
+
+  /// No description provided for @extJournalFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Request to {text}'**
+  String extJournalFetch(String text);
+
+  /// No description provided for @extJournalSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Message in: {text}'**
+  String extJournalSend(String text);
+
+  /// No description provided for @extJournalReact.
+  ///
+  /// In en, this message translates to:
+  /// **'Reaction {text}'**
+  String extJournalReact(String text);
+
+  /// No description provided for @extJournalError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {text}'**
+  String extJournalError(String text);
+
+  /// No description provided for @extRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get extRemove;
+
+  /// No description provided for @extRemoveAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}” with everything it has saved?'**
+  String extRemoveAsk(String name);
+
+  /// No description provided for @extVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String extVersion(String version);
+
+  /// No description provided for @extWindowOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Window of the extension “{name}”.'**
+  String extWindowOf(String name);
+
+  /// No description provided for @extWindowSecrets.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not type passwords here.'**
+  String get extWindowSecrets;
+
+  /// No description provided for @extVia.
+  ///
+  /// In en, this message translates to:
+  /// **'via “{name}”'**
+  String extVia(String name);
+
+  /// No description provided for @extActionRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is not given to extensions'**
+  String get extActionRefused;
+
+  /// No description provided for @extAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone'**
+  String get extAnyone;
+
+  /// No description provided for @extNoteClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get extNoteClose;
+
+  /// No description provided for @errorExtension.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension did not work: {message}'**
+  String errorExtension(String message);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

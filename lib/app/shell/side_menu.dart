@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/accounts/accounts.dart';
 import '../../core/accounts/profile.dart';
+import '../../core/extensions/extensions.dart';
 import '../../core/messaging/messaging.dart';
 import '../../core/messaging/presence.dart';
 import '../../core/settings/settings_registry.dart';
@@ -152,6 +153,11 @@ class _SideMenu extends ConsumerWidget {
               item(AppIcons.group, l.sideCreateGroup, () => showNewGroupDialog(host, hostRef)),
               item(AppIcons.spaces, l.sideCreateSpace, () => showNewSpaceDialog(host, hostRef)),
               item(AppIcons.link, l.sideJoinSpace, () => showJoinSpaceDialog(host, hostRef)),
+              for (final e in ref.watch(extensionsProvider).running)
+                for (final b in e.menuButtons)
+                  item(AppIcons.extension, '${b.icon} ${b.title}'.trim(), () {
+                    hostRef.read(extensionsProvider.notifier).button(e.id, b.id);
+                  }),
               // The program's own machine, not a place to talk: apart from the
               // servers with channels above.
               const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: AppDivider()),

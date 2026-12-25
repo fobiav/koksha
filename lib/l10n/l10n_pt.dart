@@ -5471,4 +5471,187 @@ class L10nPt extends L10n {
 
   @override
   String get rackFrequency => 'Frequência';
+
+  @override
+  String get extTitle => 'Extensões';
+
+  @override
+  String get extHint =>
+      'Pequenos programas que mudam a aparência e o comportamento do Koksha. Cada um funciona separadamente e só pode fazer o que você permitiu.';
+
+  @override
+  String get extOfficial => 'Oficiais';
+
+  @override
+  String get extOwn => 'Próprias';
+
+  @override
+  String get extPublic => 'De pessoas';
+
+  @override
+  String get extOwnEmpty =>
+      'As extensões dos seus arquivos aparecerão aqui. Só você as vê.';
+
+  @override
+  String get extFromFile => 'Instalar de um arquivo';
+
+  @override
+  String get extGuide => 'Como criar a sua';
+
+  @override
+  String get extHeld =>
+      'A última inicialização falhou, por isso as extensões estão paradas.';
+
+  @override
+  String get extHeldRelease => 'Ativar novamente';
+
+  @override
+  String extAsk(String name) {
+    return 'Permitir “$name”?';
+  }
+
+  @override
+  String get extAllow => 'Permitir';
+
+  @override
+  String get extPermLook =>
+      'Mudar cores, fonte e fundo, mostrar efeitos sobre o aplicativo';
+
+  @override
+  String get extPermVoice =>
+      'Mudar de onde sua voz é ouvida nas chamadas. Não recebe o som';
+
+  @override
+  String get extPermAction =>
+      'Receber uma mensagem quando você toca no item dela no menu dessa mensagem';
+
+  @override
+  String get extPermRead =>
+      'Ler novas mensagens nas conversas que você escolher';
+
+  @override
+  String get extPermReact =>
+      'Colocar reações em seu nome nas conversas escolhidas';
+
+  @override
+  String get extPermSend =>
+      'Enviar mensagens em seu nome nas conversas escolhidas';
+
+  @override
+  String extPermHosts(String hosts) {
+    return 'Acessar estes sites: $hosts';
+  }
+
+  @override
+  String get extPermNone =>
+      'Nada especial: só as próprias janelas e configurações';
+
+  @override
+  String get extPermLeak =>
+      'Ela lê conversas e usa a internet, então o texto das conversas escolhidas pode ir para esses sites. Escolha com cuidado.';
+
+  @override
+  String get extPermNever =>
+      'As extensões nunca recebem senhas, chaves, arquivos, a lista de conversas nem conversas secretas.';
+
+  @override
+  String extProblem(String text) {
+    return 'Desligou-se sozinha: $text';
+  }
+
+  @override
+  String get extWantsMore =>
+      'A nova versão precisa de outras permissões. Ative para ver quais.';
+
+  @override
+  String get extNoChats => 'Escolha as conversas em que funciona';
+
+  @override
+  String get extOptions => 'Opções';
+
+  @override
+  String get extBack => 'Todas as extensões';
+
+  @override
+  String get extChats => 'Onde funciona';
+
+  @override
+  String get extAllChats => 'Em todas as conversas';
+
+  @override
+  String get extChooseChats => 'Escolher conversas';
+
+  @override
+  String extChatsCount(int count) {
+    return 'Escolhidas: $count';
+  }
+
+  @override
+  String get extRights => 'Permissões';
+
+  @override
+  String get extJournal => 'O que ela fez';
+
+  @override
+  String get extJournalEmpty => 'Nada ainda';
+
+  @override
+  String extJournalFetch(String text) {
+    return 'Pedido a $text';
+  }
+
+  @override
+  String extJournalSend(String text) {
+    return 'Mensagem em: $text';
+  }
+
+  @override
+  String extJournalReact(String text) {
+    return 'Reação $text';
+  }
+
+  @override
+  String extJournalError(String text) {
+    return 'Erro: $text';
+  }
+
+  @override
+  String get extRemove => 'Excluir';
+
+  @override
+  String extRemoveAsk(String name) {
+    return 'Excluir “$name” com tudo o que salvou?';
+  }
+
+  @override
+  String extVersion(String version) {
+    return 'Versão $version';
+  }
+
+  @override
+  String extWindowOf(String name) {
+    return 'Janela da extensão “$name”.';
+  }
+
+  @override
+  String get extWindowSecrets => 'Não digite senhas aqui.';
+
+  @override
+  String extVia(String name) {
+    return 'via “$name”';
+  }
+
+  @override
+  String get extActionRefused => 'Esta mensagem não é entregue a extensões';
+
+  @override
+  String get extAnyone => 'Qualquer pessoa';
+
+  @override
+  String get extNoteClose => 'Ocultar';
+
+  @override
+  String errorExtension(String message) {
+    return 'A extensão falhou: $message';
+  }
 }

@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
+import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
@@ -28,6 +29,7 @@ import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppIcons,
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
+import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
 
 final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens');
@@ -293,6 +295,28 @@ class _Microphone extends FakeMicrophone {
   List<double> response() => curve;
 }
 
+FakeExtensions _extensions() => FakeExtensions([
+  fakeExtension(name: 'Weather', origin: ExtensionOrigin.official, hosts: const ['api.open-meteo.com']),
+  fakeExtension(
+    name: 'Clown',
+    permissions: const [ExtensionPermission.chatRead, ExtensionPermission.chatReact],
+    fields: const [
+      ExtensionField(key: 'emoji', kind: ExtensionFieldKind.emoji, title: 'Reaction', options: [], value: '"🤡"'),
+      ExtensionField(key: 'who', kind: ExtensionFieldKind.person, title: 'Whose messages', options: [], value: 'null'),
+      ExtensionField(
+        key: 'chance',
+        kind: ExtensionFieldKind.number,
+        title: 'How often',
+        options: [],
+        min: 0,
+        max: 100,
+        step: 5,
+        value: '100',
+      ),
+    ],
+  ),
+]);
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -320,7 +344,7 @@ void main() {
         EngineParticipant(identity: 'Bob@example.org|A'),
       ];
     final client = _client();
-    await pumpWithClient(
+    final container = await pumpWithClient(
       tester,
       client,
       const AppShell(),
@@ -328,6 +352,7 @@ void main() {
       engine: engine,
       language: _language,
       overrides: [
+        extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) async => const []),
         microphoneProvider.overrideWithValue(_microphone()),
         settingsBackendProvider.overrideWithValue(
@@ -405,6 +430,7 @@ void main() {
     await shoot(tester, 'server');
     await tap(find.byTooltip(_t('Show the list with names')));
     await shoot(tester, 'members');
+    container.read(extensionsProvider.notifier).start('');
     await tap(find.byTooltip(_t('Settings')));
     for (final (i, name) in const [
       'Voice and microphone',
@@ -448,6 +474,10 @@ void main() {
         }
       }
     }
+    await tap(find.text(_t('Extensions')).first);
+    await shoot(tester, 'extensions');
+    await tap(find.byTooltip(_t('Options')).first);
+    await shoot(tester, 'extension');
     await tap(find.text(_t('Profile')).first);
     await shoot(tester, 'settings');
     await tap(find.byTooltip(_t('Close')));
