@@ -454,6 +454,7 @@ class RecordingController extends Notifier<RecordingState> {
       );
       _recorder = recorder;
       _streamPath = path;
+      _call.engine?.keepScreen(identity);
       _voiceAsk = _newId();
       _voiceAsked.clear();
       _voices.clear();
@@ -471,6 +472,7 @@ class RecordingController extends Notifier<RecordingState> {
     final path = _streamPath;
     if (path == null) return;
     _streamPath = null;
+    _call.engine?.keepScreen(null);
     _voiceAsk = null;
     state = state.copyWith(stream: () => null);
     _sendState();

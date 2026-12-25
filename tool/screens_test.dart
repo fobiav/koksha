@@ -403,6 +403,7 @@ void main() {
         extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         microphoneProvider.overrideWithValue(_microphone()),
+        miniWindowProvider.overrideWithValue((_) {}),
         settingsBackendProvider.overrideWithValue(
           MemorySettingsBackend({
             'appearance.theme': _theme.name,
@@ -469,19 +470,52 @@ void main() {
     await tap(find.text(_t('Cancel')).last);
     await tap(find.byTooltip(_t('Emoji and stickers')));
     await shoot(tester, 'emoji');
+    await tester.enterText(find.byType(AppTextField).last, 'огонёк');
+    await tester.pumpAndSettle();
+    await shoot(tester, 'emojisearch');
+    await tester.enterText(find.byType(AppTextField).last, '');
+    await tester.pumpAndSettle();
     await tap(find.byTooltip(_t('Search in this chat')));
     await tester.enterText(find.byType(AppTextField).at(1), 'an');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     await shoot(tester, 'search');
     await tap(find.byTooltip(_t('Close')).last);
+    container.read(extensionsProvider.notifier).start('');
+    final core = container.read(extensionsCoreProvider) as FakeExtensions;
+    core.push('weather', 'panel', {'icon': 'cloud-sun', 'title': '+4°', 'text': 'Рига', 'side': 'ветер 3 м/с'});
+    await tester.pumpAndSettle();
+    await shoot(tester, 'weather');
+    core.push('weather', 'panel', {
+      'icon': 'cloud-sun',
+      'title': '+4°',
+      'text': 'Рига, малооблачно',
+      'side': 'ветер 3 м/с, от -1° до +7°',
+      'cells': [
+        for (final (i, icon) in const ['cloud', 'sun', 'rain', 'storm', 'snow'].indexed)
+          {'top': '${12 + i * 3}:00', 'icon': icon, 'bottom': '+${5 - i}°'},
+      ],
+    });
+    await tester.pumpAndSettle();
+    await shoot(tester, 'weathercard');
+    core.push('weather', 'panel', null);
+    core.push('weather', 'mode', {
+      'title': 'RageMode',
+      'icon': '🤬',
+      'color': '#e5352b',
+      'caps': true,
+      'on': true,
+      'onChange': {'call': 1},
+    });
+    await tester.pumpAndSettle();
+    await shoot(tester, 'mode');
+    core.push('weather', 'mode', null);
     await tap(find.text(_t('Servers')));
     await shoot(tester, 'servers');
     await tap(find.text('Koksha'));
     await shoot(tester, 'server');
     await tap(find.byTooltip(_t('Show the list with names')));
     await shoot(tester, 'members');
-    container.read(extensionsProvider.notifier).start('');
     await tap(find.byTooltip(_t('Settings')));
     for (final (i, name) in const [
       'Voice and microphone',
@@ -543,6 +577,11 @@ void main() {
     engine.changesForTest();
     await tester.pumpAndSettle();
     await shoot(tester, 'voice');
+    tester.view.physicalSize = const Size(800, 560);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'voicemin');
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pumpAndSettle();
     engine.people = const [
       EngineParticipant(identity: '$_me|A', local: true, micOn: true),
       EngineParticipant(identity: 'Anna@example.org|A', micOn: true, screenOn: true),
@@ -552,6 +591,24 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.byTooltip(_t('Voice channel chat')).last);
     await shoot(tester, 'voicescreen');
+    // Choosing what to share, in the usual and in the smallest window.
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugWindowsOverride = true;
+    engine.sources = [
+      for (final (i, name) in ['1', '2'].indexed) ScreenSource(id: 's$i', name: 'Screen $name', window: false),
+      for (final (i, name) in ['Koksha', 'Notes', 'Browser', 'Files', 'Music', 'Editor', 'Terminal'].indexed)
+        ScreenSource(id: 'w$i', name: name, window: true, minimized: i.isOdd),
+    ];
+    await tap(find.byTooltip(_t('Share screen')).last);
+    await tap(find.text('Notes'));
+    await shoot(tester, 'share');
+    tester.view.physicalSize = const Size(800, 560);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'sharemin');
+    tester.view.physicalSize = const Size(1280, 800);
+    await tap(find.text(_t('Cancel')));
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugWindowsOverride = null;
     engine.people = const [
       EngineParticipant(identity: '$_me|A', local: true, micOn: true, screenOn: true),
       EngineParticipant(identity: 'Anna@example.org|A', micOn: true, screenOn: true, watching: true),

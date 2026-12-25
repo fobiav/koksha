@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/calls/calls.dart';
+import '../core/extensions/extensions.dart';
 import '../core/platform.dart';
 import '../core/windows/windows.dart';
 import '../l10n/l10n.dart';
@@ -32,6 +33,7 @@ class WindowFrameHost extends ConsumerWidget {
     final bar = f != null && !(f.main && ref.watch(fullscreenStreamProvider) != null);
     if (f == null && isAndroid) return AppSafeFrame(child: child);
     final l = L10n.of(context);
+    final mode = ref.watch(extensionsProvider.select((s) => s.mode));
     return Column(
       children: [
         if (bar)
@@ -51,6 +53,18 @@ class WindowFrameHost extends ConsumerWidget {
                 dragArea: f.dragArea,
                 maximizeArea: f.maximizeArea,
                 overMaximize: f.overMaximize,
+                mode: mode == null
+                    ? null
+                    : AppTitleMode(
+                        label: mode.title,
+                        icon: mode.icon,
+                        color: mode.color,
+                        // Other windows have the names of chats there.
+                        caps: mode.caps && f.main,
+                        on: mode.on,
+                        words: mode.words,
+                        onChanged: f.main ? ref.read(extensionsProvider.notifier).switchMode : null,
+                      ),
               ),
             ),
           ),

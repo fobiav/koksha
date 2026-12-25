@@ -156,13 +156,19 @@ class _AppVideoTileState extends State<AppVideoTile> {
                             final side = box.biggest.shortestSide;
                             // A stream is not a person: its icon.
                             if (w.icon case final icon? when w.around == null) {
-                              return Icon(icon, size: (side * 0.3).clamp(20, 56).roundToDouble(), color: c.textMuted);
+                              return Icon(
+                                icon,
+                                size: (side * 0.3 / 8).floorToDouble().clamp(3, 7) * 8,
+                                color: c.textMuted,
+                              );
                             }
                             final avatar = AppAvatar(
                               name: w.name,
                               seed: w.seed,
                               image: w.image,
-                              size: (side * 0.46).clamp(24, 80).roundToDouble(),
+                              // In large steps: while the window is resized a size that changes a
+                              // little every time makes the letter tremble.
+                              size: (side * 0.46 / 8).floorToDouble().clamp(3, 10) * 8,
                             );
                             return w.around?.call(avatar) ?? avatar;
                           },

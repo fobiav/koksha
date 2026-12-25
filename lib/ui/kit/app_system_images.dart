@@ -4,8 +4,9 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+
+import 'app_mark.dart';
 
 const _red = Color(0xFFED4245);
 const _green = Color(0xFF23A55A);
@@ -84,35 +85,32 @@ Future<Uint8List> callBadgePng({required bool mic, required bool dot}) => _png(3
 
 /// Tray icon: [talking] is a green frame, [dot] a red dot in the corner, [muted]
 /// a crossed-out microphone.
-Future<Uint8List> trayPng({required bool talking, required bool dot, bool muted = false}) async {
-  final data = await rootBundle.load('assets/tray/tray_64.png');
-  final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-  final icon = (await codec.getNextFrame()).image;
-  codec.dispose();
-  try {
-    return await _png(64, (canvas, s) {
-      final all = Rect.fromLTWH(0, 0, s, s);
-      final from = Rect.fromLTWH(0, 0, icon.width.toDouble(), icon.height.toDouble());
-      final inner = talking ? all.deflate(s * 0.1) : all;
-      canvas.drawImageRect(icon, from, inner, Paint()..filterQuality = FilterQuality.high);
-      if (muted) _mic(canvas, s, on: false);
-      if (talking) {
-        final w = s * 0.12;
-        canvas.drawCircle(
-          all.center,
-          s / 2 - w / 2,
-          Paint()
-            ..color = _green
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = w,
-        );
-      }
-      if (dot) _dot(canvas, s);
-    });
-  } finally {
-    icon.dispose();
+Future<Uint8List> trayPng({
+  required bool talking,
+  required bool dot,
+  bool muted = false,
+  Color color = AppMark.usual,
+}) => _png(64, (canvas, s) {
+  final edge = talking ? 6.0 : 0.0;
+  canvas
+    ..save()
+    ..translate(edge, edge);
+  paintMark(canvas, (s - edge * 2).round(), color);
+  canvas.restore();
+  if (muted) _mic(canvas, s, on: false);
+  if (talking) {
+    final w = s * 0.12;
+    canvas.drawCircle(
+      Offset(s / 2, s / 2),
+      s / 2 - w / 2,
+      Paint()
+        ..color = _green
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w,
+    );
   }
-}
+  if (dot) _dot(canvas, s);
+});
 
 /// A round avatar: the picture [image] (file bytes) or a letter on [color].
 Future<Uint8List> avatarPng({required String name, required Color color, Uint8List? image}) async {

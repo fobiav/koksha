@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,15 +22,16 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   // The last choice could have been made with another graphics card.
   final store = ref.read(settingsProvider.notifier);
-  if (!codecs.contains(store.valueOf(screenCodecSetting))) store.set(screenCodecSetting, codecs.first);
+  final codec = store.valueOf(screenCodecSetting);
+  if (codec != ScreenCodec.auto && !codecs.contains(codec)) store.set(screenCodecSetting, ScreenCodec.auto);
+  // It is tried once and that takes a moment: by the time the source is chosen it is ready.
+  ref.read(cardEncoderProvider)().ignore();
   final engine = ctl.engine;
   if (engine == null) return;
   final now = ref.read(activeCallProvider)?.sharedId;
-  final picked = await showAppDialog<ScreenSource>(
+  final picked = await showAppPickDialog<ScreenSource>(
     context,
-    title: now == null ? L10n.of(context).callScreenPick : L10n.of(context).screenChangeTitle,
-    width: 640,
-    content: (_) => _ScreenPicker(engine: engine, sources: sources, codecs: codecs, now: now),
+    (_) => _ScreenPicker(engine: engine, sources: sources, codecs: codecs, now: now),
   );
   if (picked == null) return;
   try {
@@ -55,6 +55,9 @@ Future<void> sharePhoneScreen(BuildContext context, WidgetRef ref) async {
   }
 }
 
+final _screensFoldedProvider = NotifierProvider<LayoutFold, bool>(() => LayoutFold('layout.share_screens'));
+final _windowsFoldedProvider = NotifierProvider<LayoutFold, bool>(() => LayoutFold('layout.share_windows'));
+
 class _ScreenPicker extends ConsumerStatefulWidget {
   const _ScreenPicker({required this.engine, required this.sources, required this.codecs, this.now});
 
@@ -72,9 +75,11 @@ class _ScreenPicker extends ConsumerStatefulWidget {
 class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
   late List<ScreenSource> _sources = widget.sources;
   late String? _pickedId = _sources.any((s) => s.id == widget.now) ? widget.now : null;
-  late bool _windows = _picked?.window ?? false;
 
   ScreenSource? get _picked => _sources.where((s) => s.id == _pickedId).firstOrNull;
+
+  /// The tile of what is shared now, to be seen at once.
+  final _nowKey = GlobalKey();
 
   /// Keeps up with opened, closed and minimized windows.
   Timer? _refresh;
@@ -84,6 +89,10 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
   void initState() {
     super.initState();
     _refresh = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_update()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tile = _nowKey.currentContext;
+      if (tile != null) unawaited(Scrollable.ensureVisible(tile, alignment: 0.5));
+    });
   }
 
   Future<void> _update() async {
@@ -101,8 +110,11 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
     // The picture of the chosen source is kept fresh, the ones that did not come are asked for
     // again.
     final have = widget.engine.screenPreviews.value;
+    final folded = (screens: ref.read(_screensFoldedProvider), windows: ref.read(_windowsFoldedProvider));
     for (final s in _sources) {
-      if (s.window == _windows && !s.minimized && (s.id == _pickedId || !have.containsKey(s.id))) {
+      if (!(s.window ? folded.windows : folded.screens) &&
+          !s.minimized &&
+          (s.id == _pickedId || !have.containsKey(s.id))) {
         unawaited(widget.engine.refreshScreenPreview(s.id));
       }
     }
@@ -114,152 +126,164 @@ class _ScreenPickerState extends ConsumerState<_ScreenPicker> {
     super.dispose();
   }
 
-  Widget _field(String title, Widget field, String note) => Column(
+  Widget _section(String title, NotifierProvider<LayoutFold, bool> folded, List<ScreenSource> sources) {
+    final t = context.tokens;
+    return AppFoldSection(
+      title: title,
+      count: sources.length,
+      open: !ref.watch(folded),
+      onToggle: () => ref.read(folded.notifier).toggle(),
+      child: ValueListenableBuilder<Map<String, Uint8List>>(
+        valueListenable: widget.engine.screenPreviews,
+        builder: (_, previews, _) => AppPreviewGrid(
+          bottom: t.space.s,
+          children: [
+            for (final s in sources)
+              AppPreviewTile(
+                key: s.id == widget.now ? _nowKey : ValueKey(s.id),
+                label: s.name,
+                image: s.minimized ? null : previews[s.id],
+                icon: s.window ? AppIcons.window : AppIcons.monitor,
+                note: s.minimized ? L10n.of(context).callScreenMinimized : null,
+                selected: _pickedId == s.id,
+                onTap: () => setState(() => _pickedId = s.id),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(String title, Widget field, String note, {int lines = 2}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [AppText.section(title), const AppGap.xs(), field, const AppGap.xs(), AppText.caption(note)],
+    children: [
+      AppText.section(title),
+      const AppGap.xs(),
+      field,
+      const AppGap.xs(),
+      AppFieldNote(note, lines: lines),
+    ],
   );
 
-  @override
-  Widget build(BuildContext context) {
+  /// What to send, what matters more and the codec. Nothing of it disappears: what has no meaning
+  /// now is only turned off.
+  Widget _options() {
     final l = L10n.of(context);
-    final t = context.tokens;
     final store = ref.read(settingsProvider.notifier);
     final mode = watchSetting(ref, screenModeSetting);
     final quality = watchSetting(ref, screenQualitySetting);
     final codec = watchSetting(ref, screenCodecSetting);
-    final shown = [
-      for (final s in _sources)
-        if (s.window == _windows) s,
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    final picture = mode != ScreenMode.sound || !isWindows;
+    final modes = AppSegmented<ScreenMode>(
+      expand: true,
+      segments: [
+        for (final o in screenModeSetting.options)
+          AppSegment(o.value, switch (o.value) {
+            ScreenMode.both => l.screenModeBothShort,
+            ScreenMode.video => l.screenModeVideoShort,
+            ScreenMode.sound => l.screenModeSoundShort,
+          }),
+      ],
+      value: mode,
+      onChanged: (v) => store.set(screenModeSetting, v),
+    );
+    final qualities = _field(
+      l.screenQualityTitle,
+      AppSelect<ScreenQuality>(
+        value: quality,
+        options: [for (final o in screenQualitySetting.options) (o.value, o.label(l))],
+        onChanged: picture ? (v) => store.set(screenQualitySetting, v) : null,
+      ),
+      switch (quality) {
+        ScreenQuality.sharp => l.screenQualitySharpNote,
+        ScreenQuality.smooth => l.screenQualitySmoothNote,
+        ScreenQuality.economy => l.screenQualityEconomyNote,
+      },
+    );
+    final codecs = _field(
+      l.screenCodecTitle,
+      AppSelect<ScreenCodec>(
+        value: codec,
+        options: [
+          for (final c in ScreenCodec.values)
+            (
+              c,
+              c == ScreenCodec.auto
+                  ? l.screenCodecAuto
+                  : widget.codecs.contains(c)
+                  ? c.label
+                  : l.screenCodecMissing(c.label),
+            ),
+        ],
+        onChanged: !picture
+            ? null
+            : (v) {
+                if (v == ScreenCodec.auto || widget.codecs.contains(v)) store.set(screenCodecSetting, v);
+              },
+      ),
+      switch (codec) {
+        ScreenCodec.auto => l.screenCodecAutoNote,
+        ScreenCodec.vp9 => l.screenCodecVp9Note,
+        ScreenCodec.av1 => l.screenCodecAv1Note,
+        ScreenCodec.h264 => l.screenCodecH264Note,
+        ScreenCodec.vp8 => l.screenCodecVp8Note,
+      },
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: context.tokens.space.l,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppSegmented<bool>(
-            segments: [AppSegment(false, l.callScreenScreens), AppSegment(true, l.callScreenWindows)],
-            value: _windows,
-            onChanged: (v) => setState(() {
-              _windows = v;
-              _pickedId = null;
-            }),
-          ),
-        ),
-        const AppGap.m(),
-        if (shown.isEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: t.space.xl),
-            child: Center(child: AppText.muted(l.callScreenNone)),
-          )
-        else
-          ValueListenableBuilder<Map<String, Uint8List>>(
-            valueListenable: widget.engine.screenPreviews,
-            builder: (_, previews, _) => GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: t.space.s,
-              crossAxisSpacing: t.space.s,
-              childAspectRatio: 1.35,
-              children: [
-                for (final s in shown)
-                  AppPreviewTile(
-                    label: s.name,
-                    image: s.minimized ? null : previews[s.id],
-                    icon: s.window ? AppIcons.window : AppIcons.monitor,
-                    note: s.minimized ? l.callScreenMinimized : null,
-                    selected: _pickedId == s.id,
-                    onTap: () => setState(() => _pickedId = s.id),
-                  ),
-              ],
+        if (isWindows)
+          Expanded(
+            child: _field(
+              l.screenModeTitle,
+              modes,
+              mode == ScreenMode.video
+                  ? l.screenVideoOnlyNote
+                  : _picked?.window ?? false
+                  ? l.screenSoundWindow
+                  : l.screenSoundScreen,
             ),
           ),
-        if (_picked?.minimized ?? false) ...[const AppGap.s(), AppText.caption(l.callScreenWillOpen)],
-        if (isWindows) ...[
-          const AppGap.l(),
-          AppText.section(l.screenModeTitle),
-          const AppGap.xs(),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppSegmented<ScreenMode>(
-              segments: [for (final o in screenModeSetting.options) AppSegment(o.value, o.label(l))],
-              value: mode,
-              onChanged: (v) => store.set(screenModeSetting, v),
-            ),
+        for (final field in [qualities, codecs])
+          Expanded(
+            child: AppDimmed(dimmed: !picture, child: field),
           ),
-          if (mode != ScreenMode.video) ...[
-            const AppGap.xs(),
-            AppText.caption(
-              [
-                if (mode == ScreenMode.sound) l.screenSoundOnlyNote,
-                _windows ? l.screenSoundWindow : l.screenSoundScreen,
-              ].join(' '),
-            ),
-          ],
-        ],
-        if (mode != ScreenMode.sound || !isWindows) ...[
-          const AppGap.l(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _field(
-                  l.screenQualityTitle,
-                  AppSelect<ScreenQuality>(
-                    value: quality,
-                    options: [for (final o in screenQualitySetting.options) (o.value, o.label(l))],
-                    onChanged: (v) => store.set(screenQualitySetting, v),
-                  ),
-                  switch (quality) {
-                    ScreenQuality.sharp => l.screenQualitySharpNote,
-                    ScreenQuality.smooth => l.screenQualitySmoothNote,
-                    ScreenQuality.economy => l.screenQualityEconomyNote,
-                  },
-                ),
-              ),
-              const AppGap.l(),
-              Expanded(
-                child: _field(
-                  l.screenCodecTitle,
-                  AppSelect<ScreenCodec>(
-                    value: codec,
-                    options: [
-                      for (final c in ScreenCodec.values)
-                        (c, widget.codecs.contains(c) ? c.label : l.screenCodecMissing(c.label)),
-                    ],
-                    onChanged: (v) {
-                      if (widget.codecs.contains(v)) store.set(screenCodecSetting, v);
-                    },
-                  ),
-                  switch (codec) {
-                    ScreenCodec.vp9 => l.screenCodecVp9Note,
-                    ScreenCodec.av1 => l.screenCodecAv1Note,
-                    ScreenCodec.h264 => l.screenCodecH264Note,
-                    ScreenCodec.vp8 => l.screenCodecVp8Note,
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
-        const AppGap.l(),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            AppButton(
-              label: l.commonCancel,
-              variant: AppButtonVariant.ghost,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            const AppGap.s(),
-            AppButton(
-              label: widget.now == null ? l.callScreenStart : l.screenChangeApply,
-              icon: AppIcons.screenShare,
-              variant: AppButtonVariant.primary,
-              onPressed: _picked == null ? null : () => Navigator.of(context).pop(_picked),
-            ),
-          ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final picked = _picked;
+    final screens = [
+      for (final s in _sources)
+        if (!s.window) s,
+    ];
+    final windows = [
+      for (final s in _sources)
+        if (s.window) s,
+    ];
+    return AppPickDialog(
+      title: widget.now == null ? l.callScreenPick : l.screenChangeTitle,
+      sections: [
+        _section(l.callScreenScreens, _screensFoldedProvider, screens),
+        _section(l.callScreenWindows, _windowsFoldedProvider, windows),
+      ],
+      options: _options(),
+      hint: picked == null
+          ? l.callScreenChoose
+          : picked.minimized
+          ? l.callScreenWillOpen
+          : picked.name,
+      actions: [
+        AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(context).pop()),
+        AppButton(
+          label: widget.now == null ? l.callScreenStart : l.screenChangeApply,
+          icon: AppIcons.screenShare,
+          variant: AppButtonVariant.primary,
+          onPressed: picked == null ? null : () => Navigator.of(context).pop(picked),
         ),
       ],
     );

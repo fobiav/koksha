@@ -15,9 +15,11 @@ import 'package:window_manager/window_manager.dart';
 import '../../l10n/l10n.dart';
 import '../language.dart';
 import '../platform.dart';
+import '../rust/bridge/api/app.dart' as core show setWindowIcon;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../update/update.dart';
+import '../windows/native_windows.dart' show mainWindow;
 import '../windows/windows.dart';
 import 'close_button.dart';
 
@@ -47,7 +49,7 @@ class DesktopShell {
 
   void start() {
     final l = texts();
-    _window = WindowManager.instance.getCurrent();
+    _window = mainWindow();
     _window?.minimumSize = mainWindowMinimum.toNative();
     if (_window case final w?) onCloseButton(w, keep: () => !_quitting && closeToTray(), hide: w.hide);
 
@@ -126,6 +128,11 @@ class DesktopShell {
   /// Tray icon (PNG); `null` for the usual one.
   void setTrayIcon(Uint8List? png) =>
       _tray?.icon = png == null ? _trayAsset() : tray.Image.fromBase64(base64Encode(png));
+
+  /// The icon of the windows on the taskbar (Windows): a large and a small PNG, empty for the usual
+  /// one.
+  void setWindowIcon(List<Uint8List> pictures) =>
+      core.setWindowIcon(large: pictures.firstOrNull, small: pictures.lastOrNull);
 
   static tray.Image? _trayAsset() =>
       tray.ImageAsset.fromAsset(Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray_64.png');

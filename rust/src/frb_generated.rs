@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 985908233;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1367906798;
 
 // Section: executor
 
@@ -13690,6 +13690,39 @@ fn wire__crate__api__account__set_names_impl(
         },
     )
 }
+fn wire__crate__api__app__set_window_icon_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_window_icon",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_large = <Option<Vec<u8>>>::sse_decode(&mut deserializer);
+            let api_small = <Option<Vec<u8>>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::app::set_window_icon(api_large, api_small);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__input__source_size_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -14102,6 +14135,67 @@ fn wire__crate__api__update__update_supported_impl(
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Ok::<_, ()>(crate::api::update::update_supported())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__video__video_card_encoder_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "video_card_encoder",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::video::video_card_encoder())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__video__video_encoder_state_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "video_encoder_state",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::video::video_encoder_state())?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -18881,15 +18975,16 @@ fn pde_ffi_dispatcher_primary_impl(
         291 => wire__crate__api__account__set_hide_common_impl(port, ptr, rust_vec_len, data_len),
         292 => wire__crate__api__account__set_name_color_impl(port, ptr, rust_vec_len, data_len),
         293 => wire__crate__api__account__set_names_impl(port, ptr, rust_vec_len, data_len),
-        295 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
-        296 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
-        297 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
-        298 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
-        302 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
-        303 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        304 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        306 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
-        310 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
+        296 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
+        297 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
+        298 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
+        299 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
+        303 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
+        304 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        305 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        307 => wire__crate__api__video__video_card_encoder_impl(port, ptr, rust_vec_len, data_len),
+        309 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
+        313 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -19058,14 +19153,16 @@ fn pde_ffi_dispatcher_sync_impl(
         284 => wire__crate__api__client__seal_call_data_impl(ptr, rust_vec_len, data_len),
         285 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
         289 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
-        294 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
-        299 => wire__crate__api__synth__synth_fire_impl(ptr, rust_vec_len, data_len),
-        300 => wire__crate__api__synth__synth_play_impl(ptr, rust_vec_len, data_len),
-        301 => wire__crate__api__app__system_window_shadow_impl(ptr, rust_vec_len, data_len),
-        305 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
-        307 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
-        308 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
-        309 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
+        294 => wire__crate__api__app__set_window_icon_impl(ptr, rust_vec_len, data_len),
+        295 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
+        300 => wire__crate__api__synth__synth_fire_impl(ptr, rust_vec_len, data_len),
+        301 => wire__crate__api__synth__synth_play_impl(ptr, rust_vec_len, data_len),
+        302 => wire__crate__api__app__system_window_shadow_impl(ptr, rust_vec_len, data_len),
+        306 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
+        308 => wire__crate__api__video__video_encoder_state_impl(ptr, rust_vec_len, data_len),
+        310 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
+        311 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
+        312 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

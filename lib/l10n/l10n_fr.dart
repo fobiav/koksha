@@ -3210,7 +3210,20 @@ class L10nFr extends L10n {
   String get screenSoundWindow => 'Son : seulement ce programme.';
 
   @override
-  String get screenSoundOnlyNote => 'Aucune image n\'est envoyée.';
+  String get screenModeBothShort => 'Tout';
+
+  @override
+  String get screenModeVideoShort => 'Vidéo';
+
+  @override
+  String get screenModeSoundShort => 'Son';
+
+  @override
+  String get screenVideoOnlyNote =>
+      'Les spectateurs n\'entendront pas l\'ordinateur.';
+
+  @override
+  String get callScreenChoose => 'Choisissez un écran ou une fenêtre';
 
   @override
   String get screenQualityTitle => 'Ce qui compte le plus';
@@ -3226,7 +3239,7 @@ class L10nFr extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Texte, code, navigateur, dessin. Jusqu\'à 1440p et 30 i/s, les lettres restent nettes.';
+      'Texte, code, navigateur, dessin. Jusqu\'à 1440p et 30 i/s.';
 
   @override
   String get screenQualitySmoothNote => 'Jeux et vidéo. 1080p, 60 i/s.';
@@ -3244,19 +3257,26 @@ class L10nFr extends L10n {
   }
 
   @override
-  String get screenCodecVp9Note => 'Le meilleur choix : net à débit égal.';
+  String get screenCodecAuto => 'Auto';
+
+  @override
+  String get screenCodecAutoNote =>
+      'La carte graphique encode si elle le peut, sinon VP9.';
+
+  @override
+  String get screenCodecVp9Note =>
+      'Net à débit égal, mais sollicite le processeur.';
 
   @override
   String get screenCodecAv1Note =>
-      'Le plus net, mais lourd pour le processeur. Pour les ordinateurs puissants et les cartes RTX 40, RX 7000, Intel Arc.';
+      'Encore plus net, mais plus lourd pour le processeur.';
 
   @override
   String get screenCodecH264Note =>
-      'Encodé par la carte graphique : le plus léger pour l\'ordinateur, bon pour les jeux. L\'image est un peu plus douce.';
+      'La carte graphique encode si elle le peut. Image un peu plus douce.';
 
   @override
-  String get screenCodecVp8Note =>
-      'Le plus compatible mais le moins net. Si rien d\'autre ne marche.';
+  String get screenCodecVp8Note => 'Le plus compatible, mais le moins net.';
 
   @override
   String get screenVideoPause => 'Couper l\'image';

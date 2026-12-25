@@ -3,11 +3,12 @@
   "api": 1,
   "id": "ragemode",
   "icon": "🔥",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "RageMode",
   "description": {"en": "An old game console inside the chat: letters fly out in blocks, buttons shake, quick typing sets the window on fire.", "ru": "Старая игровая приставка внутри чата: буквы вылетают блоками, кнопки дрожат, от быстрой печати окно загорается.", "es": "Una vieja consola dentro del chat: las letras saltan en bloques, los botones tiemblan y al escribir rápido la ventana arde.", "pt": "Um console antigo dentro da conversa: letras saltam em blocos, botões tremem e digitar rápido põe fogo na janela.", "de": "Eine alte Spielkonsole im Chat: Buchstaben fliegen als Blöcke heraus, Knöpfe beben, schnelles Tippen setzt das Fenster in Brand.", "fr": "Une vieille console dans la discussion : les lettres jaillissent en blocs, les boutons tremblent, taper vite met le feu à la fenêtre.", "zh": "聊天中的老式游戏机：字母化作方块飞出，按钮震动，快速打字会让窗口燃烧。", "ja": "チャットの中に昔のゲーム機：文字がブロックで飛び出し、ボタンが震え、速く打つとウィンドウが燃えます。", "tr": "Sohbetin içinde eski bir oyun konsolu: harfler bloklar hâlinde fırlar, düğmeler titrer, hızlı yazınca pencere alev alır.", "uk": "Стара ігрова приставка в чаті: літери вилітають блоками, кнопки тремтять, від швидкого друку вікно спалахує."},
   "permissions": ["look"],
   "settings": [
+    {"key": "switch", "type": "choice", "title": {"en": "The switch by the name", "ru": "Переключатель у названия", "es": "El interruptor junto al nombre", "pt": "O interruptor ao lado do nome", "de": "Der Schalter neben dem Namen", "fr": "L'interrupteur près du nom", "zh": "名称旁的开关", "ja": "名前の横のスイッチ", "tr": "Adın yanındaki anahtar", "uk": "Перемикач біля назви"}, "default": "emoji", "options": [{"value": "emoji", "title": {"en": "With an emoji", "ru": "С эмодзи", "es": "Con un emoji", "pt": "Com um emoji", "de": "Mit Emoji", "fr": "Avec un emoji", "zh": "表情", "ja": "絵文字", "tr": "Emojili", "uk": "З емодзі"}}, {"value": "words", "title": {"en": "Two words", "ru": "Два слова", "es": "Dos palabras", "pt": "Duas palavras", "de": "Zwei Wörter", "fr": "Deux mots", "zh": "两个词", "ja": "2つの言葉", "tr": "İki kelime", "uk": "Два слова"}}]},
     {"key": "style", "type": "choice", "title": {"en": "Style", "ru": "Стиль", "es": "Estilo", "pt": "Estilo", "de": "Stil", "fr": "Style", "zh": "风格", "ja": "スタイル", "tr": "Tarz", "uk": "Стиль"}, "default": "arcade", "options": [{"value": "cart", "title": {"en": "Cartridge", "ru": "Картридж", "es": "Cartucho", "pt": "Cartucho", "de": "Modul", "fr": "Cartouche", "zh": "卡带", "ja": "カートリッジ", "tr": "Kartuş", "uk": "Картридж"}}, {"value": "arcade", "title": {"en": "Arcade", "ru": "Аркада", "es": "Arcade", "pt": "Fliperama", "de": "Spielhalle", "fr": "Arcade", "zh": "街机", "ja": "アーケード", "tr": "Atari salonu", "uk": "Аркада"}}, {"value": "lcd", "title": {"en": "Pocket console", "ru": "Карманная", "es": "Consola portátil", "pt": "Portátil", "de": "Handheld", "fr": "Console de poche", "zh": "掌机", "ja": "携帯ゲーム機", "tr": "Cep konsolu", "uk": "Кишенькова"}}, {"value": "blast", "title": {"en": "Blast", "ru": "Взрыв", "es": "Explosión", "pt": "Explosão", "de": "Explosion", "fr": "Explosion", "zh": "爆炸", "ja": "ばくはつ", "tr": "Patlama", "uk": "Вибух"}}]},
     {"key": "shake", "type": "number", "title": {"en": "Shaking", "ru": "Дрожь интерфейса", "es": "Temblor", "pt": "Tremor", "de": "Beben", "fr": "Tremblement", "zh": "震动", "ja": "揺れ", "tr": "Sarsıntı", "uk": "Тремтіння інтерфейсу"}, "min": 0, "max": 100, "step": 1, "default": 50},
     {"key": "size", "type": "number", "title": {"en": "Size of letters", "ru": "Размер букв", "es": "Tamaño de las letras", "pt": "Tamanho das letras", "de": "Größe der Buchstaben", "fr": "Taille des lettres", "zh": "字母大小", "ja": "文字の大きさ", "tr": "Harf boyutu", "uk": "Розмір літер"}, "min": 0, "max": 100, "step": 1, "default": 50},
@@ -140,10 +141,26 @@ const EMOJI = {
   ...as('cool', 'up', ['😎', '😏', '🗿']),
 };
 
+const USUAL = {"en": "Usual", "ru": "Обычный", "es": "Normal", "pt": "Normal", "de": "Normal", "fr": "Normal", "zh": "普通", "ja": "通常", "tr": "Normal", "uk": "Звичайний"};
 const RAGE = {"en": "RAGE", "ru": "ЯРОСТЬ", "es": "FURIA", "pt": "FÚRIA", "de": "WUT", "fr": "RAGE", "zh": "狂暴", "ja": "激怒", "tr": "ÖFKE", "uk": "ЛЮТЬ"};
 
 koksha.app((app) => {
+  let on = app.storage.get('on', true);
   const apply = () => {
+    app.mode({
+      title: 'RageMode',
+      icon: on ? '🤬' : '🙂',
+      color: '#e5352b',
+      caps: true,
+      words: app.settings.switch === 'words' ? [USUAL[app.language] ?? USUAL.en, 'RAGE'] : null,
+      on,
+      onChange: (value) => {
+        on = value;
+        app.storage.set('on', on);
+        apply();
+      },
+    });
+    if (!on) return app.feel(null);
     const s = app.settings;
     app.feel({
       style: STYLES[s.style],

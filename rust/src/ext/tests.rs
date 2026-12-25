@@ -471,6 +471,14 @@ fn official_extensions_work() {
     assert_eq!(feel["rage"], 25);
     b.ext.set_value(rage, "rage", json!(false)).expect("fits");
     assert_eq!(b.next("feel")["rage"], 0);
+    b.ext.set_value(rage, "rage", json!(true)).expect("fits");
+    let mode = b.next("mode");
+    assert_eq!((&mode["on"], &mode["caps"]), (&json!(true), &json!(true)));
+    let change = mode["onChange"]["call"].as_u64().expect("a function");
+    while !b.next("feel").is_object() {}
+    b.ext.ui(rage, change, json!([false]));
+    assert_eq!(b.next("mode")["on"], false);
+    assert!(b.next("feel").is_null());
 
     b.ext
         .set_chats("official/reactions", true, vec![])
@@ -479,7 +487,15 @@ fn official_extensions_work() {
     assert_eq!(b.did(), "react r1 m1 🤡");
 
     b.ext.event("official/weather", "button", json!("open"));
-    assert_eq!(b.next("window")["title"], "Город");
+    assert_eq!(b.next("window")["title"], "Погода");
+    b.ext
+        .set_value("official/weather", "panel", json!("card"))
+        .expect("fits");
+    let panel = b.next("panel");
+    assert_eq!(panel["text"], "Выбрать город для погоды");
+    let press = panel["onPress"]["call"].as_u64().expect("a function");
+    b.ext.ui("official/weather", press, json!([]));
+    assert_eq!(b.next("window")["title"], "Погода");
     b.ext.command("official/weather", "r1", "weather", " ");
     assert!(b.next("toast").as_str().expect("text").contains("/weather"));
 
@@ -500,7 +516,8 @@ fn official_extensions_work() {
 /// What `docs/EXTENSIONS.md` promises, by its own example.
 #[test]
 fn the_example_of_the_guide_works() {
-    let guide = include_str!("../../../docs/EXTENSIONS.md");
+    // Git on Windows may end lines its own way.
+    let guide = include_str!("../../../docs/EXTENSIONS.md").replace("\r\n", "\n");
     let example = guide
         .split("```js\n")
         .find(|part| part.starts_with("/* koksha-extension"))

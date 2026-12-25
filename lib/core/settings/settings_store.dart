@@ -130,6 +130,21 @@ class LayoutSize extends Notifier<double> {
   }
 }
 
+/// Whether a part of a list is folded: remembered on the device.
+class LayoutFold extends Notifier<bool> {
+  LayoutFold(this.key);
+
+  final String key;
+
+  @override
+  bool build() => ref.watch(settingsBackendProvider).load()[key] == '1';
+
+  void toggle() {
+    state = !state;
+    unawaited(ref.read(settingsBackendProvider).save(key, state ? '1' : '0'));
+  }
+}
+
 /// Smallest width of the side panel.
 const sidebarMinWidth = 240.0;
 

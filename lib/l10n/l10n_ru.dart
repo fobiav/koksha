@@ -3189,7 +3189,19 @@ class L10nRu extends L10n {
   String get screenSoundWindow => 'Звук — только этой программы.';
 
   @override
-  String get screenSoundOnlyNote => 'Картинка не передаётся совсем.';
+  String get screenModeBothShort => 'Всё';
+
+  @override
+  String get screenModeVideoShort => 'Видео';
+
+  @override
+  String get screenModeSoundShort => 'Звук';
+
+  @override
+  String get screenVideoOnlyNote => 'Зрители не услышат звук компьютера.';
+
+  @override
+  String get callScreenChoose => 'Выберите экран или окно';
 
   @override
   String get screenQualityTitle => 'Что важнее';
@@ -3205,7 +3217,7 @@ class L10nRu extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Текст, код, браузер, рисование. До 1440p, до 30 кадров — буквы остаются резкими.';
+      'Текст, код, браузер, рисование. До 1440p, до 30 кадров.';
 
   @override
   String get screenQualitySmoothNote => 'Игры и видео. 1080p, 60 кадров.';
@@ -3223,20 +3235,25 @@ class L10nRu extends L10n {
   }
 
   @override
-  String get screenCodecVp9Note =>
-      'Лучший выбор по умолчанию: чётко при том же трафике.';
+  String get screenCodecAuto => 'Авто';
 
   @override
-  String get screenCodecAv1Note =>
-      'Самая высокая чёткость, но сильно грузит процессор. Для мощных компьютеров и видеокарт RTX 40, RX 7000, Intel Arc.';
+  String get screenCodecAutoNote =>
+      'Кодирует видеокарта, а если не умеет, то VP9.';
+
+  @override
+  String get screenCodecVp9Note =>
+      'Чётко при том же трафике, но нагружает процессор.';
+
+  @override
+  String get screenCodecAv1Note => 'Ещё чётче, но нагружает процессор сильнее.';
 
   @override
   String get screenCodecH264Note =>
-      'Кодирует видеокарта: меньше всего грузит компьютер, хорошо для игр. Картинка чуть мыльнее.';
+      'Кодирует видеокарта, если умеет. Картинка чуть мыльнее.';
 
   @override
-  String get screenCodecVp8Note =>
-      'Самый совместимый, но и самый «мыльный». Если ничего другое не работает.';
+  String get screenCodecVp8Note => 'Самый совместимый, но и самый «мыльный».';
 
   @override
   String get screenVideoPause => 'Выключить картинку';

@@ -3208,7 +3208,19 @@ class L10nDe extends L10n {
   String get screenSoundWindow => 'Ton: nur von diesem Programm.';
 
   @override
-  String get screenSoundOnlyNote => 'Es wird gar kein Bild gesendet.';
+  String get screenModeBothShort => 'Alles';
+
+  @override
+  String get screenModeVideoShort => 'Video';
+
+  @override
+  String get screenModeSoundShort => 'Ton';
+
+  @override
+  String get screenVideoOnlyNote => 'Zuschauer hören den Computer nicht.';
+
+  @override
+  String get callScreenChoose => 'Wähle einen Bildschirm oder ein Fenster';
 
   @override
   String get screenQualityTitle => 'Was wichtiger ist';
@@ -3224,7 +3236,7 @@ class L10nDe extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Text, Code, Browser, Zeichnen. Bis 1440p, bis 30 fps, Buchstaben bleiben scharf.';
+      'Text, Code, Browser, Zeichnen. Bis 1440p und 30 fps.';
 
   @override
   String get screenQualitySmoothNote => 'Spiele und Video. 1080p, 60 fps.';
@@ -3242,20 +3254,27 @@ class L10nDe extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Automatisch';
+
+  @override
+  String get screenCodecAutoNote =>
+      'Die Grafikkarte kodiert, wenn sie es kann, sonst VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'Die beste Wahl: scharf bei gleicher Bandbreite.';
+      'Scharf bei gleicher Bandbreite, belastet aber den Prozessor.';
 
   @override
   String get screenCodecAv1Note =>
-      'Am schärfsten, aber belastet den Prozessor stark. Für leistungsstarke Computer und Karten RTX 40, RX 7000, Intel Arc.';
+      'Noch schärfer, belastet aber den Prozessor stärker.';
 
   @override
   String get screenCodecH264Note =>
-      'Kodiert die Grafikkarte: am leichtesten für den Computer, gut für Spiele. Das Bild ist etwas weicher.';
+      'Die Grafikkarte kodiert, wenn sie es kann. Etwas weicheres Bild.';
 
   @override
   String get screenCodecVp8Note =>
-      'Am kompatibelsten, aber am wenigsten scharf. Falls nichts anderes funktioniert.';
+      'Am kompatibelsten, aber am wenigsten scharf.';
 
   @override
   String get screenVideoPause => 'Bild ausschalten';

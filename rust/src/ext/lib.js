@@ -101,6 +101,8 @@
 
   // A window is a tree of plain objects; functions in it get numbers, the app sends them back.
   let calls = new Map();
+  // The panel and the mode stay when the window is redrawn: their functions are kept apart.
+  const kept = new Map();
   const gone = (n) => n === null || n === undefined || n === false;
   const packed = (node, into) => {
     if (typeof node === 'function') {
@@ -119,6 +121,11 @@
       );
     }
     return node;
+  };
+  const held = (name, value) => {
+    const fresh = new Map();
+    kept.set(name, fresh);
+    return value ? packed(value, fresh) : null;
   };
   const node = (kind, props) => ({ ...props, kind });
   const ui = Object.freeze({
@@ -167,6 +174,8 @@
       effect: (value) => ask({ op: 'effect', value: value ?? null }),
       feel: (value) => ask({ op: 'feel', value: value ?? null }),
       voice: (value) => ask({ op: 'voice', value: value ?? null }),
+      panel: (value) => ask({ op: 'panel', value: held('panel', value) }),
+      mode: (value) => ask({ op: 'mode', value: held('mode', value) }),
       window: (title, content) => {
         const fresh = new Map();
         const value = content ? { title: text(title), content: packed(content, fresh) } : null;
@@ -205,7 +214,7 @@
       case 'net':
         return arrived(e);
       case 'ui': {
-        const f = calls.get(e.call);
+        const f = [calls, ...kept.values()].find((all) => all.has(e.call))?.get(e.call);
         if (f) run(f, ...(e.args ?? []));
         return;
       }

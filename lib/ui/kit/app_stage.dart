@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/themes.dart';
 import '../theme/tokens.dart';
 import 'app_drag_shield.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_idle.dart';
 import 'app_round_button.dart';
@@ -29,6 +30,7 @@ class AppStage extends StatelessWidget {
     this.header = const [],
     this.notes = const [],
     this.buttons = const [],
+    this.corner,
     this.above,
     this.buttonsBottom = 0,
     this.height,
@@ -55,6 +57,10 @@ class AppStage extends StatelessWidget {
 
   final List<Widget> buttons;
 
+  /// What the whole stage can do, in its top right corner. A grid of tiles leaves it free
+  /// ([AppStageGrid.corner]).
+  final AppStageCorner? corner;
+
   /// A row over the buttons, hides with them.
   final Widget? above;
 
@@ -71,13 +77,12 @@ class AppStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // On a phone always one row, smaller when it does not fit.
-    final only = context.tokens.touch
-        ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: AppRoundRow(buttons: buttons),
-          )
-        : Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 8, children: buttons);
+    // Always one row, smaller when it does not fit.
+    final touch = context.tokens.touch;
+    final only = Padding(
+      padding: EdgeInsets.symmetric(horizontal: touch ? 12 : 8),
+      child: AppRoundRow(buttons: buttons, gap: touch ? 14 : 12),
+    );
     final row = above == null ? only : Column(mainAxisSize: MainAxisSize.min, spacing: 6, children: [above!, only]);
     final own = context.tokens;
     final dark = over && picture;
@@ -144,6 +149,7 @@ class AppStage extends StatelessWidget {
                               ),
                             ),
                           ),
+                        if (corner case final corner?) Positioned(right: 12, top: 8, child: corner),
                         if (over && buttons.isNotEmpty)
                           Positioned(
                             left: 0,
@@ -155,7 +161,7 @@ class AppStage extends StatelessWidget {
                     ),
                   ),
                   if (!over && buttons.isNotEmpty)
-                    Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, _buttonsBottom), child: row),
+                    Padding(padding: const EdgeInsets.fromLTRB(0, 8, 0, _buttonsBottom), child: row),
                 ],
               ),
             ),
@@ -201,16 +207,66 @@ class AppStageNote {
   final bool danger;
 }
 
+/// A button in the corner of the stage, like the ones of a stream.
+class AppStageCorner extends StatelessWidget {
+  const AppStageCorner({super.key, required this.icon, required this.tooltip, required this.onPressed});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  static const size = 34.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: AppInk(
+        color: t.colors.surface,
+        borderRadius: BorderRadius.circular(8),
+        tooltip: tooltip,
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: size,
+          child: Icon(
+            icon,
+            size: centredIcon(context, box: size, icon: 18),
+            color: t.colors.textStrong,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 16:9 tiles of one size, the largest that fit.
 class AppStageGrid extends StatelessWidget {
-  const AppStageGrid({super.key, required this.children, this.maxWidth = 480});
+  const AppStageGrid({super.key, required this.children, this.maxWidth = 480, this.corner = false});
 
   final List<Widget> children;
 
   /// Of one tile: people without a picture need no more, streams take all.
   final double maxWidth;
 
+  /// There is a button in the corner of the stage: a tile that would lie under it goes lower.
+  final bool corner;
+
   static const _gap = 8.0;
+
+  /// The largest tiles that fit and how many are in a row.
+  static (double, int) _fit(int n, Size box, double maxWidth) {
+    var best = (0.0, 1);
+    for (var cols = 1; cols <= n; cols++) {
+      final rows = (n / cols).ceil();
+      final w = (box.width - _gap * (cols - 1)) / cols;
+      final h = (box.height - _gap * (rows - 1)) / rows;
+      final width = min(w, h * 16 / 9);
+      if (width > best.$1) best = (width, cols);
+    }
+    return (best.$1.clamp(0, maxWidth).floorToDouble(), best.$2);
+  }
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -218,15 +274,21 @@ class AppStageGrid extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) {
         final n = max(children.length, 1);
-        var width = 0.0;
-        for (var cols = 1; cols <= n; cols++) {
+        var (width, cols) = _fit(n, box.biggest, maxWidth);
+        var top = 0.0;
+        if (corner) {
           final rows = (n / cols).ceil();
-          final w = (box.maxWidth - _gap * (cols - 1)) / cols;
-          final h = (box.maxHeight - _gap * (rows - 1)) / rows;
-          width = max(width, min(w, h * 16 / 9));
+          final beside = (box.maxWidth - width * cols - _gap * (cols - 1)) / 2;
+          final above = (box.maxHeight - width * 9 / 16 * rows - _gap * (rows - 1)) / 2;
+          const taken = AppStageCorner.size;
+          if (beside < taken && above < taken) {
+            top = taken;
+            (width, _) = _fit(n, Size(box.maxWidth, box.maxHeight - top), maxWidth);
+          }
         }
-        width = width.clamp(0, maxWidth).floorToDouble();
-        return Center(
+        return Container(
+          alignment: Alignment.center,
+          padding: EdgeInsets.only(top: top),
           child: Wrap(
             spacing: _gap,
             runSpacing: _gap,

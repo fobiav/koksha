@@ -157,7 +157,8 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
             child: switch (_tab) {
               _Tab.emoji => AppEmojiPicker(
                 searchHint: l.emojiSearch,
-                recent: ref.watch(recentEmojiProvider),
+                recent: ref.read(recentEmojiProvider),
+                recentTitle: l.stickerRecent,
                 onPicked: (e) {
                   ref.read(recentEmojiProvider.notifier).use(e);
                   widget.onEmoji(e);

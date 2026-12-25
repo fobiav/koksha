@@ -255,29 +255,31 @@ class CallRecordButton extends ConsumerWidget {
   }
 }
 
-/// Buttons of extensions in a call, in one menu.
+/// What extensions add to a call: the extension and its button.
+final callExtensionButtonsProvider = Provider(
+  (ref) => [
+    for (final e in ref.watch(extensionsProvider).running)
+      for (final b in e.callButtons) (e.id, b),
+  ],
+);
+
+/// Buttons of extensions in a call ([callExtensionButtonsProvider]), in one menu.
 class CallExtensionsButton extends ConsumerWidget {
   const CallExtensionsButton({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final all = [
-      for (final e in ref.watch(extensionsProvider).running)
-        for (final b in e.callButtons) (e.id, b),
-    ];
-    if (all.isEmpty) return const SizedBox.shrink();
-    return Builder(
-      builder: (context) => AppRoundButton(
-        icon: AppIcons.extension,
-        tooltip: L10n.of(context).extTitle,
-        onPressed: () async {
-          final box = context.findRenderObject()! as RenderBox;
-          final picked = await showAppMenuAbove<(String, String)>(context, box.localToGlobal(Offset.zero) & box.size, [
-            for (final (id, b) in all) AppMenuItem((id, b.id), '${b.icon} ${b.title}'.trim()),
-          ]);
-          if (picked case (final id, final button)) ref.read(extensionsProvider.notifier).button(id, button);
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => Builder(
+    builder: (context) => AppRoundButton(
+      icon: AppIcons.extension,
+      tooltip: L10n.of(context).extTitle,
+      onPressed: () async {
+        final box = context.findRenderObject()! as RenderBox;
+        final picked = await showAppMenuAbove<(String, String)>(context, box.localToGlobal(Offset.zero) & box.size, [
+          for (final (id, b) in ref.read(callExtensionButtonsProvider))
+            AppMenuItem((id, b.id), '${b.icon} ${b.title}'.trim()),
+        ]);
+        if (picked case (final id, final button)) ref.read(extensionsProvider.notifier).button(id, button);
+      },
+    ),
+  );
 }

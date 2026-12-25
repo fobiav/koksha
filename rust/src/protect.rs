@@ -27,8 +27,15 @@ pub fn flash_window() {
     imp::flash();
 }
 
+/// The icon of the windows on the taskbar; `None` for the usual one.
+pub fn set_window_icon(large: Option<&[u8]>, small: Option<&[u8]>) {
+    imp::set_window_icon([large, small]);
+}
+
 #[cfg(windows)]
 mod imp {
+    use std::sync::{Mutex, PoisonError};
+
     use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
     use windows::Win32::Graphics::Dwm::{
         DWMNCRP_ENABLED, DWMWA_NCRENDERING_POLICY, DwmExtendFrameIntoClientArea,
@@ -37,14 +44,15 @@ mod imp {
     use windows::Win32::Graphics::Gdi::{ClientToScreen, GetWindowRgnBox, RGN_ERROR, SetWindowRgn};
     use windows::Win32::UI::Controls::MARGINS;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CallWindowProcW, DefWindowProcW, EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO,
-        FlashWindowEx, GA_ROOT, GWLP_WNDPROC, GetAncestor, GetClassNameW, GetClientRect,
-        GetCursorPos, GetPropW, GetWindowLongPtrW, GetWindowThreadProcessId, HTMAXBUTTON, IsIconic,
-        IsZoomed, RemovePropW, SMTO_ABORTIFHUNG, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
-        SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SendMessageTimeoutW, SetPropW,
-        SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos, WDA_EXCLUDEFROMCAPTURE,
-        WDA_NONE, WM_NCACTIVATE, WM_NCDESTROY, WM_NCHITTEST, WM_NCPAINT, WM_SETICON, WM_SETTEXT,
-        WNDPROC, WindowFromPoint,
+        CallWindowProcW, CreateIconFromResourceEx, DefWindowProcW, DestroyIcon, EnumWindows,
+        FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO, FlashWindowEx, GA_ROOT, GWLP_WNDPROC,
+        GetAncestor, GetClassNameW, GetClientRect, GetCursorPos, GetPropW, GetWindowLongPtrW,
+        GetWindowThreadProcessId, HICON, HTMAXBUTTON, ICON_BIG, ICON_SMALL, IsIconic, IsZoomed,
+        LR_DEFAULTCOLOR, RemovePropW, SC_KEYMENU, SMTO_ABORTIFHUNG, SWP_FRAMECHANGED,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER,
+        SendMessageTimeoutW, SetPropW, SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos,
+        WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_NCACTIVATE, WM_NCDESTROY, WM_NCHITTEST, WM_NCPAINT,
+        WM_SETICON, WM_SETTEXT, WM_SYSCOMMAND, WNDPROC, WindowFromPoint,
     };
     use windows::core::{BOOL, PCWSTR, w};
 
@@ -68,6 +76,44 @@ mod imp {
             };
             // SAFETY: `info` is filled in and lives until the end of the call.
             let _ = unsafe { FlashWindowEx(&info) };
+        }
+    }
+
+    /// The large and the small one.
+    pub fn set_window_icon(pictures: [Option<&[u8]>; 2]) {
+        /// The icons in use: handles, freed when others take their place.
+        static SHOWN: Mutex<[isize; 2]> = Mutex::new([0; 2]);
+        let handles = pictures.map(|png| {
+            png.and_then(|png| {
+                // SAFETY: the bytes live until the end of the call; the system checks them itself.
+                unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR) }
+                    .ok()
+            })
+            .map_or(0, |i| i.0 as isize)
+        });
+        for hwnd in own_windows() {
+            for (size, handle) in [ICON_BIG, ICON_SMALL].into_iter().zip(handles) {
+                // SAFETY: a window of our process; without an icon it takes the one of its class.
+                // A busy window is not waited for.
+                unsafe {
+                    SendMessageTimeoutW(
+                        hwnd,
+                        WM_SETICON,
+                        WPARAM(size as usize),
+                        LPARAM(handle),
+                        SMTO_ABORTIFHUNG,
+                        100,
+                        None,
+                    );
+                }
+            }
+        }
+        let mut shown = SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
+        for before in std::mem::replace(&mut *shown, handles) {
+            if before != 0 {
+                // SAFETY: made above, and no window has it any more.
+                let _ = unsafe { DestroyIcon(HICON(before as *mut core::ffi::c_void)) };
+            }
         }
     }
 
@@ -158,6 +204,10 @@ mod imp {
         lparam: LPARAM,
     ) -> LRESULT {
         unsafe {
+            // Alt alone opens no menu, see `windows/runner/flutter_window.cpp`.
+            if message == WM_SYSCOMMAND && wparam.0 as u32 & 0xfff0 == SC_KEYMENU && lparam.0 == 0 {
+                return LRESULT(0);
+            }
             let ours = matches!(
                 message,
                 WM_NCPAINT | WM_NCACTIVATE | WM_SETTEXT | WM_SETICON | DRAW_CAPTION | DRAW_FRAME
@@ -268,6 +318,45 @@ mod imp {
         }
         BOOL(1)
     }
+
+    #[cfg(test)]
+    mod tests {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, SendMessageW, WINDOW_EX_STYLE, WM_GETICON, WS_POPUP,
+        };
+
+        use super::*;
+
+        #[test]
+        fn windows_take_the_icon_and_give_it_back() {
+            let png = include_bytes!("../../assets/tray/tray_64.png");
+            // SAFETY: a hidden window of a system class, destroyed at the end of the test.
+            unsafe {
+                let hwnd = CreateWindowExW(
+                    WINDOW_EX_STYLE(0),
+                    w!("STATIC"),
+                    w!("test"),
+                    WS_POPUP,
+                    0,
+                    0,
+                    10,
+                    10,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                .expect("a window");
+                let icon =
+                    |size: u32| SendMessageW(hwnd, WM_GETICON, Some(WPARAM(size as usize)), None).0;
+                set_window_icon([Some(png); 2]);
+                assert!(icon(ICON_BIG) != 0 && icon(ICON_SMALL) != 0);
+                set_window_icon([None; 2]);
+                assert_eq!((icon(ICON_BIG), icon(ICON_SMALL)), (0, 0));
+                DestroyWindow(hwnd).expect("ours");
+            }
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -277,6 +366,8 @@ mod imp {
     }
 
     pub fn flash() {}
+
+    pub fn set_window_icon(_pictures: [Option<&[u8]>; 2]) {}
 
     pub fn system_shadow(_window: i64) {}
 

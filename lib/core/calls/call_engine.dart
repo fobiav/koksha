@@ -77,6 +77,8 @@ enum ScreenQuality {
 
 /// How to compress the shared screen.
 enum ScreenCodec {
+  /// H.264 on the video card when it has an encoder, otherwise the best of the rest.
+  auto(''),
   vp9('VP9'),
   av1('AV1'),
   h264('H.264'),
@@ -91,11 +93,13 @@ class ScreenShareOptions {
   const ScreenShareOptions({
     this.mode = ScreenMode.both,
     this.quality = ScreenQuality.smooth,
-    this.codec = ScreenCodec.vp9,
+    this.codec = ScreenCodec.auto,
   });
 
   final ScreenMode mode;
   final ScreenQuality quality;
+
+  /// The engine gets a real one, never [ScreenCodec.auto].
   final ScreenCodec codec;
 }
 
@@ -346,6 +350,10 @@ abstract interface class CallEngine {
   /// picture, without the margins when its proportions differ from the
   /// available place.
   Widget? screenOf(String identity, {Widget? over});
+
+  /// This participant's stream is being recorded: its picture keeps coming even
+  /// when its window is minimised. `null`: nobody's.
+  void keepScreen(String? identity);
 
   /// A participant's stream tracks; `null` means no picture.
   ScreenTracks? screenTracks(String identity);

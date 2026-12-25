@@ -16,6 +16,10 @@
 // plays; the microphone that is off must not be heard from any place. Run it also with
 // `KOKSHA_SMOKE_ECHO=1`: with the echo canceller the microphone has one channel, without it two.
 //
+// `KOKSHA_SMOKE_HIDE=1`: A shares the screen with a picture that always changes, B watches it, hides
+// the window and opens it again; the stream must stop and return. With `KOKSHA_ENCODER=system` on
+// Windows the stream goes through the encoder of the system, as it would through the video card.
+//
 // The microphone must give some sound (for example, a tone in a PulseAudio null sink). The result
 // goes to the file from KOKSHA_SMOKE_OUT; the exit code is 0 or 1.
 // With `KOKSHA_SMOKE_CLOSE=1` the window is closed at the end like the one of the app, with all the
@@ -38,10 +42,12 @@ import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/voice_place.dart';
 import 'package:koksha/core/log.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/rust/bridge/api/video.dart' show videoEncoderState;
 import 'package:koksha/core/rust/bridge/frb_generated.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/sound/sounds.dart';
+import 'package:koksha/core/windows/native_windows.dart' show mainWindow;
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart' show WindowManager;
 
@@ -51,6 +57,7 @@ import '../test/support/fake_microphone.dart';
 
 /// What tells how loud both channels of a program are.
 final _ears = Platform.environment['KOKSHA_SMOKE_EARS'];
+final _hide = Platform.environment['KOKSHA_SMOKE_HIDE'] != null;
 final _talk = Platform.environment['KOKSHA_SMOKE_TALK'] != null;
 final _log = StringBuffer();
 var _failed = false;
@@ -128,7 +135,8 @@ class _Server {
           ..fps = m['fps']! as int
           ..height = m['height']! as int
           ..moves = m['moves']! as int
-          ..stream = m['stream']! as String;
+          ..stream = m['stream']! as String
+          ..card = m['card']! as String;
       case 'done':
         from.done(m['command']! as int, m['error'] as String?);
       case 'ask':
@@ -201,6 +209,12 @@ class _Person {
 
   /// What the last seconds of the own or the watched stream were like.
   String stream = '';
+
+  /// What compresses the own stream.
+  String card = '';
+
+  /// The window goes out of sight or comes back.
+  Future<void> show(bool on) => _command(on ? 'show' : 'hide');
 
   /// Frames per second and height of the watched stream.
   int fps = 0, height = 0;
@@ -330,6 +344,10 @@ Future<void> _participant(String user, int port) async {
   box.listen(activeCallProvider, (_, _) {});
   await appLog.open('${Directory.systemTemp.path}/koksha-smoke-${user.split('@').first}');
   final ctl = box.read(activeCallProvider.notifier);
+  if (_hide) {
+    mainWindow();
+    runApp(UncontrolledProviderScope(container: box, child: const _Screens()));
+  }
   socket.tell({'t': 'hello', 'user': user, 'pid': pid});
   Timer.periodic(const Duration(milliseconds: 30), (_) {
     socket.tell({
@@ -359,7 +377,14 @@ Future<void> _participant(String user, int port) async {
       stream = '${video?.since(before)}';
       before = video;
     }
-    socket.tell({'t': 'sees', 'fps': video?.fps ?? 0, 'height': video?.height ?? 0, 'moves': moves, 'stream': stream});
+    socket.tell({
+      't': 'sees',
+      'fps': video?.fps ?? 0,
+      'height': video?.height ?? 0,
+      'moves': moves,
+      'stream': stream,
+      'card': videoEncoderState(),
+    });
   });
   await for (final m in socket.told) {
     Future<void> run(Future<void> f) {
@@ -392,6 +417,14 @@ Future<void> _participant(String user, int port) async {
             }),
           ),
         );
+      case 'show':
+        final window = WindowManager.instance.getCurrent();
+        Platform.isWindows ? window?.restore() : window?.show();
+        unawaited(run(Future.value()));
+      case 'hide':
+        final window = WindowManager.instance.getCurrent();
+        Platform.isWindows ? window?.minimize() : window?.hide();
+        unawaited(run(Future.value()));
       case 'cursor':
         unawaited(run(ctl.setScreenCursor(true)));
       case 'no cursor':
@@ -515,6 +548,7 @@ Future<void> _run() async {
     }
     return;
   }
+  if (_hide) return _hiding(a, b);
   final streamOnly = Platform.environment['KOKSHA_SMOKE_STREAM'] != null;
   for (var i = 1; i <= 4 && !streamOnly; i++) {
     await b.leave();
@@ -627,6 +661,102 @@ Future<void> _places(_Person a, _Person b, String ears) async {
   await a.leave();
   await a.join();
   await check('A left and came back', (l, r) => r > -60 && r - l > 12);
+}
+
+/// Shared screens as the app shows them, and something that never stands still.
+class _Screens extends ConsumerStatefulWidget {
+  const _Screens();
+
+  @override
+  ConsumerState<_Screens> createState() => _ScreensState();
+}
+
+class _ScreensState extends ConsumerState<_Screens> {
+  /// Only where the screen is shared from, and slowly: without a video card three moving windows take
+  /// the whole computer, and calls cannot even connect.
+  late final _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+    final people = ref.read(activeCallProvider)?.participants ?? const <EngineParticipant>[];
+    if (people.any((p) => p.local && p.screenOn)) _frame.value++;
+  });
+  final _frame = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    _frame.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final call = ref.watch(activeCallProvider);
+    final engine = ref.read(activeCallProvider.notifier).engine;
+    return MaterialApp(
+      home: Column(
+        children: [
+          for (final p in call?.participants ?? const <EngineParticipant>[])
+            if (p.local ? p.screenOn : p.watching)
+              Expanded(child: engine?.screenOf(p.identity) ?? const Text('no picture')),
+          ValueListenableBuilder(
+            valueListenable: _frame,
+            builder: (_, frame, _) => CustomPaint(size: const Size(400, 200), painter: _Noise(frame)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Noise extends CustomPainter {
+  const _Noise(this.frame);
+
+  final int frame;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = Random(frame);
+    final paint = Paint();
+    for (var i = 0; i < 100; i++) {
+      paint.color = Color(0xff000000 | random.nextInt(0xffffff));
+      canvas.drawRect(
+        Offset(random.nextDouble() * size.width, random.nextDouble() * size.height) & const Size(60, 40),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Noise old) => old.frame != frame;
+}
+
+Future<void> _hiding(_Person a, _Person b) async {
+  await a.share();
+  await b.watch('a@x');
+  await _seen('the stream', b);
+  await Future<void>.delayed(const Duration(seconds: 12));
+  _say('     sending ${a.stream}; ${a.card}\n     receiving ${b.stream}');
+  await b.show(false);
+  final clock = Stopwatch()..start();
+  // The server is told a moment later, not at every quick look at the desktop.
+  while (b.fps > 0 && clock.elapsed.inSeconds < 15) {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  await Future<void>.delayed(const Duration(seconds: 3));
+  final stopped = b.fps == 0;
+  _failed |= !stopped;
+  _say(
+    '${stopped ? 'ok  ' : 'FAIL'} the window is hidden: ${b.fps} frames, stopped in ${clock.elapsedMilliseconds} ms',
+  );
+  await b.show(true);
+  await _seen('the window is open again', b);
+  await Future<void>.delayed(const Duration(seconds: 4));
+  _say('     sending ${a.stream}; ${a.card}\n     receiving ${b.stream}');
 }
 
 Future<void> _moves(String what, _Person person) async {

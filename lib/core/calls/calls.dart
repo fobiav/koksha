@@ -18,6 +18,7 @@ import '../messaging/messaging.dart';
 import '../messaging/presence.dart';
 import '../platform.dart';
 import '../poll.dart';
+import '../rust/bridge/api/video.dart' as bridge;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../sound/sounds.dart';
@@ -42,6 +43,13 @@ export 'screen_overlay.dart'
     show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider, screenTextProvider;
 export 'self_audio.dart';
 export 'stream_sounds.dart';
+
+/// The encoder of the video card (H.264), `null` when streams are compressed by
+/// the processor (replaced in tests).
+final cardEncoderProvider = Provider<Future<String?> Function()>(
+  (ref) =>
+      () async => isWindows ? await bridge.videoCardEncoder() : null,
+);
 
 /// System devices to choose from (replaced in tests). Listing them takes the
 /// system up to a second, so the list stays and follows the changes: menus open
@@ -588,7 +596,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     if (now == null || last == null) return;
     final s = now.since(last, _streamLogPeriod.inMilliseconds / 1000);
     final link = '${s.path}, ping ${s.ping} ms, loss ${s.loss?.toStringAsFixed(1)} %';
-    if (s.videoOut case final v?) appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s ($link)');
+    if (s.videoOut case final v?) {
+      final card = isWindows && v.codec == 'H264' ? bridge.videoEncoderState() : '';
+      appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s ($link)${card.isEmpty ? '' : '; $card'}');
+    }
     if (s.videoIn case final v?) appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s ($link)');
   }
 
@@ -968,6 +979,23 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   Future<Set<ScreenCodec>> screenCodecs() async => await _engine?.screenCodecs() ?? ScreenCodec.values.toSet();
 
+  /// Trying the encoder of the card connects it to H.264, so this goes before the stream also when
+  /// the codec was chosen by hand.
+  Future<ScreenCodec> _screenCodec(CallEngine engine, ScreenCodec chosen) async {
+    if (chosen != ScreenCodec.auto && chosen != ScreenCodec.h264) return chosen;
+    // Asked for H.264 too: from then on the video card encodes it.
+    String? card;
+    try {
+      card = await ref.read(cardEncoderProvider)();
+    } catch (e) {
+      appLog.error('Encoder of the video card', e);
+    }
+    if (chosen != ScreenCodec.auto) return chosen;
+    final codecs = await engine.screenCodecs();
+    if (card != null && codecs.contains(ScreenCodec.h264)) return ScreenCodec.h264;
+    return codecs.contains(ScreenCodec.vp9) ? ScreenCodec.vp9 : codecs.first;
+  }
+
   /// Share a screen or window the way it was chosen last time (the picker
   /// writes the choice to settings). While sharing it changes the stream: those
   /// who watch it stay.
@@ -982,7 +1010,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       // Phones have a chip for H.264, the others would heat the processor.
       codec: isAndroid
           ? ((await e.screenCodecs()).contains(ScreenCodec.h264) ? ScreenCodec.h264 : ScreenCodec.vp8)
-          : s.valueOf(screenCodecSetting),
+          : await _screenCodec(e, s.valueOf(screenCodecSetting)),
     );
     final what =
         '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';

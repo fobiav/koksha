@@ -3198,7 +3198,19 @@ class L10nEs extends L10n {
   String get screenSoundWindow => 'Sonido: solo de este programa.';
 
   @override
-  String get screenSoundOnlyNote => 'No se envía ninguna imagen.';
+  String get screenModeBothShort => 'Todo';
+
+  @override
+  String get screenModeVideoShort => 'Vídeo';
+
+  @override
+  String get screenModeSoundShort => 'Sonido';
+
+  @override
+  String get screenVideoOnlyNote => 'Los espectadores no oirán el ordenador.';
+
+  @override
+  String get callScreenChoose => 'Elige una pantalla o una ventana';
 
   @override
   String get screenQualityTitle => 'Qué importa más';
@@ -3214,7 +3226,7 @@ class L10nEs extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Texto, código, navegador, dibujo. Hasta 1440p y 30 fps, las letras se ven nítidas.';
+      'Texto, código, navegador, dibujo. Hasta 1440p y 30 fps.';
 
   @override
   String get screenQualitySmoothNote => 'Juegos y vídeo. 1080p, 60 fps.';
@@ -3232,20 +3244,26 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Automático';
+
+  @override
+  String get screenCodecAutoNote =>
+      'Codifica la tarjeta gráfica si puede; si no, VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'La mejor opción: nítido con el mismo ancho de banda.';
+      'Nítido con el mismo ancho de banda, pero carga el procesador.';
 
   @override
   String get screenCodecAv1Note =>
-      'El más nítido, pero exige mucho al procesador. Para ordenadores potentes y tarjetas RTX 40, RX 7000 e Intel Arc.';
+      'Aún más nítido, pero exige más al procesador.';
 
   @override
   String get screenCodecH264Note =>
-      'Lo codifica la tarjeta gráfica: es el más ligero para el ordenador y bueno para juegos. La imagen es algo más suave.';
+      'Codifica la tarjeta gráfica si puede. Imagen algo más suave.';
 
   @override
-  String get screenCodecVp8Note =>
-      'El más compatible, pero el menos nítido. Si nada más funciona.';
+  String get screenCodecVp8Note => 'El más compatible, pero el menos nítido.';
 
   @override
   String get screenVideoPause => 'Desactivar la imagen';

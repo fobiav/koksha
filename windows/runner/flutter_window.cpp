@@ -78,6 +78,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     return 0;
   }
 
+  // Alt alone, also at the end of Alt+Shift: the system would wait for a letter of a menu that this
+  // window does not have, swallow the next key and beep. Alt+Space comes with a character. The other
+  // windows: rust/src/protect.rs.
+  if (message == WM_SYSCOMMAND && (wparam & 0xFFF0) == SC_KEYMENU &&
+      lparam == 0) {
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

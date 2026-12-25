@@ -3,11 +3,11 @@
   "api": 1,
   "id": "translator",
   "icon": "🌍",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": {"en": "Translator", "ru": "Переводчик", "es": "Traductor", "pt": "Tradutor", "de": "Übersetzer", "fr": "Traducteur", "zh": "翻译", "ja": "翻訳", "tr": "Çevirmen", "uk": "Перекладач"},
-  "description": {"en": "Translates a message from its menu and your own text by the command /translate. The text goes to mymemory.translated.net.", "ru": "Переводит сообщение из его меню и ваш текст командой /translate. Текст уходит на mymemory.translated.net.", "es": "Traduce un mensaje desde su menú y tu texto con /translate. El texto va a mymemory.translated.net.", "pt": "Traduz uma mensagem pelo menu e seu texto com /translate. O texto vai para mymemory.translated.net.", "de": "Übersetzt eine Nachricht aus ihrem Menü und deinen Text mit /translate. Der Text geht an mymemory.translated.net.", "fr": "Traduit un message depuis son menu et votre texte avec /translate. Le texte part vers mymemory.translated.net.", "zh": "从消息菜单翻译消息，或用 /translate 翻译自己的文字。文字会发送到 mymemory.translated.net。", "ja": "メッセージのメニューから、または /translate で自分の文章を翻訳します。文章は mymemory.translated.net に送られます。", "tr": "Bir iletiyi menüsünden, kendi metninizi /translate ile çevirir. Metin mymemory.translated.net'e gider.", "uk": "Перекладає повідомлення з його меню та ваш текст командою /translate. Текст іде на mymemory.translated.net."},
+  "description": {"en": "Translates a message from its menu and your own text by the command /translate. The text goes to Google Translate; if it does not answer, to mymemory.translated.net.", "ru": "Переводит сообщение из его меню и ваш текст командой /translate. Текст уходит в Google Переводчик, а если он не ответил — на mymemory.translated.net.", "es": "Traduce un mensaje desde su menú y tu texto con /translate. El texto va a Google Translate y, si no responde, a mymemory.translated.net.", "pt": "Traduz uma mensagem pelo menu e seu texto com /translate. O texto vai para o Google Tradutor e, se ele não responder, para mymemory.translated.net.", "de": "Übersetzt eine Nachricht aus ihrem Menü und deinen Text mit /translate. Der Text geht an Google Übersetzer, und wenn er nicht antwortet, an mymemory.translated.net.", "fr": "Traduit un message depuis son menu et votre texte avec /translate. Le texte part vers Google Traduction et, s'il ne répond pas, vers mymemory.translated.net.", "zh": "从消息菜单翻译消息，或用 /translate 翻译自己的文字。文字会发送到 Google 翻译；如无响应，则发送到 mymemory.translated.net。", "ja": "メッセージのメニューから、または /translate で自分の文章を翻訳します。文章は Google 翻訳に送られ、応答がない場合は mymemory.translated.net に送られます。", "tr": "Bir iletiyi menüsünden, kendi metninizi /translate ile çevirir. Metin Google Çeviri'ye, yanıt vermezse mymemory.translated.net'e gider.", "uk": "Перекладає повідомлення з його меню та ваш текст командою /translate. Текст іде в Google Перекладач, а якщо він не відповів — на mymemory.translated.net."},
   "permissions": ["chat.action"],
-  "hosts": ["api.mymemory.translated.net"],
+  "hosts": ["translate.googleapis.com", "api.mymemory.translated.net"],
   "settings": [
     {"key": "to", "type": "choice", "title": {"en": "Translate into", "ru": "Переводить на", "es": "Traducir al", "pt": "Traduzir para", "de": "Übersetzen in", "fr": "Traduire en", "zh": "翻译成", "ja": "翻訳先", "tr": "Şu dile çevir", "uk": "Перекладати на"}, "default": "auto", "options": [{"value": "auto", "title": {"en": "Of the app", "ru": "Язык программы", "es": "De la aplicación", "pt": "Do aplicativo", "de": "Der App", "fr": "De l'application", "zh": "应用语言", "ja": "アプリの言語", "tr": "Uygulama dili", "uk": "Мова програми"}}, {"value": "en", "title": "English"}, {"value": "ru", "title": "Русский"}, {"value": "es", "title": "Español"}, {"value": "pt", "title": "Português"}, {"value": "de", "title": "Deutsch"}, {"value": "fr", "title": "Français"}, {"value": "zh", "title": "中文"}, {"value": "ja", "title": "日本語"}, {"value": "tr", "title": "Türkçe"}, {"value": "uk", "title": "Українська"}]}
   ],
@@ -29,8 +29,8 @@ const say = (key, language) => TEXTS[key][language] ?? TEXTS[key].en;
 
 const CODES = ['en', 'ru', 'es', 'pt', 'de', 'fr', 'zh', 'ja', 'tr', 'uk'];
 
-// The service has to be told the language of the text, and it is guessed here: by letters, and in
-// Latin texts by the most usual short words.
+// The second service has to be told the language of the text, and it is guessed here: by letters,
+// and in Latin texts by the most usual short words.
 const WORDS = {
   en: 'the and is are you to of in it that was for not what this with have my me do',
   es: 'el la los las que de en y es por una un con no para está pero como qué más muy',
@@ -63,12 +63,11 @@ const guess = (text) => {
 
 const size = (text) => encodeURIComponent(text).replace(/%../g, 'x').length;
 
-// The service takes at most 500 bytes at once.
-const parts = (text) => {
+const parts = (text, max, measure) => {
   const all = [];
   let part = '';
   for (const word of text.split(/(?<=\s)/)) {
-    if (size(part + word) > 480 && part) {
+    if (part && measure(part + word) > max) {
       all.push(part);
       part = '';
     }
@@ -77,19 +76,50 @@ const parts = (text) => {
   return [...all, part];
 };
 
-const translate = async (koksha, text, to) => {
+// Finds the language itself. `null`: the text is already in the needed one.
+const google = async (koksha, text, to) => {
+  const done = [];
+  let same = true;
+  for (const part of parts(text, 1500, (t) => t.length)) {
+    const answer = await koksha.fetch(
+      'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&ie=UTF-8&oe=UTF-8&sl=auto' +
+        `&tl=${to === 'zh' ? 'zh-CN' : to}&q=${encodeURIComponent(part)}`,
+    );
+    if (!answer.ok) throw new Error(`Google: ${answer.status}`);
+    const [lines, , from] = answer.json();
+    same = same && String(from).split('-')[0] === to;
+    done.push((lines ?? []).map((line) => line[0] ?? '').join(''));
+  }
+  return same ? null : done.join('');
+};
+
+// At most 500 bytes at once. The first answer is somebody's old translation of a text that looks
+// alike, often of another one, so the translation by a machine is looked for.
+const memory = async (koksha, text, to) => {
   const from = guess(text);
   if (from === to) return null;
   const done = [];
-  for (const part of parts(text)) {
-    const url =
-      'https://api.mymemory.translated.net/get?' +
-      `q=${encodeURIComponent(part.trim())}&langpair=${encodeURIComponent(`${from}|${to}`)}`;
-    const answer = (await koksha.fetch(url)).json();
+  for (const part of parts(text, 480, size)) {
+    const answer = (
+      await koksha.fetch(
+        'https://api.mymemory.translated.net/get?mt=1' +
+          `&q=${encodeURIComponent(part.trim())}&langpair=${encodeURIComponent(`${from}|${to}`)}`,
+      )
+    ).json();
     if (Number(answer.responseStatus) !== 200) throw new Error(answer.responseDetails);
-    done.push(answer.responseData.translatedText);
+    const machine = (answer.matches ?? []).find((m) => String(m['created-by']).startsWith('MT'));
+    done.push(machine?.translation ?? answer.responseData.translatedText);
   }
   return done.join(' ');
+};
+
+const translate = async (koksha, text, to) => {
+  try {
+    return await google(koksha, text, to);
+  } catch (e) {
+    koksha.log(e);
+    return memory(koksha, text, to);
+  }
 };
 
 koksha.chat((chat) => {

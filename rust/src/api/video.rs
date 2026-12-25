@@ -11,6 +11,18 @@ pub fn video_supported() -> bool {
     video::supported()
 }
 
+/// The encoder of the video card for shared screens; `None`: the processor compresses them. The first
+/// call tries the encoder and may take a few seconds.
+pub fn video_card_encoder() -> Option<String> {
+    crate::encoder::hardware()
+}
+
+/// How H.264 is compressed now, for the journal; empty: nothing to say.
+#[frb(sync)]
+pub fn video_encoder_state() -> String {
+    crate::encoder::state()
+}
+
 /// Writes the sound of a clip to its own file `to` (`.m4a`); `false` if there is none.
 pub fn video_sound(path: String, to: String) -> bool {
     video::sound(&path, &to)

@@ -3,8 +3,39 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_mark.dart';
 import 'middle.dart';
+
+/// A mode of the app with a switch by the name, see [AppTitleBar.mode].
+class AppTitleMode {
+  const AppTitleMode({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.caps,
+    required this.on,
+    this.words,
+    this.onChanged,
+  });
+
+  final String label;
+
+  /// An emoji.
+  final String icon;
+
+  /// Of the mark of the app while the mode is [on].
+  final Color color;
+  final bool caps;
+  final bool on;
+
+  /// The switch as two words, off and on, instead of the emoji.
+  final (String, String)? words;
+
+  /// `null`: the window shows the mode, but has no switch.
+  final ValueChanged<bool>? onChanged;
+}
 
 /// Own window title bar in theme colours: icon, title and the "minimise",
 /// "maximise", "close" buttons. What they do and how the window is dragged is
@@ -21,6 +52,7 @@ class AppTitleBar extends StatelessWidget {
     required this.dragArea,
     required this.maximizeArea,
     this.overMaximize,
+    this.mode,
   });
 
   static const height = 34.0;
@@ -43,11 +75,13 @@ class AppTitleBar extends StatelessWidget {
   /// Whether the mouse is over the "maximise" button now. Windows takes that
   /// button for its own and says the mouse has left right after it came.
   final bool Function()? overMaximize;
+  final AppTitleMode? mode;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
+    final m = mode;
     // The bar stands above the screens and has no Material of its own.
     return Material(
       type: MaterialType.transparency,
@@ -61,38 +95,17 @@ class AppTitleBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: dragArea(
-                Padding(
-                  padding: const EdgeInsets.only(left: 12),
-                  child: Row(
+              // The window is dragged by the whole bar under the name and the switch.
+              child: Stack(
+                children: [
+                  Positioned.fill(child: dragArea(const SizedBox.expand())),
+                  Row(
                     children: [
-                      Container(
-                        width: 18,
-                        height: 18,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-                        child: AppLine(
-                          title.isEmpty ? '' : title.characters.first.toUpperCase(),
-                          style: t.text.caption.copyWith(
-                            color: c.onAccent,
-                            fontSize: 11,
-                            height: 1,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: AppLine(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.text.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w600),
-                        ),
-                      ),
+                      Flexible(child: IgnorePointer(child: _name(t))),
+                      if (m != null && m.onChanged != null) _ModeSwitch(mode: m),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
             _CaptionButton(icon: AppIcons.windowMinimize, label: labels.minimize, onPressed: onMinimize),
@@ -107,6 +120,134 @@ class AppTitleBar extends StatelessWidget {
             _CaptionButton(icon: AppIcons.close, label: labels.close, onPressed: onClose, danger: true),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _name(AppTokens t) {
+    final c = t.colors;
+    final m = mode;
+    final lit = m != null && m.on;
+    AppLine text({required bool lit}) => AppLine(
+      lit && m!.caps ? title.toUpperCase() : title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: t.text.caption.copyWith(
+        color: lit ? Color.lerp(m!.color, c.text, 0.25) : c.textMuted,
+        fontWeight: lit ? FontWeight.w800 : FontWeight.w600,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TweenAnimationBuilder(
+            tween: ColorTween(end: lit ? m.color : c.accent),
+            duration: const Duration(milliseconds: 200),
+            builder: (_, color, _) => AppMark(size: 18, color: color ?? c.accent),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: m == null
+                ? text(lit: false)
+                // There is always room for both looks, so the switch stays under the mouse.
+                : Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: [
+                      for (final on in [true, false])
+                        Visibility.maintain(
+                          visible: on == lit,
+                          child: text(lit: on),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.mode});
+
+  final AppTitleMode mode;
+
+  static const _time = Duration(milliseconds: 150);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    final on = mode.on;
+    return Semantics(
+      label: mode.label,
+      toggled: on,
+      child: Center(
+        child: AppInk(
+          borderRadius: BorderRadius.circular(t.radii.s),
+          onTap: () => mode.onChanged?.call(!on),
+          child: switch (mode.words) {
+            final words? => _words(t, words),
+            null => _switch(c),
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _switch(AppColors c) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+    child: Row(
+      spacing: 7,
+      children: [
+        AppLine.emoji(mode.icon, style: const TextStyle(fontSize: 14)),
+        AnimatedContainer(
+          duration: _time,
+          width: 28,
+          height: 16,
+          padding: const EdgeInsets.all(2),
+          alignment: mode.on ? Alignment.centerRight : Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: mode.on ? mode.color : c.textFaint.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: mode.on ? Colors.white : c.textMuted, shape: BoxShape.circle),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _words(AppTokens t, (String, String) words) {
+    final c = t.colors;
+    Widget word(String text, {required bool chosen, required Color back, required Color front}) => AnimatedContainer(
+      duration: _time,
+      height: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: back.withValues(alpha: chosen ? 1 : 0),
+        borderRadius: BorderRadius.circular(t.radii.s - 2),
+      ),
+      child: AppLine(
+        text,
+        style: t.text.caption.copyWith(color: chosen ? front : c.textMuted, fontWeight: FontWeight.w600),
+      ),
+    );
+    return Ink(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(t.radii.s)),
+      child: Row(
+        children: [
+          word(words.$1, chosen: !mode.on, back: c.surfaceRaised, front: c.text),
+          word(words.$2, chosen: mode.on, back: mode.color, front: Colors.white),
+        ],
       ),
     );
   }

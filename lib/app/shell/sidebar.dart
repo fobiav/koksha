@@ -28,6 +28,7 @@ import '../../features/contacts/ui/person_avatar.dart';
 import '../../features/contacts/ui/person_card.dart';
 import '../../features/contacts/ui/person_menu.dart';
 import '../../features/contacts/ui/status_menu.dart';
+import '../../features/extensions/ui/chat_parts.dart';
 import '../../features/security/ui/outage_banner.dart';
 import '../../features/spaces/state/spaces_state.dart';
 import '../../features/spaces/ui/spaces_tab.dart';
@@ -173,6 +174,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                 ),
               ),
             ),
+            const ExtensionPanels(),
             AppTabs<AppSection>(
               value: tab,
               onChanged: ref.read(navigationProvider.notifier).open,

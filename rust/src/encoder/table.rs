@@ -1,0 +1,223 @@
+//! Looks for the method table of the OpenH264 encoder in the loaded library: nothing of it is given
+//! out by name. The methods write their own names to the journal, so there are strings to start from:
+//! string, the function that takes its address, the table where this function stands.
+
+use std::ops::Range;
+
+/// Methods of `ISVCEncoder` (`codec_api.h`) by their place in the table.
+pub const INITIALIZE_EXT: usize = 1;
+pub const UNINITIALIZE: usize = 3;
+pub const ENCODE_FRAME: usize = 4;
+pub const FORCE_INTRA_FRAME: usize = 6;
+pub const SET_OPTION: usize = 7;
+
+/// A string of each method. They have to stand in one table exactly at these places, otherwise this
+/// is another version of the library and it is left alone.
+const METHODS: [(usize, &[u8]); 4] = [
+    (
+        INITIALIZE_EXT,
+        b"CWelsH264SVCEncoder::InitializeExt(), invalid argv",
+    ),
+    (
+        UNINITIALIZE,
+        b"CWelsH264SVCEncoder::Uninitialize(), openh264 codec",
+    ),
+    (
+        ENCODE_FRAME,
+        b"CWelsH264SVCEncoder::EncodeFrame(), cmInitParaError",
+    ),
+    (
+        FORCE_INTRA_FRAME,
+        b"CWelsH264SVCEncoder::ForceIntraFrame(),nothing to do",
+    ),
+];
+
+fn u16_at(image: &[u8], at: usize) -> Option<usize> {
+    let b = image.get(at..at.checked_add(2)?)?;
+    Some(usize::from(u16::from_le_bytes(b.try_into().ok()?)))
+}
+
+fn u32_at(image: &[u8], at: usize) -> Option<usize> {
+    let b = image.get(at..at.checked_add(4)?)?;
+    Some(u32::from_le_bytes(b.try_into().ok()?) as usize)
+}
+
+/// A section of the image by name, where it lies in memory.
+fn section(image: &[u8], name: &[u8]) -> Option<Range<usize>> {
+    let pe = u32_at(image, 0x3c)?;
+    let count = u16_at(image, pe + 6)?;
+    let first = pe + 24 + u16_at(image, pe + 20)?;
+    (0..count).find_map(|i| {
+        let at = first + 40 * i;
+        let title = image.get(at..at + 8)?;
+        if title.strip_prefix(name)?.iter().any(|b| *b != 0) {
+            return None;
+        }
+        let start = u32_at(image, at + 12)?;
+        let end = start + u32_at(image, at + 8)?;
+        (end <= image.len()).then_some(start..end)
+    })
+}
+
+fn find(image: &[u8], within: &Range<usize>, what: &[u8]) -> Option<usize> {
+    image[within.clone()]
+        .windows(what.len())
+        .position(|w| w == what)
+        .map(|i| within.start + i)
+}
+
+/// The start of the function with the code at `at`, from the table of functions that Windows keeps
+/// for exceptions.
+fn function(image: &[u8], pdata: &Range<usize>, at: usize) -> Option<usize> {
+    const ENTRY: usize = 12;
+    /// The function goes on from another piece, whose entry follows.
+    const CHAINED: u8 = 4;
+    let (mut low, mut high) = (0, pdata.len() / ENTRY);
+    while low < high {
+        let middle = (low + high) / 2;
+        if u32_at(image, pdata.start + middle * ENTRY)? <= at {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    let mut entry = pdata.start + low.checked_sub(1)? * ENTRY;
+    if at >= u32_at(image, entry + 4)? {
+        return None;
+    }
+    for _ in 0..32 {
+        let info = u32_at(image, entry + 8)?;
+        if image.get(info)? >> 3 & CHAINED == 0 {
+            return u32_at(image, entry);
+        }
+        let codes = usize::from(*image.get(info + 2)?);
+        entry = info + 4 + 2 * codes.next_multiple_of(2);
+    }
+    None
+}
+
+/// The place of the method table in the loaded library `image`, which lies at the address `base`.
+pub fn find_table(image: &[u8], base: usize) -> Option<usize> {
+    let text = section(image, b".text")?;
+    let rdata = section(image, b".rdata")?;
+    let pdata = section(image, b".pdata")?;
+    let mut strings = [0; METHODS.len()];
+    for (place, (_, string)) in strings.iter_mut().zip(METHODS) {
+        *place = find(image, &rdata, string)?;
+    }
+    // `lea reg, [rip + distance]`: the distance counts from the end of the command.
+    let mut functions = [None; METHODS.len()];
+    let code = &image[text.clone()];
+    for (i, w) in code.windows(7).enumerate() {
+        if !matches!(w[0], 0x48 | 0x4c) || w[1] != 0x8d || w[2] & 0xc7 != 0x05 {
+            continue;
+        }
+        let distance = i32::from_le_bytes([w[3], w[4], w[5], w[6]]);
+        let end = text.start + i + 7;
+        let Some(target) = end.checked_add_signed(distance as isize) else {
+            continue;
+        };
+        if let Some(n) = strings.iter().position(|s| *s == target) {
+            functions[n] = functions[n].or(function(image, &pdata, end - 7));
+        }
+    }
+    let address = |n: usize| Some((base + functions[n]?).to_le_bytes());
+    let (first, _) = METHODS[0];
+    let start = address(0)?;
+    let mut from = rdata.clone();
+    while let Some(at) = find(image, &from, &start) {
+        let table = at - 8 * first;
+        let fits = METHODS.iter().enumerate().all(|(n, (slot, _))| {
+            let at = table + 8 * slot;
+            address(n).is_some_and(|a| image.get(at..at + 8) == Some(&a[..]))
+        });
+        if fits && at % 8 == 0 {
+            return Some(table);
+        }
+        from.start = at + 1;
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BASE: usize = 0x1_8000_0000;
+    const TEXT: usize = 0x1000;
+    const RDATA: usize = 0x2000;
+    const PDATA: usize = 0x3000;
+
+    fn put(image: &mut [u8], at: usize, bytes: &[u8]) {
+        image[at..at + bytes.len()].copy_from_slice(bytes);
+    }
+
+    /// A small library: four functions of 0x40 bytes, each takes the address of its string.
+    fn library(order: [usize; 4]) -> Vec<u8> {
+        let mut image = vec![0; 0x4000];
+        put(&mut image, 0x3c, &0x80u32.to_le_bytes());
+        put(&mut image, 0x80 + 6, &3u16.to_le_bytes());
+        put(&mut image, 0x80 + 20, &0u16.to_le_bytes());
+        let sections = [(".text", TEXT), (".rdata", RDATA), (".pdata", PDATA)];
+        for (i, (name, start)) in sections.into_iter().enumerate() {
+            let at = 0x80 + 24 + 40 * i;
+            put(&mut image, at, name.as_bytes());
+            let size = if name == ".pdata" { 4 * 12 } else { 0x1000 };
+            put(&mut image, at + 8, &(size as u32).to_le_bytes());
+            put(&mut image, at + 12, &(start as u32).to_le_bytes());
+        }
+        for (n, (_, string)) in METHODS.iter().enumerate() {
+            let text = RDATA + 0x100 * (n + 1);
+            put(&mut image, text, string);
+            let start = TEXT + 0x40 * n;
+            let distance = (text as i32) - (start as i32 + 0x10 + 7);
+            put(&mut image, start + 0x10, &[0x4c, 0x8d, 0x05]);
+            put(&mut image, start + 0x13, &distance.to_le_bytes());
+            let entry = PDATA + 12 * n;
+            put(&mut image, entry, &(start as u32).to_le_bytes());
+            put(&mut image, entry + 4, &(start as u32 + 0x40).to_le_bytes());
+            put(&mut image, entry + 8, &(RDATA as u32 + 0x800).to_le_bytes());
+        }
+        for (n, slot) in order.into_iter().enumerate() {
+            let method = BASE + TEXT + 0x40 * n;
+            put(&mut image, RDATA + 0x900 + 8 * slot, &method.to_le_bytes());
+        }
+        image
+    }
+
+    #[test]
+    fn the_table_is_found_by_the_strings_of_its_methods() {
+        let image = library(METHODS.map(|(slot, _)| slot));
+        assert_eq!(find_table(&image, BASE), Some(RDATA + 0x900));
+    }
+
+    #[test]
+    fn a_table_in_another_order_is_left_alone() {
+        assert_eq!(find_table(&library([1, 4, 3, 6]), BASE), None);
+        assert_eq!(find_table(&[0; 0x4000], BASE), None);
+        assert_eq!(find_table(&[], BASE), None);
+    }
+
+    /// `KOKSHA_WEBRTC_DLL=<libwebrtc.dll> cargo test --release real_library -- --ignored`: do it
+    /// after every update of `flutter_webrtc`.
+    #[test]
+    #[ignore = "needs the library of the plugin for Windows"]
+    fn the_table_is_found_in_the_real_library() {
+        let path = std::env::var_os("KOKSHA_WEBRTC_DLL").expect("KOKSHA_WEBRTC_DLL");
+        let file = std::fs::read(path).expect("the library");
+        // Lays the sections out the way Windows does.
+        let pe = u32_at(&file, 0x3c).expect("pe");
+        let mut image = vec![0; u32_at(&file, pe + 24 + 56).expect("size")];
+        put(&mut image, 0, &file[..0x400]);
+        let first = pe + 24 + u16_at(&file, pe + 20).expect("header");
+        for i in 0..u16_at(&file, pe + 6).expect("sections") {
+            let at = |field| u32_at(&file, first + 40 * i + field).expect("section");
+            let size = at(16).min(at(8));
+            put(&mut image, at(12), &file[at(20)..at(20) + size]);
+        }
+        let started = std::time::Instant::now();
+        let table = find_table(&image, BASE);
+        println!("{table:x?} in {:?}", started.elapsed());
+        assert!(table.is_some());
+    }
+}

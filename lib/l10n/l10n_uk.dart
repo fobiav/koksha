@@ -3191,7 +3191,19 @@ class L10nUk extends L10n {
   String get screenSoundWindow => 'Звук: лише цієї програми.';
 
   @override
-  String get screenSoundOnlyNote => 'Картинка не передається взагалі.';
+  String get screenModeBothShort => 'Усе';
+
+  @override
+  String get screenModeVideoShort => 'Відео';
+
+  @override
+  String get screenModeSoundShort => 'Звук';
+
+  @override
+  String get screenVideoOnlyNote => 'Глядачі не чутимуть звук комп\'ютера.';
+
+  @override
+  String get callScreenChoose => 'Виберіть екран або вікно';
 
   @override
   String get screenQualityTitle => 'Що важливіше';
@@ -3207,7 +3219,7 @@ class L10nUk extends L10n {
 
   @override
   String get screenQualitySharpNote =>
-      'Текст, код, браузер, малювання. До 1440p, до 30 кадрів, літери чіткі.';
+      'Текст, код, браузер, малювання. До 1440p, до 30 кадрів.';
 
   @override
   String get screenQualitySmoothNote => 'Ігри та відео. 1080p, 60 кадрів.';
@@ -3225,20 +3237,25 @@ class L10nUk extends L10n {
   }
 
   @override
+  String get screenCodecAuto => 'Авто';
+
+  @override
+  String get screenCodecAutoNote => 'Кодує відеокарта, а якщо не вміє, то VP9.';
+
+  @override
   String get screenCodecVp9Note =>
-      'Найкращий вибір: чітко за тієї самої швидкості.';
+      'Чітко за тієї самої швидкості, але навантажує процесор.';
 
   @override
   String get screenCodecAv1Note =>
-      'Найчіткіший, але важкий для процесора. Для потужних комп\'ютерів і карт RTX 40, RX 7000, Intel Arc.';
+      'Ще чіткіше, але сильніше навантажує процесор.';
 
   @override
   String get screenCodecH264Note =>
-      'Кодує відеокарта: найлегше для комп\'ютера, добре для ігор. Картинка трохи м\'якша.';
+      'Кодує відеокарта, якщо вміє. Картинка трохи м\'якша.';
 
   @override
-  String get screenCodecVp8Note =>
-      'Найсумісніший, але найменш чіткий. Якщо інші не працюють.';
+  String get screenCodecVp8Note => 'Найсумісніший, але найменш чіткий.';
 
   @override
   String get screenVideoPause => 'Вимкнути картинку';
