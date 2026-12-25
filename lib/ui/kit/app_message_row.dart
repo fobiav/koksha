@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,7 +55,7 @@ class AppMessageRow extends StatefulWidget {
   /// Whether this row can be selected (a call cannot, it has no tick).
   final bool selectable;
 
-  /// A button under the message seen on hover (reaction).
+  /// A button at the corner of the message under the mouse (reaction).
   final Widget? hoverAction;
 
   /// Time on the left on hover, for rows without a header.
@@ -86,24 +89,41 @@ class _AppMessageRowState extends State<AppMessageRow> {
   final _action = OverlayPortalController();
   bool _overAction = false;
   double _lift = 0;
+  double _room = 0;
+  Timer? _soon;
 
-  /// The button hangs from the bottom edge of the message on the left, where the
-  /// reaction will appear; at the bottom of the
-  /// timeline it is higher, so as not to lie on the message field.
+  /// The mouse has to stay on a message: nothing flickers while the chat is scrolled.
+  static const _pause = Duration(seconds: 1);
+
+  /// Where the middle of the button is: to the right of the corner and below it.
+  static const _beside = 10.0;
+  static const _hang = 3.0;
+
+  /// The button is at the lower right corner of the message; at the bottom of the timeline it is
+  /// higher, so as not to lie on the message field.
   void _syncAction() {
     final show = (_hover || _overAction) && !widget.selecting && widget.hoverAction != null;
-    if (show == _action.isShowing) return;
-    if (!show) return _action.hide();
+    if (!show) {
+      _soon?.cancel();
+      _soon = null;
+      if (_action.isShowing) _action.hide();
+    } else if (!_action.isShowing) {
+      _soon ??= Timer(_pause, _showAction);
+    }
+  }
+
+  void _showAction() {
+    _soon = null;
     final box = _anchor.currentContext?.findRenderObject() as RenderBox?;
     final list = Scrollable.maybeOf(context)?.context.findRenderObject() as RenderBox?;
     if (box == null) return;
     final bottom = box.localToGlobal(Offset(0, box.size.height)).dy + _hang;
-    final edge = list == null ? bottom : list.localToGlobal(Offset(0, list.size.height)).dy;
-    _lift = bottom > edge ? bottom - edge : 0;
+    final top = list == null ? 0.0 : list.localToGlobal(Offset.zero).dy;
+    final edge = list == null ? bottom : top + list.size.height;
+    _lift = math.max(0, bottom - edge);
+    _room = math.max(0, bottom - _lift - top);
     _action.show();
   }
-
-  static const _hang = 20.0;
 
   void _over({bool? row, bool? action}) {
     setState(() {
@@ -127,30 +147,39 @@ class _AppMessageRowState extends State<AppMessageRow> {
     }
   }
 
-  Widget _hanging(BuildContext context) {
-    final c = this.context.tokens.colors;
-    return Align(
-      alignment: Alignment.topLeft,
-      child: CompositedTransformFollower(
-        link: _link,
-        showWhenUnlinked: false,
-        targetAnchor: Alignment.bottomLeft,
-        followerAnchor: Alignment.bottomLeft,
-        // In a bubble, in line with its text.
-        offset: Offset(widget.style == AppMessageStyle.flat ? 0 : 8, _hang - _lift),
-        child: MouseRegion(
-          onEnter: (_) => _over(action: true),
-          onExit: (_) => _over(action: false),
-          child: Material(
-            color: c.surfaceRaised,
-            elevation: 2,
-            shape: CircleBorder(side: BorderSide(color: c.border)),
+  @override
+  void dispose() {
+    _soon?.cancel();
+    super.dispose();
+  }
+
+  Widget _hanging(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    child: CompositedTransformFollower(
+      link: _link,
+      showWhenUnlinked: false,
+      targetAnchor: Alignment.bottomRight,
+      followerAnchor: Alignment.bottomCenter,
+      offset: Offset(_beside, _hang - _lift),
+      child: MouseRegion(
+        onEnter: (_) => _over(action: true),
+        onExit: (_) => _over(action: false),
+        child: TweenAnimationBuilder(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          builder: (_, v, child) => Opacity(
+            opacity: v,
+            child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: _room),
             child: widget.hoverAction,
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

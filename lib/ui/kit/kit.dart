@@ -56,6 +56,7 @@ export 'app_progress.dart';
 export 'app_pulse.dart';
 export 'app_quality_bars.dart';
 export 'app_rack_module.dart';
+export 'app_reaction_button.dart';
 export 'app_round_button.dart';
 export 'app_safe_frame.dart';
 export 'app_scaffold.dart';

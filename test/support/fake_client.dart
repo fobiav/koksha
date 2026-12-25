@@ -370,6 +370,10 @@ class FakeClient extends Fake implements KokshaClient {
   }
 
   @override
+  Future<void> toggleReaction({required String roomId, required String eventId, required String key}) async =>
+      calls.add('react $eventId $key');
+
+  @override
   Future<FoundPage> searchEverywhere({required MessageQuery query, int? before}) async {
     calls.add('everywhere ${query.text}|${query.from ?? ''}|${query.until ?? ''}');
     final found = [

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
@@ -105,6 +106,52 @@ void main() {
     final rows = tester.widgetList<AppMessageRow>(find.byType(AppMessageRow)).toList();
     expect([for (final r in rows) (r.first, r.last)], unorderedEquals([(true, false), (false, true), (true, true)]));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the reaction at the corner: after a second on a message, opens upwards', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_dm('!a', 'Anna')]
+      ..timelines = {
+        '!a': [for (var i = 1; i <= 3; i++) message('$i', 'Anna@example.org', 'message number $i', seq: i)],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    final button = find.byType(AppReactionButton);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    // The mouse passes over the messages: nothing appears.
+    for (var i = 1; i <= 3; i++) {
+      await mouse.moveTo(tester.getCenter(find.text('message number $i', findRichText: true)));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(button, findsNothing);
+    }
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+    expect(button, findsOneWidget);
+    final bubble = tester.getRect(
+      find.ancestor(of: find.text('message number 3', findRichText: true), matching: find.byType(AppBubble)),
+    );
+    final small = tester.getRect(button);
+    expect(small.center.dx, closeTo(bubble.right + 10, 0.1));
+    expect(small.bottom, closeTo(bubble.bottom + 3, 0.1));
+
+    await mouse.moveTo(small.center);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: button, matching: find.text('🔥')), findsOneWidget);
+    final open = tester.getRect(button);
+    expect(open.bottom, closeTo(small.bottom, 0.1), reason: 'it grows upwards');
+    expect(open.height, greaterThan(100));
+    await mouse.down(small.center);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('react 3 ❤️'));
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(button, findsNothing);
   });
 
   test('links in text', () {

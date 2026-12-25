@@ -22,6 +22,7 @@ import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
 
@@ -364,6 +365,13 @@ void main() {
     await tester.pumpAndSettle();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: tester.getCenter(find.text('Me too', findRichText: true).last));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'reactsmall');
+    await mouse.moveTo(tester.getCenter(find.byType(AppReactionButton)));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     await shoot(tester, 'react');
     await mouse.removePointer();
