@@ -1,5 +1,8 @@
 // What extensions add to a chat: hints of commands and notes under messages.
 
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,14 +10,107 @@ import '../../../core/extensions/extensions.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 
-/// Commands that begin like what is typed, above the message field.
-class CommandHints extends ConsumerWidget {
+/// Commands that begin like what is typed, above the message field. One of them is marked: the
+/// arrows move the mark, Enter or Tab puts the command into the field, Escape hides the list.
+class CommandHints extends ConsumerStatefulWidget {
   const CommandHints({super.key, required this.text});
 
   final TextEditingController text;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CommandHints> createState() => CommandHintsState();
+}
+
+class CommandHintsState extends ConsumerState<CommandHints> {
+  int _marked = 0;
+  late String _typed = widget.text.text;
+
+  /// Hidden until something else is typed.
+  bool _hidden = false;
+  final _row = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.text.addListener(_onText);
+  }
+
+  @override
+  void didUpdateWidget(CommandHints oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text == widget.text) return;
+    oldWidget.text.removeListener(_onText);
+    widget.text.addListener(_onText);
+    _onText();
+  }
+
+  @override
+  void dispose() {
+    widget.text.removeListener(_onText);
+    super.dispose();
+  }
+
+  void _onText() {
+    // The cursor moves too, that is nothing new.
+    if (widget.text.text == _typed) return;
+    setState(() {
+      _typed = widget.text.text;
+      _marked = 0;
+      _hidden = false;
+    });
+  }
+
+  List<(ExtensionItem, ExtensionEntry)> _found(Iterable<ExtensionItem> running) =>
+      _hidden || !_typed.startsWith('/') || _typed.contains(RegExp(r'\s'))
+      ? const []
+      : [
+          for (final i in running)
+            for (final c in i.commands)
+              if ('/${c.id}'.startsWith(_typed)) (i, c),
+        ];
+
+  void _pick(ExtensionEntry c) {
+    final next = '/${c.id} ';
+    widget.text.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
+  /// A key pressed in the field; `true`: it was for the list.
+  bool onKey(KeyEvent e) {
+    if (e is KeyUpEvent) return false;
+    final keys = HardwareKeyboard.instance;
+    if (keys.isShiftPressed || keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) return false;
+    final found = _found(ref.read(extensionsProvider).running);
+    if (found.isEmpty) return false;
+    final marked = _marked.clamp(0, found.length - 1);
+    switch (e.logicalKey) {
+      case LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.arrowUp:
+        final by = e.logicalKey == LogicalKeyboardKey.arrowDown ? 1 : -1;
+        setState(() => _marked = (marked + by) % found.length);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final row = _row.currentContext;
+          if (row != null && row.mounted) unawaited(Scrollable.ensureVisible(row, alignment: 0.5));
+        });
+        return true;
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
+        // Typed to the end: Enter runs it.
+        if (e is! KeyDownEvent || _typed == '/${found[marked].$2.id}') return false;
+        _pick(found[marked].$2);
+        return true;
+      case LogicalKeyboardKey.tab:
+        _pick(found[marked].$2);
+        return true;
+      case LogicalKeyboardKey.escape:
+        setState(() => _hidden = true);
+        return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final running = ref.watch(
       extensionsProvider.select(
         (s) => [
@@ -23,36 +119,28 @@ class CommandHints extends ConsumerWidget {
         ],
       ),
     );
-    if (running.isEmpty) return const SizedBox.shrink();
-    return ListenableBuilder(
-      listenable: text,
-      builder: (context, _) {
-        final typed = text.text;
-        if (!typed.startsWith('/') || typed.contains(RegExp(r'\s'))) return const SizedBox.shrink();
-        final found = [
-          for (final i in running)
-            for (final c in i.commands)
-              if ('/${c.id}'.startsWith(typed)) (i, c),
-        ];
-        return Column(
+    final found = _found(running);
+    if (found.isEmpty) return const SizedBox.shrink();
+    final marked = _marked.clamp(0, found.length - 1);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 280),
+      child: SingleChildScrollView(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (i, c) in found.take(6))
+            for (final (n, (i, c)) in found.indexed)
               AppListTile(
+                key: n == marked ? _row : null,
                 dense: true,
+                selected: n == marked,
                 title: '${i.icon} /${c.id}'.trim(),
                 subtitle: c.title,
-                onTap: () {
-                  final next = '/${c.id} ';
-                  text.value = TextEditingValue(
-                    text: next,
-                    selection: TextSelection.collapsed(offset: next.length),
-                  );
-                },
+                onTap: () => _pick(c),
               ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }

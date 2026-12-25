@@ -242,7 +242,10 @@ class _ComposerState extends ConsumerState<Composer> {
     await _attachFiles([file.path]);
   }
 
+  final _hints = GlobalKey<CommandHintsState>();
+
   KeyEventResult _onKey(KeyEvent e) {
+    if (_hints.currentState?.onKey(e) ?? false) return KeyEventResult.handled;
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     final mode = ref.read(composerProvider(_roomId));
     if (e.logicalKey == LogicalKeyboardKey.escape && (mode.editing != null || mode.replyTo != null)) {
@@ -427,7 +430,7 @@ class _ComposerState extends ConsumerState<Composer> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ScheduledStrip(roomId: _roomId),
-        CommandHints(text: _text),
+        CommandHints(key: _hints, text: _text),
         if (bar != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),

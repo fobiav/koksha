@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -76,15 +77,19 @@ class ExtensionView extends StatelessWidget {
       'choice' => _choice(n, title, (v) => call('onChange', [v])),
       'input' => _Input(node: n, title: title, onCall: onCall),
       'image' => _Image(node: n),
-      'pad' => AppPad(
+      'pad' => _Dragged<Offset>(
         value: _point(n['value']),
-        aspect: _number(n['aspect']) ?? 1.4,
-        marks: [
-          for (final m in _list(n['marks']).take(50))
-            if (_point(m) case final at?)
-              if (m is Map) AppPadMark(at: at, label: _text(m['label']), icon: _text(m['icon'])),
-        ],
         onChanged: (p) => call('onMove', [p.dx, p.dy]),
+        builder: (value, move) => AppPad(
+          value: value,
+          aspect: _number(n['aspect']) ?? 1.4,
+          marks: [
+            for (final m in _list(n['marks']).take(50))
+              if (_point(m) case final at?)
+                if (m is Map) AppPadMark(at: at, label: _text(m['label']), icon: _text(m['icon'])),
+          ],
+          onChanged: move,
+        ),
       ),
       'canvas' => AppShapes(
         size: Size((_number(n['width']) ?? 300).clamp(1, 2000), (_number(n['height']) ?? 200).clamp(1, 2000)),
@@ -165,7 +170,62 @@ class ExtensionView extends StatelessWidget {
 }
 
 /// The knob follows the mouse at once, the extension answers a little later.
-class _Slider extends StatefulWidget {
+/// Something moved with the mouse. It moves at once and by itself: the extension answers later than
+/// the mouse goes on, and a mouse tells about itself up to a thousand times a second. So the
+/// extension hears about the last place only, as often as it can keep up with, and its own value
+/// counts again once the hand has stopped.
+class _Dragged<T extends Object> extends StatefulWidget {
+  const _Dragged({required this.value, required this.onChanged, required this.builder});
+
+  final T? value;
+  final ValueChanged<T> onChanged;
+  final Widget Function(T? value, ValueChanged<T> move) builder;
+
+  @override
+  State<_Dragged<T>> createState() => _DraggedState<T>();
+}
+
+class _DraggedState<T extends Object> extends State<_Dragged<T>> {
+  static const _often = Duration(milliseconds: 40);
+  static const _stopped = Duration(milliseconds: 400);
+
+  /// Where the hand has moved it.
+  T? _moved;
+
+  /// Not told yet.
+  T? _next;
+  Timer? _pause;
+  Timer? _rest;
+
+  void _move(T to) {
+    setState(() => _moved = to);
+    _next = to;
+    if (_pause == null) _tell();
+    _rest?.cancel();
+    _rest = Timer(_stopped, () => setState(() => _moved = null));
+  }
+
+  void _tell() {
+    final next = _next;
+    _next = null;
+    _pause = next == null ? null : Timer(_often, _tell);
+    if (next != null) widget.onChanged(next);
+  }
+
+  @override
+  void dispose() {
+    _pause?.cancel();
+    _rest?.cancel();
+    // The window is closed right after a move: the last place still counts.
+    if (_next case final next?) widget.onChanged(next);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_moved ?? widget.value, _move);
+}
+
+class _Slider extends StatelessWidget {
   const _Slider({required this.node, required this.title, required this.onChanged});
 
   final Map<String, dynamic> node;
@@ -173,42 +233,32 @@ class _Slider extends StatefulWidget {
   final ValueChanged<double> onChanged;
 
   @override
-  State<_Slider> createState() => _SliderState();
-}
-
-class _SliderState extends State<_Slider> {
-  double? _moved;
-
-  @override
-  void didUpdateWidget(_Slider old) {
-    super.didUpdateWidget(old);
-    if (old.node['value'] != widget.node['value']) _moved = null;
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final n = widget.node;
+    final n = node;
     final min = _number(n['min']) ?? 0;
     final max = _number(n['max']) ?? 1;
     if (max <= min) return const SizedBox.shrink();
     final step = _number(n['step']);
     final steps = step == null || step <= 0 ? null : ((max - min) / step).round().clamp(1, 1000);
-    final value = (_moved ?? _number(n['value']) ?? min).clamp(min, max);
-    final slider = AppSlider(
-      value: value,
-      min: min,
-      max: max,
-      divisions: steps,
-      label: _text(n['label'] ?? (value == value.roundToDouble() ? value.round() : value.toStringAsFixed(2))),
-      onChanged: (v) {
-        setState(() => _moved = v);
-        widget.onChanged(v);
+    final slider = _Dragged<double>(
+      value: _number(n['value']),
+      onChanged: onChanged,
+      builder: (now, move) {
+        final value = (now ?? min).clamp(min, max);
+        return AppSlider(
+          value: value,
+          min: min,
+          max: max,
+          divisions: steps,
+          label: _text(n['label'] ?? (value == value.roundToDouble() ? value.round() : value.toStringAsFixed(2))),
+          onChanged: move,
+        );
       },
     );
-    return widget.title.isEmpty
+    return title.isEmpty
         ? slider
         : AppSettingRow(
-            title: widget.title,
+            title: title,
             control: SizedBox(width: 180, child: slider),
           );
   }

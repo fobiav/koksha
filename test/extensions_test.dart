@@ -1,4 +1,4 @@
-import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
@@ -92,6 +92,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(core.calls, ['allow spy rights of Spy']);
     expect(find.text('inside'), findsOneWidget);
+  });
+
+  testWidgets('a command is chosen with the arrows', (tester) async {
+    final core = FakeExtensions([
+      fakeExtension(
+        name: 'Games',
+        commands: [for (var n = 1; n <= 12; n++) ExtensionEntry(id: 'game$n', icon: '', title: 'Game number $n')],
+      ),
+    ]);
+    await open(tester, core, const HomeScreen());
+    await tester.tap(find.text('Friends').first);
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField).last;
+    String typed() => tester.widget<TextField>(field).controller!.text;
+    String marked() => tester
+        .widget<AppListTile>(
+          find.descendant(
+            of: find.byType(CommandHints),
+            matching: find.byWidgetPredicate((w) => w is AppListTile && w.selected),
+          ),
+        )
+        .title
+        .split(' ')
+        .last;
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(field, '/');
+    await tester.pumpAndSettle();
+    expect(marked(), '/game1');
+    await press(LogicalKeyboardKey.arrowDown);
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(marked(), '/game3');
+    await press(LogicalKeyboardKey.enter);
+    expect(typed(), '/game3 ');
+    expect(core.calls, isEmpty, reason: 'chosen, not run yet');
+
+    // Up from the first goes to the last, and the list scrolls to it.
+    await tester.enterText(field, '/ga');
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.arrowUp);
+    expect(marked(), '/game12');
+    expect(find.textContaining('/game12').hitTestable(), findsOneWidget);
+    await press(LogicalKeyboardKey.tab);
+    expect(typed(), '/game12 ');
+
+    // Hidden with Escape until something else is typed.
+    await tester.enterText(field, '/game');
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.escape);
+    expect(
+      find.byType(AppListTile).evaluate().where((e) => (e.widget as AppListTile).title.contains('/game')),
+      isEmpty,
+    );
+    await tester.enterText(field, '/game4');
+    await tester.pumpAndSettle();
+    expect(marked(), '/game4');
+    // Typed to the end: Enter runs it at once.
+    await press(LogicalKeyboardKey.enter);
+    expect(core.calls, ['command games $_group game4 []']);
+  });
+
+  testWidgets('a dragged point follows the hand, the extension hears about it seldom', (tester) async {
+    final core = FakeExtensions([fakeExtension(name: 'Pad')]);
+    await open(tester, core, const ExtensionLayer());
+    Future<void> put(double x) async {
+      core.push('pad', 'window', {
+        'title': 'Pad',
+        'content': {
+          'kind': 'pad',
+          'aspect': 1.8,
+          'value': {'x': x, 'y': 0.5},
+          'onMove': {'call': 5},
+        },
+      });
+      await tester.pump();
+    }
+
+    double at() => tester.widget<AppPad>(find.byType(AppPad)).value!.dx;
+    await put(0.5);
+    final box = tester.getRect(find.byType(AppPad));
+    final hand = await tester.startGesture(box.center, kind: PointerDeviceKind.mouse);
+    for (var i = 1; i <= 100; i++) {
+      await hand.moveTo(box.center + Offset(box.width * 0.4 * i / 100, 0), timeStamp: Duration(milliseconds: i));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(at(), closeTo(0.5 + 0.4 * i / 100, 0.01), reason: 'right under the mouse');
+    }
+    expect(core.calls.length, inInclusiveRange(2, 5));
+    // A late answer about an old place does not pull it back.
+    await put(0.55);
+    expect(at(), closeTo(0.9, 0.001));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(core.calls.last, startsWith('ui pad 5 [0.9'), reason: 'the last place is always told');
+    await hand.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(at(), 0.55);
   });
 
   testWidgets('a press in a window calls the function of the extension', (tester) async {
