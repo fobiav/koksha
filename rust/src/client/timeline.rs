@@ -345,7 +345,12 @@ impl Client {
         let cached = s.timeline(room_id, before, limit)?.len() as u32;
         let mut at_start = s.kv_get(&start_key(room_id))?.is_some() || s.is_archived(room_id);
         if cached < limit && !at_start {
-            self.load_older(room_id).await?;
+            let loaded = self.load_older(room_id).await;
+            // Without the server the latest messages are still shown: what has just come must not
+            // wait for the history.
+            if before.is_some() || cached == 0 {
+                loaded?;
+            }
             at_start = s.kv_get(&start_key(room_id))?.is_some();
         }
         let (rows, queued) = {

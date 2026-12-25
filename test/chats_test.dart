@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,6 +101,95 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(AppMessageRow), findsNothing, reason: 'a deleted message leaves nothing behind');
+  });
+
+  testWidgets('a message that came while another chat was open is there on return', (tester) async {
+    RoomItem dm(String id, String name) => RoomItem(
+      canInvite: true,
+      canCreateChannels: true,
+      proposals: 0,
+      roomId: id,
+      kind: RoomKind.dm,
+      peer: '${name.toLowerCase()}@example.org',
+      title: name,
+      memberCount: 2,
+      unread: 0,
+      myRole: Role.member,
+      peerDeleted: false,
+      archived: false,
+      pinned: false,
+      muted: false,
+      markedUnread: false,
+    );
+    final client = FakeClient()
+      ..roomList = [dm('!a@example.org', 'Anna'), dm('!b@example.org', 'Boris')]
+      ..timelines['!a@example.org'] = [message(r'$1', 'anna@example.org', 'first', seq: 1)]
+      ..timelines['!b@example.org'] = [message(r'$2', 'boris@example.org', 'other', seq: 1)];
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Anna').first);
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsOneWidget);
+    await tester.tap(find.text('Boris').first);
+    await tester.pumpAndSettle();
+    expect(find.text('other'), findsOneWidget);
+
+    client.timelines['!a@example.org'] = [
+      message(r'$1', 'anna@example.org', 'first', seq: 1),
+      message(r'$3', 'anna@example.org', 'second', seq: 2),
+    ];
+    // What the core sends about one message.
+    client
+      ..push(const ClientUpdate(kind: UpdateKind.message, roomId: '!a@example.org', users: ['anna@example.org']))
+      ..push(const ClientUpdate(kind: UpdateKind.timeline, roomId: '!a@example.org', users: []))
+      ..push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anna').first);
+    await tester.pumpAndSettle();
+    expect(find.text('second'), findsOneWidget);
+  });
+
+  testWidgets('a new message is not lost by a slow or a failed reading', (tester) async {
+    const room = '!a@example.org';
+    final first = message(r'$1', 'anna@example.org', 'first', seq: 1);
+    final second = message(r'$2', 'anna@example.org', 'second', seq: 2);
+    final third = message(r'$3', 'anna@example.org', 'third', seq: 3);
+    final client = FakeClient()..timelines[room] = [first];
+    final c = await pumpWithClient(tester, client, const SizedBox());
+    c.listen(timelineProvider(room), (_, _) {});
+    List<String> shown() => [...?c.read(timelineProvider(room)).value?.items.map((i) => i.text)];
+    Future<void> tell([String? id = room]) async {
+      client.push(ClientUpdate(kind: UpdateKind.timeline, roomId: id, users: const []));
+      await tester.pump();
+    }
+
+    await tester.pump();
+    expect(shown(), ['first']);
+
+    // The first reading began before the message came and ends after it.
+    final slow = Completer<TimelinePage?>();
+    client.readTimeline = () => slow.future;
+    await tell();
+    client
+      ..readTimeline = null
+      ..timelines[room] = [first, second];
+    await tell();
+    slow.complete(TimelinePage(items: [first], hasMore: false));
+    await tester.pump();
+    expect(shown(), ['first', 'second']);
+
+    client
+      ..readTimeline = (() => throw StateError('no answer'))
+      ..timelines[room] = [first, second, third];
+    await tell();
+    expect(shown(), ['first', 'second']);
+    client.readTimeline = null;
+    await tester.pump(const Duration(seconds: 3));
+    expect(shown(), ['first', 'second', 'third']);
+
+    // The interface fell behind the core: every chat is read again.
+    client.timelines[room] = [first];
+    await tell(null);
+    expect(shown(), ['first']);
   });
 
   testWidgets('messages of others are deleted only for me', (tester) async {

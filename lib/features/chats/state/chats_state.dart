@@ -1,9 +1,12 @@
 // State of the "Chats" section: the room list, the timeline of the open chat,
 // who is typing, reply and edit in the message field.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/accounts/accounts.dart';
+import '../../../core/log.dart';
 import '../../../core/messaging/messaging.dart';
 
 /// Chat list (from the local database, updated by events).
@@ -47,6 +50,10 @@ class TimelineState {
   );
 }
 
+/// How long to wait before reading the timeline again after an error: longer
+/// with every error in a row.
+Duration _retryAfter(int errors) => Duration(seconds: 1 << errors.clamp(1, 6));
+
 class TimelineController extends AsyncNotifier<TimelineState> {
   TimelineController(this.roomId);
 
@@ -57,7 +64,9 @@ class TimelineController extends AsyncNotifier<TimelineState> {
   @override
   Future<TimelineState> build() async {
     final c = ref.watch(clientProvider);
-    listenUpdates(ref, (u) => u.kind == UpdateKind.timeline && u.roomId == roomId, (_) => reload());
+    // Without a room: some updates were lost, any chat could have changed.
+    listenUpdates(ref, (u) => u.kind == UpdateKind.timeline && (u.roomId ?? roomId) == roomId, (_) => reload());
+    ref.onDispose(() => _retry?.cancel());
     // `reload` reads only the latest page, the deleted message may be above it.
     listenUpdates(ref, (u) => u.kind == UpdateKind.messageDeleted && u.roomId == roomId, (u) {
       _drop({...?u.body?.split('\n')});
@@ -87,22 +96,51 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     }
   }
 
+  Future<void>? _reloading;
+  bool _changed = false;
+  Timer? _retry;
+  int _errors = 0;
+
   /// Read the latest page again, keeping the earlier events already loaded.
-  Future<void> reload() async {
-    final c = _client;
-    if (c == null) return;
+  ///
+  /// One reading at a time: an answer that is older but came later would hide a
+  /// new message. A change during the reading is read right after it.
+  Future<void> reload() {
+    _changed = true;
+    return _reloading ??= _readChanges().whenComplete(() => _reloading = null);
+  }
+
+  Future<void> _readChanges() async {
+    // The first page is being read: it would overwrite what is read here.
     try {
-      final page = await c.timeline(roomId: roomId);
-      final cur = state.value ?? const TimelineState();
-      final firstNew = page.items.where((i) => i.state == SendState.sent).firstOrNull?.seq;
-      final older = firstNew == null
-          ? const <TimelineItem>[]
-          : cur.items.where((i) => i.state == SendState.sent && i.seq < firstNew).toList();
-      state = AsyncData(cur.copyWith(items: [...older, ...page.items], hasMore: older.isEmpty ? page.hasMore : null));
+      await future;
     } catch (_) {
-      // The next successful load will show the state; the timeline is not
-      // cleared.
+      // Read below.
     }
+    while (_changed && ref.mounted) {
+      _changed = false;
+      final c = _client;
+      if (c == null) return;
+      _retry?.cancel();
+      try {
+        final page = await c.timeline(roomId: roomId);
+        _errors = 0;
+        if (ref.mounted) _take(page);
+      } catch (e) {
+        // What is on the screen stays, the message is not forgotten.
+        appLog.add('Timeline', 'not read: $e');
+        if (ref.mounted) _retry = Timer(_retryAfter(++_errors), reload);
+      }
+    }
+  }
+
+  void _take(TimelinePage page) {
+    final cur = state.value ?? const TimelineState();
+    final firstNew = page.items.where((i) => i.state == SendState.sent).firstOrNull?.seq;
+    final older = firstNew == null
+        ? const <TimelineItem>[]
+        : cur.items.where((i) => i.state == SendState.sent && i.seq < firstNew).toList();
+    state = AsyncData(cur.copyWith(items: [...older, ...page.items], hasMore: older.isEmpty ? page.hasMore : null));
   }
 
   /// Load earlier events.
