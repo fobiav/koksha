@@ -23,6 +23,22 @@ void flashWindow() => RustLib.instance.api.crateApiAppFlashWindow();
 bool mouseOverMaximizeButton() =>
     RustLib.instance.api.crateApiAppMouseOverMaximizeButton();
 
-/// The system draws the shadow of a window without a system frame (Windows). `window`: its HWND.
-void systemWindowShadow({required PlatformInt64 window}) =>
-    RustLib.instance.api.crateApiAppSystemWindowShadow(window: window);
+/// Prepares a window for a title bar drawn by the app (Windows). `window`: its HWND. `whole`: it has
+/// no title bar at all.
+void ownWindowFrame({required PlatformInt64 window, required bool whole}) =>
+    RustLib.instance.api.crateApiAppOwnWindowFrame(
+      window: window,
+      whole: whole,
+    );
+
+/// A part of the title bar by which the system moves the window, in pixels of the content: left,
+/// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.
+void windowTitleArea({
+  required PlatformInt64 window,
+  required PlatformInt64 key,
+  Int32List? area,
+}) => RustLib.instance.api.crateApiAppWindowTitleArea(
+  window: window,
+  key: key,
+  area: area,
+);

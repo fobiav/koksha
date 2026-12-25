@@ -34,6 +34,7 @@ pub mod e2ee;
 pub mod encoder;
 pub mod error;
 pub mod ext;
+pub mod frame;
 pub mod host;
 pub mod input;
 // Bridge code, created by `flutter_rust_bridge_codegen generate`; do not edit by hand.

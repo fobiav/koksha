@@ -1,0 +1,43 @@
+name: tmp5
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp5.yml']
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          shared-key: tmp5
+          cache-on-failure: true
+      - run: flutter build windows --release -t tool/tmp/win_smoke.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke
+          path: build/windows/x64/runner/Release
+  look:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: smoke
+          path: smoke
+      - shell: powershell
+        run: tool/tmp/frame.ps1 -Smoke "$PWD\smoke\koksha.exe"
