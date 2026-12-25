@@ -5215,6 +5215,9 @@ class L10nDe extends L10n {
       'Der Server ist dafür zu alt. Aktualisiere ihn zuerst.';
 
   @override
+  String get callToGrid => 'Zu den anderen verkleinern';
+
+  @override
   String get callSideBySide => 'Nebeneinander';
 
   @override

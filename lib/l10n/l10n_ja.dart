@@ -5060,6 +5060,9 @@ class L10nJa extends L10n {
   String get accountDeleteOld => 'サーバーが古いため対応していません。先に更新してください。';
 
   @override
+  String get callToGrid => '小さくして並べる';
+
+  @override
   String get callSideBySide => '並べて表示';
 
   @override

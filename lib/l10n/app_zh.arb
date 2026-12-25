@@ -1530,6 +1530,7 @@
   "accountDeleteErase": "同时为所有人清除我的全部消息和文件",
   "accountDeleteEraseHint": "否则它们会以“已注销账号”的名义保留。当前离线的服务器会在恢复后执行。他人已保存到电脑的内容不受影响。",
   "accountDeleteOld": "服务器版本过旧，不支持此操作。请先更新。",
+  "callToGrid": "缩小到网格",
   "callSideBySide": "并排显示",
   "callStripHide": "隐藏其他",
   "callStripShow": "显示其他",

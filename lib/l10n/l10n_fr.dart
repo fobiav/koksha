@@ -5221,6 +5221,9 @@ class L10nFr extends L10n {
       'Le serveur est trop ancien. Mettez-le d’abord à jour.';
 
   @override
+  String get callToGrid => 'Réduire parmi les autres';
+
+  @override
   String get callSideBySide => 'Côte à côte';
 
   @override

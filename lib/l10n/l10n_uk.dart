@@ -5183,6 +5183,9 @@ class L10nUk extends L10n {
       'Сервер застарий і цього не вміє. Спочатку оновіть його.';
 
   @override
+  String get callToGrid => 'Згорнути до інших';
+
+  @override
   String get callSideBySide => 'Показати поруч';
 
   @override

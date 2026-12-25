@@ -9297,6 +9297,12 @@ abstract class L10n {
   /// **'The server is too old for this. Update it first.'**
   String get accountDeleteOld;
 
+  /// Button of the large stream in a call: makes it a tile among people
+  ///
+  /// In en, this message translates to:
+  /// **'Shrink into the grid'**
+  String get callToGrid;
+
   /// No description provided for @callSideBySide.
   ///
   /// In en, this message translates to:

@@ -5201,6 +5201,9 @@ class L10nEs extends L10n {
       'El servidor es demasiado antiguo. Actualízalo primero.';
 
   @override
+  String get callToGrid => 'Reducir junto a los demás';
+
+  @override
   String get callSideBySide => 'Lado a lado';
 
   @override

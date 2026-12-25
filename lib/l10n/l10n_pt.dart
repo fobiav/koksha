@@ -5193,6 +5193,9 @@ class L10nPt extends L10n {
       'O servidor é muito antigo. Atualize-o primeiro.';
 
   @override
+  String get callToGrid => 'Reduzir junto aos outros';
+
+  @override
   String get callSideBySide => 'Lado a lado';
 
   @override
