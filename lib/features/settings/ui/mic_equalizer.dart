@@ -94,12 +94,12 @@ class _MicEqualizerState extends ConsumerState<MicEqualizer> {
           AppText.caption(l.micEqHint)
         else
           Row(
+            spacing: 8,
             children: [
               AppText.caption(
                 '${l.hertz(point.hz.round().toString())}, '
                 '${l.decibels('${point.gain > 0 ? '+' : ''}${point.gain.toStringAsFixed(1)}')}',
               ),
-              const AppGap.m(),
               AppText.caption(l.micEqWidth),
               Expanded(
                 child: AppSlider(

@@ -34,9 +34,14 @@ void ownWindowFrame({required PlatformInt64 window, required bool whole}) =>
       whole: whole,
     );
 
-/// Only what is drawn in the window is seen, everything else is what lies behind it.
+/// Only what is drawn in the window is seen, everything else is what lies behind it. The window
+/// itself is not seen until [`cloak_window`].
 void clearWindow({required PlatformInt64 window}) =>
     RustLib.instance.api.crateApiAppClearWindow(window: window);
+
+/// A window made by [`clear_window`] is on the screen only after this.
+void cloakWindow({required PlatformInt64 window, required bool on_}) =>
+    RustLib.instance.api.crateApiAppCloakWindow(window: window, on_: on_);
 
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,
 /// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.

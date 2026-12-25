@@ -134,6 +134,7 @@ class AppCropper extends StatelessWidget {
               ),
               const AppGap.s(),
               Row(
+                spacing: 8,
                 children: [
                   const AppIcon(AppIcons.search, size: 16, tone: AppIconTone.muted),
                   Expanded(

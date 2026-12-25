@@ -148,6 +148,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                       child: IconTheme.merge(
                         data: const IconThemeData(color: Colors.white),
                         child: Row(
+                          spacing: 8,
                           children: [
                             AppIconButton(
                               icon: w.playing ? AppIcons.pause : AppIcons.play,
@@ -185,7 +186,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                 ),
                 if (video.maxWidth <= _wide && (_volumeHover || _held))
                   Positioned(
-                    right: 4 + (w.onExpand == null ? 0 : button),
+                    right: 4 + (w.onExpand == null ? 0 : button + 8),
                     bottom: volumeBottom,
                     width: button,
                     height: max(40, min(110, video.maxHeight - volumeBottom - 4)),
@@ -201,7 +202,10 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                             color: Colors.black.withValues(alpha: 0.7),
                             borderRadius: BorderRadius.circular(t.radii.s),
                           ),
-                          child: RotatedBox(quarterTurns: 3, child: _volume()),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: RotatedBox(quarterTurns: 3, child: _volume()),
+                          ),
                         ),
                       ),
                     ),

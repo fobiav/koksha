@@ -93,8 +93,13 @@ Future<void> _run(ProviderContainer c) async {
     await _pause(8000);
     _check('$n: notifications go away by themselves', views() == 1 && opened(popup) == null);
   }
+  // The main window comes back while a notification hangs.
+  popups.add(payload: '!Anna', address: '', title: 'Anna', text: 'Still here');
+  await _pause(2000);
   main?.show();
+  main?.focus();
   await _pause();
+  _check('notifications go away when the app is in front', views() == 1 && opened(popup) == null);
 
   windows.open(chat, 'Chat');
   await _pause();

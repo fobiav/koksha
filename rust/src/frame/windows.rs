@@ -3,9 +3,9 @@ use std::cell::{Cell, RefCell};
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMNCRP_DISABLED, DWMNCRP_ENABLED,
-    DWMNCRP_USEWINDOWSTYLE, DWMWA_NCRENDERING_POLICY, DWMWA_WINDOW_CORNER_PREFERENCE,
-    DWMWCP_DONOTROUND, DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea,
-    DwmSetWindowAttribute,
+    DWMNCRP_USEWINDOWSTYLE, DWMWA_CLOAK, DWMWA_NCRENDERING_POLICY, DWMWA_TRANSITIONS_FORCEDISABLED,
+    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWINDOWATTRIBUTE,
+    DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, CreateRectRgn, DeleteObject, GetMonitorInfoW, GetWindowRgnBox,
@@ -30,7 +30,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_SETTEXT, WM_SHOWWINDOW, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING, WNDPROC,
     WS_CAPTION, WS_THICKFRAME,
 };
-use windows::core::{PCWSTR, w};
+use windows::core::{BOOL, PCWSTR, w};
 
 use super::shadow::{EDGE_OUTSIDE, Shadow};
 use super::{Area, Place, edge};
@@ -78,6 +78,9 @@ fn frame_of(hwnd: HWND) -> Option<&'static Frame> {
 /// that; the area to blur is empty.
 pub fn clear(window: i64) {
     let hwnd = handle(window);
+    // Neither how the window opens nor how it closes is shown: without its content it is a white box.
+    cloak(window, true);
+    flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, true);
     // SAFETY: as in `own`; the region is ours and lives until it is deleted here.
     unsafe {
         let nowhere = CreateRectRgn(0, 0, -1, -1);
@@ -103,6 +106,24 @@ pub fn clear(window: i64) {
             DWMWA_WINDOW_CORNER_PREFERENCE,
             std::ptr::from_ref(&corners).cast(),
             size_of_val(&corners) as u32,
+        );
+    }
+}
+
+/// A cloaked window works as usual, only it is not on the screen.
+pub fn cloak(window: i64, on: bool) {
+    flag(handle(window), DWMWA_CLOAK, on);
+}
+
+fn flag(hwnd: HWND, what: DWMWINDOWATTRIBUTE, on: bool) {
+    let on = BOOL::from(on);
+    // SAFETY: a setting of our own window, a closed one is refused; the value lives during the call.
+    unsafe {
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            what,
+            std::ptr::from_ref(&on).cast(),
+            size_of_val(&on) as u32,
         );
     }
 }

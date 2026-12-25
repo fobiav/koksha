@@ -322,3 +322,38 @@ Set<String> auditTexts(WidgetTester tester) {
   }
   return problems;
 }
+
+/// Sliders: beside them, texts, icons and buttons keep at least 8 away along the line and never lie
+/// on the thumb.
+Set<String> auditSliders(WidgetTester tester) {
+  final problems = <String>{};
+  Rect rect(RenderBox b) => MatrixUtils.transformRect(b.getTransformTo(null), Offset.zero & b.size);
+  for (final e in find.byType(AppSlider).hitTestable().evaluate()) {
+    final slider = e.renderObject! as RenderBox;
+    final r = rect(slider);
+    final row = e.findAncestorWidgetOfExactType<Row>();
+    if (row == null) continue;
+    Element? holder;
+    e.visitAncestorElements((a) {
+      holder = a;
+      return a.widget != row;
+    });
+    void visit(Element n) {
+      if (n == e) return;
+      final o = n.renderObject;
+      final solid =
+          n.widget is AppIconButton || n.widget is AppIcon || (o is RenderParagraph && n is RenderObjectElement);
+      if (solid && o is RenderBox && o.hasSize && !o.size.isEmpty) {
+        final other = rect(o);
+        final level = other.top < r.bottom && other.bottom > r.top;
+        final gap = max(other.left - r.right, r.left - other.right);
+        if (level && gap < 7.9) problems.add('${gap.toStringAsFixed(1)} between a slider and ${n.widget.runtimeType}');
+        return;
+      }
+      n.visitChildren(visit);
+    }
+
+    holder!.visitChildren(visit);
+  }
+  return problems;
+}

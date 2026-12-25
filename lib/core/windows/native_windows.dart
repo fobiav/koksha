@@ -18,7 +18,8 @@ import 'package:window_manager/windowing.dart';
 
 import '../log.dart';
 import '../platform.dart';
-import '../rust/bridge/api/app.dart' show clearWindow, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
+import '../rust/bridge/api/app.dart'
+    show clearWindow, cloakWindow, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -49,7 +50,9 @@ class FlutterWindowBackend implements WindowBackend {
         if (!controller.isDestroyed) _apply(native, options);
       });
       Timer(_shownIn, () {
-        if (controller.isDestroyed || native.isVisible) return;
+        if (controller.isDestroyed) return;
+        if (options.clear && isWindows) cloakWindow(window: _handle(native), on_: false);
+        if (native.isVisible) return;
         appLog.add('Windows', 'a separate window was not shown by itself');
         native.show();
       });
@@ -58,6 +61,7 @@ class FlutterWindowBackend implements WindowBackend {
       controller,
       options.frameless || native == null || !isWindows ? null : _Frame(native),
       edge: options.clear ? 0 : 20,
+      clear: options.clear && isWindows,
     );
   }
 }
@@ -111,9 +115,12 @@ class _Delegate with fw.WindowControllerDelegate {
 }
 
 class _FlutterWindow implements NativeWindow {
-  _FlutterWindow(this._c, this.frame, {required this.edge});
+  _FlutterWindow(this._c, this.frame, {required this.edge, required this.clear});
 
   final fw.WindowController _c;
+
+  /// See-through: on the screen only while there is something in it.
+  final bool clear;
 
   /// Between the window in the corner and the edges of the screen.
   final double edge;
@@ -140,7 +147,13 @@ class _FlutterWindow implements NativeWindow {
   @override
   void close() {
     frame?.dispose();
+    _cloak(true);
     _c.destroy();
+  }
+
+  void _cloak(bool on) {
+    final w = _c.isDestroyed || !clear ? null : nativeWindowOf(_c);
+    if (w != null) cloakWindow(window: _handle(w), on_: on);
   }
 
   @override
@@ -161,10 +174,44 @@ class _FlutterWindow implements NativeWindow {
   void startDragging() => nativeWindowOf(_c)?.startDragging();
 
   @override
-  Widget view(Widget child) => fw.Window(key: ObjectKey(_c), controller: _c, child: child);
+  Widget view(Widget child) => fw.Window(
+    key: ObjectKey(_c),
+    controller: _c,
+    child: clear ? _Drawn(onDrawn: () => _cloak(false), child: child) : child,
+  );
 
   @override
   Widget resizeArea(Widget child) => isWindows ? child : wm.DragToResizeArea(window: nativeWindowOf(_c), child: child);
+}
+
+/// Says when the first frame with [child] has been drawn.
+class _Drawn extends StatefulWidget {
+  const _Drawn({required this.onDrawn, required this.child});
+
+  final VoidCallback onDrawn;
+  final Widget child;
+
+  @override
+  State<_Drawn> createState() => _DrawnState();
+}
+
+class _DrawnState extends State<_Drawn> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_wait());
+  }
+
+  Future<void> _wait() async {
+    // The end of the next frame: this one is on the screen by then.
+    for (var i = 0; i < 2; i++) {
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    if (mounted) widget.onDrawn();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 wm.Window? _main;

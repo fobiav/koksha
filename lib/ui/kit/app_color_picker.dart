@@ -76,6 +76,7 @@ class _AppColorPickerState extends State<AppColorPicker> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     Widget slider(String label, double value, double max, HSVColor Function(double) apply) => Row(
+      spacing: t.space.s,
       children: [
         SizedBox(width: 96, child: AppText.caption(label)),
         Expanded(

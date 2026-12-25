@@ -26,7 +26,8 @@ import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/app_video_tile.dart';
-import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
+import 'package:koksha/ui/kit/kit.dart'
+    show AppChatRow, AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
 import 'package:koksha/ui/theme/themes.dart';
 
 import '../test/support/fake_client.dart';
@@ -367,6 +368,7 @@ void main() {
     auditIcons(tester).forEach(_uneven.add);
     auditPresses(tester).forEach(_uneven.add);
     auditGaps(tester).forEach((p) => _uneven.add('$name: $p'));
+    auditSliders(tester).forEach((p) => _uneven.add('$name: $p'));
     auditTexts(tester).forEach((p) => _uneven.add('$name: $p'));
     final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
     await tester.runAsync(() async {
@@ -437,8 +439,23 @@ void main() {
     client.push(const ClientUpdate(kind: UpdateKind.pins, roomId: '!g', users: []));
     await tester.pumpAndSettle();
     await shoot(tester, 'pins');
+    // What lights up beside something lit, in the list, in the header and in a menu.
+    final hand = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await hand.addPointer(location: Offset.zero);
+    Future<void> point(Finder at, String name) async {
+      await hand.moveTo(tester.getCenter(at));
+      await tester.pumpAndSettle();
+      await shoot(tester, name);
+    }
+
+    final rows = find.byType(AppChatRow);
+    final here = rows.evaluate().toList().indexWhere((e) => (e.widget as AppChatRow).selected);
+    await point(rows.at(here == 0 ? 1 : here - 1), 'hoverchat');
+    await point(find.text('Friends').last, 'hoverheader');
     await tap(find.text('I can after nine', findRichText: true).last, buttons: 2);
     await shoot(tester, 'msgmenu');
+    await point(find.text(_t('Select')), 'hovermenu');
+    await hand.removePointer();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

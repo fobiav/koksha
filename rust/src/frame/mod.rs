@@ -88,6 +88,11 @@ pub fn clear(window: i64) {
     imp::clear(window);
 }
 
+/// Hides a window without the system knowing it as hidden.
+pub fn cloak(window: i64, on: bool) {
+    imp::cloak(window, on);
+}
+
 /// A part of the title bar by which the window is dragged, in pixels of the content; `None` when it
 /// is gone. `key` tells the parts of one window apart.
 pub fn title(window: i64, key: i64, area: Option<Area>) {
@@ -106,6 +111,8 @@ mod imp {
     pub fn own(_window: i64, _whole: bool) {}
 
     pub fn clear(_window: i64) {}
+
+    pub fn cloak(_window: i64, _on: bool) {}
 
     pub fn title(_window: i64, _key: i64, _area: Option<super::Area>) {}
 }

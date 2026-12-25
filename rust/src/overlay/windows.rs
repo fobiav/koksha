@@ -92,10 +92,12 @@ fn run(first: Scene, rx: &mpsc::Receiver<Scene>) {
     let mut empty = true;
     let mut drawn: Option<POINT> = None;
     let mut looked: Option<Instant> = None;
+    let mut shown = false;
     loop {
         pump();
         // Every patch is only a part of the picture, none may be skipped.
         let mut dirty: Option<RECT> = None;
+        let mut fresh = false;
         for scene in next.drain(..) {
             let l = scene.layer;
             if canvas.as_ref().is_none_or(|c| c.size != l.size) {
@@ -126,7 +128,8 @@ fn run(first: Scene, rx: &mpsc::Receiver<Scene>) {
                 };
             }
             if drawn.is_none() {
-                c.show(hwnd, None);
+                fresh = true;
+                looked = None;
             } else if dirty.is_some() {
                 c.show(hwnd, dirty.as_ref());
             }
@@ -142,6 +145,14 @@ fn run(first: Scene, rx: &mpsc::Receiver<Scene>) {
                 EXCLUDED.store(ok, Ordering::Relaxed);
                 let _ = ShowWindow(hwnd, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE });
             }
+            // A hidden window keeps nothing of what is put into it; the size could have changed too.
+            if visible
+                && (!shown || fresh)
+                && let Some(c) = &canvas
+            {
+                c.show(hwnd, None);
+            }
+            shown = visible;
             if visible {
                 raise(hwnd, &target);
             }
