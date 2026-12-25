@@ -115,6 +115,15 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
         AppTileTool(icon: AppIcons.newWindow, tooltip: l.windowOpenStream, onPressed: popOut),
         AppTileTool(icon: AppIcons.miniWindow, tooltip: l.windowOpenMini, onPressed: () => popOut(mini: true)),
       ],
+      if (target.screen && !mine && (p?.screenSound ?? false))
+        AppTileTool(
+          icon: AppIcons.headphones,
+          tooltip: l.callSoundOnly,
+          onPressed: () {
+            close();
+            ref.read(activeCallProvider.notifier).watchScreen(target.identity, ScreenWatch.sound);
+          },
+        ),
       AppTileTool(icon: AppIcons.close, tooltip: l.callFullscreenExit, onPressed: close),
     ];
     Future<void> menu(Offset at) async {

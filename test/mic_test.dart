@@ -177,7 +177,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
       ],
     );
     await tester.tap(find.text('Voice and microphone'));
@@ -224,7 +224,7 @@ void main() {
     expect(mic.attached, 1);
     expect(c.read(activeCallProvider)?.micOn, isTrue);
 
-    c.read(micListeningProvider.notifier).set(true);
+    c.read(micListeningProvider.notifier).set(MicListen.alone);
     await Future<void>.delayed(Duration.zero);
     expect(mic.listening, isTrue);
     expect(c.read(activeCallProvider)?.micOn, isFalse);
@@ -233,11 +233,22 @@ void main() {
     c.read(selfAudioProvider.notifier).toggleMic();
     await Future<void>.delayed(Duration.zero);
     expect((mic.listening, c.read(activeCallProvider)?.micOn), (false, true));
-    c.read(micListeningProvider.notifier).set(true);
+    c.read(micListeningProvider.notifier).set(MicListen.alone);
     await Future<void>.delayed(Duration.zero);
-    c.read(micListeningProvider.notifier).set(false);
+    c.read(micListeningProvider.notifier).set(MicListen.off);
     await Future<void>.delayed(Duration.zero);
     expect(c.read(activeCallProvider)?.micOn, isTrue);
+
+    // Monitoring: the call goes on hearing me.
+    c.read(micListeningProvider.notifier).set(MicListen.live);
+    await Future<void>.delayed(Duration.zero);
+    expect((mic.listening, c.read(activeCallProvider)?.micOn), (true, true));
+    c.read(selfAudioProvider.notifier).toggleMic();
+    await Future<void>.delayed(Duration.zero);
+    expect((mic.listening, c.read(activeCallProvider)?.micOn), (true, false));
+    c.read(selfAudioProvider.notifier).toggleMic();
+    c.read(micListeningProvider.notifier).set(MicListen.off);
+    await Future<void>.delayed(Duration.zero);
   });
 
   testWidgets('equalizer: live sound, a point is added, dragged and removed', (tester) async {
@@ -249,7 +260,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
       ],
     );
     await tester.tap(find.text('Voice and microphone'));
@@ -380,7 +391,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
         dataDirProvider.overrideWith((ref) async => '/data'),
       ],
     );
@@ -401,9 +412,9 @@ void main() {
     expect(working(), [micLowCutSetting], reason: 'on by default');
     Finder power(String module) =>
         find.descendant(of: find.widgetWithText(AppRackModule, module), matching: find.byIcon(AppIcons.power));
-    await _press(tester, power('Low-frequency filter'));
+    await _press(tester, power('Low-frequency suppression'));
     expect(working(), isEmpty);
-    await _press(tester, power('Low-frequency filter'));
+    await _press(tester, power('Low-frequency suppression'));
     expect(working(), [micLowCutSetting]);
     expect(store.valueOf(voiceRackSetting), isFalse, reason: 'the low cut works without the rack');
     await _press(tester, power('Compressor'));
@@ -464,9 +475,9 @@ void main() {
     await _press(tester, find.text('Record a sample'));
     await _press(tester, find.text('Play my sample'));
     expect(mic.playing, mic.kept.single.$1);
-    c.read(micListeningProvider.notifier).set(true);
+    c.read(micListeningProvider.notifier).set(MicListen.alone);
     expect(mic.playing, isNull, reason: 'either the sample or the own voice is heard');
-    c.read(micListeningProvider.notifier).set(false);
+    c.read(micListeningProvider.notifier).set(MicListen.off);
     await tester.pump();
     await _press(tester, find.text('Play my sample'));
 
@@ -484,7 +495,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
       ],
     );
     await tester.tap(find.text('Voice and microphone'));
@@ -495,7 +506,7 @@ void main() {
     expect(meter().level, closeTo(0.5, 0.001));
     expect(meter().mark, isNull);
     // The basic settings are few, the rest is folded.
-    for (final label in ['Automatic gain', 'Remove mouse and keyboard clicks', 'Low-frequency filter']) {
+    for (final label in ['Automatic gain', 'Remove mouse and keyboard clicks', 'Low-frequency suppression']) {
       expect(find.text(label, skipOffstage: false), findsOneWidget);
     }
     for (final label in ['MICROPHONE GAIN', 'Call sounds', 'Process the voice']) {

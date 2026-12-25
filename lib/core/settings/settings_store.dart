@@ -86,13 +86,14 @@ final settingsProvider = NotifierProvider<SettingsStore, Map<String, String>>(Se
 
 /// The value of one setting with a subscription to changes.
 T watchSetting<T extends Object>(WidgetRef ref, Setting<T> s) {
-  ref.watch(settingsProvider);
+  ref.watch(settingsProvider.select((all) => all[s.key]));
   return ref.read(settingsProvider.notifier).valueOf(s);
 }
 
-/// The same for providers and services.
+/// The same for providers and services. Other settings do not wake them up: a dragged slider must not
+/// restart what has nothing to do with it.
 T readSetting<T extends Object>(Ref ref, Setting<T> s) {
-  ref.watch(settingsProvider);
+  ref.watch(settingsProvider.select((all) => all[s.key]));
   return ref.read(settingsProvider.notifier).valueOf(s);
 }
 
@@ -119,6 +120,8 @@ class LayoutSize extends Notifier<double> {
     final next = _dragged = (_dragged ?? from ?? state) + delta;
     state = next.clamp(min, max);
   }
+
+  void set(double value) => state = value.clamp(min, max);
 
   /// The mouse was released: remember.
   void save() {

@@ -7,6 +7,7 @@ import 'app_icon.dart';
 import 'app_idle.dart';
 import 'app_long_press.dart';
 import 'app_quality_bars.dart';
+import 'middle.dart';
 
 /// A button on a call tile (seen on hover).
 class AppTileTool {
@@ -108,7 +109,7 @@ class AppVideoTile extends StatefulWidget {
   State<AppVideoTile> createState() => _AppVideoTileState();
 }
 
-/// Colours of the call stage: it is dark in any theme.
+/// Names and buttons lie over a picture of any colour.
 const _onStage = Color(0xFFFFFFFF);
 const _shade = Color(0xAA000000);
 
@@ -125,7 +126,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
     final hover = _hover && shown;
     final gap = w.small ? 4.0 : 8.0;
     final tile = Container(
-      decoration: BoxDecoration(color: w.video == null ? c.surface : const Color(0xFF000000), borderRadius: radius),
+      decoration: BoxDecoration(color: w.video == null ? c.stageTile : const Color(0xFF000000), borderRadius: radius),
       foregroundDecoration: BoxDecoration(
         borderRadius: radius,
         border: Border.all(color: c.success.withValues(alpha: w.speaking ? 1 : 0), width: 3),
@@ -152,11 +153,16 @@ class _AppVideoTileState extends State<AppVideoTile> {
                         w.action ??
                         LayoutBuilder(
                           builder: (context, box) {
+                            final side = box.biggest.shortestSide;
+                            // A stream is not a person: its icon.
+                            if (w.icon case final icon? when w.around == null) {
+                              return Icon(icon, size: (side * 0.3).clamp(20, 56).roundToDouble(), color: c.textMuted);
+                            }
                             final avatar = AppAvatar(
                               name: w.name,
                               seed: w.seed,
                               image: w.image,
-                              size: (box.biggest.shortestSide * 0.46).clamp(24, 80).toDouble(),
+                              size: (side * 0.46).clamp(24, 80).roundToDouble(),
                             );
                             return w.around?.call(avatar) ?? avatar;
                           },
@@ -187,7 +193,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
                         children: [
                           if (w.icon != null) Icon(w.icon, size: 14, color: _onStage),
                           Flexible(
-                            child: Text(
+                            child: AppLine(
                               w.name,
                               style: t.text.caption.copyWith(color: _onStage),
                               maxLines: 1,
@@ -213,7 +219,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(6)),
-                  child: Text(w.note!, style: t.text.caption.copyWith(color: _onStage)),
+                  child: AppLine(w.note!, style: t.text.caption.copyWith(color: _onStage)),
                 ),
               ),
             ),
@@ -244,7 +250,9 @@ class _AppVideoTileState extends State<AppVideoTile> {
       ),
     );
     return MouseRegion(
-      cursor: w.onTap != null || w.onMenu != null ? SystemMouseCursors.click : MouseCursor.defer,
+      cursor: w.onTap != null || (w.onMenu != null && w.video == null && w.action == null)
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: tile,
@@ -256,29 +264,24 @@ class _AppVideoTileState extends State<AppVideoTile> {
 
   Widget _tool(AppTileTool x) => Builder(builder: (context) => _toolButton(context, x));
 
-  Widget _toolButton(BuildContext context, AppTileTool x) => Tooltip(
-    message: x.tooltip,
-    child: Material(
-      type: MaterialType.transparency,
-      child: AppInk(
-        borderRadius: BorderRadius.circular(6),
-        onTap: switch (x.onMenu) {
-          final menu? => () {
-            final box = context.findRenderObject()! as RenderBox;
-            menu(box.localToGlobal(Offset(0, box.size.height + 4)));
-          },
-          null => x.onPressed,
-        },
-        child: SizedBox.square(
-          dimension: 30,
-          child: Icon(
-            x.icon,
-            size: 18,
-            color: x.active
-                ? context.tokens.colors.accent
-                : _onStage.withValues(alpha: x.onPressed == null && x.onMenu == null ? 0.5 : 1),
-          ),
-        ),
+  Widget _toolButton(BuildContext context, AppTileTool x) => AppInk(
+    borderRadius: BorderRadius.circular(6),
+    tooltip: x.tooltip,
+    onTap: switch (x.onMenu) {
+      final menu? => () {
+        final box = context.findRenderObject()! as RenderBox;
+        menu(box.localToGlobal(Offset(0, box.size.height + 4)));
+      },
+      null => x.onPressed,
+    },
+    child: SizedBox.square(
+      dimension: 30,
+      child: Icon(
+        x.icon,
+        size: 18,
+        color: x.active
+            ? context.tokens.colors.accent
+            : _onStage.withValues(alpha: x.onPressed == null && x.onMenu == null ? 0.5 : 1),
       ),
     ),
   );

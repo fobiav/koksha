@@ -18,6 +18,8 @@ mod format;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod noise;
 #[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) mod place;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod sample;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod spectrum;
@@ -70,7 +72,7 @@ pub fn auto_gain_db() -> f32 {
 pub fn set_auto_gain_db(db: f32) {
     AUTO_DB.store(db.to_bits(), Ordering::Relaxed);
     #[cfg(windows)]
-    windows::reset_chain();
+    windows::set_auto_gain_db(db);
 }
 
 /// The automatic gain for a voice measured by [`measure_voice`], dB.

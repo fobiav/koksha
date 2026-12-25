@@ -242,7 +242,9 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
         FutureBuilder<File>(
           future: _image,
           builder: (context, snap) => switch (snap) {
-            AsyncSnapshot(:final data?) => AppHover(
+            // No light under the mouse: a picture is seen as it is.
+            AsyncSnapshot(:final data?) => MouseRegion(
+              cursor: SystemMouseCursors.click,
               child: GestureDetector(
                 onTap: () => openGallery(context, ref, widget.roomId, a),
                 onSecondaryTapUp: _menu,

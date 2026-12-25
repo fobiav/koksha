@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// A coloured circle to choose; the chosen one has a ring.
 class AppColorDot extends StatelessWidget {
@@ -32,33 +33,31 @@ class AppColorDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final radius = BorderRadius.circular(square ? 10 : size / 2);
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: tooltip,
-        child: AppInk(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              color: colors.length == 1 ? colors.first : null,
-              gradient: colors.length == 1
-                  ? null
-                  : LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: square ? colors : [colors.first, colors.first, colors.last, colors.last],
-                      stops: square ? null : const [0, 0.5, 0.5, 1],
-                    ),
-              border: selected ? Border.all(color: t.colors.textStrong, width: 3) : null,
-            ),
-            child: icon == null ? null : Icon(icon, size: 16, color: t.colors.onAccent),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: tooltip,
+      child: AppInk(
+        borderRadius: radius,
+        tooltip: tooltip,
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            color: colors.length == 1 ? colors.first : null,
+            gradient: colors.length == 1
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: square ? colors : [colors.first, colors.first, colors.last, colors.last],
+                    stops: square ? null : const [0, 0.5, 0.5, 1],
+                  ),
+            border: selected ? Border.all(color: t.colors.textStrong, width: 3) : null,
           ),
+          child: icon == null ? null : Icon(icon, size: 16, color: t.colors.onAccent),
         ),
       ),
     );
@@ -88,38 +87,34 @@ class AppBackdropCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
+      child: AppInk(
         color: c.surfaceRaised,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: selected ? c.accent : c.border, width: 2),
-        ),
-        child: AppInk(
-          onTap: onTap,
-          child: SizedBox(
-            height: 64,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                preview,
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
-                    color: c.surface.withValues(alpha: 0.75),
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.text.caption.copyWith(color: c.textStrong),
-                    ),
+        side: BorderSide(color: selected ? c.accent : c.border, width: 2),
+        borderRadius: radius,
+        onTap: onTap,
+        child: SizedBox(
+          height: 64,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              preview,
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
+                  color: c.surface.withValues(alpha: 0.75),
+                  child: AppLine(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.text.caption.copyWith(color: c.textStrong),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

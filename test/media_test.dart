@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
-import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/gestures.dart' show PointerScrollEvent, kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,6 +94,47 @@ void main() {
     await tester.tapAt(picture + const Offset(130, 0));
     await tester.pumpAndSettle();
     expect(find.text('1 of 1'), findsNothing);
+  });
+
+  testWidgets('viewer: a small picture stays in the middle, a large one grows towards the mouse', (tester) async {
+    final image = (await tester.runAsync(() => createTestImage(width: 400, height: 200)))!;
+    await _pump(
+      tester,
+      (context) => AppButton(
+        label: 'open',
+        onPressed: () => showAppLightbox(
+          context,
+          count: 1,
+          initial: 0,
+          closeTooltip: 'Close',
+          counter: (_) => '',
+          itemBuilder: (_, _) => RawImage(image: image),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final picture = find.byType(RawImage);
+    final middle = tester.getCenter(picture);
+    final mouse = middle + const Offset(150, 60);
+    Future<void> wheel(double by) async {
+      await tester.sendEventToBinding(PointerScrollEvent(position: mouse, scrollDelta: Offset(0, by)));
+      await tester.pumpAndSettle();
+    }
+
+    await wheel(-100);
+    expect(tester.getRect(picture).width, greaterThan(400));
+    expect((tester.getCenter(picture) - middle).distance, lessThan(0.5));
+    for (var i = 0; i < 6; i++) {
+      await wheel(-100);
+    }
+    // Larger than the screen: what is under the mouse stays there.
+    expect(tester.getRect(picture).width, greaterThan(1280));
+    expect(tester.getCenter(picture).dx, lessThan(middle.dx - 50));
+    for (var i = 0; i < 7; i++) {
+      await wheel(100);
+    }
+    expect((tester.getCenter(picture) - middle).distance, lessThan(0.5));
   });
 
   testWidgets('sending files: remove an extra one, a caption', (tester) async {

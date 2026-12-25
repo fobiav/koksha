@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_status.dart';
+import 'middle.dart';
 
 /// A metric row: name on the left, value on the right (a bad one in red).
 class AppStatRow extends StatelessWidget {
@@ -22,9 +23,9 @@ class AppStatRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: t.text.muted)),
+          Expanded(child: AppLine(label, style: t.text.muted)),
           const SizedBox(width: 12),
-          Text(
+          AppLine(
             value,
             style: t.text.bodyStrong.copyWith(
               color: switch (tone) {
@@ -54,22 +55,20 @@ class AppPingChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    return Tooltip(
-      message: tooltip,
-      child: AppInk(
-        borderRadius: BorderRadius.circular(6),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          child: Text(
-            label,
-            style: t.text.caption.copyWith(
-              color: switch (ms) {
-                > 250 => c.danger,
-                > 120 => c.warning,
-                _ => c.success,
-              },
-            ),
+    return AppInk(
+      tooltip: tooltip,
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        child: AppLine(
+          label,
+          style: t.text.caption.copyWith(
+            color: switch (ms) {
+              > 250 => c.danger,
+              > 120 => c.warning,
+              _ => c.success,
+            },
           ),
         ),
       ),

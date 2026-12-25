@@ -395,8 +395,8 @@ class SamplePlayer extends Notifier<bool> {
       if (mic.supported) mic.sampleStop();
     });
     // Either the sample or the own voice is heard.
-    ref.listen(micListeningProvider, (_, on) {
-      if (on) stop();
+    ref.listen(micListeningProvider, (_, how) {
+      if (how != MicListen.off) stop();
     });
     return false;
   }
@@ -407,7 +407,7 @@ class SamplePlayer extends Notifier<bool> {
     final mic = ref.read(microphoneProvider);
     final store = ref.read(settingsProvider.notifier);
     final sample = ref.read(voiceSamplesProvider)[store.valueOf(microphoneSetting)];
-    ref.read(micListeningProvider.notifier).set(false);
+    ref.read(micListeningProvider.notifier).set(MicListen.off);
     try {
       if (sample == null) throw StateError('no sample');
       final path = await ref.read(voiceSamplesProvider.notifier).pathOf(sample);

@@ -5,6 +5,7 @@ import '../../core/messaging/messaging.dart';
 import '../../core/messaging/secret.dart';
 import '../../core/settings/settings_store.dart';
 import '../../features/calls/ui/floating_stream.dart';
+import '../../features/chats/state/chats_state.dart';
 import '../../features/chats/ui/chat_view.dart';
 import '../../features/chats/ui/secret_chat.dart';
 import '../../features/contacts/state/birthdays.dart';
@@ -38,6 +39,13 @@ class HomeScreen extends ConsumerWidget {
       };
       ref.read(navigationProvider.notifier).open(tab);
     });
+    // Another tab: back to where the person was in it. A narrow window shows the
+    // list first.
+    ref.listen(sidebarTabProvider, (_, tab) {
+      if (MediaQuery.sizeOf(context).width < _narrow) return;
+      ref.read(lastRoomsProvider.notifier).comeBack(servers: tab == AppSection.spaces);
+    });
+    ref.watch(lastRoomsProvider);
     // A server invite from the link that opened the app.
     ref.listen(pendingSpaceInviteProvider, (_, next) {
       if (next == null) return;
@@ -98,6 +106,9 @@ class HomeScreen extends ConsumerWidget {
           final panel = ref.watch(membersPanelProvider);
           final roomy = membersRoomy(context);
           final beside = box.maxWidth > 1100;
+          final membersShown = parent != null && panel.shown(roomy: roomy) && (roomy || beside);
+          final membersOver = parent != null && panel.wide && !beside;
+          final membersEdge = panel.wide ? ref.watch(membersWidthProvider) : AppMembersRail.width;
           return Stack(
             children: [
               Row(
@@ -110,13 +121,25 @@ class HomeScreen extends ConsumerWidget {
                       child: open ?? AppChatBackground(child: Center(child: AppText.muted(L10n.of(context).chatPick))),
                     ),
                   ),
-                  if (parent != null && panel.shown(roomy: roomy) && (roomy || beside))
-                    MembersColumn(spaceId: parent, wide: panel.wide && beside),
+                  if (membersShown) MembersColumn(spaceId: parent, wide: panel.wide && beside),
                 ],
               ),
               // In a medium window the list with names lies above the chat.
-              if (parent != null && panel.wide && !beside)
+              if (membersOver)
                 Positioned(right: 0, top: 0, bottom: 0, child: MembersColumn(spaceId: parent, wide: true)),
+              if (membersShown || membersOver)
+                Positioned(
+                  key: const ValueKey('members edge'),
+                  right: membersEdge - 3,
+                  top: 0,
+                  bottom: 0,
+                  width: 6,
+                  child: AppResizeEdge(
+                    axis: Axis.horizontal,
+                    onDrag: (d) => ref.read(membersPanelProvider.notifier).drag(d, strip: AppMembersRail.width),
+                    onEnd: ref.read(membersPanelProvider.notifier).drop,
+                  ),
+                ),
               // The stream being watched is visible in other chats too.
               const Positioned.fill(child: FloatingStream()),
               // The edge of the list, it can be dragged.
@@ -125,13 +148,10 @@ class HomeScreen extends ConsumerWidget {
                 top: 0,
                 bottom: 0,
                 width: 6,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeColumn,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onHorizontalDragUpdate: (d) => ref.read(sidebarWidthProvider.notifier).drag(d.delta.dx),
-                    onHorizontalDragEnd: (_) => ref.read(sidebarWidthProvider.notifier).save(),
-                  ),
+                child: AppResizeEdge(
+                  axis: Axis.horizontal,
+                  onDrag: ref.read(sidebarWidthProvider.notifier).drag,
+                  onEnd: ref.read(sidebarWidthProvider.notifier).save,
                 ),
               ),
             ],

@@ -269,9 +269,9 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
               child: AppInk(
                 borderRadius: BorderRadius.circular(t.radii.m),
                 onTap: () => _send(r.pack, r.sticker),
-                child: Tooltip(
+                child: AppTooltip(
                   message: r.sticker.emoji ?? '',
-                  triggerMode: TooltipTriggerMode.manual,
+                  byMouse: true,
                   child: StickerImage(
                     key: ValueKey(r.sticker.file.sha256),
                     file: r.sticker.file,

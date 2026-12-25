@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import 'app_drag_select.dart';
 import 'app_hover.dart';
 import 'app_theme_spot.dart';
+import 'middle.dart';
 
 /// Message bubble. Own ones differ by colour, all stand on the left; on a phone
 /// own ones stand on the right.
@@ -92,7 +93,7 @@ class AppBubbleText extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = DefaultTextStyle.of(context).style;
     final t = context.tokens;
-    return Text(
+    return AppLine(
       text,
       style: base.copyWith(
         fontSize: small ? t.text.caption.fontSize : null,
@@ -110,7 +111,7 @@ class AppBigEmoji extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text, style: const TextStyle(fontSize: 40, height: 1.2));
+  Widget build(BuildContext context) => AppLine.emoji(text, style: const TextStyle(fontSize: 40, height: 1.2));
 }
 
 /// A closed message: what is inside is seen only after a press.
@@ -125,16 +126,13 @@ class AppHiddenMessage extends StatelessWidget {
   Widget build(BuildContext context) => AppHover(
     borderRadius: BorderRadius.circular(context.tokens.radii.s),
     padding: const EdgeInsets.symmetric(horizontal: 6),
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onOpen,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [AppBubbleText(title), AppBubbleText(hint, small: true, muted: true)],
-        ),
+    onTap: onOpen,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [AppBubbleText(title), AppBubbleText(hint, small: true, muted: true)],
       ),
     ),
   );
@@ -438,13 +436,13 @@ class AppBubbleQuote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
+          AppLine(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: style.copyWith(color: bar, fontWeight: FontWeight.w600),
           ),
-          Text(
+          AppLine(
             text,
             maxLines: lines,
             overflow: TextOverflow.ellipsis,
@@ -454,10 +452,7 @@ class AppBubbleQuote extends StatelessWidget {
       ),
     );
     if (onTap == null) return quote;
-    return AppHover(
-      borderRadius: BorderRadius.circular(context.tokens.radii.s),
-      child: GestureDetector(onTap: onTap, child: quote),
-    );
+    return AppHover(borderRadius: BorderRadius.circular(context.tokens.radii.s), onTap: onTap, child: quote);
   }
 }
 
@@ -509,10 +504,10 @@ class _AppReactionChipState extends State<AppReactionChip> {
             mainAxisSize: MainAxisSize.min,
             spacing: 4,
             children: [
-              Text(widget.emoji, style: t.text.body.copyWith(height: 1.1)),
+              AppLine.emoji(widget.emoji, style: t.text.body.copyWith(height: 1.1)),
               for (final f in widget.faces) f,
               if (widget.count != null)
-                Text(
+                AppLine(
                   '${widget.count}',
                   style: t.text.caption.copyWith(color: fg, fontWeight: FontWeight.w600),
                 ),

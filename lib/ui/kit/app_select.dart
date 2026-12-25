@@ -6,6 +6,7 @@ import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_menu.dart';
+import 'middle.dart';
 
 /// A choice field: the current value and an arrow, options in a menu.
 class AppSelect<T> extends StatelessWidget {
@@ -32,30 +33,27 @@ class AppSelect<T> extends StatelessWidget {
     final c = t.colors;
     final radius = BorderRadius.circular(t.radii.s);
     final label = options.where((o) => o.$1 == value).firstOrNull?.$2 ?? '';
-    return Material(
+    return AppInk(
       color: c.surfaceRaised,
       borderRadius: radius,
-      child: AppInk(
-        borderRadius: radius,
-        onTap: onChanged == null ? null : () => _open(context),
-        child: Padding(
-          padding: dense
-              ? const EdgeInsets.symmetric(horizontal: 8, vertical: 5)
-              : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: dense ? t.text.muted : t.text.body,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      onTap: onChanged == null ? null : () => _open(context),
+      child: Padding(
+        padding: dense
+            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 5)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: AppLine(
+                label,
+                style: dense ? t.text.muted : t.text.body,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              SizedBox(width: dense ? 4 : 8),
-              const AppIcon(AppIcons.chevronDown, tone: AppIconTone.muted, size: 16),
-            ],
-          ),
+            ),
+            SizedBox(width: dense ? 4 : 8),
+            const AppIcon(AppIcons.chevronDown, tone: AppIconTone.muted, size: 16),
+          ],
         ),
       ),
     );

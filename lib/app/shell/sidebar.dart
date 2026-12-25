@@ -220,7 +220,9 @@ class _SidebarState extends ConsumerState<Sidebar> {
                   : const RoomList(),
             ),
             const AppThemeSpot(AppThemePart.panel, child: _CallStatus()),
-            if (tab == AppSection.spaces && !searching) const AppThemeSpot(AppThemePart.panel, child: _UserPanel()),
+            // In a call the microphone and the sound are at hand in both tabs.
+            if (tab == AppSection.spaces && !searching || ref.watch(activeCallProvider.select((c) => c != null)))
+              const AppThemeSpot(AppThemePart.panel, child: _UserPanel()),
           ],
         ),
       ),
@@ -267,7 +269,7 @@ class _Found extends ConsumerWidget {
         if (others.isNotEmpty) AppListSection(l.sideSearchPeople),
         for (final p in others)
           AppChatRow(
-            avatar: PersonAvatar(address: p.address, name: p.displayName, size: 48),
+            avatar: PersonAvatar(address: p.address, name: p.displayName, size: AppChatRow.avatarSize(context)),
             title: p.displayName,
             preview: p.address,
             onTap: () => showPersonCard(context, ref, p.address),
@@ -404,7 +406,7 @@ class _CallElsewhere extends ConsumerWidget {
   }
 }
 
-/// Bottom of the "Servers" tab: me, my status, microphone, sound and settings.
+/// Bottom of the "Servers" tab and of any tab in a call: me, my status, microphone, sound and settings.
 class _UserPanel extends ConsumerWidget {
   const _UserPanel();
 
@@ -419,7 +421,8 @@ class _UserPanel extends ConsumerWidget {
     final mic = ref.watch(micOpenProvider);
     return Container(
       height: 56,
-      padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+      // In line with the voice panel above.
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: t.colors.panel,
         border: Border(top: BorderSide(color: t.colors.border)),

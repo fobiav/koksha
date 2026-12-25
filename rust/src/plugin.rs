@@ -52,6 +52,16 @@ impl Ref {
     pub fn as_ptr(&self) -> *mut c_void {
         self.0
     }
+
+    /// One more counted reference, for someone who will give it back.
+    pub fn share(&self) -> *mut c_void {
+        type AddRef = unsafe extern "system" fn(*mut c_void) -> i32;
+        // SAFETY: AddRef is the first method of `RefCountInterface`.
+        unsafe {
+            method::<AddRef>(self.0, 0)(self.0);
+        }
+        self.0
+    }
 }
 
 impl Drop for Ref {
@@ -87,6 +97,19 @@ struct CppString {
 }
 
 impl CppString {
+    /// # Safety `self` is a live `std::string`.
+    unsafe fn bytes(&self) -> &[u8] {
+        let start = if self.capacity < 16 {
+            self.data.as_ptr()
+        } else {
+            let mut long = [0u8; 8];
+            long.copy_from_slice(&self.data[..8]);
+            usize::from_ne_bytes(long) as *const u8
+        };
+        // SAFETY: the caller's word.
+        unsafe { std::slice::from_raw_parts(start, self.len) }
+    }
+
     /// A read-only string; `s` must outlive the result.
     fn borrowed(s: &str) -> Self {
         let mut data = [0u8; 16];
@@ -107,10 +130,78 @@ impl CppString {
     }
 }
 
+/// `RTCPeerConnectionFactory`, which makes sources and tracks; the plugin keeps it for good. It is
+/// not given out, so it is read from the object and recognised by a neighbour that is.
+pub fn factory() -> Option<*mut c_void> {
+    /// `FlutterWebRTCBase` in pointers: the table, two flags, the factory, three devices, the sound
+    /// processing.
+    const FACTORY: usize = 2;
+    const AUDIO_PROCESSING: usize = 6;
+    let base = instance()?.cast::<*mut c_void>();
+    // Starts WebRTC if it has not started yet.
+    let processing = audio_processing()?;
+    // SAFETY: the object is longer than that.
+    unsafe {
+        let factory = *base.add(FACTORY);
+        (*base.add(AUDIO_PROCESSING) == processing.as_ptr() && !factory.is_null())
+            .then_some(factory)
+    }
+}
+
+/// `MediaTrackForId`.
+type Find =
+    unsafe extern "system" fn(*mut c_void, *mut *mut c_void, *const CppString) -> *mut c_void;
+
+/// Finds a track by the bytes of its id: a counted reference or null.
+type Lookup = fn(&[u8]) -> *mut c_void;
+
+/// What the plugin itself looks with, and our tracks.
+static LOOKUP: std::sync::OnceLock<(Find, Lookup)> = std::sync::OnceLock::new();
+
+unsafe extern "system" fn find_everywhere(
+    this: *mut c_void,
+    out: *mut *mut c_void,
+    id: *const CppString,
+) -> *mut c_void {
+    let Some((plugin, ours)) = LOOKUP.get() else {
+        return out.cast();
+    };
+    // SAFETY: the plugin passes a live string and a place for the reference.
+    unsafe {
+        let found = ours((*id).bytes());
+        if found.is_null() {
+            return plugin(this, out, id);
+        }
+        *out = found;
+    }
+    out.cast()
+}
+
+/// The plugin cannot be given a track, so its way of looking for one is extended: the object gets a
+/// copy of its table with another `MediaTrackForId`. Once for the whole run; call from the interface
+/// thread.
+pub fn add_track_lookup(ours: Lookup) -> Option<()> {
+    /// All the virtual methods of `FlutterWebRTCBase` and the destructor of the class built on it.
+    const METHODS: usize = 5;
+    if LOOKUP.get().is_some() {
+        return Some(());
+    }
+    let base = instance()?;
+    // SAFETY: in Visual C++ a pointer to the description of the class comes before the methods. The
+    // object can be written to, and other threads do not call its methods.
+    unsafe {
+        LOOKUP.set((method::<Find>(base, 1), ours)).ok()?;
+        let object = base.cast::<*const *const c_void>();
+        let mut table = [ptr::null::<c_void>(); METHODS + 1];
+        ptr::copy_nonoverlapping((*object).sub(1), table.as_mut_ptr(), METHODS + 1);
+        table[2] = find_everywhere as *const c_void;
+        *object = Box::leak(Box::new(table)).as_ptr().add(1);
+    }
+    Some(())
+}
+
 /// A call track (own or someone's) by its `id`. Call from the interface thread.
 pub fn track(id: &str) -> Option<Ref> {
-    type Find =
-        unsafe extern "system" fn(*mut c_void, *mut *mut c_void, *const CppString) -> *mut c_void;
     let base = instance()?;
     let name = CppString::borrowed(id);
     let mut out = ptr::null_mut();

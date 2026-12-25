@@ -16,6 +16,7 @@ pub mod overlay;
 pub mod record;
 pub mod server;
 pub mod spell;
+pub mod synth;
 pub mod update;
 pub mod video;
 pub mod voices;

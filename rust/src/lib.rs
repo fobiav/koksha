@@ -48,7 +48,10 @@ mod plugin;
 pub mod protect;
 pub mod record;
 pub mod spell;
+#[cfg(windows)]
+mod stereo;
 pub mod store;
+mod synth;
 mod trials;
 pub mod update;
 pub mod video;

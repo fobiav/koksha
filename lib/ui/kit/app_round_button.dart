@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -17,7 +19,7 @@ class AppRoundButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.tone = AppRoundTone.normal,
-    this.size = 52,
+    this.size,
     this.moreTooltip,
     this.onMore,
     this.autofocus = false,
@@ -27,7 +29,9 @@ class AppRoundButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   final AppRoundTone tone;
-  final double size;
+
+  /// `null`: as large as the row of buttons allows ([AppRoundRow]).
+  final double? size;
 
   /// A small gear in the corner (and the right mouse button): settings of what
   /// the button turns on. Gets the place of the button: the menu opens above it.
@@ -35,35 +39,37 @@ class AppRoundButton extends StatelessWidget {
   final void Function(Rect button)? onMore;
   final bool autofocus;
 
+  static const _usual = 52.0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.tokens.colors;
+    final size = this.size ?? context.dependOnInheritedWidgetOfExactType<_RowSize>()?.size ?? _usual;
     final (bg, fg) = switch (tone) {
       AppRoundTone.normal => (c.surfaceRaised, c.textStrong),
-      AppRoundTone.active => (const Color(0xFFFFFFFF), const Color(0xFF000000)),
+      AppRoundTone.active => (c.textStrong, c.background),
       AppRoundTone.success => (c.success, c.onAccent),
       AppRoundTone.danger => (c.danger, c.onAccent),
     };
-    final button = Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
-        child: _Pressable(
-          builder: (onHighlight) => Material(
-            color: bg,
-            shape: const CircleBorder(),
-            child: AppInk(
-              circle: true,
-              autofocus: autofocus,
-              tint: fg,
-              onHighlightChanged: onHighlight,
-              onTap: onPressed,
-              child: SizedBox(
-                width: size,
-                height: size,
-                child: Icon(icon, size: size * 0.45, color: fg),
-              ),
+    final button = Semantics(
+      button: true,
+      label: tooltip,
+      child: _Pressable(
+        builder: (onHighlight) => AppInk(
+          color: bg,
+          circle: true,
+          tooltip: tooltip,
+          autofocus: autofocus,
+          tint: fg,
+          onHighlightChanged: onHighlight,
+          onTap: onPressed,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              icon,
+              size: centredIcon(context, box: size, icon: size * 0.45),
+              color: fg,
             ),
           ),
         ),
@@ -88,19 +94,15 @@ class AppRoundButton extends StatelessWidget {
             Positioned(
               right: -4,
               bottom: -4,
-              child: Tooltip(
-                message: moreTooltip ?? '',
-                child: Material(
-                  color: c.surfaceRaised,
-                  shape: CircleBorder(side: BorderSide(color: c.borderStrong)),
-                  child: AppInk(
-                    circle: true,
-                    onTap: open,
-                    child: SizedBox.square(
-                      dimension: 22,
-                      child: Icon(AppIcons.settings, size: 13, color: c.textStrong),
-                    ),
-                  ),
+              child: AppInk(
+                color: c.surfaceRaised,
+                side: BorderSide(color: c.borderStrong),
+                circle: true,
+                tooltip: moreTooltip,
+                onTap: open,
+                child: SizedBox.square(
+                  dimension: 22,
+                  child: Icon(AppIcons.settings, size: centredIcon(context, box: 22, icon: 13), color: c.textStrong),
                 ),
               ),
             ),
@@ -109,6 +111,36 @@ class AppRoundButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Round buttons in one row on a narrow screen: all of them fit, a little smaller if need be.
+class AppRoundRow extends StatelessWidget {
+  const AppRoundRow({super.key, required this.buttons});
+
+  final List<Widget> buttons;
+
+  static const _gap = 14.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final room = (box.maxWidth - _gap * (buttons.length - 1)) / max(1, buttons.length);
+      return _RowSize(
+        // Even, so that the icons stand on whole pixels.
+        size: min(AppRoundButton._usual, (room / 2).floorToDouble() * 2),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: _gap, children: buttons),
+      );
+    },
+  );
+}
+
+class _RowSize extends InheritedWidget {
+  const _RowSize({required this.size, required super.child});
+
+  final double size;
+
+  @override
+  bool updateShouldNotify(_RowSize old) => old.size != size;
 }
 
 /// Held down, the button is slightly smaller: it acts when released.
@@ -159,20 +191,16 @@ class AppFloatingButton extends StatelessWidget {
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
-        Tooltip(
-          message: tooltip,
-          child: Material(
-            color: main ? c.accent : c.surfaceRaised,
-            elevation: 4,
-            shape: CircleBorder(side: main ? BorderSide.none : BorderSide(color: c.border)),
-            child: AppInk(
-              circle: true,
-              onTap: onPressed,
-              child: SizedBox.square(
-                dimension: main ? 56 : (context.tokens.touch ? 44 : 40),
-                child: Icon(icon, size: main ? 24 : 20, color: main ? c.onAccent : c.textStrong),
-              ),
-            ),
+        AppInk(
+          color: main ? c.accent : c.surfaceRaised,
+          elevation: 4,
+          side: main ? BorderSide.none : BorderSide(color: c.border),
+          circle: true,
+          tooltip: tooltip,
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: main ? 56 : (context.tokens.touch ? 44 : 40),
+            child: Icon(icon, size: main ? 24 : 20, color: main ? c.onAccent : c.textStrong),
           ),
         ),
         if (count > 0)

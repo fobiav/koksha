@@ -2312,6 +2312,7 @@ dependencies = [
  "koksha-deploy",
  "koksha-proto",
  "koksha-server",
+ "libc",
  "netdev",
  "nnnoiseless",
  "reqwest",

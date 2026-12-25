@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_drag_select.dart';
+import 'app_drag_shield.dart';
+import 'middle.dart';
 
 /// A round knob, as in sound plugins: dragging up or to the right makes the value bigger, Shift slows
 /// it down, a double press restores the usual value.
@@ -111,7 +113,7 @@ class _AppKnobState extends State<AppKnob> {
       child: ExcludeSemantics(
         child: MetaData(
           metaData: AppDragZone.own,
-          child: MouseRegion(
+          child: AppDragShield(
             cursor: on ? SystemMouseCursors.resizeUpDown : MouseCursor.defer,
             child: Listener(
               onPointerDown: _down,
@@ -125,7 +127,7 @@ class _AppKnobState extends State<AppKnob> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
+                      AppLine(
                         widget.label,
                         style: t.text.caption,
                         maxLines: 1,
@@ -144,7 +146,7 @@ class _AppKnobState extends State<AppKnob> {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(text, style: t.text.caption.copyWith(color: c.text), maxLines: 1),
+                      AppLine(text, style: t.text.caption.copyWith(color: c.text), maxLines: 1),
                     ],
                   ),
                 ),

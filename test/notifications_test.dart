@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notifications.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
@@ -72,6 +74,7 @@ void main() {
         systemNotificationsProvider.overrideWithValue(sys),
         windowBackendProvider.overrideWithValue(windows),
         soundPlayerProvider.overrideWithValue(sounds),
+        desktopShellProvider.overrideWithValue(null),
         flashWindowProvider.overrideWithValue(() => flashes++),
         notificationAvatarProvider.overrideWithValue((address, name) async => '/tmp/$address.png'),
         onNotificationTapProvider.overrideWithValue(() => taps++),
@@ -108,6 +111,15 @@ void main() {
     client.push(missed('!a'));
     await flush();
     expect(sys.shown.single.payload, '!a');
+  });
+
+  test('a press on a notification leaves full screen and shows the new message', () async {
+    final c = container();
+    c.read(fullscreenStreamProvider.notifier).set(const StreamWindowTarget('anna', screen: true));
+    c.read(openNotifiedProvider)('!a');
+    expect(c.read(fullscreenStreamProvider), isNull);
+    expect(c.read(selectedRoomProvider), '!a');
+    expect(c.read(jumpProvider('!a')), JumpTarget.newest);
   });
 
   test('a chat read on another device takes its notification away', () async {

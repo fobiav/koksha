@@ -515,7 +515,7 @@
   "settingEchoCancellationDescription": "Needed when others are heard through speakers",
   "settingAutoGain": "Automatic gain",
   "settingAutoGainDescription": "Adjusts voice volume; may change it mid-sentence",
-  "settingHighPass": "Low-frequency filter",
+  "settingHighPass": "Low-frequency suppression",
   "settingHighPassDescription": "Removes low hum and desk knocks",
   "callScreenShare": "Share screen",
   "callScreenStop": "Stop sharing",
@@ -1844,7 +1844,7 @@
   "micTestTitle": "Microphone level",
   "micListen": "Hear myself",
   "micListenStop": "Stop",
-  "micListenNote": "Better with headphones. While you listen to yourself, others in the call do not hear you. Noise suppression does not apply here, it works only in a call.",
+  "micListenNote": "Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. Noise suppression does not apply to what you hear here.",
   "screenModeTitle": "What to share",
   "screenModeBoth": "Video and sound",
   "screenModeVideo": "Video only",
@@ -2919,9 +2919,6 @@
   "pickTimeWrong": "For example, 18:30",
   "settingAutoGainMemory": "Keeps the voice at one volume and remembers the right gain for every microphone",
   "settingHighPassSlope": "Steepness of the cut",
-  "slopeGentle": "Gentle, 12 dB per octave",
-  "slopeSteep": "Steep, 24 dB per octave",
-  "slopeSteepest": "Very steep, 48 dB per octave",
   "hertz": "{value} Hz",
   "@hertz": {
     "placeholders": {
@@ -3329,5 +3326,13 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cameraFlip": "Front or back camera",
+  "themeGroupCall": "Call",
+  "themeElStage": "Call area",
+  "themeElStageTile": "Participant's tile",
+  "micMonitor": "Monitoring",
+  "micListenAlone": "Others in the call do not hear you now: your microphone is off for them.",
+  "micMonitorOn": "You hear yourself, and others in the call hear you as usual.",
+  "rackModuleIsOff": "Off"
 }

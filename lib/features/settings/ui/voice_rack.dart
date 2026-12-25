@@ -133,7 +133,7 @@ class _Presets extends ConsumerWidget {
               onPressed: current is OwnPreset ? () => ref.read(ownPresetsProvider.notifier).remove(current.name) : null,
             ),
             const SizedBox(width: 6),
-            Tooltip(
+            AppTooltip(
               message: l.rackCompare,
               child: AppSegmented<bool>(
                 segments: const [AppSegment(false, 'A'), AppSegment(true, 'B')],
@@ -328,6 +328,7 @@ class _ModulesState extends ConsumerState<_Modules> {
             note: m.on.description!(l),
             on: on(m),
             switchTooltip: on(m) ? l.rackModuleOff : l.rackModuleOn,
+            offLabel: l.rackModuleIsOff,
             onSwitch: () => switchModule(ref, m),
             open: _open.contains(m),
             onToggle: () => setState(() => _open.contains(m) ? _open.remove(m) : _open.add(m)),

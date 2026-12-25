@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// Own window title bar in theme colours: icon, title and the "minimise",
 /// "maximise", "close" buttons. What they do and how the window is dragged is
@@ -70,7 +71,7 @@ class AppTitleBar extends StatelessWidget {
                         height: 18,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-                        child: Text(
+                        child: AppLine(
                           title.isEmpty ? '' : title.characters.first.toUpperCase(),
                           style: t.text.caption.copyWith(
                             color: c.onAccent,
@@ -82,7 +83,7 @@ class AppTitleBar extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
+                        child: AppLine(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

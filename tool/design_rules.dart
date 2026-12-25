@@ -32,6 +32,12 @@ typedef Violation = ({String file, int line, String rule, String code});
 /// What is forbidden everywhere but in the given component.
 final onlyIn = <(RegExp, String, String)>[
   (RegExp(r'\bInk(Well|Response)\('), 'lib/ui/kit/app_hover.dart', 'pressable areas: only AppInk or AppHover'),
+  (
+    RegExp(r'(?<![\w.$])Text\('),
+    'lib/ui/kit/middle.dart',
+    'texts: AppText or AppLine, their letters lie in the middle of the line',
+  ),
+  (RegExp(r'\bTooltip\('), 'lib/ui/kit/app_tooltip.dart', 'hints: only `tooltip` of a button or AppTooltip'),
 ];
 
 List<Violation> checkDesignRules(Directory root) {

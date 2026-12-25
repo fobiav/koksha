@@ -363,11 +363,11 @@ class MessageTile extends ConsumerWidget {
               titleColor: item.mine && !flat ? null : t.colors.link,
             ),
           if (item.sticker case final st?)
-            AppHover(
-              borderRadius: BorderRadius.circular(t.radii.m),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
               child: GestureDetector(
                 onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
-                child: Tooltip(
+                child: AppTooltip(
                   message: st.emoji ?? st.pack.name,
                   child: item.attachments.isEmpty
                       ? const AppIcon(AppIcons.sticker)
@@ -417,7 +417,7 @@ class MessageTile extends ConsumerWidget {
                 runSpacing: 4,
                 children: [
                   for (final r in item.reactions)
-                    Tooltip(
+                    AppTooltip(
                       message: r.users.map((u) => u.name).join(', '),
                       child: AppReactionChip(
                         emoji: r.key,
@@ -463,12 +463,9 @@ class MessageTile extends ConsumerWidget {
           ? null
           : AppHover(
               circle: true,
-              enabled: !item.mine || selecting,
-              child: GestureDetector(
-                onTap: item.mine || selecting ? tapToSelect : () => showPersonCard(context, ref, item.sender),
-                onSecondaryTapUp: selecting ? null : (d) => personMenu(d.globalPosition),
-                child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
-              ),
+              onTap: item.mine || selecting ? tapToSelect : () => showPersonCard(context, ref, item.sender),
+              onMenu: selecting ? null : personMenu,
+              child: PersonAvatar(address: item.sender, name: item.senderName, size: flat ? 40 : 36, dot: false),
             ),
       hoverAction: reactable
           ? AppReactionButton(
@@ -482,27 +479,30 @@ class MessageTile extends ConsumerWidget {
       onMenu: (at) => selecting
           ? SelectedMessages(ref, room!).menu(context, at, item)
           : _menu(context, ref, at, file: t.touch && item.sticker == null ? item.attachments.singleOrNull : null),
-      child: flat
-          ? DefaultTextStyle.merge(
-              style: t.text.body,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (first)
-                    AppMessageHead(
-                      name: item.senderName,
-                      time: formatTime(item.ts),
-                      color: ref.watch(personColorProvider(item.sender)),
-                      onTap: selecting ? null : personMenu,
-                    ),
-                  bubble,
-                ],
-              ),
-            )
-          : item.sticker != null || (bigEmoji && item.reply == null && item.forwarded == null)
-          ? bubble
-          : AppBubble(mine: item.mine, first: first, last: last, child: bubble),
+      child: AppFeelSpot(
+        id: item.id,
+        child: flat
+            ? DefaultTextStyle.merge(
+                style: t.text.body,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (first)
+                      AppMessageHead(
+                        name: item.senderName,
+                        time: formatTime(item.ts),
+                        color: ref.watch(personColorProvider(item.sender)),
+                        onTap: selecting ? null : personMenu,
+                      ),
+                    bubble,
+                  ],
+                ),
+              )
+            : item.sticker != null || (bigEmoji && item.reply == null && item.forwarded == null)
+            ? bubble
+            : AppBubble(mine: item.mine, first: first, last: last, child: bubble),
+      ),
     );
   }
 }
@@ -553,13 +553,13 @@ class _Meta extends ConsumerWidget {
         spacing: 4,
         children: [
           if (item.ttl != null && item.kind == ItemKind.message) DisappearTimer(item: item, roomId: roomId),
-          if (item.silent && item.mine) Tooltip(message: l.msgSilent, child: const Icon(AppIcons.muted, size: 12)),
-          if (pinned) Tooltip(message: l.msgPinned, child: const Icon(AppIcons.pin, size: 11)),
-          if (item.edited) Text(l.msgEdited, style: style),
-          if (time) Text(formatTime(item.ts), style: style),
+          if (item.silent && item.mine) AppTooltip(message: l.msgSilent, child: const Icon(AppIcons.muted, size: 12)),
+          if (pinned) AppTooltip(message: l.msgPinned, child: const Icon(AppIcons.pin, size: 11)),
+          if (item.edited) AppLine(l.msgEdited, style: style),
+          if (time) AppLine(formatTime(item.ts), style: style),
           if (item.state == SendState.sending) const Icon(AppIcons.clock, size: 12),
           if (time && item.mine && item.state == SendState.sent && item.kind == ItemKind.message)
-            Tooltip(
+            AppTooltip(
               message: item.read ? l.msgRead : l.msgDelivered,
               child: Icon(
                 item.read ? AppIcons.readByOthers : AppIcons.sent,
@@ -567,7 +567,7 @@ class _Meta extends ConsumerWidget {
                 color: item.read ? t.colors.read : null,
               ),
             ),
-          if (item.state == SendState.failed) Text(l.msgFailed, style: style.copyWith(color: t.colors.danger)),
+          if (item.state == SendState.failed) AppLine(l.msgFailed, style: style.copyWith(color: t.colors.danger)),
         ],
       ),
     );
@@ -612,7 +612,7 @@ class _DisappearTimerState extends ConsumerState<DisappearTimer> {
     final hint = left != null
         ? l.msgDisappearsIn(formatCountdown(left.clamp(0, 1 << 40)))
         : l.msgDisappearsAfter(formatTtl(i.ttl ?? 0, l));
-    return Tooltip(
+    return AppTooltip(
       message: hint,
       child: Row(
         mainAxisSize: MainAxisSize.min,

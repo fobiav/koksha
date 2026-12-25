@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/voice_place.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,6 +75,14 @@ class FakeEngine implements CallEngine {
     if (micError case final e?) throw e;
   }
 
+  VoicePlace? place;
+
+  @override
+  Future<bool> setVoicePlace(VoicePlace? place) async {
+    this.place = place;
+    return true;
+  }
+
   @override
   Future<void> setMicProcessing(MicProcessing mic) async => this.mic = mic;
 
@@ -107,6 +116,11 @@ class FakeEngine implements CallEngine {
     sharing = source;
     shareOptions = options;
   }
+
+  bool screenAllowed = true;
+
+  @override
+  Future<bool> askScreen() async => screenAllowed;
 
   @override
   Future<void> stopScreenShare() async => sharing = null;
@@ -225,6 +239,14 @@ class FakeEngine implements CallEngine {
 
   @override
   bool get disconnected => lost;
+
+  final mirrors = <bool>[];
+
+  @override
+  void setMirror(bool on) => mirrors.add(on);
+
+  @override
+  String? get cameraTrack => 'camera';
 
   @override
   Widget? videoOf(String identity) => null;

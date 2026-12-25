@@ -109,6 +109,25 @@ class SelectedRoom extends Notifier<String?> {
 
 final selectedRoomProvider = NotifierProvider<SelectedRoom, String?>(SelectedRoom.new);
 
+/// A request to show a message in the chat timeline (a reply, a pinned one).
+class JumpTarget extends Notifier<String?> {
+  JumpTarget(this.roomId);
+
+  final String roomId;
+
+  @override
+  String? build() => null;
+
+  void go(String eventId) => state = eventId;
+
+  /// The newest message, whatever it is.
+  static const newest = '';
+  void goToNewest() => state = newest;
+  void done() => state = null;
+}
+
+final jumpProvider = NotifierProvider.family<JumpTarget, String?, String>(JumpTarget.new);
+
 /// Rooms with several members and roles: a group, a server with channels, a
 /// channel.
 extension RoomKindShared on RoomKind {

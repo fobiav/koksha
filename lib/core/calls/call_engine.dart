@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show Widget;
 
 import '../settings/setting.dart' show MediaKind;
 import 'call_stats.dart';
+import 'voice_place.dart';
 
 export 'call_stats.dart' show CallStats, LinkQuality, VideoStats;
 
@@ -250,6 +251,9 @@ abstract interface class CallEngine {
   /// changes without ending for those who watch it.
   Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options);
 
+  /// Android: the question of the system about sharing the screen.
+  Future<bool> askScreen();
+
   /// Whether my stream is on (picture and sound may be paused).
   bool get sharingScreen;
 
@@ -305,11 +309,21 @@ abstract interface class CallEngine {
 
   Future<void> setMicrophone(bool on);
 
+  /// Where the others hear my voice from; `null`: as usual. Lasts until the end of the call.
+  /// `false`: impossible on this system.
+  Future<bool> setVoicePlace(VoicePlace? place);
+
   /// Turn off all call sound (people's volumes are remembered).
   Future<void> setDeafened(bool on);
 
   /// [mirror]: as in a mirror, only on my screen.
   Future<void> setCamera(bool on, {String device = '', CameraQuality quality = CameraQuality.p720, bool mirror = true});
+
+  /// The own picture is shown to me as in a mirror.
+  void setMirror(bool on);
+
+  /// The track of the own camera, while it is on.
+  String? get cameraTrack;
   Future<void> disconnect();
 
   /// Participants (the own one has `local`).

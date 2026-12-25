@@ -11,6 +11,7 @@ import '../../../l10n/l10n.dart';
 import '../../theme/tokens.dart';
 import '../app_icon.dart';
 import '../app_toast.dart';
+import '../app_tooltip.dart';
 import 'app_draw_toolbar.dart';
 import 'draw_model.dart';
 import 'draw_painter.dart';
@@ -460,7 +461,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
         onPointerUp: (_) => onEnd(),
         child: GestureDetector(
           onPanStart: (_) {},
-          child: Tooltip(
+          child: AppTooltip(
             message: L10n.of(context).drawMoveHandle,
             child: MouseRegion(
               cursor: SystemMouseCursors.move,
@@ -528,7 +529,7 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
     final c = context.tokens.colors;
     final a = widget.actions!;
     final r = drawObjectRect(s, _size);
-    Widget knob({required Widget child, required String tooltip, required Color color}) => Tooltip(
+    Widget knob({required Widget child, required String tooltip, required Color color}) => AppTooltip(
       message: tooltip,
       child: Container(
         width: 22,

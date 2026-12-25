@@ -997,7 +997,7 @@ class L10nTr extends L10n {
       'Ses düzeyini ayarlar; cümlenin ortasında değiştirebilir';
 
   @override
-  String get settingHighPass => 'Alçak frekans filtresi';
+  String get settingHighPass => 'Alçak frekans bastırma';
 
   @override
   String get settingHighPassDescription =>
@@ -3165,7 +3165,7 @@ class L10nTr extends L10n {
 
   @override
   String get micListenNote =>
-      'Kulaklıkla daha iyi olur. Kendini dinlerken aramadakiler seni duymaz. Gürültü engelleme burada çalışmaz, yalnızca aramada çalışır.';
+      'Kulaklıkla daha iyi olur. “Kendimi duy” aramadakiler için mikrofonunu kapatır, “İzleme” açık bırakır. Gürültü engelleme burada duyduğuna uygulanmaz.';
 
   @override
   String get screenModeTitle => 'Ne paylaşılsın';
@@ -5012,15 +5012,6 @@ class L10nTr extends L10n {
   String get settingHighPassSlope => 'Kesme dikliği';
 
   @override
-  String get slopeGentle => 'Yumuşak, oktav başına 12 dB';
-
-  @override
-  String get slopeSteep => 'Dik, oktav başına 24 dB';
-
-  @override
-  String get slopeSteepest => 'Çok dik, oktav başına 48 dB';
-
-  @override
   String hertz(String value) {
     return '$value Hz';
   }
@@ -5732,4 +5723,30 @@ class L10nTr extends L10n {
   String extWithdrawAsk(String name) {
     return '“$name” geri çekilsin mi? Bu sunucudaki herkeste kapanır ve burada yeniden yayımlanamaz.';
   }
+
+  @override
+  String get cameraFlip => 'Ön veya arka kamera';
+
+  @override
+  String get themeGroupCall => 'Arama';
+
+  @override
+  String get themeElStage => 'Arama alanı';
+
+  @override
+  String get themeElStageTile => 'Katılımcı kutucuğu';
+
+  @override
+  String get micMonitor => 'İzleme';
+
+  @override
+  String get micListenAlone =>
+      'Aramadakiler şu anda seni duymuyor: onlar için mikrofonun kapalı.';
+
+  @override
+  String get micMonitorOn =>
+      'Kendini duyuyorsun, aramadakiler de seni her zamanki gibi duyuyor.';
+
+  @override
+  String get rackModuleIsOff => 'Kapalı';
 }

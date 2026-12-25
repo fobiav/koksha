@@ -5,6 +5,7 @@ import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_text_field.dart';
 import 'emoji_data.dart';
+import 'middle.dart';
 
 /// Emoji picker: search by words, group tabs, a grid.
 class AppEmojiPicker extends StatefulWidget {
@@ -79,27 +80,27 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
         if (_query.isEmpty)
           SizedBox(
             height: 36,
-            child: ListView(
+            child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              children: [
-                for (final (i, tab) in tabs.indexed)
-                  Tooltip(
-                    message: tab.$2,
-                    child: AppInk(
+              itemCount: tabs.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 4),
+              itemBuilder: (_, i) {
+                final tab = tabs[i];
+                return AppInk(
+                  tooltip: tab.$2,
+                  borderRadius: BorderRadius.circular(t.radii.s),
+                  onTap: () => setState(() => _group = i),
+                  child: Container(
+                    width: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == _group ? c.active : null,
                       borderRadius: BorderRadius.circular(t.radii.s),
-                      onTap: () => setState(() => _group = i),
-                      child: Container(
-                        width: 36,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: i == _group ? c.active : null,
-                          borderRadius: BorderRadius.circular(t.radii.s),
-                        ),
-                        child: Text(tab.$1, style: t.text.body.copyWith(fontSize: 18)),
-                      ),
                     ),
+                    child: AppLine.emoji(tab.$1, style: t.text.body.copyWith(fontSize: 18)),
                   ),
-              ],
+                );
+              },
             ),
           ),
         SizedBox(height: t.space.xs),
@@ -115,7 +116,7 @@ class _AppEmojiPickerState extends State<AppEmojiPicker> {
                       AppInk(
                         borderRadius: BorderRadius.circular(t.radii.s),
                         onTap: () => widget.onPicked(e),
-                        child: Center(child: Text(e, style: t.text.body.copyWith(fontSize: 22))),
+                        child: Center(child: AppLine(e, style: t.text.body.copyWith(fontSize: 22))),
                       ),
                   ],
                 ),
@@ -141,7 +142,7 @@ class AppEmojiButton extends StatelessWidget {
       child: SizedBox(
         width: 36,
         height: 36,
-        child: Center(child: Text(emoji, style: t.text.body.copyWith(fontSize: 21, height: 1.2))),
+        child: Center(child: AppLine.emoji(emoji, style: t.text.body.copyWith(fontSize: 21, height: 1.2))),
       ),
     );
   }

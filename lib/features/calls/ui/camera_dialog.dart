@@ -52,20 +52,24 @@ Future<void> showCameraMenu(BuildContext context, WidgetRef ref, Rect button) as
   final l = L10n.of(context);
   final store = ref.read(settingsProvider.notifier);
   final on = ref.read(activeCallProvider)?.cameraOn == true;
-  final devices = await ref.read(mediaDevicesProvider.future);
-  if (!context.mounted) return;
   final current = store.valueOf(cameraSetting);
-  final cameras = devices.where((d) => d.kind == MediaKind.camera);
-  final picked = await showAppMenuAbove<(String?,)>(context, button, [
-    for (final (id, name) in [('', l.deviceDefault), for (final d in cameras) (d.id, d.name)])
-      AppMenuItem((id,), name, icon: id == current ? AppIcons.sent : AppIcons.camera),
-    const AppMenuItem.divider(),
-    AppMenuItem(
-      (null,),
-      on ? l.callCameraOff : l.cameraPreviewAndOn,
-      icon: on ? AppIcons.cameraOff : AppIcons.showOnline,
+  final picked = await showAppLiveMenuAbove<(String?,)>(
+    context,
+    button,
+    (_, menu) => DevicesOf(
+      MediaKind.camera,
+      builder: (cameras) => menu([
+        for (final (id, name) in cameras)
+          AppMenuItem((id,), name, icon: id == current ? AppIcons.sent : AppIcons.camera),
+        const AppMenuItem.divider(),
+        AppMenuItem(
+          (null,),
+          on ? l.callCameraOff : l.cameraPreviewAndOn,
+          icon: on ? AppIcons.cameraOff : AppIcons.showOnline,
+        ),
+      ]),
     ),
-  ]);
+  );
   if (picked == null || !context.mounted) return;
   if (picked.$1 case final id?) {
     store.set(cameraSetting, id);
@@ -152,4 +156,22 @@ class _CameraSetupState extends ConsumerState<_CameraSetup> {
       ],
     );
   }
+}
+
+/// Devices of one kind for a menu, "Default" first. The menu does not wait for
+/// the list.
+class DevicesOf extends ConsumerWidget {
+  const DevicesOf(this.kind, {super.key, required this.builder});
+
+  final MediaKind kind;
+
+  /// Gets the id and the name of each device.
+  final Widget Function(List<(String, String)> devices) builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => builder([
+    ('', L10n.of(context).deviceDefault),
+    for (final d in ref.watch(mediaDevicesProvider).value ?? const <MediaDeviceInfo>[])
+      if (d.kind == kind) (d.id, d.name),
+  ]);
 }

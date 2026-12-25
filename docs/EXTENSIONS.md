@@ -59,7 +59,8 @@ Any text (`name`, `description`, `title`, `about`) is a string or several langua
 
 | Permission | Gives |
 | --- | --- |
-| `look` | `app.look`, `app.effect` |
+| `look` | `app.look`, `app.effect`, `app.feel` |
+| `voice` | `app.voice`: where the others hear the voice of the person from in a call. The voice itself is not given |
 | `chat.action` | the message in whose menu the person has pressed the item of the extension |
 | `chat.read` | the `message` event: new messages of the chats the person has chosen |
 | `chat.react` | `chat.react` in the chosen chats, in the name of the person |
@@ -124,6 +125,8 @@ Runs once when the extension is turned on.
 | `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
 | `app.look(look)` | repaints the app; `app.look(null)` puts everything back |
 | `app.effect(effect)` | flying emoji over the app; `null` stops them |
+| `app.feel(feel)` | the app answers what the person does with letters, shaking and sounds; `null` turns it off |
+| `app.voice({ pan, distance })` | moves the voice of the person in a call; `null` puts it back |
 
 ### Windows
 
@@ -188,10 +191,53 @@ app.look({
 
 - Fonts: `Inter`, `Rubik`, `Nunito`, `Montserrat`, `Manrope`, `Comfortaa`, `PT Sans`, `Roboto`, `Philosopher`, `Caveat`, `Pacifico`.
 - `backdrop.kind`: `gradient`, `plain`, `dots`, `waves`; it is under the messages.
-- Colours: `background surface surfaceRaised hover active border borderStrong text textStrong textMuted textFaint accent accentHover onAccent link success danger warning bubbleMine bubbleTheirs bubbleText bubbleMeta bubbleMetaMine read chatBackground online sleeping scroll sidebar search panel composer members menu window rowHover rowActive`. `onAccent` is the text on `accent`, `bubbleMine` own messages, `bubbleMeta` the time in them.
+- Colours: `background surface surfaceRaised hover active border borderStrong text textStrong textMuted textFaint accent accentHover onAccent link success danger warning bubbleMine bubbleTheirs bubbleText bubbleMeta bubbleMetaMine read chatBackground online sleeping scroll sidebar search panel composer members menu window rowHover rowActive stage stageTile`. `onAccent` is the text on `accent`, `bubbleMine` own messages, `bubbleMeta` the time in them, `stage` the area of a call and `stageTile` a person without a picture there.
 - A whole new look needs all grounds together: `background surface surfaceRaised sidebar panel composer members menu window search`, and texts readable on each of them. **If text cannot be read on its ground, the app does not apply the look at all.** Aim at a contrast of 4.5 for `text` and 3 for `textMuted`.
 
 `app.effect({ way: 'fall', emoji: ['❄️'], count: 40, speed: 0.7, size: 16, opacity: 0.8 })`: `way` is `fall`, `rise` or `burst`; up to 80 pieces and 12 different emoji.
+
+### The feel
+
+Needs `look`. Typed letters fly out of the field, buttons are thrown about, the window shakes and burns, actions have tunes. The extension only describes how it looks and sounds; the app draws it itself, and **the extension learns nothing about what is typed or pressed**. Everything is optional. The official RageMode is made of this alone, its file is the best example: `rust/extensions/ragemode.js`.
+
+```js
+app.feel({
+  style: {
+    face: ['#fffbd0', '#ffe14a', '#ffb01a', '#ff6a13'],  // a letter from top to bottom, 4 or more
+    side: '#8a0f2e', line: '#1a0008', depth: [1, 1],      // its side, its outline, where the side goes
+    bits: ['#ffe14a', '#ffffff'], pixel: 4, life: 500,    // flying pixels, their size, how long a letter lives, ms
+    fire: ['#4a0716', '#9c1010', '#e03a08', '#ffb01a', '#fffde0'],  // from cold to hot, 5 or more
+    star: true, trail: false, cubes: false,               // a flash, a trail, falling to pieces
+  },
+  shake: 0.5, size: 0.5, volume: 0.45, bright: 0.65,      // 0…1
+  hit: { wave: 'sine', from: 215, to: 78, length: 0.21, air: 900, airGain: 0.5, airLength: 0.09 },
+  combo: true,                 // the counter of quick typing
+  rage: 25, title: 'RAGE',     // from which letter in a row there is a fire (0: never) and what is written then
+  send: true, crumble: true, heavy: true,   // a boom on sending, erased letters crumble, capitals hit harder
+  acts: true, calls: true, lines: false,    // actions, calls and new messages, lines of an old television
+  tunes: { reply: { wave: 'square', notes: [[76, 0, 0.07], [83, 0.075, 0.13]] } },
+  emoji: { '👍': { tune: 'reply', fly: 'up' } },
+});
+```
+
+- `hit` is the sound of a letter: a tone that slides `from` … `to` (Hz) within `length` seconds, `second` adds one so many times higher, `air` is a soft noise. Waves: `sine`, `triangle`, `square`, `saw`.
+- A tune has `notes`: `[note, start, length, loudness, note it slides to]`; notes are numbered as in MIDI, 69 is A of 440 Hz, times are in seconds. `extra` adds noises: `{ kind: 'air', from, to, gain, length, at, attack, top }`, `kind` is `air`, `knock` or `snap`. `beats` are the moments when a ringing call shakes the window and `every` how often the tune starts again.
+- Names of tunes the app plays by itself: `reply`, `delete`, `sticker`, `emoji` (an emoji without its own), `message`, `ring` (someone calls you), `ringback` (you are calling), `join`, `leave`, `streamStart`, `streamStop`, `viewerJoin`, `viewerLeave`, `switchOn`, `switchOff`, `update`. What is missing sounds as usual.
+- `fly`: `up`, `hearts`, `jump`, `flame`, `tears`, `rage`, `confetti`, `splat`.
+- Letters and signs beyond the font of the game are drawn as they are. If the person has asked the system for less motion, nothing shakes or flashes.
+
+### The place of the voice
+
+Needs `voice`. In a call the others hear the person from the left, from the right or from afar.
+
+```js
+app.voice({ pan: -1, distance: 0 });   // pan: -1 the left ear … 1 the right one; distance: 0 close … 1 far
+app.voice(null);                       // as usual
+```
+
+- The app moves the voice to a new place smoothly, so for a voice that walks around a timer of 50–100 ms is enough.
+- It works in the app for Windows; elsewhere nothing happens. The others hear it on computers, a phone plays one channel.
+- The last place stays until the next one, so call `app.voice(null)` when it is over. The microphone is still turned on and off only by the person.
 
 ## `koksha.chat((chat) => { … })`
 
@@ -228,7 +274,7 @@ Runs for each chat separately, when something happens there. `chat.kind` is `dm`
 
 ## Limits
 
-In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows and effects, 300 writes to storage. Over the limit a call throws an error.
+In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows, effects, feels and places of the voice, 300 writes to storage. Over the limit a call throws an error.
 
 One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB.
 
@@ -255,4 +301,4 @@ A file can simply be sent to someone. To let anyone install it, open the page of
 - The code can be read by anyone. Do not keep passwords or keys of sites in it: ask for a key in `settings`.
 - An administrator of a server can withdraw a harmful extension: it is turned off for everyone there.
 
-More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).
+More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [stereo microphone](../rust/extensions/stereo.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).

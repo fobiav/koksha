@@ -1,0 +1,99 @@
+// Sound in stereo for LiveKit. The library always asks the server for one channel, so its requests
+// are corrected on the way; the voice in stereo is a track of the core next to the microphone.
+// Only this file touches the insides of the libraries.
+
+// ignore_for_file: implementation_imports, invalid_use_of_internal_member
+
+import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
+import 'package:flutter_webrtc/src/native/media_stream_track_impl.dart' show MediaStreamTrackNative;
+import 'package:livekit_client/livekit_client.dart' as lk;
+import 'package:livekit_client/src/core/engine.dart' show Engine;
+import 'package:livekit_client/src/proto/livekit_models.pb.dart' show AudioTrackFeature, TrackInfo;
+import 'package:livekit_client/src/proto/livekit_rtc.pb.dart' show AddTrackRequest;
+
+import '../rust/bridge/api/mic.dart' as core;
+import 'voice_place.dart';
+
+/// Names of the tracks that have two channels.
+const stereoVoiceName = 'voice', screenSoundName = 'screen-audio';
+
+class _StereoEngine extends Engine {
+  _StereoEngine({required super.connectOptions, required super.roomOptions});
+
+  @override
+  Future<TrackInfo> addTrack(AddTrackRequest req) {
+    if (req.name == stereoVoiceName || req.name == screenSoundName) {
+      // Servers of different versions look at one or the other.
+      // ignore: deprecated_member_use
+      req.stereo = true;
+      req.audioFeatures.add(AudioTrackFeature.TF_STEREO);
+    }
+    return super.addTrack(req);
+  }
+}
+
+lk.Room stereoRoom(lk.RoomOptions options) => lk.Room(
+  roomOptions: options,
+  engine: _StereoEngine(connectOptions: const lk.ConnectOptions(), roomOptions: options),
+);
+
+/// The own voice heard from a chosen place. While it plays, the usual microphone track is silent;
+/// it can play only while the microphone is on.
+class StereoVoice {
+  StereoVoice._(this._id, this._track);
+
+  final String _id;
+  final lk.LocalAudioTrack _track;
+  bool _open = true;
+
+  /// `null`: impossible here.
+  static Future<StereoVoice?> create() async {
+    final id = core.micStereoOpen();
+    if (id == null) return null;
+    try {
+      final stream = await rtc.createLocalMediaStream('koksha-$id');
+      final track = MediaStreamTrackNative(id, 'voice', 'audio', true, stream.ownerTag);
+      await stream.addTrack(track, addToNative: false);
+      return StereoVoice._(
+        id,
+        // Not a microphone: the library must not turn it on and off or restart it.
+        lk.LocalAudioTrack(lk.TrackSource.unknown, stream, track, const lk.AudioCaptureOptions()),
+      );
+    } catch (_) {
+      core.micStereoClose(id: id);
+      rethrow;
+    }
+  }
+
+  static void place(VoicePlace place) => core.micPlace(pan: place.pan, distance: place.distance);
+
+  Future<void> publish(lk.LocalParticipant me) => me.publishAudioTrack(
+    _track,
+    publishOptions: const lk.AudioPublishOptions(
+      name: stereoVoiceName,
+      // The echo of the room must not be cut off after the voice.
+      dtx: false,
+      red: false,
+      encoding: lk.AudioEncoding.presetMusicStereo,
+    ),
+  );
+
+  // ignore: avoid_positional_boolean_parameters
+  void play(bool on) {
+    if (_open) core.micStereoPlay(id: _id, playing: on);
+  }
+
+  /// The voice goes the usual way again; [me] is `null` when the call is over.
+  Future<void> close(lk.LocalParticipant? me) async {
+    if (!_open) return;
+    play(false);
+    _open = false;
+    try {
+      final sid = _track.sid;
+      if (me != null && sid != null) await me.removePublishedTrack(sid);
+      await _track.stop();
+    } finally {
+      core.micStereoClose(id: _id);
+    }
+  }
+}

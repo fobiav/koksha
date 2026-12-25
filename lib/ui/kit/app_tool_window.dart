@@ -5,6 +5,7 @@ import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'middle.dart';
 
 /// A tool window above the screen (theme editor): does not dim or cover the
 /// rest. Moved by the [AppFloating] it lies in.
@@ -55,7 +56,7 @@ class AppToolWindow extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    child: AppLine(title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                   AppIconButton(
                     icon: minimized ? AppIcons.collapse : AppIcons.chevronDown,
@@ -107,7 +108,7 @@ class AppFold extends StatelessWidget {
     final t = context.tokens;
     final radius = BorderRadius.circular(t.radii.m);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
         color: t.colors.surface,
         borderRadius: radius,
@@ -122,7 +123,7 @@ class AppFold extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Row(
                   children: [
-                    Expanded(child: Text(title, style: t.text.bodyStrong)),
+                    Expanded(child: AppLine(title, style: t.text.bodyStrong)),
                     Icon(open ? AppIcons.collapse : AppIcons.chevronDown, size: 18, color: t.colors.textMuted),
                   ],
                 ),

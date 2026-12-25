@@ -17,7 +17,7 @@ pub fn mic_supported() -> bool {
     mic::supported()
 }
 
-/// Low cut: frequencies below `hz` fall by `slope` dB per octave (12, 24 or 48).
+/// Low cut: frequencies below `hz` fall by `slope` dB per octave (6, 12, 24 or 48).
 pub struct MicLowCut {
     pub hz: f32,
     pub slope: u32,
@@ -104,6 +104,47 @@ pub struct MicOptions {
 pub struct MicSpectrum {
     pub before: Vec<f32>,
     pub after: Vec<f32>,
+}
+
+/// Where others hear my voice from: `pan` from -1 (the left ear) to 1 (the right one), `distance`
+/// from 0 (close) to 1 (far).
+#[frb(sync)]
+pub fn mic_place(pan: f32, distance: f32) {
+    #[cfg(windows)]
+    crate::stereo::set_place(mic::place::Place { pan, distance });
+    #[cfg(not(windows))]
+    let _ = (pan, distance);
+}
+
+/// Makes a WebRTC track for the voice in stereo and returns its id; `None`: impossible here. Until
+/// [`mic_stereo_play`] it is silent.
+#[frb(sync)]
+pub fn mic_stereo_open() -> Option<String> {
+    #[cfg(windows)]
+    {
+        crate::stereo::open()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+/// While on, the voice of the call goes to the stereo track `id` and the usual one is silent.
+#[frb(sync)]
+pub fn mic_stereo_play(id: String, playing: bool) {
+    #[cfg(windows)]
+    crate::stereo::play(&id, playing);
+    #[cfg(not(windows))]
+    let _ = (id, playing);
+}
+
+#[frb(sync)]
+pub fn mic_stereo_close(id: String) {
+    #[cfg(windows)]
+    crate::stereo::close(&id);
+    #[cfg(not(windows))]
+    let _ = id;
 }
 
 /// Takes effect at once.

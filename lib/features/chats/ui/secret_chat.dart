@@ -59,7 +59,7 @@ class SecretChatTiles extends ConsumerWidget {
       children: [
         for (final c in chats)
           AppChatRow(
-            avatar: PersonAvatar(address: c.peer, name: c.peerName, size: 48),
+            avatar: PersonAvatar(address: c.peer, name: c.peerName, size: AppChatRow.avatarSize(context)),
             titleIcon: AppIcons.lock,
             accentTitle: true,
             title: l.secretWith(c.peerName),

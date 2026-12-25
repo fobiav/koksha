@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/extensions/extensions.dart';
+import '../core/feel/feel.dart';
 import '../core/language.dart';
 import '../core/platform.dart';
 import '../core/settings/settings_registry.dart';
@@ -71,10 +72,14 @@ class _AppRootState extends ConsumerState<AppRoot> {
       frame: widget.frame,
       closeMenus: _closeMenus,
       title: widget.title ?? L10n.of(context).appName,
-      child: switch (ref.watch(spellingProvider)) {
-        final s? => AppSpell(service: s.service, learn: s.learn, child: child ?? const SizedBox.shrink()),
-        _ => child ?? const SizedBox.shrink(),
-      },
+      child: AppFeel(
+        spec: ref.watch(feelProvider.select((f) => f?.spec)),
+        voice: ref.watch(feelSoundsProvider),
+        child: switch (ref.watch(spellingProvider)) {
+          final s? => AppSpell(service: s.service, learn: s.learn, child: child ?? const SizedBox.shrink()),
+          _ => child ?? const SizedBox.shrink(),
+        },
+      ),
     ),
     home: widget.home,
   );

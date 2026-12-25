@@ -8,6 +8,7 @@ import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_progress.dart';
+import 'middle.dart';
 
 /// A card at the top right: a message from another chat. Goes away after
 /// [life]; stays while being looked at (the mouse is on it).
@@ -92,36 +93,31 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
                 BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 8)),
             ],
           ),
-          child: Material(
+          child: AppInk(
             color: c.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: radius,
-              side: BorderSide(color: c.borderStrong),
-            ),
-            child: AppInk(
-              borderRadius: radius,
-              onTap: widget.onTap,
-              child: Padding(
-                padding: t.touch ? const EdgeInsets.fromLTRB(16, 14, 8, 14) : const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                child: Row(
-                  spacing: t.touch ? 14 : 10,
-                  children: [
-                    widget.avatar,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: t.touch ? 3 : 0,
-                        children: [
-                          Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
-                          Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.text.muted),
-                        ],
-                      ),
+            side: BorderSide(color: c.borderStrong),
+            borderRadius: radius,
+            onTap: widget.onTap,
+            child: Padding(
+              padding: t.touch ? const EdgeInsets.fromLTRB(16, 14, 8, 14) : const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              child: Row(
+                spacing: t.touch ? 14 : 10,
+                children: [
+                  widget.avatar,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: t.touch ? 3 : 0,
+                      children: [
+                        AppLine(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
+                        AppLine(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.text.muted),
+                      ],
                     ),
-                    AppIconButton(icon: AppIcons.close, tooltip: L10n.of(context).close, onPressed: widget.onClose),
-                  ],
-                ),
+                  ),
+                  AppIconButton(icon: AppIcons.close, tooltip: L10n.of(context).close, onPressed: widget.onClose),
+                ],
               ),
             ),
           ),
@@ -171,9 +167,9 @@ class AppProgressCard extends StatelessWidget {
                 children: [
                   AppIcon(icon, tone: AppIconTone.muted, size: 18),
                   Expanded(
-                    child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
+                    child: AppLine(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
                   ),
-                  Text(text, style: t.text.muted),
+                  AppLine(text, style: t.text.muted),
                 ],
               ),
               AppProgress(value: value),

@@ -46,7 +46,7 @@ class _SpaceList extends ConsumerWidget {
       children: [
         for (final s in spaces)
           AppChatRow(
-            avatar: RoomAvatar(room: s.space, title: s.space.title, size: 48),
+            avatar: RoomAvatar(room: s.space, title: s.space.title, size: AppChatRow.avatarSize(context)),
             title: s.space.title,
             preview: l.membersCount(s.space.memberCount),
             mark: s.space.myRole == Role.owner ? AppIcons.owner : null,

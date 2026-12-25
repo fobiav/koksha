@@ -156,19 +156,17 @@ class AppColorSwatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Tooltip(
-      message: tooltip ?? colorHex(color),
-      child: AppInk(
-        borderRadius: BorderRadius.circular(t.radii.s),
-        onTap: onTap,
-        child: Container(
-          width: 32,
-          height: 24,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(t.radii.s),
-            border: Border.all(color: t.colors.borderStrong),
-          ),
+    return AppInk(
+      tooltip: tooltip ?? colorHex(color),
+      borderRadius: BorderRadius.circular(t.radii.s),
+      onTap: onTap,
+      child: Container(
+        width: 32,
+        height: 24,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(t.radii.s),
+          border: Border.all(color: t.colors.borderStrong),
         ),
       ),
     );

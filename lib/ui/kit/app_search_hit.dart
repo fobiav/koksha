@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_hover.dart';
+import 'middle.dart';
 
 /// A found message: who, when and the place with the words, which are marked.
 class AppSearchHit extends StatelessWidget {
@@ -33,37 +34,38 @@ class AppSearchHit extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     final body = t.text.body.copyWith(color: c.text);
-    return Material(
+    return AppInk(
       color: selected ? c.accent.withValues(alpha: 0.14) : c.surface.withValues(alpha: 0),
-      child: AppInk(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              leading,
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: body.copyWith(fontWeight: FontWeight.w600, color: c.textStrong),
-                          ),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            leading,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppLine(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: body.copyWith(fontWeight: FontWeight.w600, color: c.textStrong),
                         ),
-                        const SizedBox(width: 8),
-                        Text(time, style: t.text.caption),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text.rich(
+                      ),
+                      const SizedBox(width: 8),
+                      AppLine(time, style: t.text.caption),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  AppLifted(
+                    style: body,
+                    child: Text.rich(
                       TextSpan(
                         children: [
                           for (final p in markedParts(text, words))
@@ -83,11 +85,11 @@ class AppSearchHit extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: body,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_badge.dart';
 import 'app_icon.dart';
 import 'app_long_press.dart';
+import 'middle.dart';
 
 /// A row of the chat and server list: a 48 avatar, name and time, preview and
 /// counter. The selected one is filled with the accent.
@@ -55,6 +56,12 @@ class AppChatRow extends StatefulWidget {
   final VoidCallback? onTap;
   final void Function(Offset position)? onMenu;
 
+  /// The size for [avatar]: it is drawn as it is, a scaled one would be blurred.
+  static double avatarSize(BuildContext context) {
+    final t = context.tokens;
+    return t.compact ? (t.touch ? 44 : 38) : (t.touch ? 54 : 48);
+  }
+
   @override
   State<AppChatRow> createState() => _AppChatRowState();
 }
@@ -88,20 +95,12 @@ class _AppChatRowState extends State<AppChatRow> {
             height: t.compact ? t.tapHeight(48, 56) : t.tapHeight(64, 72),
             padding: EdgeInsets.symmetric(horizontal: t.touch ? 12 : 10),
             decoration: BoxDecoration(
-              color: on ? c.rowActive : (_hover ? c.rowHover : c.rowHover.withValues(alpha: 0)),
+              color: on ? c.rowActive : (_hover && w.onTap != null ? c.rowHover : c.rowHover.withValues(alpha: 0)),
               borderRadius: t.touch ? null : BorderRadius.circular(t.radii.m * 1.25),
             ),
             child: Row(
               children: [
-                if (t.compact)
-                  SizedBox.square(
-                    dimension: t.touch ? 44 : 38,
-                    child: FittedBox(child: w.avatar),
-                  )
-                else if (t.touch)
-                  SizedBox.square(dimension: 54, child: FittedBox(child: w.avatar))
-                else
-                  w.avatar,
+                w.avatar,
                 SizedBox(width: t.space.m),
                 Expanded(
                   child: Column(
@@ -118,7 +117,7 @@ class _AppChatRowState extends State<AppChatRow> {
                             const SizedBox(width: 6),
                           ],
                           Expanded(
-                            child: Text(
+                            child: AppLine(
                               w.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -132,7 +131,7 @@ class _AppChatRowState extends State<AppChatRow> {
                           ],
                           if (w.time != null) ...[
                             const SizedBox(width: 5),
-                            Text(w.time!, style: t.text.caption.copyWith(color: soft)),
+                            AppLine(w.time!, style: t.text.caption.copyWith(color: soft)),
                           ],
                           if (w.mark != null) ...[const SizedBox(width: 6), Icon(w.mark, size: 15, color: c.warning)],
                         ],
@@ -140,20 +139,23 @@ class _AppChatRowState extends State<AppChatRow> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  if (w.previewLabel case final label?)
-                                    TextSpan(
-                                      text: '$label ',
-                                      style: TextStyle(color: on ? c.onAccent : c.danger),
-                                    ),
-                                  TextSpan(text: w.preview),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: AppLifted(
                               style: (t.compact ? t.text.caption : t.text.muted).copyWith(color: soft),
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    if (w.previewLabel case final label?)
+                                      TextSpan(
+                                        text: '$label ',
+                                        style: TextStyle(color: on ? c.onAccent : c.danger),
+                                      ),
+                                    TextSpan(text: w.preview),
+                                  ],
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: (t.compact ? t.text.caption : t.text.muted).copyWith(color: soft),
+                              ),
                             ),
                           ),
                           if (w.unread > 0 || w.markedUnread) ...[

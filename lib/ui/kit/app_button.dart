@@ -1,6 +1,9 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_hover.dart';
+import 'middle.dart';
 
 /// Kind of button. There are no others: a special button means a new option
 /// here.
@@ -53,6 +56,18 @@ class AppButton extends StatefulWidget {
 class _AppButtonState extends State<AppButton> {
   bool _hover = false;
 
+  /// The label did not fit: the whole of it is in a hint.
+  final _label = GlobalKey();
+  bool _cut = false;
+
+  void _onHover(bool on) {
+    final text = _label.currentContext?.findRenderObject();
+    setState(() {
+      _hover = on;
+      _cut = text is RenderParagraph && text.didExceedMaxLines;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -77,9 +92,11 @@ class _AppButtonState extends State<AppButton> {
           Icon(widget.icon, size: 16, color: fg),
         if (widget.busy || widget.icon != null) SizedBox(width: t.space.s),
         Flexible(
-          child: Text(
+          child: AppLine(
             widget.label,
+            key: _label,
             style: t.text.label.copyWith(color: fg),
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -89,24 +106,23 @@ class _AppButtonState extends State<AppButton> {
     return Semantics(
       button: true,
       enabled: enabled,
-      child: MouseRegion(
-        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
-          onTap: enabled ? widget.onPressed : null,
-          child: AnimatedOpacity(
+      child: AppHover(
+        onTap: enabled ? widget.onPressed : null,
+        tooltip: _cut ? widget.label : null,
+        light: false,
+        onHover: _onHover,
+        borderRadius: BorderRadius.circular(t.radii.s),
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 120),
+          opacity: enabled || widget.busy ? 1 : 0.5,
+          child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
-            opacity: enabled || widget.busy ? 1 : 0.5,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              padding: EdgeInsets.symmetric(horizontal: t.space.l, vertical: t.space.s + 2),
-              decoration: BoxDecoration(
-                color: _hover && enabled ? bgHover : bg,
-                borderRadius: BorderRadius.circular(t.radii.s),
-              ),
-              child: content,
+            padding: EdgeInsets.symmetric(horizontal: t.space.l, vertical: t.space.s + 2),
+            decoration: BoxDecoration(
+              color: _hover && enabled ? bgHover : bg,
+              borderRadius: BorderRadius.circular(t.radii.s),
             ),
+            child: content,
           ),
         ),
       ),

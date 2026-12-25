@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_press_area.dart';
+import 'middle.dart';
 
 /// Unread counter.
 class AppBadge extends StatelessWidget {
@@ -18,22 +20,31 @@ class AppBadge extends StatelessWidget {
     final bg = inverted ? t.colors.onAccent : (muted ? t.colors.textFaint : t.colors.accent);
     // Without a number, a dot ("marked as unread").
     if (count <= 0) {
-      return Container(
-        width: 12,
-        height: 12,
-        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      return AppCrisp(
+        child: Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+        ),
       );
     }
-    return Container(
-      constraints: const BoxConstraints(minWidth: 20),
-      padding: EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.radii.pill)),
-      child: Text(
-        count > 999 ? '999+' : '$count',
-        textAlign: TextAlign.center,
-        style: t.text.caption.copyWith(
-          color: inverted ? t.colors.accent : t.colors.onAccent,
-          fontWeight: FontWeight.w700,
+    final height = MediaQuery.textScalerOf(context).scale(20).roundToDouble();
+    // One digit: a circle.
+    return AppCrisp(
+      child: Container(
+        height: height,
+        constraints: BoxConstraints(minWidth: height),
+        padding: EdgeInsets.symmetric(horizontal: count < 10 ? 0 : 6),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(t.radii.pill)),
+        child: Center(
+          widthFactor: 1,
+          child: AppCentredText(
+            count > 999 ? '999+' : '$count',
+            style: t.text.caption.copyWith(
+              color: inverted ? t.colors.accent : t.colors.onAccent,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ),
     );

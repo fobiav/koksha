@@ -1,4 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'app_drag_shield.dart';
 
 /// Where the small window lies: offsets from the right and bottom edges and the
 /// width.
@@ -58,19 +61,27 @@ class _AppFloatingState extends State<AppFloating> {
       }
 
       final at = fit(_moving ?? widget.place);
+      // The mouse moves several times per frame: from the latest place, not from
+      // the one on the screen.
+      FloatingPlace now() => fit(_moving ?? widget.place);
       void end() {
-        if (_moving != null) widget.onPlace(at);
+        if (_moving != null) widget.onPlace(now());
         setState(() => _moving = null);
       }
 
-      final body = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onDoubleTap: widget.onDoubleTap,
-        onPanUpdate: (d) => setState(
-          () => _moving = fit((right: at.right - d.delta.dx, bottom: at.bottom - d.delta.dy, width: at.width)),
+      final body = AppDragShield(
+        cursor: MouseCursor.defer,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down,
+          onDoubleTap: widget.onDoubleTap,
+          onPanUpdate: (d) => setState(() {
+            final p = now();
+            _moving = fit((right: p.right - d.delta.dx, bottom: p.bottom - d.delta.dy, width: p.width));
+          }),
+          onPanEnd: (_) => end(),
+          child: widget.child,
         ),
-        onPanEnd: (_) => end(),
-        child: widget.child,
       );
       return Stack(
         children: [
@@ -88,13 +99,15 @@ class _AppFloatingState extends State<AppFloating> {
                       Positioned(
                         left: 0,
                         top: 0,
-                        child: MouseRegion(
+                        child: AppDragShield(
                           cursor: SystemMouseCursors.resizeUpLeftDownRight,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onPanUpdate: (d) => setState(
-                              () => _moving = fit((right: at.right, bottom: at.bottom, width: at.width - d.delta.dx)),
-                            ),
+                            dragStartBehavior: DragStartBehavior.down,
+                            onPanUpdate: (d) => setState(() {
+                              final p = now();
+                              _moving = fit((right: p.right, bottom: p.bottom, width: p.width - d.delta.dx));
+                            }),
                             onPanEnd: (_) => end(),
                             child: const SizedBox.square(dimension: 16),
                           ),

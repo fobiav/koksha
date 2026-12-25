@@ -4,6 +4,7 @@ import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'middle.dart';
 
 /// A window above the screen: a title with a cross, content, buttons on their
 /// own strip at the bottom. Without `title`, only the content (the question
@@ -38,7 +39,7 @@ Future<T?> showAppDialog<T>(
                   padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
                   child: Row(
                     children: [
-                      Expanded(child: Text(title, style: t.text.title)),
+                      Expanded(child: AppLine(title, style: t.text.title)),
                       AppIconButton(
                         icon: AppIcons.close,
                         tooltip: L10n.of(ctx).close,

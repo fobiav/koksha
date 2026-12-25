@@ -4,7 +4,7 @@ use std::f32::consts::PI;
 
 use super::dsp::EQ_MAX;
 
-/// Low cut: frequencies below `hz` fall by `slope` dB per octave (12, 24 or 48).
+/// Low cut: frequencies below `hz` fall by `slope` dB per octave (6, 12, 24 or 48).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LowCut {
     pub hz: f32,
@@ -39,6 +39,13 @@ fn high_pass(hz: f32, q: f32, rate: f32) -> Shape {
     [b, -2.0 * b, b, -2.0 * w.cos() / a0, (1.0 - alpha) / a0]
 }
 
+/// The gentlest one, of the first order.
+fn gentle_high_pass(hz: f32, rate: f32) -> Shape {
+    let k = (angle(hz, rate) / 2.0).tan();
+    let b = 1.0 / (1.0 + k);
+    [b, -b, 0.0, (k - 1.0) * b, 0.0]
+}
+
 fn peaking(band: Band, rate: f32) -> Shape {
     // A slower stream has no such frequencies at all.
     if band.hz >= rate * 0.45 {
@@ -66,7 +73,10 @@ fn shapes(
 ) -> [Option<Shape>; CUTS + EQ_MAX] {
     let mut out = [None; CUTS + EQ_MAX];
     if let Some(cut) = cut {
-        let count = (cut.slope / 12).clamp(1, CUTS as u32) as usize;
+        let count = (cut.slope / 12).min(CUTS as u32) as usize;
+        if count == 0 {
+            out[0] = Some(gentle_high_pass(cut.hz, rate));
+        }
         for (i, place) in out.iter_mut().take(count).enumerate() {
             // Butterworth: together the filters have no hump at the cut.
             let turn = PI * (2 * i + 1) as f32 / (4 * count) as f32;
@@ -179,11 +189,12 @@ mod tests {
     fn low_cut_follows_frequency_and_slope() {
         let cut = |hz, slope| Some(LowCut { hz, slope });
         let none = [None; EQ_MAX];
-        for slope in [12, 24, 48] {
+        for slope in [6, 12, 24, 48] {
             assert!((change(cut(100.0, slope), &none, 100.0) + 3.0).abs() < 0.3);
             assert!(change(cut(100.0, slope), &none, 1_000.0).abs() < 0.1);
+            // Right under the cut the gentle one falls a little faster than further on.
             let octave = change(cut(200.0, slope), &none, 100.0);
-            assert!((octave + slope as f32).abs() < 1.0, "{slope}: {octave}");
+            assert!((octave + slope as f32).abs() < 1.1, "{slope}: {octave}");
         }
     }
 

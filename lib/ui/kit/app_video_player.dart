@@ -9,6 +9,7 @@ import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_slider.dart';
 import 'app_spinner.dart';
+import 'middle.dart';
 
 /// Video with buttons: play, position, volume, full screen. Whoever shows it
 /// provides frames and time.
@@ -121,7 +122,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                       color: Colors.black.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(t.radii.s),
                     ),
-                    child: Text(clockText(w.duration), style: white),
+                    child: AppLine(clockText(w.duration), style: white),
                   ),
                 ),
               if (w.started && (_hover || _held || !w.playing)) ...[
@@ -158,7 +159,7 @@ class _AppVideoPlayerState extends State<AppVideoPlayer> {
                                 onChanged: (v) => w.onSeek(Duration(milliseconds: v.round())),
                               ),
                             ),
-                            Text('${clockText(w.position)} / ${clockText(w.duration)}', style: white),
+                            AppLine('${clockText(w.position)} / ${clockText(w.duration)}', style: white),
                             MouseRegion(
                               onEnter: (_) => setState(() => _volumeHover = true),
                               onExit: (_) => setState(() => _volumeHover = false),

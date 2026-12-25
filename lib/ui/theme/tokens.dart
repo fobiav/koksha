@@ -135,6 +135,8 @@ class AppColors {
     'window': 'background',
     'rowHover': 'hover',
     'rowActive': 'accent',
+    'stage': 'chatBackground',
+    'stageTile': 'surface',
   };
 
   Color _element(String name, Color parent) => elements[name] ?? parent;
@@ -151,6 +153,26 @@ class AppColors {
   /// Message field.
   Color get composer => _element('composer', surface);
 
+  /// An icon in the accent colour that has to catch the eye ("Send"): a pale or a gray accent is
+  /// moved away from the message field until it stands out, in one's own theme too.
+  Color get accentStrong {
+    if (HSLColor.fromColor(accent).saturation < 0.12) return textStrong;
+    final back = composer;
+    final to = back.computeLuminance() < 0.4 ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
+    for (var part = 0.0; part < 1; part += 0.05) {
+      final color = Color.lerp(accent, to, part)!;
+      if (contrastOf(color, back) >= 6) return color;
+    }
+    return textStrong;
+  }
+
+  /// A sign on [accentStrong].
+  Color get onAccentStrong => [
+    onAccent,
+    const Color(0xFFFFFFFF),
+    const Color(0xFF101214),
+  ].reduce((a, b) => contrastOf(b, accentStrong) > contrastOf(a, accentStrong) ? b : a);
+
   /// Members on the right.
   Color get members => _element('members', surface);
 
@@ -163,6 +185,10 @@ class AppColors {
   /// The chat under the cursor and the selected one.
   Color get rowHover => _element('rowHover', hover);
   Color get rowActive => _element('rowActive', accent);
+
+  /// The area of a call and a tile of a person without a picture.
+  Color get stage => _element('stage', chatBackground);
+  Color get stageTile => _element('stageTile', surface);
 
   /// Colour names (for the theme editor and saving it).
   static const names = [
@@ -203,6 +229,8 @@ class AppColors {
     'window',
     'rowHover',
     'rowActive',
+    'stage',
+    'stageTile',
   ];
 
   /// Colours by the names from [names].
@@ -244,6 +272,8 @@ class AppColors {
     'window': window,
     'rowHover': rowHover,
     'rowActive': rowActive,
+    'stage': stage,
+    'stageTile': stageTile,
   };
 
   /// The same colours with some replaced; unknown names are skipped.
@@ -541,3 +571,9 @@ extension AppTokensContext on BuildContext {
 
 /// Sticker outline: white in any theme, it is sent with the picture.
 const stickerOutlineColor = Color(0xFFFFFFFF);
+
+/// How well a colour is seen on another one: from 1 (not at all) to 21 (black on white).
+double contrastOf(Color a, Color b) {
+  final (x, y) = (Color.alphaBlend(a, b).computeLuminance(), b.computeLuminance());
+  return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+}

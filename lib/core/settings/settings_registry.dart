@@ -308,9 +308,7 @@ final micLowCutSlopeSetting = ChoiceSetting<int>(
   title: (l) => l.settingHighPassSlope,
   defaultValue: 12,
   options: [
-    SettingOption(12, (l) => l.slopeGentle),
-    SettingOption(24, (l) => l.slopeSteep),
-    SettingOption(48, (l) => l.slopeSteepest),
+    for (final slope in const [6, 12, 24, 48]) SettingOption(slope, (l) => l.decibels('$slope')),
   ],
 );
 

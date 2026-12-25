@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_drag_shield.dart';
 import 'app_text.dart';
+import 'middle.dart';
 
 /// Something on an [AppPad].
 class AppPadMark {
@@ -42,7 +44,7 @@ class AppPad extends StatelessWidget {
             top: p.dy * box.maxHeight,
             child: FractionalTranslation(translation: const Offset(-0.5, -0.5), child: child),
           );
-          return MouseRegion(
+          return AppDragShield(
             cursor: SystemMouseCursors.move,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -60,7 +62,7 @@ class AppPad extends StatelessWidget {
                           Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (m.icon.isNotEmpty) Text(m.icon, style: const TextStyle(fontSize: 26)),
+                              if (m.icon.isNotEmpty) AppLine(m.icon, style: const TextStyle(fontSize: 26)),
                               if (m.label.isNotEmpty) AppText.caption(m.label),
                             ],
                           ),

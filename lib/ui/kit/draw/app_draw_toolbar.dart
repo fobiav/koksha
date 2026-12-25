@@ -122,6 +122,7 @@ class AppDrawToolbar extends StatelessWidget {
     if (collapsed && !onScreen) {
       return Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: 4,
         children: [
           AppIconButton(icon: AppIcons.next, tooltip: l.drawExpand, onPressed: () => onCollapsed(false)),
           AppIconButton(
@@ -136,6 +137,8 @@ class AppDrawToolbar extends StatelessWidget {
       );
     }
     final tools = Wrap(
+      spacing: 4,
+      runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (onScreen)
@@ -282,13 +285,7 @@ class _Swatch extends StatelessWidget {
       ),
     );
     if (onTap == null) return dot;
-    return Tooltip(
-      message: tooltip ?? '',
-      child: AppHover(
-        circle: true,
-        child: GestureDetector(onTap: onTap, child: dot),
-      ),
-    );
+    return AppHover(circle: true, tooltip: tooltip, onTap: onTap, child: dot);
   }
 }
 

@@ -107,27 +107,26 @@ class _YoutubeCardState extends ConsumerState<YoutubeCard> with AutomaticKeepAli
     }
     return Padding(
       padding: EdgeInsets.only(top: t.space.xs),
-      child: Tooltip(
-        message: l.audioPlay,
-        child: AppInk(
-          onTap: _play,
+      child: AppInk(
+        tooltip: l.audioPlay,
+        onTap: _play,
+        light: false,
+        borderRadius: BorderRadius.circular(t.radii.m),
+        child: ClipRRect(
           borderRadius: BorderRadius.circular(t.radii.m),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(t.radii.m),
-            child: SizedBox(
-              width: 320,
-              height: 180,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.network(
-                    'https://i.ytimg.com/vi/${widget.videoId}/hqdefault.jpg',
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => ColoredBox(color: t.colors.surfaceRaised),
-                  ),
-                  Center(child: _opening ? const AppSpinner() : const AppIcon(AppIcons.youtube, size: 48)),
-                ],
-              ),
+          child: SizedBox(
+            width: 320,
+            height: 180,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.network(
+                  'https://i.ytimg.com/vi/${widget.videoId}/hqdefault.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => ColoredBox(color: t.colors.surfaceRaised),
+                ),
+                Center(child: _opening ? const AppSpinner() : const AppIcon(AppIcons.youtube, size: 48)),
+              ],
             ),
           ),
         ),

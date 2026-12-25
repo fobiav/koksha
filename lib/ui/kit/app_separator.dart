@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'capitals.dart';
+import 'middle.dart';
 
 /// A caption in the middle of a row with lines on both sides: a day in the
 /// chat, "New messages" (`alert`: red).
@@ -22,7 +23,7 @@ class AppSeparator extends StatelessWidget {
         spacing: 8,
         children: [
           line,
-          Text(
+          AppLine(
             label,
             style: t.text.caption.copyWith(
               color: alert ? c.danger : c.textMuted,
@@ -51,7 +52,7 @@ class AppListSection extends StatelessWidget {
       children: [
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
+          child: AppLine(
             capitals(context, label),
             style: context.tokens.text.section,
             maxLines: 1,

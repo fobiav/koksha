@@ -9,6 +9,7 @@ import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_text.dart';
 import 'app_text_field.dart';
+import 'middle.dart';
 
 /// Choosing a date in a month grid and a time in a field, in one window.
 /// `null` if cancelled. Days outside [first]…[last] cannot be chosen.
@@ -254,7 +255,7 @@ class _MonthGridState extends State<_MonthGrid> {
               onPressed: previous ? () => _go(-1) : null,
             ),
             Expanded(
-              child: Text(names.formatMonthYear(_month), textAlign: TextAlign.center, style: t.text.label),
+              child: AppLine(names.formatMonthYear(_month), textAlign: TextAlign.center, style: t.text.label),
             ),
             AppIconButton(icon: AppIcons.next, tooltip: names.nextMonthTooltip, onPressed: next ? () => _go(1) : null),
           ],
@@ -264,7 +265,7 @@ class _MonthGridState extends State<_MonthGrid> {
           children: [
             for (var i = 0; i < 7; i++)
               Expanded(
-                child: Text(
+                child: AppLine(
                   names.narrowWeekdays[(start + i) % 7],
                   textAlign: TextAlign.center,
                   style: t.text.caption.copyWith(color: t.colors.textMuted),
@@ -348,7 +349,7 @@ class _DayState extends State<_Day> {
               borderRadius: BorderRadius.circular(t.radii.s),
               border: widget.today && !widget.selected ? Border.all(color: c.accent) : null,
             ),
-            child: Text(
+            child: AppLine(
               '${widget.day.day}',
               style: t.text.body.copyWith(
                 color: widget.selected ? c.onAccent : (on ? c.text : c.textMuted.withValues(alpha: 0.5)),

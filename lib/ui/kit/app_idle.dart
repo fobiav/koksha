@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import 'app_drag_shield.dart';
+
 /// Hides the controls over a video while the mouse rests or is elsewhere
 /// ([AppIdleFade] inside). A finger shows them by a touch. They stay while a menu
 /// or a window is open over the page.
@@ -66,6 +68,8 @@ class _AppIdleState extends State<AppIdle> {
     _show(true);
     _timer?.cancel();
     _timer = Timer(_idleAfter, () {
+      // While an edge of the stage is dragged its mouse is elsewhere.
+      if (AppDragShield.held) return _wake();
       if (!_held) _show(false);
     });
   }
@@ -88,7 +92,7 @@ class _AppIdleState extends State<AppIdle> {
         onHover: _wake,
         onExit: (e) {
           // Lifting a finger is not leaving.
-          if (e.kind != PointerDeviceKind.mouse) return;
+          if (e.kind != PointerDeviceKind.mouse || AppDragShield.held) return;
           _held = false;
           _timer?.cancel();
           _show(false);
@@ -112,14 +116,17 @@ class _IdleScope extends InheritedWidget {
 /// Controls inside an [AppIdle]: fade out and do not catch presses while
 /// hidden.
 class AppIdleFade extends StatelessWidget {
-  const AppIdleFade({super.key, required this.child});
+  const AppIdleFade({super.key, required this.child, this.enabled = true});
 
   final Widget child;
+
+  /// `false`: always seen.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_IdleScope>();
-    final shown = scope?.shown ?? true;
+    final shown = !enabled || (scope?.shown ?? true);
     return IgnorePointer(
       ignoring: !shown,
       child: AnimatedOpacity(

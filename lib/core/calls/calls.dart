@@ -27,6 +27,7 @@ import 'livekit_engine.dart';
 import 'microphone.dart';
 import 'self_audio.dart';
 import 'stream_sounds.dart';
+import 'voice_place.dart';
 
 export '../rust/bridge/api/input.dart' show CursorShape;
 export 'call_cipher.dart' show CallCipher, callCipherProvider;
@@ -42,8 +43,10 @@ export 'screen_overlay.dart'
 export 'self_audio.dart';
 export 'stream_sounds.dart';
 
-/// System devices to choose from in settings (replaced in tests).
-final mediaDevicesProvider = FutureProvider.autoDispose<List<MediaDeviceInfo>>((ref) => systemMediaDevices());
+/// System devices to choose from (replaced in tests). Listing them takes the
+/// system up to a second, so the list stays and follows the changes: menus open
+/// at once.
+final mediaDevicesProvider = StreamProvider<List<MediaDeviceInfo>>((ref) => watchMediaDevices());
 
 /// Camera preview (a fake in tests).
 final cameraPreviewProvider = Provider<CameraPreviewFactory>((ref) => LiveKitCameraPreview.new);
@@ -410,6 +413,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       }
       _applyMaster();
     });
+    // An extension moves the voice around.
+    ref.listen(voicePlaceProvider, (_, place) => unawaited(_applyPlace(place)));
     // One subscription to both: turning the sound off changes the microphone too.
     ref.listen(_selfProvider, (_, _) => unawaited(_applySelf()));
     ref.onDispose(_teardown);
@@ -552,6 +557,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     if (_engine != engine) return false;
     _applyMuted();
     _applyMaster();
+    if (ref.read(voicePlaceProvider) case final place?) unawaited(_applyPlace(place));
     // Volumes of people from previous calls.
     for (final MapEntry(:key, value: v) in ref.read(callVolumesProvider).entries) {
       final (user, screen) = CallVolumes.parse(key);
@@ -646,7 +652,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _checkAlone();
     try {
       if (before.cameraOn) await setCamera(true);
-      if (before.sharing && shared != null && _engine == engine) {
+      // A phone would have to ask about the screen again.
+      if (before.sharing && shared != null && !isAndroid && _engine == engine) {
         await startScreenShare(shared, mode: _sharedMode);
         final video = _sharedMode != ScreenMode.sound && !before.screenOn;
         final sound = _sharedMode != ScreenMode.video && !before.screenSound;
@@ -922,6 +929,14 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     }
   }
 
+  Future<void> _applyPlace(VoicePlace? place) async {
+    try {
+      await _engine?.setVoicePlace(place);
+    } catch (e) {
+      appLog.error('Call (the place of the voice)', e);
+    }
+  }
+
   /// A voice channel admin has muted me.
   bool get mutedByAdmin => state?.call.members.any((m) => m.me && m.muted) ?? false;
 
@@ -963,8 +978,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final options = ScreenShareOptions(
       // Only Windows can capture system sound.
       mode: isWindows ? mode ?? s.valueOf(screenModeSetting) : ScreenMode.video,
-      quality: s.valueOf(screenQualitySetting),
-      codec: s.valueOf(screenCodecSetting),
+      quality: isAndroid ? ScreenQuality.sharp : s.valueOf(screenQualitySetting),
+      // Phones have a chip for H.264, the others would heat the processor.
+      codec: isAndroid
+          ? ((await e.screenCodecs()).contains(ScreenCodec.h264) ? ScreenCodec.h264 : ScreenCodec.vp8)
+          : s.valueOf(screenCodecSetting),
     );
     final what =
         '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}';

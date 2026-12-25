@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_hover.dart';
+import 'middle.dart';
 
 /// An option in [AppSegmented].
 class AppSegment<T> {
@@ -35,18 +36,16 @@ class AppSegmented<T> extends StatelessWidget {
     final c = t.colors;
     Widget segment(AppSegment<T> s) => AppHover(
       borderRadius: BorderRadius.circular(t.radii.s),
-      child: GestureDetector(
-        onTap: onChanged == null ? null : () => onChanged!(s.value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          alignment: expand ? Alignment.center : null,
-          padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s - (expand ? 0 : 2)),
-          decoration: BoxDecoration(
-            color: s.value == value ? c.active : c.active.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(t.radii.s),
-          ),
-          child: Text(s.label, style: t.text.label.copyWith(color: s.value == value ? c.textStrong : c.textMuted)),
+      onTap: onChanged == null ? null : () => onChanged!(s.value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        alignment: expand ? Alignment.center : null,
+        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s - (expand ? 0 : 2)),
+        decoration: BoxDecoration(
+          color: s.value == value ? c.active : c.active.withValues(alpha: 0),
+          borderRadius: BorderRadius.circular(t.radii.s),
         ),
+        child: AppLine(s.label, style: t.text.label.copyWith(color: s.value == value ? c.textStrong : c.textMuted)),
       ),
     );
     final bar = Container(
@@ -54,8 +53,11 @@ class AppSegmented<T> extends StatelessWidget {
       decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(t.radii.m)),
       // Wrap, not Row: on a narrow screen options move to a new line.
       child: expand
-          ? Row(children: [for (final s in segments) Expanded(child: segment(s))])
-          : Wrap(children: [for (final s in segments) segment(s)]),
+          ? Row(
+              spacing: t.space.xs,
+              children: [for (final s in segments) Expanded(child: segment(s))],
+            )
+          : Wrap(spacing: t.space.xs, runSpacing: t.space.xs, children: [for (final s in segments) segment(s)]),
     );
     return onChanged == null ? Opacity(opacity: 0.45, child: bar) : bar;
   }

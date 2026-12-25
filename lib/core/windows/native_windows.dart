@@ -171,10 +171,7 @@ wm.Window? nativeWindowAt(BuildContext context) {
 
 /// The content takes the whole window, the shadow stays the system one. Windows 10 otherwise draws
 /// a gray line around a window, only on three sides when there is no system title bar.
-void _contentOnly(wm.Window w) {
-  w.hasShadow = false;
-  systemWindowShadow(window: w.nativeObject.address);
-}
+void _contentOnly(wm.Window w) => systemWindowShadow(window: w.nativeObject.address);
 
 class _Frame extends ChangeNotifier with WidgetsBindingObserver implements WindowFrame {
   _Frame(this._window, {this.main = false}) {

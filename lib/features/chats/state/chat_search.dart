@@ -11,7 +11,6 @@ import '../../../core/actions/key_place.dart';
 import '../../../core/log.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../ui/kit/kit.dart';
-import 'chats_state.dart';
 
 class ChatSearchState {
   const ChatSearchState({

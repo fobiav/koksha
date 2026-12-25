@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'middle.dart';
 
 /// "3:07".
 String clockText(Duration d) {
@@ -69,7 +70,7 @@ class AppAudioPlayer extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.body),
+                AppLine(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.body),
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 3,
@@ -85,7 +86,7 @@ class AppAudioPlayer extends StatelessWidget {
                     onChanged: max <= 0 ? null : (v) => onSeek(Duration(milliseconds: v.round())),
                   ),
                 ),
-                Text(
+                AppLine(
                   duration == null ? clockText(position) : '${clockText(position)} / ${clockText(total)}',
                   style: t.text.caption.copyWith(color: t.colors.textMuted),
                 ),

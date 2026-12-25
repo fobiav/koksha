@@ -9,27 +9,19 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../feel/feel.dart';
 import '../settings/setting.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import 'sound_choice.dart';
+import 'sound_player.dart';
 import 'sound_themes.dart';
 import 'tones.dart';
 
 export 'sound_choice.dart';
+export 'sound_player.dart';
 export 'sound_themes.dart';
 export 'tones.dart' show Tone, tonesWav;
-
-/// Sound player; a fake in tests.
-abstract interface class SoundPlayer {
-  void play(AppSound sound);
-
-  /// Play in a loop until turned off.
-  void loop(AppSound sound, bool on);
-
-  /// Once, for listening in settings; stops the previous one.
-  void preview(AppSound sound);
-}
 
 class AudioSoundPlayer implements SoundPlayer {
   AudioSoundPlayer(this.choice, this.volume);
@@ -96,13 +88,20 @@ class AudioSoundPlayer implements SoundPlayer {
   }
 }
 
-final soundPlayerProvider = Provider<SoundPlayer>((ref) {
+/// The sounds as they are chosen in settings, see [soundPlayerProvider].
+final usualSoundPlayerProvider = Provider<SoundPlayer>((ref) {
   T valueOf<T extends Object>(Setting<T> s) => ref.read(settingsProvider.notifier).valueOf(s);
   return AudioSoundPlayer((sound) {
     final own = valueOf(soundSettings[sound]!);
     return own is SoundAsTheme ? SoundOfTheme(valueOf(soundThemeSetting)) : own;
   }, () => valueOf(soundVolumeSetting) / 100);
 });
+
+/// Plays the sounds of the app: an extension may answer some of them itself.
+final soundPlayerProvider = Provider<SoundPlayer>(
+  (ref) =>
+      FeelPlayer(ref.watch(usualSoundPlayerProvider), () => ref.read(feelProvider), () => ref.read(feelSoundsProvider)),
+);
 
 /// What the system can play on every platform.
 const ownSoundTypes = ['mp3', 'wav', 'm4a', 'aac', 'flac'];

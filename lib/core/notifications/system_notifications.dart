@@ -31,9 +31,15 @@ abstract interface class SystemNotifications {
   Future<void> hide(int id);
 
   /// Android: a permanent notification of the current call, with which the
-  /// system lets it go on when the app is not on the screen. [mic] and [camera]:
-  /// what the call uses; allowed only while the app is on the screen.
-  Future<void> showCall({required String title, required String payload, required bool mic, required bool camera});
+  /// system lets it go on when the app is not on the screen. [mic], [camera] and
+  /// [screen]: what the call uses; allowed only while the app is on the screen.
+  Future<void> showCall({
+    required String title,
+    required String payload,
+    required bool mic,
+    required bool camera,
+    required bool screen,
+  });
   Future<void> hideCall();
 
   /// Android: an incoming call, rings until it is hidden or swiped away.
@@ -156,6 +162,7 @@ class LocalSystemNotifications implements SystemNotifications {
     required String payload,
     required bool mic,
     required bool camera,
+    required bool screen,
   }) async {
     if (!_ready) return;
     await _android?.startForegroundService(
@@ -169,6 +176,7 @@ class LocalSystemNotifications implements SystemNotifications {
         AndroidServiceForegroundType.foregroundServiceTypeMediaPlayback,
         if (mic) AndroidServiceForegroundType.foregroundServiceTypeMicrophone,
         if (camera) AndroidServiceForegroundType.foregroundServiceTypeCamera,
+        if (screen) AndroidServiceForegroundType.foregroundServiceTypeMediaProjection,
       },
       notificationDetails: AndroidNotificationDetails(
         _callChannelId,

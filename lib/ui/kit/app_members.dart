@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// A narrow strip of member avatars to the right of a channel: an "invite"
 /// button, the number of those online, avatars; those offline are below the
@@ -19,6 +20,10 @@ class AppMembersRail extends StatelessWidget {
     this.addTooltip = '',
   });
 
+  /// Width of the strip.
+  static const width = 60.0;
+
+  /// Avatars; they answer to presses themselves.
   final List<Widget> online;
   final List<Widget> offline;
   final String countTooltip;
@@ -30,44 +35,29 @@ class AppMembersRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    Widget member(Widget avatar, {bool faded = false}) => AppHover(
-      circle: true,
-      child: GestureDetector(
-        onTap: onExpand,
-        child: Opacity(opacity: faded ? 0.45 : 1, child: avatar),
-      ),
-    );
+    Widget member(Widget avatar, {bool faded = false}) => Opacity(opacity: faded ? 0.45 : 1, child: avatar);
     final items = <Widget>[
       if (onAdd case final add?)
-        Tooltip(
-          message: addTooltip,
-          child: Material(
-            color: c.surfaceRaised,
-            shape: const CircleBorder(),
-            child: AppInk(
-              circle: true,
-              onTap: add,
-              child: const SizedBox.square(dimension: 40, child: AppIcon(AppIcons.add, tone: AppIconTone.muted)),
-            ),
-          ),
+        AppInk(
+          color: c.surfaceRaised,
+          circle: true,
+          tooltip: addTooltip,
+          onTap: add,
+          child: const SizedBox.square(dimension: 40, child: AppIcon(AppIcons.add, tone: AppIconTone.muted)),
         ),
-      Tooltip(
-        message: countTooltip,
-        child: AppHover(
-          borderRadius: BorderRadius.circular(t.radii.s),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          child: GestureDetector(
-            onTap: onExpand,
-            child: Text('${online.length}', style: t.text.section),
-          ),
-        ),
+      AppHover(
+        tooltip: countTooltip,
+        borderRadius: BorderRadius.circular(t.radii.s),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        onTap: onExpand,
+        child: AppLine('${online.length}', style: t.text.section),
       ),
       for (final a in online) member(a),
       if (offline.isNotEmpty) Container(width: 28, height: 2, color: c.border),
       for (final a in offline) member(a, faded: true),
     ];
     return Container(
-      width: 60,
+      width: width,
       color: c.members,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -110,29 +100,26 @@ class AppMemberRow extends StatelessWidget {
     final radius = BorderRadius.circular(6);
     return Opacity(
       opacity: faded ? 0.45 : 1,
-      child: Material(
-        type: MaterialType.transparency,
-        child: AppInk(
-          borderRadius: radius,
-          onTap: onTap,
-          onSecondaryTapUp: onMenu == null ? null : (d) => onMenu!(d.globalPosition),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              spacing: 10,
-              children: [
-                avatar,
-                Expanded(
-                  child: Text(
-                    name,
-                    style: t.text.bodyStrong.copyWith(color: color == null ? null : nameColor(color!, t.colors)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+      child: AppInk(
+        borderRadius: radius,
+        onTap: onTap,
+        onMenu: onMenu,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            spacing: 10,
+            children: [
+              avatar,
+              Expanded(
+                child: AppLine(
+                  name,
+                  style: t.text.bodyStrong.copyWith(color: color == null ? null : nameColor(color!, t.colors)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                if (owner) const AppIcon(AppIcons.owner, tone: AppIconTone.warning, size: 14),
-              ],
-            ),
+              ),
+              if (owner) const AppIcon(AppIcons.owner, tone: AppIconTone.warning, size: 14),
+            ],
           ),
         ),
       ),

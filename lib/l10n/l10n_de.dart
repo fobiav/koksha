@@ -1010,7 +1010,7 @@ class L10nDe extends L10n {
       'Passt die Lautstärke der Stimme an; kann sie mitten im Satz ändern';
 
   @override
-  String get settingHighPass => 'Tiefenfilter';
+  String get settingHighPass => 'Tiefenunterdrückung';
 
   @override
   String get settingHighPassDescription =>
@@ -3186,7 +3186,7 @@ class L10nDe extends L10n {
 
   @override
   String get micListenNote =>
-      'Besser mit Kopfhörern. Während du dich selbst hörst, hören dich andere im Anruf nicht. Die Rauschunterdrückung wirkt hier nicht, nur im Anruf.';
+      'Besser mit Kopfhörern. „Mich selbst hören“ schaltet dein Mikrofon für andere im Anruf aus, „Mithören“ lässt es an. Die Rauschunterdrückung wirkt nicht auf das, was du hier hörst.';
 
   @override
   String get screenModeTitle => 'Was teilen';
@@ -5050,15 +5050,6 @@ class L10nDe extends L10n {
   String get settingHighPassSlope => 'Steilheit';
 
   @override
-  String get slopeGentle => 'Sanft, 12 dB pro Oktave';
-
-  @override
-  String get slopeSteep => 'Steil, 24 dB pro Oktave';
-
-  @override
-  String get slopeSteepest => 'Sehr steil, 48 dB pro Oktave';
-
-  @override
   String hertz(String value) {
     return '$value Hz';
   }
@@ -5775,4 +5766,30 @@ class L10nDe extends L10n {
   String extWithdrawAsk(String name) {
     return '„$name“ zurückziehen? Sie wird für alle auf diesem Server abgeschaltet und kann hier nicht erneut veröffentlicht werden.';
   }
+
+  @override
+  String get cameraFlip => 'Front- oder Rückkamera';
+
+  @override
+  String get themeGroupCall => 'Anruf';
+
+  @override
+  String get themeElStage => 'Anrufbereich';
+
+  @override
+  String get themeElStageTile => 'Kachel des Teilnehmers';
+
+  @override
+  String get micMonitor => 'Mithören';
+
+  @override
+  String get micListenAlone =>
+      'Andere im Anruf hören dich jetzt nicht: Für sie ist dein Mikrofon aus.';
+
+  @override
+  String get micMonitorOn =>
+      'Du hörst dich, und andere im Anruf hören dich wie gewohnt.';
+
+  @override
+  String get rackModuleIsOff => 'Aus';
 }

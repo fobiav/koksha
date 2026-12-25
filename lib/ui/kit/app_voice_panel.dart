@@ -4,6 +4,7 @@ import '../theme/tokens.dart';
 import 'app_button.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// A button in [AppVoicePanel].
 class AppVoiceAction {
@@ -47,20 +48,15 @@ class AppVoicePanel extends StatelessWidget {
     final c = t.colors;
     Widget button(IconData icon, String tooltip, VoidCallback onTap, {Color? bg, Color? fg, double? width}) {
       final radius = BorderRadius.circular(6);
-      return Tooltip(
-        message: tooltip,
-        child: Material(
-          color: bg ?? c.surfaceRaised,
-          borderRadius: radius,
-          child: AppInk(
-            borderRadius: radius,
-            onTap: onTap,
-            child: SizedBox(
-              width: width,
-              height: 32,
-              child: Icon(icon, size: 20, color: fg ?? c.text),
-            ),
-          ),
+      return AppInk(
+        color: bg ?? c.surfaceRaised,
+        borderRadius: radius,
+        tooltip: tooltip,
+        onTap: onTap,
+        child: SizedBox(
+          width: width,
+          height: 32,
+          child: Icon(icon, size: 20, color: fg ?? c.text),
         ),
       );
     }
@@ -77,7 +73,7 @@ class AppVoicePanel extends StatelessWidget {
               ),
               ?trailing,
               const SizedBox(width: 8),
-              button(AppIcons.callEnd, leaveTooltip, onLeave, bg: c.danger, fg: c.onAccent, width: 34),
+              button(AppIcons.callEnd, leaveTooltip, onLeave, bg: c.danger, fg: c.onAccent, width: 32),
             ],
           ),
           if (actions.isNotEmpty) ...[
@@ -154,8 +150,8 @@ class _Box extends StatelessWidget {
   }
 }
 
-/// The state and the name of the call; a press opens it.
-class _Place extends StatelessWidget {
+/// The state of the voice and the name of the call; a press on the name opens it.
+class _Place extends StatefulWidget {
   const _Place({required this.status, required this.place, required this.color, required this.onOpen});
 
   final String status;
@@ -164,27 +160,41 @@ class _Place extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
+  State<_Place> createState() => _PlaceState();
+}
+
+class _PlaceState extends State<_Place> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return AppHover(
-      borderRadius: BorderRadius.circular(t.radii.s),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpen,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              status,
-              style: t.text.label.copyWith(color: color),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(place, style: t.text.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
+    final c = t.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppLine(
+          widget.status,
+          style: t.text.label.copyWith(color: widget.color),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-      ),
+        AppHover(
+          light: false,
+          onTap: widget.onOpen,
+          onHover: (on) => setState(() => _hover = on),
+          child: AppLine(
+            widget.place,
+            style: t.text.caption.copyWith(
+              color: _hover ? c.textStrong : null,
+              decoration: _hover ? TextDecoration.underline : null,
+              decorationColor: c.textStrong,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -54,7 +54,7 @@ impl Client {
     /// The chat list: pinned first in pinning order, then by last activity. Servers with channels
     /// and channels themselves are not here, they are in [`Client::spaces`].
     pub fn rooms(&self) -> CoreResult<Vec<RoomItem>> {
-        let pinned = self.chat_prefs().pinned;
+        let prefs = self.chat_prefs();
         let mut rooms: Vec<RoomItem> = self
             .inner
             .store
@@ -66,10 +66,14 @@ impl Client {
         // Ordered by visible events: an edit of an old message does not raise the chat.
         rooms.sort_by_key(|r| std::cmp::Reverse(r.last.as_ref().map_or(0, |l| l.ts)));
         rooms.sort_by_key(|r| {
-            pinned
+            if r.kind == RoomKind::Saved {
+                return if prefs.saved_unpinned { usize::MAX } else { 0 };
+            }
+            prefs
+                .pinned
                 .iter()
                 .position(|p| *p == r.room_id)
-                .unwrap_or(usize::MAX)
+                .map_or(usize::MAX, |i| i + 1)
         });
         Ok(rooms)
     }
@@ -103,7 +107,11 @@ impl Client {
             unread: r.unread,
             my_role: r.my_role,
             last,
-            pinned: prefs.pinned.contains(&r.room_id),
+            pinned: if r.kind == RoomKind::Saved {
+                !prefs.saved_unpinned
+            } else {
+                prefs.pinned.contains(&r.room_id)
+            },
             archived: self.inner.store.is_archived(&r.room_id),
             muted: prefs.is_muted(&r.room_id, crate::store::now_ms()),
             marked_unread: prefs.unread.contains(&r.room_id),

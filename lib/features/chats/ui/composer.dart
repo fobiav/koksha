@@ -107,6 +107,7 @@ class _ComposerState extends ConsumerState<Composer> {
   }
 
   void _onChanged(String v) {
+    ref.read(untouchedRoomProvider.notifier).touch();
     if (v.isEmpty) {
       _setTyping(false);
       return;
@@ -134,6 +135,8 @@ class _ComposerState extends ConsumerState<Composer> {
     }
     if (choice.spoiler) text = '||${text.replaceAll('||', '')}||';
     final mode = ref.read(composerProvider(_roomId));
+    // An emoji alone flies out by itself, see `ChatFeel`.
+    if (!isEmojiOnly(text)) AppFeel.maybeOf(context)?.sent(text.characters.length);
     _text.clear();
     _setTyping(false);
     _finish();
@@ -463,21 +466,25 @@ class _ComposerState extends ConsumerState<Composer> {
                 Expanded(
                   child: CallbackShortcuts(
                     bindings: formatShortcuts(_text),
-                    child: AppTextField(
-                      bare: true,
+                    child: AppFeelField(
                       controller: _text,
                       focusNode: _focus,
-                      hint: hint,
-                      maxLines: 10,
-                      minLines: 1,
-                      // On a phone Enter starts a new line, there is a button to send.
-                      submitOnEnter: !phone,
-                      onKey: _onKey,
-                      onPaste: _paste,
-                      selectionBar: FormatBar(_text),
-                      autofocus: !phone,
-                      onChanged: _onChanged,
-                      onSubmitted: (_) => _send(),
+                      child: AppTextField(
+                        bare: true,
+                        controller: _text,
+                        focusNode: _focus,
+                        hint: hint,
+                        maxLines: 10,
+                        minLines: 1,
+                        // On a phone Enter starts a new line, there is a button to send.
+                        submitOnEnter: !phone,
+                        onKey: _onKey,
+                        onPaste: _paste,
+                        selectionBar: FormatBar(_text),
+                        autofocus: !phone,
+                        onChanged: _onChanged,
+                        onSubmitted: (_) => _send(),
+                      ),
                     ),
                   ),
                 ),
@@ -562,12 +569,15 @@ class ComposerBox extends StatelessWidget {
     if (t.touch) {
       return AppThemeSpot(
         AppThemePart.composer,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.colors.composer,
-            border: Border(top: BorderSide(color: t.colors.border)),
+        child: AppFeelSpot(
+          id: AppFeelState.composerSpot,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: t.colors.composer,
+              border: Border(top: BorderSide(color: t.colors.border)),
+            ),
+            child: child,
           ),
-          child: child,
         ),
       );
     }
@@ -575,15 +585,18 @@ class ComposerBox extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(t.space.l, 0, t.space.l, t.space.l),
       child: AppThemeSpot(
         AppThemePart.composer,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.colors.composer,
-            borderRadius: BorderRadius.circular(t.radii.l + 2),
-            boxShadow: [
-              BoxShadow(color: t.colors.border.withValues(alpha: 0.6), offset: const Offset(0, 1), blurRadius: 3),
-            ],
+        child: AppFeelSpot(
+          id: AppFeelState.composerSpot,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: t.colors.composer,
+              borderRadius: BorderRadius.circular(t.radii.l + 2),
+              boxShadow: [
+                BoxShadow(color: t.colors.border.withValues(alpha: 0.6), offset: const Offset(0, 1), blurRadius: 3),
+              ],
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );

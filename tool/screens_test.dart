@@ -26,16 +26,21 @@ import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
+import 'package:koksha/ui/theme/themes.dart';
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
 import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
+import '../test/support/icon_audit.dart';
 
 final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens');
 
 /// Language of the interface: `KOKSHA_LANGUAGE=de`, English by default.
 final _language = Platform.environment['KOKSHA_LANGUAGE'] ?? 'en';
+
+/// Theme: `KOKSHA_THEME=light`.
+final _theme = AppThemeId.values.byName(Platform.environment['KOKSHA_THEME'] ?? 'dark');
 
 Map<String, dynamic> _texts(String language) =>
     jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync()) as Map<String, dynamic>;
@@ -48,6 +53,7 @@ String _t(String english, {String? key}) {
 }
 
 const _fonts = {
+  'Press Start 2P': ['assets/fonts/PressStart2P.ttf'],
   // The usual fonts of the systems.
   'Roboto': ['assets/fonts/Inter.ttf'],
   'Segoe UI': ['assets/fonts/Inter.ttf'],
@@ -349,11 +355,18 @@ FakeExtensions _extensions() =>
         ),
       ];
 
+/// Crooked icons on all the screens.
+final _uneven = <String>{};
+
 void main() {
   setUpAll(_loadFonts);
 
   Future<void> shoot(WidgetTester tester, String name) async {
     if (tester.takeException() case final e?) debugPrint('$name: $e');
+    auditIcons(tester).forEach(_uneven.add);
+    auditPresses(tester).forEach(_uneven.add);
+    auditGaps(tester).forEach((p) => _uneven.add('$name: $p'));
+    auditTexts(tester).forEach((p) => _uneven.add('$name: $p'));
     final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
     await tester.runAsync(() async {
       final image = await layer.toImage(Offset.zero & tester.view.physicalSize);
@@ -362,6 +375,8 @@ void main() {
       File('${_out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
   }
+
+  tearDownAll(() => debugPrint('Icons:\n${_uneven.join('\n')}'));
 
   testWidgets('pictures', (tester) async {
     debugDisableShadows = false;
@@ -383,12 +398,16 @@ void main() {
       session: fakeSession,
       engine: engine,
       language: _language,
+      theme: _theme,
       overrides: [
         extensionsCoreProvider.overrideWithValue(_extensions()),
-        mediaDevicesProvider.overrideWith((_) async => const []),
+        mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         microphoneProvider.overrideWithValue(_microphone()),
         settingsBackendProvider.overrideWithValue(
-          MemorySettingsBackend({'calls.mic_eq_points': '120:-30:3,2500:5:1,9000:-14:0.8'}),
+          MemorySettingsBackend({
+            'appearance.theme': _theme.name,
+            'calls.mic_eq_points': '120:-30:3,2500:5:1,9000:-14:0.8',
+          }),
         ),
       ],
     );

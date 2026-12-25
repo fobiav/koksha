@@ -42,48 +42,56 @@ class CallMicButton extends ConsumerWidget {
   Future<void> _menu(BuildContext context, WidgetRef ref, Rect button) async {
     final l = L10n.of(context);
     final store = ref.read(settingsProvider.notifier);
-    final devices = await ref.read(mediaDevicesProvider.future);
-    if (!context.mounted) return;
-    List<(String, String)> of(MediaKind kind) => [
-      ('', l.deviceDefault),
-      for (final d in devices)
-        if (d.kind == kind) (d.id, d.name),
-    ];
-    final (mic, speaker) = (store.valueOf(microphoneSetting), store.valueOf(speakerSetting));
-    final speakers = of(MediaKind.speaker);
     Widget toggle(ToggleSetting s) => Consumer(
       builder: (_, ref, _) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10),
         child: AppCheckbox(value: watchSetting(ref, s), label: s.title(l), onChanged: (v) => store.set(s, v)),
       ),
     );
-    final picked = await showAppMenuAbove<Object>(context, button, [
-      for (final (id, name) in of(MediaKind.microphone))
-        AppMenuItem(id, name, icon: id == mic ? AppIcons.sent : AppIcons.mic),
-      const AppMenuItem.divider(),
-      AppMenuItem(
-        _MicMenu.speakers,
-        speaker.isEmpty
-            ? l.settingSpeaker
-            : speakers.firstWhere((s) => s.$1 == speaker, orElse: () => ('', l.deviceMissing)).$2,
-        icon: AppIcons.headphones,
+    final (mic, speaker) = (store.valueOf(microphoneSetting), store.valueOf(speakerSetting));
+    final picked = await showAppLiveMenuAbove<Object>(
+      context,
+      button,
+      (_, menu) => DevicesOf(
+        MediaKind.microphone,
+        builder: (mics) => DevicesOf(
+          MediaKind.speaker,
+          builder: (speakers) => menu([
+            for (final (id, name) in mics) AppMenuItem(id, name, icon: id == mic ? AppIcons.sent : AppIcons.mic),
+            const AppMenuItem.divider(),
+            AppMenuItem(
+              _MicMenu.speakers,
+              speaker.isEmpty
+                  ? l.settingSpeaker
+                  : speakers.firstWhere((s) => s.$1 == speaker, orElse: () => ('', l.deviceMissing)).$2,
+              icon: AppIcons.headphones,
+            ),
+            const AppMenuItem.divider(),
+            AppMenuItem.child(toggle(noiseSuppressionSetting)),
+            AppMenuItem.child(toggle(autoGainSetting)),
+            const AppMenuItem.divider(),
+            AppMenuItem(_MicMenu.settings, l.micAllSettings, icon: AppIcons.settings),
+          ]),
+        ),
       ),
-      const AppMenuItem.divider(),
-      AppMenuItem.child(toggle(noiseSuppressionSetting)),
-      AppMenuItem.child(toggle(autoGainSetting)),
-      const AppMenuItem.divider(),
-      AppMenuItem(_MicMenu.settings, l.micAllSettings, icon: AppIcons.settings),
-    ]);
+    );
     switch (picked) {
       case final String id:
         store.set(microphoneSetting, id);
       case _MicMenu.settings:
         ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls);
       case _MicMenu.speakers when context.mounted:
-        final id = await showAppMenuAbove<String>(context, button, [
-          for (final (id, name) in speakers)
-            AppMenuItem(id, name, icon: id == speaker ? AppIcons.sent : AppIcons.headphones),
-        ]);
+        final id = await showAppLiveMenuAbove<String>(
+          context,
+          button,
+          (_, menu) => DevicesOf(
+            MediaKind.speaker,
+            builder: (speakers) => menu([
+              for (final (id, name) in speakers)
+                AppMenuItem(id, name, icon: id == speaker ? AppIcons.sent : AppIcons.headphones),
+            ]),
+          ),
+        );
         if (id != null) store.set(speakerSetting, id);
     }
   }
@@ -157,16 +165,18 @@ class CallScreenButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!isDesktop) return const SizedBox.shrink();
+    if (!isDesktop && !isAndroid) return const SizedBox.shrink();
     final l = L10n.of(context);
     final on = call.sharing;
     return AppRoundButton(
       icon: on ? AppIcons.screenStop : AppIcons.screenShare,
       tooltip: on ? l.callScreenStop : l.callScreenShare,
       tone: on ? AppRoundTone.success : AppRoundTone.normal,
-      onPressed: on ? ref.read(activeCallProvider.notifier).stopScreenShare : () => pickAndShareScreen(context, ref),
+      onPressed: on
+          ? ref.read(activeCallProvider.notifier).stopScreenShare
+          : () => isAndroid ? sharePhoneScreen(context, ref) : pickAndShareScreen(context, ref),
       moreTooltip: l.screenOptions,
-      onMore: on ? (button) => _menu(context, ref, button) : null,
+      onMore: on && isDesktop ? (button) => _menu(context, ref, button) : null,
     );
   }
 }

@@ -165,6 +165,7 @@
       on: on(['button', 'settings', 'call', 'close']),
       look: (value) => ask({ op: 'look', value: value ?? null }),
       effect: (value) => ask({ op: 'effect', value: value ?? null }),
+      feel: (value) => ask({ op: 'feel', value: value ?? null }),
       voice: (value) => ask({ op: 'voice', value: value ?? null }),
       window: (title, content) => {
         const fresh = new Map();

@@ -13,9 +13,11 @@ pub fn over_maximize_button() -> bool {
     imp::over_maximize()
 }
 
-/// Gives the frame of a window to the compositor, though its content takes the whole window. Then
-/// the shadow is the system one and keeps up with resizing, there is no gray line of Windows 10,
-/// and the old window theme never shows up for a moment when the window loses the focus.
+/// The content takes the whole window, but its frame stays with the compositor. Then the shadow is
+/// the system one and keeps up with resizing and there is no gray line of Windows 10. The
+/// compositor leaves the frame alone if it is told so or if the window does not pass the messages
+/// about the frame on to the system; then the old window theme takes it over and paints itself over
+/// the content whenever the focus changes.
 pub fn system_shadow(window: i64) {
     imp::system_shadow(window);
 }
@@ -27,19 +29,24 @@ pub fn flash_window() {
 
 #[cfg(windows)]
 mod imp {
-    use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+    use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
     use windows::Win32::Graphics::Dwm::{
         DWMNCRP_ENABLED, DWMWA_NCRENDERING_POLICY, DwmExtendFrameIntoClientArea,
         DwmSetWindowAttribute,
     };
+    use windows::Win32::Graphics::Gdi::{ClientToScreen, GetWindowRgnBox, RGN_ERROR, SetWindowRgn};
     use windows::Win32::UI::Controls::MARGINS;
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO, FlashWindowEx, GA_ROOT,
-        GetAncestor, GetClassNameW, GetCursorPos, GetWindowThreadProcessId, HTMAXBUTTON,
-        SMTO_ABORTIFHUNG, SendMessageTimeoutW, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
-        WDA_NONE, WM_NCHITTEST, WindowFromPoint,
+        CallWindowProcW, DefWindowProcW, EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY, FLASHWINFO,
+        FlashWindowEx, GA_ROOT, GWLP_WNDPROC, GetAncestor, GetClassNameW, GetClientRect,
+        GetCursorPos, GetPropW, GetWindowLongPtrW, GetWindowThreadProcessId, HTMAXBUTTON, IsIconic,
+        IsZoomed, RemovePropW, SMTO_ABORTIFHUNG, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
+        SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SendMessageTimeoutW, SetPropW,
+        SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos, WDA_EXCLUDEFROMCAPTURE,
+        WDA_NONE, WM_NCACTIVATE, WM_NCDESTROY, WM_NCHITTEST, WM_NCPAINT, WM_SETICON, WM_SETTEXT,
+        WNDPROC, WindowFromPoint,
     };
-    use windows::core::BOOL;
+    use windows::core::{BOOL, PCWSTR, w};
 
     /// Class of the main window (`windows/runner/win32_window.cpp`).
     const MAIN_CLASS: &str = "FLUTTER_RUNNER_WIN32_WINDOW";
@@ -72,9 +79,16 @@ mod imp {
             cyTopHeight: 1,
             ..Default::default()
         };
-        // SAFETY: only the look of the window changes, the values live until the end of the
-        // calls; a closed window is refused by the system.
+        let keep = SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+        // SAFETY: only the look and the size of a window change, the values live until the end of
+        // the calls; a closed window is refused by the system.
         unsafe {
+            pass_frame(hwnd);
+            // The corners of the old theme: with a region of its own a window has no system frame.
+            let mut corners = RECT::default();
+            if GetWindowRgnBox(hwnd, &mut corners) != RGN_ERROR {
+                let _ = SetWindowRgn(hwnd, None, false);
+            }
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_NCRENDERING_POLICY,
@@ -82,6 +96,110 @@ mod imp {
                 size_of_val(&policy) as u32,
             );
             let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
+            if !GetPropW(hwnd, CONTENT_ONLY).is_invalid() {
+                return;
+            }
+            let before = client_on_screen(hwnd);
+            if SetPropW(hwnd, CONTENT_ONLY, Some(HANDLE(std::ptr::dangling_mut()))).is_err() {
+                return;
+            }
+            let _ = SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                keep | SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED,
+            );
+            // The content stays where it was: the window loses the invisible edges around it.
+            if IsZoomed(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+                return;
+            }
+            let _ = SetWindowPos(
+                hwnd,
+                None,
+                before.left,
+                before.top,
+                before.right - before.left,
+                before.bottom - before.top,
+                keep,
+            );
+        }
+    }
+
+    /// `WM_NCUAHDRAWCAPTION` and `WM_NCUAHDRAWFRAME`: the old theme draws the frame.
+    const DRAW_CAPTION: u32 = 0xae;
+    const DRAW_FRAME: u32 = 0xaf;
+
+    /// The procedure of the window before [`frame`].
+    const BEFORE: PCWSTR = w!("KokshaFrameBefore");
+
+    /// window_manager swallows the messages about the frame of such a window, and the compositor
+    /// takes it for a window that draws its frame itself. Here they go straight to the system.
+    unsafe fn pass_frame(hwnd: HWND) {
+        unsafe {
+            if !GetPropW(hwnd, BEFORE).is_invalid() {
+                return;
+            }
+            let before = GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
+            if before != 0
+                && SetPropW(hwnd, BEFORE, Some(HANDLE(before as *mut core::ffi::c_void))).is_ok()
+            {
+                SetWindowLongPtrW(hwnd, GWLP_WNDPROC, frame as *const () as isize);
+            }
+        }
+    }
+
+    unsafe extern "system" fn frame(
+        hwnd: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+    ) -> LRESULT {
+        unsafe {
+            let ours = matches!(
+                message,
+                WM_NCPAINT | WM_NCACTIVATE | WM_SETTEXT | WM_SETICON | DRAW_CAPTION | DRAW_FRAME
+            );
+            if ours && !GetPropW(hwnd, CONTENT_ONLY).is_invalid() {
+                return DefWindowProcW(hwnd, message, wparam, lparam);
+            }
+            let before = GetPropW(hwnd, BEFORE);
+            if before.is_invalid() {
+                return DefWindowProcW(hwnd, message, wparam, lparam);
+            }
+            if message == WM_NCDESTROY {
+                let _ = RemovePropW(hwnd, BEFORE);
+            }
+            CallWindowProcW(
+                std::mem::transmute::<*mut core::ffi::c_void, WNDPROC>(before.0),
+                hwnd,
+                message,
+                wparam,
+                lparam,
+            )
+        }
+    }
+
+    /// The mark by which window_manager gives the whole window to the content and finds the edges
+    /// for resizing inside it (`kFramelessClientProperty`). Its own way to it, "no shadow", takes
+    /// the frame away from the compositor.
+    const CONTENT_ONLY: PCWSTR = w!("NativeAPIFramelessClient");
+
+    fn client_on_screen(hwnd: HWND) -> RECT {
+        let mut area = RECT::default();
+        let mut corner = POINT::default();
+        // SAFETY: plain questions about a window, the values live until the end of the calls.
+        unsafe {
+            let _ = GetClientRect(hwnd, &mut area);
+            let _ = ClientToScreen(hwnd, &mut corner);
+        }
+        RECT {
+            left: corner.x,
+            top: corner.y,
+            right: corner.x + area.right,
+            bottom: corner.y + area.bottom,
         }
     }
 

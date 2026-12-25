@@ -59,6 +59,7 @@ abstract final class AppIcons {
   static const IconData photo = LucideIcons.camera;
   static const IconData camera = LucideIcons.video;
   static const IconData cameraOff = LucideIcons.videoOff;
+  static const IconData cameraFlip = LucideIcons.switchCamera;
   static const IconData screenShare = LucideIcons.monitor;
   static const IconData screenStop = LucideIcons.monitorOff;
   static const IconData monitor = LucideIcons.monitor;
@@ -155,6 +156,14 @@ abstract final class AppIcons {
 
 /// Colour role of an icon.
 enum AppIconTone { normal, muted, accent, success, danger, warning }
+
+/// The size closest to [icon] with which an icon stands exactly in the middle of a [box]: the gaps
+/// around it are whole pixels of the screen. Otherwise the system moves the icon by half a pixel
+/// and it looks crooked.
+double centredIcon(BuildContext context, {required double box, required double icon}) {
+  final step = 2 / MediaQuery.devicePixelRatioOf(context);
+  return box - ((box - icon) / step).round() * step;
+}
 
 class AppIcon extends StatelessWidget {
   const AppIcon(this.icon, {super.key, this.tone = AppIconTone.normal, this.size = 20});

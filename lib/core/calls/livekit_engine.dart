@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
@@ -17,6 +18,9 @@ import '../rust/bridge/api/voices.dart' as voices;
 import '../settings/setting.dart' show MediaKind;
 import 'call_engine.dart';
 import 'call_stats.dart';
+import 'phone_call.dart';
+import 'stereo_voice.dart';
+import 'voice_place.dart';
 
 /// WebRTC reads its options once, so this goes before everything else: a frame
 /// of a stream is shown as soon as it is decoded, and the connection takes one
@@ -31,12 +35,22 @@ Future<void>? _started;
 /// Microphones, speakers and cameras the system sees.
 Future<List<MediaDeviceInfo>> systemMediaDevices() async {
   await _start();
-  return [
-    for (final d in await lk.Hardware.instance.enumerateDevices())
-      if (_kinds[d.kind] case final kind? when d.deviceId.isNotEmpty)
-        MediaDeviceInfo(id: d.deviceId, name: d.label, kind: kind),
-  ];
+  return _named(await lk.Hardware.instance.enumerateDevices());
 }
+
+/// The same now and after every change.
+Stream<List<MediaDeviceInfo>> watchMediaDevices() async* {
+  await _start();
+  final changes = lk.Hardware.instance.onDeviceChange.stream;
+  yield _named(await lk.Hardware.instance.enumerateDevices());
+  yield* changes.map(_named);
+}
+
+List<MediaDeviceInfo> _named(List<lk.MediaDevice> all) => [
+  for (final d in all)
+    if (_kinds[d.kind] case final kind? when d.deviceId.isNotEmpty)
+      MediaDeviceInfo(id: d.deviceId, name: d.label, kind: kind),
+];
 
 const _kinds = {'audioinput': MediaKind.microphone, 'audiooutput': MediaKind.speaker, 'videoinput': MediaKind.camera};
 
@@ -198,6 +212,7 @@ class LiveKitEngine implements CallEngine {
     if (track == null) {
       // It did not open in advance: try once more.
       if (_room?.localParticipant case final me?) await _publish(me.setMicrophoneEnabled(true));
+      _applyPlace();
       return;
     }
     try {
@@ -207,6 +222,7 @@ class LiveKitEngine implements CallEngine {
         return;
       }
       await _publish(me.publishAudioTrack(track));
+      _applyPlace();
     } catch (_) {
       await track.stop();
       rethrow;
@@ -229,8 +245,8 @@ class LiveKitEngine implements CallEngine {
     );
     _keys = keys;
     if (key != null) await keys.setRawKey(key, keyIndex: keyIndex);
-    final room = lk.Room(
-      roomOptions: lk.RoomOptions(
+    final room = stereoRoom(
+      lk.RoomOptions(
         adaptiveStream: true,
         dynacast: true,
         // Not `encryption`: it would encrypt the data channel with the call key as well, and a
@@ -254,6 +270,9 @@ class LiveKitEngine implements CallEngine {
       })
       // After a break in the network the room is built anew, and what others were
       // publishing meanwhile comes without an event.
+      ..on<lk.TrackMutedEvent>((e) {
+        if (e.participant is lk.LocalParticipant) _applyPlace();
+      })
       ..on<lk.RoomReconnectingEvent>((_) => appLog.add('Call', 'the connection is lost, restoring'))
       ..on<lk.RoomReconnectedEvent>((_) {
         appLog.add('Call', 'the connection is restored');
@@ -352,6 +371,18 @@ class LiveKitEngine implements CallEngine {
 
   static lk.TrackPublication? _publication(lk.Participant p, lk.TrackSource source) =>
       _publications(p, source).lastOrNull;
+
+  /// The track with the voice of a person: the one in stereo, if they have it. It is of an unknown
+  /// kind for the library, so that the microphone stays the only microphone.
+  static lk.TrackPublication? _voice(lk.Participant p) {
+    final mic = _publication(p, lk.TrackSource.microphone);
+    if (mic == null || mic.muted) return mic;
+    return _publications(
+          p,
+          lk.TrackSource.unknown,
+        ).where((x) => x.name == stereoVoiceName && x.track != null).lastOrNull ??
+        mic;
+  }
 
   /// While a stream is being changed there are two: the old one and, last, the
   /// new one.
@@ -456,7 +487,7 @@ class LiveKitEngine implements CallEngine {
       final now = DateTime.now();
       final open = [
         for (final p in people)
-          if (_publication(p, lk.TrackSource.microphone) case final pub? when !pub.muted)
+          if (_voice(p) case final pub? when !pub.muted)
             if (pub.track case final track?) (person: p, track: track),
       ];
       final others = [
@@ -765,6 +796,9 @@ class LiveKitEngine implements CallEngine {
     if (!_cursorShown) await _applyCursor();
   });
 
+  @override
+  Future<bool> askScreen() => rtc.Helper.requestCapturePermission();
+
   Future<void> _startScreenShare(ScreenSource source, ScreenShareOptions options) async {
     final me = _room?.localParticipant;
     if (me == null) return;
@@ -788,6 +822,9 @@ class LiveKitEngine implements CallEngine {
     // The window was closed or the system stopped the stream: end it
     // completely.
     video.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
+    if (video.mediaStreamTrack.id case final id?) {
+      await PhoneCall.watchScreen(id, () => unawaited(stopScreenShare()));
+    }
     if (sound != null) await _publishScreenSound(me, sound);
     _changed();
   }
@@ -875,7 +912,7 @@ class LiveKitEngine implements CallEngine {
   static Future<void> _publishScreenSound(lk.LocalParticipant me, lk.LocalAudioTrack sound) => me.publishAudioTrack(
     sound,
     publishOptions: const lk.AudioPublishOptions(
-      name: 'screen-audio',
+      name: screenSoundName,
       dtx: false,
       red: false,
       encoding: lk.AudioEncoding.presetMusicHighQualityStereo,
@@ -917,7 +954,15 @@ class LiveKitEngine implements CallEngine {
     );
     // The capture gives the screen in its native size; scale it down to the
     // chosen one.
-    final area = bridge.sourceSize(sourceId: source.id, window: source.window);
+    final area = switch (bridge.sourceSize(sourceId: source.id, window: source.window)) {
+      final s? => Size(s.width.toDouble(), s.height.toDouble()),
+      // A phone can be turned at any moment: its longer side is the width.
+      null when isAndroid => switch (PlatformDispatcher.instance.displays.firstOrNull?.size) {
+        final s? => Size(s.longestSide, s.shortestSide),
+        null => null,
+      },
+      null => null,
+    };
     _screenScale = area == null ? 1.0 : math.max(1.0, math.max(area.width / q.width, area.height / q.height));
     await _fitScreen(video);
   }
@@ -1024,8 +1069,74 @@ class LiveKitEngine implements CallEngine {
 
   @override
   Future<void> setMicrophone(bool on) async {
+    // First of all: nothing may get out past the microphone that is off.
+    if (!on) _stereo?.play(false);
     if (_room?.localParticipant case final me? when !_closed) await _publish(me.setMicrophoneEnabled(on));
+    _applyPlace();
     _changed();
+  }
+
+  // --- the voice from a chosen place ---
+
+  VoicePlace? _place;
+  StereoVoice? _stereo;
+
+  /// A track cannot be made here or failed to: not tried again in this call.
+  bool _noStereo = !isWindows;
+  Future<void> _stereoWork = Future.value();
+  static const _stereoSubscribing = Duration(milliseconds: 700);
+
+  @override
+  Future<bool> setVoicePlace(VoicePlace? place) async {
+    if (_noStereo) return false;
+    if (place != null) StereoVoice.place(place);
+    // Moving around needs nothing else.
+    final turned = (place == null) != (_place == null);
+    _place = place;
+    if (turned) {
+      _applyPlace();
+      await _stereoWork;
+    }
+    return !_noStereo;
+  }
+
+  bool get _micLive => switch (_room?.localParticipant) {
+    final me? when !_closed => me.isMicrophoneEnabled(),
+    _ => false,
+  };
+
+  /// Brings the stereo track in line with what is asked for and with the microphone.
+  void _applyPlace() {
+    if (_place == null || !_micLive) _stereo?.play(false);
+    if (_noStereo) return;
+    _stereoWork = _stereoWork.then((_) => _applyPlaceNow()).catchError((Object e) async {
+      appLog.error('Call (the voice in stereo)', e);
+      _noStereo = true;
+      await _dropStereo();
+    });
+  }
+
+  Future<void> _applyPlaceNow() async {
+    final me = _closed ? null : _room?.localParticipant;
+    if (me == null || _place == null) return _dropStereo();
+    if (_stereo == null) {
+      // A track nobody hears is not needed until the microphone is on.
+      if (!_micLive) return;
+      final voice = _stereo = await StereoVoice.create();
+      if (voice == null) {
+        _noStereo = true;
+        return appLog.add('Call', 'the voice cannot be sent in stereo');
+      }
+      await _publish(voice.publish(me));
+      await Future.any([Future<void>.delayed(_stereoSubscribing), _hungUp.future]);
+    }
+    _stereo?.play(_place != null && _micLive);
+  }
+
+  Future<void> _dropStereo() async {
+    final voice = _stereo;
+    _stereo = null;
+    await voice?.close(_closed ? null : _room?.localParticipant);
   }
 
   /// How long to wait before each attempt to open the camera.
@@ -1086,6 +1197,7 @@ class LiveKitEngine implements CallEngine {
   @override
   Future<void> disconnect() async {
     _closed = true;
+    _stereo?.play(false);
     if (!_hungUp.isCompleted) _hungUp.complete();
     _meter?.cancel();
     if (_listened.isNotEmpty) voices.voicesWatch(tracks: _listened = const []);
@@ -1109,6 +1221,9 @@ class LiveKitEngine implements CallEngine {
     _sourceChanges = null;
     screenPreviews.value = const {};
     await _room?.disconnect();
+    // The connection does not hold the track any more.
+    _applyPlace();
+    await _stereoWork;
     await _room?.dispose();
     _room = null;
     await _changes.close();
@@ -1161,11 +1276,13 @@ class LiveKitEngine implements CallEngine {
   Widget? _camera(String identity, {required bool mirror}) {
     final track = _video(identity, lk.TrackSource.camera);
     if (track == null) return null;
-    return lk.VideoTrackRenderer(
+    final view = lk.VideoTrackRenderer(
       track,
       fit: lk.VideoViewFit.cover,
       mirrorMode: mirror ? lk.VideoViewMirrorMode.mirror : lk.VideoViewMirrorMode.off,
     );
+    // The library zooms the own camera itself, but knows only the lens that is on.
+    return identity == _room?.localParticipant?.identity ? IgnorePointer(child: view) : view;
   }
 
   @override
@@ -1175,6 +1292,19 @@ class LiveKitEngine implements CallEngine {
   }
 
   bool _mirror = true;
+
+  @override
+  void setMirror(bool on) {
+    if (_mirror == on) return;
+    _mirror = on;
+    _changed();
+  }
+
+  @override
+  String? get cameraTrack => switch (_room?.localParticipant?.identity) {
+    final me? => _video(me, lk.TrackSource.camera)?.mediaStreamTrack.id,
+    null => null,
+  };
 
   @override
   Widget? screenOf(String identity, {Widget? over}) => switch (_video(identity, lk.TrackSource.screenShareVideo)) {
@@ -1195,12 +1325,10 @@ class LiveKitEngine implements CallEngine {
   }
 
   @override
-  String? voiceTrack(String identity) =>
-      _participant(identity)?.audioTrackPublications
-          .where((t) => t.source == lk.TrackSource.microphone)
-          .map((t) => t.track?.mediaStreamTrack.id)
-          .nonNulls
-          .lastOrNull;
+  String? voiceTrack(String identity) => switch (_participant(identity)) {
+    final p? => _voice(p)?.track?.mediaStreamTrack.id,
+    null => null,
+  };
 
   @override
   Future<Uint8List?> captureScreen(String identity) async {

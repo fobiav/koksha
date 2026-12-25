@@ -46,7 +46,7 @@ class MicTest {
       // No microphone: the bar stays empty.
       return;
     }
-    if (_ref.mounted) _mic.testListen(_ref.read(micListeningProvider));
+    if (_ref.mounted) _mic.testListen(_ref.read(micListeningProvider) != MicListen.off);
   }
 }
 
@@ -72,7 +72,7 @@ final micTestProvider = Provider.autoDispose<MicTest>((ref) {
     test._dispose();
     unawaited(mic.testStop());
     // State must not change while the tree is being torn down.
-    unawaited(Future(() => listening.set(false)));
+    unawaited(Future(() => listening.set(MicListen.off)));
   });
   return test;
 });

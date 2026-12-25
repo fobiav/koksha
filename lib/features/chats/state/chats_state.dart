@@ -3,6 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/accounts/accounts.dart';
 import '../../../core/messaging/messaging.dart';
 
 /// Chat list (from the local database, updated by events).
@@ -170,20 +171,51 @@ class PeekRoom extends Notifier<String?> {
 
 final peekRoomProvider = NotifierProvider<PeekRoom, String?>(PeekRoom.new);
 
-/// A request to show a message in the chat timeline (a reply, a pinned one).
-class JumpTarget extends Notifier<String?> {
-  JumpTarget(this.roomId);
-
-  final String roomId;
-
+/// A chat that came back by itself with its tab, not by a press on it: its new
+/// messages count as read only after a press on the conversation.
+class UntouchedRoom extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    ref.listen(selectedRoomProvider, (_, next) {
+      if (next != state) state = null;
+    });
+    return null;
+  }
 
-  void go(String eventId) => state = eventId;
-  void done() => state = null;
+  void open(String roomId) {
+    state = roomId;
+    ref.read(selectedRoomProvider.notifier).select(roomId);
+  }
+
+  void touch() => state = null;
 }
 
-final jumpProvider = NotifierProvider.family<JumpTarget, String?, String>(JumpTarget.new);
+final untouchedRoomProvider = NotifierProvider<UntouchedRoom, String?>(UntouchedRoom.new);
+
+/// The room opened last in each tab: "Servers" (`true`) or "Chats".
+class LastRooms extends Notifier<Map<bool, String>> {
+  @override
+  Map<bool, String> build() {
+    ref.watch(currentSessionProvider);
+    ref.listen(selectedRoomProvider, (_, next) {
+      final kind = next == null ? null : _kind(next);
+      if (kind != null) state = {...state, kind == RoomKind.channel: next!};
+    });
+    return const {};
+  }
+
+  RoomKind? _kind(String roomId) => ref.read(clientProvider)?.room(roomId: roomId)?.kind;
+
+  /// The tab was switched: back to where the person was in it.
+  void comeBack({required bool servers}) {
+    final now = ref.read(selectedRoomProvider);
+    if (now != null && (_kind(now) == RoomKind.channel) == servers) return;
+    final last = state[servers];
+    if (last != null && _kind(last) != null) ref.read(untouchedRoomProvider.notifier).open(last);
+  }
+}
+
+final lastRoomsProvider = NotifierProvider<LastRooms, Map<bool, String>>(LastRooms.new);
 
 /// Who is typing in the room.
 class TypingController extends Notifier<List<String>> {

@@ -17,6 +17,7 @@ import 'api/overlay.dart';
 import 'api/record.dart';
 import 'api/server.dart';
 import 'api/spell.dart';
+import 'api/synth.dart';
 import 'api/update.dart';
 import 'api/video.dart';
 import 'api/voices.dart';
@@ -632,6 +633,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<StickerPackRef> dco_decode_list_sticker_pack_ref(dynamic raw);
 
   @protected
+  List<SynthPiece> dco_decode_list_synth_piece(dynamic raw);
+
+  @protected
   List<TimelineItem> dco_decode_list_timeline_item(dynamic raw);
 
   @protected
@@ -1035,6 +1039,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StickerPackRef dco_decode_sticker_pack_ref(dynamic raw);
+
+  @protected
+  SynthKind dco_decode_synth_kind(dynamic raw);
+
+  @protected
+  SynthPiece dco_decode_synth_piece(dynamic raw);
+
+  @protected
+  SynthWave dco_decode_synth_wave(dynamic raw);
 
   @protected
   TimelineItem dco_decode_timeline_item(dynamic raw);
@@ -1738,6 +1751,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<SynthPiece> sse_decode_list_synth_piece(SseDeserializer deserializer);
+
+  @protected
   List<TimelineItem> sse_decode_list_timeline_item(
     SseDeserializer deserializer,
   );
@@ -2217,6 +2233,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StickerPackRef sse_decode_sticker_pack_ref(SseDeserializer deserializer);
+
+  @protected
+  SynthKind sse_decode_synth_kind(SseDeserializer deserializer);
+
+  @protected
+  SynthPiece sse_decode_synth_piece(SseDeserializer deserializer);
+
+  @protected
+  SynthWave sse_decode_synth_wave(SseDeserializer deserializer);
 
   @protected
   TimelineItem sse_decode_timeline_item(SseDeserializer deserializer);
@@ -3157,6 +3182,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_synth_piece(
+    List<SynthPiece> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_timeline_item(
     List<TimelineItem> self,
     SseSerializer serializer,
@@ -3751,6 +3782,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     StickerPackRef self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_synth_kind(SynthKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_synth_piece(SynthPiece self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_synth_wave(SynthWave self, SseSerializer serializer);
 
   @protected
   void sse_encode_timeline_item(TimelineItem self, SseSerializer serializer);

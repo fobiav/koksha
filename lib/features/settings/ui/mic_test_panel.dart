@@ -8,7 +8,8 @@ import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 
-/// Microphone test: the level while the page is open, the threshold of the gate and "Hear myself" (the call does not hear me meanwhile).
+/// Microphone test: the level while the page is open, the threshold of the gate and
+/// listening to oneself.
 class MicTestPanel extends ConsumerWidget {
   const MicTestPanel({super.key});
 
@@ -25,7 +26,7 @@ class MicTestPanel extends ConsumerWidget {
           const SizedBox(height: 6),
           const MicLevelBar(),
           const AppGap.s(),
-          const MicListenButton(),
+          const MicListenButtons(),
           const SizedBox(height: 6),
           AppText.caption(l.micListenNote),
         ],
@@ -52,19 +53,41 @@ class MicLevelBar extends ConsumerWidget {
   }
 }
 
-/// "Hear myself": also next to the equalizer, to tune by ear.
-class MicListenButton extends ConsumerWidget {
-  const MicListenButton({super.key});
+/// "Hear myself" (the call does not hear me meanwhile) and monitoring (it does): also next to the
+/// equalizer, to tune by ear.
+class MicListenButtons extends ConsumerWidget {
+  const MicListenButtons({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final on = ref.watch(micListeningProvider);
-    return AppButton(
-      label: on ? l.micListenStop : l.micListen,
-      icon: AppIcons.headphones,
-      variant: on ? AppButtonVariant.primary : AppButtonVariant.secondary,
-      onPressed: () => ref.read(micListeningProvider.notifier).set(!on),
+    final now = ref.watch(micListeningProvider);
+    Widget button(MicListen how, String label, IconData icon) => AppButton(
+      label: now == how ? l.micListenStop : label,
+      icon: icon,
+      variant: now == how ? AppButtonVariant.primary : AppButtonVariant.secondary,
+      onPressed: () => ref.read(micListeningProvider.notifier).set(now == how ? MicListen.off : how),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            button(MicListen.alone, l.micListen, AppIcons.headphones),
+            button(MicListen.live, l.micMonitor, AppIcons.mic),
+          ],
+        ),
+        if (now == MicListen.alone) ...[
+          const AppGap.s(),
+          AppStatus(tone: AppStatusTone.warning, text: l.micListenAlone),
+        ] else if (now == MicListen.live) ...[
+          const AppGap.s(),
+          AppStatus(tone: AppStatusTone.success, text: l.micMonitorOn),
+        ],
+      ],
     );
   }
 }

@@ -52,11 +52,9 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
     unread
         ? AppMenuItem(_RoomAction.markRead, l.roomMarkRead, icon: AppIcons.markRead)
         : AppMenuItem(_RoomAction.markUnread, l.roomMarkUnread, icon: AppIcons.markUnread),
-    // "Saved messages" is always first anyway.
-    if (r.kind != RoomKind.saved)
-      r.pinned
-          ? AppMenuItem(_RoomAction.unpin, l.roomUnpin, icon: AppIcons.pin)
-          : AppMenuItem(_RoomAction.pin, l.roomPin, icon: AppIcons.pin),
+    r.pinned
+        ? AppMenuItem(_RoomAction.unpin, l.roomUnpin, icon: AppIcons.pin)
+        : AppMenuItem(_RoomAction.pin, l.roomPin, icon: AppIcons.pin),
     r.muted
         ? AppMenuItem(_RoomAction.unmute, l.roomUnmute, icon: AppIcons.unmuted)
         : AppMenuItem(_RoomAction.mute, l.roomMute, icon: AppIcons.muted),
@@ -164,8 +162,20 @@ Future<void> openSaved(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Chats in the side panel: "Saved messages" always first, then secret ones and
-/// the rest.
+/// The menu of "Saved messages" that have not been opened yet.
+Future<void> _savedMenu(BuildContext context, WidgetRef ref, Offset at) async {
+  final c = ref.read(clientProvider);
+  if (c == null) return;
+  try {
+    final room = c.room(roomId: await c.savedRoom());
+    if (room != null && context.mounted) await showRoomMenu(context, ref, room, at);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Chats in the side panel: "Saved messages" first until they are unpinned, then
+/// secret ones and the rest.
 class RoomList extends ConsumerWidget {
   const RoomList({super.key});
 
@@ -176,7 +186,11 @@ class RoomList extends ConsumerWidget {
     final rooms = ref.watch(roomsProvider);
     final saved = rooms.where((r) => r.kind == RoomKind.saved).firstOrNull;
     final requests = ref.watch(contactsProvider).value?.incoming ?? const <RequestItem>[];
-    final others = rooms.where((r) => r.kind != RoomKind.saved).toList();
+    final savedFirst = saved?.pinned ?? true;
+    final others = [
+      for (final r in rooms)
+        if (r.kind != RoomKind.saved || !savedFirst) r,
+    ];
 
     return ListView(
       // On a phone the last chat is not under the round button.
@@ -188,19 +202,20 @@ class RoomList extends ConsumerWidget {
             key: ValueKey('request:${r.id}'),
             avatar: PersonAvatar(address: r.person.address, name: r.person.displayName, size: 40, dot: false),
           ),
-        if (saved != null)
+        if (saved != null && savedFirst)
           RoomRow(saved)
-        else
+        else if (saved == null)
           AppChatRow(
-            avatar: const AppAvatar.icon(AppIcons.bookmark, size: 48),
+            avatar: AppAvatar.icon(AppIcons.bookmark, size: AppChatRow.avatarSize(context)),
             title: l.chatSaved,
             preview: l.chatSavedHint,
             pinned: true,
             onTap: () => openSaved(context, ref),
+            onMenu: (at) => _savedMenu(context, ref, at),
           ),
         const SecretChatTiles(),
         for (final r in others) RoomRow(r),
-        if (others.isEmpty)
+        if (others.every((r) => r.kind == RoomKind.saved))
           Padding(
             padding: EdgeInsets.all(t.space.xl),
             child: AppText.muted(l.chatsEmpty, align: TextAlign.center),
@@ -227,7 +242,7 @@ class RoomRow extends ConsumerWidget {
     // An unfinished message is shown until the person returns to the chat.
     final draft = selected ? '' : ref.watch(draftProvider(r.roomId)).trim();
     return AppChatRow(
-      avatar: RoomAvatar(room: r, title: title, size: 48),
+      avatar: RoomAvatar(room: r, title: title, size: AppChatRow.avatarSize(context)),
       title: title,
       titleIcon: r.archived
           ? AppIcons.archive

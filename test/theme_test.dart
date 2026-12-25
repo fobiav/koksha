@@ -12,6 +12,16 @@ import 'package:koksha/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('the send button stands out in every theme, with any accent', () {
+    for (final id in AppThemeId.values) {
+      for (final accent in [null, 0xFF6E6E6E, 0xFF1A237E, 0xFFFFF59D, 0xFFE91E63]) {
+        final theme = CustomTheme(colors: {'accent': ?accent});
+        final c = theme.applyTo(tokensFor(id)).colors;
+        expect(contrastOf(c.accentStrong, c.composer), greaterThanOrEqualTo(6), reason: '$id $accent');
+      }
+    }
+  });
+
   test('an own theme lies over the built-in one and survives JSON', () {
     const theme = CustomTheme(colors: {'accent': 0xFFE91E63, 'background': 0xFF101010}, radius: 4, textScale: 1.1);
     final t = theme.applyTo(tokensFor(AppThemeId.dark));
@@ -90,6 +100,42 @@ void main() {
     final again = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(backend)]);
     addTearDown(again.dispose);
     expect(again.read(customThemeProvider).colors, {'accent': 0xFF00FF00});
+  });
+
+  testWidgets('the call area takes the colours of the theme, over a picture it stays dark', (tester) async {
+    Future<(Color?, AppTokens)> stage({required bool over, bool picture = true}) async {
+      late AppTokens inside;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.light)),
+          home: AppStage(
+            over: over,
+            picture: picture,
+            child: Builder(
+              builder: (context) {
+                inside = context.tokens;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final ground = tester.widget<Container>(
+        find.descendant(of: find.byType(AppStage), matching: find.byType(Container)).first,
+      );
+      return (ground.color, inside);
+    }
+
+    final light = tokensFor(AppThemeId.light).colors;
+    final (plain, own) = await stage(over: false);
+    expect(plain, light.stage);
+    expect(own.colors.text, light.text);
+    expect((await stage(over: true, picture: false)).$1, light.stage);
+    final (ground, tokens) = await stage(over: true);
+    expect(ground, const Color(0xFF000000));
+    expect(tokens.brightness, Brightness.dark);
+    expect(tokens.colors.accent, light.accent);
   });
 
   testWidgets('editor: a colour from the list changes, "Cancel" restores it, resetting everything', (tester) async {

@@ -21,6 +21,7 @@ import 'call_actions.dart';
 import 'call_buttons.dart';
 import 'call_volume.dart';
 import 'draw_layer.dart';
+import 'phone_camera_bar.dart';
 import 'remote_surface.dart';
 
 /// A call tile: a participant's camera, their stream or the common board.
@@ -40,7 +41,14 @@ class _Tile {
 /// chat (`compact`) it has its own height, in a voice channel it takes all the
 /// space.
 class CallPanel extends ConsumerStatefulWidget {
-  const CallPanel({super.key, required this.call, this.compact = true, this.maxHeight = double.infinity, this.title});
+  const CallPanel({
+    super.key,
+    required this.call,
+    this.compact = true,
+    this.maxHeight = double.infinity,
+    this.title,
+    this.titleStays = false,
+  });
 
   final ActiveCall call;
   final bool compact;
@@ -52,6 +60,9 @@ class CallPanel extends ConsumerStatefulWidget {
   /// Title of the chat ([chatHeaderHeight]): above the stage, or over the
   /// picture and hiding with the buttons.
   final Widget Function({required bool over})? title;
+
+  /// The title over the picture does not hide (search in it).
+  final bool titleStays;
 
   @override
   ConsumerState<CallPanel> createState() => _CallPanelState();
@@ -229,6 +240,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         if (large && views.length > 1) sideTool(),
         if (large && mini.available)
           AppTileTool(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true)),
+        if (x.screen && !p.local && p.screenSound)
+          AppTileTool(icon: AppIcons.headphones, tooltip: l.callSoundOnly, onPressed: () => _listen(x)),
         AppTileTool(icon: AppIcons.expand, tooltip: l.callFullscreen, onPressed: () => full(x)),
         if (x.screen && !p.local)
           AppTileTool(
@@ -308,7 +321,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         small: small,
         edge: edge,
         top: top,
-        video: unwatched
+        // The own screen on a phone would show itself in itself.
+        video: unwatched || (x.screen && p.local && isAndroid)
             ? null
             : x.screen
             ? Stack(
@@ -325,7 +339,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                     RemoteControlSurface(identity: p.identity, aspect: ctlState.aspect),
                 ],
               )
-            : (p.cameraOn ? engine?.videoOf(p.identity) : null),
+            : switch (p.cameraOn ? engine?.videoOf(p.identity) : null) {
+                final view? when p.local && isAndroid => PhoneCameraPinch(child: view),
+                final view => view,
+              },
         around: ring ? (avatar) => ScreenSoundRing(identity: p.identity, child: avatar) : null,
         note: !soundTile
             ? (!x.screen && mutedByAdmin.contains(p.user) ? l.callMutedByAdmin : null)
@@ -403,8 +420,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     final stage = AppStage(
       over: over,
+      picture: main == null || !main.screen || (main.participant.local ? !isAndroid : main.participant.watching),
       title: over ? widget.title?.call(over: true) : null,
       titleHeight: titleHeight,
+      titleStays: widget.titleStays,
       height: widget.compact ? height + (over ? titleHeight : 0) : null,
       onResize: widget.compact ? (dy) => ref.read(size.notifier).drag(dy, from: height) : null,
       onResizeEnd: ref.read(size.notifier).save,
@@ -445,6 +464,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           ),
         if (drawingHere) CallDrawToolbar(board: drawTarget),
       ],
+      above: isAndroid && call.cameraOn ? const PhoneCameraBar() : null,
       buttons: [
         CallMicButton(call: call),
         AppRoundButton(
@@ -454,7 +474,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           onPressed: self.toggleDeafen,
         ),
         CallCameraButton(call: call),
-        if (isDesktop) CallScreenButton(call: call),
+        if (isDesktop || isAndroid) CallScreenButton(call: call),
         AppRoundButton(
           icon: AppIcons.board,
           tooltip: onBoard ? l.callBoardClose : l.callBoardOpen,
@@ -500,6 +520,12 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     );
   }
 
+  /// Leaves only the sound of a stream.
+  Future<void> _listen(_Tile x) {
+    if (_focus == x.key) setState(() => _focus = null);
+    return ref.read(activeCallProvider.notifier).watchScreen(x.participant.identity, ScreenWatch.sound);
+  }
+
   /// Menu of a tile. For a stream, everything its corner buttons ([tools]) do; for a person, the
   /// volume and their profile.
   Future<void> _tileMenu(
@@ -533,7 +559,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       if (tools.isEmpty && _canPopOut(ref, x))
         AppMenuItem(_TileAction.mini, l.windowOpenMini, icon: AppIcons.miniWindow),
       if (!x.screen && p.listening && p.screenOn) AppMenuItem(_TileAction.watch, l.callWatch, icon: AppIcons.play),
-      if (!p.local && p.screenSound && !p.listening && (x.screen || p.soundOnly))
+      if (tools.isEmpty && !p.local && p.screenSound && !p.listening && (x.screen || p.soundOnly))
         AppMenuItem(_TileAction.listen, x.screen ? l.callSoundOnly : l.screenListen, icon: AppIcons.headphones),
       if (!x.screen && p.listening) AppMenuItem(_TileAction.unwatch, l.screenUnlisten, icon: AppIcons.headphonesOff),
       if (!x.screen) ...[
@@ -558,8 +584,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           if (context.mounted) showError(context, e);
         }
       case _TileAction.listen:
-        if (_focus == x.key) setState(() => _focus = null);
-        await ctl.watchScreen(p.identity, ScreenWatch.sound);
+        await _listen(x);
       case _TileAction.unwatch:
         if (_focus == x.key) setState(() => _focus = null);
         await ctl.watchScreen(p.identity, ScreenWatch.off);

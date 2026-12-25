@@ -8,7 +8,7 @@
 
 use std::collections::VecDeque;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -66,8 +66,22 @@ static PROCESSING: Processing = Processing { table: &TABLE };
 
 static CHAIN: Mutex<Option<Chain>> = Mutex::new(None);
 
-unsafe extern "system" fn on_initialize(_: *mut Processing, rate: i32, _channels: i32) {
-    *lock(&CHAIN) = Some(Chain::new(rate.unsigned_abs(), auto_gain_db()));
+/// WebRTC starts anew whenever its own settings change; the sound goes on, so the state stays.
+fn renew(rate: i32) {
+    let rate = rate.unsigned_abs();
+    let mut chain = lock(&CHAIN);
+    if !chain.as_ref().is_some_and(|c| c.fits(rate)) {
+        *chain = Some(Chain::new(rate, auto_gain_db()));
+    }
+}
+
+/// Channels of the processed sound. There are two when something in the call is sent in stereo and
+/// the echo canceller is off.
+static CHANNELS: AtomicI32 = AtomicI32::new(1);
+
+unsafe extern "system" fn on_initialize(_: *mut Processing, rate: i32, channels: i32) {
+    CHANNELS.store(channels, Ordering::Relaxed);
+    renew(rate);
 }
 
 unsafe extern "system" fn on_process(
@@ -97,6 +111,15 @@ unsafe extern "system" fn on_process(
     CALL_PEAK.fetch_max(loudest.to_bits(), Ordering::Relaxed);
     for (_, queue) in lock(&TAPS).iter() {
         lock(queue).push_mono(samples, WEBRTC_FULL, samples.len() as u32 * 100);
+    }
+    if crate::stereo::feed(samples, WEBRTC_FULL) {
+        samples.fill(0.0);
+    }
+    if CHANNELS.load(Ordering::Relaxed) == 2 {
+        // SAFETY: the plugin gives only the first channel, but channels lie one after another in
+        // one block (`ChannelBuffer` of WebRTC). Left as it is, the second one would carry the
+        // unprocessed microphone past everything above.
+        unsafe { std::ptr::copy_nonoverlapping(buffer, buffer.add(frames), frames) };
     }
 }
 
@@ -135,7 +158,7 @@ pub fn tap(queue: Arc<Mutex<Queue>>) -> Option<Tap> {
 static ATTACHED: AtomicBool = AtomicBool::new(false);
 
 unsafe extern "system" fn on_reset(_: *mut Processing, rate: i32) {
-    *lock(&CHAIN) = Some(Chain::new(rate.unsigned_abs(), auto_gain_db()));
+    renew(rate);
 }
 
 unsafe extern "system" fn on_release(_: *mut Processing) {}
@@ -144,9 +167,11 @@ unsafe extern "system" fn on_destroy(this: *mut Processing, _: u32) -> *mut Proc
     this
 }
 
-/// Start processing anew (the microphone changed).
-pub fn reset_chain() {
-    *lock(&CHAIN) = None;
+/// The gain for this microphone is known already.
+pub fn set_auto_gain_db(db: f32) {
+    if let Some(chain) = lock(&CHAIN).as_mut() {
+        chain.set_auto_db(db);
+    }
 }
 
 pub fn attach() -> bool {
@@ -162,6 +187,8 @@ pub fn attach() -> bool {
             (&raw const PROCESSING).cast_mut(),
         );
     }
+    // Another call: nothing of the last one stays.
+    *lock(&CHAIN) = None;
     ATTACHED.store(true, Ordering::Relaxed);
     true
 }
@@ -267,7 +294,9 @@ pub fn test_spectrum() -> Spectrum {
     sound.spectrum(RATE as f32)
 }
 
-/// The chosen device or, if missing, the default communication device.
+/// The chosen device or, if missing, the default communication device. It is opened by its name and
+/// not as "the communication device": otherwise Windows takes the stream for a call and turns down
+/// all other programs, sometimes even when the person has told it not to.
 fn device(id: &str, direction: Direction) -> Result<Device, wasapi::WasapiError> {
     let all = DeviceEnumerator::new()?;
     if !id.is_empty()
@@ -275,7 +304,8 @@ fn device(id: &str, direction: Direction) -> Result<Device, wasapi::WasapiError>
     {
         return Ok(d);
     }
-    all.get_default_device_for_role(direction, Role::Communications)
+    let call = all.get_default_device_for_role(direction, Role::Communications)?;
+    all.get_device(&call.get_id()?)
 }
 
 fn open(id: &str, direction: Direction) -> Result<AudioClient, wasapi::WasapiError> {

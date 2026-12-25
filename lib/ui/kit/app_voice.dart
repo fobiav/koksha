@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'middle.dart';
 
 /// Records a voice message while it is held: released, it sends; pulled to the
 /// left, it cancels; pulled up, it goes on without the finger.
@@ -89,7 +90,11 @@ class _AppVoiceButtonState extends State<AppVoiceButton> {
             duration: const Duration(milliseconds: 120),
             child: DecoratedBox(
               decoration: BoxDecoration(shape: BoxShape.circle, color: widget.recording ? c.accent : null),
-              child: Icon(AppIcons.mic, size: 23, color: widget.recording ? c.onAccent : c.textMuted),
+              child: Icon(
+                AppIcons.mic,
+                size: centredIcon(context, box: 44, icon: 23),
+                color: widget.recording ? c.onAccent : c.textMuted,
+              ),
             ),
           ),
         ),
@@ -137,9 +142,9 @@ class _AppVoiceStripState extends State<AppVoiceStrip> {
           const SizedBox(width: 12),
           Icon(Icons.circle, size: 10, color: t.colors.danger.withValues(alpha: on ? 1 : 0.3)),
           const SizedBox(width: 10),
-          Text('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}', style: t.text.body),
+          AppLine('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}', style: t.text.body),
           Expanded(
-            child: Text(
+            child: AppLine(
               widget.hint ?? '',
               textAlign: TextAlign.center,
               maxLines: 1,

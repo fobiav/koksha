@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_badge.dart';
 import 'app_hover.dart';
+import 'middle.dart';
 
 /// A tab for [AppTabs]; `count` is the unread number.
 class AppTab<T> {
@@ -39,30 +40,27 @@ class AppTabs<T> extends StatelessWidget {
             Expanded(
               child: AppHover(
                 borderRadius: BorderRadius.vertical(top: Radius.circular(t.radii.s)),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(tab.value),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: tab.value == value ? c.accent : c.accent.withValues(alpha: 0),
-                          width: 3,
-                        ),
+                onTap: () => onChanged(tab.value),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: tab.value == value ? c.accent : c.accent.withValues(alpha: 0),
+                        width: 3,
                       ),
                     ),
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          tab.label,
-                          style: t.text.label.copyWith(color: tab.value == value ? c.textStrong : c.textMuted),
-                        ),
-                        if (tab.count > 0) ...[const SizedBox(width: 6), AppBadge(count: tab.count)],
-                      ],
-                    ),
+                  ),
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AppLine(
+                        tab.label,
+                        style: t.text.label.copyWith(color: tab.value == value ? c.textStrong : c.textMuted),
+                      ),
+                      if (tab.count > 0) ...[const SizedBox(width: 6), AppBadge(count: tab.count)],
+                    ],
                   ),
                 ),
               ),
