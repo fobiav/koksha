@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../theme/tokens.dart';
 import '../app_icon.dart';
+import '../app_menu_area.dart';
 import '../app_toast.dart';
 import '../app_tooltip.dart';
 import 'app_draw_toolbar.dart';
@@ -363,17 +364,19 @@ class _AppDrawSurfaceState extends State<AppDrawSurface> with SingleTickerProvid
                 onPointerUp: _up,
                 onPointerCancel: (_) => _pen.finish(),
                 // The tile under the canvas must not take clicks.
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                  onSecondaryTap: () {},
-                  onPanStart: (_) {},
-                  onDoubleTap: switch (_tool) {
-                    DrawTool.poly => _pen.finish,
-                    DrawTool.move => _editSelected,
-                    _ => null,
-                  },
-                  child: paint,
+                child: AppMenuArea(
+                  onMenu: (_) {},
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {},
+                    onPanStart: (_) {},
+                    onDoubleTap: switch (_tool) {
+                      DrawTool.poly => _pen.finish,
+                      DrawTool.move => _editSelected,
+                      _ => null,
+                    },
+                    child: paint,
+                  ),
                 ),
               ),
             ),

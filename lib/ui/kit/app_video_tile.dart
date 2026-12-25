@@ -5,7 +5,7 @@ import 'app_avatar.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_idle.dart';
-import 'app_long_press.dart';
+import 'app_menu_area.dart';
 import 'app_quality_bars.dart';
 import 'middle.dart';
 
@@ -136,7 +136,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
         fit: StackFit.expand,
         children: [
           // Under the buttons: a press on a button is only about the button.
-          AppLongPress(
+          AppMenuArea(
             onMenu: w.onMenu,
             child: GestureDetector(
               onTap: w.onTap,
@@ -144,7 +144,6 @@ class _AppVideoTileState extends State<AppVideoTile> {
                   ? null
                   : (d) => w.onMenu!(d.globalPosition),
               onDoubleTap: w.onDoubleTap,
-              onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
               behavior: HitTestBehavior.opaque,
               child:
                   w.video ??

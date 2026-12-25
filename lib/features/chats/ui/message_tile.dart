@@ -384,11 +384,7 @@ class MessageTile extends ConsumerWidget {
                   attachment: a,
                   roomId: roomId,
                   spoiler: item.spoiler,
-                  onMenu: selecting
-                      ? null
-                      : hold != null
-                      ? (_) => hold()
-                      : (at) => _menu(context, ref, at, file: a),
+                  onMenu: selecting || hold != null ? null : (at) => _menu(context, ref, at, file: a),
                 ),
               ),
           if (item.p2P case final f?)

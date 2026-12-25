@@ -19,7 +19,7 @@ import 'package:window_manager/windowing.dart';
 import '../log.dart';
 import '../platform.dart';
 import '../rust/bridge/api/app.dart'
-    show clearWindow, hideWindowAtOnce, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
+    show clearWindow, cloakWindow, revealWindow, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -44,22 +44,31 @@ class FlutterWindowBackend implements WindowBackend {
     );
     final native = nativeWindowOf(controller);
     if (native != null) {
+      // The engine shows a new window with the next frame of any window, before the
+      // compositor has it: a white box. It is kept off the screen until [NativeWindow.reveal]. The
+      // clear one is not white.
+      if (isWindows && !options.clear) cloakWindow(window: _handle(native));
       // Not right now, as with the title bar of the main window: the window is opened from a press,
       // and changing its frame before it has drawn anything may leave it never shown.
       Timer.run(() {
         if (!controller.isDestroyed) _apply(native, options);
       });
       Timer(_shownIn, () {
-        if (controller.isDestroyed || native.isVisible) return;
+        if (controller.isDestroyed) return;
+        if (isWindows) revealWindow(window: _handle(native), background: 0);
+        if (native.isVisible) return;
         appLog.add('Windows', 'a separate window was not shown by itself');
         native.show();
       });
     }
-    return _FlutterWindow(
+    final window = _FlutterWindow(
       controller,
       options.frameless || native == null || !isWindows ? null : _Frame(native),
       edge: options.clear ? 0 : 20,
     );
+    // After everything above that waits for its turn: the window has its frame and size.
+    Timer.run(window._settled.complete);
+    return window;
   }
 }
 
@@ -69,8 +78,14 @@ void _apply(wm.Window w, WindowOptions options) {
     w.isVisibleInTaskbar = false;
   }
   if (options.frameless) {
-    w.setFrameless(true);
-    if (isWindows && !options.passive) ownWindowFrame(window: _handle(w), whole: true);
+    if (isWindows && !options.passive) {
+      // Not `setFrameless`: it turns the frame of the compositor off for a moment, and the system
+      // draws the old one with a title and buttons.
+      w.titleBarStyle = wm.TitleBarStyle.hidden;
+      ownWindowFrame(window: _handle(w), whole: true);
+    } else {
+      w.setFrameless(true);
+    }
   }
   // The shadow of the window itself is seen through it as a dark box.
   if (options.clear && isWindows) w.hasShadow = false;
@@ -114,6 +129,7 @@ class _FlutterWindow implements NativeWindow {
   _FlutterWindow(this._c, this.frame, {required this.edge});
 
   final fw.WindowController _c;
+  final _settled = Completer<void>();
 
   /// Between the window in the corner and the edges of the screen.
   final double edge;
@@ -142,8 +158,26 @@ class _FlutterWindow implements NativeWindow {
     frame?.dispose();
     // How a window closes is not shown: without its content it is a white box.
     final w = _c.isDestroyed || !isWindows ? null : nativeWindowOf(_c);
-    if (w != null) hideWindowAtOnce(window: _handle(w));
+    if (w != null) cloakWindow(window: _handle(w));
     _c.destroy();
+  }
+
+  @override
+  Future<void> reveal(Color background) async {
+    if (!isWindows) return;
+    await _settled.future;
+    final frames = SchedulerBinding.instance;
+    // The engine shows the window by itself, some time after its first frame.
+    while (!_c.isDestroyed && !(nativeWindowOf(_c)?.isVisible ?? true)) {
+      await frames.endOfFrame;
+    }
+    // The engine keeps two frames at most waiting to be drawn, so the third one begins only when the
+    // first, already of the right size, is ready.
+    for (var i = 0; i < 3; i++) {
+      await frames.endOfFrame;
+    }
+    final w = _c.isDestroyed ? null : nativeWindowOf(_c);
+    if (w != null) revealWindow(window: _handle(w), background: background.toARGB32() & 0xffffff);
   }
 
   @override

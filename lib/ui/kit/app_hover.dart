@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
-import 'app_long_press.dart';
+import 'app_menu_area.dart';
 import 'app_press_area.dart';
 import 'app_tooltip.dart';
 
@@ -88,13 +88,12 @@ class _AppHoverState extends State<AppHover> {
             onPointerDown: (e) => _press(e.kind == PointerDeviceKind.touch),
             onPointerUp: (_) => _press(false),
             onPointerCancel: (_) => _press(false),
-            child: AppLongPress(
+            child: AppMenuArea(
               onMenu: w.onMenu,
               child: GestureDetector(
                 behavior: pressable || w.onMenu != null ? HitTestBehavior.opaque : null,
                 onTap: w.onTap,
                 onTapUp: w.onTapUp == null ? null : (d) => w.onTapUp!(d.globalPosition),
-                onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
                 child: !w.light
                     ? w.child
                     : _Lit(
@@ -240,7 +239,7 @@ class _AppInkState extends State<AppInk> {
           shape: w.circle
               ? CircleBorder(side: w.side)
               : RoundedRectangleBorder(borderRadius: w.borderRadius ?? BorderRadius.zero, side: w.side),
-          child: AppLongPress(
+          child: AppMenuArea(
             onMenu: w.onMenu,
             child: InkWell(
               borderRadius: w.borderRadius,
@@ -249,7 +248,6 @@ class _AppInkState extends State<AppInk> {
               highlightColor: w.tint?.withValues(alpha: 0.2),
               autofocus: w.autofocus,
               onTap: w.onTap,
-              onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
               onHover: (on) {
                 setState(() => _on = on);
                 w.onHover?.call(on);

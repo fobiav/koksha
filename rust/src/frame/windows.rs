@@ -1,16 +1,18 @@
 use std::cell::{Cell, RefCell};
 
-use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Foundation::{COLORREF, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
-    DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMNCRP_DISABLED, DWMNCRP_ENABLED,
-    DWMNCRP_USEWINDOWSTYLE, DWMWA_CLOAK, DWMWA_NCRENDERING_POLICY, DWMWA_TRANSITIONS_FORCEDISABLED,
-    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWINDOWATTRIBUTE,
-    DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
+    DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWM_CLOAKED_APP, DWMNCRP_DISABLED,
+    DWMNCRP_ENABLED, DWMNCRP_USEWINDOWSTYLE, DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_NCRENDERING_POLICY,
+    DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND,
+    DWMWINDOWATTRIBUTE, DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea,
+    DwmGetWindowAttribute, DwmSetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::{
-    ClientToScreen, CreateRectRgn, DeleteObject, GetMonitorInfoW, GetWindowRgnBox,
-    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, RGN_ERROR, ScreenToClient,
-    SetWindowRgn,
+    ClientToScreen, CreateRectRgn, CreateSolidBrush, DCX_CACHE, DCX_WINDOW, DeleteObject, FillRect,
+    GdiFlush, GetDCEx, GetMonitorInfoW, GetWindowRgnBox, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MonitorFromRect, RDW_ALLCHILDREN, RDW_INVALIDATE, RDW_NOERASE, RGN_ERROR, RedrawWindow,
+    ReleaseDC, ScreenToClient, SetWindowRgn,
 };
 use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
 use windows::Win32::UI::Controls::MARGINS;
@@ -79,7 +81,7 @@ fn frame_of(hwnd: HWND) -> Option<&'static Frame> {
 pub fn clear(window: i64) {
     let hwnd = handle(window);
     // The cards move in by themselves.
-    flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED);
+    flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, true);
     // SAFETY: as in `own`; the region is ours and lives until it is deleted here.
     unsafe {
         // Without the compositor's frame the system draws the old one, with a title and buttons,
@@ -125,11 +127,68 @@ pub fn clear(window: i64) {
 
 /// A cloaked window works as usual, only it is not on the screen.
 pub fn cloak(window: i64) {
-    flag(handle(window), DWMWA_CLOAK);
+    let hwnd = handle(window);
+    flag(hwnd, DWMWA_CLOAK, true);
+    if let Some(frame) = frame_of(hwnd) {
+        follow(hwnd, frame);
+    }
 }
 
-fn flag(hwnd: HWND, what: DWMWINDOWATTRIBUTE) {
-    let on = BOOL::from(true);
+/// Is the window kept off the screen by [`cloak`]?
+fn cloaked(hwnd: HWND) -> bool {
+    let mut why = 0u32;
+    // SAFETY: a plain question about a window, the value lives until the end of the call.
+    let asked = unsafe {
+        DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED,
+            std::ptr::from_mut(&mut why).cast(),
+            size_of_val(&why) as u32,
+        )
+    };
+    asked.is_ok() && why & DWM_CLOAKED_APP != 0
+}
+
+/// What the system keeps of a new window is white until something is painted there, and it takes the
+/// picture of the content only with a frame drawn after the window is seen.
+pub fn reveal(window: i64, background: u32) {
+    let hwnd = handle(window);
+    if !cloaked(hwnd) {
+        return;
+    }
+    // SAFETY: a window of our process on this thread; everything taken here is given back.
+    unsafe {
+        let paper = GetDCEx(Some(hwnd), None, DCX_WINDOW | DCX_CACHE);
+        if !paper.is_invalid() {
+            let [_, r, g, b] = background.to_be_bytes();
+            let paint = CreateSolidBrush(COLORREF(u32::from_le_bytes([r, g, b, 0])));
+            let place = area_of(hwnd);
+            let all = RECT {
+                left: 0,
+                top: 0,
+                right: place.right - place.left,
+                bottom: place.bottom - place.top,
+            };
+            FillRect(paper, &all, paint);
+            let _ = DeleteObject(paint.into());
+            ReleaseDC(Some(hwnd), paper);
+            let _ = GdiFlush();
+        }
+        flag(hwnd, DWMWA_CLOAK, false);
+        let _ = RedrawWindow(
+            Some(hwnd),
+            None,
+            None,
+            RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN,
+        );
+    }
+    if let Some(frame) = frame_of(hwnd) {
+        follow(hwnd, frame);
+    }
+}
+
+fn flag(hwnd: HWND, what: DWMWINDOWATTRIBUTE, on: bool) {
+    let on = BOOL::from(on);
     // SAFETY: a setting of our own window, a closed one is refused; the value lives during the call.
     unsafe {
         let _ = DwmSetWindowAttribute(
@@ -503,7 +562,7 @@ fn follow(hwnd: HWND, frame: &Frame) {
     let seen = unsafe {
         IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() && !IsZoomed(hwnd).as_bool()
     };
-    if seen && !full_screen(hwnd) {
+    if seen && !cloaked(hwnd) && !full_screen(hwnd) {
         shadow.show(area_of(hwnd), scale(hwnd));
     } else {
         shadow.hide();

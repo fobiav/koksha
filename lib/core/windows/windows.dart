@@ -166,6 +166,9 @@ abstract interface class NativeWindow implements Listenable {
   /// Own frame; `null` means there is none or the system draws it.
   WindowFrame? get frame;
 
+  /// The content is there: a new window is kept off the screen until it has been drawn. [background]
+  /// is seen in it if the system is late with the picture.
+  Future<void> reveal(Color background);
   void activate();
   void close();
   void setTitle(String title);
