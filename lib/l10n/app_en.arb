@@ -3330,5 +3330,8 @@
       }
     }
   },
-  "cameraFlip": "Front or back camera"
+  "cameraFlip": "Front or back camera",
+  "themeGroupCall": "Call",
+  "themeElStage": "Call area",
+  "themeElStageTile": "Participant's tile"
 }

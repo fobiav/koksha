@@ -5785,4 +5785,13 @@ class L10nFr extends L10n {
 
   @override
   String get cameraFlip => 'Caméra avant ou arrière';
+
+  @override
+  String get themeGroupCall => 'Appel';
+
+  @override
+  String get themeElStage => 'Zone d\'appel';
+
+  @override
+  String get themeElStageTile => 'Vignette du participant';
 }

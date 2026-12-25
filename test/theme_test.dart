@@ -92,6 +92,42 @@ void main() {
     expect(again.read(customThemeProvider).colors, {'accent': 0xFF00FF00});
   });
 
+  testWidgets('the call area takes the colours of the theme, over a picture it stays dark', (tester) async {
+    Future<(Color?, AppTokens)> stage({required bool over, bool picture = true}) async {
+      late AppTokens inside;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.light)),
+          home: AppStage(
+            over: over,
+            picture: picture,
+            child: Builder(
+              builder: (context) {
+                inside = context.tokens;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final ground = tester.widget<Container>(
+        find.descendant(of: find.byType(AppStage), matching: find.byType(Container)).first,
+      );
+      return (ground.color, inside);
+    }
+
+    final light = tokensFor(AppThemeId.light).colors;
+    final (plain, own) = await stage(over: false);
+    expect(plain, light.stage);
+    expect(own.colors.text, light.text);
+    expect((await stage(over: true, picture: false)).$1, light.stage);
+    final (ground, tokens) = await stage(over: true);
+    expect(ground, const Color(0xFF000000));
+    expect(tokens.brightness, Brightness.dark);
+    expect(tokens.colors.accent, light.accent);
+  });
+
   testWidgets('editor: a colour from the list changes, "Cancel" restores it, resetting everything', (tester) async {
     final c = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(MemorySettingsBackend())]);
     addTearDown(c.dispose);

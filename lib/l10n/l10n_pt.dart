@@ -5757,4 +5757,13 @@ class L10nPt extends L10n {
 
   @override
   String get cameraFlip => 'Câmera frontal ou traseira';
+
+  @override
+  String get themeGroupCall => 'Chamada';
+
+  @override
+  String get themeElStage => 'Área da chamada';
+
+  @override
+  String get themeElStageTile => 'Quadro do participante';
 }

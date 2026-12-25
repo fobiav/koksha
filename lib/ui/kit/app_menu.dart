@@ -78,13 +78,22 @@ Future<T?> showAppMenu<T>(
 
 /// The same menu above the button [anchor] (or below, where there is more room),
 /// never over it.
-Future<T?> showAppMenuAbove<T>(BuildContext context, Rect anchor, List<AppMenuItem<T>> items) => _showAbove<T>(
+Future<T?> showAppMenuAbove<T>(BuildContext context, Rect anchor, List<AppMenuItem<T>> items) =>
+    showAppLiveMenuAbove<T>(context, anchor, (_, menu) => menu(items));
+
+/// The same for items that may still change: [build] makes the menu of them and
+/// is free to do it again.
+Future<T?> showAppLiveMenuAbove<T>(
+  BuildContext context,
+  Rect anchor,
+  Widget Function(BuildContext context, Widget Function(List<AppMenuItem<T>> items) menu) build,
+) => _showAbove<T>(
   context,
   anchor,
   (context) => IntrinsicWidth(
     child: ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 200, maxWidth: 320),
-      child: _MenuItems<T>(items: items, onPicked: (v) => Navigator.of(context).pop(v)),
+      child: build(context, (items) => _MenuItems<T>(items: items, onPicked: (v) => Navigator.of(context).pop(v))),
     ),
   ),
 );

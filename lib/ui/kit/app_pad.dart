@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_drag_shield.dart';
 import 'app_text.dart';
 
 /// Something on an [AppPad].
@@ -42,7 +43,7 @@ class AppPad extends StatelessWidget {
             top: p.dy * box.maxHeight,
             child: FractionalTranslation(translation: const Offset(-0.5, -0.5), child: child),
           );
-          return MouseRegion(
+          return AppDragShield(
             cursor: SystemMouseCursors.move,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,

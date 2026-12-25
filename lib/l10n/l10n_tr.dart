@@ -5735,4 +5735,13 @@ class L10nTr extends L10n {
 
   @override
   String get cameraFlip => 'Ön veya arka kamera';
+
+  @override
+  String get themeGroupCall => 'Arama';
+
+  @override
+  String get themeElStage => 'Arama alanı';
+
+  @override
+  String get themeElStageTile => 'Katılımcı kutucuğu';
 }

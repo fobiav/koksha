@@ -42,8 +42,10 @@ export 'screen_overlay.dart'
 export 'self_audio.dart';
 export 'stream_sounds.dart';
 
-/// System devices to choose from in settings (replaced in tests).
-final mediaDevicesProvider = FutureProvider.autoDispose<List<MediaDeviceInfo>>((ref) => systemMediaDevices());
+/// System devices to choose from (replaced in tests). Listing them takes the
+/// system up to a second, so the list stays and follows the changes: menus open
+/// at once.
+final mediaDevicesProvider = StreamProvider<List<MediaDeviceInfo>>((ref) => watchMediaDevices());
 
 /// Camera preview (a fake in tests).
 final cameraPreviewProvider = Provider<CameraPreviewFactory>((ref) => LiveKitCameraPreview.new);

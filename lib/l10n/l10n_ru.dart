@@ -5743,4 +5743,13 @@ class L10nRu extends L10n {
 
   @override
   String get cameraFlip => 'Передняя или задняя камера';
+
+  @override
+  String get themeGroupCall => 'Звонок';
+
+  @override
+  String get themeElStage => 'Область звонка';
+
+  @override
+  String get themeElStageTile => 'Плитка участника';
 }

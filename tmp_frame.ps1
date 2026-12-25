@@ -26,10 +26,7 @@ public static class F {
 }
 '@
 [F]::SetProcessDPIAware() | Out-Null
-$zip="$env:TEMP\k.zip"; $app="$env:TEMP\k"
-$ProgressPreference="SilentlyContinue"
-Invoke-WebRequest "https://github.com/fobiav/koksha/releases/latest/download/koksha-windows-x64-portable.zip" -OutFile $zip
-Expand-Archive $zip $app
+$app="$PWD\build\windows\x64\runner\Release"
 Start-Process "$app\koksha.exe"
 $h=[IntPtr]::Zero
 foreach($i in 1..40){ Start-Sleep 1; $p=Get-Process koksha -ErrorAction SilentlyContinue | ? { $_.MainWindowHandle -ne 0 } | select -First 1; if($p){$h=$p.MainWindowHandle; break} }
@@ -54,7 +51,11 @@ Toggle "minimized"
 [F]::ShowWindow($h,3) | Out-Null; Start-Sleep 1; [F]::ShowWindow($h,9) | Out-Null; [F]::Watch($h,"$env:TEMP\unmax",600,40) | Out-Null; Start-Sleep 1
 Toggle "maximized"
 Get-ChildItem $env:TEMP -Filter *.png | select -First 12 | % { $_.Name }
-$x = Get-ChildItem $env:TEMP -Filter *.png | ? { $_.Name -notlike "*top*" } | select -First 1
-if(-not $x){ Add-Type -AssemblyName System.Drawing; $b=New-Object Drawing.Bitmap 1024,768; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$env:TEMP\z.png"); $x=Get-Item "$env:TEMP\z.png" }
-$b=[Drawing.Image]::FromFile($x.FullName); $s=New-Object Drawing.Bitmap $b,([int]($b.Width*0.7)),([int]($b.Height*0.7)); $m=New-Object IO.MemoryStream; $s.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg)
-Write-Host "IMG $($x.Name)"; $t=[Convert]::ToBase64String($m.ToArray()); for($i=0;$i -lt $t.Length;$i+=2000){ Write-Host ("B64 "+$t.Substring($i,[Math]::Min(2000,$t.Length-$i))) }
+[F]::Click(300,100); Start-Sleep 1
+Add-Type -AssemblyName System.Drawing
+$log=Join-Path $env:APPDATA "space.koksha\koksha\koksha.log"; Get-Content $log -Encoding utf8 -Tail 8
+function Show($x,$k){ $b=[Drawing.Image]::FromFile($x); $s=New-Object Drawing.Bitmap $b,([int]($b.Width*$k)),([int]($b.Height*$k)); $m=New-Object IO.MemoryStream; $s.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg)
+Write-Host "IMG $x"; $t=[Convert]::ToBase64String($m.ToArray()); for($i=0;$i -lt $t.Length;$i+=2000){ Write-Host ("B64 "+$t.Substring($i,[Math]::Min(2000,$t.Length-$i))) } }
+$b=New-Object Drawing.Bitmap 860,660; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$env:TEMP\z.png"); Show "$env:TEMP\z.png" 1
+$x = Get-ChildItem $env:TEMP -Filter *top.png | select -First 1
+if($x){ Show $x.FullName 0.8 }

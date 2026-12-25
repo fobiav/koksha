@@ -1690,5 +1690,8 @@
   "extUnpublishAsk": "将“{name}”移出目录？已安装的人会保留它。",
   "extWithdraw": "作为有害内容撤下",
   "extWithdrawAsk": "撤下“{name}”？它将对此服务器上的所有人停用，并且无法再次在此发布。",
-  "cameraFlip": "切换前后摄像头"
+  "cameraFlip": "切换前后摄像头",
+  "themeGroupCall": "通话",
+  "themeElStage": "通话区域",
+  "themeElStageTile": "参与者方块"
 }

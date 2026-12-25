@@ -5606,4 +5606,13 @@ class L10nJa extends L10n {
 
   @override
   String get cameraFlip => '前面・背面カメラの切り替え';
+
+  @override
+  String get themeGroupCall => '通話';
+
+  @override
+  String get themeElStage => '通話エリア';
+
+  @override
+  String get themeElStageTile => '参加者のタイル';
 }

@@ -40,7 +40,7 @@ class AppRoundButton extends StatelessWidget {
     final c = context.tokens.colors;
     final (bg, fg) = switch (tone) {
       AppRoundTone.normal => (c.surfaceRaised, c.textStrong),
-      AppRoundTone.active => (const Color(0xFFFFFFFF), const Color(0xFF000000)),
+      AppRoundTone.active => (c.textStrong, c.background),
       AppRoundTone.success => (c.success, c.onAccent),
       AppRoundTone.danger => (c.danger, c.onAccent),
     };

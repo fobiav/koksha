@@ -77,7 +77,7 @@ class AppVoicePanel extends StatelessWidget {
               ),
               ?trailing,
               const SizedBox(width: 8),
-              button(AppIcons.callEnd, leaveTooltip, onLeave, bg: c.danger, fg: c.onAccent, width: 34),
+              button(AppIcons.callEnd, leaveTooltip, onLeave, bg: c.danger, fg: c.onAccent, width: 32),
             ],
           ),
           if (actions.isNotEmpty) ...[

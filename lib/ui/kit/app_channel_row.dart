@@ -43,7 +43,7 @@ class _AppChannelRowState extends State<AppChannelRow> {
     final w = widget;
     final t = context.tokens;
     final c = t.colors;
-    final fg = w.selected ? c.onAccent : (w.strong ? c.textStrong : (_hover ? c.text : c.textMuted));
+    final fg = w.selected ? c.textStrong : (w.strong ? c.textStrong : (_hover ? c.text : c.textMuted));
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
@@ -67,7 +67,7 @@ class _AppChannelRowState extends State<AppChannelRow> {
                 Icon(
                   w.icon,
                   size: 18,
-                  color: w.live ? c.success : (w.selected ? c.onAccent.withValues(alpha: 0.7) : c.textMuted),
+                  color: w.live ? c.success : (w.selected ? c.textStrong.withValues(alpha: 0.7) : c.textMuted),
                 ),
                 const SizedBox(width: 6),
                 Expanded(

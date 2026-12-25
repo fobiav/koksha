@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -175,7 +176,12 @@ class _AppLightboxState extends State<AppLightbox> {
                     top: 0,
                     bottom: 0,
                     child: Center(
-                      child: AppIconButton(icon: AppIcons.prev, tooltip: '←', onPressed: () => _go(-1)),
+                      child: AppIconButton(
+                        icon: AppIcons.prev,
+                        tooltip: MaterialLocalizations.of(context).previousPageTooltip,
+                        plain: true,
+                        onPressed: () => _go(-1),
+                      ),
                     ),
                   ),
                 if (_index < widget.count - 1 && !t.touch)
@@ -184,7 +190,12 @@ class _AppLightboxState extends State<AppLightbox> {
                     top: 0,
                     bottom: 0,
                     child: Center(
-                      child: AppIconButton(icon: AppIcons.next, tooltip: '→', onPressed: () => _go(1)),
+                      child: AppIconButton(
+                        icon: AppIcons.next,
+                        tooltip: MaterialLocalizations.of(context).nextPageTooltip,
+                        plain: true,
+                        onPressed: () => _go(1),
+                      ),
                     ),
                   ),
               ],
@@ -210,7 +221,8 @@ class _Zoom extends StatefulWidget {
 }
 
 class _ZoomState extends State<_Zoom> {
-  final _at = TransformationController();
+  late final _at = _Kept(_keep);
+  final _picture = GlobalKey();
   Offset _tap = Offset.zero;
   bool _was = false;
   static const _double = 2.5;
@@ -233,6 +245,46 @@ class _ZoomState extends State<_Zoom> {
     super.dispose();
   }
 
+  /// A picture smaller than the screen stays in its middle; a larger one goes no
+  /// further than its edges.
+  Matrix4 _keep(Matrix4 to) {
+    final box = _picture.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return to;
+    final picture = _pictureIn(box);
+    final scale = to.getMaxScaleOnAxis();
+    double along(double from, double till, double room, double now) {
+      if ((till - from) * scale <= room) return (room - (from + till) * scale) / 2;
+      return now.clamp(room - till * scale, -from * scale);
+    }
+
+    final now = to.getTranslation();
+    return to.clone()..setTranslationRaw(
+      along(picture.left, picture.right, box.size.width, now.x),
+      along(picture.top, picture.bottom, box.size.height, now.y),
+      0,
+    );
+  }
+
+  /// Where the picture itself lies: the box around it takes the whole screen.
+  Rect _pictureIn(RenderBox box) {
+    RenderImage? image;
+    void find(RenderObject o) {
+      if (o is RenderImage) image ??= o;
+      if (image == null) o.visitChildren(find);
+    }
+
+    find(box);
+    final found = image;
+    final raw = found?.image;
+    if (found == null || raw == null || !found.hasSize) return Offset.zero & box.size;
+    final own = Size(raw.width.toDouble(), raw.height.toDouble());
+    final shown = applyBoxFit(found.fit ?? BoxFit.scaleDown, own / found.scale, found.size).destination;
+    return MatrixUtils.transformRect(
+      found.getTransformTo(box),
+      Alignment.center.inscribe(shown, Offset.zero & found.size),
+    );
+  }
+
   void _toggle() => _at.value = _zoomed
       ? Matrix4.identity()
       : (Matrix4.identity()
@@ -243,14 +295,26 @@ class _ZoomState extends State<_Zoom> {
   Widget build(BuildContext context) {
     final viewer = InteractiveViewer(
       transformationController: _at,
+      // Enlarged, the picture may take the margins too.
+      clipBehavior: Clip.none,
       maxScale: 5,
       onInteractionEnd: (d) {
         final v = d.velocity.pixelsPerSecond;
         if (context.tokens.touch && !_zoomed && v.dy.abs() > 500 && v.dy.abs() > v.dx.abs()) widget.onPulled();
       },
-      child: widget.child,
+      child: KeyedSubtree(key: _picture, child: widget.child),
     );
     if (!context.tokens.touch) return viewer;
     return GestureDetector(onDoubleTapDown: (d) => _tap = d.localPosition, onDoubleTap: _toggle, child: viewer);
   }
+}
+
+/// Passes every new position through [keep].
+class _Kept extends TransformationController {
+  _Kept(this.keep);
+
+  final Matrix4 Function(Matrix4 to) keep;
+
+  @override
+  set value(Matrix4 to) => super.value = keep(to);
 }

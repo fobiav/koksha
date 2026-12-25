@@ -26,6 +26,7 @@ import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/kit.dart' show AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
+import 'package:koksha/ui/theme/themes.dart';
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
@@ -36,6 +37,9 @@ final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens'
 
 /// Language of the interface: `KOKSHA_LANGUAGE=de`, English by default.
 final _language = Platform.environment['KOKSHA_LANGUAGE'] ?? 'en';
+
+/// Theme: `KOKSHA_THEME=light`.
+final _theme = AppThemeId.values.byName(Platform.environment['KOKSHA_THEME'] ?? 'dark');
 
 Map<String, dynamic> _texts(String language) =>
     jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync()) as Map<String, dynamic>;
@@ -383,12 +387,16 @@ void main() {
       session: fakeSession,
       engine: engine,
       language: _language,
+      theme: _theme,
       overrides: [
         extensionsCoreProvider.overrideWithValue(_extensions()),
-        mediaDevicesProvider.overrideWith((_) async => const []),
+        mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         microphoneProvider.overrideWithValue(_microphone()),
         settingsBackendProvider.overrideWithValue(
-          MemorySettingsBackend({'calls.mic_eq_points': '120:-30:3,2500:5:1,9000:-14:0.8'}),
+          MemorySettingsBackend({
+            'appearance.theme': _theme.name,
+            'calls.mic_eq_points': '120:-30:3,2500:5:1,9000:-14:0.8',
+          }),
         ),
       ],
     );

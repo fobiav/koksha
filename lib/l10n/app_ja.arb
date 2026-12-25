@@ -1690,5 +1690,8 @@
   "extUnpublishAsk": "「{name}」をカタログから外しますか？入れた人のところには残ります。",
   "extWithdraw": "有害として取り下げる",
   "extWithdrawAsk": "「{name}」を取り下げますか？このサーバーの全員でオフになり、ここで再び公開することはできません。",
-  "cameraFlip": "前面・背面カメラの切り替え"
+  "cameraFlip": "前面・背面カメラの切り替え",
+  "themeGroupCall": "通話",
+  "themeElStage": "通話エリア",
+  "themeElStageTile": "参加者のタイル"
 }

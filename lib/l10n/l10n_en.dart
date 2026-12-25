@@ -5742,4 +5742,13 @@ class L10nEn extends L10n {
 
   @override
   String get cameraFlip => 'Front or back camera';
+
+  @override
+  String get themeGroupCall => 'Call';
+
+  @override
+  String get themeElStage => 'Call area';
+
+  @override
+  String get themeElStageTile => 'Participant\'s tile';
 }

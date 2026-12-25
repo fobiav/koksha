@@ -125,13 +125,10 @@ class HomeScreen extends ConsumerWidget {
                 top: 0,
                 bottom: 0,
                 width: 6,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeColumn,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onHorizontalDragUpdate: (d) => ref.read(sidebarWidthProvider.notifier).drag(d.delta.dx),
-                    onHorizontalDragEnd: (_) => ref.read(sidebarWidthProvider.notifier).save(),
-                  ),
+                child: AppResizeEdge(
+                  axis: Axis.horizontal,
+                  onDrag: ref.read(sidebarWidthProvider.notifier).drag,
+                  onEnd: ref.read(sidebarWidthProvider.notifier).save,
                 ),
               ),
             ],

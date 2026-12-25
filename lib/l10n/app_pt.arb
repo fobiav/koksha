@@ -1690,5 +1690,8 @@
   "extUnpublishAsk": "Tirar “{name}” do catálogo? Quem já instalou continuará com ela.",
   "extWithdraw": "Retirar por ser nociva",
   "extWithdrawAsk": "Retirar “{name}”? Ela será desligada para todos neste servidor e não poderá ser publicada aqui de novo.",
-  "cameraFlip": "Câmera frontal ou traseira"
+  "cameraFlip": "Câmera frontal ou traseira",
+  "themeGroupCall": "Chamada",
+  "themeElStage": "Área da chamada",
+  "themeElStageTile": "Quadro do participante"
 }

@@ -5778,4 +5778,13 @@ class L10nDe extends L10n {
 
   @override
   String get cameraFlip => 'Front- oder Rückkamera';
+
+  @override
+  String get themeGroupCall => 'Anruf';
+
+  @override
+  String get themeElStage => 'Anrufbereich';
+
+  @override
+  String get themeElStageTile => 'Kachel des Teilnehmers';
 }

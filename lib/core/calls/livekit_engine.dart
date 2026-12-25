@@ -33,12 +33,22 @@ Future<void>? _started;
 /// Microphones, speakers and cameras the system sees.
 Future<List<MediaDeviceInfo>> systemMediaDevices() async {
   await _start();
-  return [
-    for (final d in await lk.Hardware.instance.enumerateDevices())
-      if (_kinds[d.kind] case final kind? when d.deviceId.isNotEmpty)
-        MediaDeviceInfo(id: d.deviceId, name: d.label, kind: kind),
-  ];
+  return _named(await lk.Hardware.instance.enumerateDevices());
 }
+
+/// The same now and after every change.
+Stream<List<MediaDeviceInfo>> watchMediaDevices() async* {
+  await _start();
+  final changes = lk.Hardware.instance.onDeviceChange.stream;
+  yield _named(await lk.Hardware.instance.enumerateDevices());
+  yield* changes.map(_named);
+}
+
+List<MediaDeviceInfo> _named(List<lk.MediaDevice> all) => [
+  for (final d in all)
+    if (_kinds[d.kind] case final kind? when d.deviceId.isNotEmpty)
+      MediaDeviceInfo(id: d.deviceId, name: d.label, kind: kind),
+];
 
 const _kinds = {'audioinput': MediaKind.microphone, 'audiooutput': MediaKind.speaker, 'videoinput': MediaKind.camera};
 

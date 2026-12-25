@@ -31,6 +31,7 @@ List<(AppThemePart, String, List<String>)> themeColorGroups(L10n l) => [
   (AppThemePart.members, l.themeGroupMembers, ['members', 'textStrong', 'textMuted', 'success']),
   (AppThemePart.menu, l.themeGroupMenu, ['menu', 'text', 'accent', 'onAccent', 'border']),
   (AppThemePart.window, l.themeGroupWindow, ['window', 'textStrong', 'text', 'surfaceRaised', 'border']),
+  (AppThemePart.call, l.themeGroupCall, ['stage', 'stageTile', 'surfaceRaised', 'textStrong', 'success', 'danger']),
   (AppThemePart.status, l.themeGroupStates, ['success', 'danger', 'warning', 'online', 'sleeping']),
   (
     AppThemePart.palette,
@@ -77,6 +78,8 @@ String themeColorLabel(L10n l, String name) => switch (name) {
   'window' => l.themeElWindow,
   'rowHover' => l.themeElRowHover,
   'rowActive' => l.themeElRowActive,
+  'stage' => l.themeElStage,
+  'stageTile' => l.themeElStageTile,
   _ => name,
 };
 

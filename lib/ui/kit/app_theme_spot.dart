@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 
 /// A part of the app in the theme editor.
-enum AppThemePart { accent, sidebar, panel, chat, bubbles, composer, members, menu, window, status, palette }
+enum AppThemePart { accent, sidebar, panel, chat, bubbles, composer, members, menu, window, call, status, palette }
 
 /// Which part to highlight now (its group is open in the theme editor).
 abstract final class AppThemeSpots {

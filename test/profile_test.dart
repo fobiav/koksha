@@ -82,10 +82,10 @@ void main() {
       session: fakeSession,
       overrides: [
         mediaDevicesProvider.overrideWith(
-          (_) async => const [
+          (_) => Stream.value(const [
             MediaDeviceInfo(id: 'm1', name: 'Headset', kind: MediaKind.microphone),
             MediaDeviceInfo(id: 's1', name: 'Speakers', kind: MediaKind.speaker),
-          ],
+          ]),
         ),
       ],
     );

@@ -125,7 +125,7 @@ void main() {
         clientProvider.overrideWithValue(client),
         callEngineFactoryProvider.overrideWithValue(() => engine),
         cameraPreviewProvider.overrideWithValue(FakeCameraPreview.new),
-        mediaDevicesProvider.overrideWith((_) async => const []),
+        mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         soundPlayerProvider.overrideWithValue(sounds),
         callCipherProvider.overrideWithValue(FakeCipher()),
         microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),

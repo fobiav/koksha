@@ -177,7 +177,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
       ],
     );
     await tester.tap(find.text('Voice and microphone'));
@@ -249,7 +249,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
       ],
     );
     await tester.tap(find.text('Voice and microphone'));
@@ -380,7 +380,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
         dataDirProvider.overrideWith((ref) async => '/data'),
       ],
     );
@@ -484,7 +484,7 @@ void main() {
       session: fakeSession,
       overrides: [
         microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) async => const <MediaDeviceInfo>[]),
+        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
       ],
     );
     await tester.tap(find.text('Voice and microphone'));

@@ -10262,6 +10262,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Front or back camera'**
   String get cameraFlip;
+
+  /// No description provided for @themeGroupCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get themeGroupCall;
+
+  /// No description provided for @themeElStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Call area'**
+  String get themeElStage;
+
+  /// No description provided for @themeElStageTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Participant\'s tile'**
+  String get themeElStageTile;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

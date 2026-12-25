@@ -135,6 +135,8 @@ class AppColors {
     'window': 'background',
     'rowHover': 'hover',
     'rowActive': 'accent',
+    'stage': 'chatBackground',
+    'stageTile': 'surface',
   };
 
   Color _element(String name, Color parent) => elements[name] ?? parent;
@@ -163,6 +165,10 @@ class AppColors {
   /// The chat under the cursor and the selected one.
   Color get rowHover => _element('rowHover', hover);
   Color get rowActive => _element('rowActive', accent);
+
+  /// The area of a call and a tile of a person without a picture.
+  Color get stage => _element('stage', chatBackground);
+  Color get stageTile => _element('stageTile', surface);
 
   /// Colour names (for the theme editor and saving it).
   static const names = [
@@ -203,6 +209,8 @@ class AppColors {
     'window',
     'rowHover',
     'rowActive',
+    'stage',
+    'stageTile',
   ];
 
   /// Colours by the names from [names].
@@ -244,6 +252,8 @@ class AppColors {
     'window': window,
     'rowHover': rowHover,
     'rowActive': rowActive,
+    'stage': stage,
+    'stageTile': stageTile,
   };
 
   /// The same colours with some replaced; unknown names are skipped.

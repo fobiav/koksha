@@ -1690,5 +1690,8 @@
   "extUnpublishAsk": "Retirer « {name} » du catalogue ? Ceux qui l'ont installée la gardent.",
   "extWithdraw": "Retirer car nuisible",
   "extWithdrawAsk": "Retirer « {name} » ? Elle sera désactivée pour tous sur ce serveur et ne pourra plus y être publiée.",
-  "cameraFlip": "Caméra avant ou arrière"
+  "cameraFlip": "Caméra avant ou arrière",
+  "themeGroupCall": "Appel",
+  "themeElStage": "Zone d'appel",
+  "themeElStageTile": "Vignette du participant"
 }

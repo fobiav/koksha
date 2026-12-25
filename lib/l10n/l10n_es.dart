@@ -5764,4 +5764,13 @@ class L10nEs extends L10n {
 
   @override
   String get cameraFlip => 'Cámara frontal o trasera';
+
+  @override
+  String get themeGroupCall => 'Llamada';
+
+  @override
+  String get themeElStage => 'Zona de la llamada';
+
+  @override
+  String get themeElStageTile => 'Recuadro del participante';
 }

@@ -188,7 +188,7 @@ app.look({
 
 - Fonts: `Inter`, `Rubik`, `Nunito`, `Montserrat`, `Manrope`, `Comfortaa`, `PT Sans`, `Roboto`, `Philosopher`, `Caveat`, `Pacifico`.
 - `backdrop.kind`: `gradient`, `plain`, `dots`, `waves`; it is under the messages.
-- Colours: `background surface surfaceRaised hover active border borderStrong text textStrong textMuted textFaint accent accentHover onAccent link success danger warning bubbleMine bubbleTheirs bubbleText bubbleMeta bubbleMetaMine read chatBackground online sleeping scroll sidebar search panel composer members menu window rowHover rowActive`. `onAccent` is the text on `accent`, `bubbleMine` own messages, `bubbleMeta` the time in them.
+- Colours: `background surface surfaceRaised hover active border borderStrong text textStrong textMuted textFaint accent accentHover onAccent link success danger warning bubbleMine bubbleTheirs bubbleText bubbleMeta bubbleMetaMine read chatBackground online sleeping scroll sidebar search panel composer members menu window rowHover rowActive stage stageTile`. `onAccent` is the text on `accent`, `bubbleMine` own messages, `bubbleMeta` the time in them, `stage` the area of a call and `stageTile` a person without a picture there.
 - A whole new look needs all grounds together: `background surface surfaceRaised sidebar panel composer members menu window search`, and texts readable on each of them. **If text cannot be read on its ground, the app does not apply the look at all.** Aim at a contrast of 4.5 for `text` and 3 for `textMuted`.
 
 `app.effect({ way: 'fall', emoji: ['❄️'], count: 40, speed: 0.7, size: 16, opacity: 0.8 })`: `way` is `fall`, `rise` or `burst`; up to 80 pieces and 12 different emoji.

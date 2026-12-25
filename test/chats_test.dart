@@ -1,10 +1,13 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/features/chats/state/chats_state.dart';
+import 'package:koksha/features/chats/ui/chat_view.dart';
 import 'package:koksha/features/chats/ui/composer.dart';
+import 'package:koksha/features/contacts/ui/person_avatar.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -340,5 +343,40 @@ void main() {
     await tester.tap(find.text('Mark as read'));
     await tester.pumpAndSettle();
     expect(client.calls, contains('unread !g@example.org false'));
+  });
+
+  testWidgets('the picture and the name in the title are one button', (tester) async {
+    final client = FakeClient()
+      ..roomList = [
+        const RoomItem(
+          canInvite: true,
+          canCreateChannels: true,
+          proposals: 0,
+          roomId: '!g@example.org',
+          kind: RoomKind.group,
+          title: 'Friends',
+          memberCount: 3,
+          unread: 0,
+          myRole: Role.owner,
+          peerDeleted: false,
+          archived: false,
+          pinned: false,
+          muted: false,
+          markedUnread: false,
+        ),
+      ];
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    final picture = find.descendant(of: find.byType(ChatView), matching: find.byType(RoomAvatar));
+    final name = find.descendant(of: find.byType(ChatView), matching: find.text('Friends'));
+    for (final part in [picture, name]) {
+      await tester.tap(part);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+    }
   });
 }

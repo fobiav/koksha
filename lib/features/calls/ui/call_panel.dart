@@ -41,7 +41,14 @@ class _Tile {
 /// chat (`compact`) it has its own height, in a voice channel it takes all the
 /// space.
 class CallPanel extends ConsumerStatefulWidget {
-  const CallPanel({super.key, required this.call, this.compact = true, this.maxHeight = double.infinity, this.title});
+  const CallPanel({
+    super.key,
+    required this.call,
+    this.compact = true,
+    this.maxHeight = double.infinity,
+    this.title,
+    this.titleStays = false,
+  });
 
   final ActiveCall call;
   final bool compact;
@@ -53,6 +60,9 @@ class CallPanel extends ConsumerStatefulWidget {
   /// Title of the chat ([chatHeaderHeight]): above the stage, or over the
   /// picture and hiding with the buttons.
   final Widget Function({required bool over})? title;
+
+  /// The title over the picture does not hide (search in it).
+  final bool titleStays;
 
   @override
   ConsumerState<CallPanel> createState() => _CallPanelState();
@@ -408,8 +418,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     final stage = AppStage(
       over: over,
+      picture: main == null || !main.screen || (main.participant.local ? !isAndroid : main.participant.watching),
       title: over ? widget.title?.call(over: true) : null,
       titleHeight: titleHeight,
+      titleStays: widget.titleStays,
       height: widget.compact ? height + (over ? titleHeight : 0) : null,
       onResize: widget.compact ? (dy) => ref.read(size.notifier).drag(dy, from: height) : null,
       onResizeEnd: ref.read(size.notifier).save,

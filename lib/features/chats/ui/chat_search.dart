@@ -66,8 +66,8 @@ class SearchDaysChip extends StatelessWidget {
   }
 }
 
-/// The strip of the search under the chat header: words, whose messages, of
-/// which days, and moving between the results.
+/// The search in the chat header: words, whose messages, of which days, and
+/// moving between the results. Unfolds from the right, where its button was.
 class ChatSearchBar extends ConsumerStatefulWidget {
   const ChatSearchBar({super.key, required this.room});
 
@@ -110,11 +110,71 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
       if (asked != null) _focus.requestFocus();
     });
     if (s == null) return const SizedBox.shrink();
-    final days = s.days;
-    final found = s.items.length;
-    final total = s.next == null ? '$found' : '$found+';
-    final counter = [
-      if (found > 0) ...[
+    return AppBack(
+      onBack: _search.close,
+      child: AppUnfold(
+        child: Row(
+          children: [
+            Expanded(
+              child: AppTextField(
+                round: true,
+                fill: t.colors.search,
+                controller: _text,
+                focusNode: _focus,
+                autofocus: true,
+                hint: l.chatSearch,
+                actions: [
+                  if (widget.room.kind != RoomKind.saved)
+                    AppFieldAction(
+                      icon: AppIcons.person,
+                      tooltip: l.chatSearchSender,
+                      active: s.sender != null,
+                      onPressed: _pickSender,
+                    ),
+                  SearchDaysButton(days: s.days, onPicked: _search.setDays),
+                ],
+                onChanged: _search.setText,
+                onSubmitted: (_) {
+                  _search.older();
+                  _focus.requestFocus();
+                },
+              ),
+            ),
+            if (!t.touch) _SearchCounter(roomId: _roomId),
+            const SizedBox(width: 6),
+            AppIconButton(
+              icon: AppIcons.up,
+              tooltip: l.chatSearchOlder,
+              onPressed: s.index + 1 < s.items.length || (s.next != null && !s.searching) ? _search.older : null,
+            ),
+            AppIconButton(
+              icon: AppIcons.down,
+              tooltip: l.chatSearchNewer,
+              onPressed: s.index > 0 ? _search.newer : null,
+            ),
+            AppIconButton(icon: AppIcons.close, tooltip: l.close, onPressed: _search.close),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// How many are found and the button of their list.
+class _SearchCounter extends ConsumerWidget {
+  const _SearchCounter({required this.roomId});
+
+  final String roomId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final s = ref.watch(chatSearchProvider(roomId));
+    if (s == null || s.items.isEmpty) return const SizedBox.shrink();
+    final total = s.next == null ? '${s.items.length}' : '${s.items.length}+';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         const SizedBox(width: 10),
         AppText.caption(s.index < 0 ? total : l.chatSearchCount(s.index + 1, total)),
         const SizedBox(width: 4),
@@ -122,88 +182,55 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
           icon: AppIcons.list,
           tooltip: l.chatSearchList,
           active: s.listOpen,
-          onPressed: _search.toggleList,
+          onPressed: ref.read(chatSearchProvider(roomId).notifier).toggleList,
         ),
       ],
-    ];
-    return AppBack(
-      onBack: _search.close,
-      child: Container(
-        padding: EdgeInsets.fromLTRB(t.touch ? 10 : 16, 8, t.touch ? 6 : 12, 8),
-        decoration: BoxDecoration(
-          color: t.colors.surface,
-          border: Border(bottom: BorderSide(color: t.colors.border)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Row(
+    );
+  }
+}
+
+/// Over the messages: whose messages and which days are searched, on a phone
+/// also how many are found.
+class ChatSearchFilters extends ConsumerWidget {
+  const ChatSearchFilters({super.key, required this.roomId});
+
+  final String roomId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final t = context.tokens;
+    final s = ref.watch(chatSearchProvider(roomId));
+    if (s == null || s.sender == null && s.days == null && !(t.touch && s.items.isNotEmpty)) {
+      return const SizedBox.shrink();
+    }
+    final search = ref.read(chatSearchProvider(roomId).notifier);
+    return Container(
+      padding: EdgeInsets.fromLTRB(t.touch ? 10 : 16, 6, t.touch ? 6 : 12, 6),
+      decoration: BoxDecoration(
+        color: t.colors.surface,
+        border: Border(bottom: BorderSide(color: t.colors.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
               children: [
-                Expanded(
-                  child: AppTextField(
-                    round: true,
-                    fill: t.colors.search,
-                    controller: _text,
-                    focusNode: _focus,
-                    autofocus: true,
-                    hint: l.chatSearch,
-                    actions: [
-                      if (widget.room.kind != RoomKind.saved)
-                        AppFieldAction(
-                          icon: AppIcons.person,
-                          tooltip: l.chatSearchSender,
-                          active: s.sender != null,
-                          onPressed: _pickSender,
-                        ),
-                      SearchDaysButton(days: days, onPicked: _search.setDays),
-                    ],
-                    onChanged: _search.setText,
-                    onSubmitted: (_) {
-                      _search.older();
-                      _focus.requestFocus();
-                    },
+                if (s.sender case final sender?)
+                  AppModeChip(
+                    icon: AppIcons.person,
+                    label: l.chatSearchFrom(sender.name),
+                    tooltip: l.chatSearchFromAnyone,
+                    onTap: () => search.setSender(null),
                   ),
-                ),
-                if (!t.touch) ...counter,
-                const SizedBox(width: 6),
-                AppIconButton(
-                  icon: AppIcons.up,
-                  tooltip: l.chatSearchOlder,
-                  onPressed: s.index + 1 < found || (s.next != null && !s.searching) ? _search.older : null,
-                ),
-                AppIconButton(
-                  icon: AppIcons.down,
-                  tooltip: l.chatSearchNewer,
-                  onPressed: s.index > 0 ? _search.newer : null,
-                ),
-                AppIconButton(icon: AppIcons.close, tooltip: l.close, onPressed: _search.close),
+                if (s.days case final days?) SearchDaysChip(days: days, onCleared: () => search.setDays(null)),
               ],
             ),
-            if (s.sender != null || days != null || (t.touch && found > 0))
-              Row(
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if (s.sender case final sender?)
-                          AppModeChip(
-                            icon: AppIcons.person,
-                            label: l.chatSearchFrom(sender.name),
-                            tooltip: l.chatSearchFromAnyone,
-                            onTap: () => _search.setSender(null),
-                          ),
-                        if (days != null) SearchDaysChip(days: days, onCleared: () => _search.setDays(null)),
-                      ],
-                    ),
-                  ),
-                  if (t.touch) ...counter,
-                ],
-              ),
-          ],
-        ),
+          ),
+          if (t.touch) _SearchCounter(roomId: roomId),
+        ],
       ),
     );
   }

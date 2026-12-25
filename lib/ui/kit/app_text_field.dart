@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -232,6 +234,10 @@ class _AppTextFieldState extends State<AppTextField> {
     final error = w.error;
     final t = context.tokens;
     final c = t.colors;
+    final style = w.round ? t.text.muted.copyWith(color: c.text) : t.text.body;
+    final (line, low) = _middleOf(context, style);
+    // Beside buttons a field of one line is as tall as they are.
+    final gap = w.bare ? max(4.0, (40 - line) / 2) : (w.round ? 7.0 : t.space.s + 2);
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(w.round ? t.radii.pill : t.radii.s),
       borderSide: w.bare ? BorderSide.none : BorderSide(color: color, width: 2),
@@ -266,7 +272,7 @@ class _AppTextFieldState extends State<AppTextField> {
               autocorrect: !w.password,
               onSubmitted: w.onSubmitted,
               onChanged: w.onChanged,
-              style: w.round ? t.text.muted.copyWith(color: c.text) : t.text.body,
+              style: style,
               cursorColor: c.accent,
               decoration: InputDecoration(
                 isDense: true,
@@ -296,12 +302,8 @@ class _AppTextFieldState extends State<AppTextField> {
                 hintStyle: (w.round ? t.text.muted : t.text.body).copyWith(color: c.textFaint),
                 filled: !w.bare,
                 fillColor: w.fill ?? c.surfaceRaised,
-                contentPadding: w.bare
-                    ? // Letters sit in the lower part of a line: a little higher looks centred.
-                      const EdgeInsets.fromLTRB(6, 8, 6, 11)
-                    : w.round
-                    ? const EdgeInsets.symmetric(horizontal: 14, vertical: 7)
-                    : EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s + 2),
+                contentPadding: EdgeInsets.symmetric(horizontal: w.bare ? 6 : (w.round ? 14 : t.space.m))
+                    .copyWith(top: gap - low, bottom: gap + low),
                 border: border(w.fill ?? c.surfaceRaised),
                 enabledBorder: border(error == null ? w.fill ?? c.surfaceRaised : c.danger),
                 focusedBorder: border(error == null ? c.accent : c.danger),
@@ -320,4 +322,20 @@ class _AppTextFieldState extends State<AppTextField> {
       ],
     );
   }
+}
+
+/// The height of a line and how much lower than its middle the letters lie: it
+/// differs from font to font.
+(double, double) _middleOf(BuildContext context, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: 'x', style: DefaultTextStyle.of(context).style.merge(style)),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final baseline = painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+  // Between the middle of small letters and of capitals.
+  final letters = baseline - MediaQuery.textScalerOf(context).scale(style.fontSize!) * 0.32;
+  final result = (painter.height, (letters - painter.height / 2).clamp(-3.0, 3.0));
+  painter.dispose();
+  return result;
 }

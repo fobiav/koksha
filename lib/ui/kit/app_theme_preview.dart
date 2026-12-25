@@ -133,6 +133,34 @@ class AppThemePreview extends StatelessWidget {
           child: text(l.previewField, c.textFaint),
         ),
       ]),
+      AppThemePart.call => box(c.stage, [
+        Row(
+          spacing: 6,
+          children: [
+            for (final name in [l.previewName, l.previewMyName])
+              Expanded(
+                child: Container(
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: c.stageTile, borderRadius: BorderRadius.circular(t.radii.s)),
+                  child: text(name, c.textStrong),
+                ),
+              ),
+          ],
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            for (final color in [c.surfaceRaised, c.success, c.danger])
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+          ],
+        ),
+      ]),
       AppThemePart.status => box(c.window, [
         Wrap(
           spacing: 14,

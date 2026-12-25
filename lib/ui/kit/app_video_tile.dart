@@ -108,7 +108,7 @@ class AppVideoTile extends StatefulWidget {
   State<AppVideoTile> createState() => _AppVideoTileState();
 }
 
-/// Colours of the call stage: it is dark in any theme.
+/// Names and buttons lie over a picture of any colour.
 const _onStage = Color(0xFFFFFFFF);
 const _shade = Color(0xAA000000);
 
@@ -125,7 +125,7 @@ class _AppVideoTileState extends State<AppVideoTile> {
     final hover = _hover && shown;
     final gap = w.small ? 4.0 : 8.0;
     final tile = Container(
-      decoration: BoxDecoration(color: w.video == null ? c.surface : const Color(0xFF000000), borderRadius: radius),
+      decoration: BoxDecoration(color: w.video == null ? c.stageTile : const Color(0xFF000000), borderRadius: radius),
       foregroundDecoration: BoxDecoration(
         borderRadius: radius,
         border: Border.all(color: c.success.withValues(alpha: w.speaking ? 1 : 0), width: 3),
@@ -152,11 +152,16 @@ class _AppVideoTileState extends State<AppVideoTile> {
                         w.action ??
                         LayoutBuilder(
                           builder: (context, box) {
+                            final side = box.biggest.shortestSide;
+                            // A stream is not a person: its icon.
+                            if (w.icon case final icon? when w.around == null) {
+                              return Icon(icon, size: (side * 0.3).clamp(20, 56).toDouble(), color: c.textMuted);
+                            }
                             final avatar = AppAvatar(
                               name: w.name,
                               seed: w.seed,
                               image: w.image,
-                              size: (box.biggest.shortestSide * 0.46).clamp(24, 80).toDouble(),
+                              size: (side * 0.46).clamp(24, 80).toDouble(),
                             );
                             return w.around?.call(avatar) ?? avatar;
                           },

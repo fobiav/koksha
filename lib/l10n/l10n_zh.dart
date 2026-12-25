@@ -5552,4 +5552,13 @@ class L10nZh extends L10n {
 
   @override
   String get cameraFlip => '切换前后摄像头';
+
+  @override
+  String get themeGroupCall => '通话';
+
+  @override
+  String get themeElStage => '通话区域';
+
+  @override
+  String get themeElStageTile => '参与者方块';
 }

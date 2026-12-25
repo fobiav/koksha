@@ -5745,4 +5745,13 @@ class L10nUk extends L10n {
 
   @override
   String get cameraFlip => 'Передня чи задня камера';
+
+  @override
+  String get themeGroupCall => 'Дзвінок';
+
+  @override
+  String get themeElStage => 'Область дзвінка';
+
+  @override
+  String get themeElStageTile => 'Плитка учасника';
 }

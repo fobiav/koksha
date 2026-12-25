@@ -41,7 +41,8 @@ class _AppHoverState extends State<AppHover> {
   bool _pressed = false;
 
   void _press(bool on) {
-    if (_pressed != on) setState(() => _pressed = on);
+    // What was pressed may already be gone when it is released.
+    if (mounted && _pressed != on) setState(() => _pressed = on);
   }
 
   @override

@@ -754,6 +754,7 @@ Future<ProviderContainer> pumpWithClient(
   CallEngine? engine,
   List<Override> overrides = const [],
   String language = 'en',
+  AppThemeId theme = AppThemeId.dark,
 }) async {
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1;
@@ -784,11 +785,11 @@ Future<ProviderContainer> pumpWithClient(
       container: c,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: buildThemeData(tokensFor(AppThemeId.dark)),
+        theme: buildThemeData(tokensFor(theme)),
         // A test may turn the screen into a phone on the way.
         builder: (_, child) => LayoutBuilder(
           builder: (_, _) => Theme(
-            data: buildThemeData(tokensFor(AppThemeId.dark).copyWith(touch: isAndroid)),
+            data: buildThemeData(tokensFor(theme).copyWith(touch: isAndroid)),
             child: child!,
           ),
         ),

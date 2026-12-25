@@ -2,11 +2,24 @@ name: tmp
 on:
   push:
     branches: [claude/project-thread-q66qki]
+    paths: [tmp_frame.ps1]
+env:
+  FLUTTER_VERSION: 3.50.3
 jobs:
   frame:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: flutter build windows --release
       - shell: powershell
         run: ./tmp_frame.ps1

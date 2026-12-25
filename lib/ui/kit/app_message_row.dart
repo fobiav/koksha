@@ -467,7 +467,7 @@ class AppChannelIntro extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: t.colors.active, shape: BoxShape.circle),
-            child: Icon(icon, size: 34, color: t.colors.onAccent),
+            child: Icon(icon, size: 34, color: t.colors.textStrong),
           ),
           const SizedBox(height: 8),
           Text(title, style: t.text.title),
