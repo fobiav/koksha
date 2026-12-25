@@ -516,7 +516,8 @@ fn official_extensions_work() {
 /// What `docs/EXTENSIONS.md` promises, by its own example.
 #[test]
 fn the_example_of_the_guide_works() {
-    let guide = include_str!("../../../docs/EXTENSIONS.md");
+    // Git on Windows may end lines its own way.
+    let guide = include_str!("../../../docs/EXTENSIONS.md").replace("\r\n", "\n");
     let example = guide
         .split("```js\n")
         .find(|part| part.starts_with("/* koksha-extension"))

@@ -24,6 +24,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `lib/ui/theme/tokens.dart` | colours, spacing, corner radii and fonts are set (tokens) |
 | `lib/ui/theme/themes.dart` | themes (dark, night, light) and `ThemeData` for standard Flutter elements are set |
 | `lib/ui/kit/` | components live: buttons, fields, cards, text, icons (`AppIcons`) |
+| `lib/ui/kit/app_mark.dart` | the mark of the app is drawn; `flutter test tool/icons_test.dart` makes the icons of Windows, Android and the tray from it |
 | `lib/core/actions/` | actions are described (icon, name, shortcut, handler) |
 | `lib/core/settings/` | settings are described (`ChoiceSetting`, `ToggleSetting`…) and stored (`SettingsBackend`: `settings.json` in the data folder, memory in tests; a broken file must never stop the app from starting); the settings screen is built from the registry |
 | `lib/core/language.dart` | the interface language is chosen and stored |
@@ -92,7 +93,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - `registry.rs` holds the list, the choices of the person and the consent. Consent is the text of the rights: other rights ask again. No request of `door.rs` can change it, and while the consent window is open nothing of any extension is drawn (`ExtensionsState.asking`).
 - `net.rs` is the only network: https, hosts named in the header, public addresses only.
 - The catalogue (`rust/src/client/catalogue.rs`, server spec 03 §3.13): the server is not trusted. A file is taken only with the signature of its owner or of a helper from a list the owner has signed; the owner's key is remembered at the first installation. An update is installed only by a press, and other rights ask again.
-- The interface: `lib/core/extensions` (state), `lib/features/extensions` (settings page, windows, effects, consent). Windows are trees of plain nodes drawn by `ExtensionView` from the kit; an extension never gets a canvas over the app or its input events.
+- The interface: `lib/core/extensions` (state), `lib/features/extensions` (settings page, windows, effects, consent). Windows are trees of plain nodes drawn by `ExtensionView` from the kit; an extension never gets a canvas over the app or its input events. `app.panel` (a line or a card above the chats) and `app.mode` (a switch in the title bar that colours the mark of the app) are described the same way.
 
 ## Own server
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_mark.dart';
 import 'middle.dart';
 
 /// A mode of the app with a switch by the name, see [AppTitleBar.mode].
@@ -141,16 +142,10 @@ class AppTitleBar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AnimatedContainer(
+          TweenAnimationBuilder(
+            tween: ColorTween(end: lit ? m.color : c.accent),
             duration: const Duration(milliseconds: 200),
-            width: 18,
-            height: 18,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: lit ? m.color : c.accent, shape: BoxShape.circle),
-            child: AppLine(
-              title.isEmpty ? '' : title.characters.first.toUpperCase(),
-              style: t.text.caption.copyWith(color: c.onAccent, fontSize: 11, height: 1, fontWeight: FontWeight.w700),
-            ),
+            builder: (_, color, _) => AppMark(size: 18, color: color ?? c.accent),
           ),
           const SizedBox(width: 8),
           Flexible(

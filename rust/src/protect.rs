@@ -28,8 +28,8 @@ pub fn flash_window() {
 }
 
 /// The icon of the windows on the taskbar; `None` for the usual one.
-pub fn set_window_icon(png: Option<&[u8]>) {
-    imp::set_window_icon(png);
+pub fn set_window_icon(large: Option<&[u8]>, small: Option<&[u8]>) {
+    imp::set_window_icon([large, small]);
 }
 
 #[cfg(windows)]
@@ -79,16 +79,20 @@ mod imp {
         }
     }
 
-    pub fn set_window_icon(png: Option<&[u8]>) {
-        /// The icon in use: a handle, freed when another takes its place.
-        static SHOWN: Mutex<isize> = Mutex::new(0);
-        let icon = png.and_then(|png| {
-            // SAFETY: the bytes live until the end of the call; the system checks them itself.
-            unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR) }.ok()
+    /// The large and the small one.
+    pub fn set_window_icon(pictures: [Option<&[u8]>; 2]) {
+        /// The icons in use: handles, freed when others take their place.
+        static SHOWN: Mutex<[isize; 2]> = Mutex::new([0; 2]);
+        let handles = pictures.map(|png| {
+            png.and_then(|png| {
+                // SAFETY: the bytes live until the end of the call; the system checks them itself.
+                unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR) }
+                    .ok()
+            })
+            .map_or(0, |i| i.0 as isize)
         });
-        let handle = icon.map_or(0, |i| i.0 as isize);
         for hwnd in own_windows() {
-            for size in [ICON_BIG, ICON_SMALL] {
+            for (size, handle) in [ICON_BIG, ICON_SMALL].into_iter().zip(handles) {
                 // SAFETY: a window of our process; without an icon it takes the one of its class.
                 // A busy window is not waited for.
                 unsafe {
@@ -105,10 +109,11 @@ mod imp {
             }
         }
         let mut shown = SHOWN.lock().unwrap_or_else(PoisonError::into_inner);
-        let before = std::mem::replace(&mut *shown, handle);
-        if before != 0 {
-            // SAFETY: made above, and no window has it any more.
-            let _ = unsafe { DestroyIcon(HICON(before as *mut core::ffi::c_void)) };
+        for before in std::mem::replace(&mut *shown, handles) {
+            if before != 0 {
+                // SAFETY: made above, and no window has it any more.
+                let _ = unsafe { DestroyIcon(HICON(before as *mut core::ffi::c_void)) };
+            }
         }
     }
 
@@ -344,9 +349,9 @@ mod imp {
                 .expect("a window");
                 let icon =
                     |size: u32| SendMessageW(hwnd, WM_GETICON, Some(WPARAM(size as usize)), None).0;
-                set_window_icon(Some(png));
+                set_window_icon([Some(png); 2]);
                 assert!(icon(ICON_BIG) != 0 && icon(ICON_SMALL) != 0);
-                set_window_icon(None);
+                set_window_icon([None; 2]);
                 assert_eq!((icon(ICON_BIG), icon(ICON_SMALL)), (0, 0));
                 DestroyWindow(hwnd).expect("ours");
             }
@@ -362,7 +367,7 @@ mod imp {
 
     pub fn flash() {}
 
-    pub fn set_window_icon(_png: Option<&[u8]>) {}
+    pub fn set_window_icon(_pictures: [Option<&[u8]>; 2]) {}
 
     pub fn system_shadow(_window: i64) {}
 

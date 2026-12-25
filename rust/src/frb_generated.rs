@@ -13711,11 +13711,12 @@ fn wire__crate__api__app__set_window_icon_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_png = <Option<Vec<u8>>>::sse_decode(&mut deserializer);
+            let api_large = <Option<Vec<u8>>>::sse_decode(&mut deserializer);
+            let api_small = <Option<Vec<u8>>>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Ok::<_, ()>({
-                    crate::api::app::set_window_icon(api_png);
+                    crate::api::app::set_window_icon(api_large, api_small);
                 })?;
                 std::result::Result::Ok(output_ok)
             })())

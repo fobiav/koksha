@@ -129,8 +129,10 @@ class DesktopShell {
   void setTrayIcon(Uint8List? png) =>
       _tray?.icon = png == null ? _trayAsset() : tray.Image.fromBase64(base64Encode(png));
 
-  /// The icon of the windows on the taskbar (PNG, Windows); `null` for the usual one.
-  void setWindowIcon(Uint8List? png) => core.setWindowIcon(png: png);
+  /// The icon of the windows on the taskbar (Windows): a large and a small PNG, empty for the usual
+  /// one.
+  void setWindowIcon(List<Uint8List> pictures) =>
+      core.setWindowIcon(large: pictures.firstOrNull, small: pictures.lastOrNull);
 
   static tray.Image? _trayAsset() =>
       tray.ImageAsset.fromAsset(Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray_64.png');

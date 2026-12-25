@@ -1373,7 +1373,7 @@ abstract class RustLibApi extends BaseApi {
     required Names names,
   });
 
-  void crateApiAppSetWindowIcon({Uint8List? png});
+  void crateApiAppSetWindowIcon({Uint8List? large, Uint8List? small});
 
   InputArea? crateApiInputSourceSize({
     required String sourceId,
@@ -11536,12 +11536,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  void crateApiAppSetWindowIcon({Uint8List? png}) {
+  void crateApiAppSetWindowIcon({Uint8List? large, Uint8List? small}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_opt_list_prim_u_8_strict(png, serializer);
+          sse_encode_opt_list_prim_u_8_strict(large, serializer);
+          sse_encode_opt_list_prim_u_8_strict(small, serializer);
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -11553,14 +11554,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiAppSetWindowIconConstMeta,
-        argValues: [png],
+        argValues: [large, small],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiAppSetWindowIconConstMeta =>
-      const TaskConstMeta(debugName: "set_window_icon", argNames: ["png"]);
+  TaskConstMeta get kCrateApiAppSetWindowIconConstMeta => const TaskConstMeta(
+    debugName: "set_window_icon",
+    argNames: ["large", "small"],
+  );
 
   @override
   InputArea? crateApiInputSourceSize({

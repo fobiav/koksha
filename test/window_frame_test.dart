@@ -62,7 +62,7 @@ void main() {
     final close = tester.getRect(find.byIcon(AppIcons.close));
     expect(close.right, greaterThan(780), reason: 'the buttons stay at the edge');
     final face = tester.getCenter(find.text('🙂'));
-    final mark = tester.getRect(find.text('K'));
+    final mark = tester.getRect(find.byType(AppMark));
     core.calls.clear();
     await tester.tap(find.text('🙂'));
     expect(core.calls, ['ui ragemode 3 [true]']);
@@ -76,7 +76,7 @@ void main() {
     expect(core.calls.last, 'ui ragemode 3 [false]');
     expect(tester.getRect(find.byIcon(AppIcons.close)), close);
     expect(tester.getCenter(find.text('🤬')), face, reason: 'nothing moves');
-    expect(tester.getRect(find.text('K')), mark);
+    expect(tester.getRect(find.byType(AppMark)), mark);
 
     mode(on: true, words: ['Usual', 'RAGE']);
     await tester.pumpAndSettle();

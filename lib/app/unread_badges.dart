@@ -2,7 +2,7 @@
 
 import 'dart:async';
 import 'dart:typed_data';
-import 'dart:ui' show Color;
+import 'dart:ui' show Color, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -67,7 +67,10 @@ final unreadBadgesProvider = Provider<void>((ref) {
     );
     final png = key == (false, false, false, null)
         ? null
-        : await icons.putIfAbsent(key, () => trayPng(talking: key.$1, dot: key.$2, muted: key.$3, tint: key.$4));
+        : await icons.putIfAbsent(
+            key,
+            () => trayPng(talking: key.$1, dot: key.$2, muted: key.$3, color: key.$4 ?? AppMark.usual),
+          );
     if (mine == iconTurn) shell.setTrayIcon(png);
   }
 
@@ -78,8 +81,14 @@ final unreadBadgesProvider = Provider<void>((ref) {
   ref.listen(iSpeakProvider, (_, _) => icon());
   Future<void> windowIcon() async {
     final color = ref.read(modeColorProvider);
-    final png = color == null ? null : await trayPng(talking: false, dot: false, tint: color);
-    if (color == ref.read(modeColorProvider)) shell.setWindowIcon(png);
+    // Of the sizes the system asks for: a scaled picture is blurred.
+    final ratio = PlatformDispatcher.instance.views.firstOrNull?.devicePixelRatio ?? 1;
+    final pictures = color == null
+        ? const <Uint8List>[]
+        : [
+            for (final size in const [32, 16]) await markPng((size * ratio).round(), color: color),
+          ];
+    if (color == ref.read(modeColorProvider)) shell.setWindowIcon(pictures);
   }
 
   ref.listen(modeColorProvider, (_, _) {
