@@ -201,4 +201,9 @@ void main() {
     expect(core.items, isEmpty);
     expect(find.text('Extensions from your files will be here. Only you see them.'), findsOneWidget);
   });
+
+  test('the guide comes with the app', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    expect(await rootBundle.loadString(extensionGuide), contains('/* koksha-extension'));
+  });
 }

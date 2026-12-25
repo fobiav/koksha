@@ -67,9 +67,13 @@ impl Drop for Bench {
 }
 
 fn bench() -> Bench {
+    bench_with(&[])
+}
+
+fn bench_with(official: &[&str]) -> Bench {
     let dir =
         std::env::temp_dir().join(format!("koksha-ext-{}", hash(&crate::crypto::random_id())));
-    let ext = Extensions::with_official(&dir, "ru", &[]);
+    let ext = Extensions::with_official(&dir, "ru", official);
     let (did, heard) = channel();
     ext.set_chats_of_account(Some(Arc::new(TestChats {
         did: Mutex::new(did),
@@ -415,4 +419,68 @@ fn choices_live_through_a_restart_and_a_failed_start_holds_extensions() {
             .list()
             .is_empty()
     );
+}
+
+#[test]
+fn official_extensions_work() {
+    let mut b = bench_with(OFFICIAL);
+    let all = b.ext.list();
+    assert_eq!(all.len(), OFFICIAL.len(), "every header is read");
+    for i in &all {
+        assert!(!i.enabled, "{} is off until it is turned on", i.id);
+        let texts = serde_json::to_value(&i.manifest).expect("json");
+        for text in [&texts["name"], &texts["description"]] {
+            assert_eq!(text.as_object().map(|t| t.len()), Some(10), "{}", i.id);
+        }
+        b.ext.allow(&i.id, &i.manifest.consent()).expect("allows");
+    }
+    let look = b.next("look");
+    assert_eq!(look["font"], "Montserrat");
+    b.ext
+        .set_value("official/looks", "look", json!("dawn"))
+        .expect("fits");
+    assert_eq!(b.next("look")["font"], "Nunito");
+
+    b.ext
+        .set_chats("official/reactions", true, vec![])
+        .expect("all");
+    b.message("r1", "m1", "hi");
+    assert_eq!(b.did(), "react r1 m1 🤡");
+
+    b.ext.event("official/weather", "button", json!("open"));
+    assert_eq!(b.next("window")["title"], "Город");
+    b.ext.command("official/weather", "r1", "weather", " ");
+    assert!(b.next("toast").as_str().expect("text").contains("/weather"));
+
+    let ru = Fresh {
+        id: "m2".into(),
+        room_id: "r1".into(),
+        text: "Привет, как дела?".into(),
+        ..Fresh::default()
+    };
+    b.ext.action("official/translator", "translate", ru);
+    assert_eq!(b.next("note")["text"], "…");
+    assert_eq!(b.next("note")["text"], "Это уже на нужном языке");
+
+    let wrong: Vec<_> = b.journals();
+    assert!(!wrong.iter().any(|e| e.kind == "error"), "{wrong:?}");
+}
+
+/// What `docs/EXTENSIONS.md` promises, by its own example.
+#[test]
+fn the_example_of_the_guide_works() {
+    let guide = include_str!("../../../docs/EXTENSIONS.md");
+    let example = guide
+        .split("```js\n")
+        .find(|part| part.starts_with("/* koksha-extension"))
+        .and_then(|part| part.split("```").next())
+        .expect("an example");
+    let mut b = bench();
+    let id = b.ext.install(example, None).expect("installs");
+    b.ext
+        .allow(&id, &b.item(&id).manifest.consent())
+        .expect("allows");
+    b.ext.command(&id, "r1", "dice", "20");
+    let draft = b.next("draft");
+    assert!(draft.as_str().expect("text").ends_with("of 20"), "{draft}");
 }

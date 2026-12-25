@@ -76,6 +76,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 ## Extensions
 
 - An extension is one JavaScript file. It runs in QuickJS compiled to WebAssembly (`rust/ext_vm`, built by `tool/build_ext_vm.sh` into `rust/src/ext/vm.wasm`) inside the `wasmi` interpreter, with limits on time and memory. There are no files, network, clock tricks or processes inside; the only way out is `rust/src/ext/door.rs`, which checks every request against the rights the person has allowed.
+- `rust/extensions` are the official ones, a part of the app. `docs/EXTENSIONS.md` is the guide for authors, it is also saved from the settings page; a change in the interface of extensions changes the guide, and its example is run by a test.
 - One copy runs for the app and one for each chat (`worker.rs`); copies cannot talk to each other, so a chat cannot leak into another one.
 - `registry.rs` holds the list, the choices of the person and the consent. Consent is the text of the rights: other rights ask again. No request of `door.rs` can change it, and while the consent window is open nothing of any extension is drawn (`ExtensionsState.asking`).
 - `net.rs` is the only network: https, hosts named in the header, public addresses only.

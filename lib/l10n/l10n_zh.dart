@@ -5308,7 +5308,7 @@ class L10nZh extends L10n {
   String get extFromFile => '从文件安装';
 
   @override
-  String get extGuide => '如何自己制作';
+  String get extGuide => '自制扩展指南';
 
   @override
   String get extHeld => '上次启动失败，因此扩展已停止。';
@@ -5455,4 +5455,7 @@ class L10nZh extends L10n {
   String errorExtension(String message) {
     return '扩展出错：$message';
   }
+
+  @override
+  String get extGuideSaved => '指南已保存。把文件交给 Claude，并说明您想要什么扩展。';
 }

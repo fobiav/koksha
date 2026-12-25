@@ -5517,7 +5517,7 @@ class L10nDe extends L10n {
   String get extFromFile => 'Aus Datei installieren';
 
   @override
-  String get extGuide => 'Eigene erstellen';
+  String get extGuide => 'Anleitung für eigene';
 
   @override
   String get extHeld =>
@@ -5674,4 +5674,8 @@ class L10nDe extends L10n {
   String errorExtension(String message) {
     return 'Die Erweiterung ist fehlgeschlagen: $message';
   }
+
+  @override
+  String get extGuideSaved =>
+      'Die Anleitung ist gespeichert. Gib die Datei Claude und sage, welche Erweiterung du willst.';
 }

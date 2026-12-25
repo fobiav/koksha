@@ -5496,7 +5496,7 @@ class L10nPt extends L10n {
   String get extFromFile => 'Instalar de um arquivo';
 
   @override
-  String get extGuide => 'Como criar a sua';
+  String get extGuide => 'Guia para criar a sua';
 
   @override
   String get extHeld =>
@@ -5654,4 +5654,8 @@ class L10nPt extends L10n {
   String errorExtension(String message) {
     return 'A extensão falhou: $message';
   }
+
+  @override
+  String get extGuideSaved =>
+      'O guia foi salvo. Dê o arquivo ao Claude e diga que extensão você quer.';
 }

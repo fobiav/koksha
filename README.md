@@ -7,6 +7,7 @@ A free messenger with federation. Your account lives on a server you choose, or 
 - **Chats.** Private and group chats with end-to-end encryption, replies, reactions, stickers, files, scheduled and disappearing messages, secret chats.
 - **Servers with channels.** Text and voice channels for communities.
 - **Calls.** Voice, video and screen sharing with sound, drawing on the shared screen, a whiteboard, recording and remote control.
+- **Extensions.** Change the look and behaviour, add commands and windows. Each runs in a closed box and does only what you allow. [The guide](docs/EXTENSIONS.md) can be given to Claude to make your own.
 - **Your own server in a few clicks.** The app installs it on a VPS over SSH or runs it on your computer.
 - **No lock-in.** An account can be moved to another server. A backup server keeps a copy in case the home one disappears.
 

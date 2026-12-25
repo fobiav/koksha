@@ -123,6 +123,7 @@ impl Program {
             "time": m.ts,
             "files": m.files,
             "sticker": m.sticker,
+            "missed": m.missed,
         })
     }
 }

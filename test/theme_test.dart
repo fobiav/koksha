@@ -50,6 +50,9 @@ void main() {
     final shared = theme.encode(shared: true);
     expect(shared, isNot(contains('/home/me')));
     expect(CustomTheme.decode(shared)!.backdrop.kind, ChatBackdropKind.plain);
+    const spy = r'{"backdrop":{"kind":"image","image":"\\\\spy\\share\\x.png"}}';
+    final pasted = CustomTheme.decode(spy, foreign: true)!.backdrop;
+    expect((pasted.kind, pasted.image), (ChatBackdropKind.plain, null));
     expect(CustomTheme.decode('{"font":"Foreign"}')!.font, isNull);
   });
 

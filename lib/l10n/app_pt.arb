@@ -1622,7 +1622,7 @@
   "extPublic": "De pessoas",
   "extOwnEmpty": "As extensões dos seus arquivos aparecerão aqui. Só você as vê.",
   "extFromFile": "Instalar de um arquivo",
-  "extGuide": "Como criar a sua",
+  "extGuide": "Guia para criar a sua",
   "extHeld": "A última inicialização falhou, por isso as extensões estão paradas.",
   "extHeldRelease": "Ativar novamente",
   "extAsk": "Permitir “{name}”?",
@@ -1662,5 +1662,6 @@
   "extActionRefused": "Esta mensagem não é entregue a extensões",
   "extAnyone": "Qualquer pessoa",
   "extNoteClose": "Ocultar",
-  "errorExtension": "A extensão falhou: {message}"
+  "errorExtension": "A extensão falhou: {message}",
+  "extGuideSaved": "O guia foi salvo. Dê o arquivo ao Claude e diga que extensão você quer."
 }

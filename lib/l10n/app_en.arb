@@ -3129,7 +3129,7 @@
   "extPublic": "From people",
   "extOwnEmpty": "Extensions from your files will be here. Only you see them.",
   "extFromFile": "Install from a file",
-  "extGuide": "How to make your own",
+  "extGuide": "Guide for your own",
   "extHeld": "The previous start of the app failed, so extensions are stopped.",
   "extHeldRelease": "Turn on again",
   "extAsk": "Allow “{name}”?",
@@ -3260,5 +3260,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "extGuideSaved": "The guide is saved. Give the file to Claude and say what extension you want."
 }

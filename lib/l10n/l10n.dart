@@ -9852,7 +9852,7 @@ abstract class L10n {
   /// No description provided for @extGuide.
   ///
   /// In en, this message translates to:
-  /// **'How to make your own'**
+  /// **'Guide for your own'**
   String get extGuide;
 
   /// No description provided for @extHeld.
@@ -10094,6 +10094,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The extension did not work: {message}'**
   String errorExtension(String message);
+
+  /// No description provided for @extGuideSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The guide is saved. Give the file to Claude and say what extension you want.'**
+  String get extGuideSaved;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

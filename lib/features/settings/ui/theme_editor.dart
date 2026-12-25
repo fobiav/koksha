@@ -290,7 +290,7 @@ class _ThemeEditorWindowState extends ConsumerState<ThemeEditorWindow> {
 
   Future<void> _paste() async {
     final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-    final theme = text == null ? null : CustomTheme.decode(text);
+    final theme = text == null ? null : CustomTheme.decode(text, foreign: true);
     if (!mounted) return;
     if (theme == null) {
       showAppToast(context, L10n.of(context).themePasteInvalid, tone: AppStatusTone.warning);

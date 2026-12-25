@@ -1622,7 +1622,7 @@
   "extPublic": "De la gente",
   "extOwnEmpty": "Aquí aparecerán las extensiones de tus archivos. Solo tú las ves.",
   "extFromFile": "Instalar desde un archivo",
-  "extGuide": "Cómo crear la tuya",
+  "extGuide": "Guía para crear la tuya",
   "extHeld": "El inicio anterior falló, así que las extensiones están detenidas.",
   "extHeldRelease": "Activar de nuevo",
   "extAsk": "¿Permitir «{name}»?",
@@ -1662,5 +1662,6 @@
   "extActionRefused": "Este mensaje no se entrega a las extensiones",
   "extAnyone": "Cualquiera",
   "extNoteClose": "Ocultar",
-  "errorExtension": "La extensión falló: {message}"
+  "errorExtension": "La extensión falló: {message}",
+  "extGuideSaved": "La guía está guardada. Dale el archivo a Claude y di qué extensión quieres."
 }

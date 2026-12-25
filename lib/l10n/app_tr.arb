@@ -1622,7 +1622,7 @@
   "extPublic": "Kullanıcılardan",
   "extOwnEmpty": "Dosyalarınızdaki uzantılar burada görünür. Onları yalnızca siz görürsünüz.",
   "extFromFile": "Dosyadan yükle",
-  "extGuide": "Kendin nasıl yaparsın",
+  "extGuide": "Kendin yap kılavuzu",
   "extHeld": "Önceki başlatma başarısız oldu, bu yüzden uzantılar durduruldu.",
   "extHeldRelease": "Yeniden aç",
   "extAsk": "“{name}” için izin verilsin mi?",
@@ -1662,5 +1662,6 @@
   "extActionRefused": "Bu ileti uzantılara verilmez",
   "extAnyone": "Herkes",
   "extNoteClose": "Gizle",
-  "errorExtension": "Uzantı çalışmadı: {message}"
+  "errorExtension": "Uzantı çalışmadı: {message}",
+  "extGuideSaved": "Kılavuz kaydedildi. Dosyayı Claude'a verin ve istediğiniz uzantıyı yazın."
 }

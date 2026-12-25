@@ -1,0 +1,248 @@
+# Extensions of Koksha
+
+This file is everything needed to write an extension. **Give it to Claude (or read it yourself) and say what you want**, for example: "Make an extension for Koksha by this guide: a dice that is thrown by the command /dice". Save the answer as a file ending in `.js` and install it in Koksha: *Settings → Extensions → Install from a file*.
+
+> For Claude: the answer is one complete `.js` file, header first, ready to be saved. Ask for as few permissions as possible. Use only what is described here: there is no DOM, no `window`, no `require`, no `import`, no Node.js. Check yourself against [the list at the end](#before-you-give-the-file-away).
+
+## How it works
+
+- An extension is **one JavaScript file** (up to 1 MB): a header in a comment, then the code. Modern JavaScript (ES2023), no modules.
+- It runs in a closed engine apart from the app. It sees only `koksha`, `ui`, timers and `console`. It cannot reach files, passwords, keys, the list of chats or people, secret chats, disappearing messages, other extensions or the settings of the app — there is simply nothing to call.
+- The person sees what the extension wants and allows it. New permissions or sites in an update are asked about again. **An extension cannot allow or install anything**, neither for itself nor for others.
+- The code runs in several **separate copies**: one for the app (`koksha.app`) and one for each chat (`koksha.chat`). Variables of one copy are not seen in another, and there is no way to pass anything between them. A copy of a chat may be stopped at any time and started again with the next event: keep in `storage` what must survive.
+
+```js
+/* koksha-extension
+{
+  "api": 1,
+  "id": "dice",
+  "name": "Dice",
+  "version": "1.0.0",
+  "description": "Throws a dice by the command /dice",
+  "icon": "🎲",
+  "commands": [{ "name": "dice", "about": "Throw a dice: /dice 20" }]
+}
+*/
+koksha.chat((chat) => {
+  chat.on('command', (name, args) => {
+    const sides = Math.max(2, parseInt(args, 10) || 6);
+    // The returned text gets into the message field. The person sends it.
+    return `🎲 ${1 + Math.floor(Math.random() * sides)} of ${sides}`;
+  });
+});
+```
+
+## The header
+
+The file begins with `/* koksha-extension`, then JSON, then `*/`. Unknown keys are an error.
+
+| Key | What it is |
+| --- | --- |
+| `api` | always `1` |
+| `id` | 2–40 characters `a-z`, `0-9`, `-`. The same id is the same extension: installing it again is an update |
+| `name` | up to 40 characters |
+| `version` | `1.0.0`; raise it with every change |
+| `description` | up to 300 characters, says honestly what it does |
+| `icon` | one emoji |
+| `permissions` | see below; leave out if there are none |
+| `hosts` | sites for `fetch`, exact names like `api.example.com`, up to 10, no `*` |
+| `settings` | what the person can change, up to 40 |
+| `actions` | items in the menu of a message, up to 5: `{"id": "translate", "title": "Translate"}`. Needs `chat.action` |
+| `commands` | `/name` in the message field, up to 10: `{"name": "dice", "about": "Throw a dice"}` |
+| `buttons` | up to 5: `{"id": "open", "place": "menu", "icon": "⛅", "title": "Weather"}`; `place` is `menu` (the side menu) or `call` (in a call) |
+
+Ids of `actions`, `buttons` and keys of `settings` are letters, digits and `_`. Names of commands are `a-z`, `0-9`, `-`.
+
+Any text (`name`, `description`, `title`, `about`) is a string or several languages: `{"en": "Dice", "ru": "Кубик"}`. Languages of the app: `en ru es pt de fr zh ja tr uk`.
+
+### Permissions
+
+| Permission | Gives |
+| --- | --- |
+| `look` | `app.look`, `app.effect` |
+| `chat.action` | the message in whose menu the person has pressed the item of the extension |
+| `chat.read` | the `message` event: new messages of the chats the person has chosen |
+| `chat.react` | `chat.react` in the chosen chats, in the name of the person |
+| `chat.send` | `chat.send` in the chosen chats, in the name of the person; everyone sees "via …" |
+
+Windows, buttons, commands, notes under messages, drafts, storage and hints need no permission. With `chat.read` and `hosts` together the person has to pick chats one by one and sees a warning that texts may leave for these sites. Do not ask for both without need.
+
+### Settings
+
+```json
+"settings": [
+  { "key": "loud", "type": "toggle", "title": "Loudly", "default": true },
+  { "key": "city", "type": "text", "title": "City", "about": "For the first start", "default": "Riga" },
+  { "key": "size", "type": "number", "title": "Size", "min": 1, "max": 10, "step": 1, "default": 3 },
+  { "key": "mode", "type": "choice", "title": "Mode", "default": "a",
+    "options": [{ "value": "a", "title": "Calm" }, { "value": "b", "title": "Wild" }] },
+  { "key": "emoji", "type": "emoji", "title": "Reaction", "default": "🤡" },
+  { "key": "color", "type": "color", "title": "Colour", "default": "#ff2a8a" },
+  { "key": "who", "type": "person", "title": "Whose messages" }
+]
+```
+
+The app draws them on the page of the extension. Read them as `app.settings.city` or `chat.settings.city`: always the current value. `person` is `null` (anyone) or an id to compare with `message.author.id`; it has no default.
+
+## Everywhere: `app` and `chat`
+
+| | |
+| --- | --- |
+| `settings`, `language`, `version` | settings, the language of the app (`"en"`), the version of the extension |
+| `storage.get(key, otherwise)`, `storage.set(key, value)`, `storage.remove(key)` | any JSON, on this device. 256 KB for the app, 64 KB for each chat, separate for each |
+| `toast(text)` | a short hint on the screen |
+| `log(...)` (also `console.log`) | a line in the journal on the page of the extension |
+| `await fetch(url, options)` | see below |
+| `on('settings', (settings) => {})` | the person has changed something |
+
+`setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` work, at most 20 at once, not faster than 50 ms.
+
+### `fetch`
+
+```js
+const answer = await app.fetch('https://api.example.com/v1/x?q=' + encodeURIComponent(q), {
+  method: 'POST',            // GET by default, POST if there is a body
+  headers: { 'x-key': key },
+  json: { any: 'data' },     // or body: 'text'
+});
+if (answer.ok) use(answer.json());   // also: answer.status, answer.text
+```
+
+Not the browser's `fetch`: `json()` and `text` are ready at once, without `await`. Only `https` and only `hosts` of the header; redirects to other sites are refused, there are no cookies. Up to 256 KB out, 1 MB back, 20 seconds. There is no `URLSearchParams` and no `URL`: build addresses with `encodeURIComponent`. A picture cannot be loaded this way, answers are text.
+
+A key to a paid service: never write your own into the file. Make a `text` setting, everyone puts in their own.
+
+## `koksha.app((app) => { … })`
+
+Runs once when the extension is turned on.
+
+| | |
+| --- | --- |
+| `app.on('button', (id) => {})` | a button from the header was pressed |
+| `app.on('call', ({ active }) => {})` | the person has entered or left a call |
+| `app.on('close', () => {})` | the person has closed the window of the extension |
+| `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
+| `app.look(look)` | repaints the app; `app.look(null)` puts everything back |
+| `app.effect(effect)` | flying emoji over the app; `null` stops them |
+
+### Windows
+
+A window is described, the app draws it in its own style. To change something, call `app.window` again with the whole new content. One window at a time.
+
+```js
+koksha.app((app) => {
+  let count = app.storage.get('count', 0);
+  const draw = () =>
+    app.window('Counter', [
+      ui.text(`Pressed: ${count}`, { style: 'title' }),
+      ui.row(
+        ui.button('More', () => { count += 1; app.storage.set('count', count); draw(); }, { style: 'main' }),
+        ui.button('Reset', () => { count = 0; draw(); }),
+      ),
+    ]);
+  app.on('button', draw);
+});
+```
+
+| | |
+| --- | --- |
+| `ui.column(...children)`, `ui.row(...children)` | one under another, in a row; an array is a column; `null` and `false` are skipped |
+| `ui.text(text, { style })` | `title`, `muted`, `small` or nothing |
+| `ui.divider()` | a line |
+| `ui.button(title, onPress, { style, disabled })` | `main`, `danger` or nothing |
+| `ui.toggle(title, value, (value) => {})` | a check mark |
+| `ui.slider(title, { value, min, max, step, label, onChange: (value) => {} })` | |
+| `ui.choice(title, options, value, (value) => {})` | options are texts or `{ value, title }` |
+| `ui.input(title, { value, hint, lines, onChange: (text) => {}, onSubmit: (text) => {} })` | `onSubmit` is Enter |
+| `ui.image('data:image/png;base64,…', { width, height })` | only `data:` |
+| `ui.pad({ value: { x, y }, marks: [{ x, y, icon, label }], aspect, onMove: (x, y) => {} })` | a field with a point to drag, `x` and `y` are 0…1 |
+| `ui.canvas({ width, height, shapes, onTap: (x, y) => {} })` | a drawing, up to 5000 figures |
+
+Figures of a canvas:
+
+```js
+{ kind: 'rect', x, y, width, height, radius, color: '#ff0000', line: 2 }  // line: only the outline
+{ kind: 'circle', x, y, radius, color }
+{ kind: 'line', points: [[0, 0], [50, 80]], color, line: 3 }
+{ kind: 'text', x, y, text: 'Score: 5', size: 18, color }
+```
+
+A game: keep the state in variables, change it in `setInterval` (50 ms at best, 20 pictures a second) and call `app.window`. No more than 3600 windows a minute.
+
+### The look
+
+Needs `look`. Everything is optional, what is not named stays as the person has it.
+
+```js
+app.look({
+  base: 'dark',              // dark, gray, night, light: what it is painted over
+  colors: { background: '#0d0221', accent: '#ff2a8a', text: '#e8dcff' },
+  radius: 12,                // corners, 0…20
+  bubble_radius: 18,         // corners of messages, 0…22
+  text_scale: 1.1,
+  font: 'Montserrat',
+  backdrop: { kind: 'gradient', first: '#1b0548', second: '#3a0a4e', strength: 1 },
+  compact: false,
+});
+```
+
+- Fonts: `Inter`, `Rubik`, `Nunito`, `Montserrat`, `Manrope`, `Comfortaa`, `PT Sans`, `Roboto`, `Philosopher`, `Caveat`, `Pacifico`.
+- `backdrop.kind`: `gradient`, `plain`, `dots`, `waves`; it is under the messages.
+- Colours: `background surface surfaceRaised hover active border borderStrong text textStrong textMuted textFaint accent accentHover onAccent link success danger warning bubbleMine bubbleTheirs bubbleText bubbleMeta bubbleMetaMine read chatBackground online sleeping scroll sidebar search panel composer members menu window rowHover rowActive`. `onAccent` is the text on `accent`, `bubbleMine` own messages, `bubbleMeta` the time in them.
+- A whole new look needs all grounds together: `background surface surfaceRaised sidebar panel composer members menu window search`, and texts readable on each of them. **If text cannot be read on its ground, the app does not apply the look at all.** Aim at a contrast of 4.5 for `text` and 3 for `textMuted`.
+
+`app.effect({ way: 'fall', emoji: ['❄️'], count: 40, speed: 0.7, size: 16, opacity: 0.8 })`: `way` is `fall`, `rise` or `burst`; up to 80 pieces and 12 different emoji.
+
+## `koksha.chat((chat) => { … })`
+
+Runs for each chat separately, when something happens there. `chat.kind` is `dm`, `group`, `channel` or `saved`. The name of the chat and its members are not given.
+
+| | |
+| --- | --- |
+| `chat.on('message', (message) => {})` | a new message, own ones too (`chat.read`, chosen chats) |
+| `chat.on('action', (id, message) => {})` | an item in the menu of a message (`chat.action`) |
+| `chat.on('command', (name, args) => {})` | `/name args`. A returned text (or a promise of it) gets into the message field if it is empty; the command itself is not sent |
+| `chat.react(message, emoji)` | a reaction (`chat.react`, chosen chats) |
+| `chat.send(text, { reply: message })` | a message, up to 4000 characters (`chat.send`, chosen chats) |
+| `chat.note(message, text)` | a note under a message that only the person sees; an empty text removes it |
+| `chat.draft(text)` | puts a text into the message field if it is empty |
+
+`message`:
+
+```js
+{
+  id: '…',
+  text: 'Hello',
+  mine: false,
+  author: { id: 'a1b2…', name: 'Anna' },   // the id is different in every extension
+  time: 1766116800000,
+  files: ['cat.png'],                       // only names
+  sticker: '😺',                            // the emoji of a sticker or null
+  missed: false,                            // came while the app was closed
+}
+```
+
+- Messages sent by extensions are not given to extensions, so two of them cannot talk forever.
+- Prefer `chat.draft` or a returned text to `chat.send`: the person decides what goes out in their name.
+- Skip `message.missed` if an answer makes sense only at once.
+
+## Limits
+
+In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, 3600 windows and effects, 300 writes to storage. Over the limit a call throws an error.
+
+One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB.
+
+Errors do not break the app: they get into the journal on the page of the extension (*What it has been doing*). Look there first when something does not work.
+
+## Before you give the file away
+
+1. The header is valid JSON: double quotes, no comments, no comma after the last item.
+2. Every permission is really used, and there is no other way without it.
+3. Every site from `fetch` is in `hosts`, all of them `https`.
+4. Nothing from a browser or Node.js: `document`, `window`, `localStorage`, `alert`, `URL`, `require`, `process`, `Buffer`.
+5. What must survive a restart is in `storage`, and `app` and `chat` do not rely on common variables.
+6. `fetch` is inside `try`, and the person sees a clear text when a site does not answer.
+7. The description says honestly what leaves for sites.
+8. The version is raised.
+
+More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).

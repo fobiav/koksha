@@ -5486,7 +5486,7 @@ class L10nUk extends L10n {
   String get extFromFile => 'Встановити з файлу';
 
   @override
-  String get extGuide => 'Як зробити своє';
+  String get extGuide => 'Інструкція, як зробити своє';
 
   @override
   String get extHeld =>
@@ -5642,4 +5642,8 @@ class L10nUk extends L10n {
   String errorExtension(String message) {
     return 'Розширення не спрацювало: $message';
   }
+
+  @override
+  String get extGuideSaved =>
+      'Інструкцію збережено. Передайте файл Claude й напишіть, яке розширення хочете.';
 }

@@ -1622,7 +1622,7 @@
   "extPublic": "Von Nutzern",
   "extOwnEmpty": "Hier erscheinen Erweiterungen aus deinen Dateien. Nur du siehst sie.",
   "extFromFile": "Aus Datei installieren",
-  "extGuide": "Eigene erstellen",
+  "extGuide": "Anleitung für eigene",
   "extHeld": "Der letzte Start ist fehlgeschlagen, daher sind Erweiterungen angehalten.",
   "extHeldRelease": "Wieder einschalten",
   "extAsk": "„{name}“ erlauben?",
@@ -1662,5 +1662,6 @@
   "extActionRefused": "Diese Nachricht wird nicht an Erweiterungen gegeben",
   "extAnyone": "Alle",
   "extNoteClose": "Ausblenden",
-  "errorExtension": "Die Erweiterung ist fehlgeschlagen: {message}"
+  "errorExtension": "Die Erweiterung ist fehlgeschlagen: {message}",
+  "extGuideSaved": "Die Anleitung ist gespeichert. Gib die Datei Claude und sage, welche Erweiterung du willst."
 }

@@ -5483,7 +5483,7 @@ class L10nRu extends L10n {
   String get extFromFile => 'Установить из файла';
 
   @override
-  String get extGuide => 'Как сделать своё';
+  String get extGuide => 'Инструкция, как сделать своё';
 
   @override
   String get extHeld =>
@@ -5640,4 +5640,8 @@ class L10nRu extends L10n {
   String errorExtension(String message) {
     return 'Расширение не сработало: $message';
   }
+
+  @override
+  String get extGuideSaved =>
+      'Инструкция сохранена. Передайте файл Claude и напишите, какое расширение хотите.';
 }

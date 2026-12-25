@@ -1,16 +1,31 @@
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
+import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../chats/ui/saved_toast.dart';
 import 'consent.dart';
 import 'extension_page.dart';
 
-/// How to write an extension; made to be given to Claude.
-const extensionGuideUrl = 'https://github.com/fobiav/koksha/blob/main/docs/EXTENSIONS.md';
+/// How to write an extension, for the version of the app that is running.
+const extensionGuide = 'docs/EXTENSIONS.md';
+
+/// Saves the guide to "Downloads": a file is easier to give to Claude.
+Future<void> saveExtensionGuide(BuildContext context) async {
+  final l = L10n.of(context);
+  try {
+    final text = await rootBundle.loadString(extensionGuide);
+    final file = await freeDownload('koksha-extensions.md');
+    await file.writeAsString(text);
+    if (context.mounted) showSavedToast(context, file.path, text: l.extGuideSaved);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
 
 /// The "Extensions" page of the settings.
 class ExtensionsPanel extends ConsumerStatefulWidget {
@@ -88,11 +103,7 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
                 if (id != null && mounted) setState(() => _open = id);
               },
             ),
-            AppButton(
-              label: l.extGuide,
-              icon: AppIcons.file,
-              onPressed: () => launchUrl(Uri.parse(extensionGuideUrl), mode: LaunchMode.externalApplication).ignore(),
-            ),
+            AppButton(label: l.extGuide, icon: AppIcons.file, onPressed: () => saveExtensionGuide(context)),
           ],
         ),
         group(l.extOfficial, ExtensionOrigin.official),

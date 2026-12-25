@@ -1622,7 +1622,7 @@
   "extPublic": "用户发布",
   "extOwnEmpty": "从文件安装的扩展会显示在这里，只有您能看到。",
   "extFromFile": "从文件安装",
-  "extGuide": "如何自己制作",
+  "extGuide": "自制扩展指南",
   "extHeld": "上次启动失败，因此扩展已停止。",
   "extHeldRelease": "重新启用",
   "extAsk": "允许“{name}”？",
@@ -1662,5 +1662,6 @@
   "extActionRefused": "此消息不会提供给扩展",
   "extAnyone": "任何人",
   "extNoteClose": "隐藏",
-  "errorExtension": "扩展出错：{message}"
+  "errorExtension": "扩展出错：{message}",
+  "extGuideSaved": "指南已保存。把文件交给 Claude，并说明您想要什么扩展。"
 }

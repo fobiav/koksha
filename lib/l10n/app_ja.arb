@@ -1622,7 +1622,7 @@
   "extPublic": "みんなの拡張",
   "extOwnEmpty": "ファイルから入れた拡張機能がここに並びます。見えるのは自分だけです。",
   "extFromFile": "ファイルから入れる",
-  "extGuide": "自分で作るには",
+  "extGuide": "自作ガイド",
   "extHeld": "前回の起動に失敗したため、拡張機能を止めています。",
   "extHeldRelease": "もう一度オンにする",
   "extAsk": "「{name}」を許可しますか？",
@@ -1662,5 +1662,6 @@
   "extActionRefused": "このメッセージは拡張機能に渡されません",
   "extAnyone": "誰でも",
   "extNoteClose": "隠す",
-  "errorExtension": "拡張機能のエラー：{message}"
+  "errorExtension": "拡張機能のエラー：{message}",
+  "extGuideSaved": "ガイドを保存しました。ファイルを Claude に渡して、欲しい拡張機能を伝えてください。"
 }

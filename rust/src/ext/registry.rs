@@ -17,7 +17,12 @@ use super::{Chats, Entry, Fresh, Update};
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
 
 /// Extensions that come with the app.
-const OFFICIAL: &[&str] = &[];
+const OFFICIAL: &[&str] = &[
+    include_str!("../../extensions/reactions.js"),
+    include_str!("../../extensions/looks.js"),
+    include_str!("../../extensions/weather.js"),
+    include_str!("../../extensions/translator.js"),
+];
 
 const OFFICIAL_ID: &str = "official";
 const OWN_ID: &str = "local";

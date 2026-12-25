@@ -73,7 +73,7 @@ class ExtensionLook {
 
   static ExtensionLook? parse(Object? json) {
     if (json is! Map<String, dynamic>) return null;
-    final theme = CustomTheme.decode(jsonEncode(json));
+    final theme = CustomTheme.decode(jsonEncode(json), foreign: true);
     return theme == null ? null : ExtensionLook(base: AppThemeId.values.asNameMap()[json['base']], theme: theme);
   }
 }

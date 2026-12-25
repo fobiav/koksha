@@ -5360,7 +5360,7 @@ class L10nJa extends L10n {
   String get extFromFile => 'ファイルから入れる';
 
   @override
-  String get extGuide => '自分で作るには';
+  String get extGuide => '自作ガイド';
 
   @override
   String get extHeld => '前回の起動に失敗したため、拡張機能を止めています。';
@@ -5508,4 +5508,7 @@ class L10nJa extends L10n {
   String errorExtension(String message) {
     return '拡張機能のエラー：$message';
   }
+
+  @override
+  String get extGuideSaved => 'ガイドを保存しました。ファイルを Claude に渡して、欲しい拡張機能を伝えてください。';
 }

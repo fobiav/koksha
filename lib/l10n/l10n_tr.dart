@@ -5475,7 +5475,7 @@ class L10nTr extends L10n {
   String get extFromFile => 'Dosyadan yükle';
 
   @override
-  String get extGuide => 'Kendin nasıl yaparsın';
+  String get extGuide => 'Kendin yap kılavuzu';
 
   @override
   String get extHeld =>
@@ -5632,4 +5632,8 @@ class L10nTr extends L10n {
   String errorExtension(String message) {
     return 'Uzantı çalışmadı: $message';
   }
+
+  @override
+  String get extGuideSaved =>
+      'Kılavuz kaydedildi. Dosyayı Claude\'a verin ve istediğiniz uzantıyı yazın.';
 }
