@@ -1,5 +1,5 @@
 param([string]$Exe)
-Add-Type -ReferencedAssemblies System.Drawing @"
+Add-Type -ReferencedAssemblies System.Drawing,System.Core @"
 using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Threading; using System.Diagnostics;
 public static class Shake {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rr, B; }
@@ -28,14 +28,16 @@ public static class Shake {
     int gw = 130, gh = 30, gx = w.L + 10, gy = w.T + 2;
     SetCursorPos(5, 5); Thread.Sleep(500);
     var still = Grab(gx, gy, gw, gh); int ink = 0; foreach (var c in still) if (((c >> 8) & 255) > 110) ink++;
-    var diffs = new List<int>(); bool go = true; int shots = 0;
-    var t = new Thread(() => { while (go) { diffs.Add(Diff(still, Grab(gx, gy, gw, gh))); shots++; } });
+    var diffs = new List<int>(); var kinds = new Dictionary<string,int>(); bool go = true; int shots = 0;
+    var t = new Thread(() => { while (go) { var a = Grab(gx, gy, gw, gh); diffs.Add(Diff(still, a)); shots++;
+      int l = -1, r = -1, tp = -1, bt = -1; int n = 0; for (int yy = 0; yy < gh; yy++) for (int xx = 0; xx < gw; xx++) if (((a[yy * gw + xx] >> 8) & 255) > 90) { n++; if (l < 0 || xx < l) l = xx; if (xx > r) r = xx; if (tp < 0) tp = yy; bt = yy; }
+      string key = l + "-" + r + " " + tp + "-" + bt + " ink " + n; int have; kinds.TryGetValue(key, out have); kinds[key] = have + 1; } });
     SetCursorPos(w.Rr - 3, w.B - 3); Thread.Sleep(200); mouse_event(2, 0, 0, 0, IntPtr.Zero); Thread.Sleep(200); t.Start();
     int cx = w.Rr - 3, cy = w.B - 3; for (int i = 0; i < 400; i++) { int k = i % 80 < 40 ? 3 : -3; cx += k; cy += k; SetCursorPos(cx, cy); Thread.Sleep(10); }
     R e; GetWindowRect(win, out e); go = false; t.Join(); mouse_event(4, 0, 0, 0, IntPtr.Zero);
     int bad = 0, max = 0; foreach (var d in diffs) { if (d > 12) bad++; if (d > max) max = d; }
     R mid; GetWindowRect(win, out mid);
-    return string.Format("window {0}x{1}, ends {2}x{3}; ink {4}; pictures {5}, not like the still one {6}, worst {7} of {8}", w.Rr - w.L, w.B - w.T, mid.Rr - mid.L, mid.B - mid.T, ink, shots, bad, max, still.Length);
+    return string.Format("window {0}x{1}, ends {2}x{3}; ink {4}; pictures {5}, not like the still one {6}, worst {7} of {8}; kinds: {9}", w.Rr - w.L, w.B - w.T, mid.Rr - mid.L, mid.B - mid.T, ink, shots, bad, max, still.Length, string.Join(" | ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(kinds, q => q.Value), 14), q => q.Value + "x " + q.Key)));
   }
 }
 "@
