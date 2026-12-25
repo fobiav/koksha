@@ -112,10 +112,10 @@ const _night = AppColors(
 );
 
 const _light = AppColors(
-  background: Color(0xFFEEF0F2),
+  background: Color(0xFFF5F6F8),
   surface: Color(0xFFFFFFFF),
-  surfaceRaised: Color(0xFFF1F2F4),
-  hover: Color(0xFFF2F3F5),
+  surfaceRaised: Color(0xFFE6E9ED),
+  hover: Color(0xFFEDEFF2),
   active: Color(0xFFDCEBFC),
   border: Color(0xFFE4E6E9),
   borderStrong: Color(0xFFCFD4D9),
@@ -142,6 +142,8 @@ const _light = AppColors(
   scroll: Color(0xFFC3C8CE),
   bubbleBase: Color(0xFFFFFFFF),
   bubbleShare: 0.2,
+  // Raised by its shadow: the gray of the buttons would look switched off.
+  elements: {'menu': Color(0xFFFFFFFF)},
 );
 
 /// Tokens of a built-in theme.

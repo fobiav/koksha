@@ -84,6 +84,11 @@ Future<void> _run(ProviderContainer c) async {
     _check('$n: notification window is open', views() == 2 && opened(popup) != null);
     _check('$n: ${names.length} cards are drawn', _count<AppNoticeCard>() == names.length);
     _check('$n: notifications do not take the focus', !(opened(popup)?.active ?? true));
+    // Notifications are left out of screenshots.
+    for (final w in na.WindowManager.instance.getAll()) {
+      w.setContentProtection(false);
+    }
+    await _pause(300);
     if (_out case final out?) File('$out.shot$n').writeAsStringSync('');
     await _pause(8000);
     _check('$n: notifications go away by themselves', views() == 1 && opened(popup) == null);

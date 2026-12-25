@@ -151,6 +151,8 @@ Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builde
   final t = context.tokens;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   final at = overlay.globalToLocal(anchor.topLeft) & anchor.size;
+  // The colours of the place it is opened from: over a stream they are dark in any theme.
+  final themes = InheritedTheme.capture(from: context, to: Navigator.of(context).context);
   return showGeneralDialog<T>(
     context: context,
     useRootNavigator: false,
@@ -159,18 +161,20 @@ Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builde
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: const Color(0x00000000),
     transitionDuration: Duration.zero,
-    pageBuilder: (context, _, _) => CustomSingleChildLayout(
-      delegate: _AboveLayout(at),
-      child: Material(
-        color: t.colors.menu,
-        elevation: t.lift,
-        clipBehavior: Clip.antiAlias,
-        shape: _menuShape(t),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(_menuPadding),
-          child: AppRows(
-            pad: t.space.s,
-            child: Builder(builder: builder),
+    pageBuilder: (context, _, _) => themes.wrap(
+      CustomSingleChildLayout(
+        delegate: _AboveLayout(at),
+        child: Material(
+          color: t.colors.menu,
+          elevation: t.lift,
+          clipBehavior: Clip.antiAlias,
+          shape: _menuShape(t),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(_menuPadding),
+            child: AppRows(
+              pad: t.space.s,
+              child: Builder(builder: builder),
+            ),
           ),
         ),
       ),

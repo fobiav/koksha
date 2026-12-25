@@ -71,7 +71,11 @@ void _apply(wm.Window w, WindowOptions options) {
     w.setFrameless(true);
     if (isWindows && !options.passive) ownWindowFrame(window: _handle(w), whole: true);
   }
-  if (options.clear && isWindows) clearWindow(window: _handle(w));
+  if (options.clear && isWindows) {
+    // The shadow of the window itself is seen through it as a dark box.
+    w.hasShadow = false;
+    clearWindow(window: _handle(w));
+  }
   if (options.hiddenFromShare) w.setContentProtection(true);
   final place = options.place;
   if (place != WindowPlace.auto) {
