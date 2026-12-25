@@ -74,21 +74,12 @@ class _Revealed extends StatefulWidget {
 }
 
 class _RevealedState extends State<_Revealed> {
-  /// The engine keeps two frames at most waiting to be drawn, so the third one begins only when the
-  /// first is ready.
-  static const _frames = 3;
-
   @override
   void initState() {
     super.initState();
-    unawaited(_wait());
-  }
-
-  Future<void> _wait() async {
-    for (var i = 0; i < _frames; i++) {
-      await SchedulerBinding.instance.endOfFrame;
-    }
-    if (mounted) widget.window.reveal(context.tokens.colors.background);
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(widget.window.reveal(context.tokens.colors.background));
+    });
   }
 
   @override

@@ -61,11 +61,14 @@ class FlutterWindowBackend implements WindowBackend {
         native.show();
       });
     }
-    return _FlutterWindow(
+    final window = _FlutterWindow(
       controller,
       options.frameless || native == null || !isWindows ? null : _Frame(native),
       edge: options.clear ? 0 : 20,
     );
+    // After everything above that waits for its turn: the window has its frame and size.
+    Timer.run(window._settled.complete);
+    return window;
   }
 }
 
@@ -126,6 +129,7 @@ class _FlutterWindow implements NativeWindow {
   _FlutterWindow(this._c, this.frame, {required this.edge});
 
   final fw.WindowController _c;
+  final _settled = Completer<void>();
 
   /// Between the window in the corner and the edges of the screen.
   final double edge;
@@ -159,8 +163,20 @@ class _FlutterWindow implements NativeWindow {
   }
 
   @override
-  void reveal(Color background) {
-    final w = _c.isDestroyed || !isWindows ? null : nativeWindowOf(_c);
+  Future<void> reveal(Color background) async {
+    if (!isWindows) return;
+    await _settled.future;
+    final frames = SchedulerBinding.instance;
+    // The engine shows the window by itself, some time after its first frame.
+    while (!_c.isDestroyed && !(nativeWindowOf(_c)?.isVisible ?? true)) {
+      await frames.endOfFrame;
+    }
+    // The engine keeps two frames at most waiting to be drawn, so the third one begins only when the
+    // first, already of the right size, is ready.
+    for (var i = 0; i < 3; i++) {
+      await frames.endOfFrame;
+    }
+    final w = _c.isDestroyed ? null : nativeWindowOf(_c);
     if (w != null) revealWindow(window: _handle(w), background: background.toARGB32() & 0xffffff);
   }
 

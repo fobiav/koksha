@@ -21,5 +21,5 @@ for t,r in frames:
     if t<36: continue
     i=look(r).resize((W//3,H//3)); g=i.convert('L').point(lambda v:255 if v>235 else 0); out.append((t,g.histogram()[255],i))
 for t,w,i in out: print(f'== {t:7.3f} {t0+t:.3f} white {w}')
-for t,w,i in [o for o in out if o[0]>40.3][:14]:
+for t,w,i in [o for o in out if o[0]>38][:16]:
     b=io.BytesIO(); i.save(b,'JPEG',quality=70); print(f'PNG white{w}@{t:.2f} '+base64.b64encode(b.getvalue()).decode())
