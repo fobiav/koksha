@@ -45,6 +45,9 @@ class FakeWindow extends ChangeNotifier implements NativeWindow {
   WindowFrame? get frame => null;
 
   @override
+  void reveal(Color background) {}
+
+  @override
   void activate() => activations++;
 
   @override

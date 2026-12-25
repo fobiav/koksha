@@ -19,7 +19,7 @@ import 'package:window_manager/windowing.dart';
 import '../log.dart';
 import '../platform.dart';
 import '../rust/bridge/api/app.dart'
-    show clearWindow, cloakWindow, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
+    show clearWindow, cloakWindow, revealWindow, mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -44,9 +44,10 @@ class FlutterWindowBackend implements WindowBackend {
     );
     final native = nativeWindowOf(controller);
     if (native != null) {
-      // The engine shows a new window with the next frame of any window, before this one has a
-      // picture of its own: a white box. The clear one is not white, it is shown as it is.
-      if (isWindows && !options.clear) cloakWindow(window: _handle(native), on_: true);
+      // The engine shows a new window with the next frame of any window, before the
+      // compositor has it: a white box. It is kept off the screen until [NativeWindow.reveal]. The
+      // clear one is not white.
+      if (isWindows && !options.clear) cloakWindow(window: _handle(native));
       // Not right now, as with the title bar of the main window: the window is opened from a press,
       // and changing its frame before it has drawn anything may leave it never shown.
       Timer.run(() {
@@ -54,7 +55,7 @@ class FlutterWindowBackend implements WindowBackend {
       });
       Timer(_shownIn, () {
         if (controller.isDestroyed) return;
-        if (isWindows) cloakWindow(window: _handle(native), on_: false);
+        if (isWindows) revealWindow(window: _handle(native), background: 0);
         if (native.isVisible) return;
         appLog.add('Windows', 'a separate window was not shown by itself');
         native.show();
@@ -74,8 +75,14 @@ void _apply(wm.Window w, WindowOptions options) {
     w.isVisibleInTaskbar = false;
   }
   if (options.frameless) {
-    w.setFrameless(true);
-    if (isWindows && !options.passive) ownWindowFrame(window: _handle(w), whole: true);
+    if (isWindows && !options.passive) {
+      // Not `setFrameless`: it turns the frame of the compositor off for a moment, and the system
+      // draws the old one with a title and buttons.
+      w.titleBarStyle = wm.TitleBarStyle.hidden;
+      ownWindowFrame(window: _handle(w), whole: true);
+    } else {
+      w.setFrameless(true);
+    }
   }
   // The shadow of the window itself is seen through it as a dark box.
   if (options.clear && isWindows) w.hasShadow = false;
@@ -146,13 +153,15 @@ class _FlutterWindow implements NativeWindow {
   void close() {
     frame?.dispose();
     // How a window closes is not shown: without its content it is a white box.
-    _cloak(true);
+    final w = _c.isDestroyed || !isWindows ? null : nativeWindowOf(_c);
+    if (w != null) cloakWindow(window: _handle(w));
     _c.destroy();
   }
 
-  void _cloak(bool on) {
+  @override
+  void reveal(Color background) {
     final w = _c.isDestroyed || !isWindows ? null : nativeWindowOf(_c);
-    if (w != null) cloakWindow(window: _handle(w), on_: on);
+    if (w != null) revealWindow(window: _handle(w), background: background.toARGB32() & 0xffffff);
   }
 
   @override
@@ -173,47 +182,10 @@ class _FlutterWindow implements NativeWindow {
   void startDragging() => nativeWindowOf(_c)?.startDragging();
 
   @override
-  Widget view(Widget child) => fw.Window(
-    key: ObjectKey(_c),
-    controller: _c,
-    child: isWindows ? _Drawn(onDrawn: () => _cloak(false), child: child) : child,
-  );
+  Widget view(Widget child) => fw.Window(key: ObjectKey(_c), controller: _c, child: child);
 
   @override
   Widget resizeArea(Widget child) => isWindows ? child : wm.DragToResizeArea(window: nativeWindowOf(_c), child: child);
-}
-
-/// Says when the first picture with [child] is on the screen.
-class _Drawn extends StatefulWidget {
-  const _Drawn({required this.onDrawn, required this.child});
-
-  final VoidCallback onDrawn;
-  final Widget child;
-
-  @override
-  State<_Drawn> createState() => _DrawnState();
-}
-
-class _DrawnState extends State<_Drawn> {
-  /// The engine keeps two frames at most waiting to be drawn, so the third one begins only when the
-  /// first is ready.
-  static const _frames = 3;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_wait());
-  }
-
-  Future<void> _wait() async {
-    for (var i = 0; i < _frames; i++) {
-      await SchedulerBinding.instance.endOfFrame;
-    }
-    if (mounted) widget.onDrawn();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 wm.Window? _main;

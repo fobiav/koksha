@@ -44,3 +44,4 @@ jobs:
           echo "== result"
           Get-Content smoke.txt -Encoding utf8
           if (Select-String -Path smoke.txt -Pattern "FAIL" -Quiet) { exit 1 }
+# 2

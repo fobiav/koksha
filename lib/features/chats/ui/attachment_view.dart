@@ -210,7 +210,7 @@ class AttachmentView extends ConsumerStatefulWidget {
   /// A picture or video is blurred until pressed.
   final bool spoiler;
 
-  /// Right button on a picture or video.
+  /// The menu of a picture or video.
   final void Function(Offset at)? onMenu;
 
   @override
@@ -245,12 +245,14 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
             // No light under the mouse: a picture is seen as it is.
             AsyncSnapshot(:final data?) => MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                onTap: () => openGallery(context, ref, widget.roomId, a),
-                onSecondaryTapUp: _menu,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 280, maxWidth: 400),
-                  child: Image.file(data, fit: BoxFit.contain),
+              child: AppMenuArea(
+                onMenu: widget.onMenu,
+                child: GestureDetector(
+                  onTap: () => openGallery(context, ref, widget.roomId, a),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280, maxWidth: 400),
+                    child: Image.file(data, fit: BoxFit.contain),
+                  ),
                 ),
               ),
             ),
@@ -264,8 +266,8 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
     final row = _row(context, a, l);
     if (!isVideo(a) || !ref.read(videoBackendProvider).supported) return row;
     return _covered(
-      GestureDetector(
-        onSecondaryTapUp: _menu,
+      AppMenuArea(
+        onMenu: widget.onMenu,
         child: VideoView(
           file: (ref) => namedAttachment(ref, a),
           preload: a.size.toInt() <= _videoAutoLoad,
@@ -275,8 +277,6 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
       ),
     );
   }
-
-  void _menu(TapUpDetails d) => widget.onMenu?.call(d.globalPosition);
 
   Widget _covered(Widget child) =>
       widget.spoiler ? AppSpoiler(hint: L10n.of(context).spoilerHint, child: child) : child;

@@ -177,7 +177,7 @@ Set<String> auditGaps(WidgetTester tester) {
     'AppRowHang',
     'AppRows',
     'AppTooltip',
-    'AppLongPress',
+    'AppMenuArea',
     'AppPressArea',
     'AppCrisp',
     'AppThemeSpot',

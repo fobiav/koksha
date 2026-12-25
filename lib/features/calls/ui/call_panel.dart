@@ -695,13 +695,13 @@ class CallJoinView extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   for (final MapEntry(key: user, value: name) in people.entries)
-                    GestureDetector(
-                      onSecondaryTapUp: (d) => showPersonMenu(
+                    AppMenuArea(
+                      onMenu: (at) => showPersonMenu(
                         context,
                         ref,
                         address: user,
                         name: name,
-                        at: d.globalPosition,
+                        at: at,
                         room: ref.read(clientProvider)?.room(roomId: roomId),
                       ),
                       child: PersonAvatar(address: user, name: name, size: 40, dot: false),

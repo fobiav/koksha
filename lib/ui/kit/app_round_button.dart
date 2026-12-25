@@ -6,7 +6,7 @@ import '../theme/tokens.dart';
 import 'app_badge.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
-import 'app_long_press.dart';
+import 'app_menu_area.dart';
 
 /// Colour of a round button.
 enum AppRoundTone { normal, active, success, danger }
@@ -78,29 +78,26 @@ class AppRoundButton extends StatelessWidget {
     }
 
     // The gear is small for a finger: holding the button does the same.
-    return AppLongPress(
+    return AppMenuArea(
       onMenu: (_) => open(),
-      child: GestureDetector(
-        onSecondaryTap: open,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            button,
-            Positioned(
-              right: -4,
-              bottom: -4,
-              child: AppInk(
-                color: c.surfaceRaised,
-                // Cut out of the button it lies on.
-                side: BorderSide(color: c.stage, width: 2),
-                circle: true,
-                tooltip: moreTooltip,
-                onTap: open,
-                child: SizedBox.square(dimension: 24, child: Icon(AppIcons.settings, size: 16, color: c.textStrong)),
-              ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          button,
+          Positioned(
+            right: -4,
+            bottom: -4,
+            child: AppInk(
+              color: c.surfaceRaised,
+              // Cut out of the button it lies on.
+              side: BorderSide(color: c.stage, width: 2),
+              circle: true,
+              tooltip: moreTooltip,
+              onTap: open,
+              child: SizedBox.square(dimension: 24, child: Icon(AppIcons.settings, size: 16, color: c.textStrong)),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

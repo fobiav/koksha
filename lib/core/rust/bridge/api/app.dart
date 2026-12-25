@@ -39,8 +39,16 @@ void clearWindow({required PlatformInt64 window}) =>
     RustLib.instance.api.crateApiAppClearWindow(window: window);
 
 /// Keeps a window off the screen while it has no picture: just opened or about to be closed.
-void cloakWindow({required PlatformInt64 window, required bool on_}) =>
-    RustLib.instance.api.crateApiAppCloakWindow(window: window, on_: on_);
+void cloakWindow({required PlatformInt64 window}) =>
+    RustLib.instance.api.crateApiAppCloakWindow(window: window);
+
+/// Puts a window with a picture on the screen. `background`: `0xRRGGBB`, seen until the system has
+/// the picture.
+void revealWindow({required PlatformInt64 window, required int background}) =>
+    RustLib.instance.api.crateApiAppRevealWindow(
+      window: window,
+      background: background,
+    );
 
 /// A part of the title bar by which the system moves the window, in pixels of the content: left,
 /// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.

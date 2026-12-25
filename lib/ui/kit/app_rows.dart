@@ -2,7 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
-import 'app_long_press.dart';
+import 'app_menu_area.dart';
 import 'app_press_area.dart';
 
 /// How rows that light up under the mouse stand in what holds them. The light is wider than the text of
@@ -179,7 +179,7 @@ class _AppLitRowState extends State<AppLitRow> {
       cursor: w.cursor ?? (w.onTap == null ? MouseCursor.defer : SystemMouseCursors.click),
       onEnter: (_) => _set(true),
       onExit: (_) => _set(false),
-      child: AppLongPress(
+      child: AppMenuArea(
         onMenu: w.onMenu,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -187,7 +187,6 @@ class _AppLitRowState extends State<AppLitRow> {
           onTapDown: t.touch && w.onTap != null ? (_) => _set(true) : null,
           onTapUp: t.touch && w.onTap != null ? (_) => _set(false) : null,
           onTapCancel: t.touch && w.onTap != null ? () => _set(false) : null,
-          onSecondaryTapUp: w.onMenu == null ? null : (d) => w.onMenu!(d.globalPosition),
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: w.flat ? 0 : AppLitRow._half(t)),
             child: AppPressArea(

@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_icon.dart';
-import 'app_long_press.dart';
+import 'app_menu_area.dart';
 import 'middle.dart';
 
 /// Look of the timeline: bubbles (direct chats and groups) or rows, as in
@@ -84,7 +83,6 @@ class AppMessageRow extends StatefulWidget {
 
 class _AppMessageRowState extends State<AppMessageRow> {
   bool _hover = false;
-  bool _right = false;
 
   /// Width of the tick column. There is always room for it on the right, so
   /// rows shift during selection but are not wrapped again.
@@ -214,65 +212,56 @@ class _AppMessageRowState extends State<AppMessageRow> {
       child: MouseRegion(
         onEnter: (_) => _over(row: true),
         onExit: (_) => _over(row: false),
-        // The right button is listened to directly: otherwise selectable text
-        // inside takes it.
-        child: Listener(
-          onPointerDown: (e) => _right = e.buttons == kSecondaryButton,
-          onPointerUp: (e) {
-            if (_right) w.onMenu?.call(e.position);
-            _right = false;
-          },
-          child: AppLongPress(
-            onMenu: w.onMenu,
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: w.onTap,
-              child: ColoredBox(
-                color: color,
-                child: Stack(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(left, edge, 16 + _checks - shift, edge),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: CompositedTransformTarget(
-                          link: _link,
-                          child: OverlayPortal(
-                            key: _anchor,
-                            controller: _action,
-                            overlayChildBuilder: _hanging,
-                            child: w.child,
-                          ),
+        child: AppMenuArea(
+          onMenu: w.onMenu,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: w.onTap,
+            child: ColoredBox(
+              color: color,
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(left, edge, 16 + _checks - shift, edge),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: CompositedTransformTarget(
+                        link: _link,
+                        child: OverlayPortal(
+                          key: _anchor,
+                          controller: _action,
+                          overlayChildBuilder: _hanging,
+                          child: w.child,
                         ),
                       ),
                     ),
-                    if (w.selecting && w.selectable)
-                      Positioned(
-                        left: 16,
-                        top: 0,
-                        bottom: 0,
-                        child: Icon(
-                          w.selected ? AppIcons.selected : AppIcons.pending,
-                          size: t.sizes.iconL,
-                          color: w.selected ? c.accent : c.textMuted,
-                        ),
+                  ),
+                  if (w.selecting && w.selectable)
+                    Positioned(
+                      left: 16,
+                      top: 0,
+                      bottom: 0,
+                      child: Icon(
+                        w.selected ? AppIcons.selected : AppIcons.pending,
+                        size: t.sizes.iconL,
+                        color: w.selected ? c.accent : c.textMuted,
                       ),
-                    if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
-                      flat
-                          ? Positioned(left: 16 + shift, top: edge, child: w.avatar!)
-                          : Positioned(left: 16 + shift, bottom: edge, child: w.avatar!),
-                    if (flat && !w.first && _hover && w.sideTime != null)
-                      Positioned(
-                        left: 16 + shift,
-                        top: 0,
-                        bottom: 0,
-                        width: 40,
-                        child: Center(
-                          child: AppLine(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
-                        ),
+                    ),
+                  if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
+                    flat
+                        ? Positioned(left: 16 + shift, top: edge, child: w.avatar!)
+                        : Positioned(left: 16 + shift, bottom: edge, child: w.avatar!),
+                  if (flat && !w.first && _hover && w.sideTime != null)
+                    Positioned(
+                      left: 16 + shift,
+                      top: 0,
+                      bottom: 0,
+                      width: 40,
+                      child: Center(
+                        child: AppLine(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -364,10 +353,11 @@ class _TouchRowState extends State<_TouchRow> {
     return Padding(
       // Together with the edges of both rows it makes the gap between people.
       padding: EdgeInsets.only(top: w.first ? t.space.m - (flat ? 0 : 2 * edge) : 0),
-      child: AppLongPress(
-        onMenu: w.onHold == null
-            ? w.onMenu
-            : (_) {
+      child: AppMenuArea(
+        onMenu: w.onMenu,
+        onHold: w.onHold == null
+            ? null
+            : () {
                 HapticFeedback.mediumImpact();
                 w.onHold!();
               },
@@ -457,10 +447,9 @@ class AppSenderName extends StatelessWidget {
     if (tap == null) return text;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTapUp: (d) => tap(d.globalPosition),
-        onSecondaryTapUp: (d) => tap(d.globalPosition),
-        child: text,
+      child: AppMenuArea(
+        onMenu: tap,
+        child: GestureDetector(onTapUp: (d) => tap(d.globalPosition), child: text),
       ),
     );
   }
