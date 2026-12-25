@@ -102,6 +102,7 @@ impl Client {
 
     /// Steps before the first connection: keys, the backup of keys, the room list.
     async fn prepare(&self) -> CoreResult<()> {
+        self.start_catching_up();
         let c = &self.inner.crypto;
         c.publish_keys().await?;
         if self.inner.store.kv_get(RESTORED)?.is_none() {
@@ -157,6 +158,7 @@ impl Client {
             .map_err(|_| CoreError::new(CoreErrorKind::Network, "no answer"))?
             .map_err(net)?;
         let (mut sink, mut stream) = ws.split();
+        self.start_catching_up();
         let since = self.inner.store.kv_i64(POS)?.unwrap_or(0);
         let auth = ClientMessage::Auth {
             token: self.inner.api.token().to_owned(),
@@ -204,6 +206,7 @@ impl Client {
                                     self.inner.store.kv_set_i64(POS, pos)?;
                                     *self.inner.ws_tx.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
                                     self.note_home_up();
+                                    self.caught_up().ok();
                                     self.emit(ClientUpdate::connection(LinkState::Online));
                                     self.flush_pending();
                                     if self.idle() || self.away() {

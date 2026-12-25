@@ -25,6 +25,13 @@ class AppNoticeCard extends StatefulWidget {
 
   static const width = 340.0;
 
+  /// On a phone a card takes the whole width of the screen, on a tablet no more than this.
+  static const touchWidth = 520.0;
+
+  static BoxConstraints size(AppTokens t) => t.touch
+      ? const BoxConstraints(minHeight: 84, minWidth: double.infinity)
+      : const BoxConstraints.tightFor(width: width);
+
   final Widget avatar;
   final String title;
   final String text;
@@ -77,7 +84,7 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
         onEnter: (_) => _timer?.cancel(),
         onExit: (_) => _arm(),
         child: Container(
-          width: widget.flat ? null : AppNoticeCard.width,
+          constraints: widget.flat ? null : AppNoticeCard.size(t),
           decoration: BoxDecoration(
             borderRadius: radius,
             boxShadow: [
@@ -95,14 +102,17 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
               borderRadius: radius,
               onTap: widget.onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                padding: t.touch ? const EdgeInsets.fromLTRB(16, 14, 8, 14) : const EdgeInsets.fromLTRB(12, 10, 8, 10),
                 child: Row(
-                  spacing: 10,
+                  spacing: t.touch ? 14 : 10,
                   children: [
                     widget.avatar,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: t.touch ? 3 : 0,
                         children: [
                           Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
                           Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.text.muted),
@@ -139,8 +149,8 @@ class AppProgressCard extends StatelessWidget {
     final c = t.colors;
     return IgnorePointer(
       child: Container(
-        width: AppNoticeCard.width,
-        padding: const EdgeInsets.all(12),
+        constraints: AppNoticeCard.size(t),
+        padding: EdgeInsets.all(t.touch ? 16 : 12),
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(t.radii.l),

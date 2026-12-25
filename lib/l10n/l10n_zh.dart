@@ -2643,6 +2643,9 @@ class L10nZh extends L10n {
   String get sideSearchPeople => '用户';
 
   @override
+  String get sideSearchMessages => '消息';
+
+  @override
   String get sideSearchNothing => '未找到任何内容';
 
   @override
@@ -2780,6 +2783,12 @@ class L10nZh extends L10n {
 
   @override
   String get voiceConnected => '语音已连接';
+
+  @override
+  String get voiceElsewhere => '您正在另一台设备上通话';
+
+  @override
+  String get voiceMoveHere => '在此设备上加入';
 
   @override
   String voiceIn(String name) {

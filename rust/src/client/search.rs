@@ -1,10 +1,11 @@
-//! Search in one chat. The server sees only encrypted messages, so the search runs on the device;
-//! history that has not been here yet is loaded on the way.
+//! Search in messages. The server sees only encrypted ones, so the search runs on the device. In
+//! one chat, history that has not been here yet is loaded on the way; in all chats at once, what is
+//! on the device is looked through.
 
 use serde_json::Value;
 
 use super::timeline::message_text;
-use super::{Client, MessageQuery, MessageSearchPage};
+use super::{Client, FoundMessage, FoundPage, MessageQuery, MessageSearchPage};
 use crate::error::CoreResult;
 
 /// Messages in one answer.
@@ -103,6 +104,51 @@ impl Client {
             }
         }
         Ok(MessageSearchPage {
+            items,
+            next_before: Some(cursor),
+        })
+    }
+
+    /// Messages of all chats that are on the device, the newest first. `before`: `next_before` of
+    /// the previous page.
+    pub fn search_everywhere(
+        &self,
+        query: &MessageQuery,
+        before: Option<i64>,
+    ) -> CoreResult<FoundPage> {
+        let s = &self.inner.store;
+        let text = folded(&query.text);
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let hidden = self.hidden_messages();
+        let mut cursor = before.or(query.until).unwrap_or(i64::MAX);
+        let mut items = Vec::new();
+        for _ in 0..STEPS {
+            let rows = s.messages_everywhere(cursor, query, BATCH)?;
+            let last = rows.len() < BATCH as usize;
+            for (room_id, ts, row) in rows {
+                // Messages of one moment stay on one page.
+                if items.len() >= PAGE && ts < cursor {
+                    return Ok(FoundPage {
+                        items,
+                        next_before: Some(cursor),
+                    });
+                }
+                cursor = ts;
+                let found = !hidden.contains(&row.event_id)
+                    && searchable(&row.body).is_some_and(|t| words.iter().all(|w| t.contains(w)));
+                if found && let Some(row) = s.event_row(&row.event_id)? {
+                    let item = self.item(&row);
+                    items.push(FoundMessage { room_id, item });
+                }
+            }
+            if last {
+                return Ok(FoundPage {
+                    items,
+                    next_before: None,
+                });
+            }
+        }
+        Ok(FoundPage {
             items,
             next_before: Some(cursor),
         })

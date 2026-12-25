@@ -27,6 +27,9 @@ abstract interface class SystemNotifications {
     String? image,
   });
 
+  /// Take a notification away: what it told about has been seen elsewhere.
+  Future<void> hide(int id);
+
   /// Android: a permanent notification of the current call, with which the
   /// system lets it go on when the app is not on the screen. [mic] and [camera]:
   /// what the call uses; allowed only while the app is on the screen.
@@ -140,6 +143,11 @@ class LocalSystemNotifications implements SystemNotifications {
         ),
       ),
     );
+  }
+
+  @override
+  Future<void> hide(int id) async {
+    if (_ready) await _plugin.cancel(id: id);
   }
 
   @override

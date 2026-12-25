@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -117,16 +118,51 @@ final class CachedFiles {
   CachedFiles(this._ref);
   final Ref _ref;
 
-  Future<File> get(String sha256, Future<void> Function(String dest) download) async {
+  /// The file if it is in the cache already.
+  Future<File?> find(String sha256) async {
     final cache = await _ref.read(fileCacheProvider.future);
     final f = cache.file(sha256);
-    if (f.existsSync()) {
-      cache.touch(f);
-      return f;
-    }
-    await download(f.path);
-    unawaited(cache.trim(cacheLimitBytes(_ref)));
+    if (!f.existsSync()) return null;
+    cache.touch(f);
     return f;
+  }
+
+  Future<File> get(String sha256, Future<void> Function(String dest) download) async {
+    if (await find(sha256) case final f?) return f;
+    // The same file may be needed in several places at once.
+    return _coming[sha256] ??= () async {
+      try {
+        final f = (await _ref.read(fileCacheProvider.future)).file(sha256);
+        await download(f.path);
+        unawaited(_trim());
+        return f;
+      } finally {
+        unawaited(_coming.remove(sha256));
+      }
+    }();
+  }
+
+  final _coming = <String, Future<File>>{};
+  bool _trimming = false;
+  bool _trimAgain = false;
+
+  /// Counts the whole cache, so it runs apart from the interface and once for many files coming in
+  /// a row.
+  Future<void> _trim() async {
+    _trimAgain = true;
+    if (_trimming || !_ref.mounted) return;
+    _trimming = true;
+    try {
+      while (_trimAgain && _ref.mounted) {
+        _trimAgain = false;
+        final limit = cacheLimitBytes(_ref);
+        if (limit <= 0) return;
+        final FileCache(:dir, :openDir) = await _ref.read(fileCacheProvider.future);
+        await Isolate.run(() => FileCache(dir, openDir: openDir).trim(limit));
+      }
+    } finally {
+      _trimming = false;
+    }
   }
 
   /// Erase the copies of deleted files.

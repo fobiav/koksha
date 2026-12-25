@@ -6,15 +6,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/accounts/accounts.dart';
 import '../../core/accounts/profile.dart';
 import '../../core/calls/calls.dart';
+import '../../core/format.dart';
 import '../../core/messaging/messaging.dart';
 import '../../core/messaging/presence.dart';
 import '../../core/platform.dart';
 import '../../core/settings/setting.dart';
 import '../../core/settings/settings_request.dart';
+import '../../features/calls/ui/call_actions.dart';
 import '../../features/calls/ui/camera_dialog.dart';
 import '../../features/calls/ui/code_dialog.dart';
 import '../../features/calls/ui/screen_picker.dart';
+import '../../features/chats/state/chat_search.dart';
 import '../../features/chats/state/chats_state.dart';
+import '../../features/chats/state/global_search.dart';
+import '../../features/chats/ui/chat_search.dart';
 import '../../features/chats/ui/dialogs.dart';
 import '../../features/chats/ui/room_list.dart';
 import '../../features/chats/ui/texts.dart';
@@ -51,6 +56,9 @@ class _SidebarState extends ConsumerState<Sidebar> {
   Timer? _delay;
   List<Person> _people = const [];
 
+  /// Messages of which days to look for.
+  AppDays? _days;
+
   @override
   void dispose() {
     _delay?.cancel();
@@ -78,6 +86,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
 
   void _clear() {
     _query.clear();
+    _days = null;
     _onQuery('');
   }
 
@@ -111,7 +120,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
     final tab = ref.watch(sidebarTabProvider);
     final requests = ref.watch(incomingCountProvider);
     final unread = ref.watch(roomsProvider.select((r) => r.fold(0, (n, x) => n + (x.muted ? 0 : x.unread))));
-    final searching = _query.text.trim().isNotEmpty;
+    final searching = _query.text.trim().isNotEmpty || _days != null;
 
     return AppThemeSpot(
       AppThemePart.sidebar,
@@ -143,6 +152,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                         focusNode: _focus,
                         hint: l.sideSearch,
                         onChanged: _onQuery,
+                        actions: [SearchDaysButton(days: _days, onPicked: (v) => setState(() => _days = v))],
                       ),
                     ),
                     if (searching || !t.touch) const SizedBox(width: 10),
@@ -173,9 +183,17 @@ class _SidebarState extends ConsumerState<Sidebar> {
             ),
             const ConnectionBanner(),
             const UpdateBar(),
+            if (_days case final days?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SearchDaysChip(days: days, onCleared: () => setState(() => _days = null)),
+                ),
+              ),
             Expanded(
               child: searching
-                  ? _Found(query: _query.text.trim(), people: _people, onOpened: _clear)
+                  ? _Found(query: _query.text.trim(), days: _days, people: _people)
                   : tab == AppSection.spaces
                   ? SpacesTab(autoOpen: !widget.narrow)
                   : t.touch
@@ -210,25 +228,32 @@ class _SidebarState extends ConsumerState<Sidebar> {
   }
 }
 
-/// Results: own chats by name and people from the server.
+/// Results: own chats by name, people from the server and messages of all chats.
 class _Found extends ConsumerWidget {
-  const _Found({required this.query, required this.people, required this.onOpened});
+  const _Found({required this.query, required this.days, required this.people});
 
   final String query;
+  final AppDays? days;
   final List<Person> people;
-  final VoidCallback onOpened;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final q = query.toLowerCase();
+    final search = globalSearchProvider((text: query, days: days));
+    final found = ref.watch(search);
+    final messages = found.value?.items ?? const <FoundMessage>[];
+    final words = wordsOf(query);
     final rooms = [
       for (final r in ref.watch(roomsProvider))
-        if (roomTitle(r, l).toLowerCase().contains(q) || (r.peer?.toLowerCase().contains(q) ?? false)) r,
+        // With a date, messages are looked for.
+        if (q.isNotEmpty && (roomTitle(r, l).toLowerCase().contains(q) || (r.peer?.toLowerCase().contains(q) ?? false)))
+          r,
     ];
     final known = {for (final r in rooms) ?r.peer?.toLowerCase()};
     final others = people.where((p) => !known.contains(p.address.toLowerCase())).toList();
-    if (rooms.isEmpty && others.isEmpty) {
+    if (rooms.isEmpty && others.isEmpty && messages.isEmpty) {
+      if (found.isLoading) return const Center(child: AppSpinner());
       return Padding(
         padding: EdgeInsets.all(context.tokens.space.xl),
         child: AppText.muted(l.sideSearchNothing, align: TextAlign.center),
@@ -248,7 +273,48 @@ class _Found extends ConsumerWidget {
             onTap: () => showPersonCard(context, ref, p.address),
             onMenu: (at) => showPersonMenu(context, ref, address: p.address, name: p.displayName, at: at),
           ),
+        if (messages.isNotEmpty) AppListSection(l.sideSearchMessages),
+        for (final m in messages) _FoundRow(m, words: words),
+        if (found.value?.nextBefore != null)
+          // The end of the list comes into view: look further.
+          Builder(
+            builder: (_) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(search.notifier).more());
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: AppSpinner()),
+              );
+            },
+          ),
       ],
+    );
+  }
+}
+
+/// A found message: a press shows it in its chat.
+class _FoundRow extends ConsumerWidget {
+  const _FoundRow(this.found, {required this.words});
+
+  final FoundMessage found;
+  final List<String> words;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FoundMessage(:roomId, :item) = found;
+    final l = L10n.of(context);
+    final room = ref.watch(clientProvider)?.room(roomId: roomId);
+    if (room == null) return const SizedBox.shrink();
+    final title = roomTitle(room, l);
+    return AppSearchHit(
+      leading: RoomAvatar(room: room, title: title, size: 40, dot: false),
+      name: room.kind.shared ? '$title · ${item.senderName}' : title,
+      time: formatShortDate(item.ts, l),
+      text: foundText(item, l, words),
+      words: words,
+      onTap: () {
+        ref.read(selectedRoomProvider.notifier).select(roomId);
+        ref.read(jumpProvider(roomId).notifier).go(item.id);
+      },
     );
   }
 }
@@ -261,7 +327,7 @@ class _CallStatus extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final call = ref.watch(activeCallProvider);
-    if (call == null) return const SizedBox.shrink();
+    if (call == null) return const _CallElsewhere();
     final l = L10n.of(context);
     final ctl = ref.read(activeCallProvider.notifier);
     final room = ref.read(clientProvider)?.room(roomId: call.roomId);
@@ -313,6 +379,27 @@ class _CallStatus extends ConsumerWidget {
             onPressed: call.sharing ? ctl.stopScreenShare : () => pickAndShareScreen(context, ref),
           ),
       ],
+    );
+  }
+}
+
+/// I am in a call from another device: this one can take it over.
+class _CallElsewhere extends ConsumerWidget {
+  const _CallElsewhere();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final call = ref.watch(elsewhereCallProvider);
+    final room = call == null ? null : ref.watch(clientProvider)?.room(roomId: call.roomId);
+    if (call == null || room == null) return const SizedBox.shrink();
+    final l = L10n.of(context);
+    final title = roomTitle(room, l);
+    return AppVoiceJoinPanel(
+      status: l.voiceElsewhere,
+      place: room.kind == RoomKind.channel ? title : l.voiceIn(title),
+      onOpen: () => ref.read(selectedRoomProvider.notifier).select(call.roomId),
+      join: l.voiceMoveHere,
+      onJoin: () => startCall(context, ref, call.roomId),
     );
   }
 }

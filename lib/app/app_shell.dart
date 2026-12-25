@@ -10,6 +10,7 @@ import '../core/settings/settings_request.dart';
 import '../features/calls/ui/incoming_call_banner.dart';
 import '../features/calls/ui/mini_call_view.dart';
 import '../features/calls/ui/stream_view.dart';
+import '../features/chats/state/sticker_files.dart';
 import '../features/chats/state/stickers_state.dart';
 import '../features/chats/ui/saved_toast.dart';
 import '../features/contacts/ui/contacts_screen.dart';
@@ -40,6 +41,7 @@ class AppShell extends ConsumerWidget {
     ref.watch(accountBackupProvider);
     // Packs from Telegram follow their originals.
     ref.watch(telegramPacksProvider);
+    ref.watch(stickerWarmupProvider);
     // An imported pack is announced wherever one is.
     ref.listen(stickerImportEndsProvider, (_, next) {
       final end = next.value;
@@ -156,7 +158,10 @@ class AppShell extends ConsumerWidget {
           child: const Center(child: IncomingCallBanner()),
         ),
         if (ref.watch(themeEditorOpenProvider)) const Positioned.fill(child: ThemeEditorWindow()),
-        const Positioned(top: 12, right: 16, child: NoticeStack()),
+        if (context.tokens.touch)
+          const Positioned(top: 8, left: 8, right: 8, child: Center(child: NoticeStack()))
+        else
+          const Positioned(top: 12, right: 16, child: NoticeStack()),
       ],
     );
   }

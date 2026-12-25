@@ -25,16 +25,18 @@ Future<Uint8List?> stickerPicture({
   rgba: rgba,
 );
 
-/// A sticker (WebM or WebP) prepared for showing at `size` pixels: WebP into the file `to`. `false`
-/// if it cannot be read, then the original is shown.
+/// A sticker (WebM or WebP) prepared for showing at `size` pixels: WebP into the file `to`. `still`:
+/// only its first frame, that is quick. `false` if it cannot be read.
 Future<bool> stickerView({
   required String path,
   required int size,
   required String to,
+  required bool still,
 }) => RustLib.instance.api.crateApiVideoStickerView(
   path: path,
   size: size,
   to: to,
+  still: still,
 );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VideoReader>>

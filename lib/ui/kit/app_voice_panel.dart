@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_button.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 
@@ -64,12 +65,7 @@ class AppVoicePanel extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: c.panel,
-        border: Border(top: BorderSide(color: c.border)),
-      ),
+    return _Box(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,26 +73,7 @@ class AppVoicePanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: AppHover(
-                  borderRadius: BorderRadius.circular(t.radii.s),
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onOpen,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          status,
-                          style: t.text.label.copyWith(color: connected ? c.success : c.warning),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(place, style: t.text.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                  ),
-                ),
+                child: _Place(status: status, place: place, color: connected ? c.success : c.warning, onOpen: onOpen),
               ),
               ?trailing,
               const SizedBox(width: 8),
@@ -122,6 +99,91 @@ class AppVoicePanel extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The call goes on on another device of the person: where it is and a button to continue it here.
+class AppVoiceJoinPanel extends StatelessWidget {
+  const AppVoiceJoinPanel({
+    super.key,
+    required this.status,
+    required this.place,
+    required this.onOpen,
+    required this.join,
+    required this.onJoin,
+  });
+
+  final String status;
+  final String place;
+  final VoidCallback onOpen;
+  final String join;
+  final VoidCallback onJoin;
+
+  @override
+  Widget build(BuildContext context) => _Box(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        _Place(status: status, place: place, color: context.tokens.colors.success, onOpen: onOpen),
+        AppButton(label: join, icon: AppIcons.call, variant: AppButtonVariant.success, onPressed: onJoin),
+      ],
+    ),
+  );
+}
+
+class _Box extends StatelessWidget {
+  const _Box({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.tokens.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: c.panel,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The state and the name of the call; a press opens it.
+class _Place extends StatelessWidget {
+  const _Place({required this.status, required this.place, required this.color, required this.onOpen});
+
+  final String status;
+  final String place;
+  final Color color;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return AppHover(
+      borderRadius: BorderRadius.circular(t.radii.s),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              status,
+              style: t.text.label.copyWith(color: color),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(place, style: t.text.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        ),
       ),
     );
   }

@@ -404,6 +404,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded dco_decode_forwarded(dynamic raw);
 
   @protected
+  FoundMessage dco_decode_found_message(dynamic raw);
+
+  @protected
+  FoundPage dco_decode_found_page(dynamic raw);
+
+  @protected
   HostInfo dco_decode_host_info(dynamic raw);
 
   @protected
@@ -468,6 +474,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommonRoom> dco_decode_list_common_room(dynamic raw);
+
+  @protected
+  List<FoundMessage> dco_decode_list_found_message(dynamic raw);
 
   @protected
   List<KnownServerItem> dco_decode_list_known_server_item(dynamic raw);
@@ -1388,6 +1397,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Forwarded sse_decode_forwarded(SseDeserializer deserializer);
 
   @protected
+  FoundMessage sse_decode_found_message(SseDeserializer deserializer);
+
+  @protected
+  FoundPage sse_decode_found_page(SseDeserializer deserializer);
+
+  @protected
   HostInfo sse_decode_host_info(SseDeserializer deserializer);
 
   @protected
@@ -1454,6 +1469,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommonRoom> sse_decode_list_common_room(SseDeserializer deserializer);
+
+  @protected
+  List<FoundMessage> sse_decode_list_found_message(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<KnownServerItem> sse_decode_list_known_server_item(
@@ -2618,6 +2638,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_forwarded(Forwarded self, SseSerializer serializer);
 
   @protected
+  void sse_encode_found_message(FoundMessage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_found_page(FoundPage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_host_info(HostInfo self, SseSerializer serializer);
 
   @protected
@@ -2698,6 +2724,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_common_room(
     List<CommonRoom> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_found_message(
+    List<FoundMessage> self,
     SseSerializer serializer,
   );
 

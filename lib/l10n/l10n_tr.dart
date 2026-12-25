@@ -2727,6 +2727,9 @@ class L10nTr extends L10n {
   String get sideSearchPeople => 'Kişiler';
 
   @override
+  String get sideSearchMessages => 'Mesajlar';
+
+  @override
   String get sideSearchNothing => 'Hiçbir şey bulunamadı';
 
   @override
@@ -2864,6 +2867,12 @@ class L10nTr extends L10n {
 
   @override
   String get voiceConnected => 'Ses bağlandı';
+
+  @override
+  String get voiceElsewhere => 'Başka bir cihazda aramadasınız';
+
+  @override
+  String get voiceMoveHere => 'Bu cihazdan katıl';
 
   @override
   String voiceIn(String name) {

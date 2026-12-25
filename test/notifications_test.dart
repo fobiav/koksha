@@ -27,6 +27,23 @@ class FakeSounds implements SoundPlayer {
 ClientUpdate msg(String room, {String? body = 'hello'}) =>
     ClientUpdate(kind: UpdateKind.message, roomId: room, users: const ['@anna:x'], title: 'Anna', body: body);
 
+RoomItem _room(String id, String title, {int unread = 0}) => RoomItem(
+  canInvite: true,
+  canCreateChannels: true,
+  proposals: 0,
+  roomId: id,
+  kind: RoomKind.dm,
+  title: title,
+  memberCount: 2,
+  unread: unread,
+  myRole: Role.member,
+  peerDeleted: false,
+  archived: false,
+  pinned: false,
+  muted: false,
+  markedUnread: false,
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -77,6 +94,39 @@ void main() {
   });
 
   Future<void> flush() => Future<void>.delayed(Duration.zero);
+
+  test('what came without a connection does not pile up over the chat list', () async {
+    ClientUpdate missed(String room) =>
+        ClientUpdate(kind: UpdateKind.missed, roomId: room, users: const ['@anna:x'], title: 'Anna', body: 'hello');
+    final c = container();
+    client.push(missed('!a'));
+    await flush();
+    expect(c.read(noticesProvider), isEmpty);
+    expect(sounds.played, isEmpty);
+
+    c.read(appActiveProvider.notifier).set(false);
+    client.push(missed('!a'));
+    await flush();
+    expect(sys.shown.single.payload, '!a');
+  });
+
+  test('a chat read on another device takes its notification away', () async {
+    final c = container();
+    client.roomList = [_room('!a', 'Anna', unread: 1), _room('!b', 'Boris', unread: 1)];
+    client.push(msg('!a'));
+    await flush();
+    c.read(appActiveProvider.notifier).set(false);
+    client.push(msg('!a'));
+    client.push(msg('!b'));
+    await flush();
+    expect(sys.shown, hasLength(2));
+
+    client.roomList = [_room('!a', 'Anna'), _room('!b', 'Boris', unread: 1)];
+    client.push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+    await flush();
+    expect(sys.hidden, [sys.shown.first.id]);
+    expect(c.read(noticesProvider), isEmpty);
+  });
 
   test('a new message is shown, a press opens the chat', () async {
     final c = container();

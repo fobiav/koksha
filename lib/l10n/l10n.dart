@@ -4946,6 +4946,12 @@ abstract class L10n {
   /// **'People'**
   String get sideSearchPeople;
 
+  /// No description provided for @sideSearchMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get sideSearchMessages;
+
   /// No description provided for @sideSearchNothing.
   ///
   /// In en, this message translates to:
@@ -5185,6 +5191,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Voice connected'**
   String get voiceConnected;
+
+  /// No description provided for @voiceElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in a call on another device'**
+  String get voiceElsewhere;
+
+  /// No description provided for @voiceMoveHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Join from this device'**
+  String get voiceMoveHere;
 
   /// No description provided for @voiceIn.
   ///

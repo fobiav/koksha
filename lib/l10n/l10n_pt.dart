@@ -2735,6 +2735,9 @@ class L10nPt extends L10n {
   String get sideSearchPeople => 'Pessoas';
 
   @override
+  String get sideSearchMessages => 'Mensagens';
+
+  @override
   String get sideSearchNothing => 'Nada encontrado';
 
   @override
@@ -2872,6 +2875,12 @@ class L10nPt extends L10n {
 
   @override
   String get voiceConnected => 'Voz conectada';
+
+  @override
+  String get voiceElsewhere => 'Você está em uma chamada em outro dispositivo';
+
+  @override
+  String get voiceMoveHere => 'Entrar por este dispositivo';
 
   @override
   String voiceIn(String name) {

@@ -355,6 +355,46 @@ class Forwarded {
           ts == other.ts;
 }
 
+/// A message found by the search in all chats.
+class FoundMessage {
+  final String roomId;
+  final TimelineItem item;
+
+  const FoundMessage({required this.roomId, required this.item});
+
+  @override
+  int get hashCode => roomId.hashCode ^ item.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FoundMessage &&
+          runtimeType == other.runtimeType &&
+          roomId == other.roomId &&
+          item == other.item;
+}
+
+/// Messages found in all chats, the newest first.
+class FoundPage {
+  final List<FoundMessage> items;
+
+  /// Where to go on from; `None`: everything on the device has been looked through.
+  final PlatformInt64? nextBefore;
+
+  const FoundPage({required this.items, this.nextBefore});
+
+  @override
+  int get hashCode => items.hashCode ^ nextBefore.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FoundPage &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          nextBefore == other.nextBefore;
+}
+
 /// How I may bring new people to the server.
 enum InviteRight {
   /// Any number of people with the personal invite.
@@ -1849,6 +1889,9 @@ enum UpdateKind {
   /// A new message from another person: `room_id`, `title`, `body` (for a notification; `body` is
   /// empty if not decrypted yet).
   message,
+
+  /// The same about the newest unread message of a chat that came while there was no connection.
+  missed,
 
   /// The call in `room_id` started, changed (`call`) or ended (`call` is empty).
   call,

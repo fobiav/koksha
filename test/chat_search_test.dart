@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/app/shell/sidebar.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/features/chats/state/chat_search.dart';
 import 'package:koksha/features/chats/ui/chat_search.dart';
@@ -87,7 +88,7 @@ void main() {
     expect(find.text('2 of 3'), findsOneWidget);
     expect(find.text('The Party number 200', findRichText: true), findsOneWidget);
 
-    await tester.tap(find.text('From: anyone'));
+    await tester.tap(find.byTooltip('Whose messages'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('boris').last);
     await tester.pumpAndSettle();
@@ -118,9 +119,10 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Older result'), findsOneWidget);
-    expect(find.text('From: anyone'), findsNothing, reason: 'everything there is mine');
+    expect(find.byTooltip('Whose messages'), findsNothing, reason: 'everything there is mine');
 
-    await tester.tap(find.text('Any date'));
+    expect(find.byType(AppModeChip), findsNothing, reason: 'only a calendar inside the field');
+    await tester.tap(find.byTooltip('Messages of which days').last);
     await tester.pumpAndSettle();
     final today = DateTime.now();
     await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.byTooltip('Previous month')));
@@ -132,14 +134,51 @@ void main() {
     await tester.pumpAndSettle();
     int at(int day) => DateTime(today.year, today.month - 1, day).millisecondsSinceEpoch;
     expect(client.calls.last, 'search ||${at(12)}|${at(21)}');
-    expect(find.text('Any date'), findsNothing);
 
-    await tester.tap(find.byType(AppChip));
+    await tester.tap(find.byType(AppModeChip));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Any date'));
-    await tester.pumpAndSettle();
-    expect(find.text('Any date'), findsOneWidget);
+    expect(find.byType(AppModeChip), findsNothing, reason: 'any date again');
     expect(find.byType(AppSearchHit), findsNothing);
+  });
+
+  testWidgets('messages of all chats: by words and by a day; a press shows the message', (tester) async {
+    final client = _client();
+    await pumpWithClient(tester, client, const HomeScreen());
+    final field = find.descendant(of: find.byType(Sidebar), matching: find.byType(EditableText));
+    await tester.enterText(field, 'party number');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('MESSAGES'), findsOneWidget);
+    expect(client.calls.where((c) => c.startsWith('everywhere')), ['everywhere party number||']);
+    final hits = find.byType(AppSearchHit);
+    expect(hits, findsNWidgets(3));
+    await tester.tap(hits.last);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(AppFlash), matching: find.text('The Party number 5', findRichText: true)),
+      findsOneWidget,
+    );
+
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(hits, findsNothing);
+    await tester.tap(find.descendant(of: find.byType(Sidebar), matching: find.byTooltip('Messages of which days')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.byTooltip('Previous month')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    final today = DateTime.now();
+    int at(int day) => DateTime(today.year, today.month - 1, day).millisecondsSinceEpoch;
+    expect(client.calls.last, 'everywhere |${at(12)}|${at(13)}');
+    await tester.tap(find.byType(AppModeChip));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppModeChip), findsNothing);
   });
 
   testWidgets('long lists: the next page comes at the end of the list', (tester) async {

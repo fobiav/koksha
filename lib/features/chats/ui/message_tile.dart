@@ -34,6 +34,9 @@ import 'youtube_card.dart';
 /// Quick reactions in the message menu.
 const quickReactions = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 
+/// The reaction of one press at the corner of a message.
+const favoriteReaction = '❤️';
+
 enum _Action {
   reply,
   pin,
@@ -206,19 +209,12 @@ class MessageTile extends ConsumerWidget {
     if (key != null) await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
   }
 
-  /// The button at the message under the mouse: only a row of reactions.
-  Future<void> _reactMenu(BuildContext context, WidgetRef ref, Offset at) async {
+  /// The button at the corner of the message under the mouse: [key], `null` is any other.
+  Future<void> _react(BuildContext context, WidgetRef ref, String? key) async {
     final c = ref.read(clientProvider);
     if (c == null || room == null) return;
-    final key = await showAppMenu<String>(
-      context,
-      at,
-      const [],
-      header: _QuickReactions(onPicked: (r) => Navigator.of(context).pop(r)),
-    );
-    if (key == null || !context.mounted) return;
     try {
-      if (key == _moreReactions) return await _pickReaction(context, c);
+      if (key == null) return await _pickReaction(context, c);
       await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
     } catch (e) {
       if (context.mounted) showError(context, e);
@@ -451,17 +447,11 @@ class MessageTile extends ConsumerWidget {
               ),
             ),
       hoverAction: reactable
-          ? Builder(
-              builder: (bctx) => AppIconButton(
-                icon: AppIcons.emoji,
-                iconSize: 15,
-                size: 24,
-                tooltip: l.msgReact,
-                onPressed: () {
-                  final box = bctx.findRenderObject()! as RenderBox;
-                  _reactMenu(context, ref, box.localToGlobal(Offset.zero));
-                },
-              ),
+          ? AppReactionButton(
+              emojis: {favoriteReaction, ...quickReactions}.toList(),
+              onPicked: (key) => _react(context, ref, key),
+              moreTooltip: l.msgReactMore,
+              onMore: () => _react(context, ref, null),
             )
           : null,
       onTap: tapToSelect,

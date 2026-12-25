@@ -1,5 +1,5 @@
-// Notifications about new messages: the core sends `UpdateKind.message`, here
-// it is decided whether to show it and what a press does.
+// Notifications about new messages: the core sends `UpdateKind.message` and
+// `UpdateKind.missed`, here it is decided whether to show it and what a press does.
 
 import 'dart:async';
 
@@ -106,6 +106,16 @@ final messageNotificationsProvider = Provider<void>((ref) {
     ref.read(onNotificationTapProvider)();
   });
 
+  /// Chats with a system notification that may still be on the screen.
+  final told = <String>{};
+  int idOf(String payload) => payload.hashCode & 0x7fffffff;
+
+  void forget(String payload) {
+    ref.read(noticesProvider.notifier).clearFor(payload);
+    ref.read(popupsProvider.notifier).clearFor(payload);
+    if (told.remove(payload)) unawaited(sys.hide(idOf(payload)));
+  }
+
   bool popups() => setting(popupsSetting) && ref.read(appWindowsProvider.notifier).available;
 
   Future<void> tell({
@@ -130,7 +140,8 @@ final messageNotificationsProvider = Provider<void>((ref) {
     // The title also has the group after the name; its beginning is enough for
     // the letter.
     final image = address.isEmpty ? null : await ref.read(notificationAvatarProvider)(address, title);
-    await sys.show(id: payload.hashCode & 0x7fffffff, title: title, body: text, payload: payload, image: image);
+    told.add(payload);
+    await sys.show(id: idOf(payload), title: title, body: text, payload: payload, image: image);
   }
 
   // Incoming call while the window is not in front.
@@ -155,13 +166,7 @@ final messageNotificationsProvider = Provider<void>((ref) {
       return;
     }
     final image = await ref.read(notificationAvatarProvider)(next.startedBy, caller);
-    await sys.show(
-      id: next.roomId.hashCode & 0x7fffffff,
-      title: caller,
-      body: l().callIncoming,
-      payload: next.roomId,
-      image: image,
-    );
+    await sys.show(id: idOf(next.roomId), title: caller, body: l().callIncoming, payload: next.roomId, image: image);
   });
   // Secret chat: its text is never shown in a notification.
   listenUpdates(ref, (u) => u.kind == UpdateKind.secret && u.roomId != null && u.title != null, (u) {
@@ -177,7 +182,10 @@ final messageNotificationsProvider = Provider<void>((ref) {
       ),
     );
   });
-  listenUpdates(ref, (u) => u.kind == UpdateKind.message && u.roomId != null, (u) {
+  bool aboutMessage(ClientUpdate u) => u.kind == UpdateKind.message || u.kind == UpdateKind.missed;
+  listenUpdates(ref, (u) => aboutMessage(u) && u.roomId != null, (u) {
+    // Came while there was no connection, and the person is looking at the chat list with it now.
+    if (u.kind == UpdateKind.missed && ref.read(appActiveProvider)) return;
     final roomId = u.roomId!;
     final show = shouldNotify(
       mode: setting(notifyModeSetting),
@@ -196,12 +204,20 @@ final messageNotificationsProvider = Provider<void>((ref) {
       ),
     );
   });
+  // A chat was read on another device: nothing is left to tell about it.
+  listenUpdates(ref, (u) => u.kind == UpdateKind.rooms, (_) {
+    final client = ref.read(clientProvider);
+    final open = {...told, for (final n in ref.read(noticesProvider)) n.payload};
+    for (final id in open) {
+      if (!id.startsWith(secretPayload) && client?.room(roomId: id)?.unread == 0) forget(id);
+    }
+  });
   // The app is in front again: everything is seen in it.
   ref.listen(appActiveProvider, (_, on) {
     if (on) ref.read(popupsProvider.notifier).clear();
   });
   // The chat was opened by the person: remove its cards.
   ref.listen(roomOnScreenProvider, (_, id) {
-    if (id != null) ref.read(noticesProvider.notifier).clearFor(id);
+    if (id != null) forget(id);
   });
 });

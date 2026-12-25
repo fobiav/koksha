@@ -54,7 +54,7 @@ class ChatSearchState {
 
   bool get empty => text.trim().isEmpty && sender == null && days == null;
 
-  List<String> get words => text.trim().isEmpty ? const [] : text.trim().split(RegExp(r'\s+'));
+  List<String> get words => wordsOf(text);
 
   ChatSearchState copyWith({
     List<TimelineItem>? items,
@@ -78,6 +78,17 @@ class ChatSearchState {
   );
 }
 
+/// The days as times: the last one is whole.
+MessageQuery messageQuery({required String text, String? sender, AppDays? days}) => MessageQuery(
+  text: text,
+  sender: sender,
+  from: days?.first.millisecondsSinceEpoch,
+  until: days == null ? null : DateTime(days.last.year, days.last.month, days.last.day + 1).millisecondsSinceEpoch,
+);
+
+/// The words of a query, to mark them in what has been found.
+List<String> wordsOf(String text) => text.trim().isEmpty ? const [] : text.trim().split(RegExp(r'\s+'));
+
 /// The search of a chat; `null`: closed. Lives while the chat is on the screen.
 class ChatSearch extends Notifier<ChatSearchState?> {
   ChatSearch(this.roomId);
@@ -85,7 +96,7 @@ class ChatSearch extends Notifier<ChatSearchState?> {
   final String roomId;
 
   /// Typing goes on: searched when it stops.
-  static const _pause = Duration(milliseconds: 250);
+  static const pause = Duration(milliseconds: 250);
 
   /// How many results are wanted at once.
   static const _portion = 30;
@@ -152,7 +163,7 @@ class ChatSearch extends Notifier<ChatSearchState?> {
     }
     state = s.copyWith(searching: true, listOpen: true);
     if (wait) {
-      _timer = Timer(_pause, () => _load(run));
+      _timer = Timer(pause, () => _load(run));
     } else {
       _load(run);
     }
@@ -173,17 +184,9 @@ class ChatSearch extends Notifier<ChatSearchState?> {
         final s = state;
         final c = ref.read(clientProvider);
         if (s == null || c == null) return;
-        final days = s.days;
         final page = await c.searchMessages(
           roomId: roomId,
-          query: MessageQuery(
-            text: s.text,
-            sender: s.sender?.address,
-            from: days?.first.millisecondsSinceEpoch,
-            until: days == null
-                ? null
-                : DateTime(days.last.year, days.last.month, days.last.day + 1).millisecondsSinceEpoch,
-          ),
+          query: messageQuery(text: s.text, sender: s.sender?.address, days: s.days),
           before: s.next,
         );
         final now = ref.mounted ? state : null;

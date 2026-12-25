@@ -11,6 +11,40 @@ import 'app_selection_bar.dart';
 import 'app_spell.dart';
 import 'capitals.dart';
 
+/// A small button inside a field at its right edge (the date in a search).
+class AppFieldAction extends StatelessWidget {
+  const AppFieldAction({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  /// Something is chosen there.
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Tooltip(
+      message: tooltip,
+      child: AppInk(
+        onTap: onPressed,
+        circle: true,
+        child: Padding(
+          padding: EdgeInsets.all(t.touch ? 9 : 5),
+          child: Icon(icon, size: t.touch ? 20 : 17, color: active ? t.colors.accent : t.colors.textMuted),
+        ),
+      ),
+    );
+  }
+}
+
 /// A single-line input field with a caption and error text. `password: true`:
 /// characters are hidden, with a "show" button on the right.
 class AppTextField extends StatefulWidget {
@@ -38,6 +72,7 @@ class AppTextField extends StatefulWidget {
     this.onPaste,
     this.selectionBar,
     this.maxLength,
+    this.actions = const [],
   });
 
   final TextEditingController? controller;
@@ -86,6 +121,9 @@ class AppTextField extends StatefulWidget {
 
   /// No more characters can be typed.
   final int? maxLength;
+
+  /// Buttons inside the field at the right edge.
+  final List<Widget> actions;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -248,7 +286,13 @@ class _AppTextFieldState extends State<AppTextField> {
                           ),
                         ),
                       )
-                    : null,
+                    : w.actions.isEmpty
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: w.actions),
+                      ),
+                suffixIconConstraints: w.actions.isEmpty ? null : const BoxConstraints(),
                 hintStyle: (w.round ? t.text.muted : t.text.body).copyWith(color: c.textFaint),
                 filled: !w.bare,
                 fillColor: w.fill ?? c.surfaceRaised,

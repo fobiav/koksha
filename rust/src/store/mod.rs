@@ -110,6 +110,10 @@ ALTER TABLE rooms ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
     r#"
 CREATE TABLE dismissed (n INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE);
 "#,
+    // 5: messages of all chats by time, for the search.
+    r#"
+CREATE INDEX events_by_time ON events(origin_ts) WHERE kind = 'message';
+"#,
 ];
 
 pub struct Store {

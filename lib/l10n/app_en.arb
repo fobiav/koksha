@@ -1565,6 +1565,7 @@
   "sideSaved": "Saved messages",
   "sideSearchChats": "Chats",
   "sideSearchPeople": "People",
+  "sideSearchMessages": "Messages",
   "sideSearchNothing": "Nothing found",
   "inviteFriendText": "Send the link to a friend: they sign up with it and appear in your contacts right away. If they already have an account, the link simply adds you to each other.",
   "inviteFriendMessage": "Write to me in Koksha: {link}",
@@ -1677,6 +1678,8 @@
   "callNobody": "Nobody is here right now",
   "callJoinAction": "Join",
   "voiceConnected": "Voice connected",
+  "voiceElsewhere": "You are in a call on another device",
+  "voiceMoveHere": "Join from this device",
   "voiceIn": "Call: {name}",
   "@voiceIn": {
     "placeholders": {

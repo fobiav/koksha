@@ -1,6 +1,7 @@
 // Sticker picture, the emoji and sticker panel above the message field, pack
 // windows.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -13,8 +14,8 @@ import '../../../core/messaging/messaging.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
+import '../state/sticker_files.dart';
 import '../state/stickers_state.dart';
-import 'attachment_view.dart';
 import 'sticker_maker.dart';
 
 void _sendSticker(WidgetRef ref, String roomId, StickerPackRef saved, Sticker s) {
@@ -25,7 +26,7 @@ void _sendSticker(WidgetRef ref, String roomId, StickerPackRef saved, Sticker s)
 
 /// A sticker picture (the file is decrypted to the cache when first shown).
 class StickerImage extends ConsumerStatefulWidget {
-  const StickerImage({super.key, required this.file, this.size = 72, this.onGone});
+  const StickerImage({super.key, required this.file, this.size = stickerPanelSize, this.onGone});
 
   final Attachment file;
   final double size;
@@ -38,7 +39,9 @@ class StickerImage extends ConsumerStatefulWidget {
 }
 
 class _StickerImageState extends ConsumerState<StickerImage> {
-  late Future<File> _file;
+  StreamSubscription<File>? _sub;
+  File? _file;
+  bool _failed = false;
 
   /// The size in pixels of the screen for which the file is prepared.
   int _pixels = 0;
@@ -46,50 +49,60 @@ class _StickerImageState extends ConsumerState<StickerImage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final pixels = (widget.size * MediaQuery.devicePixelRatioOf(context)).round();
-    if (pixels != _pixels) _load(pixels);
+    _load();
   }
 
   @override
   void didUpdateWidget(StickerImage old) {
     super.didUpdateWidget(old);
-    if (old.file.uri != widget.file.uri || old.size != widget.size) {
-      _load((widget.size * MediaQuery.devicePixelRatioOf(context)).round());
+    if (old.file.uri != widget.file.uri) {
+      _file = null;
+      _load(again: true);
+    } else if (old.size != widget.size) {
+      _load();
     }
   }
 
-  void _load(int pixels) {
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  void _load({bool again = false}) {
+    final pixels = (widget.size * MediaQuery.devicePixelRatioOf(context)).round();
+    if (pixels == _pixels && !again) return;
     _pixels = pixels;
-    final file = widget.file;
-    _file = stickerFile(ref, file, pixels);
-    if (widget.onGone == null) return;
-    _file.then<void>(
-      (_) {},
-      onError: (Object e) {
-        final gone = e is CoreError && e.apiCode == ErrorCode.notFound;
-        if (gone && mounted && widget.file.uri == file.uri) widget.onGone?.call();
-      },
-    );
+    _failed = false;
+    _sub?.cancel();
+    _sub = ref
+        .read(stickerFilesProvider)
+        .view(widget.file, pixels)
+        .listen(
+          (file) => setState(() => _file = file),
+          onError: (Object e) {
+            setState(() => _failed = true);
+            if (e is CoreError && e.apiCode == ErrorCode.notFound) widget.onGone?.call();
+          },
+        );
   }
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: widget.size,
-    child: FutureBuilder<File>(
-      future: _file,
-      builder: (_, s) => switch (s) {
-        // An animated Telegram sticker: Lottie in gzip.
-        AsyncSnapshot(:final data?) when widget.file.mime == 'application/x-tgsticker' => Lottie.file(
-          data,
-          decoder: LottieComposition.decodeGZip,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
-        ),
-        AsyncSnapshot(:final data?) => Image.file(data, fit: BoxFit.contain),
-        AsyncSnapshot(hasError: true) => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
-        _ => const Center(child: AppSpinner()),
-      },
-    ),
+    child: switch (_file) {
+      // An animated Telegram sticker: Lottie in gzip.
+      final file? when widget.file.mime == 'application/x-tgsticker' => Lottie.file(
+        file,
+        decoder: LottieComposition.decodeGZip,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
+      ),
+      // The first frame stays until the moving picture is decoded.
+      final file? => Image.file(file, fit: BoxFit.contain, gaplessPlayback: true),
+      null when _failed => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
+      null => const Center(child: AppSpinner()),
+    },
   );
 }
 

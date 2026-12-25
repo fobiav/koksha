@@ -2750,6 +2750,9 @@ class L10nFr extends L10n {
   String get sideSearchPeople => 'Personnes';
 
   @override
+  String get sideSearchMessages => 'Messages';
+
+  @override
   String get sideSearchNothing => 'Rien trouvé';
 
   @override
@@ -2887,6 +2890,12 @@ class L10nFr extends L10n {
 
   @override
   String get voiceConnected => 'Voix connectée';
+
+  @override
+  String get voiceElsewhere => 'Vous êtes en appel sur un autre appareil';
+
+  @override
+  String get voiceMoveHere => 'Rejoindre depuis cet appareil';
 
   @override
   String voiceIn(String name) {

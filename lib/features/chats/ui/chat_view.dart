@@ -186,11 +186,15 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
     if (timeline case AsyncData(:final value)) _findFirstNew(room, value.items);
     final peek = !solo && ref.watch(peekRoomProvider) == widget.roomId;
-    ref.listen(jumpProvider(widget.roomId), (_, next) {
-      if (next == null) return;
-      ref.read(jumpProvider(widget.roomId).notifier).done();
-      _jumpTo(next);
-    });
+    // A chat opened by a found message has the request before it has the timeline.
+    if (ref.watch(jumpProvider(widget.roomId)) != null && timeline.hasValue) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final id = mounted ? ref.read(jumpProvider(widget.roomId)) : null;
+        if (id == null) return;
+        ref.read(jumpProvider(widget.roomId).notifier).done();
+        _jumpTo(id);
+      });
+    }
     final channel = room?.kind == RoomKind.channel;
     final parentId = room?.channel?.parent;
     final parentTitle = parentId == null ? null : ref.watch(clientProvider)?.room(roomId: parentId)?.title;

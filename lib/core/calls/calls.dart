@@ -78,6 +78,13 @@ class KnownCalls extends Notifier<Map<String, CallInfo>> {
 
 final knownCallsProvider = NotifierProvider<KnownCalls, Map<String, CallInfo>>(KnownCalls.new);
 
+/// The call this account is in from another device, while this one is in none.
+final elsewhereCallProvider = Provider<CallInfo?>((ref) {
+  if (ref.watch(activeCallProvider) != null) return null;
+  final me = ref.watch(clientProvider)?.me();
+  return ref.watch(knownCallsProvider).values.where((c) => c.members.any((m) => m.user == me && !m.me)).firstOrNull;
+});
+
 /// Calls that no longer ring (by `call_id`): declined here, or I have already
 /// been in them from any device.
 class SilentCalls extends Notifier<Set<String>> {
@@ -377,6 +384,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// The join that is going on.
   Object? _joining;
 
+  /// When this device joined: coming back after a break does not change it.
+  int _joinedAt = 0;
+
   /// Someone besides me has been in the call: ringing is no longer needed.
   bool _met = false;
 
@@ -384,6 +394,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   ActiveCall? build() {
     ref.watch(clientProvider);
     listenUpdates(ref, (u) => u.roomId == state?.roomId, _onUpdate);
+    ref.listen(knownCallsProvider, (_, calls) => _yield(calls.values));
     // Microphone processing was changed in settings during a call: apply at
     // once.
     ref.listen(settingsProvider, (_, _) {
@@ -461,6 +472,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     appLog.add('Call', 'joining');
     await _leaving;
     if (state != null) return;
+    // What the last start of the app has left there: the server would keep its old time of joining.
+    if (ref.read(knownCallsProvider)[roomId]?.members.any((m) => m.me) ?? false) {
+      await c.leaveCall(roomId: roomId).catchError((Object _) {});
+    }
     final clock = Stopwatch()..start();
     final attempt = _open(roomId);
     final JoinedCall joined;
@@ -472,6 +487,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     }
     final answered = clock.elapsedMilliseconds;
     ref.read(silentCallsProvider.notifier).add(joined.call.callId);
+    _joinedAt = joined.call.members.where((m) => m.me).firstOrNull?.joinedAt ?? 0;
     final alone = joined.call.members.length == 1;
     _key = alone ? _newKey() : null;
     _keyIndex = 0;
@@ -589,6 +605,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       while (!over()) {
         await _dropEngine();
         if (clock.elapsed > comeBackLimit) return await leave();
+        if (await _movedAway(before.roomId)) return over() ? null : await leave();
         final attempt = _open(before.roomId);
         try {
           final joined = await attempt.joined;
@@ -835,6 +852,27 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   Future<void> decline(CallInfo call) async {
     ref.read(silentCallsProvider.notifier).add(call.callId);
     await _client?.declineCall(roomId: call.roomId, callId: call.callId);
+  }
+
+  /// An account is in one call at a time: the device that joined last stays, the others leave.
+  bool _yield(Iterable<CallInfo> calls) {
+    final me = _client?.me();
+    if (state == null || !calls.any((c) => c.members.any((m) => m.user == me && !m.me && m.joinedAt > _joinedAt))) {
+      return false;
+    }
+    appLog.add('Call', 'joined from another device');
+    unawaited(leave());
+    return true;
+  }
+
+  /// While there was no connection the account may have joined from another device.
+  Future<bool> _movedAway(String roomId) async {
+    try {
+      final now = await _client?.call(roomId: roomId);
+      return now != null && _yield([now]);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Hang up.
@@ -1085,6 +1123,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       final now = await _client?.call(roomId: s.roomId);
       if (now != null && now.callId == s.call.callId) {
         if (now.members.any((m) => m.me)) return;
+        if (_yield([now])) return;
         if (state?.call.callId != now.callId || _engine?.disconnected != false) return;
         final again = await _client?.joinCall(roomId: s.roomId);
         if (again != null && again.call.callId == state?.call.callId) {
