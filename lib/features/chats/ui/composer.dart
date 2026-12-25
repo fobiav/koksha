@@ -107,6 +107,7 @@ class _ComposerState extends ConsumerState<Composer> {
   }
 
   void _onChanged(String v) {
+    ref.read(untouchedRoomProvider.notifier).touch();
     if (v.isEmpty) {
       _setTyping(false);
       return;

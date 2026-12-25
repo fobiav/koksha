@@ -111,6 +111,7 @@ class _YoutubeCardState extends ConsumerState<YoutubeCard> with AutomaticKeepAli
         message: l.audioPlay,
         child: AppInk(
           onTap: _play,
+          light: false,
           borderRadius: BorderRadius.circular(t.radii.m),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(t.radii.m),

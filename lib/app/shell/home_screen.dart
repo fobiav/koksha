@@ -5,6 +5,7 @@ import '../../core/messaging/messaging.dart';
 import '../../core/messaging/secret.dart';
 import '../../core/settings/settings_store.dart';
 import '../../features/calls/ui/floating_stream.dart';
+import '../../features/chats/state/chats_state.dart';
 import '../../features/chats/ui/chat_view.dart';
 import '../../features/chats/ui/secret_chat.dart';
 import '../../features/contacts/state/birthdays.dart';
@@ -38,6 +39,13 @@ class HomeScreen extends ConsumerWidget {
       };
       ref.read(navigationProvider.notifier).open(tab);
     });
+    // Another tab: back to where the person was in it. A narrow window shows the
+    // list first.
+    ref.listen(sidebarTabProvider, (_, tab) {
+      if (MediaQuery.sizeOf(context).width < _narrow) return;
+      ref.read(lastRoomsProvider.notifier).comeBack(servers: tab == AppSection.spaces);
+    });
+    ref.watch(lastRoomsProvider);
     // A server invite from the link that opened the app.
     ref.listen(pendingSpaceInviteProvider, (_, next) {
       if (next == null) return;

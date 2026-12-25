@@ -105,6 +105,37 @@ void main() {
     expect(client.calls, containsAll(['move !b@example.org 0', 'move !a@example.org 1']));
   });
 
+  testWidgets('another tab brings back the place in it, unread stays until a press', (tester) async {
+    final client = FakeClient()
+      ..spaceList = [_friends()]
+      ..roomList = [_room('!g@example.org', RoomKind.group, 'Family', unread: 1), ..._friends().channels]
+      ..timelines = {
+        '!a@example.org': [message(r'$1', 'anna@example.org', 'hi all')],
+        '!g@example.org': [message(r'$2', 'anna@example.org', 'dinner at seven')],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Family'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains(r'read $2'));
+    client.calls.clear();
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+    await _open(tester);
+    expect(find.text('hi all'), findsOneWidget);
+    await tester.tap(find.text('Chats'));
+    await tester.pumpAndSettle();
+    expect(find.text('dinner at seven'), findsOneWidget);
+    expect(client.calls.where((c) => c.startsWith(r'read $2')), isEmpty);
+    await tester.tap(find.text('dinner at seven'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains(r'read $2'));
+    client.calls.clear();
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+    expect(find.text('hi all'), findsOneWidget);
+    expect(client.calls.where((c) => c.startsWith('read ')), isEmpty);
+  });
+
   testWidgets('invite: a message to a contact, the link and a new link', (tester) async {
     final client = FakeClient()
       ..spaceList = [_friends()]

@@ -363,8 +363,8 @@ class MessageTile extends ConsumerWidget {
               titleColor: item.mine && !flat ? null : t.colors.link,
             ),
           if (item.sticker case final st?)
-            AppHover(
-              borderRadius: BorderRadius.circular(t.radii.m),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
               child: GestureDetector(
                 onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
                 child: Tooltip(

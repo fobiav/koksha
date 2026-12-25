@@ -154,6 +154,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
   void _markRead(RoomItem? room, List<TimelineItem> items) {
     final last = items.where((i) => i.state == SendState.sent).lastOrNull;
     if (ref.read(peekRoomProvider) == widget.roomId) return;
+    if (!widget.solo && ref.read(untouchedRoomProvider) == widget.roomId) return;
     if (room == null || room.unread == 0 || last == null || last.id == _readUpTo) return;
     _readUpTo = last.id;
     ref.read(clientProvider)?.markRead(roomId: widget.roomId, eventId: last.id).ignore();
@@ -232,7 +233,12 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final selecting = ref.watch(messageSelectionProvider(widget.roomId).select((s) => s.isNotEmpty));
     // A call above the messages: the bar goes under it, next to them.
     final underCall = !solo && (voice || inCall || ongoing != null);
-    final chat = _chat(context, room, timeline, selectionBar: selecting && underCall);
+    // Rebuilt after the first press: the messages are read then.
+    final untouched = !solo && ref.watch(untouchedRoomProvider) == widget.roomId;
+    final chat = Listener(
+      onPointerDown: untouched ? (_) => ref.read(untouchedRoomProvider.notifier).touch() : null,
+      child: _chat(context, room, timeline, selectionBar: selecting && underCall),
+    );
     final searching = ref.watch(chatSearchProvider(widget.roomId).select((s) => s != null));
     ref.listen(chatSearchProvider(widget.roomId).select((s) => s?.asked), (_, asked) {
       // The chat is hidden by the call: it must be seen.

@@ -114,6 +114,7 @@ class AppInk extends StatelessWidget {
     this.onSecondaryTapUp,
     this.onHover,
     this.onHighlightChanged,
+    this.light = true,
   });
 
   final VoidCallback? onTap;
@@ -126,6 +127,9 @@ class AppInk extends StatelessWidget {
   final ValueChanged<bool>? onHover;
   final ValueChanged<bool>? onHighlightChanged;
 
+  /// `false`: a picture or a video, seen as it is under the mouse too.
+  final bool light;
+
   @override
   Widget build(BuildContext context) => InkWell(
     borderRadius: borderRadius,
@@ -137,6 +141,12 @@ class AppInk extends StatelessWidget {
     onSecondaryTapUp: onSecondaryTapUp,
     onHover: onHover,
     onHighlightChanged: onHighlightChanged,
-    child: AppHover(enabled: onTap != null, borderRadius: borderRadius, circle: circle, tint: tint, child: child),
+    child: AppHover(
+      enabled: onTap != null && light,
+      borderRadius: borderRadius,
+      circle: circle,
+      tint: tint,
+      child: child,
+    ),
   );
 }

@@ -220,7 +220,9 @@ class _SidebarState extends ConsumerState<Sidebar> {
                   : const RoomList(),
             ),
             const AppThemeSpot(AppThemePart.panel, child: _CallStatus()),
-            if (tab == AppSection.spaces && !searching) const AppThemeSpot(AppThemePart.panel, child: _UserPanel()),
+            // In a call the microphone and the sound are at hand in both tabs.
+            if (tab == AppSection.spaces && !searching || ref.watch(activeCallProvider.select((c) => c != null)))
+              const AppThemeSpot(AppThemePart.panel, child: _UserPanel()),
           ],
         ),
       ),
@@ -404,7 +406,7 @@ class _CallElsewhere extends ConsumerWidget {
   }
 }
 
-/// Bottom of the "Servers" tab: me, my status, microphone, sound and settings.
+/// Bottom of the "Servers" tab and of any tab in a call: me, my status, microphone, sound and settings.
 class _UserPanel extends ConsumerWidget {
   const _UserPanel();
 
