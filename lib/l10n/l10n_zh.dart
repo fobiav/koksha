@@ -3189,6 +3189,21 @@ class L10nZh extends L10n {
   String get screenSoundOnlyMine => '你正在仅共享声音';
 
   @override
+  String get streamSlowMine => '你的网速不足以流畅观看共享';
+
+  @override
+  String get streamSlowSharer => '共享者的网络跟不上';
+
+  @override
+  String get streamSlowComputer => '共享者的电脑跟不上';
+
+  @override
+  String get streamSlowMyComputer => '你的电脑跟不上';
+
+  @override
+  String get streamSlowViewer => '已降低画质：有观看者网速较慢';
+
+  @override
   String get screenVideoOffByMe => '你已关闭共享的画面';
 
   @override

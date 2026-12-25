@@ -168,6 +168,23 @@ class FakeEngine implements CallEngine {
 
   bool screenCursor = true;
 
+  int? speed;
+  String? limitedBy;
+  final arrivals = <String, ScreenArrival>{};
+  final limits = <int>[];
+
+  @override
+  int? get screenSpeed => speed;
+
+  @override
+  Future<void> limitScreen(int kbps) async => limits.add(kbps);
+
+  @override
+  Future<String?> screenLimitedBy() async => limitedBy;
+
+  @override
+  Future<ScreenArrival?> screenArrival(String identity) async => arrivals[identity];
+
   @override
   Future<void> setScreenCursor(bool shown) async => screenCursor = shown;
 

@@ -3309,6 +3309,24 @@ class L10nFr extends L10n {
   String get screenSoundOnlyMine => 'Vous partagez seulement le son';
 
   @override
+  String get streamSlowMine => 'Votre connexion est trop lente pour ce partage';
+
+  @override
+  String get streamSlowSharer =>
+      'La connexion de la personne qui partage ne suit pas';
+
+  @override
+  String get streamSlowComputer =>
+      'L\'ordinateur de la personne qui partage ne suit pas';
+
+  @override
+  String get streamSlowMyComputer => 'Votre ordinateur ne suit pas';
+
+  @override
+  String get streamSlowViewer =>
+      'Qualité réduite : un spectateur a une connexion lente';
+
+  @override
   String get screenVideoOffByMe => 'Vous avez coupé l\'image du partage';
 
   @override

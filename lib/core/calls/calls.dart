@@ -42,6 +42,7 @@ export 'remote_control.dart';
 export 'screen_overlay.dart'
     show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider, screenTextProvider;
 export 'self_audio.dart';
+export 'stream_flow.dart';
 export 'stream_sounds.dart';
 
 /// The encoder of the video card (H.264), `null` when streams are compressed by
@@ -598,9 +599,18 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final link = '${s.path}, ping ${s.ping} ms, loss ${s.loss?.toStringAsFixed(1)} %';
     if (s.videoOut case final v?) {
       final card = isWindows && v.codec == 'H264' ? bridge.videoEncoderState() : '';
-      appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s ($link)${card.isEmpty ? '' : '; $card'}');
+      appLog.add(
+        'Stream',
+        'sending $v, ${s.sendKbps} kbit/s of ${s.room ?? '?'} ($link)${card.isEmpty ? '' : '; $card'}',
+      );
     }
-    if (s.videoIn case final v?) appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s ($link)');
+    if (s.videoIn case final v?) {
+      final sound = [
+        for (final MapEntry(:key, :value) in s.sound.entries)
+          if (value >= 1) '$key ${value.round()}',
+      ].join(', ');
+      appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s ($link)${sound.isEmpty ? '' : '; sound: $sound'}');
+    }
   }
 
   bool _comingBack = false;

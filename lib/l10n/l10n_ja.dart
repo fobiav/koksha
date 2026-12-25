@@ -3214,6 +3214,21 @@ class L10nJa extends L10n {
   String get screenSoundOnlyMine => '音声のみ共有しています';
 
   @override
+  String get streamSlowMine => 'この共有には回線速度が足りません';
+
+  @override
+  String get streamSlowSharer => '共有している人の回線が追いついていません';
+
+  @override
+  String get streamSlowComputer => '共有している人のパソコンが追いついていません';
+
+  @override
+  String get streamSlowMyComputer => 'パソコンの処理が追いついていません';
+
+  @override
+  String get streamSlowViewer => '画質を下げています：視聴者の回線が遅いため';
+
+  @override
   String get screenVideoOffByMe => 'この共有の映像をオフにしています';
 
   @override

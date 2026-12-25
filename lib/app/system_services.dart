@@ -91,6 +91,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(drawHotkeysProvider);
     ref.watch(controlPanelProvider);
     ref.watch(streamSoundsProvider);
+    ref.watch(streamFlowProvider);
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _touch(),

@@ -9,9 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'platform.dart';
 import 'windows/native_windows.dart' show mainWindow;
 
-/// Windows: asks the system whether the main window has the focus. `null`: there is nobody to ask.
+/// Windows: asks the system whether the main window is in front. A hidden window can have the focus
+/// too: one that is opened in the tray gets it like any other. `null`: there is nobody to ask.
 final windowFocusProvider = Provider<bool Function()?>(
-  (_) => Platform.isWindows ? () => mainWindow()?.isFocused ?? false : null,
+  (_) => Platform.isWindows
+      ? () => switch (mainWindow()) {
+          final window? => window.isVisible && window.isFocused,
+          null => false,
+        }
+      : null,
 );
 
 /// The app window is in front (focused and not minimised).

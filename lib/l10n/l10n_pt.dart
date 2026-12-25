@@ -3292,6 +3292,25 @@ class L10nPt extends L10n {
   String get screenSoundOnlyMine => 'Você está compartilhando só som';
 
   @override
+  String get streamSlowMine =>
+      'Sua internet é lenta demais para esta transmissão';
+
+  @override
+  String get streamSlowSharer =>
+      'A internet de quem compartilha não está dando conta';
+
+  @override
+  String get streamSlowComputer =>
+      'O computador de quem compartilha não está dando conta';
+
+  @override
+  String get streamSlowMyComputer => 'Seu computador não está dando conta';
+
+  @override
+  String get streamSlowViewer =>
+      'Qualidade reduzida: um espectador tem internet lenta';
+
+  @override
   String get screenVideoOffByMe => 'Você desligou a imagem da transmissão';
 
   @override

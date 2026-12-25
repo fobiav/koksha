@@ -284,6 +284,9 @@ class LiveKitEngine implements CallEngine {
           unawaited(_fitScreen(screen.track).whenComplete(_reapplyCursor));
         }
       })
+      ..on<lk.LocalTrackPublishedEvent>((e) {
+        if (e.publication.track?.sender case final sender?) _changeable(sender);
+      })
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
       ..on<lk.TrackSubscribedEvent>((e) => unawaited(_applyVolume(e.participant)))
       ..on<lk.DataReceivedEvent>((e) {
@@ -965,21 +968,116 @@ class LiveKitEngine implements CallEngine {
       },
       null => null,
     };
-    _screenScale = area == null ? 1.0 : math.max(1.0, math.max(area.width / q.width, area.height / q.height));
+    _screenLimit = null;
+    _screenScale = area == null ? 1.0 : _scaleOf(area, q);
     await _fitScreen(video);
+  }
+
+  static double _scaleOf(Size area, ScreenQuality q) =>
+      math.max(1.0, math.max(area.width / q.width, area.height / q.height));
+
+  /// A shared window can be resized, and not everywhere the size is known before the first picture.
+  Future<void> _followSize(lk.Track screen, StatEntry sent) async {
+    final q = _shared?.$2.quality;
+    final w = sent.number('frameWidth'), h = sent.number('frameHeight');
+    // On a phone the picture turns together with it, the scale stays.
+    if (q == null || isAndroid || w == null || h == null || w <= 0 || h <= 0) return;
+    final scale = _scaleOf(Size(w, h) * _screenScale, q);
+    // A picture that WebRTC itself made smaller says nothing about the source.
+    if (scale < _screenScale && sent.text('qualityLimitationReason') != 'none') return;
+    if ((scale - _screenScale).abs() < 0.02 * _screenScale) return;
+    _screenScale = scale;
+    await _fitScreen(screen);
   }
 
   double _screenScale = 1;
 
-  /// LiveKit does not know the scale and loses it when it publishes the stream anew after a break.
+  /// See [limitScreen]; `null`: as chosen.
+  int? _screenLimit;
+
+  @override
+  int? get screenSpeed {
+    final options = _shared?.$2;
+    return options == null || options.mode == ScreenMode.sound ? null : options.quality.bitrate ~/ 1000;
+  }
+
+  lk.Track? get _ownScreen => switch (_room?.localParticipant) {
+    final me? => _publication(me, lk.TrackSource.screenShareVideo)?.track,
+    null => null,
+  };
+
+  @override
+  Future<void> limitScreen(int kbps) {
+    _screenLimit = kbps;
+    return _fitScreen(_ownScreen);
+  }
+
+  @override
+  Future<String?> screenLimitedBy() async {
+    final track = _ownScreen;
+    if (track == null) return null;
+    String? why;
+    double? room;
+    for (final e in await _reports(track, local: true)) {
+      if (e.type == 'outbound-rtp') {
+        why = e.text('qualityLimitationReason') ?? why;
+        await _followSize(track, e);
+      }
+      if (e.type == 'candidate-pair') room = e.number('availableOutgoingBitrate') ?? room;
+    }
+    // WebRTC also says so when the chosen speed itself is small for the size of the picture.
+    if (why == 'bandwidth' && (room ?? 0) > 0.8 * 1000 * (_screenLimit ?? screenSpeed ?? 0)) return null;
+    return why == 'none' ? null : why;
+  }
+
+  @override
+  Future<ScreenArrival?> screenArrival(String identity) async {
+    final p = _participant(identity);
+    final track = p == null ? null : _publication(p, lk.TrackSource.screenShareVideo)?.track;
+    if (track == null) return null;
+    ScreenArrival? found;
+    int? ping;
+    for (final e in await _reports(track, local: false)) {
+      int whole(String key) => (e.number(key) ?? 0).round();
+      if (e.type == 'inbound-rtp') {
+        found = ScreenArrival(
+          id: e.id,
+          packets: whole('packetsReceived'),
+          lost: whole('packetsLost'),
+          bytes: whole('bytesReceived'),
+        );
+      } else if (e.type == 'candidate-pair' && e.text('state') == 'succeeded' && e.text('nominated') != 'false') {
+        if (e.number('currentRoundTripTime') case final t?) ping = (t * 1000).round();
+      }
+    }
+    return found == null
+        ? null
+        : ScreenArrival(id: found.id, packets: found.packets, lost: found.lost, bytes: found.bytes, ping: ping);
+  }
+
+  /// The size and the speed. LiveKit does not know the scale and loses it when it publishes the stream anew after a break.
   Future<void> _fitScreen(lk.Track? video) async {
     final sender = video?.sender;
-    if (_screenScale <= 1 || sender == null) return;
-    final params = sender.parameters;
+    if (sender == null) return;
+    final params = _changeable(sender);
     for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
       e.scaleResolutionDownBy = _screenScale;
+      if ((_screenLimit ?? screenSpeed) case final kbps?) e.maxBitrate = kbps * 1000;
     }
-    await sender.setParameters(params);
+    if (!await sender.setParameters(params)) appLog.add('Stream', 'the size and the speed are refused');
+  }
+
+  /// The plugin remembers what a sender was like before the connection was agreed on, without the
+  /// numbers of its streams, and sends that back with every change. WebRTC takes it for an attempt
+  /// to change the numbers and refuses everything: the size, the speed, the pause of a stream that
+  /// nobody watches. LiveKit changes the same object, so one cleaning helps it too.
+  static rtc.RTCRtpParameters _changeable(rtc.RTCRtpSender sender) {
+    final params = sender.parameters;
+    for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
+      e.ssrc = null;
+      if (e.scalabilityMode?.isEmpty ?? false) e.scalabilityMode = null;
+    }
+    return params;
   }
 
   @override

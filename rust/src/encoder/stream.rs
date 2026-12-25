@@ -100,6 +100,9 @@ pub struct Rate {
     since: f64,
     frames: u32,
     bytes: usize,
+    /// When the last frame came out, and the usual pause between the last few.
+    last: f64,
+    pause: f64,
 }
 
 impl Rate {
@@ -116,6 +119,8 @@ impl Rate {
             since: 0.0,
             frames: 0,
             bytes: 0,
+            last: 0.0,
+            pause: 1.0 / nominal,
         }
     }
 
@@ -127,6 +132,8 @@ impl Rate {
     pub fn count(&mut self, now: f64, bytes: usize) {
         self.frames += 1;
         self.bytes += bytes;
+        self.pause = (self.pause + (now - self.last).max(0.0)) / 2.0;
+        self.last = now;
         let passed = now - self.since;
         if passed < Self::WINDOW {
             return;
@@ -143,7 +150,10 @@ impl Rate {
 
     /// Bits per second to ask for.
     pub fn ask(&self) -> u32 {
-        let slower = (self.nominal / self.fps).clamp(1.0, 3.0);
+        // When a still picture starts to move, frames come often at once, and with the pieces of the
+        // rare ones they would flood the network before the window ends.
+        let fps = self.fps.max(1.0 / self.pause.max(0.001));
+        let slower = (self.nominal / fps).clamp(1.0, 3.0);
         (self.target * slower * self.correction).max(50_000.0) as u32
     }
 }
@@ -228,5 +238,23 @@ mod tests {
     fn an_encoder_that_gives_too_much_is_asked_for_less() {
         let sent = settle(&mut Rate::new(8_000_000, 60.0), 30.0, 2.0);
         assert!(sent < 9.6e6, "{sent}");
+    }
+
+    #[test]
+    fn a_still_picture_that_starts_to_move_does_not_flood_the_network() {
+        let mut rate = Rate::new(8_000_000, 60.0);
+        let mut now = 0.0;
+        for _ in 0..30 {
+            now += 0.2;
+            rate.count(now, rate.ask() as usize / 60 / 8);
+        }
+        let mut sent = 0.0;
+        for _ in 0..30 {
+            now += 1.0 / 60.0;
+            let bytes = rate.ask() as usize / 60 / 8;
+            rate.count(now, bytes);
+            sent += bytes as f64 * 8.0;
+        }
+        assert!(sent < 5.2e6, "in half a second {sent}");
     }
 }

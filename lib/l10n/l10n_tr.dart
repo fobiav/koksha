@@ -3284,6 +3284,22 @@ class L10nTr extends L10n {
   String get screenSoundOnlyMine => 'Yalnızca ses paylaşıyorsun';
 
   @override
+  String get streamSlowMine => 'İnternetin bu paylaşım için yavaş';
+
+  @override
+  String get streamSlowSharer => 'Paylaşan kişinin interneti yetişemiyor';
+
+  @override
+  String get streamSlowComputer => 'Paylaşan kişinin bilgisayarı yetişemiyor';
+
+  @override
+  String get streamSlowMyComputer => 'Bilgisayarın yetişemiyor';
+
+  @override
+  String get streamSlowViewer =>
+      'Kalite düşürüldü: bir izleyicinin interneti yavaş';
+
+  @override
   String get screenVideoOffByMe => 'Paylaşımın görüntüsünü kapattın';
 
   @override

@@ -1430,6 +1430,75 @@ void main() {
     expect(engine.screenCursor, isTrue);
   });
 
+  test('a stream that does not fit into the network of its viewer', () {
+    ScreenArrival at(int packets, int lost, int kbytes, int ping, {String id = 'a'}) =>
+        ScreenArrival(id: id, packets: packets, lost: lost, bytes: kbytes * 1000, ping: ping);
+    const second = Duration(seconds: 1);
+    final watch = ArrivalWatch();
+    expect(watch.tight(at(100, 0, 100, 20), second), isNull, reason: 'nothing to compare with');
+    expect(watch.tight(at(200, 2, 200, 40), second), isNull, reason: 'a flaw is not a trouble');
+    expect(watch.tight(at(290, 12, 300, 40), second), 800, reason: 'lost for good');
+    expect(watch.tight(at(390, 12, 400, 300), second), 800, reason: 'waits on the way');
+    expect(watch.tight(at(490, 12, 500, 30), second), isNull);
+    expect(watch.tight(at(10, 9, 1, 30, id: 'b'), second), isNull, reason: 'another stream');
+  });
+
+  test('the speed follows the slowest viewer and returns by itself', () {
+    Duration s(double v) => Duration(milliseconds: (v * 1000).round());
+    final limit = FlowLimit(8000);
+    expect(limit.grow(s(1)), isFalse);
+    expect(limit.tight(4000, s(10)), isTrue);
+    expect(limit.now, 4000, reason: 'not lower than a half at once');
+    expect(limit.tight(3000, s(10.5)), isFalse, reason: 'still about the old speed');
+    expect(limit.tight(3000, s(12)), isTrue);
+    expect(limit.now, 2400);
+    expect(limit.tight(10, s(14)), isTrue);
+    expect(limit.tight(10, s(16)), isFalse);
+    expect(limit.now, 1600, reason: 'one viewer does not spoil the picture for all completely');
+    expect(limit.grow(s(17)), isFalse);
+    var t = 20;
+    while (limit.limited && t < 100) {
+      limit.grow(s((t++).toDouble()));
+    }
+    expect(t, lessThan(50));
+    expect(limit.now, 8000);
+  });
+
+  test('viewers and the sharer tell each other about a slow stream', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    c.listen(streamFlowProvider, (_, _) {});
+    engine
+      ..speed = 8000
+      ..people = [
+        const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+        const EngineParticipant(identity: '$bob|B', screenOn: true),
+      ];
+    engine.watched['$bob|B'] = ScreenWatch.full;
+    engine.changesForTest();
+    await flush();
+    engine.receive('$bob|B', flowTopic, seal({'t': 'tight', 'to': 'someone', 'kbps': 100}));
+    await flush();
+    expect(engine.limits, isEmpty);
+    engine.receive('$bob|B', flowTopic, seal({'t': 'tight', 'to': '$me|A', 'kbps': 6000}));
+    engine.receive('$bob|B', flowTopic, seal({'t': 'state', 'why': 'computer'}));
+    await flush();
+    expect(engine.limits, [4800]);
+    expect(c.read(streamFlowProvider), {'$bob|B': FlowTrouble.computer});
+
+    ScreenArrival arrival(int n, int lost) => ScreenArrival(id: 'v', packets: n, lost: lost, bytes: n * 1000, ping: 5);
+    engine.arrivals['$bob|B'] = arrival(100, 0);
+    await Future<void>.delayed(flowStep * 1.2);
+    engine.arrivals['$bob|B'] = arrival(150, 50);
+    await Future<void>.delayed(flowStep);
+    expect(c.read(streamFlowProvider), {'$me|A': FlowTrouble.viewer, '$bob|B': FlowTrouble.mine});
+    final said = [
+      for (final (topic, m) in engine.sent)
+        if (topic == flowTopic) decode(m),
+    ];
+    expect(said, contains(equals({'t': 'state', 'why': 'viewer'})));
+    expect(said.last, containsPair('to', '$bob|B'));
+  });
+
   test('remote control: viewers see the cursor of the sharer until control ends', () async {
     final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
     c.listen(remoteCursorsProvider, (_, _) {});

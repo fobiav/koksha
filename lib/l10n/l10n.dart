@@ -5954,6 +5954,36 @@ abstract class L10n {
   /// **'You are sharing sound only'**
   String get screenSoundOnlyMine;
 
+  /// No description provided for @streamSlowMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your internet is too slow for this stream'**
+  String get streamSlowMine;
+
+  /// No description provided for @streamSlowSharer.
+  ///
+  /// In en, this message translates to:
+  /// **'The sharer\'s internet is not keeping up'**
+  String get streamSlowSharer;
+
+  /// No description provided for @streamSlowComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'The sharer\'s computer is not keeping up'**
+  String get streamSlowComputer;
+
+  /// No description provided for @streamSlowMyComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer is not keeping up'**
+  String get streamSlowMyComputer;
+
+  /// No description provided for @streamSlowViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower quality: a viewer\'s internet is slow'**
+  String get streamSlowViewer;
+
   /// No description provided for @screenVideoOffByMe.
   ///
   /// In en, this message translates to:

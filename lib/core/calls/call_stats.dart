@@ -15,6 +15,7 @@ class VideoStats {
     this.limitedBy = '',
     this.freezes = 0,
     this.work = const {},
+    this.counts = const {},
   });
 
   final int width;
@@ -36,6 +37,9 @@ class VideoStats {
   /// so many frames or packets.
   final Map<String, ({double time, double count})> work;
 
+  /// Events by name, totals: packets that got lost, frames that had to be sent or asked for anew.
+  final Map<String, double> counts;
+
   /// The same since [prev].
   VideoStats since(VideoStats? prev) => VideoStats(
     width: width,
@@ -53,6 +57,7 @@ class VideoStats {
           _ => now,
         },
     },
+    counts: _since(counts, prev?.counts),
   );
 
   @override
@@ -65,8 +70,19 @@ class VideoStats {
     if (freezes > 0) 'freezes: $freezes',
     for (final MapEntry(:key, value: w) in work.entries)
       if (w.count > 0) '$key ${(w.time * 1000 / w.count).toStringAsFixed(1)} ms',
+    for (final MapEntry(:key, :value) in counts.entries)
+      if (value > 0) '$key ${value.round()}',
   ].join(', ');
 }
+
+/// What has been added to the totals since [prev]; a total that became smaller was started anew.
+Map<String, double> _since(Map<String, double> now, Map<String, double>? prev) => {
+  for (final MapEntry(:key, :value) in now.entries)
+    key: switch (prev?[key]) {
+      final was? when was <= value => value - was,
+      _ => value,
+    },
+};
 
 class CallStats {
   const CallStats({
@@ -80,6 +96,8 @@ class CallStats {
     this.videoOut,
     this.videoIn,
     this.quality = LinkQuality.unknown,
+    this.sound = const {},
+    this.room,
     this.bytesSent = 0,
     this.bytesReceived = 0,
   });
@@ -104,6 +122,13 @@ class CallStats {
   final VideoStats? videoIn;
   final LinkQuality quality;
 
+  /// The sound that comes, in totals: packets lost, and the ms that had to be made up, squeezed or
+  /// stretched. This is what crackles.
+  final Map<String, double> sound;
+
+  /// How much the network lets me send, kbit/s.
+  final int? room;
+
   final int bytesSent;
   final int bytesReceived;
 
@@ -119,6 +144,8 @@ class CallStats {
     videoOut: videoOut?.since(prev.videoOut),
     videoIn: videoIn?.since(prev.videoIn),
     quality: quality,
+    sound: _since(sound, prev.sound),
+    room: room,
     bytesSent: bytesSent,
     bytesReceived: bytesReceived,
   );
@@ -148,6 +175,8 @@ class StatEntry {
 CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, LinkQuality quality) {
   double? pingOut, pingIn, lossOut, jitter;
   var sent = 0.0, received = 0.0, lost = 0.0, got = 0.0;
+  final sound = <String, double>{};
+  double? room;
   String? codec, path;
   VideoStats? videoOut, videoIn;
   VideoStats? video(StatEntry e, Map<String, StatEntry> all) {
@@ -173,6 +202,17 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
         ])
           if (e.number(time) case final t?) name: (time: t, count: e.number(count) ?? 0),
       },
+      counts: {
+        for (final (name, key) in const [
+          ('lost packets', 'packetsLost'),
+          ('sent again', 'retransmittedPacketsSent'),
+          ('asked again', 'nackCount'),
+          ('new pictures asked', 'pliCount'),
+          ('key frames', 'keyFramesEncoded'),
+          ('dropped frames', 'framesDropped'),
+        ])
+          name: ?e.number(key),
+      },
     );
   }
 
@@ -185,6 +225,7 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
           final rtt = e.number('currentRoundTripTime');
           if (rtt == null || e.text('state') != 'succeeded' || e.text('nominated') == 'false') continue;
           local ? pingOut = rtt * 1000 : pingIn = rtt * 1000;
+          if (local) room = e.number('availableOutgoingBitrate') ?? room;
           final mine = all[e.text('localCandidateId')];
           path ??= mine?.text('candidateType') == 'relay' ? 'relay' : mine?.text('protocol');
         case 'outbound-rtp':
@@ -198,6 +239,14 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
             got += e.number('packetsReceived') ?? 0;
             final j = (e.number('jitter') ?? 0) * 1000;
             if (jitter == null || j > jitter) jitter = j;
+            for (final (name, key, per) in const [
+              ('lost', 'packetsLost', 1),
+              ('made up ms', 'concealedSamples', 48),
+              ('squeezed ms', 'removedSamplesForAcceleration', 48),
+              ('stretched ms', 'insertedSamplesForDeceleration', 48),
+            ]) {
+              if (e.number(key) case final v?) sound[name] = (sound[name] ?? 0) + v / per;
+            }
           } else {
             videoIn = video(e, all) ?? videoIn;
           }
@@ -221,6 +270,8 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
     videoOut: videoOut,
     videoIn: videoIn,
     quality: quality,
+    sound: sound,
+    room: room == null ? null : (room / 1000).round(),
     bytesSent: sent.round(),
     bytesReceived: received.round(),
   );

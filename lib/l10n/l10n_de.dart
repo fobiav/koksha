@@ -3307,6 +3307,25 @@ class L10nDe extends L10n {
   String get screenSoundOnlyMine => 'Du teilst nur Ton';
 
   @override
+  String get streamSlowMine =>
+      'Dein Internet ist zu langsam für diese Übertragung';
+
+  @override
+  String get streamSlowSharer =>
+      'Das Internet der teilenden Person kommt nicht mit';
+
+  @override
+  String get streamSlowComputer =>
+      'Der Computer der teilenden Person kommt nicht mit';
+
+  @override
+  String get streamSlowMyComputer => 'Dein Computer kommt nicht mit';
+
+  @override
+  String get streamSlowViewer =>
+      'Geringere Qualität: Ein Zuschauer hat langsames Internet';
+
+  @override
   String get screenVideoOffByMe =>
       'Du hast das Bild der Übertragung ausgeschaltet';
 

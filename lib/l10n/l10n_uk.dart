@@ -3288,6 +3288,21 @@ class L10nUk extends L10n {
   String get screenSoundOnlyMine => 'Ви передаєте лише звук';
 
   @override
+  String get streamSlowMine => 'Вашого інтернету не вистачає для трансляції';
+
+  @override
+  String get streamSlowSharer => 'Інтернет у того, хто показує, не встигає';
+
+  @override
+  String get streamSlowComputer => 'Комп\'ютер того, хто показує, не встигає';
+
+  @override
+  String get streamSlowMyComputer => 'Ваш комп\'ютер не встигає';
+
+  @override
+  String get streamSlowViewer => 'Якість знижено: у глядача повільний інтернет';
+
+  @override
   String get screenVideoOffByMe => 'Ви вимкнули картинку трансляції';
 
   @override

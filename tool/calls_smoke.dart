@@ -342,6 +342,9 @@ Future<void> _participant(String user, int port) async {
   // One microphone hears everything that is played here: only B plays, and quietly.
   if (_ears != null) box.read(settingsProvider.notifier).set(callVolumeSetting, user == 'b@x' ? 25.0 : 0.0);
   box.listen(activeCallProvider, (_, _) {});
+  if (Platform.environment['KOKSHA_SMOKE_FLOW'] != 'off') {
+    box.listen(streamFlowProvider, (_, now) => appLog.add('Stream', 'flow: $now'));
+  }
   await appLog.open('${Directory.systemTemp.path}/koksha-smoke-${user.split('@').first}');
   final ctl = box.read(activeCallProvider.notifier);
   if (_hide) {
@@ -589,7 +592,7 @@ Future<void> _run() async {
   await _seen('the stream with the cursor again', b);
   await a.cursor(false);
   if (streamOnly) {
-    await Future<void>.delayed(const Duration(seconds: 15));
+    await Future<void>.delayed(Duration(seconds: int.parse(Platform.environment['KOKSHA_SMOKE_STREAM']!)));
     return _say('     sending ${a.stream}\n     receiving ${b.stream}');
   }
   await _restartCallServer(Duration.zero);
