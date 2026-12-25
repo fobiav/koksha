@@ -505,6 +505,11 @@ mod tests {
 
     /// What is really on the screen: the protection is lifted for a moment.
     fn seen(x: i32, y: i32) -> u32 {
+        seen_as(x, y, |c| c == RED)
+    }
+
+    /// Looks until it is as wanted.
+    fn seen_as(x: i32, y: i32, wanted: impl Fn(u32) -> bool) -> u32 {
         let mut got = 0;
         // The drawings window returns the protection by itself.
         for _ in 0..20 {
@@ -514,7 +519,7 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(20));
             got = pixel(x, y);
-            if got == RED {
+            if wanted(got) {
                 break;
             }
         }
@@ -568,9 +573,10 @@ mod tests {
         // Half of a black pixel over what is under it.
         assert!(show(target, layer(size, 150, 150, [0, 0, 0, 128], false)));
         wait(200);
-        let half = seen(bare.0, bare.1);
+        let is_half = |c: u32| (c & 0xff).abs_diff((before & 0xff) / 2) < 4;
+        let half = seen_as(bare.0, bare.1, is_half);
         println!("== under the window {before:06x}, through a half {half:06x}");
-        assert!((half & 0xff).abs_diff((before & 0xff) / 2) < 4);
+        assert!(is_half(half));
         assert!(show(target, layer(size, 100, 100, [0; 4], false)));
         wait(200);
         assert_ne!(seen(a.0, a.1), RED, "erased");

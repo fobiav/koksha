@@ -44,6 +44,8 @@ class FlutterWindowBackend implements WindowBackend {
     );
     final native = nativeWindowOf(controller);
     if (native != null) {
+      // Until something is drawn in it, a window is a white box.
+      if (isWindows) cloakWindow(window: _handle(native), on_: true);
       // Not right now, as with the title bar of the main window: the window is opened from a press,
       // and changing its frame before it has drawn anything may leave it never shown.
       Timer.run(() {
@@ -51,7 +53,7 @@ class FlutterWindowBackend implements WindowBackend {
       });
       Timer(_shownIn, () {
         if (controller.isDestroyed) return;
-        if (options.clear && isWindows) cloakWindow(window: _handle(native), on_: false);
+        if (isWindows) cloakWindow(window: _handle(native), on_: false);
         if (native.isVisible) return;
         appLog.add('Windows', 'a separate window was not shown by itself');
         native.show();
@@ -61,7 +63,6 @@ class FlutterWindowBackend implements WindowBackend {
       controller,
       options.frameless || native == null || !isWindows ? null : _Frame(native),
       edge: options.clear ? 0 : 20,
-      clear: options.clear && isWindows,
     );
   }
 }
@@ -75,12 +76,11 @@ void _apply(wm.Window w, WindowOptions options) {
     w.setFrameless(true);
     if (isWindows && !options.passive) ownWindowFrame(window: _handle(w), whole: true);
   }
-  if (options.clear && isWindows) {
-    // The shadow of the window itself is seen through it as a dark box.
-    w.hasShadow = false;
-    clearWindow(window: _handle(w));
-  }
+  // The shadow of the window itself is seen through it as a dark box.
+  if (options.clear && isWindows) w.hasShadow = false;
   if (options.hiddenFromShare) w.setContentProtection(true);
+  // The last word on the frame: the library puts its own back.
+  if (options.clear && isWindows) clearWindow(window: _handle(w));
   final place = options.place;
   if (place != WindowPlace.auto) {
     final area = na.DisplayManager.instance.getPrimary()?.workArea.toRect();
@@ -115,12 +115,9 @@ class _Delegate with fw.WindowControllerDelegate {
 }
 
 class _FlutterWindow implements NativeWindow {
-  _FlutterWindow(this._c, this.frame, {required this.edge, required this.clear});
+  _FlutterWindow(this._c, this.frame, {required this.edge});
 
   final fw.WindowController _c;
-
-  /// See-through: on the screen only while there is something in it.
-  final bool clear;
 
   /// Between the window in the corner and the edges of the screen.
   final double edge;
@@ -152,7 +149,7 @@ class _FlutterWindow implements NativeWindow {
   }
 
   void _cloak(bool on) {
-    final w = _c.isDestroyed || !clear ? null : nativeWindowOf(_c);
+    final w = _c.isDestroyed || !isWindows ? null : nativeWindowOf(_c);
     if (w != null) cloakWindow(window: _handle(w), on_: on);
   }
 
@@ -177,7 +174,7 @@ class _FlutterWindow implements NativeWindow {
   Widget view(Widget child) => fw.Window(
     key: ObjectKey(_c),
     controller: _c,
-    child: clear ? _Drawn(onDrawn: () => _cloak(false), child: child) : child,
+    child: isWindows ? _Drawn(onDrawn: () => _cloak(false), child: child) : child,
   );
 
   @override

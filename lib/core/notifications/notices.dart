@@ -86,6 +86,11 @@ final popupsProvider = NotifierProvider<Notices, List<Notice>>(Notices.new);
 const popupHeight = 88.0, popupGap = 12.0;
 const popupEdges = EdgeInsets.fromLTRB(16, 16, 12, 12);
 
+/// [popupHeight] with the text size of the person.
+final popupCardHeightProvider = Provider<double>(
+  (ref) => popupHeight * max(1, ref.watch(customThemeProvider.select((t) => t.textScale))),
+);
+
 /// The window of [popupsProvider]: open while there are cards, as high as they
 /// are. Lives as long as the app runs.
 final popupWindowProvider = Provider<void>((ref) {
@@ -93,7 +98,7 @@ final popupWindowProvider = Provider<void>((ref) {
     final windows = ref.read(appWindowsProvider.notifier);
     final count = ref.read(popupsProvider).length;
     if (count == 0) return windows.close(const PopupWindowTarget());
-    final card = popupHeight * max(1, ref.read(customThemeProvider).textScale);
+    final card = ref.read(popupCardHeightProvider);
     windows.openPopup(
       Size(popupWidth + popupEdges.horizontal, card * count + popupGap * (count - 1) + popupEdges.vertical),
     );

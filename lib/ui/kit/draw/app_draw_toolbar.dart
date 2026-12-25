@@ -398,11 +398,11 @@ class _Slider extends StatelessWidget {
     children: [
       if (label case final label?) ...[Flexible(child: AppText.caption(label, maxLines: 1)), const SizedBox(width: 8)],
       SizedBox(
-        width: 158,
+        width: 150,
         child: AppSliderLine(
           slider: AppSlider(value: value, min: min, max: max, onChanged: onChanged),
           text: text,
-          textWidth: 40,
+          textWidth: 36,
         ),
       ),
     ],

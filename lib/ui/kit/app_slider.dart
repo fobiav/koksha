@@ -111,10 +111,7 @@ class AppSliderLine extends StatelessWidget {
     spacing: context.tokens.space.s,
     children: [
       Expanded(child: slider),
-      SizedBox(
-        width: textWidth,
-        child: AppText.muted(text, align: TextAlign.end, maxLines: 1),
-      ),
+      SizedBox(width: textWidth, child: AppText.caption(text, maxLines: 1)),
     ],
   );
 }

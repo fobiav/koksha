@@ -28,7 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_DPICHANGED, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCDESTROY,
     WM_NCHITTEST, WM_NCLBUTTONDOWN, WM_NCPAINT, WM_NCRBUTTONDOWN, WM_NCRBUTTONUP, WM_SETICON,
     WM_SETTEXT, WM_SHOWWINDOW, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING, WNDPROC,
-    WS_CAPTION, WS_THICKFRAME,
+    WS_CAPTION, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
 };
 use windows::core::{BOOL, PCWSTR, w};
 
@@ -83,6 +83,20 @@ pub fn clear(window: i64) {
     flag(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, true);
     // SAFETY: as in `own`; the region is ours and lives until it is deleted here.
     unsafe {
+        // Without the compositor's frame the system draws the old one, with a title and buttons,
+        // whenever another window of the app comes to the front. A bare window has none at all.
+        let framed = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) & !(framed.0 as isize);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_POPUP.0 as isize);
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
         let nowhere = CreateRectRgn(0, 0, -1, -1);
         let blur = DWM_BLURBEHIND {
             dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
