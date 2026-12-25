@@ -1,0 +1,17 @@
+name: tmp4
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp4.yml']
+jobs:
+  pin:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: tool/tmp/pin.ps1

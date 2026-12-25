@@ -97,8 +97,10 @@ class AppTitleBar extends StatelessWidget {
             Expanded(
               // The window is dragged by the whole bar under the name and the switch.
               child: Stack(
+                // The row is as high as the bar, or without the switch the name would stand at the top.
+                fit: StackFit.expand,
                 children: [
-                  Positioned.fill(child: dragArea(const SizedBox.expand())),
+                  dragArea(const SizedBox.expand()),
                   Row(
                     children: [
                       Flexible(child: IgnorePointer(child: _name(t))),
