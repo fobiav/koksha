@@ -42,6 +42,7 @@ export 'remote_control.dart';
 export 'screen_overlay.dart'
     show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider, screenTextProvider;
 export 'self_audio.dart';
+export 'stream_flow.dart';
 export 'stream_sounds.dart';
 
 /// The encoder of the video card (H.264), `null` when streams are compressed by
@@ -50,6 +51,16 @@ final cardEncoderProvider = Provider<Future<String?> Function()>(
   (ref) =>
       () async => isWindows ? await bridge.videoCardEncoder() : null,
 );
+
+/// Lets the video card decode watched streams, or leaves them to the processor (replaced in tests).
+/// Gives the names of what the card decodes.
+final cardDecodersProvider = Provider<Future<List<String>> Function(bool on)>((ref) {
+  return (on) async {
+    if (!isWindows) return const [];
+    bridge.setVideoCardDecoding(allowed: on);
+    return on ? await bridge.videoCardDecoders() : const [];
+  };
+});
 
 /// System devices to choose from (replaced in tests). Listing them takes the
 /// system up to a second, so the list stays and follows the changes: menus open
@@ -541,6 +552,12 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   /// Asks the server to join and opens the microphone meanwhile. Without a microphone the call
   /// goes on in silence.
   _Attempt _open(String roomId) {
+    // The card is asked early: the first watched stream already goes to it.
+    unawaited(
+      ref
+          .read(cardDecodersProvider)(ref.read(settingsProvider.notifier).valueOf(cardDecodingSetting))
+          .then((_) {}, onError: (Object e) => appLog.error('Decoders of the video card', e)),
+    );
     final engine = ref.read(callEngineFactoryProvider)();
     final mic = ref.read(microphoneProvider);
     final self = ref.read(selfAudioProvider);
@@ -598,9 +615,23 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final link = '${s.path}, ping ${s.ping} ms, loss ${s.loss?.toStringAsFixed(1)} %';
     if (s.videoOut case final v?) {
       final card = isWindows && v.codec == 'H264' ? bridge.videoEncoderState() : '';
-      appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s ($link)${card.isEmpty ? '' : '; $card'}');
+      appLog.add(
+        'Stream',
+        'sending $v, ${s.sendKbps} kbit/s of ${s.room ?? '?'} ($link)${card.isEmpty ? '' : '; $card'}',
+      );
     }
-    if (s.videoIn case final v?) appLog.add('Stream', 'receiving $v, ${s.receiveKbps} kbit/s ($link)');
+    if (s.videoIn case final v?) {
+      final sound = [
+        for (final MapEntry(:key, :value) in s.sound.entries)
+          if (value >= 1) '$key ${value.round()}',
+      ].join(', ');
+      final card = isWindows ? bridge.videoDecoderState() : '';
+      appLog.add(
+        'Stream',
+        'receiving $v, ${s.receiveKbps} kbit/s ($link)${card.isEmpty ? '' : '; $card'}'
+            '${sound.isEmpty ? '' : '; sound: $sound'}',
+      );
+    }
   }
 
   bool _comingBack = false;

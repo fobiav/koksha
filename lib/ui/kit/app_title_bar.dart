@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -57,6 +58,9 @@ class AppTitleBar extends StatelessWidget {
 
   static const height = 34.0;
 
+  /// Left to the switch and the empty place after it when the name is long.
+  static const _switchRoom = 200.0;
+
   final String title;
 
   /// Button captions for screen readers.
@@ -82,6 +86,7 @@ class AppTitleBar extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     final m = mode;
+    final name = Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: _name(t));
     // The bar stands above the screens and has no Material of its own.
     return Material(
       type: MaterialType.transparency,
@@ -94,21 +99,24 @@ class AppTitleBar extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // The system moves the window by these and does not give the mouse to what is inside, so the
+            // switch is beside them.
             Expanded(
-              // The window is dragged by the whole bar under the name and the switch.
-              child: Stack(
-                // The row is as high as the bar, or without the switch the name would stand at the top.
-                fit: StackFit.expand,
-                children: [
-                  dragArea(const SizedBox.expand()),
-                  Row(
-                    children: [
-                      Flexible(child: IgnorePointer(child: _name(t))),
-                      if (m != null && m.onChanged != null) _ModeSwitch(mode: m),
-                    ],
-                  ),
-                ],
-              ),
+              child: m == null || m.onChanged == null
+                  ? dragArea(name)
+                  : LayoutBuilder(
+                      builder: (context, space) => Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: math.max(0, space.maxWidth - _switchRoom)),
+                            child: dragArea(name),
+                          ),
+                          _ModeSwitch(mode: m),
+                          Expanded(child: dragArea(const SizedBox.expand())),
+                        ],
+                      ),
+                    ),
             ),
             _CaptionButton(icon: AppIcons.windowMinimize, label: labels.minimize, onPressed: onMinimize),
             maximizeArea(

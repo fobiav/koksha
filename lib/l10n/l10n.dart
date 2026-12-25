@@ -5846,6 +5846,18 @@ abstract class L10n {
   /// **'Slow internet for you or your friends. 720p, 30 fps.'**
   String get screenQualityEconomyNote;
 
+  /// No description provided for @settingCardDecoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Decode streams on the video card'**
+  String get settingCardDecoding;
+
+  /// No description provided for @settingCardDecodingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The processor works less. Turn off if the picture of streams is broken.'**
+  String get settingCardDecodingDescription;
+
   /// No description provided for @screenCodecTitle.
   ///
   /// In en, this message translates to:
@@ -5953,6 +5965,36 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'You are sharing sound only'**
   String get screenSoundOnlyMine;
+
+  /// No description provided for @streamSlowMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your internet is too slow for this stream'**
+  String get streamSlowMine;
+
+  /// No description provided for @streamSlowSharer.
+  ///
+  /// In en, this message translates to:
+  /// **'The sharer\'s internet is not keeping up'**
+  String get streamSlowSharer;
+
+  /// No description provided for @streamSlowComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'The sharer\'s computer is not keeping up'**
+  String get streamSlowComputer;
+
+  /// No description provided for @streamSlowMyComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your computer is not keeping up'**
+  String get streamSlowMyComputer;
+
+  /// No description provided for @streamSlowViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower quality: a viewer\'s internet is slow'**
+  String get streamSlowViewer;
 
   /// No description provided for @screenVideoOffByMe.
   ///

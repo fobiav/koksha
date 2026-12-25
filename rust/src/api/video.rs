@@ -17,6 +17,24 @@ pub fn video_card_encoder() -> Option<String> {
     crate::encoder::hardware()
 }
 
+/// What the video card can decode for streams of other people; connects it on the first call, which
+/// takes up to a few seconds.
+pub fn video_card_decoders() -> Vec<String> {
+    crate::decoder::hardware()
+}
+
+/// Whether new streams are decoded on the video card.
+#[frb(sync)]
+pub fn set_video_card_decoding(allowed: bool) {
+    crate::decoder::allow(allowed);
+}
+
+/// What decodes the last big stream, for the journal.
+#[frb(sync)]
+pub fn video_decoder_state() -> String {
+    crate::decoder::state()
+}
+
 /// How H.264 is compressed now, for the journal; empty: nothing to say.
 #[frb(sync)]
 pub fn video_encoder_state() -> String {

@@ -35,8 +35,25 @@ pub fn mouse_over_maximize_button() -> bool {
     crate::protect::over_maximize_button()
 }
 
-/// The system draws the shadow of a window without a system frame (Windows). `window`: its HWND.
+/// Prepares a window for a title bar drawn by the app (Windows). `window`: its HWND. `whole`: it has
+/// no title bar at all.
 #[frb(sync)]
-pub fn system_window_shadow(window: i64) {
-    crate::protect::system_shadow(window);
+pub fn own_window_frame(window: i64, whole: bool) {
+    crate::frame::own(window, whole);
+}
+
+/// A part of the title bar by which the system moves the window, in pixels of the content: left,
+/// top, right, bottom; `None` when it is gone. `key` tells the parts of one window apart.
+#[frb(sync)]
+pub fn window_title_area(window: i64, key: i64, area: Option<Vec<i32>>) {
+    let area = area.and_then(|a| match a[..] {
+        [left, top, right, bottom] => Some(crate::frame::Area {
+            left,
+            top,
+            right,
+            bottom,
+        }),
+        _ => None,
+    });
+    crate::frame::title(window, key, area);
 }

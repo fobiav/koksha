@@ -15,6 +15,19 @@ bool videoSupported() => RustLib.instance.api.crateApiVideoVideoSupported();
 Future<String?> videoCardEncoder() =>
     RustLib.instance.api.crateApiVideoVideoCardEncoder();
 
+/// What the video card can decode for streams of other people; connects it on the first call, which
+/// takes up to a few seconds.
+Future<List<String>> videoCardDecoders() =>
+    RustLib.instance.api.crateApiVideoVideoCardDecoders();
+
+/// Whether new streams are decoded on the video card.
+void setVideoCardDecoding({required bool allowed}) =>
+    RustLib.instance.api.crateApiVideoSetVideoCardDecoding(allowed: allowed);
+
+/// What decodes the last big stream, for the journal.
+String videoDecoderState() =>
+    RustLib.instance.api.crateApiVideoVideoDecoderState();
+
 /// How H.264 is compressed now, for the journal; empty: nothing to say.
 String videoEncoderState() =>
     RustLib.instance.api.crateApiVideoVideoEncoderState();

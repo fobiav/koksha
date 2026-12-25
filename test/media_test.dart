@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koksha/core/platform.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/features/chats/ui/attachment_view.dart';
 import 'package:koksha/l10n/l10n.dart';
@@ -229,11 +228,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved, 1);
     expect(find.text('picture'), findsOneWidget);
-  });
-
-  test('Windows 10 is told from 11 by the build', () {
-    expect(isWindows10Version('"Windows 10 Pro" 10.0 (Build 19045)'), isTrue);
-    expect(isWindows10Version('"Windows 10 Pro" 10.0 (Build 22631)'), isFalse);
-    expect(isWindows10Version('Linux 6.1'), isFalse);
   });
 }

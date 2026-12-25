@@ -294,6 +294,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       ];
     }
 
+    final flow = ref.watch(streamFlowProvider);
     Widget tile(_Tile x) {
       final small = focus != null && x.key != focus.key;
       final edge = over && !small;
@@ -387,8 +388,10 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 final view => view,
               },
         around: ring ? (avatar) => ScreenSoundRing(identity: p.identity, child: avatar) : null,
-        note: !soundTile
-            ? (!x.screen && mutedByAdmin.contains(p.user) ? l.callMutedByAdmin : null)
+        note: x.screen
+            ? (unwatched ? null : _slow(flow[p.identity], mine: p.local, l: l))
+            : !soundTile
+            ? (mutedByAdmin.contains(p.user) ? l.callMutedByAdmin : null)
             : !p.soundOnly
             ? l.screenVideoOffByMe
             : p.local
@@ -714,3 +717,12 @@ class CallJoinView extends ConsumerWidget {
     );
   }
 }
+
+/// The note on a stream that is not smooth: on whose side it is.
+String? _slow(FlowTrouble? why, {required bool mine, required L10n l}) => switch (why) {
+  null => null,
+  FlowTrouble.mine => l.streamSlowMine,
+  FlowTrouble.sharer => mine ? l.streamSlowMine : l.streamSlowSharer,
+  FlowTrouble.computer => mine ? l.streamSlowMyComputer : l.streamSlowComputer,
+  FlowTrouble.viewer => l.streamSlowViewer,
+};

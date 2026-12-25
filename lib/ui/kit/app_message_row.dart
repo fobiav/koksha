@@ -31,6 +31,7 @@ class AppMessageRow extends StatefulWidget {
     this.selected = false,
     this.selectable = true,
     this.hoverAction,
+    this.hoverSize = (closed: 0, open: 0),
     this.sideTime,
     this.onTap,
     this.onMenu,
@@ -56,8 +57,12 @@ class AppMessageRow extends StatefulWidget {
   /// Whether this row can be selected (a call cannot, it has no tick).
   final bool selectable;
 
-  /// A button at the corner of the message under the mouse (reaction).
-  final Widget? hoverAction;
+  /// A button at the corner of the message under the mouse (reaction). It opens a column upwards,
+  /// or [down].
+  final Widget Function({required bool down})? hoverAction;
+
+  /// Sizes of that button and of its open column.
+  final ({double closed, double open}) hoverSize;
 
   /// Time on the left on hover, for rows without a header.
   final String? sideTime;
@@ -91,6 +96,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
   bool _overAction = false;
   double _lift = 0;
   double _room = 0;
+  bool _down = false;
   Timer? _soon;
 
   /// The mouse has to stay on a message: nothing flickers while the chat is scrolled.
@@ -122,7 +128,10 @@ class _AppMessageRowState extends State<AppMessageRow> {
     final top = list == null ? 0.0 : list.localToGlobal(Offset.zero).dy;
     final edge = list == null ? bottom : top + list.size.height;
     _lift = math.max(0, bottom - edge);
-    _room = math.max(0, bottom - _lift - top);
+    final above = math.max(0.0, bottom - _lift - top);
+    final below = math.max(0.0, edge - bottom + _lift + widget.hoverSize.closed);
+    _down = above < widget.hoverSize.open && below > above;
+    _room = _down ? below : above;
     _action.show();
   }
 
@@ -160,8 +169,8 @@ class _AppMessageRowState extends State<AppMessageRow> {
       link: _link,
       showWhenUnlinked: false,
       targetAnchor: Alignment.bottomRight,
-      followerAnchor: Alignment.bottomCenter,
-      offset: Offset(_beside, _hang - _lift),
+      followerAnchor: _down ? Alignment.topCenter : Alignment.bottomCenter,
+      offset: Offset(_beside, _hang - _lift - (_down ? widget.hoverSize.closed : 0)),
       child: MouseRegion(
         onEnter: (_) => _over(action: true),
         onExit: (_) => _over(action: false),
@@ -175,7 +184,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: _room),
-            child: widget.hoverAction,
+            child: widget.hoverAction?.call(down: _down),
           ),
         ),
       ),

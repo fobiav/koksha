@@ -67,7 +67,7 @@ void main() {
   late FakeSounds sounds;
   late FakeWindows windows;
 
-  ProviderContainer container() {
+  ProviderContainer container({bool Function()? focus}) {
     final c = ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(client),
@@ -75,6 +75,7 @@ void main() {
         windowBackendProvider.overrideWithValue(windows),
         soundPlayerProvider.overrideWithValue(sounds),
         desktopShellProvider.overrideWithValue(null),
+        windowFocusProvider.overrideWithValue(focus),
         flashWindowProvider.overrideWithValue(() => flashes++),
         notificationAvatarProvider.overrideWithValue((address, name) async => '/tmp/$address.png'),
         onNotificationTapProvider.overrideWithValue(() => taps++),
@@ -206,6 +207,23 @@ void main() {
     await flush();
     expect(sys.shown, isEmpty);
     expect(flashes, 0);
+  });
+
+  test('started in the tray: a pop-up, not a card in the hidden window', () async {
+    var focused = false;
+    final c = container(focus: () => focused);
+    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    client.push(msg('!a'));
+    await flush();
+    expect(c.read(noticesProvider), isEmpty);
+    expect(windows.opened, hasLength(1));
+    expect(c.read(roomOnScreenProvider), isNull);
+
+    // The window is opened, but the system still says nothing.
+    focused = true;
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(c.read(appActiveProvider), isTrue);
+    expect(windows.opened.single.closed, isTrue);
   });
 
   test('own popups instead of the system ones', () async {

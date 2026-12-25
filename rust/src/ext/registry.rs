@@ -385,7 +385,8 @@ impl Extensions {
     }
 
     fn crashed(&self, id: &str) {
-        {
+        // Off and stopped at once: nobody sees it turned off and still running.
+        let worker = {
             let mut i = self.lock();
             let why = i
                 .journals
@@ -400,8 +401,11 @@ impl Extensions {
                 s.problem = Some(why);
             }
             i.save().ok();
+            i.running.remove(id)
+        };
+        if worker.is_some() {
+            self.tell(id, "stopped");
         }
-        self.stop(id);
         self.tell(id, "changed");
     }
 

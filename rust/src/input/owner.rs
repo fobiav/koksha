@@ -29,6 +29,8 @@ static LAST_ESC: AtomicU64 = AtomicU64::new(0);
 static MOUSE_AT: AtomicU64 = AtomicU64::new(0);
 static MOUSE_WAY: AtomicI32 = AtomicI32::new(0);
 static BUSY_UNTIL: AtomicU64 = AtomicU64::new(0);
+/// Where the mouse was at the last movement, whoever made it.
+static LAST: AtomicU64 = AtomicU64::new(0);
 static PRESSED: AtomicBool = AtomicBool::new(false);
 static WATCH: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
 
@@ -59,14 +61,18 @@ unsafe extern "system" fn on_mouse(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT
     unsafe {
         if code == HC_ACTION as i32 {
             let m = &*(lp.0 as *const MSLLHOOKSTRUCT);
+            let moved = wp.0 as u32 == WM_MOUSEMOVE;
+            let last = moved.then(|| LAST.swap(packed(m.pt), Ordering::Relaxed));
             if m.flags & LLMHF_INJECTED == 0 {
                 let now = GetTickCount64();
                 let mut used = true;
-                if wp.0 as u32 == WM_MOUSEMOVE {
+                if let Some(last) = last {
                     // The cursor has not moved yet.
                     let mut from = POINT::default();
                     let _ = GetCursorPos(&mut from);
-                    let way = (m.pt.x - from.x).abs() + (m.pt.y - from.y).abs();
+                    // The controller moves it at the same time: a trembling mouse would get a part
+                    // of that way too.
+                    let way = way(m.pt, from).min(way(m.pt, unpacked(last)));
                     let before = if now - MOUSE_AT.swap(now, Ordering::Relaxed) < TREMBLE_MS {
                         MOUSE_WAY.load(Ordering::Relaxed)
                     } else {
@@ -83,6 +89,21 @@ unsafe extern "system" fn on_mouse(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT
         }
         CallNextHookEx(None, code, wp, lp)
     }
+}
+
+fn packed(p: POINT) -> u64 {
+    (u64::from(p.x as u32) << 32) | u64::from(p.y as u32)
+}
+
+fn unpacked(v: u64) -> POINT {
+    POINT {
+        x: (v >> 32) as u32 as i32,
+        y: v as u32 as i32,
+    }
+}
+
+fn way(a: POINT, b: POINT) -> i32 {
+    (a.x - b.x).abs().saturating_add((a.y - b.y).abs())
 }
 
 /// The person at the computer is using the mouse now.
@@ -132,4 +153,16 @@ pub fn watch(on: bool) {
             }
         });
     *guard = Some(stop);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_point_left_of_the_main_screen_survives_packing() {
+        let p = POINT { x: -1920, y: -7 };
+        assert_eq!(way(unpacked(packed(p)), p), 0);
+        assert_eq!(way(p, POINT { x: -1910, y: 0 }), 17);
+    }
 }

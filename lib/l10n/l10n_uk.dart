@@ -3229,6 +3229,13 @@ class L10nUk extends L10n {
       'Повільний інтернет у вас або в друзів. 720p, 30 кадрів.';
 
   @override
+  String get settingCardDecoding => 'Декодувати трансляції на відеокарті';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'Процесор менше навантажений. Вимкніть, якщо картинка трансляцій псується.';
+
+  @override
   String get screenCodecTitle => 'Кодек';
 
   @override
@@ -3286,6 +3293,21 @@ class L10nUk extends L10n {
 
   @override
   String get screenSoundOnlyMine => 'Ви передаєте лише звук';
+
+  @override
+  String get streamSlowMine => 'Вашого інтернету не вистачає для трансляції';
+
+  @override
+  String get streamSlowSharer => 'Інтернет у того, хто показує, не встигає';
+
+  @override
+  String get streamSlowComputer => 'Комп\'ютер того, хто показує, не встигає';
+
+  @override
+  String get streamSlowMyComputer => 'Ваш комп\'ютер не встигає';
+
+  @override
+  String get streamSlowViewer => 'Якість знижено: у глядача повільний інтернет';
 
   @override
   String get screenVideoOffByMe => 'Ви вимкнули картинку трансляції';

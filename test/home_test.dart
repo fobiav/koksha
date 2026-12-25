@@ -154,6 +154,46 @@ void main() {
     expect(button, findsNothing);
   });
 
+  testWidgets('the reaction of a message at the top of the chat opens down', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_dm('!a', 'Anna')]
+      ..timelines = {
+        '!a': [for (var i = 1; i <= 40; i++) message('$i', 'Anna@example.org', 'message number $i', seq: i)],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    // The highest message that is seen whole.
+    final list = tester.getRect(find.ancestor(of: find.byType(AppMessageRow), matching: find.byType(Scrollable)).first);
+    final top = tester
+        .widgetList<AppBubble>(find.byType(AppBubble))
+        .map((w) => tester.getRect(find.byWidget(w)))
+        .where((r) => r.top >= list.top)
+        .reduce((a, b) => a.top < b.top ? a : b);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(top.center);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+    final button = find.byType(AppReactionButton);
+    final small = tester.getRect(button);
+    expect(small.bottom, closeTo(top.bottom + 3, 0.1), reason: 'closed, it is where it always is');
+    await mouse.moveTo(small.center);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    final open = tester.getRect(button);
+    expect(open.top, closeTo(small.top, 0.1), reason: 'it grows down');
+    expect(open.height, closeTo(AppReactionButton.heightOf(6), 6), reason: 'nothing is cut');
+    await mouse.down(small.center);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(client.calls.where((c) => c.startsWith('react') && c.endsWith('❤️')), hasLength(1));
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+  });
+
   test('links in text', () {
     expect(splitLinks('no links'), [('no links', false)]);
     expect(splitLinks('see https://a.b/c.'), [('see ', false), ('https://a.b/c', true), ('.', false)]);

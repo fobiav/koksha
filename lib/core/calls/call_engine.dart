@@ -203,6 +203,20 @@ class EngineData {
   final Uint8List data;
 }
 
+/// What has come of someone's stream, in totals.
+class ScreenArrival {
+  const ScreenArrival({required this.id, required this.packets, required this.lost, required this.bytes, this.ping});
+
+  /// The track: another one starts counting anew.
+  final String id;
+  final int packets;
+  final int lost;
+  final int bytes;
+
+  /// Ms.
+  final int? ping;
+}
+
 /// Connection to the LiveKit room of one call. Stream tracks (WebRTC `id`s) are
 /// recorded by the core.
 class ScreenTracks {
@@ -280,6 +294,19 @@ abstract interface class CallEngine {
   /// Whether the mouse cursor is part of the picture of the own stream. While someone controls the
   /// screen, it is shown apart from the picture, without its delay. Lasts until the stream ends.
   Future<void> setScreenCursor(bool shown);
+
+  /// The chosen speed of the picture of the own stream (kbit/s), `null` without one.
+  int? get screenSpeed;
+
+  /// Send the picture of the own stream no faster than this (kbit/s). Lasts until the stream ends or
+  /// another quality is chosen.
+  Future<void> limitScreen(int kbps);
+
+  /// Why the own stream is worse than chosen, as WebRTC says: `cpu`, `bandwidth`; `null`: it is not.
+  Future<String?> screenLimitedBy();
+
+  /// What has come of the picture of someone's stream; `null`: it is not watched.
+  Future<ScreenArrival?> screenArrival(String identity);
 
   /// New call key number [index]; frames are encrypted with the last one set.
   Future<void> setKey(Uint8List key, int index);

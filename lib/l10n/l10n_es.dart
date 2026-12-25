@@ -3236,6 +3236,14 @@ class L10nEs extends L10n {
       'Internet lento, tuyo o de tus amigos. 720p, 30 fps.';
 
   @override
+  String get settingCardDecoding =>
+      'Decodificar transmisiones en la tarjeta gráfica';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'El procesador trabaja menos. Desactívalo si la imagen de las transmisiones se ve mal.';
+
+  @override
   String get screenCodecTitle => 'Códec';
 
   @override
@@ -3294,6 +3302,24 @@ class L10nEs extends L10n {
 
   @override
   String get screenSoundOnlyMine => 'Compartes solo sonido';
+
+  @override
+  String get streamSlowMine =>
+      'Tu internet es demasiado lento para esta transmisión';
+
+  @override
+  String get streamSlowSharer => 'El internet de quien comparte no da abasto';
+
+  @override
+  String get streamSlowComputer =>
+      'El ordenador de quien comparte no da abasto';
+
+  @override
+  String get streamSlowMyComputer => 'Tu ordenador no da abasto';
+
+  @override
+  String get streamSlowViewer =>
+      'Calidad reducida: un espectador tiene internet lento';
 
   @override
   String get screenVideoOffByMe => 'Desactivaste la imagen de la transmisión';

@@ -141,10 +141,13 @@ impl KokshaClient {
                             return;
                         }
                     }
-                    // Fell behind: let the interface read everything again.
+                    // Fell behind: let the interface read everything again. An update of the
+                    // timeline without a room is about every chat.
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
-                        if sink.add(ClientUpdate::of(UpdateKind::Rooms)).is_err() {
-                            return;
+                        for kind in [UpdateKind::Timeline, UpdateKind::Rooms] {
+                            if sink.add(ClientUpdate::of(kind)).is_err() {
+                                return;
+                            }
                         }
                     }
                     Err(_) => return,

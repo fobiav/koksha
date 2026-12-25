@@ -5,7 +5,10 @@
 // ignore_for_file: implementation_imports, invalid_use_of_internal_member
 
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/src/foundation/_features.dart' as features;
 import 'package:flutter/src/widgets/_window.dart' as fw;
 import 'package:flutter/widgets.dart';
@@ -15,7 +18,7 @@ import 'package:window_manager/windowing.dart';
 
 import '../log.dart';
 import '../platform.dart';
-import '../rust/bridge/api/app.dart' show mouseOverMaximizeButton, systemWindowShadow;
+import '../rust/bridge/api/app.dart' show mouseOverMaximizeButton, ownWindowFrame, windowTitleArea;
 import 'windows.dart';
 
 /// Turns separate windows on. Called as the first line of `main` on a computer,
@@ -62,7 +65,7 @@ void _apply(wm.Window w, WindowOptions options) {
   }
   if (options.frameless) {
     w.setFrameless(true);
-    if (isWindows && !options.passive) _contentOnly(w);
+    if (isWindows && !options.passive) ownWindowFrame(window: _handle(w), whole: true);
   }
   if (options.hiddenFromShare) w.setContentProtection(true);
   final place = options.place;
@@ -149,7 +152,7 @@ class _FlutterWindow implements NativeWindow {
   Widget view(Widget child) => fw.Window(key: ObjectKey(_c), controller: _c, child: child);
 
   @override
-  Widget resizeArea(Widget child) => wm.DragToResizeArea(window: nativeWindowOf(_c), child: child);
+  Widget resizeArea(Widget child) => isWindows ? child : wm.DragToResizeArea(window: nativeWindowOf(_c), child: child);
 }
 
 wm.Window? _main;
@@ -178,9 +181,7 @@ bool windowSeenAt(BuildContext context) {
   return (frame: frame, dispose: frame.dispose);
 }
 
-/// The content takes the whole window, the shadow stays the system one. Windows 10 otherwise draws
-/// a gray line around a window, only on three sides when there is no system title bar.
-void _contentOnly(wm.Window w) => systemWindowShadow(window: w.nativeObject.address);
+int _handle(wm.Window w) => w.nativeObject.address;
 
 class _Frame extends ChangeNotifier with WidgetsBindingObserver implements WindowFrame {
   _Frame(this._window, {this.main = false}) {
@@ -190,7 +191,8 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
     Timer.run(() {
       if (_disposed) return;
       _window.titleBarStyle = wm.TitleBarStyle.hidden;
-      if (isWindows10) _contentOnly(_window);
+      ownWindowFrame(window: _handle(_window), whole: false);
+      _owned.value = true;
     });
     // Not a listener of the window: see close_button.dart.
     WidgetsBinding.instance.addObserver(this);
@@ -198,7 +200,9 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
 
   final wm.Window _window;
   bool _wasMaximized = false;
-  bool _wasFull = false;
+
+  /// The system can be told where the title bar is.
+  final _owned = ValueNotifier(false);
   bool _disposed = false;
 
   @override
@@ -211,10 +215,6 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
   @override
   void didChangeMetrics() {
     if (_disposed) return;
-    final full = _window.isFullScreen;
-    // Leaving the full screen, the window gets its frame anew.
-    if (_wasFull && !full && isWindows10) _contentOnly(_window);
-    _wasFull = full;
     final now = maximized;
     if (now == _wasMaximized) return;
     _wasMaximized = now;
@@ -231,7 +231,11 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
   void close() => _window.close();
 
   @override
-  Widget dragArea(Widget child) => wm.DragToMoveArea(window: _window, child: child);
+  Widget dragArea(Widget child) => ValueListenableBuilder(
+    valueListenable: _owned,
+    builder: (_, owned, child) => _TitleArea(window: owned ? _window : null, child: child),
+    child: child,
+  );
 
   @override
   Widget maximizeArea(Widget child) => wm.MaximizeButtonArea(window: _window, child: child);
@@ -244,6 +248,81 @@ class _Frame extends ChangeNotifier with WidgetsBindingObserver implements Windo
     if (_disposed) return;
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    _owned.dispose();
     super.dispose();
+  }
+}
+
+/// A part of the title bar. The system knows where it is and does everything that belongs to a title
+/// bar by itself: moves the window, maximises it by a double click, shows its menu. The content only
+/// hears of a press.
+class _TitleArea extends SingleChildRenderObjectWidget {
+  const _TitleArea({required this.window, super.child});
+
+  /// `null`: not ready yet.
+  final wm.Window? window;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTitleArea(window, MediaQuery.devicePixelRatioOf(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTitleArea renderObject) => renderObject
+    ..window = window
+    ..ratio = MediaQuery.devicePixelRatioOf(context);
+}
+
+class _RenderTitleArea extends RenderProxyBoxWithHitTestBehavior {
+  _RenderTitleArea(this._window, this._ratio) : super(behavior: HitTestBehavior.opaque);
+
+  wm.Window? _window;
+  double _ratio;
+  (wm.Window, Rect)? _told;
+  bool _scheduled = false;
+
+  set window(wm.Window? value) {
+    if (value == _window) return;
+    _forget();
+    _window = value;
+    markNeedsPaint();
+  }
+
+  set ratio(double value) {
+    if (value == _ratio) return;
+    _ratio = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    if (_scheduled) return;
+    _scheduled = true;
+    // Places are final once everything is painted.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      final window = _window;
+      if (!attached || window == null) return;
+      final place = localToGlobal(Offset.zero) & size;
+      final area = Rect.fromLTRB(place.left * _ratio, place.top * _ratio, place.right * _ratio, place.bottom * _ratio);
+      if (_told == (window, area)) return;
+      _told = (window, area);
+      windowTitleArea(
+        window: _handle(window),
+        key: identityHashCode(this),
+        area: Int32List.fromList([area.left.round(), area.top.round(), area.right.round(), area.bottom.round()]),
+      );
+    });
+  }
+
+  void _forget() {
+    if (_told case (final window, _)) windowTitleArea(window: _handle(window), key: identityHashCode(this));
+    _told = null;
+  }
+
+  @override
+  void detach() {
+    _forget();
+    super.detach();
   }
 }

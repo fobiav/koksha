@@ -62,6 +62,7 @@ const _stageMin = 160.0;
 class _ChatViewState extends ConsumerState<ChatView> {
   final _scroll = ScrollController();
   String? _readUpTo;
+  bool _seen = false;
 
   /// The first unread message at the moment the chat was opened: the "New
   /// messages" line goes before it. `''` means looked for and not found.
@@ -185,6 +186,10 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final seen = solo
         ? ref.watch(activeWindowProvider) == ChatWindowTarget(widget.roomId)
         : ref.watch(mainWindowActiveProvider);
+
+    // Back at the chat: whatever was missed meanwhile is read now.
+    if (seen && !_seen && timeline.hasValue) ref.read(timelineProvider(widget.roomId).notifier).reload().ignore();
+    _seen = seen;
 
     if (timeline case AsyncData(:final value) when seen) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _markRead(room, value.items));

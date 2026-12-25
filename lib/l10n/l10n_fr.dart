@@ -3249,6 +3249,14 @@ class L10nFr extends L10n {
       'Internet lent chez vous ou vos amis. 720p, 30 i/s.';
 
   @override
+  String get settingCardDecoding =>
+      'Décoder les diffusions sur la carte graphique';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'Le processeur travaille moins. À désactiver si l’image des diffusions est abîmée.';
+
+  @override
   String get screenCodecTitle => 'Codec';
 
   @override
@@ -3307,6 +3315,24 @@ class L10nFr extends L10n {
 
   @override
   String get screenSoundOnlyMine => 'Vous partagez seulement le son';
+
+  @override
+  String get streamSlowMine => 'Votre connexion est trop lente pour ce partage';
+
+  @override
+  String get streamSlowSharer =>
+      'La connexion de la personne qui partage ne suit pas';
+
+  @override
+  String get streamSlowComputer =>
+      'L\'ordinateur de la personne qui partage ne suit pas';
+
+  @override
+  String get streamSlowMyComputer => 'Votre ordinateur ne suit pas';
+
+  @override
+  String get streamSlowViewer =>
+      'Qualité réduite : un spectateur a une connexion lente';
 
   @override
   String get screenVideoOffByMe => 'Vous avez coupé l\'image du partage';

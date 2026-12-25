@@ -3225,6 +3225,13 @@ class L10nEn extends L10n {
       'Slow internet for you or your friends. 720p, 30 fps.';
 
   @override
+  String get settingCardDecoding => 'Decode streams on the video card';
+
+  @override
+  String get settingCardDecodingDescription =>
+      'The processor works less. Turn off if the picture of streams is broken.';
+
+  @override
   String get screenCodecTitle => 'Codec';
 
   @override
@@ -3283,6 +3290,21 @@ class L10nEn extends L10n {
 
   @override
   String get screenSoundOnlyMine => 'You are sharing sound only';
+
+  @override
+  String get streamSlowMine => 'Your internet is too slow for this stream';
+
+  @override
+  String get streamSlowSharer => 'The sharer\'s internet is not keeping up';
+
+  @override
+  String get streamSlowComputer => 'The sharer\'s computer is not keeping up';
+
+  @override
+  String get streamSlowMyComputer => 'Your computer is not keeping up';
+
+  @override
+  String get streamSlowViewer => 'Lower quality: a viewer\'s internet is slow';
 
   @override
   String get screenVideoOffByMe => 'You turned the stream picture off';

@@ -40,6 +40,9 @@ const onePixelPng = [
 class FakeClient extends Fake implements KokshaClient {
   List<RoomItem> roomList = [];
   Map<String, List<TimelineItem>> timelines = {};
+
+  /// Runs instead of reading [timelines]; without an answer they are read after all.
+  Future<TimelinePage?> Function()? readTimeline;
   ContactsView contactsView = const ContactsView(contacts: [], incoming: [], outgoing: [], blocked: []);
   final calls = <String>[];
   final _updates = StreamController<ClientUpdate>.broadcast();
@@ -348,6 +351,7 @@ class FakeClient extends Fake implements KokshaClient {
 
   @override
   Future<TimelinePage> timeline({required String roomId, int? before}) async =>
+      await readTimeline?.call() ??
       TimelinePage(items: before == null ? timelines[roomId] ?? const [] : const [], hasMore: false);
 
   /// How many results a page of the search has.

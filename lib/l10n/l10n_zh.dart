@@ -3133,6 +3133,12 @@ class L10nZh extends L10n {
   String get screenQualityEconomyNote => '你或朋友的网络较慢时使用。720p、30 fps。';
 
   @override
+  String get settingCardDecoding => '用显卡解码直播';
+
+  @override
+  String get settingCardDecodingDescription => '减轻处理器负担。如果直播画面异常，请关闭。';
+
+  @override
   String get screenCodecTitle => '编解码器';
 
   @override
@@ -3187,6 +3193,21 @@ class L10nZh extends L10n {
 
   @override
   String get screenSoundOnlyMine => '你正在仅共享声音';
+
+  @override
+  String get streamSlowMine => '你的网速不足以流畅观看共享';
+
+  @override
+  String get streamSlowSharer => '共享者的网络跟不上';
+
+  @override
+  String get streamSlowComputer => '共享者的电脑跟不上';
+
+  @override
+  String get streamSlowMyComputer => '你的电脑跟不上';
+
+  @override
+  String get streamSlowViewer => '已降低画质：有观看者网速较慢';
 
   @override
   String get screenVideoOffByMe => '你已关闭共享的画面';
