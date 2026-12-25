@@ -370,6 +370,22 @@ class FakeClient extends Fake implements KokshaClient {
   }
 
   @override
+  Future<FoundPage> searchEverywhere({required MessageQuery query, int? before}) async {
+    calls.add('everywhere ${query.text}|${query.from ?? ''}|${query.until ?? ''}');
+    final found = [
+      for (final MapEntry(key: room, value: items) in timelines.entries)
+        for (final i in items)
+          if ((before == null || i.ts < before) &&
+              (query.from == null || i.ts >= query.from!) &&
+              (query.until == null || i.ts < query.until!) &&
+              i.spans.map((s) => s.text).join().toLowerCase().contains(query.text.toLowerCase()))
+            FoundMessage(roomId: room, item: i),
+    ]..sort((a, b) => b.item.ts.compareTo(a.item.ts));
+    final page = found.take(searchPage).toList();
+    return FoundPage(items: page, nextBefore: page.length < found.length ? page.last.item.ts : null);
+  }
+
+  @override
   String sendMessage({
     required String roomId,
     required String text,

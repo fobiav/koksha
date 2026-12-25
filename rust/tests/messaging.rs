@@ -1439,6 +1439,123 @@ async fn a_dead_connection_is_noticed() {
     assert!(seen.len() > 1, "the old connection was dropped: {seen:?}");
 }
 
+/// A phone comes back after a break: only what is still unread is told about, once per chat.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn missed_messages_are_told_once() {
+    let base = server().await;
+    let target = base.trim_start_matches("http://").to_owned();
+    let proxy = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("proxy");
+    let through = format!("http://{}", proxy.local_addr().expect("address"));
+    let (network, _) = tokio::sync::watch::channel(true);
+    let phone_network = network.clone();
+    tokio::spawn(async move {
+        while let Ok((mut a, _)) = proxy.accept().await {
+            let mut on = network.subscribe();
+            let target = target.clone();
+            tokio::spawn(async move {
+                if !*on.borrow() {
+                    return;
+                }
+                let mut b = tokio::net::TcpStream::connect(target)
+                    .await
+                    .expect("server");
+                tokio::select! {
+                    _ = tokio::io::copy_bidirectional(&mut a, &mut b) => {}
+                    () = async { drop(on.wait_for(|on| !on).await) } => {}
+                }
+            });
+        }
+    });
+
+    let anna_s = register(&base, "anna").await;
+    let mut phone_s = register(&base, "boris").await;
+    let pc_s = account::login(LoginInput {
+        login: "boris".into(),
+        password: PASSWORD.into(),
+        server: Some(base.clone()),
+        device_name: "PC".into(),
+    })
+    .await
+    .expect("login");
+    phone_s.api_url = through;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    let phone = Client::in_memory(&phone_s).expect("phone");
+    let pc = Client::in_memory(&pc_s).expect("pc");
+    for c in [&anna, &phone, &pc] {
+        go_online(c).await;
+    }
+    anna.request_contact(&pc_s.address, None, None)
+        .await
+        .expect("request");
+    let req = eventually("incoming request", || async {
+        pc.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    pc.accept_request(&req.id).await.expect("accept");
+    let dm = anna.open_dm(&pc_s.address).await.expect("dm");
+    let group = anna
+        .create_group("Friends", vec![pc_s.address.clone()])
+        .await
+        .expect("group");
+    eventually("both chats on the phone", || async {
+        (phone.rooms().ok()?.len() >= 2).then_some(())
+    })
+    .await;
+
+    let mut updates = phone.subscribe();
+    phone_network.send_replace(false);
+    let send = |room: &str, text: &str| {
+        anna.send_message(room, text, None, None, vec![], Default::default())
+            .expect("send");
+    };
+    send(&dm, "read on the PC");
+    send(&group, "one");
+    send(&group, "two");
+    let read = eventually("on the PC", || {
+        find_item(&pc, &dm, |i| i.text == "read on the PC")
+    })
+    .await;
+    pc.mark_read(&dm, &read.id).await.expect("read");
+    eventually("the group on the PC", || {
+        find_item(&pc, &group, |i| i.text == "two")
+    })
+    .await;
+
+    phone_network.send_replace(true);
+    phone.check_connection();
+    let mut told = Vec::new();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            let u = updates.recv().await.expect("update");
+            if matches!(u.kind, UpdateKind::Message | UpdateKind::Missed) {
+                told.push((u.kind, u.room_id, u.body));
+            }
+            if u.connection == Some(LinkState::Online) {
+                return;
+            }
+        }
+    })
+    .await
+    .expect("connected again");
+    let two = (UpdateKind::Missed, Some(group.clone()), Some("two".into()));
+    assert_eq!(told, [two]);
+
+    // Live again: every message is told about.
+    send(&group, "three");
+    eventually("the next message", || {
+        let mut found = None;
+        while let Ok(u) = updates.try_recv() {
+            if u.kind == UpdateKind::Message {
+                found = u.body;
+            }
+        }
+        async move { (found? == "three").then_some(()) }
+    })
+    .await;
+}
+
 /// Search in one chat: words, author, time; a device without the old history loads it on the way.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn search_in_a_chat() {
@@ -1551,4 +1668,47 @@ async fn search_in_a_chat() {
             .map(|n| format!("message {n}"))
             .collect::<Vec<_>>()
     );
+
+    // In all chats at once: what is on this device, with the chat of every message.
+    let group = anna
+        .create_group("Friends", vec![boris_s.address.clone()])
+        .await
+        .expect("group");
+    anna.send_message(&group, "Ёлка у нас", None, None, vec![], Default::default())
+        .expect("send");
+    eventually("the group message is sent", || {
+        find_item(&anna, &group, |i| {
+            i.text.contains("Ёлка") && i.state == SendState::Sent
+        })
+    })
+    .await;
+    let found = anna
+        .search_everywhere(&query("елк"), None)
+        .expect("everywhere");
+    let found: Vec<_> = found
+        .items
+        .iter()
+        .map(|f| (f.room_id.as_str(), f.item.text.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (group.as_str(), "Ёлка у нас"),
+            (dm.as_str(), "елку **видел**, красивая"),
+            (dm.as_str(), "Поставили ЁЛКУ на площади")
+        ]
+    );
+    let mut next = None;
+    let mut count = 0;
+    loop {
+        let page = anna
+            .search_everywhere(&query("message"), next)
+            .expect("everywhere");
+        count += page.items.len();
+        next = page.next_before;
+        if next.is_none() {
+            break;
+        }
+    }
+    assert_eq!(count, 60);
 }

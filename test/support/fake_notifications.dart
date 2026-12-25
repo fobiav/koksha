@@ -16,6 +16,11 @@ class FakeNotifications implements SystemNotifications {
     String? image,
   }) async => shown.add((id: id, title: title, body: body, payload: payload, image: image));
 
+  final hidden = <int>[];
+
+  @override
+  Future<void> hide(int id) async => hidden.add(id);
+
   @override
   Future<void> showCall({
     required String title,

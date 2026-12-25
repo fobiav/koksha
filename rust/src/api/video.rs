@@ -21,12 +21,12 @@ pub fn sticker_picture(width: u32, height: u32, rgba: Vec<u8>) -> Option<Vec<u8>
     video::picture_webp(width, height, rgba)
 }
 
-/// A sticker (WebM or WebP) prepared for showing at `size` pixels: WebP into the file `to`. `false`
-/// if it cannot be read, then the original is shown.
-pub fn sticker_view(path: String, size: u32, to: String) -> bool {
+/// A sticker (WebM or WebP) prepared for showing at `size` pixels: WebP into the file `to`. `still`:
+/// only its first frame, that is quick. `false` if it cannot be read.
+pub fn sticker_view(path: String, size: u32, to: String, still: bool) -> bool {
     std::fs::read(path)
         .ok()
-        .and_then(|file| video::sticker_view(&file, size))
+        .and_then(|file| video::sticker_view(&file, size, still))
         .is_some_and(|webp| std::fs::write(to, webp).is_ok())
 }
 

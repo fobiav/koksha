@@ -2667,6 +2667,9 @@ class L10nJa extends L10n {
   String get sideSearchPeople => '人';
 
   @override
+  String get sideSearchMessages => 'メッセージ';
+
+  @override
   String get sideSearchNothing => '見つかりませんでした';
 
   @override
@@ -2804,6 +2807,12 @@ class L10nJa extends L10n {
 
   @override
   String get voiceConnected => '音声接続中';
+
+  @override
+  String get voiceElsewhere => '別の端末で通話中です';
+
+  @override
+  String get voiceMoveHere => 'この端末で参加';
 
   @override
   String voiceIn(String name) {

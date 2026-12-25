@@ -111,8 +111,39 @@ impl Client {
             ev,
             live && visible && ev.sender != self.inner.me,
         )?;
-        if live && ev.kind == event_type::MESSAGE && ev.sender != self.inner.me {
-            self.notify(ev, d.body.as_ref());
+        if ev.kind == event_type::MESSAGE && ev.sender != self.inner.me {
+            if let Some(missed) = &mut *self.missed() {
+                missed.push(ev.clone());
+                return Ok(());
+            }
+            if live {
+                self.notify(UpdateKind::Message, ev, d.body.as_ref());
+            }
+        }
+        Ok(())
+    }
+
+    fn missed(&self) -> std::sync::MutexGuard<'_, Option<Vec<RoomEvent>>> {
+        self.inner.missed.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// From here the client receives what came without a connection. Those messages may have been
+    /// read or deleted already, and this becomes known only when all of it has arrived.
+    pub(super) fn start_catching_up(&self) {
+        self.missed().get_or_insert_default();
+    }
+
+    /// The stream goes live: tell about the newest message still unread in every chat.
+    pub(super) fn caught_up(&self) -> CoreResult<()> {
+        let s = &self.inner.store;
+        let mut told = std::collections::HashSet::new();
+        for ev in self.missed().take().unwrap_or_default().iter().rev() {
+            let unread = s.room(&ev.room_id)?.is_some_and(|r| ev.seq > r.read_seq);
+            if !unread || !s.is_present(&ev.event_id)? || !told.insert(ev.room_id.clone()) {
+                continue;
+            }
+            let body = s.event_body(&ev.event_id)?.map(|(_, b)| b);
+            self.notify(UpdateKind::Missed, ev, body.as_ref());
         }
         Ok(())
     }
@@ -152,7 +183,7 @@ impl Client {
     }
 
     /// Notification about a new message: who (and where) and the text if already decrypted.
-    fn notify(&self, ev: &RoomEvent, body: Option<&Value>) {
+    fn notify(&self, kind: UpdateKind, ev: &RoomEvent, body: Option<&Value>) {
         let silent = body.is_some_and(is_silent);
         if silent || self.room_muted(&ev.room_id) || self.do_not_disturb() {
             return;
@@ -165,6 +196,7 @@ impl Client {
         };
         let text = body.and_then(message_text).filter(|t| !t.is_empty());
         self.emit(ClientUpdate {
+            kind,
             users: vec![ev.sender.clone()],
             ..ClientUpdate::message(&ev.room_id, title, text)
         });

@@ -159,6 +159,38 @@ void main() {
     expect(keyHolder(call.members)?.user, me);
   });
 
+  test('an account is in one call at a time: the device that joined last stays', () async {
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(bob, 'B', 5), member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final c = container();
+    c.listen(elsewhereCallProvider, (_, _) {});
+    await c.read(activeCallProvider.notifier).join('!r');
+    expect(c.read(activeCallProvider), isNotNull);
+
+    // Joined earlier: that device is about to leave by itself.
+    client.push(callUpdate(callOf([member(bob, 'B', 5), member(me, 'PC', 7), member(me, 'A', 10, self: true)])));
+    await flush();
+    expect(c.read(activeCallProvider), isNotNull);
+
+    client.push(callUpdate(callOf([member(bob, 'B', 5), member(me, 'A', 10, self: true)])));
+    await flush();
+
+    // Another call, joined later: this device leaves and offers to take that call over.
+    final other = CallInfo(callId: 'c2', roomId: '!s', startedBy: bob, startedAt: 1, members: [member(me, 'PC', 20)]);
+    client.push(ClientUpdate(kind: UpdateKind.call, roomId: '!s', users: const [], call: other));
+    await flush();
+    await flush();
+    expect(c.read(activeCallProvider), isNull);
+    expect(client.calls, contains('leave !r'));
+    expect(c.read(elsewhereCallProvider)?.callId, 'c2');
+    expect(c.read(incomingCallProvider), isNull);
+  });
+
   test('a phone shows a notification of the call; the microphone is given to it on the screen only', () async {
     // ignore: invalid_use_of_visible_for_testing_member
     debugPhoneOverride = true;

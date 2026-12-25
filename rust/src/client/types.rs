@@ -27,6 +27,8 @@ pub enum UpdateKind {
     /// A new message from another person: `room_id`, `title`, `body` (for a notification; `body` is
     /// empty if not decrypted yet).
     Message,
+    /// The same about the newest unread message of a chat that came while there was no connection.
+    Missed,
     /// The call in `room_id` started, changed (`call`) or ended (`call` is empty).
     Call,
     /// Participant `users[0]` did not answer the call `call_id`.
@@ -531,6 +533,21 @@ pub struct MessageQuery {
 pub struct MessageSearchPage {
     pub items: Vec<TimelineItem>,
     /// Where to go on from; `None`: the whole history has been looked through.
+    pub next_before: Option<i64>,
+}
+
+/// A message found by the search in all chats.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoundMessage {
+    pub room_id: String,
+    pub item: TimelineItem,
+}
+
+/// Messages found in all chats, the newest first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoundPage {
+    pub items: Vec<FoundMessage>,
+    /// Where to go on from; `None`: everything on the device has been looked through.
     pub next_before: Option<i64>,
 }
 

@@ -146,6 +146,15 @@ impl Store {
         }
     }
 
+    /// The event is here and nobody deleted it, neither for everyone nor for this account.
+    pub fn is_present(&self, event_id: &str) -> CoreResult<bool> {
+        Ok(self.db().query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM events WHERE event_id = ?1 AND {PRESENT})"),
+            [event_id],
+            |r| r.get(0),
+        )?)
+    }
+
     /// Own messages with content: `(room_id, body)` (for the list of own files).
     pub fn own_bodies(&self, sender: &str) -> CoreResult<Vec<(String, serde_json::Value)>> {
         let rows: Vec<(String, Vec<u8>)> = {
@@ -436,6 +445,43 @@ impl Store {
                     seq,
                     body: self.open_json(&body)?,
                 })
+            })
+            .collect()
+    }
+
+    /// The same in all chats: messages earlier than `before`, with their room and time.
+    pub fn messages_everywhere(
+        &self,
+        before: i64,
+        query: &MessageQuery,
+        limit: u32,
+    ) -> CoreResult<Vec<(String, i64, SearchRow)>> {
+        let rows: Vec<(String, i64, String, i64, Vec<u8>)> = {
+            let db = self.db();
+            let mut st = db.prepare(&format!(
+                "SELECT room_id, origin_ts, event_id, seq, body FROM events
+                 WHERE origin_ts < ?1 AND kind = 'message' AND body IS NOT NULL AND {PRESENT}
+                   AND (?2 IS NULL OR sender = ?2) AND (?3 IS NULL OR origin_ts >= ?3)
+                   AND room_id IN (SELECT room_id FROM rooms)
+                 ORDER BY origin_ts DESC, seq DESC LIMIT ?4"
+            ))?;
+            st.query_map(params![before, query.sender, query.from, limit], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })?
+            .collect::<Result<_, _>>()?
+        };
+        rows.into_iter()
+            .map(|(room_id, ts, event_id, seq, body)| {
+                let body = self.open_json(&body)?;
+                Ok((
+                    room_id,
+                    ts,
+                    SearchRow {
+                        event_id,
+                        seq,
+                        body,
+                    },
+                ))
             })
             .collect()
     }

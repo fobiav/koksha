@@ -99,6 +99,8 @@ struct Inner {
     away: std::sync::atomic::AtomicBool,
     /// Check the connection now, see `check_connection`.
     nudge: tokio::sync::Notify,
+    /// Messages of others from the stream while it catches up after a break; `None`: it goes live.
+    missed: Mutex<Option<Vec<koksha_proto::room::RoomEvent>>>,
     /// Own visibility settings.
     privacy: Mutex<PrivacySettings>,
     /// When the disappearing messages I opened will disappear (`event_id` → ms).
@@ -214,6 +216,7 @@ impl Client {
                 idle: Mutex::new(false),
                 away: std::sync::atomic::AtomicBool::new(false),
                 nudge: tokio::sync::Notify::new(),
+                missed: Mutex::default(),
                 members: Mutex::default(),
                 keys_asked: Mutex::default(),
                 privacy: Mutex::new(PrivacySettings::default()),

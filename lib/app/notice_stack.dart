@@ -18,7 +18,8 @@ class NoticeStack extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final list = ref.watch(noticesProvider);
-    return Column(
+    final touch = context.tokens.touch;
+    final cards = Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
       children: [
@@ -33,7 +34,7 @@ class NoticeStack extends ConsumerWidget {
         for (final n in list)
           AppNoticeCard(
             key: ValueKey(n.id),
-            avatar: PersonAvatar(address: n.address, name: n.title, dot: false),
+            avatar: PersonAvatar(address: n.address, name: n.title, dot: false, size: touch ? 48 : 40),
             title: n.title,
             text: n.text,
             onTap: () {
@@ -44,6 +45,12 @@ class NoticeStack extends ConsumerWidget {
           ),
       ],
     );
+    return touch
+        ? ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppNoticeCard.touchWidth),
+            child: cards,
+          )
+        : cards;
   }
 }
 

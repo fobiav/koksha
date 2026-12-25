@@ -12,6 +12,60 @@ import '../../contacts/ui/person_avatar.dart';
 import '../state/chat_search.dart';
 import 'texts.dart';
 
+/// Which days to search; `null`: nothing has been chosen.
+Future<({AppDays? days})?> pickSearchDays(BuildContext context, AppDays? now) {
+  final l = L10n.of(context);
+  return showAppDaysPicker(
+    context,
+    title: l.chatSearchDates,
+    hint: l.chatSearchDatesHint,
+    anyLabel: l.chatSearchAnyDate,
+    initial: now,
+    first: DateTime(2020),
+    last: DateTime.now(),
+  );
+}
+
+/// The calendar inside a search field.
+class SearchDaysButton extends StatelessWidget {
+  const SearchDaysButton({super.key, required this.days, required this.onPicked});
+
+  final AppDays? days;
+  final ValueChanged<AppDays?> onPicked;
+
+  @override
+  Widget build(BuildContext context) => AppFieldAction(
+    icon: AppIcons.calendar,
+    tooltip: L10n.of(context).chatSearchDates,
+    active: days != null,
+    onPressed: () async {
+      final picked = await pickSearchDays(context, days);
+      if (picked != null) onPicked(picked.days);
+    },
+  );
+}
+
+/// The chosen days; a press forgets them.
+class SearchDaysChip extends StatelessWidget {
+  const SearchDaysChip({super.key, required this.days, required this.onCleared});
+
+  final AppDays days;
+  final VoidCallback onCleared;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    return AppModeChip(
+      icon: AppIcons.calendar,
+      label: days.first == days.last
+          ? formatDate(days.first, l)
+          : '${formatDate(days.first, l)} – ${formatDate(days.last, l)}',
+      tooltip: l.chatSearchAnyDate,
+      onTap: onCleared,
+    );
+  }
+}
+
 /// The strip of the search under the chat header: words, whose messages, of
 /// which days, and moving between the results.
 class ChatSearchBar extends ConsumerStatefulWidget {
@@ -37,20 +91,6 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
     super.dispose();
   }
 
-  Future<void> _pickDays(AppDays? now) async {
-    final l = L10n.of(context);
-    final picked = await showAppDaysPicker(
-      context,
-      title: l.chatSearchDates,
-      hint: l.chatSearchDatesHint,
-      anyLabel: l.chatSearchAnyDate,
-      initial: now,
-      first: DateTime(2020),
-      last: DateTime.now(),
-    );
-    if (picked != null && mounted) _search.setDays(picked.days);
-  }
-
   Future<void> _pickSender() async {
     final picked = await showAppDialog<({({String address, String name})? sender})>(
       context,
@@ -73,6 +113,19 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
     final days = s.days;
     final found = s.items.length;
     final total = s.next == null ? '$found' : '$found+';
+    final counter = [
+      if (found > 0) ...[
+        const SizedBox(width: 10),
+        AppText.caption(s.index < 0 ? total : l.chatSearchCount(s.index + 1, total)),
+        const SizedBox(width: 4),
+        AppIconButton(
+          icon: AppIcons.list,
+          tooltip: l.chatSearchList,
+          active: s.listOpen,
+          onPressed: _search.toggleList,
+        ),
+      ],
+    ];
     return AppBack(
       onBack: _search.close,
       child: Container(
@@ -95,6 +148,16 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
                     focusNode: _focus,
                     autofocus: true,
                     hint: l.chatSearch,
+                    actions: [
+                      if (widget.room.kind != RoomKind.saved)
+                        AppFieldAction(
+                          icon: AppIcons.person,
+                          tooltip: l.chatSearchSender,
+                          active: s.sender != null,
+                          onPressed: _pickSender,
+                        ),
+                      SearchDaysButton(days: days, onPicked: _search.setDays),
+                    ],
                     onChanged: _search.setText,
                     onSubmitted: (_) {
                       _search.older();
@@ -102,6 +165,7 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
                     },
                   ),
                 ),
+                if (!t.touch) ...counter,
                 const SizedBox(width: 6),
                 AppIconButton(
                   icon: AppIcons.up,
@@ -116,43 +180,28 @@ class _ChatSearchBarState extends ConsumerState<ChatSearchBar> {
                 AppIconButton(icon: AppIcons.close, tooltip: l.close, onPressed: _search.close),
               ],
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (widget.room.kind != RoomKind.saved)
-                        AppChip(
-                          label: s.sender == null ? l.chatSearchFromAnyone : l.chatSearchFrom(s.sender!.name),
-                          selected: s.sender != null,
-                          onTap: _pickSender,
-                        ),
-                      AppChip(
-                        label: days == null
-                            ? l.chatSearchAnyDate
-                            : days.first == days.last
-                            ? formatDate(days.first, l)
-                            : '${formatDate(days.first, l)} – ${formatDate(days.last, l)}',
-                        selected: days != null,
-                        onTap: () => _pickDays(days),
-                      ),
-                    ],
+            if (s.sender != null || days != null || (t.touch && found > 0))
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (s.sender case final sender?)
+                          AppModeChip(
+                            icon: AppIcons.person,
+                            label: l.chatSearchFrom(sender.name),
+                            tooltip: l.chatSearchFromAnyone,
+                            onTap: () => _search.setSender(null),
+                          ),
+                        if (days != null) SearchDaysChip(days: days, onCleared: () => _search.setDays(null)),
+                      ],
+                    ),
                   ),
-                ),
-                if (found > 0) ...[
-                  const SizedBox(width: 6),
-                  AppText.caption(s.index < 0 ? total : l.chatSearchCount(s.index + 1, total)),
-                  AppIconButton(
-                    icon: AppIcons.list,
-                    tooltip: l.chatSearchList,
-                    active: s.listOpen,
-                    onPressed: _search.toggleList,
-                  ),
+                  if (t.touch) ...counter,
                 ],
-              ],
-            ),
+              ),
           ],
         ),
       ),
@@ -189,7 +238,7 @@ class ChatSearchResults extends ConsumerWidget {
                     leading: PersonAvatar(address: m.sender, name: m.senderName, size: 36, dot: false),
                     name: m.senderName,
                     time: formatWhen(m.ts, l),
-                    text: _shown(m, l, words),
+                    text: foundText(m, l, words),
                     words: words,
                     selected: i == s.index,
                     onTap: () => search.show(i),
@@ -217,14 +266,14 @@ class ChatSearchResults extends ConsumerWidget {
             ),
     );
   }
+}
 
-  /// The text and, if a file was found by its name, the name.
-  static String _shown(TimelineItem m, L10n l, List<String> words) {
-    final text = itemPreview(m, l);
-    final names = [for (final a in m.attachments) a.name, ?m.p2P?.name];
-    final by = names.where((n) => n != text && markedParts(n, words).any((p) => p.marked)).toList();
-    return by.isEmpty ? text : [text, ...by].join(' · ');
-  }
+/// The text of a found message and, if a file was found by its name, the name.
+String foundText(TimelineItem m, L10n l, List<String> words) {
+  final text = itemPreview(m, l);
+  final names = [for (final a in m.attachments) a.name, ?m.p2P?.name];
+  final by = names.where((n) => n != text && markedParts(n, words).any((p) => p.marked)).toList();
+  return by.isEmpty ? text : [text, ...by].join(' · ');
 }
 
 /// Whose messages to look for.

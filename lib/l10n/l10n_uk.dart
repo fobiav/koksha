@@ -2732,6 +2732,9 @@ class L10nUk extends L10n {
   String get sideSearchPeople => 'Люди';
 
   @override
+  String get sideSearchMessages => 'Повідомлення';
+
+  @override
   String get sideSearchNothing => 'Нічого не знайдено';
 
   @override
@@ -2869,6 +2872,12 @@ class L10nUk extends L10n {
 
   @override
   String get voiceConnected => 'Голос підключено';
+
+  @override
+  String get voiceElsewhere => 'Ви в дзвінку з іншого пристрою';
+
+  @override
+  String get voiceMoveHere => 'Приєднатися звідси';
 
   @override
   String voiceIn(String name) {
