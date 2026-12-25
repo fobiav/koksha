@@ -1,0 +1,24 @@
+name: tmp2
+on:
+  push:
+    branches: [claude/project-thread-q66qki]
+    paths: ['.github/workflows/tmp2.yml', 'tool/tmp/keys.ps1']
+jobs:
+  keys:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          AT: '330'
+        run: |
+          curl.exe -sSLo k.zip https://github.com/fobiav/koksha/releases/latest/download/koksha-windows-x64-portable.zip
+          Expand-Archive k.zip app
+          mkdir shots | Out-Null
+          $exe = (Get-ChildItem app -Recurse -Filter koksha.exe | Select-Object -First 1).FullName
+          powershell -ExecutionPolicy Bypass -File tool\tmp\keys.ps1 -Exe $exe -Out "$PWD\shots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
