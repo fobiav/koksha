@@ -32,6 +32,7 @@ pub mod crypto;
 pub mod deploy;
 pub mod e2ee;
 pub mod error;
+pub mod ext;
 pub mod host;
 pub mod input;
 // Bridge code, created by `flutter_rust_bridge_codegen generate`; do not edit by hand.

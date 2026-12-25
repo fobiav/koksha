@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../core/clipboard.dart';
 import '../../../core/errors.dart';
+import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/p2p.dart';
@@ -19,6 +20,7 @@ import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
+import '../../extensions/ui/chat_parts.dart';
 import '../state/chats_state.dart';
 import 'attach_dialog.dart';
 import 'formatting.dart';
@@ -125,6 +127,11 @@ class _ComposerState extends ConsumerState<Composer> {
     final c = ref.read(clientProvider);
     var text = _text.text.trim();
     if (c == null || text.isEmpty) return;
+    if (ref.read(composerProvider(_roomId)).editing == null &&
+        ref.read(extensionsProvider.notifier).command(_roomId, text)) {
+      _text.clear();
+      return _setTyping(false);
+    }
     if (choice.spoiler) text = '||${text.replaceAll('||', '')}||';
     final mode = ref.read(composerProvider(_roomId));
     _text.clear();
@@ -359,6 +366,14 @@ class _ComposerState extends ConsumerState<Composer> {
       ref.read(droppedFilesProvider(_roomId).notifier).taken();
       if (ref.read(composerProvider(_roomId)).editing == null) _attachFiles(files);
     });
+    // What an extension has written; never over the text of the person.
+    ref.listen(extensionsProvider.select((s) => s.draft), (_, draft) {
+      if (draft?.roomId != _roomId || _text.text.isNotEmpty) return;
+      _text.value = TextEditingValue(
+        text: draft!.text,
+        selection: TextSelection.collapsed(offset: draft.text.length),
+      );
+    });
     final bar = mode.editing ?? mode.replyTo;
 
     final room = widget.room;
@@ -409,6 +424,7 @@ class _ComposerState extends ConsumerState<Composer> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ScheduledStrip(roomId: _roomId),
+        CommandHints(text: _text),
         if (bar != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 8, 0),

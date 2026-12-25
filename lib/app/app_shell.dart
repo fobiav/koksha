@@ -14,6 +14,7 @@ import '../features/chats/state/sticker_files.dart';
 import '../features/chats/state/stickers_state.dart';
 import '../features/chats/ui/saved_toast.dart';
 import '../features/contacts/ui/contacts_screen.dart';
+import '../features/extensions/ui/extension_layer.dart';
 import '../features/security/state/security_state.dart';
 import '../features/servers/ui/servers_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
@@ -151,6 +152,7 @@ class AppShell extends ConsumerWidget {
               },
             ),
           ),
+        const Positioned.fill(child: ExtensionLayer()),
         Positioned(
           top: t.space.l,
           left: 0,

@@ -1752,6 +1752,9 @@ class TimelineItem {
   /// For `Call`: how the call ended.
   final CallLogItem? call;
 
+  /// Sent by an extension of the author: its name.
+  final String? via;
+
   const TimelineItem({
     required this.id,
     required this.seq,
@@ -1781,6 +1784,7 @@ class TimelineItem {
     this.p2P,
     required this.spoiler,
     this.call,
+    this.via,
   });
 
   @override
@@ -1812,7 +1816,8 @@ class TimelineItem {
       spaceInvite.hashCode ^
       p2P.hashCode ^
       spoiler.hashCode ^
-      call.hashCode;
+      call.hashCode ^
+      via.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1846,7 +1851,8 @@ class TimelineItem {
           spaceInvite == other.spaceInvite &&
           p2P == other.p2P &&
           spoiler == other.spoiler &&
-          call == other.call;
+          call == other.call &&
+          via == other.via;
 }
 
 /// A timeline page: events in ascending order; `has_more` tells whether there are earlier ones.

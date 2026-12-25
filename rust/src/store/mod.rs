@@ -205,6 +205,15 @@ impl Store {
         Ok(())
     }
 
+    /// Removes everything whose key begins like this.
+    pub fn kv_forget(&self, prefix: &str) -> CoreResult<()> {
+        self.db().execute(
+            "DELETE FROM kv WHERE substr(key, 1, length(?1)) = ?1",
+            [prefix],
+        )?;
+        Ok(())
+    }
+
     pub fn kv_i64(&self, key: &str) -> CoreResult<Option<i64>> {
         Ok(self
             .kv_get(key)?

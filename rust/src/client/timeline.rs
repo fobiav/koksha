@@ -37,7 +37,7 @@ fn start_key(room_id: &str) -> String {
     format!("room.start.{room_id}")
 }
 
-fn str_field<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
+pub(super) fn str_field<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
 
@@ -111,13 +111,16 @@ impl Client {
             ev,
             live && visible && ev.sender != self.inner.me,
         )?;
-        if ev.kind == event_type::MESSAGE && ev.sender != self.inner.me {
+        if ev.kind == event_type::MESSAGE {
             if let Some(missed) = &mut *self.missed() {
                 missed.push(ev.clone());
                 return Ok(());
             }
             if live {
-                self.notify(UpdateKind::Message, ev, d.body.as_ref());
+                if ev.sender != self.inner.me {
+                    self.notify(UpdateKind::Message, ev, d.body.as_ref());
+                }
+                self.tell_extensions(ev, d.body.as_ref(), false);
             }
         }
         Ok(())
@@ -137,14 +140,17 @@ impl Client {
     pub(super) fn caught_up(&self) -> CoreResult<()> {
         let s = &self.inner.store;
         let mut told = std::collections::HashSet::new();
-        for ev in self.missed().take().unwrap_or_default().iter().rev() {
-            let unread = s.room(&ev.room_id)?.is_some_and(|r| ev.seq > r.read_seq);
+        let missed = self.missed().take().unwrap_or_default();
+        for ev in missed.iter().rev() {
+            let unread = ev.sender != self.inner.me
+                && s.room(&ev.room_id)?.is_some_and(|r| ev.seq > r.read_seq);
             if !unread || !s.is_present(&ev.event_id)? || !told.insert(ev.room_id.clone()) {
                 continue;
             }
             let body = s.event_body(&ev.event_id)?.map(|(_, b)| b);
             self.notify(UpdateKind::Missed, ev, body.as_ref());
         }
+        self.tell_extensions_missed(&missed);
         Ok(())
     }
 
@@ -264,6 +270,7 @@ impl Client {
                 if let Some(body) = d.body {
                     s.set_body(&w.event.event_id, &body)?;
                     self.apply_effects(&w.event, Some(&body))?;
+                    self.tell_extensions_decrypted(&w.event, &body);
                     if !rooms.contains(&w.event.room_id) {
                         rooms.push(w.event.room_id.clone());
                     }
@@ -417,6 +424,7 @@ impl Client {
             p2p: None,
             spoiler: false,
             call: None,
+            via: None,
         }
     }
 
@@ -456,6 +464,7 @@ impl Client {
         item.p2p = super::p2p::p2p_file(&c);
         item.ttl = ttl_of(&c);
         item.silent = is_silent(body);
+        item.via = str_field(&c, "ext").map(|n| n.chars().take(40).collect());
         item.sticker = self.sticker_info(&c);
         item.youtube = super::links::youtube_ids(&item.text);
         item.space_invite = super::links::space_invite(&item.text);
@@ -964,7 +973,7 @@ pub(super) fn message_text(body: &Value) -> Option<String> {
 }
 
 /// Lifetime of a disappearing message from its content.
-fn ttl_of(content: &Value) -> Option<u32> {
+pub(super) fn ttl_of(content: &Value) -> Option<u32> {
     content
         .get("ttl")
         .and_then(Value::as_u64)

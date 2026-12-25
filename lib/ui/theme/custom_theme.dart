@@ -104,6 +104,44 @@ class CustomTheme {
     compact: compact,
   );
 
+  /// Over the look the person has chosen: only what is set here changes. A look
+  /// that cannot be read is not applied, otherwise nobody would find the way to
+  /// turn it off.
+  AppTokens applyAsLook(AppTokens on) {
+    final next = on.copyWith(
+      colors: on.colors.withOverrides({
+        for (final e in colors.entries) e.key: Color(_grounds.contains(e.key) ? e.value | 0xFF000000 : e.value),
+      }),
+      radii: AppRadii(base: radius ?? on.radii.base, bubbleBase: bubbleRadius ?? on.radii.bubbleBase),
+      textScale: textScale == 1 ? on.textScale : textScale,
+      font: font ?? on.font,
+      backdrop: backdrop == const ChatBackdrop() ? on.backdrop : backdrop,
+      compact: compact || on.compact,
+    );
+    final c = next.colors;
+    final readable = [
+      (c.text, c.background),
+      (c.text, c.surface),
+      (c.text, c.window),
+      (c.text, c.menu),
+      (c.textStrong, c.window),
+      (c.textStrong, c.surface),
+      (c.bubbleText, c.bubbleMine),
+      (c.bubbleText, c.bubbleTheirs),
+      (c.onAccent, c.accent),
+    ].every((p) => _contrast(p.$1, p.$2) >= 2);
+    return readable ? next : on;
+  }
+
+  static const _grounds = {
+    'background', 'surface', 'surfaceRaised', 'sidebar', 'panel', 'composer', 'members', 'menu', 'window', 'accent', //
+  };
+
+  static double _contrast(Color a, Color b) {
+    final (x, y) = (Color.alphaBlend(a, b).computeLuminance(), b.computeLuminance());
+    return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+  }
+
   CustomTheme _copy({
     Map<String, int>? colors,
     double? Function()? radius,

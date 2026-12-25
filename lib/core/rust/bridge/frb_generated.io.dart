@@ -9,6 +9,7 @@ import 'api/app.dart';
 import 'api/client.dart';
 import 'api/clipboard.dart';
 import 'api/deploy.dart';
+import 'api/extensions.dart';
 import 'api/host.dart';
 import 'api/input.dart';
 import 'api/mic.dart';
@@ -123,6 +124,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<DeployEvent> dco_decode_StreamSink_deploy_event_Sse(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<ExtensionUpdate> dco_decode_StreamSink_extension_update_Sse(
     dynamic raw,
   );
 
@@ -393,6 +399,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ErrorCode dco_decode_error_code(dynamic raw);
 
   @protected
+  ExtensionEntry dco_decode_extension_entry(dynamic raw);
+
+  @protected
+  ExtensionField dco_decode_extension_field(dynamic raw);
+
+  @protected
+  ExtensionFieldKind dco_decode_extension_field_kind(dynamic raw);
+
+  @protected
+  ExtensionItem dco_decode_extension_item(dynamic raw);
+
+  @protected
+  ExtensionJournalEntry dco_decode_extension_journal_entry(dynamic raw);
+
+  @protected
+  ExtensionOption dco_decode_extension_option(dynamic raw);
+
+  @protected
+  ExtensionOrigin dco_decode_extension_origin(dynamic raw);
+
+  @protected
+  ExtensionPermission dco_decode_extension_permission(dynamic raw);
+
+  @protected
+  ExtensionUpdate dco_decode_extension_update(dynamic raw);
+
+  @protected
   double dco_decode_f_32(dynamic raw);
 
   @protected
@@ -472,6 +505,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommonRoom> dco_decode_list_common_room(dynamic raw);
+
+  @protected
+  List<ExtensionEntry> dco_decode_list_extension_entry(dynamic raw);
+
+  @protected
+  List<ExtensionField> dco_decode_list_extension_field(dynamic raw);
+
+  @protected
+  List<ExtensionItem> dco_decode_list_extension_item(dynamic raw);
+
+  @protected
+  List<ExtensionJournalEntry> dco_decode_list_extension_journal_entry(
+    dynamic raw,
+  );
+
+  @protected
+  List<ExtensionOption> dco_decode_list_extension_option(dynamic raw);
+
+  @protected
+  List<ExtensionPermission> dco_decode_list_extension_permission(dynamic raw);
 
   @protected
   List<FoundMessage> dco_decode_list_found_message(dynamic raw);
@@ -1086,6 +1139,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ExtensionUpdate> sse_decode_StreamSink_extension_update_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<Pointer> sse_decode_StreamSink_pointer_Sse(
     SseDeserializer deserializer,
   );
@@ -1386,6 +1444,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ErrorCode sse_decode_error_code(SseDeserializer deserializer);
 
   @protected
+  ExtensionEntry sse_decode_extension_entry(SseDeserializer deserializer);
+
+  @protected
+  ExtensionField sse_decode_extension_field(SseDeserializer deserializer);
+
+  @protected
+  ExtensionFieldKind sse_decode_extension_field_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ExtensionItem sse_decode_extension_item(SseDeserializer deserializer);
+
+  @protected
+  ExtensionJournalEntry sse_decode_extension_journal_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ExtensionOption sse_decode_extension_option(SseDeserializer deserializer);
+
+  @protected
+  ExtensionOrigin sse_decode_extension_origin(SseDeserializer deserializer);
+
+  @protected
+  ExtensionPermission sse_decode_extension_permission(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ExtensionUpdate sse_decode_extension_update(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
@@ -1467,6 +1558,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommonRoom> sse_decode_list_common_room(SseDeserializer deserializer);
+
+  @protected
+  List<ExtensionEntry> sse_decode_list_extension_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ExtensionField> sse_decode_list_extension_field(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ExtensionItem> sse_decode_list_extension_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ExtensionJournalEntry> sse_decode_list_extension_journal_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ExtensionOption> sse_decode_list_extension_option(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ExtensionPermission> sse_decode_list_extension_permission(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<FoundMessage> sse_decode_list_found_message(
@@ -2202,6 +2323,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_extension_update_Sse(
+    RustStreamSink<ExtensionUpdate> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_pointer_Sse(
     RustStreamSink<Pointer> self,
     SseSerializer serializer,
@@ -2627,6 +2754,57 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_error_code(ErrorCode self, SseSerializer serializer);
 
   @protected
+  void sse_encode_extension_entry(
+    ExtensionEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_field(
+    ExtensionField self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_field_kind(
+    ExtensionFieldKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_item(ExtensionItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_extension_journal_entry(
+    ExtensionJournalEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_option(
+    ExtensionOption self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_origin(
+    ExtensionOrigin self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_permission(
+    ExtensionPermission self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_update(
+    ExtensionUpdate self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -2722,6 +2900,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_common_room(
     List<CommonRoom> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_extension_entry(
+    List<ExtensionEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_extension_field(
+    List<ExtensionField> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_extension_item(
+    List<ExtensionItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_extension_journal_entry(
+    List<ExtensionJournalEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_extension_option(
+    List<ExtensionOption> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_extension_permission(
+    List<ExtensionPermission> self,
     SseSerializer serializer,
   );
 

@@ -5458,4 +5458,186 @@ class L10nRu extends L10n {
 
   @override
   String get rackFrequency => 'Частота';
+
+  @override
+  String get extTitle => 'Расширения';
+
+  @override
+  String get extHint =>
+      'Небольшие программы, которые меняют вид и поведение Koksha. Каждая работает отдельно от других и может только то, что вы ей разрешили.';
+
+  @override
+  String get extOfficial => 'Официальные';
+
+  @override
+  String get extOwn => 'Свои';
+
+  @override
+  String get extPublic => 'Пользовательские';
+
+  @override
+  String get extOwnEmpty =>
+      'Здесь появятся расширения из ваших файлов. Их видите только вы.';
+
+  @override
+  String get extFromFile => 'Установить из файла';
+
+  @override
+  String get extGuide => 'Как сделать своё';
+
+  @override
+  String get extHeld =>
+      'Прошлый запуск программы не удался, поэтому расширения остановлены.';
+
+  @override
+  String get extHeldRelease => 'Включить снова';
+
+  @override
+  String extAsk(String name) {
+    return 'Разрешить «$name»?';
+  }
+
+  @override
+  String get extAllow => 'Разрешить';
+
+  @override
+  String get extPermLook =>
+      'Менять цвета, шрифт и фон, показывать эффекты поверх программы';
+
+  @override
+  String get extPermVoice =>
+      'Менять, откуда слышен ваш голос в звонках. Сам звук расширение не получает';
+
+  @override
+  String get extPermAction =>
+      'Получать сообщение, в меню которого вы нажали его пункт';
+
+  @override
+  String get extPermRead =>
+      'Читать новые сообщения в чатах, которые вы выберете';
+
+  @override
+  String get extPermReact =>
+      'Ставить реакции от вашего имени в выбранных чатах';
+
+  @override
+  String get extPermSend =>
+      'Отправлять сообщения от вашего имени в выбранных чатах';
+
+  @override
+  String extPermHosts(String hosts) {
+    return 'Обращаться к сайтам: $hosts';
+  }
+
+  @override
+  String get extPermNone => 'Ничего особенного: только свои окна и настройки';
+
+  @override
+  String get extPermLeak =>
+      'Оно читает чаты и ходит в интернет, поэтому текст выбранных чатов может уйти на эти сайты. Выбирайте чаты осторожно.';
+
+  @override
+  String get extPermNever =>
+      'Пароли, ключи, файлы, список чатов и секретные чаты расширения не получают никогда.';
+
+  @override
+  String extProblem(String text) {
+    return 'Выключилось само: $text';
+  }
+
+  @override
+  String get extWantsMore =>
+      'Новой версии нужны другие права. Включите её, чтобы увидеть какие.';
+
+  @override
+  String get extNoChats => 'Выберите чаты, в которых оно работает';
+
+  @override
+  String get extOptions => 'Подробнее';
+
+  @override
+  String get extBack => 'Все расширения';
+
+  @override
+  String get extChats => 'В каких чатах работает';
+
+  @override
+  String get extAllChats => 'Во всех чатах';
+
+  @override
+  String get extChooseChats => 'Выбрать чаты';
+
+  @override
+  String extChatsCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get extRights => 'Права';
+
+  @override
+  String get extJournal => 'Что делало расширение';
+
+  @override
+  String get extJournalEmpty => 'Пока ничего';
+
+  @override
+  String extJournalFetch(String text) {
+    return 'Запрос к $text';
+  }
+
+  @override
+  String extJournalSend(String text) {
+    return 'Сообщение в чат: $text';
+  }
+
+  @override
+  String extJournalReact(String text) {
+    return 'Реакция $text';
+  }
+
+  @override
+  String extJournalError(String text) {
+    return 'Ошибка: $text';
+  }
+
+  @override
+  String get extRemove => 'Удалить';
+
+  @override
+  String extRemoveAsk(String name) {
+    return 'Удалить «$name» вместе со всем, что оно сохранило?';
+  }
+
+  @override
+  String extVersion(String version) {
+    return 'Версия $version';
+  }
+
+  @override
+  String extWindowOf(String name) {
+    return 'Окно расширения «$name».';
+  }
+
+  @override
+  String get extWindowSecrets => 'Не вводите сюда пароли.';
+
+  @override
+  String extVia(String name) {
+    return 'через «$name»';
+  }
+
+  @override
+  String get extActionRefused => 'Это сообщение расширениям не передаётся';
+
+  @override
+  String get extAnyone => 'Любой';
+
+  @override
+  String get extNoteClose => 'Скрыть';
+
+  @override
+  String errorExtension(String message) {
+    return 'Расширение не сработало: $message';
+  }
 }

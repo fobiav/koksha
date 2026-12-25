@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWid
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/extensions/extensions.dart';
 import '../core/language.dart';
 import '../core/platform.dart';
 import '../core/settings/settings_registry.dart';
@@ -12,6 +13,7 @@ import '../core/windows/windows.dart';
 import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
 import '../ui/theme/themes.dart';
+import '../ui/theme/tokens.dart';
 import 'window_frame.dart';
 
 /// The root of one window: the theme from settings and the localization. Every
@@ -40,6 +42,14 @@ class _AppRootState extends ConsumerState<AppRoot> {
     if (_navigator.currentState case final n?) closeAppMenus(n);
   }
 
+  /// The chosen theme with the edits of the person and, over it, the look of an
+  /// extension.
+  AppTokens _tokens() {
+    final look = ref.watch(extensionsProvider.select((s) => s.look));
+    final own = ref.watch(customThemeProvider).applyTo(tokensFor(look?.base ?? watchSetting(ref, themeSetting)));
+    return (look?.theme.applyAsLook(own) ?? own).copyWith(touch: isAndroid);
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: _navigator,
@@ -48,9 +58,7 @@ class _AppRootState extends ConsumerState<AppRoot> {
     // No smooth transition: while dragging sliders in the theme editor it would
     // rebuild the whole window every frame.
     themeAnimationDuration: Duration.zero,
-    theme: buildThemeData(
-      ref.watch(customThemeProvider).applyTo(tokensFor(watchSetting(ref, themeSetting))).copyWith(touch: isAndroid),
-    ),
+    theme: buildThemeData(_tokens()),
     locale: ref.watch(localeProvider),
     supportedLocales: L10n.supportedLocales,
     localizationsDelegates: const [

@@ -58,6 +58,8 @@ pub enum CoreErrorKind {
     Record,
     /// Direct file transfer failed, details are in `message`.
     P2p,
+    /// An extension cannot be installed or run, details are in `message`.
+    Extension,
 }
 
 #[frb(non_opaque)]

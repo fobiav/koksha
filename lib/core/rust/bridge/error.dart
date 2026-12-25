@@ -100,6 +100,9 @@ enum CoreErrorKind {
 
   /// Direct file transfer failed, details are in `message`.
   p2P,
+
+  /// An extension cannot be installed or run, details are in `message`.
+  extension_,
 }
 
 enum ErrorCode {

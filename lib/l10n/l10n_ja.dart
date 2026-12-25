@@ -5336,4 +5336,176 @@ class L10nJa extends L10n {
 
   @override
   String get rackFrequency => '周波数';
+
+  @override
+  String get extTitle => '拡張機能';
+
+  @override
+  String get extHint =>
+      'Koksha の見た目や動作を変える小さなプログラムです。それぞれ独立して動き、許可したことしかできません。';
+
+  @override
+  String get extOfficial => '公式';
+
+  @override
+  String get extOwn => '自分用';
+
+  @override
+  String get extPublic => 'みんなの拡張';
+
+  @override
+  String get extOwnEmpty => 'ファイルから入れた拡張機能がここに並びます。見えるのは自分だけです。';
+
+  @override
+  String get extFromFile => 'ファイルから入れる';
+
+  @override
+  String get extGuide => '自分で作るには';
+
+  @override
+  String get extHeld => '前回の起動に失敗したため、拡張機能を止めています。';
+
+  @override
+  String get extHeldRelease => 'もう一度オンにする';
+
+  @override
+  String extAsk(String name) {
+    return '「$name」を許可しますか？';
+  }
+
+  @override
+  String get extAllow => '許可';
+
+  @override
+  String get extPermLook => '色・フォント・背景を変え、アプリの上に効果を表示する';
+
+  @override
+  String get extPermVoice => '通話で自分の声が聞こえる位置を変える。音声そのものは渡されません';
+
+  @override
+  String get extPermAction => 'メッセージのメニューで拡張の項目を押したとき、そのメッセージを受け取る';
+
+  @override
+  String get extPermRead => '選んだチャットの新しいメッセージを読む';
+
+  @override
+  String get extPermReact => '選んだチャットであなたの名前でリアクションする';
+
+  @override
+  String get extPermSend => '選んだチャットであなたの名前でメッセージを送る';
+
+  @override
+  String extPermHosts(String hosts) {
+    return '次のサイトに接続する：$hosts';
+  }
+
+  @override
+  String get extPermNone => '特別なことはありません：自分のウィンドウと設定だけ';
+
+  @override
+  String get extPermLeak =>
+      'チャットを読み、インターネットにも接続するため、選んだチャットの内容がこれらのサイトに送られる可能性があります。慎重に選んでください。';
+
+  @override
+  String get extPermNever => 'パスワード、鍵、ファイル、チャット一覧、シークレットチャットが拡張に渡ることはありません。';
+
+  @override
+  String extProblem(String text) {
+    return '自動的にオフになりました：$text';
+  }
+
+  @override
+  String get extWantsMore => '新しいバージョンには別の許可が必要です。オンにすると確認できます。';
+
+  @override
+  String get extNoChats => '動かすチャットを選んでください';
+
+  @override
+  String get extOptions => '詳細';
+
+  @override
+  String get extBack => '拡張機能の一覧';
+
+  @override
+  String get extChats => '動かすチャット';
+
+  @override
+  String get extAllChats => 'すべてのチャット';
+
+  @override
+  String get extChooseChats => 'チャットを選ぶ';
+
+  @override
+  String extChatsCount(int count) {
+    return '選択中：$count';
+  }
+
+  @override
+  String get extRights => '許可';
+
+  @override
+  String get extJournal => 'これまでの動作';
+
+  @override
+  String get extJournalEmpty => 'まだありません';
+
+  @override
+  String extJournalFetch(String text) {
+    return '$text への接続';
+  }
+
+  @override
+  String extJournalSend(String text) {
+    return 'メッセージ送信：$text';
+  }
+
+  @override
+  String extJournalReact(String text) {
+    return 'リアクション $text';
+  }
+
+  @override
+  String extJournalError(String text) {
+    return 'エラー：$text';
+  }
+
+  @override
+  String get extRemove => '削除';
+
+  @override
+  String extRemoveAsk(String name) {
+    return '「$name」と保存内容をすべて削除しますか？';
+  }
+
+  @override
+  String extVersion(String version) {
+    return 'バージョン $version';
+  }
+
+  @override
+  String extWindowOf(String name) {
+    return '拡張機能「$name」のウィンドウです。';
+  }
+
+  @override
+  String get extWindowSecrets => 'ここにパスワードを入力しないでください。';
+
+  @override
+  String extVia(String name) {
+    return '「$name」経由';
+  }
+
+  @override
+  String get extActionRefused => 'このメッセージは拡張機能に渡されません';
+
+  @override
+  String get extAnyone => '誰でも';
+
+  @override
+  String get extNoteClose => '隠す';
+
+  @override
+  String errorExtension(String message) {
+    return '拡張機能のエラー：$message';
+  }
 }

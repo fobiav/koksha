@@ -8,6 +8,7 @@ pub mod app;
 pub mod client;
 pub mod clipboard;
 pub mod deploy;
+pub mod extensions;
 pub mod host;
 pub mod input;
 pub mod mic;

@@ -9,6 +9,7 @@ abstract final class AppIcons {
   static const IconData server = LucideIcons.server;
   static const IconData settings = LucideIcons.settings;
   static const IconData keyboard = LucideIcons.keyboard;
+  static const IconData extension = LucideIcons.puzzle;
   static const IconData showcase = LucideIcons.layoutGrid;
   static const IconData check = LucideIcons.circleCheck;
   static const IconData error = LucideIcons.circleAlert;

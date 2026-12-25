@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/calls/calls.dart';
 import '../../../core/errors.dart';
+import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/avatars.dart';
 import '../../../core/messaging/messaging.dart';
@@ -17,6 +18,7 @@ import '../../calls/ui/call_actions.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
+import '../../extensions/ui/chat_parts.dart';
 import '../../spaces/ui/space_invite_card.dart';
 import '../state/chats_state.dart';
 import '../state/stickers_state.dart';
@@ -57,6 +59,14 @@ enum _Action {
   deleteForMe,
   retry,
   discard,
+}
+
+/// An item of an extension in the message menu.
+class _ExtensionAction {
+  const _ExtensionAction(this.extension, this.action);
+
+  final String extension;
+  final String action;
 }
 
 /// A message or a service line of the timeline.
@@ -125,6 +135,14 @@ class MessageTile extends ConsumerWidget {
         AppMenuItem(_Action.readers, l.msgReaders, icon: AppIcons.readByOthers),
       if (item.sticker case final st? when !st.added)
         AppMenuItem(_Action.addPack, l.stickerAddPack(st.pack.name), icon: AppIcons.sticker),
+      if (sent && isMessage && item.ttl == null)
+        for (final e in ref.read(extensionsProvider).running)
+          for (final a in e.actions)
+            AppMenuItem(
+              _ExtensionAction(e.id, a.id),
+              '${a.icon.isEmpty ? e.icon : a.icon} ${a.title}'.trim(),
+              icon: AppIcons.extension,
+            ),
       if (item.state == SendState.failed) AppMenuItem(_Action.retry, l.msgRetry, icon: AppIcons.retry),
       if (!sent || _canDelete || !item.mine) const AppMenuItem.divider(),
       if (!sent) AppMenuItem(_Action.discard, l.msgDiscard, icon: AppIcons.delete, danger: true),
@@ -135,6 +153,10 @@ class MessageTile extends ConsumerWidget {
     if (!context.mounted || choice == null) return;
     try {
       switch (choice) {
+        case _ExtensionAction(:final extension, :final action):
+          if (!ref.read(extensionsProvider.notifier).action(c, extension, action, item.id)) {
+            showAppToast(context, l.extActionRefused);
+          }
         case _moreReactions:
           await _pickReaction(context, c);
         case final String key:
@@ -331,6 +353,7 @@ class MessageTile extends ConsumerWidget {
                 ],
               ),
             ),
+          if (item.via case final via?) AppBubbleText(l.extVia(via), small: true, italic: true, muted: true),
           if (item.reply case final r?)
             AppBubbleQuote(
               onTap: () => ref.read(jumpProvider(roomId).notifier).go(r.eventId),
@@ -385,6 +408,7 @@ class MessageTile extends ConsumerWidget {
             )
           else if (hasText)
             AppBubbleText(serviceText(item, l), italic: true, muted: true),
+          ExtensionNotes(item.id),
           if (item.reactions.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 1),

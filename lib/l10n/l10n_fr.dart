@@ -5497,4 +5497,188 @@ class L10nFr extends L10n {
 
   @override
   String get rackFrequency => 'Fréquence';
+
+  @override
+  String get extTitle => 'Extensions';
+
+  @override
+  String get extHint =>
+      'De petits programmes qui changent l\'apparence et le comportement de Koksha. Chacun fonctionne à part et ne peut faire que ce que vous avez autorisé.';
+
+  @override
+  String get extOfficial => 'Officielles';
+
+  @override
+  String get extOwn => 'Personnelles';
+
+  @override
+  String get extPublic => 'Des utilisateurs';
+
+  @override
+  String get extOwnEmpty =>
+      'Les extensions de vos fichiers apparaîtront ici. Vous seul les voyez.';
+
+  @override
+  String get extFromFile => 'Installer depuis un fichier';
+
+  @override
+  String get extGuide => 'Créer la vôtre';
+
+  @override
+  String get extHeld =>
+      'Le dernier démarrage a échoué, les extensions sont donc arrêtées.';
+
+  @override
+  String get extHeldRelease => 'Réactiver';
+
+  @override
+  String extAsk(String name) {
+    return 'Autoriser « $name » ?';
+  }
+
+  @override
+  String get extAllow => 'Autoriser';
+
+  @override
+  String get extPermLook =>
+      'Changer les couleurs, la police et le fond, afficher des effets par-dessus l\'application';
+
+  @override
+  String get extPermVoice =>
+      'Changer d\'où l\'on entend votre voix dans les appels. Elle ne reçoit pas le son';
+
+  @override
+  String get extPermAction =>
+      'Recevoir un message quand vous choisissez son option dans le menu de ce message';
+
+  @override
+  String get extPermRead =>
+      'Lire les nouveaux messages dans les discussions que vous choisissez';
+
+  @override
+  String get extPermReact =>
+      'Réagir en votre nom dans les discussions choisies';
+
+  @override
+  String get extPermSend =>
+      'Envoyer des messages en votre nom dans les discussions choisies';
+
+  @override
+  String extPermHosts(String hosts) {
+    return 'Accéder à ces sites : $hosts';
+  }
+
+  @override
+  String get extPermNone =>
+      'Rien de particulier : seulement ses propres fenêtres et réglages';
+
+  @override
+  String get extPermLeak =>
+      'Elle lit des discussions et va sur internet : le texte des discussions choisies peut partir vers ces sites. Choisissez avec soin.';
+
+  @override
+  String get extPermNever =>
+      'Les extensions ne reçoivent jamais les mots de passe, les clés, les fichiers, la liste des discussions ni les discussions secrètes.';
+
+  @override
+  String extProblem(String text) {
+    return 'S\'est désactivée : $text';
+  }
+
+  @override
+  String get extWantsMore =>
+      'La nouvelle version demande d\'autres droits. Activez-la pour les voir.';
+
+  @override
+  String get extNoChats => 'Choisissez les discussions où elle agit';
+
+  @override
+  String get extOptions => 'Options';
+
+  @override
+  String get extBack => 'Toutes les extensions';
+
+  @override
+  String get extChats => 'Où elle agit';
+
+  @override
+  String get extAllChats => 'Dans toutes les discussions';
+
+  @override
+  String get extChooseChats => 'Choisir';
+
+  @override
+  String extChatsCount(int count) {
+    return 'Choisies : $count';
+  }
+
+  @override
+  String get extRights => 'Droits';
+
+  @override
+  String get extJournal => 'Ce qu\'elle a fait';
+
+  @override
+  String get extJournalEmpty => 'Rien pour l\'instant';
+
+  @override
+  String extJournalFetch(String text) {
+    return 'Requête vers $text';
+  }
+
+  @override
+  String extJournalSend(String text) {
+    return 'Message dans : $text';
+  }
+
+  @override
+  String extJournalReact(String text) {
+    return 'Réaction $text';
+  }
+
+  @override
+  String extJournalError(String text) {
+    return 'Erreur : $text';
+  }
+
+  @override
+  String get extRemove => 'Supprimer';
+
+  @override
+  String extRemoveAsk(String name) {
+    return 'Supprimer « $name » et tout ce qu\'elle a enregistré ?';
+  }
+
+  @override
+  String extVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String extWindowOf(String name) {
+    return 'Fenêtre de l\'extension « $name ».';
+  }
+
+  @override
+  String get extWindowSecrets => 'N\'y saisissez pas de mots de passe.';
+
+  @override
+  String extVia(String name) {
+    return 'via « $name »';
+  }
+
+  @override
+  String get extActionRefused =>
+      'Ce message n\'est pas transmis aux extensions';
+
+  @override
+  String get extAnyone => 'N\'importe qui';
+
+  @override
+  String get extNoteClose => 'Masquer';
+
+  @override
+  String errorExtension(String message) {
+    return 'L\'extension a échoué : $message';
+  }
 }

@@ -5285,4 +5285,174 @@ class L10nZh extends L10n {
 
   @override
   String get rackFrequency => '频率';
+
+  @override
+  String get extTitle => '扩展';
+
+  @override
+  String get extHint => '改变 Koksha 外观和行为的小程序。每个扩展独立运行，只能做您允许的事。';
+
+  @override
+  String get extOfficial => '官方';
+
+  @override
+  String get extOwn => '自己的';
+
+  @override
+  String get extPublic => '用户发布';
+
+  @override
+  String get extOwnEmpty => '从文件安装的扩展会显示在这里，只有您能看到。';
+
+  @override
+  String get extFromFile => '从文件安装';
+
+  @override
+  String get extGuide => '如何自己制作';
+
+  @override
+  String get extHeld => '上次启动失败，因此扩展已停止。';
+
+  @override
+  String get extHeldRelease => '重新启用';
+
+  @override
+  String extAsk(String name) {
+    return '允许“$name”？';
+  }
+
+  @override
+  String get extAllow => '允许';
+
+  @override
+  String get extPermLook => '更改颜色、字体和背景，在应用上显示特效';
+
+  @override
+  String get extPermVoice => '更改通话中您的声音从哪个方向传来。扩展不会得到声音本身';
+
+  @override
+  String get extPermAction => '当您在消息菜单中点击它的选项时，获得该条消息';
+
+  @override
+  String get extPermRead => '读取您选择的聊天中的新消息';
+
+  @override
+  String get extPermReact => '在您选择的聊天中以您的名义添加回应';
+
+  @override
+  String get extPermSend => '在您选择的聊天中以您的名义发送消息';
+
+  @override
+  String extPermHosts(String hosts) {
+    return '访问这些网站：$hosts';
+  }
+
+  @override
+  String get extPermNone => '没有特别权限：只有自己的窗口和设置';
+
+  @override
+  String get extPermLeak => '它会读取聊天并访问互联网，所选聊天的内容可能会发送到这些网站。请谨慎选择。';
+
+  @override
+  String get extPermNever => '扩展永远不会得到密码、密钥、文件、聊天列表和秘密聊天。';
+
+  @override
+  String extProblem(String text) {
+    return '已自动停用：$text';
+  }
+
+  @override
+  String get extWantsMore => '新版本需要其他权限。启用后可查看。';
+
+  @override
+  String get extNoChats => '请选择它生效的聊天';
+
+  @override
+  String get extOptions => '选项';
+
+  @override
+  String get extBack => '所有扩展';
+
+  @override
+  String get extChats => '在哪些聊天中生效';
+
+  @override
+  String get extAllChats => '所有聊天';
+
+  @override
+  String get extChooseChats => '选择聊天';
+
+  @override
+  String extChatsCount(int count) {
+    return '已选：$count';
+  }
+
+  @override
+  String get extRights => '权限';
+
+  @override
+  String get extJournal => '活动记录';
+
+  @override
+  String get extJournalEmpty => '暂无';
+
+  @override
+  String extJournalFetch(String text) {
+    return '请求 $text';
+  }
+
+  @override
+  String extJournalSend(String text) {
+    return '发送消息到：$text';
+  }
+
+  @override
+  String extJournalReact(String text) {
+    return '回应 $text';
+  }
+
+  @override
+  String extJournalError(String text) {
+    return '错误：$text';
+  }
+
+  @override
+  String get extRemove => '删除';
+
+  @override
+  String extRemoveAsk(String name) {
+    return '删除“$name”及其保存的所有内容？';
+  }
+
+  @override
+  String extVersion(String version) {
+    return '版本 $version';
+  }
+
+  @override
+  String extWindowOf(String name) {
+    return '扩展“$name”的窗口。';
+  }
+
+  @override
+  String get extWindowSecrets => '请勿在此输入密码。';
+
+  @override
+  String extVia(String name) {
+    return '通过“$name”';
+  }
+
+  @override
+  String get extActionRefused => '此消息不会提供给扩展';
+
+  @override
+  String get extAnyone => '任何人';
+
+  @override
+  String get extNoteClose => '隐藏';
+
+  @override
+  String errorExtension(String message) {
+    return '扩展出错：$message';
+  }
 }

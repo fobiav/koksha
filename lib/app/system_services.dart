@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,8 @@ import '../core/calls/calls.dart';
 import '../core/calls/microphone.dart';
 import '../core/calls/screen_overlay.dart';
 import '../core/desktop/desktop.dart';
+import '../core/extensions/extensions.dart';
+import '../core/messaging/messaging.dart' show dataDirProvider;
 import '../core/messaging/presence.dart';
 import '../core/messaging/secret.dart';
 import '../core/notifications/call_service.dart';
@@ -53,6 +57,11 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
     WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(updateProvider.notifier).start(hidden: widget.hidden));
+    unawaited(
+      ref.read(dataDirProvider.future).then((dir) {
+        if (mounted) ref.read(extensionsProvider.notifier).start(dir);
+      }),
+    );
     // On Windows the launcher itself does not show the window (windows/runner).
     if (widget.hidden && !isWindows) {
       WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(desktopShellProvider)?.hide());

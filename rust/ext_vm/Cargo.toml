@@ -1,0 +1,23 @@
+[package]
+name = "koksha-ext-vm"
+description = "The JavaScript engine of extensions as a WebAssembly module"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rquickjs = { version = "0.15", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Not a part of the core: it is built apart by `tool/build_ext_vm.sh`.
+[workspace]
