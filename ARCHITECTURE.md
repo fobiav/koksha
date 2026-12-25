@@ -111,7 +111,8 @@ Everything is in `rust/src/account/recovery.rs`. The password and the phrase nev
 
 ## The window
 
-- On Windows the frame is ours (`lib/app/window_frame.dart`, `windows/runner`): the messages with which the system draws its old frame are swallowed. A window that is not shown yet or has lost its size must not show it either.
+- On Windows the frame is ours. `rust/src/frame` takes the system frame off, tells the system where the title bar and the edges are (so the system itself moves, resizes and maximises the window from the first pixel) and on Windows 10 draws the shadow. What the title bar looks like is `AppTitleBar` and `lib/app/window_frame.dart`; its parts report their places through `dragArea`. A window is never moved by our own code.
+- Whether the person is looking at the app is `appActiveProvider` (`lib/core/app_active.dart`). Windows tells the state only when it changes, so until then the window itself is asked. On Windows notifications are small windows of our own by default (`popupWindowProvider`); those of the system are a choice in the settings.
 - A menu stays up to date while it is open: it is built from providers, not from a list made at the press.
 
 ## Look rules (checked automatically)
