@@ -446,7 +446,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 ],
                 if (video(x)) ...tools(x, name),
               ],
-        onMenu: p.local && !x.screen
+        // Over a controlled screen the right button is for the other computer.
+        onMenu: (p.local && !x.screen) || (controllingHere && focus?.key == x.key)
             ? null
             : (at) => _tileMenu(context, x, name, at, tools: x.screen && !unwatched ? tools(x, name) : const []),
       );

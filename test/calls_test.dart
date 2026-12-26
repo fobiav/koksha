@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
-import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerScrollEvent;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerScrollEvent, kSecondaryButton;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
@@ -165,7 +165,11 @@ class _Controlling extends RemoteControlController {
   void key(int hid, bool down) {}
 
   @override
-  void button(CtlButton b, bool down) {}
+  void button(CtlButton b, bool down) {
+    if (down) presses.add(b);
+  }
+
+  final presses = <CtlButton>[];
 
   final wheels = <int>[];
 
@@ -211,7 +215,7 @@ void main() {
   String? card;
   setUp(() => card = null);
 
-  ProviderContainer container({ScreenOverlay? overlay, SystemNotifications? notifications}) {
+  ProviderContainer container({ScreenOverlay? overlay, SystemNotifications? notifications, bool controlling = false}) {
     final c = ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(client),
@@ -227,6 +231,7 @@ void main() {
         remoteLineProvider.overrideWithValue(line),
         miniWindowProvider.overrideWithValue(mini.add),
         desktopShellProvider.overrideWithValue(null),
+        if (controlling) remoteControlProvider.overrideWith(_Controlling.new),
         windowBackendProvider.overrideWithValue(windows),
         if (notifications != null) systemNotificationsProvider.overrideWithValue(notifications),
         screenOverlayProvider.overrideWithValue(overlay ?? FakeOverlay()),
@@ -2565,6 +2570,55 @@ void main() {
       find.ancestor(of: find.text('over'), matching: find.byType(AnimatedOpacity)),
     );
     expect(shown.single.opacity, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the right button over a controlled screen is for the other computer', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final two = callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)]);
+    client.onJoin = (_) => JoinedCall(call: two, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, screenSound: true, watching: true),
+    ];
+    final c = container(controlling: true);
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.watched['$bob|B'] = ScreenWatch.full;
+    engine.changesForTest();
+    final presses = (c.read(remoteControlProvider.notifier) as _Controlling).presses;
+    for (final full in [false, true]) {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: buildThemeData(tokensFor(AppThemeId.dark)),
+            locale: const Locale('en'),
+            supportedLocales: L10n.supportedLocales,
+            localizationsDelegates: const [
+              L10n.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Material(
+              child: full
+                  ? const FullscreenStreamView(target: StreamWindowTarget('$bob|B', screen: true))
+                  : Consumer(builder: (_, ref, _) => CallPanel(call: ref.watch(activeCallProvider)!)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      presses.clear();
+      await tester.tap(find.byType(RemoteControlSurface), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(presses, [CtlButton.right], reason: 'full screen: $full');
+      expect(find.text('Stream volume'), findsNothing, reason: 'full screen: $full');
+    }
     await tester.pumpWidget(const SizedBox());
   });
 
