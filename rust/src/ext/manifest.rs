@@ -63,6 +63,9 @@ pub enum Permission {
     /// Turning the knobs of the own voice in calls; the sound itself is never given.
     #[serde(rename = "voice")]
     Voice,
+    /// How remote control looks and is sent, and its numbers; never control itself.
+    #[serde(rename = "control")]
+    Control,
     /// The message whose menu item was pressed.
     #[serde(rename = "chat.action")]
     ChatAction,

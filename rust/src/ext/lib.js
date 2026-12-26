@@ -104,6 +104,9 @@
   // The panel and the mode stay when the window is redrawn: their functions are kept apart.
   const kept = new Map();
   const gone = (n) => n === null || n === undefined || n === false;
+  // Lists in lists are one list, but a point of a drawing stays a pair.
+  const point = (n) => n.length === 2 && n.every((v) => typeof v === 'number');
+  const spread = (all) => all.flatMap((n) => (Array.isArray(n) && !point(n) ? spread(n) : [n]));
   const packed = (node, into) => {
     if (typeof node === 'function') {
       const id = next();
@@ -111,7 +114,7 @@
       return { call: id };
     }
     if (Array.isArray(node)) {
-      return node.flat(Infinity).filter((n) => !gone(n)).map((n) => packed(n, into));
+      return spread(node).filter((n) => !gone(n)).map((n) => packed(n, into));
     }
     if (node && typeof node === 'object') {
       return Object.fromEntries(
@@ -169,11 +172,12 @@
   const app =
     start.mode === 'app' &&
     make({
-      on: on(['button', 'settings', 'call', 'close']),
+      on: on(['button', 'settings', 'call', 'control', 'close']),
       look: (value) => ask({ op: 'look', value: value ?? null }),
       effect: (value) => ask({ op: 'effect', value: value ?? null }),
       feel: (value) => ask({ op: 'feel', value: value ?? null }),
       voice: (value) => ask({ op: 'voice', value: value ?? null }),
+      control: (value) => ask({ op: 'control', value: value ?? null }),
       panel: (value) => ask({ op: 'panel', value: held('panel', value) }),
       mode: (value) => ask({ op: 'mode', value: held('mode', value) }),
       window: (title, content) => {

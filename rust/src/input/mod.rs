@@ -16,6 +16,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
+#[cfg(windows)]
+mod hidden;
 mod line;
 #[cfg(windows)]
 mod owner;
@@ -209,6 +211,8 @@ struct State {
     thread: Option<JoinHandle<()>>,
     #[cfg(windows)]
     eye: windows::Eye,
+    #[cfg(windows)]
+    hidden: Option<hidden::Hidden>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -247,6 +251,8 @@ pub fn begin(source_id: &str, window: bool) -> Option<(u32, u32)> {
         thread: None,
         #[cfg(windows)]
         eye: windows::Eye::new(target),
+        #[cfg(windows)]
+        hidden: None,
     });
     Some(size)
 }
@@ -281,6 +287,18 @@ pub fn end() {
     if let Some(thread) = s.thread {
         let _ = thread.join();
     }
+}
+
+/// Hides the cursor of the whole system until [`end`]; while the owner moves the mouse, it is there.
+pub fn hide_cursor(on: bool) {
+    #[cfg(windows)]
+    if let Some(s) = lock(&STATE).as_mut()
+        && s.hidden.is_some() != on
+    {
+        s.hidden = on.then(hidden::Hidden::new);
+    }
+    #[cfg(not(windows))]
+    let _ = on;
 }
 
 /// What the controller may use from now on.

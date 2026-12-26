@@ -1655,6 +1655,7 @@
   "extAllow": "Autoriser",
   "extPermLook": "Changer les couleurs, la police et le fond, afficher des effets par-dessus l'application",
   "extPermVoice": "Changer d'où l'on entend votre voix dans les appels. Elle ne reçoit pas le son",
+  "extPermControl": "Changer l’aspect et la qualité du contrôle à distance et recevoir ses chiffres : délai, taille, débit. Elle ne peut ni lancer le contrôle, ni appuyer, ni voir l’image",
   "extPermAction": "Recevoir un message quand vous choisissez son option dans le menu de ce message",
   "extPermRead": "Lire les nouveaux messages dans les discussions que vous choisissez",
   "extPermReact": "Réagir en votre nom dans les discussions choisies",

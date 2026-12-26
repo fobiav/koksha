@@ -1,30 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 
+/// What a drawn cursor looks like.
+enum AppPointerLook {
+  arrow,
+
+  /// A bar over text.
+  text,
+
+  /// Only marks the place.
+  dot,
+}
+
 /// A mouse cursor drawn over a picture: [x] and [y] are fractions 0…1 of it.
 class AppPointer extends StatelessWidget {
-  const AppPointer({super.key, required this.x, required this.y, this.text = false});
+  const AppPointer({super.key, required this.x, required this.y, this.look = AppPointerLook.arrow});
 
   final double x;
   final double y;
-
-  /// Over text: a bar instead of an arrow.
-  final bool text;
+  final AppPointerLook look;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: RepaintBoundary(
-      child: CustomPaint(painter: _PointerPainter(x, y, text), size: Size.infinite),
+      child: CustomPaint(painter: _PointerPainter(x, y, look), size: Size.infinite),
     ),
   );
 }
 
 /// Black and white like the system one: it has to be seen on any picture.
 class _PointerPainter extends CustomPainter {
-  const _PointerPainter(this.x, this.y, this.text);
+  const _PointerPainter(this.x, this.y, this.look);
 
   final double x;
   final double y;
-  final bool text;
+  final AppPointerLook look;
 
   /// The arrow with its tip at zero.
   static final _arrow = Path()
@@ -54,17 +63,22 @@ class _PointerPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = width;
     canvas.translate(x * size.width, y * size.height);
-    if (text) {
-      canvas
-        ..drawPath(_bar, line(Colors.white, 3))
-        ..drawPath(_bar, line(Colors.black, 1.2));
-    } else {
-      canvas
-        ..drawPath(_arrow, line(Colors.black, 2))
-        ..drawPath(_arrow, Paint()..color = Colors.white);
+    switch (look) {
+      case AppPointerLook.text:
+        canvas
+          ..drawPath(_bar, line(Colors.white, 3))
+          ..drawPath(_bar, line(Colors.black, 1.2));
+      case AppPointerLook.arrow:
+        canvas
+          ..drawPath(_arrow, line(Colors.black, 2))
+          ..drawPath(_arrow, Paint()..color = Colors.white);
+      case AppPointerLook.dot:
+        canvas
+          ..drawCircle(Offset.zero, 3, Paint()..color = Colors.white)
+          ..drawCircle(Offset.zero, 3, line(Colors.black, 1));
     }
   }
 
   @override
-  bool shouldRepaint(_PointerPainter old) => old.x != x || old.y != y || old.text != text;
+  bool shouldRepaint(_PointerPainter old) => old.x != x || old.y != y || old.look != look;
 }

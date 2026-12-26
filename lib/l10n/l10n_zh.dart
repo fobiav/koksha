@@ -5421,6 +5421,10 @@ class L10nZh extends L10n {
   String get extPermVoice => '更改通话中您的声音从哪个方向传来。扩展不会得到声音本身';
 
   @override
+  String get extPermControl =>
+      '更改远程控制的外观和质量，并获取其数据：延迟、尺寸、速度。它不能开始控制、不能按键，也看不到画面';
+
+  @override
   String get extPermAction => '当您在消息菜单中点击它的选项时，获得该条消息';
 
   @override

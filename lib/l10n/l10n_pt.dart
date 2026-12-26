@@ -5620,6 +5620,10 @@ class L10nPt extends L10n {
       'Mudar de onde sua voz é ouvida nas chamadas. Não recebe o som';
 
   @override
+  String get extPermControl =>
+      'Mudar o aspeto e a qualidade do controlo remoto e receber os seus números: atraso, tamanho, velocidade. Não pode iniciar o controlo, premir nada nem ver a imagem';
+
+  @override
   String get extPermAction =>
       'Receber uma mensagem quando você toca no item dela no menu dessa mensagem';
 

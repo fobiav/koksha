@@ -466,6 +466,7 @@ enum ExtensionOrigin {
 enum ExtensionPermission {
   look,
   voice,
+  control,
   chatAction,
   chatRead,
   chatReact,

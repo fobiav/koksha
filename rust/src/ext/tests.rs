@@ -231,7 +231,7 @@ fn a_new_version_that_wants_more_waits_for_consent() {
 fn nothing_can_be_allowed_or_installed_from_inside() {
     let mut b = bench();
     b.put(
-        &json!({ "permissions": ["look", "voice", "chat.read", "chat.react", "chat.send"] }),
+        &json!({ "permissions": ["look", "voice", "control", "chat.read", "chat.react", "chat.send"] }),
         "koksha.app((app) => {
             const found = [];
             const walk = (o, path, seen = new Set()) => {
@@ -265,6 +265,8 @@ fn requests_without_permission_are_refused() {
         no('effect', () => app.effect({}));
         no('feel', () => app.feel({}));
         no('voice', () => app.voice({}));
+        no('control', () => app.control({}));
+        app.on('control', () => app.log('control passed'));
         app.fetch('https://example.com/').then(() => app.log('fetch passed'),
             () => app.log('fetch refused'));
     });
@@ -278,6 +280,7 @@ fn requests_without_permission_are_refused() {
         &json!({ "commands": [{ "name": "try", "about": "x" }] }),
         code,
     );
+    b.ext.event(&id, "control", json!({ "role": null }));
     b.ext.command(&id, "r1", "try", "");
     b.wrote(&id, "end");
     b.wrote(&id, "fetch refused");
@@ -459,6 +462,49 @@ fn official_extensions_work() {
     b.ext.event(stereo, "call", json!({"active": false}));
     while !b.next("voice").is_null() {}
     b.ext.event(stereo, "close", Value::Null);
+
+    let control = "official/control";
+    b.ext.event(control, "button", json!("menu"));
+    // The cursor, its dot, a note, a line, a heading, then the ready choices.
+    let window = std::iter::repeat_with(|| b.next("window"))
+        .find(|w| w["title"] == "Настройка управления")
+        .expect("its window");
+    let ready = &window["content"][7];
+    assert_eq!(ready["title"], "Что важнее");
+    b.ext.ui(
+        control,
+        ready["onChange"]["call"].as_u64().expect("a call"),
+        json!(["fast"]),
+    );
+    let fast = b.next("control");
+    assert_eq!(
+        (&fast["size"], &fast["keep"]),
+        (&json!(0.75), &json!("speed"))
+    );
+    // The numbers open by themselves when there are some.
+    let numbers = json!({ "role": "controlling", "overlay": false, "stats": {
+        "encoding": 4.0, "way": 9.5, "buffer": 12.0, "decoding": 2.0, "total": 27.5, "whole": true,
+        "direct": true, "line": true, "input": 11.0, "doing": 0.4, "control": 38.9, "inputLost": 0.0,
+        "width": 1440, "height": 810, "fps": 59.6, "codec": "H.264", "kbps": 7400, "loss": 0.1,
+    }});
+    for _ in 0..3 {
+        b.ext.event(control, "control", numbers.clone());
+    }
+    b.ext.event(control, "button", json!("call"));
+    let window = std::iter::repeat_with(|| b.next("window"))
+        .find(|w| w["content"][2]["style"] == "title")
+        .expect("the numbers");
+    assert_eq!(
+        window["content"][2]["text"],
+        "От движения до картинки: ≈ 39 мс"
+    );
+    let line = &window["content"][3]["shapes"]
+        .as_array()
+        .expect("a chart")
+        .last()
+        .expect("a line")["points"];
+    assert_eq!(line[2][0], 320, "the last second is at the right edge");
+    b.ext.event(control, "close", Value::Null);
 
     let rage = "official/ragemode";
     b.ext

@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use tokio::sync::broadcast;
 
 use super::door::Limits;
-use super::manifest::{Manifest, version_parts};
+use super::manifest::{Manifest, Permission, version_parts};
 use super::worker::{Chosen, Job, Program, Worker};
 use super::{Chats, Entry, Fresh, Update};
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
@@ -22,6 +22,7 @@ const OFFICIAL: &[&str] = &[
     include_str!("../../extensions/looks.js"),
     include_str!("../../extensions/ragemode.js"),
     include_str!("../../extensions/stereo.js"),
+    include_str!("../../extensions/control.js"),
     include_str!("../../extensions/weather.js"),
     include_str!("../../extensions/translator.js"),
 ];
@@ -676,9 +677,17 @@ impl Extensions {
         self.job(id, Job::Event { room: None, event });
     }
 
-    /// Something for the copy of the app: `button`, `call`, `close`.
+    /// Something for the copy of the app: `button`, `call`, `close`, `control`.
     pub fn event(&self, id: &str, kind: &str, value: Value) {
-        if !matches!(kind, "button" | "call" | "close") {
+        let known = match kind {
+            "button" | "call" | "close" => true,
+            "control" => {
+                let i = self.lock();
+                i.manifest(id).is_ok_and(|m| m.needs(Permission::Control))
+            }
+            _ => false,
+        };
+        if !known {
             return;
         }
         let event = json!({ "type": kind, "value": value });
@@ -709,9 +718,8 @@ impl Extensions {
 
     /// A new message: goes to extensions that read this chat.
     pub fn message(&self, m: &Fresh) {
-        use super::manifest::Permission::ChatRead;
         for w in self.lock().running.values() {
-            if w.program.manifest.needs(ChatRead) && w.program.works_in(&m.room_id) {
+            if w.program.manifest.needs(Permission::ChatRead) && w.program.works_in(&m.room_id) {
                 w.tell(Job::Message(m.clone()));
             }
         }

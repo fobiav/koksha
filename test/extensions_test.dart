@@ -1,7 +1,9 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/features/extensions/ui/chat_parts.dart';
@@ -92,6 +94,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(core.calls, ['allow spy rights of Spy']);
     expect(find.text('inside'), findsOneWidget);
+  });
+
+  testWidgets('remote control: only the one with the right hears of it and turns its knobs', (tester) async {
+    final core = FakeExtensions([
+      fakeExtension(name: 'Tuner', permissions: [ExtensionPermission.control]),
+      fakeExtension(name: 'Snow'),
+    ]);
+    final ctl = await open(tester, core, const SizedBox.shrink());
+    final c = ProviderScope.containerOf(tester.element(find.byType(SizedBox).first));
+    core.push('tuner', 'control', {'cursor': 'mine', 'kbps': 5000000, 'size': 'big', 'overlay': true});
+    await tester.pump();
+    expect(
+      c.read(controlTuningProvider),
+      const ControlTuning(cursor: ControlCursor.mine, screen: ScreenTuning(kbps: 30000)),
+    );
+    expect(c.read(lagShownProvider), isTrue);
+    expect(core.calls.single, 'event tuner control {"role":null,"overlay":true,"stats":null}');
+    // Turned off: everything is as usual again.
+    ctl.enable('tuner', on: false);
+    await tester.pump();
+    expect(c.read(controlTuningProvider), const ControlTuning());
+    core.calls.clear();
+    c.read(lagShownProvider.notifier).toggle();
+    await tester.pump();
+    expect(core.calls, isEmpty);
   });
 
   testWidgets('a panel over the chats: a line, a card, a press', (tester) async {

@@ -1655,6 +1655,7 @@
   "extAllow": "İzin ver",
   "extPermLook": "Renkleri, yazı tipini ve arka planı değiştirmek, uygulamanın üzerinde efekt göstermek",
   "extPermVoice": "Aramalarda sesinizin nereden duyulduğunu değiştirmek. Sesin kendisini almaz",
+  "extPermControl": "Uzaktan denetimin görünümünü ve kalitesini değiştirmek, sayılarını almak: gecikme, boyut, hız. Denetimi başlatamaz, hiçbir şeye basamaz ve görüntüyü göremez",
   "extPermAction": "Bir iletinin menüsünde ögesine bastığınızda o iletiyi almak",
   "extPermRead": "Seçtiğiniz sohbetlerdeki yeni iletileri okumak",
   "extPermReact": "Seçtiğiniz sohbetlerde sizin adınıza tepki vermek",

@@ -5647,6 +5647,10 @@ class L10nFr extends L10n {
       'Changer d\'où l\'on entend votre voix dans les appels. Elle ne reçoit pas le son';
 
   @override
+  String get extPermControl =>
+      'Changer l’aspect et la qualité du contrôle à distance et recevoir ses chiffres : délai, taille, débit. Elle ne peut ni lancer le contrôle, ni appuyer, ni voir l’image';
+
+  @override
   String get extPermAction =>
       'Recevoir un message quand vous choisissez son option dans le menu de ce message';
 

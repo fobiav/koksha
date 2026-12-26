@@ -5641,6 +5641,10 @@ class L10nDe extends L10n {
       'Ändern, woher deine Stimme in Anrufen zu hören ist. Den Ton selbst bekommt sie nicht';
 
   @override
+  String get extPermControl =>
+      'Aussehen und Qualität der Fernsteuerung ändern und ihre Zahlen erhalten: Verzögerung, Größe, Geschwindigkeit. Sie kann die Steuerung nicht starten, nichts drücken und das Bild nicht sehen';
+
+  @override
   String get extPermAction =>
       'Eine Nachricht erhalten, wenn du ihren Punkt im Menü dieser Nachricht wählst';
 

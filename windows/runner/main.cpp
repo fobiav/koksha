@@ -29,6 +29,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                         : nullptr;
     return capture ? capture() : EXIT_FAILURE;
   }
+  // Another one: it hides the cursor and gives it back whatever happens to the app.
+  if (std::wcscmp(command_line, L"--hide-cursor") == 0) {
+    HMODULE core = ::LoadLibraryW(L"koksha_core.dll");
+    auto hide = core ? reinterpret_cast<int (*)()>(
+                           ::GetProcAddress(core, "koksha_hide_cursor"))
+                     : nullptr;
+    return hide ? hide() : EXIT_FAILURE;
+  }
   EndHungInstance();
   // A koksha:// link goes to the app if it is already running, no second window opens.
   if (SendAppLinkToInstance()) {

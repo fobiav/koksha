@@ -24,8 +24,8 @@ class RemoteControlSurface extends ConsumerStatefulWidget {
 }
 
 /// What lies over the picture of someone's stream: drawings and, while the
-/// screen is controlled, its cursor. The controller sees their own cursor
-/// instead, until the sharer takes the mouse.
+/// screen is controlled and its cursor is not in the picture, the cursor. The
+/// controller sees their own one instead, until the sharer takes the mouse.
 class StreamLayers extends ConsumerWidget {
   const StreamLayers({super.key, required this.identity, this.drawing = false});
 
@@ -43,7 +43,11 @@ class StreamLayers extends ConsumerWidget {
       children: [
         CallDrawLayer(board: screenBoard(identity), interactive: drawing),
         if (cursor != null && cursor.shape != CursorShape.none && (!mine || cursor.own))
-          AppPointer(x: cursor.x, y: cursor.y, text: cursor.shape == CursorShape.text),
+          AppPointer(
+            x: cursor.x,
+            y: cursor.y,
+            look: cursor.shape == CursorShape.text ? AppPointerLook.text : AppPointerLook.arrow,
+          ),
       ],
     );
   }
@@ -62,6 +66,9 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
   final _focus = FocusNode(debugLabel: 'remote-control');
   int _buttons = 0;
   final _keys = <int>{};
+
+  /// Where the hidden cursor is, fractions of the picture; `null`: not over it.
+  final _at = ValueNotifier<Offset?>(null);
   late final AppLifecycleListener _window;
 
   RemoteControlController get _ctl => ref.read(remoteControlProvider.notifier);
@@ -85,6 +92,7 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
     _releaseKeys();
     _window.dispose();
     _focus.dispose();
+    _at.dispose();
     super.dispose();
   }
 
@@ -101,11 +109,12 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
     CtlButton.middle => kMiddleMouseButton,
   };
 
-  /// The own cursor takes the shape of the one on the other computer. A hidden
-  /// one stays visible here, so as not to get lost.
-  static MouseCursor _cursor(RemoteCursor? c) => switch (c) {
-    // An older version: the cursor is in the picture, this one marks the place.
-    null => SystemMouseCursors.precise,
+  /// While the other cursor is in the picture, the own one is hidden. Otherwise
+  /// it takes the shape of that one; a hidden one stays visible here, so as not
+  /// to get lost.
+  static MouseCursor _cursor(RemoteCursor? c, ControlTuning tuning) => switch (c) {
+    null when tuning.cursor == ControlCursor.theirs => SystemMouseCursors.none,
+    null => SystemMouseCursors.basic,
     RemoteCursor(own: true) => SystemMouseCursors.basic,
     RemoteCursor(:final shape) => switch (shape) {
       CursorShape.none || CursorShape.arrow => SystemMouseCursors.basic,
@@ -126,8 +135,13 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
 
   bool _move(Offset at, Size size) {
     final r = fitContain(size, widget.aspect);
-    if (!r.contains(at)) return false;
-    _ctl.move((at.dx - r.left) / r.width, (at.dy - r.top) / r.height);
+    if (!r.contains(at)) {
+      _at.value = null;
+      return false;
+    }
+    final place = Offset((at.dx - r.left) / r.width, (at.dy - r.top) / r.height);
+    _at.value = place;
+    _ctl.move(place.dx, place.dy);
     return true;
   }
 
@@ -143,6 +157,8 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final size = box.biggest;
+      final tuning = ref.watch(controlTuningProvider);
+      final cursor = _cursor(ref.watch(remoteCursorsProvider.select((c) => c[widget.identity])), tuning);
       return Focus(
         focusNode: _focus,
         onFocusChange: (on) => on ? null : _releaseKeys(),
@@ -158,8 +174,8 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
           return KeyEventResult.handled;
         },
         child: MouseRegion(
-          cursor: _cursor(ref.watch(remoteCursorsProvider.select((c) => c[widget.identity]))),
           onHover: (e) => _move(e.localPosition, size),
+          onExit: (_) => _at.value = null,
           child: Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: (e) {
@@ -178,7 +194,26 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
                 _ctl.wheel(n == 0 ? (e.scrollDelta.dy > 0 ? -1 : 1) : -n);
               }
             },
-            child: const SizedBox.expand(),
+            // Only over the picture: beside it the cursor is as usual.
+            child: Stack(
+              children: [
+                const SizedBox.expand(),
+                Positioned.fromRect(
+                  rect: fitContain(size, widget.aspect),
+                  child: MouseRegion(
+                    cursor: cursor,
+                    child: tuning.dot && cursor == SystemMouseCursors.none
+                        ? ValueListenableBuilder(
+                            valueListenable: _at,
+                            builder: (_, at, _) => at == null
+                                ? const SizedBox.expand()
+                                : AppPointer(x: at.dx, y: at.dy, look: AppPointerLook.dot),
+                          )
+                        : const SizedBox.expand(),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );

@@ -30,6 +30,7 @@ pub enum ExtensionOrigin {
 pub enum ExtensionPermission {
     Look,
     Voice,
+    Control,
     ChatAction,
     ChatRead,
     ChatReact,
@@ -531,6 +532,7 @@ fn permission(p: Permission) -> ExtensionPermission {
     match p {
         Permission::Look => ExtensionPermission::Look,
         Permission::Voice => ExtensionPermission::Voice,
+        Permission::Control => ExtensionPermission::Control,
         Permission::ChatAction => ExtensionPermission::ChatAction,
         Permission::ChatRead => ExtensionPermission::ChatRead,
         Permission::ChatReact => ExtensionPermission::ChatReact,

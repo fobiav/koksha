@@ -3207,6 +3207,7 @@
   "extAllow": "Allow",
   "extPermLook": "Change colours, the font and the background, show effects over the app",
   "extPermVoice": "Change where your voice is heard from in calls. It does not get the sound itself",
+  "extPermControl": "Change how remote control looks and is sent, and get its numbers: delay, size, speed. It cannot start control, press anything or see the picture",
   "extPermAction": "Get a message when you press its item in the menu of that message",
   "extPermRead": "Read new messages in the chats you choose",
   "extPermReact": "Put reactions in your name in the chats you choose",

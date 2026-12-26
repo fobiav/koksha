@@ -9,15 +9,16 @@
 // (`RemoteLine`), from core to core: the interface of neither computer makes it
 // wait.
 //
-// The picture of a stream is late by its encoding and the network, so while
-// someone controls, the cursor is not in the picture: its place and shape go to
-// the viewers apart. The controller sees their own cursor in the shape of that
-// one, at once.
+// The controller sees one cursor: the one in the picture, their own is hidden
+// over it. If they want their own instead (`ControlTuning`), which is not late by
+// the encoding and the network, the cursor goes out of the picture: its place and
+// shape are told to the viewers apart, and the controller's one takes the shape.
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../language.dart';
@@ -88,6 +89,10 @@ abstract interface class RemoteInput {
   /// What may be used from now on; whatever is pressed is released.
   void permit({required bool mouse, required bool keyboard});
 
+  /// Hides the cursor of the whole system until the input ends; while the owner moves the mouse, it
+  /// is there.
+  void hideCursor(bool on);
+
   /// The cursor over the source now; `null` if it cannot be told.
   RemoteCursor? cursor();
 
@@ -130,6 +135,9 @@ class RustRemoteInput implements RemoteInput {
 
   @override
   void permit({required bool mouse, required bool keyboard}) => bridge.inputPermit(mouse: mouse, keyboard: keyboard);
+
+  @override
+  void hideCursor(bool on) => bridge.inputHideCursor(on_: on);
 
   @override
   RemoteCursor? cursor() {
@@ -290,9 +298,11 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   int _mouseSent = 0;
   int _mouseDone = -1;
 
-  /// Who asked for control and draws the cursor themselves (older versions
-  /// need it in the picture).
-  final _drawCursor = <String>{};
+  /// What those who asked for control want to be done here for them.
+  final _wishes = <String, ({bool cursor, ScreenTuning screen})>{};
+
+  /// What the one I control was last told about my wishes.
+  Map<String, Object?>? _told;
 
   /// Whether the cursor goes apart from the picture now, and the number of the
   /// last message about it.
@@ -332,6 +342,10 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     ref.listen(activeCallProvider, (_, next) => _onCall(next));
     // Control was allowed over the old window, not over the new one.
     ref.listen(activeCallProvider.select((c) => c?.sharedId), (_, _) => _endControlled(notify: true));
+    ref.listen(controlTuningProvider, (before, now) {
+      _tellWish();
+      if (before?.hideHere != now.hideHere) unawaited(_applyCursor());
+    });
     // However control ends, the line ends with it.
     listenSelf((before, now) {
       if (before?.controlling == now.controlling) return;
@@ -393,8 +407,28 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _journalTimer?.cancel();
     _journalTimer = Timer.periodic(ctlJournalStep, (_) => _writeJournal());
     await _send({'t': 'grant', 'to': identity, 'w': area.$1, 'h': area.$2, if (_call.directWay != null) 'line': true});
-    unawaited(_call.setScreenControlled(true).catchError((Object e) => appLog.error('Control, the stream', e)));
-    _drawCursor.contains(identity) ? await _splitCursor(input) : _joinCursor();
+    _applyScreen();
+    await _applyCursor();
+  }
+
+  void _applyScreen() {
+    final by = state.controlledBy;
+    unawaited(
+      _call
+          .setScreenControlled(by == null ? null : _wishes[by]?.screen ?? const ScreenTuning())
+          .catchError((Object e) => appLog.error('Control, the stream', e)),
+    );
+  }
+
+  /// Whether the cursor is in the picture: one of the two has to be seen by the controller, so when
+  /// it is hidden from the whole system, they are always told where it is.
+  Future<void> _applyCursor() async {
+    final by = state.controlledBy, input = _input;
+    if (by == null || input == null) return _joinCursor();
+    final hidden = ref.read(controlTuningProvider).hideHere;
+    input.hideCursor(hidden);
+    if (!hidden && !(_wishes[by]?.cursor ?? false)) return _joinCursor();
+    if (!_split) await _splitCursor(input);
   }
 
   /// The cursor goes to the viewers apart from the picture.
@@ -472,8 +506,8 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _input?.end();
     _input = null;
     _joinCursor();
-    unawaited(_call.setScreenControlled(false).catchError((Object e) => appLog.error('Control, the stream', e)));
     state = state.copyWith(controlledBy: () => null);
+    _applyScreen();
     if (notify) unawaited(_send({'t': 'stop', 'to': by}));
   }
 
@@ -493,6 +527,15 @@ class RemoteControlController extends Notifier<RemoteControlState> {
 
   /// The other side said that it takes a line.
   final _lines = <String>{};
+
+  /// The wishes go to the one I control when they are not what has been said before.
+  void _tellWish() {
+    final to = state.controlling;
+    final wish = ref.read(controlTuningProvider).wish;
+    if (to == null || mapEquals(wish, _told)) return;
+    _told = wish;
+    unawaited(_send({'t': 'set', 'to': to, ...wish}));
+  }
 
   void _openLine(String target) {
     _lineTimer?.cancel();
@@ -549,7 +592,9 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       state = state.copyWith(pending: () => null);
       _notify(CtlNoticeKind.timeout, identity);
     });
-    await _send({'t': 'ask', 'to': identity, 'cursor': true});
+    final cursor = ref.read(controlTuningProvider).wish['cursor']! as bool;
+    _told = {'cursor': cursor};
+    await _send({'t': 'ask', 'to': identity, if (cursor) 'cursor': true});
   }
 
   /// Stop controlling (or cancel the request).
@@ -644,7 +689,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     final from = m.identity;
     switch (j['t']) {
       case 'ask' when toMe:
-        j['cursor'] == true ? _drawCursor.add(from) : _drawCursor.remove(from);
+        _wishes[from] = (cursor: j['cursor'] == true, screen: const ScreenTuning());
         if (_call.sharedSource == null || !ref.read(remoteInputProvider).supported) {
           unawaited(_send({'t': 'deny', 'to': from, 'why': 'unsupported'}));
         } else if (!state.requests.contains(from) && state.controlledBy != from) {
@@ -657,6 +702,13 @@ class RemoteControlController extends Notifier<RemoteControlState> {
         _at = _nextMove = null;
         final aspect = w is num && h is num && w > 0 && h > 0 ? w / h : 16 / 9;
         state = state.copyWith(pending: () => null, controlling: () => from, aspect: aspect);
+        _tellWish();
+      case 'set' when toMe && state.controlledBy == from:
+        final before = _wishes[from];
+        final now = (cursor: j['cursor'] == true, screen: ControlTuning.readScreen(j));
+        _wishes[from] = now;
+        if (now.screen != before?.screen) _applyScreen();
+        if (now.cursor != before?.cursor) unawaited(_applyCursor());
       case 'deny' when toMe && state.pending == from:
         _askTimer?.cancel();
         state = state.copyWith(pending: () => null);

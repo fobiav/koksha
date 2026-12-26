@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +32,7 @@ import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/phone_camera_bar.dart';
-import 'package:koksha/features/calls/ui/remote_surface.dart' show fitContain;
+import 'package:koksha/features/calls/ui/remote_surface.dart' show RemoteControlSurface, fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart'
@@ -39,6 +40,8 @@ import 'package:koksha/ui/kit/kit.dart'
         AppButton,
         AppDrawSurface,
         AppEqualizer,
+        AppPointer,
+        AppPointerLook,
         AppPreviewTile,
         AppSlider,
         AppVideoTile,
@@ -135,6 +138,10 @@ class FakeInput implements RemoteInput {
   double? delay() => 1.5;
 
   RemoteCursor? pointer;
+  bool hidden = false;
+
+  @override
+  void hideCursor(bool on) => hidden = on;
 
   @override
   RemoteCursor? cursor() => pointer;
@@ -143,6 +150,25 @@ class FakeInput implements RemoteInput {
 
   @override
   bool stopPressed() => stopKey;
+}
+
+/// I control Bob's screen; what is sent does not matter.
+class _Controlling extends RemoteControlController {
+  @override
+  RemoteControlState build() => const RemoteControlState(controlling: '$bob|B');
+
+  @override
+  void move(double x, double y) {}
+
+  @override
+  void key(int hid, bool down) {}
+}
+
+class _Cursors extends RemoteCursors {
+  @override
+  Map<String, RemoteCursor> build() => const {};
+
+  void put(RemoteCursor? cursor) => state = {'$bob|B': ?cursor};
 }
 
 const me = 'me@example.org';
@@ -1409,7 +1435,7 @@ void main() {
     expect(decode(engine.sent.last.$2), {'t': 'grant', 'to': '$bob|B', 'w': 1920, 'h': 1080, 'line': true});
 
     // The frames hurry only while somebody controls.
-    expect(engine.screenControlled, isTrue);
+    expect(engine.screenControlled, const ScreenTuning());
 
     // Only the controller gets a line past the interface.
     engine.receive('carol@example.org|C', ctlTopic, seal({'t': 'line', 'to': '$me|A', 'sdp': 'hers'}));
@@ -1443,7 +1469,7 @@ void main() {
     await flush();
     expect(c.read(remoteControlProvider).controlledBy, isNull);
     expect(input.log.last, 'end');
-    expect(engine.screenControlled, isFalse);
+    expect(engine.screenControlled, isNull);
     expect(decode(engine.sent.last.$2), {'t': 'stop', 'to': '$bob|B'});
   });
 
@@ -1490,6 +1516,135 @@ void main() {
     await flush();
     await remote.allow('$bob|B');
     expect(engine.screenCursor, isTrue);
+  });
+
+  test('remote control: the sharer does what the controller has chosen, only while they control', () async {
+    final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
+    await c
+        .read(activeCallProvider.notifier)
+        .startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false));
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    engine.changesForTest();
+    await flush();
+    final remote = c.read(remoteControlProvider.notifier);
+    void set(Map<String, Object?> wish) =>
+        engine.receive('$bob|B', ctlTopic, seal({'t': 'set', 'to': '$me|A', ...wish}));
+    // Nobody controls: nothing to choose.
+    set({'cursor': true, 'kbps': 20000});
+    await flush();
+    expect((engine.screenControlled, engine.screenCursor), (null, true));
+
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'ask', 'to': '$me|A'}));
+    await flush();
+    await remote.allow('$bob|B');
+    expect((engine.screenControlled, engine.screenCursor), (const ScreenTuning(), true));
+    set({'cursor': true, 'kbps': 900000, 'fps': 0, 'size': 0.5, 'keep': 'speed', 'even': true});
+    await flush();
+    expect(
+      engine.screenControlled,
+      const ScreenTuning(kbps: 30000, size: 0.5, keepSize: false, even: true),
+      reason: 'within reason',
+    );
+    expect(engine.screenCursor, isFalse);
+    set({'cursor': false});
+    await flush();
+    expect((engine.screenControlled, engine.screenCursor), (const ScreenTuning(), true));
+
+    // Hidden from the whole system: the controller is told where it is, or there would be none.
+    final tunings = c.read(controlTuningProvider.notifier)..set('control', const ControlTuning(hideHere: true));
+    await flush();
+    expect((input.hidden, engine.screenCursor), (true, false));
+    tunings.keep(const {});
+    await flush();
+    expect((input.hidden, engine.screenCursor), (false, true));
+
+    await remote.revoke();
+    set({'kbps': 20000});
+    await flush();
+    expect(engine.screenControlled, isNull);
+  });
+
+  test('remote control: the one I control hears what I have chosen, once', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+    ];
+    engine.changesForTest();
+    await flush();
+    final tunings = c.read(controlTuningProvider.notifier)
+      ..set('control', ControlTuning.parse({'cursor': 'mine', 'kbps': 12000, 'keep': 'speed', 'dot': true}));
+    List<Map<String, Object?>> said() => [
+      for (final (_, m) in engine.sent)
+        if (decode(m) case final j when j['t'] == 'ask' || j['t'] == 'set') j,
+    ];
+    await c.read(remoteControlProvider.notifier).ask('$bob|B');
+    expect(said(), [
+      {'t': 'ask', 'to': '$bob|B', 'cursor': true},
+    ]);
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'grant', 'to': '$me|A', 'w': 1000, 'h': 500}));
+    await flush();
+    expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': true, 'kbps': 12000, 'keep': 'speed'});
+    final count = said().length;
+    // What concerns only this computer is not told.
+    tunings.set('control', ControlTuning.parse({'cursor': 'mine', 'kbps': 12000, 'keep': 'speed'}));
+    await flush();
+    expect(said().length, count);
+    tunings.set('control', null);
+    await flush();
+    expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': false});
+  });
+
+  testWidgets('the own cursor is hidden over a controlled screen while the other one is in the picture', (
+    tester,
+  ) async {
+    final c = ProviderContainer(
+      overrides: [
+        remoteControlProvider.overrideWith(_Controlling.new),
+        remoteCursorsProvider.overrideWith(_Cursors.new),
+      ],
+    );
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(width: 400, height: 400, child: RemoteControlSurface(identity: '$bob|B', aspect: 2)),
+          ),
+        ),
+      ),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    final middle = tester.getCenter(find.byType(RemoteControlSurface));
+    MouseCursor? seen() => RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+    await mouse.addPointer(location: middle);
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.none);
+    // Beside the picture.
+    await mouse.moveTo(middle + const Offset(0, 150));
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.basic);
+    await mouse.moveTo(middle);
+    // Out of the picture: the own one takes its shape.
+    (c.read(remoteCursorsProvider.notifier) as _Cursors).put(const RemoteCursor(0.5, 0.5, CursorShape.hand));
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.click);
+    (c.read(remoteCursorsProvider.notifier) as _Cursors).put(null);
+    c.read(controlTuningProvider.notifier).set('control', const ControlTuning(cursor: ControlCursor.both));
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.basic);
+    c.read(controlTuningProvider.notifier).set('control', const ControlTuning(dot: true));
+    await mouse.moveTo(middle + const Offset(100, 0));
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.none);
+    final dot = tester.widget<AppPointer>(find.byType(AppPointer));
+    expect((dot.x, dot.y, dot.look), (0.75, 0.5, AppPointerLook.dot));
   });
 
   test('a stream that does not fit into the network of its viewer', () {
@@ -1715,7 +1870,8 @@ void main() {
     await flush();
     final remote = c.read(remoteControlProvider.notifier);
     await remote.ask('$bob|B');
-    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B', 'cursor': true});
+    // The cursor stays in the picture: it is the only one.
+    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B'});
     expect(c.read(remoteControlProvider).pending, '$bob|B');
     // Until allowed, no input is sent.
     remote.button(CtlButton.left, true);

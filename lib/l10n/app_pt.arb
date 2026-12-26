@@ -1655,6 +1655,7 @@
   "extAllow": "Permitir",
   "extPermLook": "Mudar cores, fonte e fundo, mostrar efeitos sobre o aplicativo",
   "extPermVoice": "Mudar de onde sua voz é ouvida nas chamadas. Não recebe o som",
+  "extPermControl": "Mudar o aspeto e a qualidade do controlo remoto e receber os seus números: atraso, tamanho, velocidade. Não pode iniciar o controlo, premir nada nem ver a imagem",
   "extPermAction": "Receber uma mensagem quando você toca no item dela no menu dessa mensagem",
   "extPermRead": "Ler novas mensagens nas conversas que você escolher",
   "extPermReact": "Colocar reações em seu nome nas conversas escolhidas",

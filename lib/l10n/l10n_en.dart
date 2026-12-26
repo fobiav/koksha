@@ -5600,6 +5600,10 @@ class L10nEn extends L10n {
       'Change where your voice is heard from in calls. It does not get the sound itself';
 
   @override
+  String get extPermControl =>
+      'Change how remote control looks and is sent, and get its numbers: delay, size, speed. It cannot start control, press anything or see the picture';
+
+  @override
   String get extPermAction =>
       'Get a message when you press its item in the menu of that message';
 

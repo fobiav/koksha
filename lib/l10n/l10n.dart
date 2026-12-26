@@ -10047,6 +10047,12 @@ abstract class L10n {
   /// **'Change where your voice is heard from in calls. It does not get the sound itself'**
   String get extPermVoice;
 
+  /// No description provided for @extPermControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Change how remote control looks and is sent, and get its numbers: delay, size, speed. It cannot start control, press anything or see the picture'**
+  String get extPermControl;
+
   /// No description provided for @extPermAction.
   ///
   /// In en, this message translates to:

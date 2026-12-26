@@ -50,7 +50,12 @@ class AppShapes extends StatelessWidget {
         onTapDown: onTap == null ? null : (d) => onTap!(d.localPosition / scale),
         child: CustomPaint(
           size: size * scale,
-          painter: _Painter(shapes, scale, context.tokens.colors.text, context.tokens.text.body),
+          painter: _Painter(
+            shapes,
+            scale,
+            context.tokens.colors.text,
+            DefaultTextStyle.of(context).style.merge(context.tokens.text.body),
+          ),
         ),
       );
     },

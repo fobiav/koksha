@@ -5594,6 +5594,10 @@ class L10nTr extends L10n {
       'Aramalarda sesinizin nereden duyulduğunu değiştirmek. Sesin kendisini almaz';
 
   @override
+  String get extPermControl =>
+      'Uzaktan denetimin görünümünü ve kalitesini değiştirmek, sayılarını almak: gecikme, boyut, hız. Denetimi başlatamaz, hiçbir şeye basamaz ve görüntüyü göremez';
+
+  @override
   String get extPermAction =>
       'Bir iletinin menüsünde ögesine bastığınızda o iletiyi almak';
 

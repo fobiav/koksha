@@ -5471,6 +5471,10 @@ class L10nJa extends L10n {
   String get extPermVoice => '通話で自分の声が聞こえる位置を変える。音声そのものは渡されません';
 
   @override
+  String get extPermControl =>
+      'リモート操作の見た目と画質を変え、遅延・サイズ・速度の数値を受け取ります。操作を始めること、何かを押すこと、画面を見ることはできません';
+
+  @override
   String get extPermAction => 'メッセージのメニューで拡張の項目を押したとき、そのメッセージを受け取る';
 
   @override

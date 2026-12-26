@@ -61,6 +61,7 @@ Any text (`name`, `description`, `title`, `about`) is a string or several langua
 | --- | --- |
 | `look` | `app.mode`, `app.look`, `app.effect`, `app.feel` |
 | `voice` | `app.voice`: where the others hear the voice of the person from in a call. The voice itself is not given |
+| `control` | `app.control` and the `control` event: how remote control looks and is sent, and its numbers. Control itself is not given |
 | `chat.action` | the message in whose menu the person has pressed the item of the extension |
 | `chat.read` | the `message` event: new messages of the chats the person has chosen |
 | `chat.react` | `chat.react` in the chosen chats, in the name of the person |
@@ -121,6 +122,7 @@ Runs once when the extension is turned on.
 | --- | --- |
 | `app.on('button', (id) => {})` | a button from the header was pressed |
 | `app.on('call', ({ active }) => {})` | the person has entered or left a call |
+| `app.on('control', (now) => {})` | every second of remote control: its numbers (`control`, [see below](#remote-control)) |
 | `app.on('close', () => {})` | the person has closed the window of the extension |
 | `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
 | `app.panel(panel)` | a small panel over the chats; `app.panel(null)` takes it away |
@@ -129,6 +131,7 @@ Runs once when the extension is turned on.
 | `app.effect(effect)` | flying emoji over the app; `null` stops them |
 | `app.feel(feel)` | the app answers what the person does with letters, shaking and sounds; `null` turns it off |
 | `app.voice({ pan, distance })` | moves the voice of the person in a call; `null` puts it back |
+| `app.control(tuning)` | how remote control looks and is sent; `null` puts it back |
 
 ### Windows
 
@@ -276,6 +279,31 @@ app.voice(null);                       // as usual
 - It works in the app for Windows; elsewhere nothing happens. The others hear it on computers, a phone plays one channel.
 - The last place stays until the next one, so call `app.voice(null)` when it is over. The microphone is still turned on and off only by the person.
 
+### Remote control
+
+Needs `control`. An extension never starts control, never presses anything and does not see the picture: it only chooses how control looks and how much delay it costs. Everything is optional, what is not named stays as usual.
+
+```js
+app.control({
+  // While the person controls someone's screen:
+  cursor: 'theirs',   // theirs: the cursor in the picture, the own one is hidden; mine: the own one, theirs is
+                      // taken out of the picture; both
+  dot: false,         // a dot in place of the hidden own cursor
+  kbps: 8000,         // the highest speed, 500…30000
+  fps: 60,            // no more frames than that, 5…60
+  size: 1,            // part of the width and height, 0.25…1
+  keep: 'size',       // what stays when there is not enough of the network: size or speed
+  even: false,        // true: frames go out evenly, but later
+  // While someone controls this computer:
+  hideHere: false,    // the cursor is hidden from the whole system, until its owner touches the mouse (Windows)
+  overlay: true,      // shows or hides the numbers over the stream; leave it out to change nothing
+});
+```
+
+- It holds for as long as the extension runs and works only during control: an ordinary stream does not change, and after control everything is as before. Other viewers of the controlled screen see the same picture.
+- `app.on('control', (now) => {})` comes every second and with every change: `now.role` is `controlling`, `controlled` or `null`, `now.overlay` tells whether the numbers are over the stream, `now.stats` is `null` until something is known.
+- `now.stats`, times in ms: the steps of the picture `encoding`, `queue`, `way`, `buffer`, `decoding` and their sum `total`; `whole` is false while the steps of the other side are not known; `input` (the mouse on its way), of it `apps`, `doing`, and `control`, the whole time from a movement to its picture; `inputLost` and `loss` in %; `width`, `height`, `fps`, `codec`, `freezes`, `kbps`; `direct` (past the server) and `line` (the mouse goes by a line of its own). What is not known is `null` or missing.
+
 ## `koksha.chat((chat) => { … })`
 
 Runs for each chat separately, when something happens there. `chat.kind` is `dm`, `group`, `channel` or `saved`. The name of the chat and its members are not given.
@@ -311,7 +339,7 @@ Runs for each chat separately, when something happens there. `chat.kind` is `dm`
 
 ## Limits
 
-In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, panels and modes each, 3600 windows, effects, feels and places of the voice, 300 writes to storage. Over the limit a call throws an error.
+In a minute: 10 messages, 60 reactions, 60 requests to sites, 30 hints, 30 notes and drafts each, 60 looks, panels and modes each, 3600 windows, effects, feels places of the voice and tunings of control, 300 writes to storage. Over the limit a call throws an error.
 
 One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB.
 
@@ -338,4 +366,4 @@ A file can simply be sent to someone. To let anyone install it, open the page of
 - The code can be read by anyone. Do not keep passwords or keys of sites in it: ask for a key in `settings`.
 - An administrator of a server can withdraw a harmful extension: it is turned off for everyone there.
 
-More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [stereo microphone](../rust/extensions/stereo.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).
+More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [stereo microphone](../rust/extensions/stereo.js), [control tuning](../rust/extensions/control.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).
