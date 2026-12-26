@@ -349,6 +349,7 @@ class LagShown extends Notifier<bool> {
   bool build() => false;
 
   void toggle() => state = !state;
+  void show(bool on) => state = on;
 }
 
 final lagShownProvider = NotifierProvider<LagShown, bool>(LagShown.new);

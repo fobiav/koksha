@@ -3361,6 +3361,22 @@ class L10nDe extends L10n {
       'Andere, auch Unbekannte, erfahren deine IP-Adresse, und jeder Zuschauer belastet den Upload des Zeigenden.';
 
   @override
+  String get settingControlCursor => 'Mauszeiger, während ich steuere';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Über dem Bildschirm, den du steuerst. Der eigene bewegt sich ohne Verzögerung.';
+
+  @override
+  String get controlCursorMine => 'Nur meiner';
+
+  @override
+  String get controlCursorTheirs => 'Nur der des anderen Computers';
+
+  @override
+  String get controlCursorBoth => 'Beide';
+
+  @override
   String get directTitle => 'Weg';
 
   @override
@@ -5639,6 +5655,10 @@ class L10nDe extends L10n {
   @override
   String get extPermVoice =>
       'Ändern, woher deine Stimme in Anrufen zu hören ist. Den Ton selbst bekommt sie nicht';
+
+  @override
+  String get extPermControl =>
+      'Aussehen und Qualität der Fernsteuerung ändern und ihre Zahlen erhalten: Verzögerung, Größe, Geschwindigkeit. Sie kann die Steuerung nicht starten, nichts drücken und das Bild nicht sehen';
 
   @override
   String get extPermAction =>

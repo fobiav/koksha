@@ -496,12 +496,10 @@ class LiveKitEngine implements CallEngine {
     if (me == null || o == null || !sharingScreen) return _direct.share(null);
     final screen = _publication(me, lk.TrackSource.screenShareVideo)?.track;
     _direct.share(
-      DirectMedia(
+      _media(
+        o,
         video: (_cursorShown ? null : _bare?.mediaStreamTrack) ?? screen?.mediaStreamTrack,
         sound: _publication(me, lk.TrackSource.screenShareAudio)?.track?.mediaStreamTrack,
-        options: o,
-        scale: _screenScale,
-        controlled: _controlled,
       ),
     );
   }
@@ -865,11 +863,21 @@ class LiveKitEngine implements CallEngine {
   bool _cursorShown = true;
 
   /// See [setScreenControlled].
-  bool _controlled = false;
+  ScreenTuning? _controlled;
+
+  /// Since the size was changed for the controller: for a moment the numbers are about the old one.
+  final _tuned = Stopwatch();
 
   @override
-  Future<void> setScreenControlled(bool on) {
-    _controlled = on;
+  Future<void> setScreenControlled(ScreenTuning? tuning) {
+    if (tuning?.size != _controlled?.size) {
+      _tuned
+        ..reset()
+        ..start();
+    }
+    // The limit was found for the other speed.
+    if (tuning?.kbps != _controlled?.kbps) _screenLimit = null;
+    _controlled = tuning;
     return _screenInTurn(() async {
       final screen = _ownScreen;
       if (!sharingScreen || screen == null) return;
@@ -884,7 +892,7 @@ class LiveKitEngine implements CallEngine {
   void _markScreen(rtc.MediaStreamTrack track) {
     if (!isWindows) return;
     final id = track.id;
-    if (id == null || !bridge.markAsScreen(trackId: id, hurry: _controlled)) {
+    if (id == null || !bridge.markAsScreen(trackId: id, hurry: !(_controlled?.even ?? true))) {
       appLog.add('Stream', 'the encoder does not know that this is a screen');
     }
   }
@@ -953,13 +961,11 @@ class LiveKitEngine implements CallEngine {
   @override
   Future<void> startScreenShare(ScreenSource source, ScreenShareOptions options) => _screenInTurn(() async {
     // Whoever controls the screen keeps control only if it is the same one.
-    final same = _shared?.$1.id == source.id;
+    final same = _shared?.$1.id == source.id, shown = _cursorShown;
     await _startScreenShare(source, options);
     if (!sharingScreen) return;
-    if (!same) {
-      _cursorShown = true;
-      _controlled = false;
-    }
+    _cursorShown = !same || shown;
+    if (!same) _controlled = null;
     _shared = (source, options);
     if (!_cursorShown) await _applyCursor();
     _shareDirect();
@@ -1158,9 +1164,10 @@ class LiveKitEngine implements CallEngine {
   Future<void> _followSize(lk.Track screen, StatEntry sent) async {
     final q = _shared?.$2.quality;
     final w = sent.number('frameWidth'), h = sent.number('frameHeight');
+    if (_tuned.isRunning && _tuned.elapsed < const Duration(seconds: 3)) return;
     // On a phone the picture turns together with it, the scale stays.
     if (q == null || isAndroid || w == null || h == null || w <= 0 || h <= 0) return;
-    final scale = _scaleOf(Size(w, h) * _screenScale, q);
+    final scale = _scaleOf(Size(w, h) * (_screenScale / (_controlled?.size ?? 1)), q);
     // A picture that WebRTC itself made smaller says nothing about the source.
     if (scale < _screenScale && sent.text('qualityLimitationReason') != 'none') return;
     if ((scale - _screenScale).abs() < 0.02 * _screenScale) return;
@@ -1171,13 +1178,23 @@ class LiveKitEngine implements CallEngine {
 
   double _screenScale = 1;
 
+  /// How the stream is sent now, also through the server.
+  DirectMedia _media(ScreenShareOptions options, {rtc.MediaStreamTrack? video, rtc.MediaStreamTrack? sound}) =>
+      DirectMedia(
+        video: video,
+        sound: sound,
+        options: options,
+        scale: _screenScale / (_controlled?.size ?? 1),
+        controlled: _controlled,
+      );
+
   /// See [limitScreen]; `null`: as chosen.
   int? _screenLimit;
 
   @override
   int? get screenSpeed {
     final options = _shared?.$2;
-    return options == null || options.mode == ScreenMode.sound ? null : options.quality.bitrate ~/ 1000;
+    return options == null || options.mode == ScreenMode.sound ? null : _media(options).bitrate ~/ 1000;
   }
 
   lk.Track? get _ownScreen => switch (_room?.localParticipant) {
@@ -1253,14 +1270,14 @@ class LiveKitEngine implements CallEngine {
     final sender = video?.sender;
     if (sender == null) return;
     final params = RtcPeer.changeable(sender);
+    final shared = _shared?.$2;
+    final media = _media(quality == null ? shared ?? const ScreenShareOptions() : ScreenShareOptions(quality: quality));
     for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
-      e.scaleResolutionDownBy = _screenScale;
+      e.scaleResolutionDownBy = media.scale;
       if ((_screenLimit ?? screenSpeed) case final kbps?) e.maxBitrate = kbps * 1000;
+      if (shared != null || quality != null) e.maxFramerate = media.fps;
     }
-    // As in [DirectMedia.keepsSize].
-    params.degradationPreference = _controlled || (quality ?? _shared?.$2.quality) == ScreenQuality.sharp
-        ? rtc.RTCDegradationPreference.MAINTAIN_RESOLUTION
-        : rtc.RTCDegradationPreference.BALANCED;
+    params.degradationPreference = media.gives;
     if (!await sender.setParameters(params)) appLog.add('Stream', 'the size and the speed are refused');
   }
 
@@ -1345,7 +1362,7 @@ class LiveKitEngine implements CallEngine {
     _idleScreen = _bare = null;
     _shared = null;
     _cursorShown = true;
-    _controlled = false;
+    _controlled = null;
     for (final track in own) {
       await track?.stop();
     }

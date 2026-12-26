@@ -124,6 +124,13 @@ pub fn control_line_close() {
     input::line_close();
 }
 
+/// Hides the cursor of the whole system until [`input_end`], except while the person at the
+/// computer moves the mouse (Windows).
+#[frb(sync)]
+pub fn input_hide_cursor(on: bool) {
+    input::hide_cursor(on);
+}
+
 /// End control and release everything pressed.
 #[frb(sync)]
 pub fn input_end() {

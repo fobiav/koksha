@@ -16,6 +16,7 @@ import '../../../ui/kit/kit.dart';
 String permissionText(ExtensionPermission p, L10n l) => switch (p) {
   ExtensionPermission.look => l.extPermLook,
   ExtensionPermission.voice => l.extPermVoice,
+  ExtensionPermission.control => l.extPermControl,
   ExtensionPermission.chatAction => l.extPermAction,
   ExtensionPermission.chatRead => l.extPermRead,
   ExtensionPermission.chatReact => l.extPermReact,
@@ -25,6 +26,7 @@ String permissionText(ExtensionPermission p, L10n l) => switch (p) {
 IconData _icon(ExtensionPermission p) => switch (p) {
   ExtensionPermission.look => AppIcons.palette,
   ExtensionPermission.voice => AppIcons.mic,
+  ExtensionPermission.control => AppIcons.remoteControl,
   ExtensionPermission.chatAction => AppIcons.select,
   ExtensionPermission.chatRead => AppIcons.chat,
   ExtensionPermission.chatReact => AppIcons.emoji,

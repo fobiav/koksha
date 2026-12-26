@@ -80,6 +80,11 @@ ControlTrip? controlLineTrip() =>
 
 void controlLineClose() => RustLib.instance.api.crateApiInputControlLineClose();
 
+/// Hides the cursor of the whole system until [`input_end`], except while the person at the
+/// computer moves the mouse (Windows).
+void inputHideCursor({required bool on_}) =>
+    RustLib.instance.api.crateApiInputInputHideCursor(on_: on_);
+
 /// End control and release everything pressed.
 void inputEnd() => RustLib.instance.api.crateApiInputInputEnd();
 

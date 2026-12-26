@@ -3350,6 +3350,22 @@ class L10nEs extends L10n {
       'Otros, incluso desconocidos, sabrán tu dirección IP, y cada espectador carga la subida de quien comparte.';
 
   @override
+  String get settingControlCursor => 'Cursor mientras controlo';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Sobre la pantalla que controlas. El tuyo se mueve sin retardo.';
+
+  @override
+  String get controlCursorMine => 'Solo el mío';
+
+  @override
+  String get controlCursorTheirs => 'Solo el del otro equipo';
+
+  @override
+  String get controlCursorBoth => 'Los dos';
+
+  @override
   String get directTitle => 'Ruta';
 
   @override
@@ -5624,6 +5640,10 @@ class L10nEs extends L10n {
   @override
   String get extPermVoice =>
       'Cambiar desde dónde se oye tu voz en las llamadas. No recibe el sonido';
+
+  @override
+  String get extPermControl =>
+      'Cambiar el aspecto y la calidad del control remoto y recibir sus cifras: retardo, tamaño, velocidad. No puede iniciar el control, pulsar nada ni ver la imagen';
 
   @override
   String get extPermAction =>

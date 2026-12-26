@@ -36,6 +36,7 @@ import 'voice_place.dart';
 export '../rust/bridge/api/input.dart' show CursorShape;
 export 'call_cipher.dart' show CallCipher, callCipherProvider;
 export 'call_engine.dart';
+export 'control_tuning.dart';
 export 'draw_hotkeys.dart' show drawHotkeysProvider, drawTargetsProvider, hotkeyRecordingProvider;
 export 'drawing.dart';
 export 'fullscreen.dart';
@@ -1172,7 +1173,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   Future<void> setScreenCursor(bool shown) async => _engine?.setScreenCursor(shown);
 
   /// See [CallEngine.setScreenControlled].
-  Future<void> setScreenControlled(bool on) async => _engine?.setScreenControlled(on);
+  Future<void> setScreenControlled(ScreenTuning? tuning) async => _engine?.setScreenControlled(tuning);
 
   /// What I am sharing now (for remote control).
   ScreenSource? get sharedSource => state?.screenOn == true ? _shared : null;

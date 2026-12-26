@@ -6032,6 +6032,36 @@ abstract class L10n {
   /// **'Others, even strangers, will learn your IP address, and each viewer adds to the sharer\'s upload.'**
   String get settingDirectStreamsBigDescription;
 
+  /// No description provided for @settingControlCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor while I control'**
+  String get settingControlCursor;
+
+  /// No description provided for @settingControlCursorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Over a screen that you control. Your own moves without delay.'**
+  String get settingControlCursorDescription;
+
+  /// No description provided for @controlCursorMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Only mine'**
+  String get controlCursorMine;
+
+  /// No description provided for @controlCursorTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Only of that computer'**
+  String get controlCursorTheirs;
+
+  /// No description provided for @controlCursorBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get controlCursorBoth;
+
   /// No description provided for @directTitle.
   ///
   /// In en, this message translates to:
@@ -10046,6 +10076,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Change where your voice is heard from in calls. It does not get the sound itself'**
   String get extPermVoice;
+
+  /// No description provided for @extPermControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Change how remote control looks and is sent, and get its numbers: delay, size, speed. It cannot start control, press anything or see the picture'**
+  String get extPermControl;
 
   /// No description provided for @extPermAction.
   ///

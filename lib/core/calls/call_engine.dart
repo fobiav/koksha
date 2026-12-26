@@ -65,6 +65,16 @@ class EngineParticipant {
 /// What I receive from someone's stream: nothing, sound only or everything.
 enum ScreenWatch { off, sound, full }
 
+/// Whose cursor the controller sees over the picture.
+enum ControlCursor {
+  /// Mine, without the delay of the picture; theirs is taken out of it.
+  mine,
+
+  /// Of the computer I control, as it is in the picture; mine is hidden.
+  theirs,
+  both,
+}
+
 /// What to share: the screen with sound, without it, or sound alone.
 enum ScreenMode { both, video, sound }
 
@@ -81,6 +91,40 @@ enum ScreenQuality {
   final int height;
   final int fps;
   final int bitrate;
+}
+
+/// How the own stream is sent while somebody controls the screen: for them the delay matters more
+/// than an even picture. What is not said stays as chosen for the stream.
+@immutable
+class ScreenTuning {
+  const ScreenTuning({this.kbps, this.fps, this.size = 1, this.keepSize = true, this.even = false});
+
+  /// The highest speed.
+  final int? kbps;
+
+  /// No more frames than that; the capture itself does not change.
+  final int? fps;
+
+  /// Part of the usual width and height.
+  final double size;
+
+  /// What stays when the network or the computer does not keep up: the size or the number of frames.
+  final bool keepSize;
+
+  /// Frames are stretched over the time until the next one instead of being sent at once.
+  final bool even;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScreenTuning &&
+      other.kbps == kbps &&
+      other.fps == fps &&
+      other.size == size &&
+      other.keepSize == keepSize &&
+      other.even == even;
+
+  @override
+  int get hashCode => Object.hash(kbps, fps, size, keepSize, even);
 }
 
 /// How to compress the shared screen.
@@ -307,9 +351,9 @@ abstract interface class CallEngine {
   /// screen, it is shown apart from the picture, without its delay. Lasts until the stream ends.
   Future<void> setScreenCursor(bool shown);
 
-  /// Whether somebody controls the own stream: then its frames are sent at once, not evenly. A
-  /// stream that is only watched does not change. Lasts until the stream ends.
-  Future<void> setScreenControlled(bool on);
+  /// Somebody controls the own stream, and it is sent for them; `null`: nobody does. A stream that
+  /// is only watched does not change. Lasts until the stream ends.
+  Future<void> setScreenControlled(ScreenTuning? tuning);
 
   /// Whether I may watch streams directly, past the call server ([stun]: who tells the external
   /// address, `host:port`).

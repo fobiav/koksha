@@ -3363,6 +3363,22 @@ class L10nFr extends L10n {
       'Les autres, même inconnus, verront votre adresse IP, et chaque spectateur charge l\'envoi de celui qui partage.';
 
   @override
+  String get settingControlCursor => 'Curseur quand je contrôle';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Sur l\'écran que vous contrôlez. Le vôtre bouge sans délai.';
+
+  @override
+  String get controlCursorMine => 'Seulement le mien';
+
+  @override
+  String get controlCursorTheirs => 'Seulement celui de l\'autre ordinateur';
+
+  @override
+  String get controlCursorBoth => 'Les deux';
+
+  @override
   String get directTitle => 'Chemin';
 
   @override
@@ -5645,6 +5661,10 @@ class L10nFr extends L10n {
   @override
   String get extPermVoice =>
       'Changer d\'où l\'on entend votre voix dans les appels. Elle ne reçoit pas le son';
+
+  @override
+  String get extPermControl =>
+      'Changer l’aspect et la qualité du contrôle à distance et recevoir ses chiffres : délai, taille, débit. Elle ne peut ni lancer le contrôle, ni appuyer, ni voir l’image';
 
   @override
   String get extPermAction =>

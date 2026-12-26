@@ -75,8 +75,12 @@ void main() {
   });
 
   test('the same sticker in two places is downloaded and prepared once', () async {
-    final both = await Future.wait([look(_sticker(1)), look(_sticker(1))]);
-    expect(both, [
+    // The second one looks before the first one is ready: later it would get the moving one at once.
+    hold = Completer();
+    final both = Future.wait([look(_sticker(1)), look(_sticker(1))]);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    hold!.complete();
+    expect(await both, [
       ['still', 'moving'],
       ['still', 'moving'],
     ]);

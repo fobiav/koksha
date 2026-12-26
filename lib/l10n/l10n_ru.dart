@@ -3336,6 +3336,22 @@ class L10nRu extends L10n {
       'Другие, даже незнакомые, узнают ваш IP-адрес, а каждый зритель нагружает интернет показывающего.';
 
   @override
+  String get settingControlCursor => 'Курсор, когда я управляю';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Поверх экрана, которым вы управляете. Свой движется без задержки.';
+
+  @override
+  String get controlCursorMine => 'Только мой';
+
+  @override
+  String get controlCursorTheirs => 'Только того компьютера';
+
+  @override
+  String get controlCursorBoth => 'Оба';
+
+  @override
   String get directTitle => 'Путь';
 
   @override
@@ -5599,6 +5615,10 @@ class L10nRu extends L10n {
   @override
   String get extPermVoice =>
       'Менять, откуда слышен ваш голос в звонках. Сам звук расширение не получает';
+
+  @override
+  String get extPermControl =>
+      'Менять вид и качество удалённого управления и получать его числа: задержку, размер, скорость. Начать управление, нажимать что-то и видеть картинку оно не может';
 
   @override
   String get extPermAction =>

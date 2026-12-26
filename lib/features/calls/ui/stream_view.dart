@@ -106,6 +106,7 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
               ? () => remote.ask(target.identity)
               : null,
         ),
+      if (controlling) ?cursorTool(context, ref, l),
       if (target.screen) lagTool(ref, l),
       if (p != null && !mine)
         AppTileTool.menu(

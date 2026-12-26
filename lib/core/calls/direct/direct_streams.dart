@@ -34,7 +34,7 @@ const directNews = Duration(seconds: 5);
 
 /// What the sharer sends.
 class DirectMedia {
-  const DirectMedia({this.video, this.sound, required this.options, this.scale = 1, this.controlled = false});
+  const DirectMedia({this.video, this.sound, required this.options, this.scale = 1, this.controlled});
 
   final rtc.MediaStreamTrack? video;
   final rtc.MediaStreamTrack? sound;
@@ -44,10 +44,22 @@ class DirectMedia {
   final double scale;
 
   /// Somebody controls the screen.
-  final bool controlled;
+  final ScreenTuning? controlled;
 
-  /// The size stays: the encoder must not make the text unreadable by itself.
-  bool get keepsSize => controlled || options.quality == ScreenQuality.sharp;
+  int get bitrate => switch (controlled?.kbps) {
+    final kbps? => kbps * 1000,
+    null => options.quality.bitrate,
+  };
+  int get fps => controlled?.fps ?? options.quality.fps;
+
+  /// What gives way when there is not enough of the network or of the computer.
+  rtc.RTCDegradationPreference get gives => switch (controlled) {
+    ScreenTuning(keepSize: false) => rtc.RTCDegradationPreference.MAINTAIN_FRAMERATE,
+    // The encoder must not make the text unreadable by itself.
+    ScreenTuning() => rtc.RTCDegradationPreference.MAINTAIN_RESOLUTION,
+    null when options.quality == ScreenQuality.sharp => rtc.RTCDegradationPreference.MAINTAIN_RESOLUTION,
+    null => rtc.RTCDegradationPreference.BALANCED,
+  };
 }
 
 /// A connection between the sharer and one viewer.

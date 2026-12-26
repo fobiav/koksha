@@ -3337,6 +3337,22 @@ class L10nUk extends L10n {
       'Інші, навіть незнайомі, дізнаються вашу IP-адресу, а кожен глядач навантажує інтернет того, хто показує.';
 
   @override
+  String get settingControlCursor => 'Курсор, коли я керую';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Поверх екрана, яким ви керуєте. Свій рухається без затримки.';
+
+  @override
+  String get controlCursorMine => 'Лише мій';
+
+  @override
+  String get controlCursorTheirs => 'Лише того комп’ютера';
+
+  @override
+  String get controlCursorBoth => 'Обидва';
+
+  @override
   String get directTitle => 'Шлях';
 
   @override
@@ -5601,6 +5617,10 @@ class L10nUk extends L10n {
   @override
   String get extPermVoice =>
       'Змінювати, звідки чути ваш голос у дзвінках. Сам звук розширення не отримує';
+
+  @override
+  String get extPermControl =>
+      'Змінювати вигляд і якість віддаленого керування та отримувати його числа: затримку, розмір, швидкість. Почати керування, натискати щось і бачити картинку воно не може';
 
   @override
   String get extPermAction =>

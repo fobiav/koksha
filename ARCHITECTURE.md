@@ -84,7 +84,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 
 - The voice from a chosen place (Windows): WebRTC has one channel for a microphone, so `rust/src/stereo.rs` makes a second track with two (`mic/place.rs` puts the voice on its place) and the usual one is silent meanwhile. `lib/core/calls/stereo_voice.dart` is the only file that uses the insides of the media libraries. **Nothing is fed into that track while the microphone is off**: the engine stops it before it turns the microphone off and starts it after. Check with `KOKSHA_SMOKE_EARS`.
 - Windows lowers other programs for "communications" devices; the app opens its sound in the usual role (`windows/runner/webrtc_audio.cpp`), so games and music stay as loud.
-- Remote control (`rust/src/input/`) types and clicks with `SendInput`, as a mouse and a keyboard would. The input goes from core to core over a connection of its own (`line.rs`), past the interface; without a direct way, as messages of the call.
+- Remote control (`rust/src/input/`) types and clicks with `SendInput`, as a mouse and a keyboard would. The input goes from core to core over a connection of its own (`line.rs`), past the interface; without a direct way, as messages of the call. The controller sees one cursor, their own, unless `controlCursorSetting` says otherwise; how it looks, how the picture is sent meanwhile and what is told about the delay is `lib/core/calls/control_tuning.dart`, whose knobs an extension with the right `control` turns.
 
 ## The feel
 

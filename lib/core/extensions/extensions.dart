@@ -361,6 +361,27 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
       modes: kept(state.modes),
     );
     ref.read(voicePlaceProvider.notifier).keep(on);
+    ref.read(controlTuningProvider.notifier).keep(on);
+    _reportControl();
+  }
+
+  ProviderSubscription<Map<String, Object?>>? _control;
+
+  static bool _hearsControl(ExtensionItem i) => i.running && i.permissions.contains(ExtensionPermission.control);
+
+  /// Remote control is measured only while somebody listens.
+  void _reportControl() {
+    final needed = state.items.any(_hearsControl);
+    if (!needed) {
+      _control?.close();
+      _control = null;
+    } else {
+      _control ??= ref.listen(controlReportProvider, (_, now) {
+        for (final i in state.items.where(_hearsControl)) {
+          _core.event(i.id, 'control', now);
+        }
+      });
+    }
   }
 
   static Map<String, T> _with<T>(Map<String, T> all, String key, T? value) {
@@ -391,6 +412,7 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
           modes: _with(state.modes, id, null),
         );
         ref.read(voicePlaceProvider.notifier).set(id, null);
+        ref.read(controlTuningProvider.notifier).set(id, null);
       case 'look':
         state = state.copyWith(looks: _with(state.looks, id, ExtensionLook.parse(value)));
       case 'effect':
@@ -399,6 +421,10 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
         state = state.copyWith(feels: _with(state.feels, id, Feel.parse(value)));
       case 'voice':
         ref.read(voicePlaceProvider.notifier).set(id, VoicePlace.parse(value));
+      case 'control':
+        ref.read(controlTuningProvider.notifier).set(id, ControlTuning.parse(value));
+        // Said only when the person has pressed it there.
+        if (value case {'overlay': final bool shown}) ref.read(lagShownProvider.notifier).show(shown);
       case 'mode':
         state = state.copyWith(modes: _with(state.modes, id, ExtensionMode.parse(value)));
       case 'panel':

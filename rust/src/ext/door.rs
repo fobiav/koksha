@@ -33,7 +33,7 @@ fn limit(op: &str) -> u32 {
         "store.set" => 300,
         "look" | "panel" | "mode" => 60,
         // A slider or a pad under the mouse.
-        "window" | "voice" | "effect" | "feel" => 3600,
+        "window" | "voice" | "control" | "effect" | "feel" => 3600,
         _ => 6000,
     }
 }
@@ -111,6 +111,11 @@ impl Door {
             "voice" => {
                 self.only_app()?;
                 self.needs(Permission::Voice)?;
+                self.tell(op, r["value"].clone())
+            }
+            "control" => {
+                self.only_app()?;
+                self.needs(Permission::Control)?;
                 self.tell(op, r["value"].clone())
             }
             // Drawn by the app from plain fields: the extension cannot look like anything else there.

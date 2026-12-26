@@ -3262,6 +3262,22 @@ class L10nJa extends L10n {
       '知らない人にもIPアドレスが知られます。視聴者が増えるほど配信者の上り回線を使います。';
 
   @override
+  String get settingControlCursor => '操作中のカーソル';
+
+  @override
+  String get settingControlCursorDescription =>
+      '操作している画面の上に表示します。自分のカーソルは遅れません。';
+
+  @override
+  String get controlCursorMine => '自分のだけ';
+
+  @override
+  String get controlCursorTheirs => '相手のパソコンのだけ';
+
+  @override
+  String get controlCursorBoth => '両方';
+
+  @override
   String get directTitle => '経路';
 
   @override
@@ -5469,6 +5485,10 @@ class L10nJa extends L10n {
 
   @override
   String get extPermVoice => '通話で自分の声が聞こえる位置を変える。音声そのものは渡されません';
+
+  @override
+  String get extPermControl =>
+      'リモート操作の見た目と画質を変え、遅延・サイズ・速度の数値を受け取ります。操作を始めること、何かを押すこと、画面を見ることはできません';
 
   @override
   String get extPermAction => 'メッセージのメニューで拡張の項目を押したとき、そのメッセージを受け取る';

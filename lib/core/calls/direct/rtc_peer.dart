@@ -159,8 +159,8 @@ class RtcPeer implements DirectPeer {
           sendEncodings: [
             rtc.RTCRtpEncoding(
               active: _shown,
-              maxBitrate: media.options.quality.bitrate,
-              maxFramerate: media.options.quality.fps,
+              maxBitrate: media.bitrate,
+              maxFramerate: media.fps,
               scaleResolutionDownBy: media.scale,
               scalabilityMode: svc ? 'L1T3' : null,
               priority: rtc.RTCPriorityType.high,
@@ -202,7 +202,7 @@ class RtcPeer implements DirectPeer {
     final pc = _pc;
     if (pc == null) return;
     final first = !_agreed;
-    final kbps = (_media?.options.quality.bitrate ?? 0) ~/ 1000;
+    final kbps = (_media?.bitrate ?? 0) ~/ 1000;
     await _remote(pc, first ? withStartSpeed(answer, kbps * 6 ~/ 10) : answer, 'answer');
     await _tune();
   }
@@ -235,13 +235,11 @@ class RtcPeer implements DirectPeer {
     for (final e in params.encodings ?? const <rtc.RTCRtpEncoding>[]) {
       e
         ..active = _shown && media.options.mode != ScreenMode.sound
-        ..maxBitrate = media.options.quality.bitrate
-        ..maxFramerate = media.options.quality.fps
+        ..maxBitrate = media.bitrate
+        ..maxFramerate = media.fps
         ..scaleResolutionDownBy = media.scale;
     }
-    params.degradationPreference = media.keepsSize
-        ? rtc.RTCDegradationPreference.MAINTAIN_RESOLUTION
-        : rtc.RTCDegradationPreference.BALANCED;
+    params.degradationPreference = media.gives;
     await sender.setParameters(params);
   }
 

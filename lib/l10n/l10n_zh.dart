@@ -3236,6 +3236,21 @@ class L10nZh extends L10n {
       '其他人（包括陌生人）会知道你的 IP 地址，每位观众都会占用分享者的上行带宽。';
 
   @override
+  String get settingControlCursor => '我控制时的光标';
+
+  @override
+  String get settingControlCursorDescription => '显示在你控制的屏幕上。自己的光标没有延迟。';
+
+  @override
+  String get controlCursorMine => '只显示我的';
+
+  @override
+  String get controlCursorTheirs => '只显示对方电脑的';
+
+  @override
+  String get controlCursorBoth => '两个都显示';
+
+  @override
   String get directTitle => '路径';
 
   @override
@@ -5419,6 +5434,10 @@ class L10nZh extends L10n {
 
   @override
   String get extPermVoice => '更改通话中您的声音从哪个方向传来。扩展不会得到声音本身';
+
+  @override
+  String get extPermControl =>
+      '更改远程控制的外观和质量，并获取其数据：延迟、尺寸、速度。它不能开始控制、不能按键，也看不到画面';
 
   @override
   String get extPermAction => '当您在消息菜单中点击它的选项时，获得该条消息';

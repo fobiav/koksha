@@ -127,6 +127,7 @@ abstract final class AppIcons {
   static const IconData record = LucideIcons.circleDot;
   static const IconData recordStop = LucideIcons.circleStop;
   static const IconData remoteControl = LucideIcons.mousePointer2;
+  static const IconData cursor = LucideIcons.mousePointerClick;
   static const IconData direct = LucideIcons.arrowLeftRight;
   static const IconData seed = LucideIcons.upload;
   static const IconData seedStop = LucideIcons.circleMinus;
