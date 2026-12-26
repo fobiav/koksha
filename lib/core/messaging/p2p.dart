@@ -3,6 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../log.dart';
 import '../storage/downloads.dart';
 import 'messaging.dart';
 
@@ -40,6 +41,7 @@ const defaultFileMax = 100 * 1024 * 1024;
 /// A file that has just been downloaded directly: its id and place on disk.
 class P2pDone extends Notifier<({String id, String path})?> {
   final _loading = <String>{};
+  final _notes = <String, String>{};
 
   @override
   ({String id, String path})? build() {
@@ -48,8 +50,10 @@ class P2pDone extends Notifier<({String id, String path})?> {
     listenUpdates(ref, (u) => u.kind == UpdateKind.p2P && u.roomId != null, (u) {
       final id = u.roomId!;
       final t = c?.p2PTransfer(fileId: id);
+      // Why a file does not come is seen only here.
+      if (t != null && t.note.isNotEmpty && _notes[id] != t.note) appLog.add('File', _notes[id] = t.note);
       switch (t?.state) {
-        case P2pState.searching || P2pState.downloading:
+        case P2pState.searching || P2pState.connecting || P2pState.unreachable || P2pState.downloading:
           _loading.add(id);
         case P2pState.seeding || P2pState.ready:
           if (_loading.remove(id) && t!.path != null) state = (id: id, path: t.path!);

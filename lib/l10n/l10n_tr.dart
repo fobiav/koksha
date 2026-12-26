@@ -2591,6 +2591,21 @@ class L10nTr extends L10n {
   }
 
   @override
+  String p2pConnecting(String size) {
+    return '$size · bağlanılıyor';
+  }
+
+  @override
+  String p2pUnreachable(String size) {
+    return '$size · doğrudan bağlantı kurulamadı, yeniden deneniyor';
+  }
+
+  @override
+  String p2pSpeed(String speed) {
+    return '$speed/sn';
+  }
+
+  @override
   String p2pProgress(String done, String size, int peers) {
     return '$done / $size · kaynaklar: $peers';
   }

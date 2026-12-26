@@ -140,6 +140,7 @@ class _Server {
           ..fps = m['fps']! as int
           ..height = m['height']! as int
           ..moves = m['moves']! as int
+          ..measured = m['measured']! as int
           ..direct = m['direct']! as bool
           ..stream = m['stream']! as String
           ..card = m['card']! as String;
@@ -215,6 +216,9 @@ class _Person {
 
   /// The watched stream comes past the server.
   bool direct = false;
+
+  /// How many times the statistics of the call were measured.
+  int measured = 0;
 
   /// How many times the equalizer of the stream has moved.
   int moves = 0;
@@ -360,6 +364,11 @@ Future<void> _participant(String user, int port) async {
   }
   await appLog.open('${Directory.systemTemp.path}/koksha-smoke-${user.split('@').first}');
   final ctl = box.read(activeCallProvider.notifier);
+  // What the "Connection" page shows; the counter tells that it goes on.
+  var measured = 0;
+  box.listen(callStatsProvider, (_, s) {
+    if (s.value?.ping != null) measured++;
+  });
   if (_hide || _direct) {
     mainWindow();
     runApp(UncontrolledProviderScope(container: box, child: const _Screens()));
@@ -398,6 +407,7 @@ Future<void> _participant(String user, int port) async {
       'fps': video?.fps ?? 0,
       'height': video?.height ?? 0,
       'moves': moves,
+      'measured': measured,
       'direct': box.read(activeCallProvider)?.participants.any((p) => p.direct) ?? false,
       'stream': stream,
       'card': stats?.videoIn == null ? videoEncoderState() : videoDecoderState(),
@@ -540,6 +550,14 @@ Future<void> _run() async {
   }
 
   await timed('A joins', a.join());
+  if (_direct) {
+    await a.turnMicrophone();
+    final before = a.measured;
+    await Future<void>.delayed(const Duration(seconds: 5));
+    _failed |= a.measured <= before;
+    _say('${a.measured > before ? 'ok  ' : 'FAIL'} the statistics of a silent one alone in the call');
+    await a.turnMicrophone();
+  }
   await timed('B joins', b.join());
   if (_talk) return Future<void>.delayed(const Duration(seconds: 20));
   if (_ears case final ears?) return _places(a, b, ears);
@@ -765,7 +783,12 @@ Future<void> _directly(_Person a, _Person b) async {
     }
     final ok = b.direct == direct;
     _failed |= !ok;
+    final before = (a: a.measured, b: b.measured);
     await Future<void>.delayed(const Duration(seconds: 8));
+    // A closed direct connection once stopped them for the rest of the call.
+    final goes = a.measured > before.a && b.measured > before.b;
+    _failed |= !goes;
+    if (!goes) _say('FAIL $what: the statistics have stopped');
     _say(
       '${ok ? 'ok  ' : 'FAIL'} $what: ${b.direct ? 'directly' : 'through the server'}\n'
       '     sending ${a.stream}\n     receiving ${b.stream}',

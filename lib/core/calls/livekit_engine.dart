@@ -572,8 +572,12 @@ class LiveKitEngine implements CallEngine {
   static Future<List<StatEntry>> _reports(lk.Track track, {required bool local}) =>
       _entries(local ? track.sender?.getStats() : track.receiver?.getStats());
 
+  /// A connection that has been closed meanwhile never answers.
+  static const _reportWait = Duration(seconds: 1);
+
   static Future<List<StatEntry>> _entries(Future<List<rtc.StatsReport>>? reports) async => [
-    for (final r in await reports ?? const <rtc.StatsReport>[]) StatEntry(r.id, r.type, r.values),
+    for (final r in await reports?.timeout(_reportWait, onTimeout: () => const []) ?? const <rtc.StatsReport>[])
+      StatEntry(r.id, r.type, r.values),
   ];
 
   void _hear(lk.Participant p, double? level, DateTime now) {
@@ -649,9 +653,10 @@ class LiveKitEngine implements CallEngine {
       }
     }
 
+    // Copies: people and streams come and go while the reports are being made.
     for (final p in <lk.Participant>[?room.localParticipant, ...room.remoteParticipants.values]) {
       final local = p is lk.LocalParticipant;
-      for (final pub in p.trackPublications.values) {
+      for (final pub in p.trackPublications.values.toList()) {
         if (pub.track case final track?) await add(local, _reports(track, local: local));
       }
     }
@@ -659,9 +664,12 @@ class LiveKitEngine implements CallEngine {
     for (final peer in _direct.outgoing) {
       await add(true, _entries(peer.stats()));
     }
-    for (final p in room.remoteParticipants.values) {
-      if (_direct.up(p.identity)) await add(false, _entries(_direct.stream(p.identity)!.stats()));
+    for (final id in room.remoteParticipants.keys.toList()) {
+      if (_direct.stream(id) case final peer? when _direct.up(id)) await add(false, _entries(peer.stats()));
     }
+    // Alone in the call and silent: the connection itself is still there.
+    // ignore: invalid_use_of_internal_member
+    if (reports.isEmpty) await add(true, _entries((room.engine.publisher ?? room.engine.subscriber)?.pc.getStats()));
     if (reports.isEmpty) return null;
     return readCallStats(reports, _quality(room.localParticipant));
   }

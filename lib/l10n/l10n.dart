@@ -4694,6 +4694,24 @@ abstract class L10n {
   /// **'{size} · looking for a source'**
   String p2pSearching(String size);
 
+  /// No description provided for @p2pConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · connecting'**
+  String p2pConnecting(String size);
+
+  /// No description provided for @p2pUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · no direct connection yet, trying again'**
+  String p2pUnreachable(String size);
+
+  /// No description provided for @p2pSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}/s'**
+  String p2pSpeed(String speed);
+
   /// No description provided for @p2pProgress.
   ///
   /// In en, this message translates to:

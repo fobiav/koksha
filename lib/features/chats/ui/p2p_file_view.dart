@@ -26,8 +26,14 @@ class P2pFileView extends ConsumerWidget {
     final client = ref.watch(clientProvider);
     final state = tr?.state ?? P2pState.absent;
     final size = formatSize(file.size.toInt(), l);
-    final loading = state == P2pState.searching || state == P2pState.downloading;
+    final loading = switch (state) {
+      P2pState.searching || P2pState.connecting || P2pState.unreachable || P2pState.downloading => true,
+      _ => false,
+    };
     final peers = tr?.peers ?? 0;
+
+    final speed = tr?.speed.toInt() ?? 0;
+    String moving(String text) => speed > 0 ? '$text · ${l.p2pSpeed(formatSize(speed, l))}' : text;
 
     Future<void> run(Future<void> Function() action) async {
       try {
@@ -57,9 +63,11 @@ class P2pFileView extends ConsumerWidget {
                       switch (state) {
                         P2pState.absent => item.mine ? l.p2pLost(size) : l.p2pFile(size),
                         P2pState.searching => l.p2pSearching(size),
-                        P2pState.downloading => l.p2pProgress(formatSize(tr!.done.toInt(), l), size, peers),
+                        P2pState.connecting => l.p2pConnecting(size),
+                        P2pState.unreachable => l.p2pUnreachable(size),
+                        P2pState.downloading => moving(l.p2pProgress(formatSize(tr!.done.toInt(), l), size, peers)),
                         P2pState.failed => l.p2pFailed(size),
-                        P2pState.seeding => peers > 0 ? l.p2pUploading(size, peers) : l.p2pSeeding(size),
+                        P2pState.seeding => peers > 0 ? moving(l.p2pUploading(size, peers)) : l.p2pSeeding(size),
                         P2pState.ready => size,
                       },
                       small: true,
@@ -83,7 +91,7 @@ class P2pFileView extends ConsumerWidget {
                             }),
                     ),
                   ],
-                  P2pState.searching || P2pState.downloading => [
+                  P2pState.searching || P2pState.connecting || P2pState.unreachable || P2pState.downloading => [
                     AppIconButton(
                       icon: AppIcons.close,
                       tooltip: l.p2pCancel,

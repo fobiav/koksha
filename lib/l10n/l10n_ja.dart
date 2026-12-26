@@ -2531,6 +2531,21 @@ class L10nJa extends L10n {
   }
 
   @override
+  String p2pConnecting(String size) {
+    return '$size · 接続しています';
+  }
+
+  @override
+  String p2pUnreachable(String size) {
+    return '$size · まだ直接接続できません。再試行しています';
+  }
+
+  @override
+  String p2pSpeed(String speed) {
+    return '$speed/秒';
+  }
+
+  @override
   String p2pProgress(String done, String size, int peers) {
     return '$done / $size · 配布元：$peers';
   }

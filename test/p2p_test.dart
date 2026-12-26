@@ -20,11 +20,13 @@ void main() {
       ),
     );
 
-    void state(P2pState s, {int mb = 0, int peers = 0}) {
+    void state(P2pState s, {int mb = 0, int peers = 0, double speed = 0}) {
       client.transfers['F1'] = P2pTransfer(
         state: s,
         done: BigInt.from(mb * 1024 * 1024),
         peers: peers,
+        speed: BigInt.from(speed * 1024 * 1024),
+        note: '',
         path: s == P2pState.seeding ? '/tmp/movie.mkv' : null,
       );
       client.push(const ClientUpdate(kind: UpdateKind.p2P, roomId: 'F1', users: []));
@@ -33,10 +35,16 @@ void main() {
     expect(find.text('4.0 MB · direct'), findsOneWidget);
     expect(c.read(p2pTransferProvider('F1'))?.state, P2pState.absent);
 
-    state(P2pState.downloading, mb: 1, peers: 2);
+    state(P2pState.unreachable);
     await tester.pump();
     await tester.pump();
-    expect(find.text('1.0 MB of 4.0 MB · sources: 2'), findsOneWidget);
+    expect(find.text('4.0 MB · no direct connection yet, trying again'), findsOneWidget);
+    expect(find.byIcon(AppIcons.close), findsOneWidget);
+
+    state(P2pState.downloading, mb: 1, peers: 2, speed: 2.5);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('1.0 MB of 4.0 MB · sources: 2 · 2.5 MB/s'), findsOneWidget);
     expect(tester.widget<AppProgress>(find.byType(AppProgress)).value, 0.25);
     await tester.tap(find.byIcon(AppIcons.close));
     expect(client.calls, contains('p2pCancel F1'));

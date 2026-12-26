@@ -2592,6 +2592,21 @@ class L10nEn extends L10n {
   }
 
   @override
+  String p2pConnecting(String size) {
+    return '$size · connecting';
+  }
+
+  @override
+  String p2pUnreachable(String size) {
+    return '$size · no direct connection yet, trying again';
+  }
+
+  @override
+  String p2pSpeed(String speed) {
+    return '$speed/s';
+  }
+
+  @override
   String p2pProgress(String done, String size, int peers) {
     return '$done of $size · sources: $peers';
   }

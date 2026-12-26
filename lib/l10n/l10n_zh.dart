@@ -2507,6 +2507,21 @@ class L10nZh extends L10n {
   }
 
   @override
+  String p2pConnecting(String size) {
+    return '$size · 正在连接';
+  }
+
+  @override
+  String p2pUnreachable(String size) {
+    return '$size · 暂时无法直接连接，正在重试';
+  }
+
+  @override
+  String p2pSpeed(String speed) {
+    return '$speed/秒';
+  }
+
+  @override
   String p2pProgress(String done, String size, int peers) {
     return '$done / $size · 来源：$peers';
   }

@@ -181,7 +181,8 @@ class FakeClient extends Fake implements KokshaClient {
 
   @override
   P2pTransfer p2PTransfer({required String fileId}) =>
-      transfers[fileId] ?? P2pTransfer(state: P2pState.absent, done: BigInt.zero, peers: 0);
+      transfers[fileId] ??
+      P2pTransfer(state: P2pState.absent, done: BigInt.zero, peers: 0, speed: BigInt.zero, note: '');
 
   @override
   Future<void> p2PDownload({required String roomId, required String eventId, required String dir}) async =>
