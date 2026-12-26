@@ -472,10 +472,16 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _applyDirect();
   }
 
+  bool get _directAllowed =>
+      ref.read(settingsProvider.notifier).valueOf(directSettingOf(_room)) || (_directAnswer ?? false);
+
+  /// Whether this device may connect to others past the server, and how to learn its address;
+  /// `null`: it may not.
+  ({List<String> stun})? get directWay => state != null && _directAllowed ? (stun: _stun) : null;
+
   void _applyDirect() {
     if (state == null) return;
-    final chosen = ref.read(settingsProvider.notifier).valueOf(directSettingOf(_room));
-    _engine?.allowDirect(chosen || (_directAnswer ?? false), stun: _stun);
+    _engine?.allowDirect(_directAllowed, stun: _stun);
   }
 
   Future<void> _askStun() async {
@@ -1164,6 +1170,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// See [CallEngine.setScreenCursor].
   Future<void> setScreenCursor(bool shown) async => _engine?.setScreenCursor(shown);
+
+  /// See [CallEngine.setScreenControlled].
+  Future<void> setScreenControlled(bool on) async => _engine?.setScreenControlled(on);
 
   /// What I am sharing now (for remote control).
   ScreenSource? get sharedSource => state?.screenOn == true ? _shared : null;

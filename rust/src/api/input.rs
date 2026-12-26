@@ -3,6 +3,7 @@
 
 use flutter_rust_bridge::frb;
 
+use crate::error::CoreError;
 use crate::input::{self, Button};
 use crate::minimized;
 
@@ -53,16 +54,74 @@ pub fn open_window(id: String) {
 }
 
 /// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
-/// not be told.
+/// not be told. `hurry`: somebody controls it, so every frame is sent at once.
 #[frb(sync)]
-pub fn mark_as_screen(track_id: String) -> bool {
+pub fn mark_as_screen(track_id: String, hurry: bool) -> bool {
     #[cfg(windows)]
-    return crate::plugin::mark_as_screen(&track_id);
+    return crate::plugin::mark_as_screen(&track_id, hurry);
     #[cfg(not(windows))]
     {
-        let _ = track_id;
+        let _ = (track_id, hurry);
         false
     }
+}
+
+/// What the controller may use from now on; whatever is pressed is released.
+#[frb(sync)]
+pub fn input_permit(mouse: bool, keyboard: bool) {
+    input::permit(mouse, keyboard);
+}
+
+/// Begins a direct line for the input to the computer I control: past the interface of both, from
+/// core to core. The description goes to the other side.
+pub async fn control_line_offer(stun: Vec<String>) -> Result<String, CoreError> {
+    input::line_offer(stun).await
+}
+
+/// The other side, whom I let control this computer: the description for the answer. The line lives
+/// until [`input_end`].
+pub async fn control_line_answer(offer: String, stun: Vec<String>) -> Result<String, CoreError> {
+    input::line_answer(offer, stun).await
+}
+
+#[frb(sync)]
+pub fn control_line_accept(answer: String) {
+    input::line_accept(answer);
+}
+
+/// Whether the line is open; it may break at any time.
+#[frb(sync)]
+pub fn control_line_up() -> bool {
+    input::line_up()
+}
+
+/// A message of remote control; `false`: there is no line, it has to go another way. A `movement`
+/// may be replaced by a newer one or lost.
+#[frb(sync)]
+pub fn control_line_send(message: String, movement: bool) -> bool {
+    input::line_send(message, movement)
+}
+
+/// How the input goes over the line.
+#[frb(non_opaque)]
+pub struct ControlTrip {
+    /// One way, ms.
+    pub ms: f64,
+    /// Movements that do not arrive, %.
+    pub lost: f64,
+}
+
+#[frb(sync)]
+pub fn control_line_trip() -> Option<ControlTrip> {
+    input::line_trip().map(|t| ControlTrip {
+        ms: t.ms,
+        lost: t.lost,
+    })
+}
+
+#[frb(sync)]
+pub fn control_line_close() {
+    input::line_close();
 }
 
 /// End control and release everything pressed.
@@ -138,12 +197,9 @@ pub fn input_move(x: f64, y: f64) {
 /// Mouse button: 0 left, 1 right, 2 middle.
 #[frb(sync)]
 pub fn input_button(button: u8, down: bool) {
-    let b = match button {
-        1 => Button::Right,
-        2 => Button::Middle,
-        _ => Button::Left,
-    };
-    input::button(b, down);
+    if let Some(button) = Button::from_number(button) {
+        input::button(button, down);
+    }
 }
 
 /// Wheel: clicks, up is positive.

@@ -20,6 +20,10 @@ const TRIALS: &str = concat!(
     "WebRTC-Aec3TransparentModeHmm/Enabled/",
     // A frame of a stream is shown as soon as it is decoded.
     "WebRTC-ForcePlayoutDelay/min_ms:0,max_ms:0/",
+    // No packet of a picture waits longer than 10 ms before it is sent; the speed is the usual one.
+    // Works only for pictures that are not marked as a screen: a camera and a screen that somebody
+    // controls. A screen that is only watched is sent evenly, frame after frame.
+    "WebRTC-Video-Pacing/factor:2.5,max_delay:10ms/",
     // The voice of a person may come in stereo; without this the two channels are made one.
     "WebRTC-Audio-OpusDecodeStereoByDefault/Enabled/",
     // One round trip less when connecting.

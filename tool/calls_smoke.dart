@@ -144,6 +144,7 @@ class _Server {
           ..lag = m['lag']! as String
           ..allLag = m['allLag']! as bool
           ..direct = m['direct']! as bool
+          ..line = m['line']! as bool
           ..stream = m['stream']! as String
           ..card = m['card']! as String;
       case 'done':
@@ -218,6 +219,12 @@ class _Person {
 
   /// The watched stream comes past the server.
   bool direct = false;
+
+  /// The input goes past the interface of both.
+  bool line = false;
+
+  /// Takes the mouse of this person and moves it.
+  Future<void> control(String user) => _command('control', user);
 
   /// How many times the statistics of the call were measured.
   int measured = 0;
@@ -332,6 +339,30 @@ class _Client extends FakeClient {
   }) async => socket.tell({'t': 'key', 'call': callId, 'key': base64Encode(key), 'index': index, 'to': to});
 }
 
+/// The screen lets itself be controlled and does nothing.
+class _StillInput implements RemoteInput {
+  @override
+  bool get supported => true;
+
+  @override
+  (int, int)? begin(ScreenSource source) => (1920, 1080);
+
+  @override
+  String journal() => '';
+
+  @override
+  double? delay() => null;
+
+  @override
+  RemoteCursor? cursor() => null;
+
+  @override
+  bool stopPressed() => false;
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => null;
+}
+
 /// The process of one participant: does what the main one says and tells whom it hears.
 Future<void> _participant(String user, int port) async {
   await RustLib.init();
@@ -342,6 +373,7 @@ Future<void> _participant(String user, int port) async {
       clientProvider.overrideWithValue(client),
       soundPlayerProvider.overrideWithValue(FakeSounds()),
       callCipherProvider.overrideWithValue(FakeCipher()),
+      if (_direct) remoteInputProvider.overrideWithValue(_StillInput()),
       if (_ears == null) microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
     ],
   );
@@ -379,6 +411,8 @@ Future<void> _participant(String user, int port) async {
   box.listen(lagProbeProvider, (_, _) {});
   StreamLag? lag;
   if (_direct && user == 'b@x') box.listen(streamLagProvider('a@x|D'), (_, now) => lag = now.value);
+  final remote = box.read(remoteControlProvider.notifier);
+  box.listen(remoteControlProvider.select((s) => s.requests), (_, who) => who.forEach(remote.allow));
   if (_hide || _direct) {
     mainWindow();
     runApp(UncontrolledProviderScope(container: box, child: const _Screens()));
@@ -422,6 +456,7 @@ Future<void> _participant(String user, int port) async {
       'stream': stream,
       'lag': '${lag ?? ''}',
       'allLag': lag != null && lag!.whole && lag!.steps.length == LagStep.values.length,
+      'line': remote.lineTrip('a@x|D') != null,
       'card': stats?.videoIn == null ? videoEncoderState() : videoDecoderState(),
     });
   });
@@ -484,6 +519,11 @@ Future<void> _participant(String user, int port) async {
         unawaited(run(Future.value()));
       case 'watch':
         unawaited(run(ctl.watchScreen('${m['user']}|D', ScreenWatch.full)));
+      case 'control':
+        final to = '${m['user']}|D';
+        unawaited(run(remote.ask(to)));
+        var step = 0;
+        Timer.periodic(const Duration(milliseconds: 8), (_) => remote.move(step++ % 100 / 100, 0.5));
       case 'listen':
         unawaited(run(ctl.watchScreen('${m['user']}|D', ScreenWatch.sound)));
       default:
@@ -819,6 +859,10 @@ Future<void> _directly(_Person a, _Person b) async {
   await way('switched to the server', false);
   await a.directly(true);
   await way('switched back', true);
+  await b.control('a@x');
+  await way('B controls', true);
+  _failed |= !b.line;
+  _say(b.line ? 'ok   the input goes past the interface' : 'FAIL the input goes with the messages of the call');
   await b.leave();
   await b.join();
   await b.watch('a@x');

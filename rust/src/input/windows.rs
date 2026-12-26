@@ -25,10 +25,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CURSOR_SHOWING, CURSORINFO, GA_ROOT, GetAncestor, GetCursorInfo, GetCursorPos,
-    GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId, HCURSOR, IDC_APPSTARTING, IDC_CROSS,
-    IDC_HAND, IDC_HELP, IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE,
-    IDC_SIZEWE, IDC_WAIT, IsWindow, LoadCursorW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SetCursorPos, WindowFromPoint,
+    GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId, HCURSOR,
+    IDC_APPSTARTING, IDC_CROSS, IDC_HAND, IDC_HELP, IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW,
+    IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, IsWindow, LoadCursorW, SM_CXVIRTUALSCREEN,
+    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SetCursorPos, WindowFromPoint,
 };
 use windows::core::PCWSTR;
 
@@ -55,6 +55,12 @@ impl Area {
         self.known = Some((r, Instant::now()));
         Some(r)
     }
+}
+
+/// This thread goes before those that draw.
+pub fn hurry() {
+    // SAFETY: a setting of this thread.
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
 }
 
 /// Sends the input to the system; lives in its thread.
@@ -147,11 +153,22 @@ fn screen_rect(index: i64) -> Option<RECT> {
 /// presses "Allow", "Stop" or "Hang up").
 fn own_window_at(x: i32, y: i32) -> bool {
     // SAFETY: only asks the system about the window under the point.
+    own_window(unsafe { WindowFromPoint(POINT { x, y }) })
+}
+
+/// The keyboard goes to a window of this app: there somebody else's typing would read and write
+/// messages of the owner.
+fn own_window_active() -> bool {
+    // SAFETY: only asks the system about the active window.
+    own_window(unsafe { GetForegroundWindow() })
+}
+
+fn own_window(hwnd: HWND) -> bool {
+    if hwnd.0.is_null() {
+        return false;
+    }
+    // SAFETY: only asks the system whose window it is.
     unsafe {
-        let hwnd = WindowFromPoint(POINT { x, y });
-        if hwnd.0.is_null() {
-            return false;
-        }
         let root = GetAncestor(hwnd, GA_ROOT);
         let mut pid = 0u32;
         GetWindowThreadProcessId(if root.0.is_null() { hwnd } else { root }, Some(&mut pid));
@@ -313,8 +330,7 @@ impl Injector {
 
     /// Until control is over; then everything pressed is released.
     pub(super) fn work(mut self, shared: &Shared) {
-        // SAFETY: a setting of this thread.
-        let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
+        hurry();
         while let Some((came, work)) = shared.next() {
             let begun = Instant::now();
             match work {
@@ -341,12 +357,17 @@ impl Injector {
                         self.key(k, down);
                     }
                 }
+                Work::Release => self.release(),
             }
             shared
                 .slowest
                 .fetch_max(begun.elapsed().as_micros() as u32, Ordering::Relaxed);
             shared.done(came);
         }
+        self.release();
+    }
+
+    fn release(&mut self) {
         for b in std::mem::take(&mut self.buttons) {
             self.button(b, false);
         }
@@ -401,7 +422,7 @@ impl Injector {
 
     /// A key by its scan code (high byte `0xE0` marks an extended one).
     fn key(&mut self, scan: u16, down: bool) {
-        if down && owner::at_mouse() {
+        if down && (owner::at_mouse() || own_window_active()) {
             return;
         }
         let mut flags = KEYEVENTF_SCANCODE;

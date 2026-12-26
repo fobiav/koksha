@@ -201,6 +201,11 @@ class FakeEngine implements CallEngine {
   @override
   Future<ScreenArrival?> screenArrival(String identity) async => arrivals[identity];
 
+  bool screenControlled = false;
+
+  @override
+  Future<void> setScreenControlled(bool on) async => screenControlled = on;
+
   @override
   Future<void> setScreenCursor(bool shown) async => screenCursor = shown;
 

@@ -34,7 +34,7 @@ const directNews = Duration(seconds: 5);
 
 /// What the sharer sends.
 class DirectMedia {
-  const DirectMedia({this.video, this.sound, required this.options, this.scale = 1});
+  const DirectMedia({this.video, this.sound, required this.options, this.scale = 1, this.controlled = false});
 
   final rtc.MediaStreamTrack? video;
   final rtc.MediaStreamTrack? sound;
@@ -42,6 +42,12 @@ class DirectMedia {
 
   /// The picture is sent so many times smaller than it is captured.
   final double scale;
+
+  /// Somebody controls the screen.
+  final bool controlled;
+
+  /// The size stays: the encoder must not make the text unreadable by itself.
+  bool get keepsSize => controlled || options.quality == ScreenQuality.sharp;
 }
 
 /// A connection between the sharer and one viewer.

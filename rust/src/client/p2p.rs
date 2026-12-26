@@ -560,7 +560,7 @@ impl Client {
             client: self.clone(),
             key: key.clone(),
         };
-        let offer = rtc::Offer::new(&self.stun().await).await?;
+        let offer = rtc::Offer::new(&self.stun().await, true).await?;
         let (tx, answer) = oneshot::channel();
         let wait = (to.0.clone(), to.1.clone(), sess.clone());
         self.transfers().answers.insert(wait.clone(), tx);

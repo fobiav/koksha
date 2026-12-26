@@ -307,6 +307,10 @@ abstract interface class CallEngine {
   /// screen, it is shown apart from the picture, without its delay. Lasts until the stream ends.
   Future<void> setScreenCursor(bool shown);
 
+  /// Whether somebody controls the own stream: then its frames are sent at once, not evenly. A
+  /// stream that is only watched does not change. Lasts until the stream ends.
+  Future<void> setScreenControlled(bool on);
+
   /// Whether I may watch streams directly, past the call server ([stun]: who tells the external
   /// address, `host:port`).
   void allowDirect(bool on, {required List<String> stun});

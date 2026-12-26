@@ -239,7 +239,7 @@ class RtcPeer implements DirectPeer {
         ..maxFramerate = media.options.quality.fps
         ..scaleResolutionDownBy = media.scale;
     }
-    params.degradationPreference = media.options.quality == ScreenQuality.sharp
+    params.degradationPreference = media.keepsSize
         ? rtc.RTCDegradationPreference.MAINTAIN_RESOLUTION
         : rtc.RTCDegradationPreference.BALANCED;
     await sender.setParameters(params);

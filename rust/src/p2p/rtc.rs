@@ -7,7 +7,7 @@ use std::task::Poll;
 use std::time::Duration;
 
 use str0m::change::{SdpAnswer, SdpOffer, SdpPendingOffer};
-use str0m::channel::ChannelId;
+use str0m::channel::{ChannelConfig, ChannelId, Reliability};
 use str0m::net::{Protocol, Receive};
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc};
 use tokio::io::ReadBuf;
@@ -79,10 +79,20 @@ pub struct Offer {
 }
 
 impl Offer {
-    pub async fn new(stun: &[String]) -> CoreResult<Self> {
+    /// `sure`: messages arrive all and in order. Otherwise each goes once and waits for no other.
+    pub async fn new(stun: &[String], sure: bool) -> CoreResult<Self> {
         let (mut rtc, locals) = prepare(stun).await?;
         let mut change = rtc.sdp_api();
-        let channel = change.add_channel(LABEL.to_owned());
+        let channel = change.add_channel_with_config(ChannelConfig {
+            label: LABEL.to_owned(),
+            ordered: sure,
+            reliability: if sure {
+                Reliability::Reliable
+            } else {
+                Reliability::MaxRetransmits { retransmits: 0 }
+            },
+            ..Default::default()
+        });
         let (offer, pending) = change.apply().ok_or_else(|| failed("nothing to offer"))?;
         Ok(Self {
             sdp: offer.to_sdp_string(),
@@ -339,7 +349,7 @@ mod tests {
     /// the other one: here nobody ever writes to it.
     #[tokio::test]
     async fn answering_side_speaks_first() {
-        let offer = Offer::new(&[]).await.expect("offer");
+        let offer = Offer::new(&[], true).await.expect("offer");
         let (_, _channel) = answer(&offer.sdp, &[]).await.expect("answer");
         let mut buf = [0; 2048];
         let packet = timeout(Duration::from_secs(3), recv_any(&offer.locals, &mut buf)).await;
@@ -348,7 +358,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn data_channel_between_two_peers() {
-        let offer = Offer::new(&[]).await.expect("offer");
+        let offer = Offer::new(&[], true).await.expect("offer");
         let (sdp, mut b) = answer(&offer.sdp, &[]).await.expect("answer");
         assert_eq!(addresses(&sdp).split(" and ").nth(1), Some("0 external"));
         let mut a = offer.accept(&sdp).expect("accept");

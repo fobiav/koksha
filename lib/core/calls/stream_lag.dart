@@ -239,6 +239,8 @@ class LagProbe extends Notifier<void> {
   /// [own], what this computer knows, with the way and the steps of the sharer.
   StreamLag complete(String identity, StreamLag own, {required bool direct}) {
     final way = _ways[identity];
+    // The input may go faster than messages of the call.
+    final line = ref.read(remoteControlProvider.notifier).lineTrip(identity);
     double? said(String key) => switch (way?.theirs[key]) {
       final num ms when ms >= 0 => ms.toDouble(),
       _ => null,
@@ -258,8 +260,8 @@ class LagProbe extends Notifier<void> {
       video: own.video,
       kbps: own.kbps,
       loss: own.loss,
-      input: way?.usual,
-      inputLost: way?.lost,
+      input: line?.ms ?? way?.usual,
+      inputLost: line?.lost ?? way?.lost,
       doing: said('do'),
     );
   }

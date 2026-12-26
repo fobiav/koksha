@@ -230,11 +230,15 @@ pub fn track(id: &str) -> Option<Ref> {
     }
 }
 
-/// Tells the encoder that a local video track is a screen (`ContentHint::kDetailed`). The plugin
-/// marks nothing, and the encoder takes the screen for a camera: it smooths out the "noise" and
-/// lowers the resolution by itself. `false`: it did not work out, the stream goes on as it was.
-/// Call from the interface thread, before the track is published.
-pub fn mark_as_screen(id: &str) -> bool {
+/// Tells WebRTC that a local video track is a screen (`ContentHint::kDetailed`). The plugin marks
+/// nothing, and the encoder takes the screen for a camera: it smooths out the "noise" and lowers the
+/// resolution by itself. `false`: it did not work out, the stream goes on as it was.
+///
+/// A screen is also sent evenly: every frame is stretched over the time until the next one, 20-30 ms
+/// of delay that nobody notices, except for the one who moves the mouse there. `hurry`
+/// (`ContentHint::kFluid`) sends each frame at once. It can be changed at any time: the encoder
+/// starts again with a whole frame. Call from the interface thread.
+pub fn mark_as_screen(id: &str, hurry: bool) -> bool {
     type Hint = unsafe extern "system" fn(*mut c_void) -> i32;
     type SetHint = unsafe extern "system" fn(*mut c_void, i32);
     // The libwebrtc track (`VideoTrackImpl`): after the methods of `RTCVideoTrack`.
@@ -242,8 +246,9 @@ pub fn mark_as_screen(id: &str) -> bool {
     // `webrtc::VideoTrackInterface`, m150 (`api/media_stream_interface.h`).
     const CONTENT_HINT: usize = 11;
     const SET_CONTENT_HINT: usize = 12;
-    const NONE: i32 = 0;
-    const DETAILED: i32 = 2;
+    /// `kNone`, `kFluid`, `kDetailed`, `kText`.
+    const HINTS: std::ops::Range<i32> = 0..4;
+    let wanted = if hurry { 1 } else { 2 };
     let Some(track) = track(id) else {
         return false;
     };
@@ -256,11 +261,11 @@ pub fn mark_as_screen(id: &str) -> bool {
             return false;
         };
         let hint = method::<Hint>(inner.as_ptr(), CONTENT_HINT);
-        if hint(inner.as_ptr()) != NONE {
+        if !HINTS.contains(&hint(inner.as_ptr())) {
             return false;
         }
-        method::<SetHint>(inner.as_ptr(), SET_CONTENT_HINT)(inner.as_ptr(), DETAILED);
-        hint(inner.as_ptr()) == DETAILED
+        method::<SetHint>(inner.as_ptr(), SET_CONTENT_HINT)(inner.as_ptr(), wanted);
+        hint(inner.as_ptr()) == wanted
     }
 }
 

@@ -55,7 +55,52 @@ import 'support/fake_microphone.dart';
 import 'support/fake_notifications.dart';
 import 'support/fake_windows.dart';
 
+/// The other end is this same object: what is sent stays in [sent].
+class FakeLine implements RemoteLine {
+  final sent = <(Map<String, Object?>, bool)>[];
+  final accepted = <String>[], answered = <String>[];
+  bool closed = false;
+
+  @override
+  bool up = false;
+
+  @override
+  Future<String> offer(List<String> stun) async => 'offer';
+
+  @override
+  Future<String> answer(String offer, List<String> stun) async {
+    answered.add(offer);
+    return 'answer';
+  }
+
+  @override
+  void accept(String answer) => accepted.add(answer);
+
+  @override
+  bool send(Map<String, Object?> message, {bool movement = false}) {
+    if (up) sent.add((message, movement));
+    return up;
+  }
+
+  @override
+  ({double ms, double lost})? get trip => up ? (ms: 1, lost: 0) : null;
+
+  @override
+  void close() {
+    up = false;
+    closed = true;
+  }
+}
+
 class FakeInput implements RemoteInput {
+  bool mouse = true, keyboard = true;
+
+  @override
+  void permit({required bool mouse, required bool keyboard}) {
+    this.mouse = mouse;
+    this.keyboard = keyboard;
+  }
+
   final log = <String>[];
   ScreenSource? source;
 
@@ -123,6 +168,7 @@ void main() {
   late FakeSounds sounds;
   late FakeRecorder recorder;
   late FakeInput input;
+  late FakeLine line;
   late List<bool> mini;
   late FakeWindows windows;
 
@@ -143,6 +189,7 @@ void main() {
         microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
         callRecorderProvider.overrideWithValue(recorder),
         remoteInputProvider.overrideWithValue(input),
+        remoteLineProvider.overrideWithValue(line),
         miniWindowProvider.overrideWithValue(mini.add),
         desktopShellProvider.overrideWithValue(null),
         windowBackendProvider.overrideWithValue(windows),
@@ -163,6 +210,7 @@ void main() {
     sounds = FakeSounds();
     recorder = FakeRecorder();
     input = FakeInput();
+    line = FakeLine();
     mini = [];
     windows = FakeWindows();
   });
@@ -1358,7 +1406,17 @@ void main() {
     await remote.allow('$bob|B');
     expect(input.source?.id, '42');
     expect(c.read(remoteControlProvider).controlledBy, '$bob|B');
-    expect(decode(engine.sent.last.$2), {'t': 'grant', 'to': '$bob|B', 'w': 1920, 'h': 1080});
+    expect(decode(engine.sent.last.$2), {'t': 'grant', 'to': '$bob|B', 'w': 1920, 'h': 1080, 'line': true});
+
+    // The frames hurry only while somebody controls.
+    expect(engine.screenControlled, isTrue);
+
+    // Only the controller gets a line past the interface.
+    engine.receive('carol@example.org|C', ctlTopic, seal({'t': 'line', 'to': '$me|A', 'sdp': 'hers'}));
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'line', 'to': '$me|A', 'sdp': 'his'}));
+    await flush();
+    expect(line.answered, ['his']);
+    expect(decode(engine.sent.last.$2), {'t': 'line', 'to': '$bob|B', 'sdp': 'answer'});
 
     engine.receive('$bob|B', ctlTopic, seal({'t': 'm', 'x': 5000, 'y': 2500}));
     engine.receive('$bob|B', ctlTopic, seal({'t': 'b', 'n': 0, 'd': true}));
@@ -1372,11 +1430,8 @@ void main() {
     // be taken away.
     expect(windows.opened.single.options.hiddenFromShare, isTrue);
     remote.permit(keyboard: false);
-    input.log.clear();
-    engine.receive('$bob|B', ctlTopic, seal({'t': 'k', 'c': 0x00070004, 'd': true}));
-    engine.receive('$bob|B', ctlTopic, seal({'t': 'w', 'n': 1}));
-    await flush();
-    expect(input.log, ['w 1']);
+    // Over any way: the core itself drops what is forbidden.
+    expect((input.mouse, input.keyboard), (true, false));
 
     // Sharing stopped: control ended, everything is released.
     await call.stopScreenShare();
@@ -1388,6 +1443,7 @@ void main() {
     await flush();
     expect(c.read(remoteControlProvider).controlledBy, isNull);
     expect(input.log.last, 'end');
+    expect(engine.screenControlled, isFalse);
     expect(decode(engine.sent.last.$2), {'t': 'stop', 'to': '$bob|B'});
   });
 
@@ -1588,6 +1644,65 @@ void main() {
     input.stopKey = true;
     await Future<void>.delayed(const Duration(milliseconds: 150));
     expect(c.read(remoteControlProvider).controlledBy, isNull);
+  });
+
+  test('remote control: input goes over a line of its own while there is one', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+    ];
+    engine.changesForTest();
+    await flush();
+    final remote = c.read(remoteControlProvider.notifier);
+    await remote.ask('$bob|B');
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'grant', 'to': '$me|A', 'w': 1000, 'h': 500, 'line': true}));
+    await flush();
+    expect(decode(engine.sent.last.$2), {'t': 'line', 'to': '$bob|B', 'sdp': 'offer'});
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'line', 'to': '$me|A', 'sdp': 'answer'}));
+    await flush();
+    expect(line.accepted, ['answer']);
+
+    // It opened between a press and its release: they go the same way.
+    remote.button(CtlButton.left, true);
+    line.up = true;
+    remote.button(CtlButton.left, false);
+    expect(line.sent, isEmpty);
+    expect(decode(engine.sent.last.$2)['d'], isFalse);
+
+    final before = engine.sent.length;
+    remote.move(0.1, 0.2);
+    remote.move(0.3, 0.4);
+    remote.button(CtlButton.left, true);
+    // Every movement at once: the line itself leaves out what it cannot carry.
+    expect([for (final (m, fast) in line.sent) (m['t'], fast)], [('m', true), ('m', true), ('b', false)]);
+    expect(engine.sent.length, before);
+    expect(remote.lineTrip('$bob|B')?.ms, 1);
+
+    // The line broke: the release is not lost.
+    line.up = false;
+    remote.button(CtlButton.left, false);
+    expect(decode(engine.sent.last.$2)['d'], isFalse);
+    expect(remote.lineTrip('$bob|B'), isNull);
+
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'stop', 'to': '$me|A'}));
+    await flush();
+    expect(line.closed, isTrue);
+  });
+
+  test('remote control: no line where direct connections are off', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    c.read(settingsProvider.notifier).set(directStreamsSetting, false);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+    ];
+    engine.changesForTest();
+    await flush();
+    await c.read(remoteControlProvider.notifier).ask('$bob|B');
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'grant', 'to': '$me|A', 'w': 1000, 'h': 500, 'line': true}));
+    await flush();
+    expect([for (final (_, m) in engine.sent) decode(m)['t']], isNot(contains('line')));
   });
 
   test('remote control: request, permission, throttled mouse movement, the end', () async {
