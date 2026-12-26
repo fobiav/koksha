@@ -477,7 +477,7 @@ fn official_extensions_work() {
     };
     let call = |n: &Value, name: &str| n[name]["call"].as_u64().expect("a call");
     let window = std::iter::repeat_with(|| b.next("window"))
-        .find(|w| w["title"] == "Настройка управления")
+        .find(|w| w["title"] == "Удалённое управление")
         .expect("its window");
     b.ext.ui(
         control,

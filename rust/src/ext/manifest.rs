@@ -300,7 +300,7 @@ impl Manifest {
         if version_parts(&self.version).is_none() {
             return Err("\"version\" looks like 1.0.0".into());
         }
-        self.name.check("the name", 40)?;
+        self.name.check("the name", 60)?;
         self.description.check("the description", 300)?;
         if self.icon.chars().count() > 8 {
             return Err("the icon is one emoji".into());
@@ -340,7 +340,7 @@ impl Manifest {
             if !is_key(id) {
                 return Err(format!("the id \"{id}\" is not letters and digits"));
             }
-            title.check(&format!("the title of \"{id}\""), 40)?;
+            title.check(&format!("the title of \"{id}\""), 60)?;
         }
         for c in &self.commands {
             if !is_slug(&c.name) {

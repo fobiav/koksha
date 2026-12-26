@@ -40,7 +40,7 @@ The file begins with `/* koksha-extension`, then JSON, then `*/`. Unknown keys a
 | --- | --- |
 | `api` | always `1` |
 | `id` | 2–40 characters `a-z`, `0-9`, `-`. The same id is the same extension: installing it again is an update |
-| `name` | up to 40 characters |
+| `name` | up to 60 characters |
 | `version` | `1.0.0`; raise it with every change |
 | `description` | up to 300 characters, says honestly what it does |
 | `icon` | one emoji |
@@ -371,4 +371,4 @@ A file can simply be sent to someone. To let anyone install it, open the page of
 - The code can be read by anyone. Do not keep passwords or keys of sites in it: ask for a key in `settings`.
 - An administrator of a server can withdraw a harmful extension: it is turned off for everyone there.
 
-More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [stereo microphone](../rust/extensions/stereo.js), [control tuning](../rust/extensions/control.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).
+More examples, written the same way: [reactions](../rust/extensions/reactions.js), [looks](../rust/extensions/looks.js), [stereo microphone](../rust/extensions/stereo.js), [advanced remote control settings](../rust/extensions/control.js), [weather](../rust/extensions/weather.js), [translator](../rust/extensions/translator.js).

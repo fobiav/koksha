@@ -4,18 +4,18 @@
   "id": "control",
   "icon": "🖱️",
   "version": "1.0.0",
-  "name": {"en": "Control tuning", "ru": "Настройка управления", "es": "Ajustes del control", "pt": "Ajustes do controlo", "de": "Steuerung einstellen", "fr": "Réglages du contrôle", "zh": "控制调节", "ja": "操作の調整", "tr": "Denetim ayarı", "uk": "Налаштування керування"},
+  "name": {"en": "Advanced remote control settings", "ru": "Расширенные настройки удалённого управления", "es": "Ajustes avanzados del control remoto", "pt": "Definições avançadas do controlo remoto", "de": "Erweiterte Einstellungen der Fernsteuerung", "fr": "Réglages avancés du contrôle à distance", "zh": "远程控制高级设置", "ja": "リモート操作の詳細設定", "tr": "Gelişmiş uzaktan denetim ayarları", "uk": "Розширені налаштування віддаленого керування"},
   "description": {"en": "Remote control of a screen: which cursor is seen, the quality and smoothing of the picture for a shorter delay, and where every millisecond goes.", "ru": "Удалённое управление экраном: какой курсор видно, качество и сглаживание картинки, чтобы задержка была меньше, и куда уходит каждая миллисекунда.", "es": "Control remoto de una pantalla: qué cursor se ve, la calidad y el suavizado de la imagen para reducir el retardo, y adónde va cada milisegundo.", "pt": "Controlo remoto de um ecrã: que cursor se vê, a qualidade e a suavização da imagem para reduzir o atraso, e para onde vai cada milissegundo.", "de": "Fernsteuerung eines Bildschirms: welcher Mauszeiger zu sehen ist, Qualität und Glättung des Bildes für weniger Verzögerung und wohin jede Millisekunde geht.", "fr": "Contrôle à distance d’un écran : quel curseur est visible, la qualité et le lissage de l’image pour réduire le délai, et où passe chaque milliseconde.", "zh": "远程控制屏幕：显示哪个光标，调节画质和平滑度以降低延迟，并查看每一毫秒用在哪里。", "ja": "画面のリモート操作：どのカーソルを表示するか、遅延を減らすための画質となめらかさ、そして1ミリ秒ごとの内訳。", "tr": "Ekranın uzaktan denetimi: hangi imleç görünsün, gecikmeyi azaltmak için görüntü kalitesi ve yumuşatma, her milisaniyenin nereye gittiği.", "uk": "Віддалене керування екраном: який курсор видно, якість і згладжування картинки, щоб затримка була меншою, і куди йде кожна мілісекунда."},
   "permissions": ["control"],
   "buttons": [
-    {"id": "menu", "place": "menu", "icon": "🖱️", "title": {"en": "Control tuning", "ru": "Настройка управления", "es": "Ajustes del control", "pt": "Ajustes do controlo", "de": "Steuerung einstellen", "fr": "Réglages du contrôle", "zh": "控制调节", "ja": "操作の調整", "tr": "Denetim ayarı", "uk": "Налаштування керування"}},
-    {"id": "call", "place": "call", "icon": "🖱️", "title": {"en": "Control tuning", "ru": "Настройка управления", "es": "Ajustes del control", "pt": "Ajustes do controlo", "de": "Steuerung einstellen", "fr": "Réglages du contrôle", "zh": "控制调节", "ja": "操作の調整", "tr": "Denetim ayarı", "uk": "Налаштування керування"}}
+    {"id": "menu", "place": "menu", "icon": "🖱️", "title": {"en": "Remote control", "ru": "Удалённое управление", "es": "Control remoto", "pt": "Controlo remoto", "de": "Fernsteuerung", "fr": "Contrôle à distance", "zh": "远程控制", "ja": "リモート操作", "tr": "Uzaktan denetim", "uk": "Віддалене керування"}},
+    {"id": "call", "place": "call", "icon": "🖱️", "title": {"en": "Advanced remote control settings", "ru": "Расширенные настройки удалённого управления", "es": "Ajustes avanzados del control remoto", "pt": "Definições avançadas do controlo remoto", "de": "Erweiterte Einstellungen der Fernsteuerung", "fr": "Réglages avancés du contrôle à distance", "zh": "远程控制高级设置", "ja": "リモート操作の詳細設定", "tr": "Gelişmiş uzaktan denetim ayarları", "uk": "Розширені налаштування віддаленого керування"}}
   ]
 }
 */
 
 const TEXTS = {
-  name: {"en": "Control tuning", "ru": "Настройка управления", "es": "Ajustes del control", "pt": "Ajustes do controlo", "de": "Steuerung einstellen", "fr": "Réglages du contrôle", "zh": "控制调节", "ja": "操作の調整", "tr": "Denetim ayarı", "uk": "Налаштування керування"},
+  title: {"en": "Remote control", "ru": "Удалённое управление", "es": "Control remoto", "pt": "Controlo remoto", "de": "Fernsteuerung", "fr": "Contrôle à distance", "zh": "远程控制", "ja": "リモート操作", "tr": "Uzaktan denetim", "uk": "Віддалене керування"},
   tabStats: {"en": "Numbers", "ru": "Числа", "es": "Cifras", "pt": "Números", "de": "Zahlen", "fr": "Chiffres", "zh": "数据", "ja": "数値", "tr": "Sayılar", "uk": "Числа"},
   tabCursor: {"en": "Cursor", "ru": "Курсор", "es": "Cursor", "pt": "Cursor", "de": "Mauszeiger", "fr": "Curseur", "zh": "光标", "ja": "カーソル", "tr": "İmleç", "uk": "Курсор"},
   tabPicture: {"en": "Picture", "ru": "Картинка", "es": "Imagen", "pt": "Imagem", "de": "Bild", "fr": "Image", "zh": "画面", "ja": "映像", "tr": "Görüntü", "uk": "Картинка"},
@@ -402,7 +402,7 @@ koksha.app((app) => {
 
   function draw() {
     if (!open) return;
-    app.window(say('name'), [
+    app.window(say('title'), [
       ui.row(tab('cursor', 'tabCursor'), tab('picture', 'tabPicture'), tab('stats', 'tabStats')),
       ui.divider(),
       ...{ cursor, picture, stats }[page](),
