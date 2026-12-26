@@ -204,6 +204,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClipboardImage dco_decode_box_autoadd_clipboard_image(dynamic raw);
 
   @protected
+  ControlTrip dco_decode_box_autoadd_control_trip(dynamic raw);
+
+  @protected
   CoreError dco_decode_box_autoadd_core_error(dynamic raw);
 
   @protected
@@ -382,6 +385,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ContactsView dco_decode_contacts_view(dynamic raw);
+
+  @protected
+  ControlTrip dco_decode_control_trip(dynamic raw);
 
   @protected
   CoreError dco_decode_core_error(dynamic raw);
@@ -753,6 +759,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClipboardImage? dco_decode_opt_box_autoadd_clipboard_image(dynamic raw);
+
+  @protected
+  ControlTrip? dco_decode_opt_box_autoadd_control_trip(dynamic raw);
 
   @protected
   CoreError? dco_decode_opt_box_autoadd_core_error(dynamic raw);
@@ -1257,6 +1266,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ControlTrip sse_decode_box_autoadd_control_trip(SseDeserializer deserializer);
+
+  @protected
   CoreError sse_decode_box_autoadd_core_error(SseDeserializer deserializer);
 
   @protected
@@ -1465,6 +1477,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ContactsView sse_decode_contacts_view(SseDeserializer deserializer);
+
+  @protected
+  ControlTrip sse_decode_control_trip(SseDeserializer deserializer);
 
   @protected
   CoreError sse_decode_core_error(SseDeserializer deserializer);
@@ -1902,6 +1917,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClipboardImage? sse_decode_opt_box_autoadd_clipboard_image(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ControlTrip? sse_decode_opt_box_autoadd_control_trip(
     SseDeserializer deserializer,
   );
 
@@ -2507,6 +2527,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_control_trip(
+    ControlTrip self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_core_error(
     CoreError self,
     SseSerializer serializer,
@@ -2817,6 +2843,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_contacts_view(ContactsView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_control_trip(ControlTrip self, SseSerializer serializer);
 
   @protected
   void sse_encode_core_error(CoreError self, SseSerializer serializer);
@@ -3381,6 +3410,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_clipboard_image(
     ClipboardImage? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_control_trip(
+    ControlTrip? self,
     SseSerializer serializer,
   );
 

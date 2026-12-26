@@ -4,7 +4,10 @@
 // the mouse myself, their input goes silent for a second.
 //
 // Messages go over the call data channel (topic `ctl`, spec 07 §7.8), encrypted
-// with the call key. Only one person controls at a time.
+// with the call key. Only one person controls at a time. Where direct
+// connections are allowed, the input itself goes over a line of its own
+// (`RemoteLine`), from core to core: the interface of neither computer makes it
+// wait.
 //
 // The picture of a stream is late by its encoding and the network, so while
 // someone controls, the cursor is not in the picture: its place and shape go to
@@ -12,6 +15,7 @@
 // one, at once.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +46,9 @@ const ctlCursorRepeat = Duration(milliseconds: 500);
 
 /// A cursor nobody tells about any more disappears.
 const ctlCursorLifetime = Duration(seconds: 3);
+
+/// A line that did not open or broke is tried again after this.
+const ctlLineRetry = Duration(seconds: 10);
 
 /// Mouse buttons in messages: 0 left, 1 right, 2 middle.
 enum CtlButton { left, right, middle }
@@ -77,6 +84,9 @@ abstract interface class RemoteInput {
   void button(CtlButton b, bool down);
   void wheel(int notches);
   void key(int hid, bool down);
+
+  /// What may be used from now on; whatever is pressed is released.
+  void permit({required bool mouse, required bool keyboard});
 
   /// The cursor over the source now; `null` if it cannot be told.
   RemoteCursor? cursor();
@@ -119,6 +129,9 @@ class RustRemoteInput implements RemoteInput {
   void key(int hid, bool down) => bridge.inputKey(hid: hid, down: down);
 
   @override
+  void permit({required bool mouse, required bool keyboard}) => bridge.inputPermit(mouse: mouse, keyboard: keyboard);
+
+  @override
   RemoteCursor? cursor() {
     final c = bridge.inputCursor();
     return c == null ? null : RemoteCursor(c.x, c.y, c.shape, own: c.own);
@@ -135,6 +148,57 @@ class RustRemoteInput implements RemoteInput {
 }
 
 final remoteInputProvider = Provider<RemoteInput>((ref) => const RustRemoteInput());
+
+/// A direct connection for the input alone (the core; a fake in tests).
+abstract interface class RemoteLine {
+  /// Begins a line to the one I control; the description for the other side.
+  Future<String> offer(List<String> stun);
+
+  /// Lets the one who controls me use it, until the input ends; the description
+  /// for the answer.
+  Future<String> answer(String offer, List<String> stun);
+  void accept(String answer);
+  bool get up;
+
+  /// `false`: there is no line, the message has to go another way. A [movement]
+  /// may be replaced by a newer one or lost.
+  bool send(Map<String, Object?> message, {bool movement = false});
+
+  /// One way, ms, and how many movements do not arrive, %.
+  ({double ms, double lost})? get trip;
+  void close();
+}
+
+class RustRemoteLine implements RemoteLine {
+  const RustRemoteLine();
+
+  @override
+  Future<String> offer(List<String> stun) => bridge.controlLineOffer(stun: stun);
+
+  @override
+  Future<String> answer(String offer, List<String> stun) => bridge.controlLineAnswer(offer: offer, stun: stun);
+
+  @override
+  void accept(String answer) => bridge.controlLineAccept(answer: answer);
+
+  @override
+  bool get up => bridge.controlLineUp();
+
+  @override
+  bool send(Map<String, Object?> message, {bool movement = false}) =>
+      bridge.controlLineSend(message: jsonEncode(message), movement: movement);
+
+  @override
+  ({double ms, double lost})? get trip => switch (bridge.controlLineTrip()) {
+    final t? => (ms: t.ms, lost: t.lost),
+    null => null,
+  };
+
+  @override
+  void close() => bridge.controlLineClose();
+}
+
+final remoteLineProvider = Provider<RemoteLine>((ref) => const RustRemoteLine());
 
 enum CtlNoticeKind {
   /// The sharer refused.
@@ -233,6 +297,15 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   /// Whether the cursor goes apart from the picture now, and the number of the
   /// last message about it.
   bool _split = false;
+
+  /// The input goes over the line now. It changes the way only while nothing is
+  /// held: otherwise a release could come before its press.
+  bool _onLine = false;
+
+  /// Remembered, like [_input].
+  late RemoteLine _line;
+  final _held = <Object>{};
+  Timer? _lineTimer;
   int _cursorSent = 0;
 
   /// The injector is remembered while I am being controlled: buttons also have
@@ -244,6 +317,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
 
   @override
   RemoteControlState build() {
+    _line = ref.read(remoteLineProvider);
     _sub = _call.callData.where((m) => m.topic == ctlTopic).listen(_onMessage);
     ref.onDispose(() {
       _sub?.cancel();
@@ -252,11 +326,17 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       _stopKey?.cancel();
       _cursorTimer?.cancel();
       _journalTimer?.cancel();
+      _closeLine();
       _input?.end();
     });
     ref.listen(activeCallProvider, (_, next) => _onCall(next));
     // Control was allowed over the old window, not over the new one.
     ref.listen(activeCallProvider.select((c) => c?.sharedId), (_, _) => _endControlled(notify: true));
+    // However control ends, the line ends with it.
+    listenSelf((before, now) {
+      if (before?.controlling == now.controlling) return;
+      now.controlling == null ? _closeLine() : _openLine(now.controlling!);
+    });
     return const RemoteControlState();
   }
 
@@ -302,7 +382,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     }
     final prev = state.controlledBy;
     if (prev != null && prev != identity) unawaited(_send({'t': 'stop', 'to': prev}));
-    _input = input;
+    _input = input..permit(mouse: state.mouse, keyboard: state.keyboard);
     _mouseDone = -1;
     // In one step: the panel on the screen stays the same window.
     state = state.copyWith(requests: requests, controlledBy: () => identity);
@@ -312,7 +392,8 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     });
     _journalTimer?.cancel();
     _journalTimer = Timer.periodic(ctlJournalStep, (_) => _writeJournal());
-    await _send({'t': 'grant', 'to': identity, 'w': area.$1, 'h': area.$2});
+    await _send({'t': 'grant', 'to': identity, 'w': area.$1, 'h': area.$2, if (_call.directWay != null) 'line': true});
+    unawaited(_call.setScreenControlled(true).catchError((Object e) => appLog.error('Control, the stream', e)));
     _drawCursor.contains(identity) ? await _splitCursor(input) : _joinCursor();
   }
 
@@ -360,6 +441,19 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     unawaited(_call.setScreenCursor(true).catchError((Object e) => appLog.error('Control, the cursor', e)));
   }
 
+  Future<void> _answerLine(String from, String offer) async {
+    final way = _call.directWay, input = _input;
+    if (way == null || input == null) return;
+    try {
+      final sdp = await _line.answer(offer, way.stun);
+      // Control ended meanwhile: nothing may come over the line.
+      if (!identical(_input, input) || state.controlledBy != from) return _input == null ? input.end() : null;
+      await _send({'t': 'line', 'to': from, 'sdp': sdp});
+    } catch (e) {
+      appLog.error('Control, the line', e);
+    }
+  }
+
   Future<void> deny(String identity) async {
     state = state.copyWith(requests: state.requests.where((r) => r != identity).toList());
     await _send({'t': 'deny', 'to': identity});
@@ -378,6 +472,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _input?.end();
     _input = null;
     _joinCursor();
+    unawaited(_call.setScreenControlled(false).catchError((Object e) => appLog.error('Control, the stream', e)));
     state = state.copyWith(controlledBy: () => null);
     if (notify) unawaited(_send({'t': 'stop', 'to': by}));
   }
@@ -391,15 +486,58 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   /// call.
   void permit({bool? mouse, bool? keyboard}) {
     state = state.copyWith(mouse: mouse, keyboard: keyboard);
-    // Pressed keys must not stay pressed.
-    final source = _call.sharedSource;
-    if (state.controlledBy != null && source != null) {
-      _input?.end();
-      _input?.begin(source);
-    }
+    _input?.permit(mouse: state.mouse, keyboard: state.keyboard);
   }
 
   // --- I am controlling ---
+
+  /// The other side said that it takes a line.
+  final _lines = <String>{};
+
+  void _openLine(String target) {
+    _lineTimer?.cancel();
+    Future<void> tryNow() async {
+      final way = _call.directWay;
+      if (way == null || !_lines.contains(target) || _line.up) return;
+      try {
+        final sdp = await _line.offer(way.stun);
+        if (state.controlling != target) return _line.close();
+        await _send({'t': 'line', 'to': target, 'sdp': sdp});
+      } catch (e) {
+        appLog.error('Control, the line', e);
+      }
+    }
+
+    _lineTimer = Timer.periodic(ctlLineRetry, (_) => unawaited(tryNow()));
+    unawaited(tryNow());
+  }
+
+  void _closeLine() {
+    _lineTimer?.cancel();
+    if (_lineTimer != null) _line.close();
+    _lineTimer = null;
+    _onLine = false;
+    _held.clear();
+  }
+
+  /// Input: over the line, if it is there.
+  void _command(Map<String, Object?> message, {bool movement = false}) {
+    if (!_onLine && _held.isEmpty && _lineTimer != null && _line.up) {
+      _onLine = true;
+      appLog.add('Control', 'the input goes past the interface');
+    }
+    if (_onLine) {
+      if (_line.send(message, movement: movement)) return;
+      _onLine = false;
+      appLog.add('Control', 'the line is lost, the input goes with the messages of the call');
+    }
+    unawaited(_send(message, fast: movement, to: state.controlling));
+  }
+
+  void _hold(Object what, bool down) => down ? _held.add(what) : _held.remove(what);
+
+  /// How the input goes to [identity], if over the line.
+  ({double ms, double lost})? lineTrip(String identity) => _onLine && state.controlling == identity ? _line.trip : null;
 
   /// Ask the sharer for control.
   Future<void> ask(String identity) async {
@@ -432,6 +570,8 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _nextMove = (x.clamp(0, 1), y.clamp(0, 1));
     if (_moveTimer != null) return;
     _flushMove();
+    // The line itself takes only as many as it can carry.
+    if (_onLine) return;
     _moveTimer = Timer.periodic(ctlMoveInterval, (_) {
       if (_nextMove == null) {
         _moveTimer?.cancel();
@@ -447,7 +587,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     if (m == null) return;
     _nextMove = null;
     _at = m;
-    unawaited(_send({'t': 'm', ..._place()}, fast: true, to: state.controlling));
+    _command({'t': 'm', ..._place()}, movement: true);
   }
 
   /// Where the cursor was last sent to.
@@ -462,18 +602,20 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   void button(CtlButton b, bool down) {
     if (state.controlling == null) return;
     _flushMove();
-    unawaited(_send({'t': 'b', 'n': b.index, 'd': down, ..._place()}, to: state.controlling));
+    _command({'t': 'b', 'n': b.index, 'd': down, ..._place()});
+    _hold(b, down);
   }
 
   void wheel(int notches) {
     if (state.controlling == null || notches == 0) return;
     _flushMove();
-    unawaited(_send({'t': 'w', 'n': notches, ..._place()}, to: state.controlling));
+    _command({'t': 'w', 'n': notches, ..._place()});
   }
 
   void key(int hid, bool down) {
     if (state.controlling == null) return;
-    unawaited(_send({'t': 'k', 'c': hid, 'd': down}, to: state.controlling));
+    _command({'t': 'k', 'c': hid, 'd': down});
+    _hold(hid, down);
   }
 
   // --- common ---
@@ -510,6 +652,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
         }
       case 'grant' when toMe && state.pending == from:
         _askTimer?.cancel();
+        j['line'] == true ? _lines.add(from) : _lines.remove(from);
         final w = j['w'], h = j['h'];
         _at = _nextMove = null;
         final aspect = w is num && h is num && w > 0 && h > 0 ? w / h : 16 / 9;
@@ -530,21 +673,28 @@ class RemoteControlController extends Notifier<RemoteControlState> {
           // The request was withdrawn.
           state = state.copyWith(requests: state.requests.where((r) => r != from).toList());
         }
-      case 'm' when state.controlledBy == from && state.mouse:
+      case 'line' when toMe && j['sdp'] is String:
+        final sdp = j['sdp']! as String;
+        if (state.controlledBy == from) {
+          unawaited(_answerLine(from, sdp));
+        } else if (state.controlling == from) {
+          _line.accept(sdp);
+        }
+      case 'm' when state.controlledBy == from:
         _follow(j);
-      case 'b' when state.controlledBy == from && state.mouse:
+      case 'b' when state.controlledBy == from:
         final n = j['n'];
         if (n is int && n >= 0 && n < CtlButton.values.length) {
           _follow(j, press: true);
           _input?.button(CtlButton.values[n], j['d'] == true);
         }
-      case 'w' when state.controlledBy == from && state.mouse:
+      case 'w' when state.controlledBy == from:
         final n = j['n'];
         if (n is int) {
           _follow(j);
           _input?.wheel(max(-20, min(20, n)));
         }
-      case 'k' when state.controlledBy == from && state.keyboard:
+      case 'k' when state.controlledBy == from:
         final c = j['c'];
         if (c is int) _input?.key(c, j['d'] == true);
     }

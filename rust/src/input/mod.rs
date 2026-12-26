@@ -8,7 +8,7 @@
 //! pressed buttons and keys are released. Windows only so far (`windows.rs`).
 //!
 //! The input is sent to the system by a thread of its own: neither the drawing of the interface nor
-//! a slow system makes the controller wait.
+//! a slow system makes the controller wait. It comes past the interface too, if it can ([`line`]).
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -16,10 +16,16 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
+mod line;
 #[cfg(windows)]
 mod owner;
 #[cfg(windows)]
 pub(crate) mod windows;
+
+pub use line::Trip;
+use line::{Receiver, Sender};
+
+use crate::error::CoreResult;
 
 /// Mouse button.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -27,6 +33,18 @@ pub enum Button {
     Left,
     Right,
     Middle,
+}
+
+impl Button {
+    /// As in the messages: 0 left, 1 right, 2 middle.
+    pub fn from_number(n: u8) -> Option<Self> {
+        match n {
+            0 => Some(Self::Left),
+            1 => Some(Self::Right),
+            2 => Some(Self::Middle),
+            _ => None,
+        }
+    }
 }
 
 /// What is shared: a screen by its WebRTC number or a window by HWND.
@@ -92,6 +110,8 @@ enum Work {
     Button(Button, bool),
     Wheel(i32),
     Key(u16, bool),
+    /// Everything pressed.
+    Release,
 }
 
 /// Input that waits for its turn.
@@ -130,6 +150,9 @@ struct Shared {
     /// must not land where it stayed.
     #[cfg_attr(not(windows), allow(dead_code))]
     blocked: AtomicBool,
+    /// What the owner has forbidden.
+    no_mouse: AtomicBool,
+    no_keys: AtomicBool,
     /// The longest work since the last question, microseconds.
     slowest: AtomicU32,
     /// From the coming of a work to its end, usual for the last ones, microseconds.
@@ -138,6 +161,20 @@ struct Shared {
 
 impl Shared {
     fn add(&self, work: Work) {
+        let forbidden = match work {
+            Work::Move(..) | Work::Button(_, true) | Work::Wheel(_) => &self.no_mouse,
+            Work::Key(_, true) => &self.no_keys,
+            // What was pressed before has to be released.
+            Work::Button(_, false) | Work::Key(_, false) | Work::Release => {
+                return self.put(work);
+            }
+        };
+        if !forbidden.load(Ordering::Relaxed) {
+            self.put(work);
+        }
+    }
+
+    fn put(&self, work: Work) {
         lock(&self.queue).add(work);
         self.came.notify_one();
     }
@@ -235,6 +272,7 @@ fn size_of_target(_target: &Target) -> Option<(u32, u32)> {
 
 /// Finish: release everything pressed and accept nothing more.
 pub fn end() {
+    drop(lock(&RECEIVER).take());
     #[cfg(windows)]
     owner::watch(false);
     let Some(s) = lock(&STATE).take() else { return };
@@ -243,6 +281,60 @@ pub fn end() {
     if let Some(thread) = s.thread {
         let _ = thread.join();
     }
+}
+
+/// What the controller may use from now on.
+pub fn permit(mouse: bool, keyboard: bool) {
+    if let Some(s) = lock(&STATE).as_ref() {
+        s.shared.no_mouse.store(!mouse, Ordering::Relaxed);
+        s.shared.no_keys.store(!keyboard, Ordering::Relaxed);
+        s.shared.add(Work::Release);
+    }
+}
+
+/// The two ends of the line: of what I control and of who controls me.
+static SENDER: Mutex<Option<Sender>> = Mutex::new(None);
+static RECEIVER: Mutex<Option<Receiver>> = Mutex::new(None);
+
+/// Begins a line to the computer I control; the description is for its [`line_answer`].
+pub async fn line_offer(stun: Vec<String>) -> CoreResult<String> {
+    let sender = Sender::new(stun).await?;
+    let sdp = sender.sdp.clone();
+    *lock(&SENDER) = Some(sender);
+    Ok(sdp)
+}
+
+pub fn line_accept(sdp: String) {
+    if let Some(s) = lock(&SENDER).as_mut() {
+        s.accept(sdp);
+    }
+}
+
+/// Lets the one who controls this computer use a line; lives until [`end`].
+pub async fn line_answer(offer: String, stun: Vec<String>) -> CoreResult<String> {
+    let receiver = Receiver::new(offer, stun, add).await?;
+    let sdp = receiver.sdp.clone();
+    *lock(&RECEIVER) = Some(receiver);
+    Ok(sdp)
+}
+
+pub fn line_up() -> bool {
+    lock(&SENDER).as_ref().is_some_and(Sender::up)
+}
+
+/// `false`: there is no line, the message has to go another way.
+pub fn line_send(message: String, movement: bool) -> bool {
+    lock(&SENDER)
+        .as_ref()
+        .is_some_and(|s| s.send(&message, movement))
+}
+
+pub fn line_trip() -> Option<Trip> {
+    lock(&SENDER).as_ref()?.trip()
+}
+
+pub fn line_close() {
+    drop(lock(&SENDER).take());
 }
 
 /// The owner pressed Esc twice (or Ctrl+Alt+Esc): time to take control back.

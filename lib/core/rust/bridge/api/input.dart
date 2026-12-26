@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../error.dart';
 import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -33,9 +34,51 @@ void openWindow({required String id}) =>
     RustLib.instance.api.crateApiInputOpenWindow(id: id);
 
 /// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
-/// not be told.
-bool markAsScreen({required String trackId}) =>
-    RustLib.instance.api.crateApiInputMarkAsScreen(trackId: trackId);
+/// not be told. `hurry`: somebody controls it, so every frame is sent at once.
+bool markAsScreen({required String trackId, required bool hurry}) => RustLib
+    .instance
+    .api
+    .crateApiInputMarkAsScreen(trackId: trackId, hurry: hurry);
+
+/// What the controller may use from now on; whatever is pressed is released.
+void inputPermit({required bool mouse, required bool keyboard}) => RustLib
+    .instance
+    .api
+    .crateApiInputInputPermit(mouse: mouse, keyboard: keyboard);
+
+/// Begins a direct line for the input to the computer I control: past the interface of both, from
+/// core to core. The description goes to the other side.
+Future<String> controlLineOffer({required List<String> stun}) =>
+    RustLib.instance.api.crateApiInputControlLineOffer(stun: stun);
+
+/// The other side, whom I let control this computer: the description for the answer. The line lives
+/// until [`input_end`].
+Future<String> controlLineAnswer({
+  required String offer,
+  required List<String> stun,
+}) => RustLib.instance.api.crateApiInputControlLineAnswer(
+  offer: offer,
+  stun: stun,
+);
+
+void controlLineAccept({required String answer}) =>
+    RustLib.instance.api.crateApiInputControlLineAccept(answer: answer);
+
+/// Whether the line is open; it may break at any time.
+bool controlLineUp() => RustLib.instance.api.crateApiInputControlLineUp();
+
+/// A message of remote control; `false`: there is no line, it has to go another way. A `movement`
+/// may be replaced by a newer one or lost.
+bool controlLineSend({required String message, required bool movement}) =>
+    RustLib.instance.api.crateApiInputControlLineSend(
+      message: message,
+      movement: movement,
+    );
+
+ControlTrip? controlLineTrip() =>
+    RustLib.instance.api.crateApiInputControlLineTrip();
+
+void controlLineClose() => RustLib.instance.api.crateApiInputControlLineClose();
 
 /// End control and release everything pressed.
 void inputEnd() => RustLib.instance.api.crateApiInputInputEnd();
@@ -71,6 +114,28 @@ void inputKey({required int hid, required bool down}) =>
 /// Which keys (USB HID codes) are held now, in any program: hotkeys above other programs.
 List<bool> keysDown({required List<int> hids}) =>
     RustLib.instance.api.crateApiInputKeysDown(hids: hids);
+
+/// How the input goes over the line.
+class ControlTrip {
+  /// One way, ms.
+  final double ms;
+
+  /// Movements that do not arrive, %.
+  final double lost;
+
+  const ControlTrip({required this.ms, required this.lost});
+
+  @override
+  int get hashCode => ms.hashCode ^ lost.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ControlTrip &&
+          runtimeType == other.runtimeType &&
+          ms == other.ms &&
+          lost == other.lost;
+}
 
 enum CursorShape {
   none,

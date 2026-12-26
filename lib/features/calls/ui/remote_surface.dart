@@ -61,12 +61,16 @@ Rect fitContain(Size box, double aspect) {
 class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
   final _focus = FocusNode(debugLabel: 'remote-control');
   int _buttons = 0;
+  final _keys = <int>{};
+  late final AppLifecycleListener _window;
 
   RemoteControlController get _ctl => ref.read(remoteControlProvider.notifier);
 
   @override
   void initState() {
     super.initState();
+    // Their release goes to another window then.
+    _window = AppLifecycleListener(onInactive: _releaseKeys);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
@@ -78,8 +82,17 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
     for (final b in CtlButton.values) {
       if (_buttons & _mask(b) != 0) _ctl.button(b, false);
     }
+    _releaseKeys();
+    _window.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  void _releaseKeys() {
+    for (final hid in _keys) {
+      _ctl.key(hid, false);
+    }
+    _keys.clear();
   }
 
   static int _mask(CtlButton b) => switch (b) {
@@ -132,12 +145,15 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
       final size = box.biggest;
       return Focus(
         focusNode: _focus,
+        onFocusChange: (on) => on ? null : _releaseKeys(),
         onKeyEvent: (node, e) {
           final hid = e.physicalKey.usbHidUsage;
-          if (e is KeyDownEvent || e is KeyRepeatEvent) {
-            _ctl.key(hid, true);
-          } else if (e is KeyUpEvent) {
+          if (e is KeyUpEvent) {
+            _keys.remove(hid);
             _ctl.key(hid, false);
+          } else {
+            _keys.add(hid);
+            _ctl.key(hid, true);
           }
           return KeyEventResult.handled;
         },

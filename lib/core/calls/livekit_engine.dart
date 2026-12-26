@@ -501,6 +501,7 @@ class LiveKitEngine implements CallEngine {
         sound: _publication(me, lk.TrackSource.screenShareAudio)?.track?.mediaStreamTrack,
         options: o,
         scale: _screenScale,
+        controlled: _controlled,
       ),
     );
   }
@@ -863,6 +864,31 @@ class LiveKitEngine implements CallEngine {
   lk.LocalVideoTrack? _bare;
   bool _cursorShown = true;
 
+  /// See [setScreenControlled].
+  bool _controlled = false;
+
+  @override
+  Future<void> setScreenControlled(bool on) {
+    _controlled = on;
+    return _screenInTurn(() async {
+      final screen = _ownScreen;
+      if (!sharingScreen || screen == null) return;
+      for (final track in [screen.mediaStreamTrack, ?_bare?.mediaStreamTrack]) {
+        _markScreen(track);
+      }
+      _shareDirect();
+      await _fitScreen(screen);
+    });
+  }
+
+  void _markScreen(rtc.MediaStreamTrack track) {
+    if (!isWindows) return;
+    final id = track.id;
+    if (id == null || !bridge.markAsScreen(trackId: id, hurry: _controlled)) {
+      appLog.add('Stream', 'the encoder does not know that this is a screen');
+    }
+  }
+
   /// Starting, changing and the cursor go one after another.
   Future<void> _screenWork = Future.value();
 
@@ -916,7 +942,7 @@ class LiveKitEngine implements CallEngine {
         return;
       }
       _bare = bare;
-      if (bare.mediaStreamTrack.id case final id? when isWindows) bridge.markAsScreen(trackId: id);
+      _markScreen(bare.mediaStreamTrack);
     }
     // A paused picture stays paused.
     bare.mediaStreamTrack.enabled = track.mediaStreamTrack.enabled;
@@ -930,7 +956,10 @@ class LiveKitEngine implements CallEngine {
     final same = _shared?.$1.id == source.id;
     await _startScreenShare(source, options);
     if (!sharingScreen) return;
-    if (!same) _cursorShown = true;
+    if (!same) {
+      _cursorShown = true;
+      _controlled = false;
+    }
     _shared = (source, options);
     if (!_cursorShown) await _applyCursor();
     _shareDirect();
@@ -1081,10 +1110,7 @@ class LiveKitEngine implements CallEngine {
     ScreenShareOptions options,
   ) async {
     final q = options.quality;
-    final trackId = video.mediaStreamTrack.id;
-    if (isWindows && (trackId == null || !bridge.markAsScreen(trackId: trackId))) {
-      appLog.add('Stream', 'the encoder does not know that this is a screen');
-    }
+    _markScreen(video.mediaStreamTrack);
     final svc = options.codec == ScreenCodec.vp9 || options.codec == ScreenCodec.av1;
     await _publish(
       me.publishVideoTrack(
@@ -1122,7 +1148,7 @@ class LiveKitEngine implements CallEngine {
     // The card has already made it smaller.
     final small = area == null || video.mediaStreamTrack is CardScreen;
     _screenScale = small ? 1.0 : _scaleOf(area, q);
-    await _fitScreen(video);
+    await _fitScreen(video, q);
   }
 
   static double _scaleOf(Size area, ScreenQuality q) =>
@@ -1223,7 +1249,7 @@ class LiveKitEngine implements CallEngine {
   }
 
   /// The size and the speed. LiveKit does not know the scale and loses it when it publishes the stream anew after a break.
-  Future<void> _fitScreen(lk.Track? video) async {
+  Future<void> _fitScreen(lk.Track? video, [ScreenQuality? quality]) async {
     final sender = video?.sender;
     if (sender == null) return;
     final params = RtcPeer.changeable(sender);
@@ -1231,6 +1257,10 @@ class LiveKitEngine implements CallEngine {
       e.scaleResolutionDownBy = _screenScale;
       if ((_screenLimit ?? screenSpeed) case final kbps?) e.maxBitrate = kbps * 1000;
     }
+    // As in [DirectMedia.keepsSize].
+    params.degradationPreference = _controlled || (quality ?? _shared?.$2.quality) == ScreenQuality.sharp
+        ? rtc.RTCDegradationPreference.MAINTAIN_RESOLUTION
+        : rtc.RTCDegradationPreference.BALANCED;
     if (!await sender.setParameters(params)) appLog.add('Stream', 'the size and the speed are refused');
   }
 
@@ -1315,6 +1345,7 @@ class LiveKitEngine implements CallEngine {
     _idleScreen = _bare = null;
     _shared = null;
     _cursorShown = true;
+    _controlled = false;
     for (final track in own) {
       await track?.stop();
     }
