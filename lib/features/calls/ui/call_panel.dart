@@ -25,6 +25,7 @@ import 'direct_stream.dart';
 import 'draw_layer.dart';
 import 'phone_camera_bar.dart';
 import 'remote_surface.dart';
+import 'stream_lag_panel.dart';
 
 /// A call tile: a participant's camera, their stream or the common board.
 class _Tile {
@@ -265,6 +266,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 ? () => remote.ask(ctlTarget)
                 : null,
           ),
+        if (large && x.screen) lagTool(ref, l),
         if (!p.local)
           AppTileTool.menu(
             icon: AppIcons.voiceChannel,
@@ -398,6 +400,9 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             : p.local
             ? l.screenSoundOnlyMine
             : l.screenSoundOnlyOf,
+        panel: x.screen && !unwatched && focus?.key == x.key && ref.watch(lagShownProvider)
+            ? StreamLagPanel(identity: p.identity)
+            : null,
         quality: x.screen ? null : linkQualityLevel(p.quality),
         qualityHint: linkQualityLabel(p.quality, l),
         speaking: !x.screen && p.speaking,

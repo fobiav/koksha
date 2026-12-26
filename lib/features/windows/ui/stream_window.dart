@@ -7,6 +7,7 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../../calls/ui/call_volume.dart';
+import '../../calls/ui/stream_lag_panel.dart';
 import '../../calls/ui/stream_view.dart';
 
 /// Content of a separate stream window: video over the whole window,
@@ -47,6 +48,19 @@ class _StreamWindowState extends ConsumerState<StreamWindow> {
               fit: StackFit.expand,
               children: [
                 StreamPicture(target: target),
+                if (target.screen && ref.watch(lagShownProvider))
+                  Positioned(
+                    left: t.space.s,
+                    top: t.space.s,
+                    bottom: t.space.s,
+                    child: IgnorePointer(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topLeft,
+                        child: StreamLagPanel(identity: target.identity),
+                      ),
+                    ),
+                  ),
                 if (_hover && (!target.screen || sound))
                   Positioned(
                     left: t.space.s,
@@ -88,6 +102,13 @@ class _StreamWindowState extends ConsumerState<StreamWindow> {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 4,
                         children: [
+                          if (target.screen)
+                            AppIconButton(
+                              icon: AppIcons.connection,
+                              tooltip: ref.watch(lagShownProvider) ? l.lagHide : l.lagShow,
+                              active: ref.watch(lagShownProvider),
+                              onPressed: ref.read(lagShownProvider.notifier).toggle,
+                            ),
                           AppIconButton(
                             icon: AppIcons.pin,
                             tooltip: open.onTop ? l.windowOnTopOff : l.windowOnTop,

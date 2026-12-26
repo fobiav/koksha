@@ -94,6 +94,15 @@ LastMessage _last(String text, {bool mine = false, String who = 'Anna'}) => Last
   read: false,
 );
 
+const _lag = StreamLag(
+  steps: {LagStep.encoding: 7, LagStep.queue: 3, LagStep.way: 11, LagStep.buffer: 34, LagStep.decoding: 3},
+  whole: true,
+  direct: true,
+  video: VideoStats(width: 1920, height: 1080, fps: 60, codec: 'H.264'),
+  kbps: 7800,
+  loss: 0.2,
+);
+
 RoomItem _room(
   String id,
   RoomKind kind,
@@ -407,6 +416,7 @@ void main() {
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         microphoneProvider.overrideWithValue(_microphone()),
         miniWindowProvider.overrideWithValue((_) {}),
+        streamLagProvider.overrideWith((_, _) => Stream.value(_lag)),
         settingsBackendProvider.overrideWithValue(
           MemorySettingsBackend({
             'appearance.theme': _theme.name,
@@ -635,6 +645,10 @@ void main() {
     engine.changesForTest();
     await tester.pumpAndSettle();
     await shoot(tester, 'twostreams');
+    // Where the delay comes from.
+    await tap(find.byTooltip(_t('Show where the delay is')).last);
+    await shoot(tester, 'lag');
+    await tap(find.byTooltip(_t('Hide the delay')).last);
     await tap(find.byTooltip(_t('Side by side')));
     await shoot(tester, 'sidebyside');
     await tap(find.byType(AppVideoTile).last);

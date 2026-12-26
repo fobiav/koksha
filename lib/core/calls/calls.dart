@@ -46,6 +46,7 @@ export 'screen_overlay.dart'
     show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider, screenTextProvider;
 export 'self_audio.dart';
 export 'stream_flow.dart';
+export 'stream_lag.dart';
 export 'stream_sounds.dart';
 
 /// The encoder of the video card (H.264), `null` when streams are compressed by

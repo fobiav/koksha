@@ -348,6 +348,9 @@ abstract interface class CallEngine {
   /// Ping, losses, speed; `null` if there is nothing to measure yet.
   Future<CallStats?> stats();
 
+  /// The same about one stream only: my own or someone's that I watch.
+  Future<CallStats?> streamStats(String identity);
+
   /// Watch a participant's screen or stop (video and sound of a stream are not
   /// loaded until asked for).
   Future<void> watchScreen(String identity, ScreenWatch mode);

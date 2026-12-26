@@ -5857,4 +5857,73 @@ class L10nEn extends L10n {
 
   @override
   String get rackModuleIsOff => 'Off';
+
+  @override
+  String get lagShow => 'Show where the delay is';
+
+  @override
+  String get lagHide => 'Hide the delay';
+
+  @override
+  String get lagTitle => 'Delay of the stream';
+
+  @override
+  String get lagMine => 'My stream';
+
+  @override
+  String get lagEncoding => 'Compressing';
+
+  @override
+  String get lagQueue => 'Waiting to be sent';
+
+  @override
+  String get lagWay => 'On the way, by the server';
+
+  @override
+  String get lagWayDirect => 'On the way, directly';
+
+  @override
+  String get lagBuffer => 'Buffer';
+
+  @override
+  String get lagDecoding => 'Unpacking';
+
+  @override
+  String get lagControl => 'Control, from hand to picture';
+
+  @override
+  String get lagInput => 'The command: network';
+
+  @override
+  String get lagApps => 'The command: both apps';
+
+  @override
+  String get lagDoing => 'Done there';
+
+  @override
+  String get lagBack => 'The picture back';
+
+  @override
+  String get lagInputLost => 'Movements lost';
+
+  @override
+  String get lagPicture => 'Picture';
+
+  @override
+  String get lagSize => 'Size';
+
+  @override
+  String get lagSpeed => 'Speed';
+
+  @override
+  String lagMbps(String speed) {
+    return '$speed Mbit/s';
+  }
+
+  @override
+  String get lagFreezes => 'Freezes';
+
+  @override
+  String get lagUnknown =>
+      'The other side has an older version: its part is not known.';
 }

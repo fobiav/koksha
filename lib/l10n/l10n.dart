@@ -10460,6 +10460,138 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Off'**
   String get rackModuleIsOff;
+
+  /// No description provided for @lagShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show where the delay is'**
+  String get lagShow;
+
+  /// No description provided for @lagHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the delay'**
+  String get lagHide;
+
+  /// No description provided for @lagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay of the stream'**
+  String get lagTitle;
+
+  /// No description provided for @lagMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My stream'**
+  String get lagMine;
+
+  /// No description provided for @lagEncoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Compressing'**
+  String get lagEncoding;
+
+  /// No description provided for @lagQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be sent'**
+  String get lagQueue;
+
+  /// No description provided for @lagWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way, by the server'**
+  String get lagWay;
+
+  /// No description provided for @lagWayDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way, directly'**
+  String get lagWayDirect;
+
+  /// No description provided for @lagBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffer'**
+  String get lagBuffer;
+
+  /// No description provided for @lagDecoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpacking'**
+  String get lagDecoding;
+
+  /// No description provided for @lagControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Control, from hand to picture'**
+  String get lagControl;
+
+  /// No description provided for @lagInput.
+  ///
+  /// In en, this message translates to:
+  /// **'The command: network'**
+  String get lagInput;
+
+  /// No description provided for @lagApps.
+  ///
+  /// In en, this message translates to:
+  /// **'The command: both apps'**
+  String get lagApps;
+
+  /// No description provided for @lagDoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Done there'**
+  String get lagDoing;
+
+  /// No description provided for @lagBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture back'**
+  String get lagBack;
+
+  /// No description provided for @lagInputLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements lost'**
+  String get lagInputLost;
+
+  /// No description provided for @lagPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get lagPicture;
+
+  /// No description provided for @lagSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get lagSize;
+
+  /// No description provided for @lagSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get lagSpeed;
+
+  /// No description provided for @lagMbps.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} Mbit/s'**
+  String lagMbps(String speed);
+
+  /// No description provided for @lagFreezes.
+  ///
+  /// In en, this message translates to:
+  /// **'Freezes'**
+  String get lagFreezes;
+
+  /// No description provided for @lagUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side has an older version: its part is not known.'**
+  String get lagUnknown;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

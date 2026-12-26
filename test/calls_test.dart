@@ -86,6 +86,9 @@ class FakeInput implements RemoteInput {
   @override
   String journal() => '';
 
+  @override
+  double? delay() => 1.5;
+
   RemoteCursor? pointer;
 
   @override
@@ -1630,6 +1633,97 @@ void main() {
     await flush();
     expect(c.read(remoteControlProvider).controlling, isNull);
     expect(c.read(remoteControlProvider).notice?.kind, CtlNoticeKind.stopped);
+  });
+
+  /// Statistics of a stream after so many frames, the same time for each.
+  CallStats frames(double count, Map<String, double> ms, {required bool mine}) {
+    final video = VideoStats(
+      width: 1920,
+      height: 1080,
+      fps: 60,
+      work: {for (final MapEntry(:key, :value) in ms.entries) key: (time: value * count / 1000, count: count)},
+    );
+    return CallStats(
+      ping: 30,
+      serverPing: mine ? 30 : null,
+      videoIn: mine ? null : video,
+      videoOut: mine ? video : null,
+    );
+  }
+
+  test('the delay of a stream: own steps, the way and the steps of the sharer', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, direct: true),
+    ];
+    var count = 0.0;
+    engine.streamsStats['$bob|B'] = () => frames(count += 60, {'buffer': 9, 'decoding': 3}, mine: false);
+    engine.changesForTest();
+    await flush();
+    c.listen(lagProbeProvider, (_, _) {});
+    StreamLag? lag;
+    c.listen(streamLagProvider('$bob|B'), (_, now) => lag = now.value ?? lag);
+    Future<void> seconds(double s, {bool answer = true}) async {
+      for (var i = 0; i < s * 20; i++) {
+        for (final (topic, data) in engine.sent.toList()) {
+          if (topic != lagTopic || !answer) continue;
+          final n = decode(data)['n'];
+          engine.receive(
+            '$bob|B',
+            lagTopic,
+            seal({'t': 'pong', 'to': '$me|A', 'n': n, 'enc': 25, 'queue': 2, 'net': 4, 'do': 1.5}),
+          );
+        }
+        engine.sent.clear();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
+
+    // An older version never answers.
+    await seconds(1.3, answer: false);
+    expect(lag?.whole, isFalse);
+    // Directly, the way is known without the other side.
+    expect(lag?.steps, {LagStep.way: 15.0, LagStep.buffer: 9.0, LagStep.decoding: 3.0});
+    await seconds(1.2);
+    expect(lag?.whole, isTrue);
+    expect(lag?.steps.keys, LagStep.values);
+    expect((lag?.steps[LagStep.encoding], lag?.steps[LagStep.queue], lag?.doing), (25, 2, 1.5));
+    expect(lag?.steps[LagStep.way], 15);
+    expect(lag?.input, inInclusiveRange(0, 60));
+    expect((lag?.direct, lag?.slowest), (true, LagStep.encoding));
+    expect(lag?.control, closeTo(lag!.total + lag!.input! + 1.5, 0.01));
+
+    // Through the server: the ways of both to it.
+    engine.people = [engine.people.first, const EngineParticipant(identity: '$bob|B', screenOn: true)];
+    engine.changesForTest();
+    await seconds(1.1);
+    expect((lag?.direct, lag?.steps[LagStep.way]), (false, 19));
+  });
+
+  test('the sharer tells the viewer about the delay at its own side', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    var count = 0.0;
+    engine.streamsStats['$me|A'] = () => frames(count += 60, {'encoding': 6.54, 'queue': 2}, mine: true);
+    engine.changesForTest();
+    await flush();
+    c.listen(lagProbeProvider, (_, _) {});
+    Future<Map<String, Object?>?> answer(int n, {String to = '$me|A'}) async {
+      engine.sent.clear();
+      engine.receive('$bob|B', lagTopic, seal({'t': 'ping', 'to': to, 'n': n}));
+      await flush();
+      return engine.sent.isEmpty ? null : decode(engine.sent.single.$2);
+    }
+
+    expect(await answer(1), {'t': 'pong', 'to': '$bob|B', 'n': 1});
+    expect(await answer(2, to: 'other'), isNull);
+    await Future<void>.delayed(const Duration(milliseconds: 2200));
+    expect(await answer(3), {'t': 'pong', 'to': '$bob|B', 'n': 3, 'enc': 6.5, 'queue': 2.0, 'net': 15.0});
+    expect(engine.sentFast, contains(engine.sent.single.$2));
   });
 
   test('the stream picture is fitted into the tile with margins', () {

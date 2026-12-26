@@ -674,6 +674,19 @@ class LiveKitEngine implements CallEngine {
     return readCallStats(reports, _quality(room.localParticipant));
   }
 
+  @override
+  Future<CallStats?> streamStats(String identity) async {
+    final track = _video(identity, lk.TrackSource.screenShareVideo);
+    final local = _room?.localParticipant?.identity == identity;
+    final reports = [
+      if (track != null) (local: local, entries: await _reports(track, local: local)),
+      // After the server: whoever watches directly does not get it from there.
+      if (local)
+        for (final peer in _direct.outgoing) (local: true, entries: await _entries(peer.stats())),
+    ];
+    return reports.isEmpty ? null : readCallStats(reports, LinkQuality.unknown);
+  }
+
   static LinkQuality _quality(lk.Participant? p) => switch (p?.connectionQuality) {
     null || lk.ConnectionQuality.unknown => LinkQuality.unknown,
     lk.ConnectionQuality.lost => LinkQuality.lost,

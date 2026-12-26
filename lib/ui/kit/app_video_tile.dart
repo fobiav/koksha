@@ -48,6 +48,7 @@ class AppVideoTile extends StatefulWidget {
     this.top = 0,
     this.around,
     this.note,
+    this.panel,
     this.quality,
     this.qualityHint,
     this.bottom,
@@ -87,6 +88,9 @@ class AppVideoTile extends StatefulWidget {
 
   /// A mark at the top of the tile ("Shares sound only").
   final String? note;
+
+  /// Numbers over the picture under the note; they let the mouse through.
+  final Widget? panel;
 
   /// The person's connection quality, bars out of three; `null` to hide.
   final int? quality;
@@ -217,15 +221,29 @@ class _AppVideoTileState extends State<AppVideoTile> {
               ),
             ),
           ),
-          if (w.note != null && !w.small)
+          if ((w.note != null || w.panel != null) && !w.small)
             Positioned(
               left: gap,
               top: gap + w.top,
+              // Above the name.
+              bottom: 48,
               child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(t.radii.s)),
-                  child: AppLine(w.note!, style: t.text.caption.copyWith(color: _onStage)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    if (w.note case final note?)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(t.radii.s)),
+                        child: AppLine(note, style: t.text.caption.copyWith(color: _onStage)),
+                      ),
+                    // A low tile: smaller, but whole.
+                    if (w.panel case final panel?)
+                      Flexible(
+                        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: panel),
+                      ),
+                  ],
                 ),
               ),
             ),

@@ -3401,5 +3401,34 @@
   "micMonitor": "Monitoring",
   "micListenAlone": "Others in the call do not hear you now: your microphone is off for them.",
   "micMonitorOn": "You hear yourself, and others in the call hear you as usual.",
-  "rackModuleIsOff": "Off"
+  "rackModuleIsOff": "Off",
+  "lagShow": "Show where the delay is",
+  "lagHide": "Hide the delay",
+  "lagTitle": "Delay of the stream",
+  "lagMine": "My stream",
+  "lagEncoding": "Compressing",
+  "lagQueue": "Waiting to be sent",
+  "lagWay": "On the way, by the server",
+  "lagWayDirect": "On the way, directly",
+  "lagBuffer": "Buffer",
+  "lagDecoding": "Unpacking",
+  "lagControl": "Control, from hand to picture",
+  "lagInput": "The command: network",
+  "lagApps": "The command: both apps",
+  "lagDoing": "Done there",
+  "lagBack": "The picture back",
+  "lagInputLost": "Movements lost",
+  "lagPicture": "Picture",
+  "lagSize": "Size",
+  "lagSpeed": "Speed",
+  "lagMbps": "{speed} Mbit/s",
+  "@lagMbps": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "lagFreezes": "Freezes",
+  "lagUnknown": "The other side has an older version: its part is not known."
 }

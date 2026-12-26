@@ -315,7 +315,7 @@ impl Injector {
     pub(super) fn work(mut self, shared: &Shared) {
         // SAFETY: a setting of this thread.
         let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) };
-        while let Some(work) = shared.next() {
+        while let Some((came, work)) = shared.next() {
             let begun = Instant::now();
             match work {
                 Work::Move(x, y) => {
@@ -345,6 +345,7 @@ impl Injector {
             shared
                 .slowest
                 .fetch_max(begun.elapsed().as_micros() as u32, Ordering::Relaxed);
+            shared.done(came);
         }
         for b in std::mem::take(&mut self.buttons) {
             self.button(b, false);

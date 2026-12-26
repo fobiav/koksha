@@ -84,6 +84,9 @@ abstract interface class RemoteInput {
   /// What the input was like since the last question, for the journal; empty: nothing.
   String journal();
 
+  /// How long the input waits and is being done, ms; `null` until some has come.
+  double? delay();
+
   /// The owner pressed Esc twice (or Ctrl+Alt+Esc) since the last question.
   bool stopPressed();
 }
@@ -123,6 +126,9 @@ class RustRemoteInput implements RemoteInput {
 
   @override
   String journal() => bridge.inputJournal();
+
+  @override
+  double? delay() => bridge.inputDelay();
 
   @override
   bool stopPressed() => bridge.inputStopPressed();

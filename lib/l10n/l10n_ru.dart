@@ -5858,4 +5858,72 @@ class L10nRu extends L10n {
 
   @override
   String get rackModuleIsOff => 'Выкл.';
+
+  @override
+  String get lagShow => 'Показать, где задержка';
+
+  @override
+  String get lagHide => 'Скрыть задержку';
+
+  @override
+  String get lagTitle => 'Задержка трансляции';
+
+  @override
+  String get lagMine => 'Моя трансляция';
+
+  @override
+  String get lagEncoding => 'Сжатие';
+
+  @override
+  String get lagQueue => 'Ожидание отправки';
+
+  @override
+  String get lagWay => 'Дорога через сервер';
+
+  @override
+  String get lagWayDirect => 'Дорога напрямую';
+
+  @override
+  String get lagBuffer => 'Буфер';
+
+  @override
+  String get lagDecoding => 'Распаковка';
+
+  @override
+  String get lagControl => 'Управление: от руки до картинки';
+
+  @override
+  String get lagInput => 'Команда: сеть';
+
+  @override
+  String get lagApps => 'Команда: обе программы';
+
+  @override
+  String get lagDoing => 'Выполнение там';
+
+  @override
+  String get lagBack => 'Картинка обратно';
+
+  @override
+  String get lagInputLost => 'Потеряно движений';
+
+  @override
+  String get lagPicture => 'Картинка';
+
+  @override
+  String get lagSize => 'Размер';
+
+  @override
+  String get lagSpeed => 'Скорость';
+
+  @override
+  String lagMbps(String speed) {
+    return '$speed Мбит/с';
+  }
+
+  @override
+  String get lagFreezes => 'Замирания';
+
+  @override
+  String get lagUnknown => 'У собеседника старая версия: его часть не видна.';
 }
