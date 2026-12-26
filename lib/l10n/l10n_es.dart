@@ -3350,6 +3350,22 @@ class L10nEs extends L10n {
       'Otros, incluso desconocidos, sabrán tu dirección IP, y cada espectador carga la subida de quien comparte.';
 
   @override
+  String get settingControlCursor => 'Cursor mientras controlo';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Sobre la pantalla que controlas. El tuyo se mueve sin retardo.';
+
+  @override
+  String get controlCursorMine => 'Solo el mío';
+
+  @override
+  String get controlCursorTheirs => 'Solo el del otro equipo';
+
+  @override
+  String get controlCursorBoth => 'Los dos';
+
+  @override
   String get directTitle => 'Ruta';
 
   @override

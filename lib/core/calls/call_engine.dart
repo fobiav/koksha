@@ -65,6 +65,16 @@ class EngineParticipant {
 /// What I receive from someone's stream: nothing, sound only or everything.
 enum ScreenWatch { off, sound, full }
 
+/// Whose cursor the controller sees over the picture.
+enum ControlCursor {
+  /// Mine, without the delay of the picture; theirs is taken out of it.
+  mine,
+
+  /// Of the computer I control, as it is in the picture; mine is hidden.
+  theirs,
+  both,
+}
+
 /// What to share: the screen with sound, without it, or sound alone.
 enum ScreenMode { both, video, sound }
 

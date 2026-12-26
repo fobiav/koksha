@@ -3334,6 +3334,22 @@ class L10nTr extends L10n {
       'Tanımadıklarınız dahil diğerleri IP adresinizi öğrenir ve her izleyici paylaşanın yükleme hızını kullanır.';
 
   @override
+  String get settingControlCursor => 'Ben denetlerken imleç';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Denetlediğiniz ekranın üzerinde. Kendi imleciniz gecikmeden hareket eder.';
+
+  @override
+  String get controlCursorMine => 'Yalnızca benimki';
+
+  @override
+  String get controlCursorTheirs => 'Yalnızca o bilgisayarınki';
+
+  @override
+  String get controlCursorBoth => 'İkisi de';
+
+  @override
   String get directTitle => 'Yol';
 
   @override

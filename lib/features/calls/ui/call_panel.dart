@@ -266,6 +266,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 ? () => remote.ask(ctlTarget)
                 : null,
           ),
+        if (controllingHere && large) ?cursorTool(context, ref, l),
         if (large && x.screen) lagTool(ref, l),
         if (!p.local)
           AppTileTool.menu(

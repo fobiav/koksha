@@ -3347,6 +3347,22 @@ class L10nPt extends L10n {
       'Outros, até desconhecidos, saberão seu endereço IP, e cada espectador ocupa o envio de quem compartilha.';
 
   @override
+  String get settingControlCursor => 'Cursor enquanto controlo';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Sobre a tela que você controla. O seu se move sem atraso.';
+
+  @override
+  String get controlCursorMine => 'Só o meu';
+
+  @override
+  String get controlCursorTheirs => 'Só o do outro computador';
+
+  @override
+  String get controlCursorBoth => 'Os dois';
+
+  @override
   String get directTitle => 'Caminho';
 
   @override

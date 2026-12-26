@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerScrollEvent;
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
@@ -42,6 +42,7 @@ import 'package:koksha/ui/kit/kit.dart'
         AppEqualizer,
         AppPointer,
         AppPointerLook,
+        AppPressMark,
         AppPreviewTile,
         AppSlider,
         AppVideoTile,
@@ -162,6 +163,14 @@ class _Controlling extends RemoteControlController {
 
   @override
   void key(int hid, bool down) {}
+
+  @override
+  void button(CtlButton b, bool down) {}
+
+  final wheels = <int>[];
+
+  @override
+  void wheel(int notches) => wheels.add(notches);
 }
 
 class _Cursors extends RemoteCursors {
@@ -1575,8 +1584,10 @@ void main() {
     ];
     engine.changesForTest();
     await flush();
+    // As the interface does.
+    c.listen(remoteControlProvider, (_, _) {});
     final tunings = c.read(controlTuningProvider.notifier)
-      ..set('control', ControlTuning.parse({'cursor': 'mine', 'kbps': 12000, 'keep': 'speed', 'dot': true}));
+      ..set('control', ControlTuning.parse({'kbps': 12000, 'keep': 'speed', 'shape': 'dot'}));
     List<Map<String, Object?>> said() => [
       for (final (_, m) in engine.sent)
         if (decode(m) case final j when j['t'] == 'ask' || j['t'] == 'set') j,
@@ -1590,17 +1601,18 @@ void main() {
     expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': true, 'kbps': 12000, 'keep': 'speed'});
     final count = said().length;
     // What concerns only this computer is not told.
-    tunings.set('control', ControlTuning.parse({'cursor': 'mine', 'kbps': 12000, 'keep': 'speed'}));
+    tunings.set('control', ControlTuning.parse({'kbps': 12000, 'keep': 'speed'}));
     await flush();
     expect(said().length, count);
     tunings.set('control', null);
     await flush();
+    expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': true}, reason: 'as in the settings');
+    c.read(settingsProvider.notifier).set(controlCursorSetting, ControlCursor.theirs);
+    await flush();
     expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': false});
   });
 
-  testWidgets('the own cursor is hidden over a controlled screen while the other one is in the picture', (
-    tester,
-  ) async {
+  testWidgets('whose cursor is seen over a controlled screen and what the own one is like', (tester) async {
     final c = ProviderContainer(
       overrides: [
         remoteControlProvider.overrideWith(_Controlling.new),
@@ -1623,28 +1635,57 @@ void main() {
     addTearDown(mouse.removePointer);
     final middle = tester.getCenter(find.byType(RemoteControlSurface));
     MouseCursor? seen() => RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+    final settings = c.read(settingsProvider.notifier);
     await mouse.addPointer(location: middle);
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.basic, reason: 'mine, as usual');
+    // It takes the shape of the other one.
+    (c.read(remoteCursorsProvider.notifier) as _Cursors).put(const RemoteCursor(0.5, 0.5, CursorShape.hand));
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.click);
+    (c.read(remoteCursorsProvider.notifier) as _Cursors).put(null);
+    settings.set(controlCursorSetting, ControlCursor.both);
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.basic);
+    settings.set(controlCursorSetting, ControlCursor.theirs);
     await tester.pump();
     expect(seen(), SystemMouseCursors.none);
     // Beside the picture.
     await mouse.moveTo(middle + const Offset(0, 150));
     await tester.pump();
     expect(seen(), SystemMouseCursors.basic);
-    await mouse.moveTo(middle);
-    // Out of the picture: the own one takes its shape.
-    (c.read(remoteCursorsProvider.notifier) as _Cursors).put(const RemoteCursor(0.5, 0.5, CursorShape.hand));
-    await tester.pump();
-    expect(seen(), SystemMouseCursors.click);
-    (c.read(remoteCursorsProvider.notifier) as _Cursors).put(null);
-    c.read(controlTuningProvider.notifier).set('control', const ControlTuning(cursor: ControlCursor.both));
-    await tester.pump();
-    expect(seen(), SystemMouseCursors.basic);
-    c.read(controlTuningProvider.notifier).set('control', const ControlTuning(dot: true));
+
+    // Drawn, with the presses; disappears when it is still.
+    final tunings = c.read(controlTuningProvider.notifier)
+      ..set(
+        'control',
+        ControlTuning.parse({'shape': 'dot', 'scale': 2, 'presses': true, 'still': 1, 'color': '#ff0000'}),
+      );
+    expect((c.read(controlTuningProvider).cursor, tunings.cursorTaken), (ControlCursor.theirs, false));
     await mouse.moveTo(middle + const Offset(100, 0));
     await tester.pump();
     expect(seen(), SystemMouseCursors.none);
     final dot = tester.widget<AppPointer>(find.byType(AppPointer));
-    expect((dot.x, dot.y, dot.look), (0.75, 0.5, AppPointerLook.dot));
+    expect((dot.x, dot.y, dot.look, dot.scale), (0.75, 0.5, AppPointerLook.dot, 2));
+    await mouse.down(middle);
+    await tester.pump();
+    expect(find.byType(AppPressMark), findsOneWidget);
+    await mouse.up();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(AppPointer), findsNothing);
+    await mouse.moveTo(middle);
+    await tester.pump();
+    expect(find.byType(AppPointer), findsOneWidget);
+
+    // An extension may choose the cursor itself and the speed of the wheel.
+    tunings.set('control', ControlTuning.parse({'cursor': 'mine', 'wheel': -1.5}));
+    await tester.pump();
+    expect((seen(), tunings.cursorTaken), (SystemMouseCursors.basic, true));
+    final wheel = (c.read(remoteControlProvider.notifier) as _Controlling).wheels;
+    final turn = PointerScrollEvent(position: middle, scrollDelta: const Offset(0, 100));
+    await tester.sendEventToBinding(turn);
+    await tester.sendEventToBinding(turn);
+    expect(wheel, [1, 2], reason: 'halves are not lost');
   });
 
   test('a stream that does not fit into the network of its viewer', () {
@@ -1871,7 +1912,7 @@ void main() {
     final remote = c.read(remoteControlProvider.notifier);
     await remote.ask('$bob|B');
     // The cursor stays in the picture: it is the only one.
-    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B'});
+    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B', 'cursor': true});
     expect(c.read(remoteControlProvider).pending, '$bob|B');
     // Until allowed, no input is sent.
     remote.button(CtlButton.left, true);

@@ -3236,6 +3236,21 @@ class L10nZh extends L10n {
       '其他人（包括陌生人）会知道你的 IP 地址，每位观众都会占用分享者的上行带宽。';
 
   @override
+  String get settingControlCursor => '我控制时的光标';
+
+  @override
+  String get settingControlCursorDescription => '显示在你控制的屏幕上。自己的光标没有延迟。';
+
+  @override
+  String get controlCursorMine => '只显示我的';
+
+  @override
+  String get controlCursorTheirs => '只显示对方电脑的';
+
+  @override
+  String get controlCursorBoth => '两个都显示';
+
+  @override
   String get directTitle => '路径';
 
   @override

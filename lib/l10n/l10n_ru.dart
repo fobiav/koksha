@@ -3336,6 +3336,22 @@ class L10nRu extends L10n {
       'Другие, даже незнакомые, узнают ваш IP-адрес, а каждый зритель нагружает интернет показывающего.';
 
   @override
+  String get settingControlCursor => 'Курсор, когда я управляю';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Поверх экрана, которым вы управляете. Свой движется без задержки.';
+
+  @override
+  String get controlCursorMine => 'Только мой';
+
+  @override
+  String get controlCursorTheirs => 'Только того компьютера';
+
+  @override
+  String get controlCursorBoth => 'Оба';
+
+  @override
   String get directTitle => 'Путь';
 
   @override

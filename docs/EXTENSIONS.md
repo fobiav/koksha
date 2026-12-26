@@ -286,9 +286,14 @@ Needs `control`. An extension never starts control, never presses anything and d
 ```js
 app.control({
   // While the person controls someone's screen:
-  cursor: 'theirs',   // theirs: the cursor in the picture, the own one is hidden; mine: the own one, theirs is
-                      // taken out of the picture; both
-  dot: false,         // a dot in place of the hidden own cursor
+  cursor: 'mine',     // mine: the own cursor, theirs is taken out of the picture; theirs: the one in the picture,
+                      // the own one is hidden; both. Leave it out: as in the settings of the app
+  shape: 'system',    // the own cursor: system, arrow, dot, cross, ring; all but the system one are drawn
+  scale: 1,           // times larger, 1…4, and its colour: for the drawn ones
+  color: '#ff3b30',
+  presses: false,     // a ring where the person presses
+  still: 3,           // the own cursor hides when it has not moved for so many seconds, 0.5…60
+  wheel: 1,           // times faster, 0.25…5; below zero: the other way round
   kbps: 8000,         // the highest speed, 500…30000
   fps: 60,            // no more frames than that, 5…60
   size: 1,            // part of the width and height, 0.25…1

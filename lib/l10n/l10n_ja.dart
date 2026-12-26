@@ -3262,6 +3262,22 @@ class L10nJa extends L10n {
       '知らない人にもIPアドレスが知られます。視聴者が増えるほど配信者の上り回線を使います。';
 
   @override
+  String get settingControlCursor => '操作中のカーソル';
+
+  @override
+  String get settingControlCursorDescription =>
+      '操作している画面の上に表示します。自分のカーソルは遅れません。';
+
+  @override
+  String get controlCursorMine => '自分のだけ';
+
+  @override
+  String get controlCursorTheirs => '相手のパソコンのだけ';
+
+  @override
+  String get controlCursorBoth => '両方';
+
+  @override
   String get directTitle => '経路';
 
   @override

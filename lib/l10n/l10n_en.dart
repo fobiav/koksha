@@ -3334,6 +3334,22 @@ class L10nEn extends L10n {
       'Others, even strangers, will learn your IP address, and each viewer adds to the sharer\'s upload.';
 
   @override
+  String get settingControlCursor => 'Cursor while I control';
+
+  @override
+  String get settingControlCursorDescription =>
+      'Over a screen that you control. Your own moves without delay.';
+
+  @override
+  String get controlCursorMine => 'Only mine';
+
+  @override
+  String get controlCursorTheirs => 'Only of that computer';
+
+  @override
+  String get controlCursorBoth => 'Both';
+
+  @override
   String get directTitle => 'Path';
 
   @override

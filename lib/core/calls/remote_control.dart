@@ -9,10 +9,10 @@
 // (`RemoteLine`), from core to core: the interface of neither computer makes it
 // wait.
 //
-// The controller sees one cursor: the one in the picture, their own is hidden
-// over it. If they want their own instead (`ControlTuning`), which is not late by
-// the encoding and the network, the cursor goes out of the picture: its place and
-// shape are told to the viewers apart, and the controller's one takes the shape.
+// The controller sees one cursor, their own: it is not late by the encoding and
+// the network. The other one goes out of the picture: its place and shape are told
+// to the viewers apart, and the controller's one takes the shape. They may choose
+// the one in the picture instead or both (`ControlTuning`).
 
 import 'dart:async';
 import 'dart:convert';

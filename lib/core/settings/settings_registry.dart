@@ -459,6 +459,21 @@ final directStreamsBigSetting = ToggleSetting(
   defaultValue: false,
 );
 
+/// Whose cursor is seen over a screen that I control.
+final controlCursorSetting = ChoiceSetting<ControlCursor>(
+  key: 'calls.control_cursor',
+  section: SettingsSection.calls,
+  title: (l) => l.settingControlCursor,
+  description: (l) => l.settingControlCursorDescription,
+  defaultValue: ControlCursor.mine,
+  options: [
+    SettingOption(ControlCursor.mine, (l) => l.controlCursorMine),
+    SettingOption(ControlCursor.theirs, (l) => l.controlCursorTheirs),
+    SettingOption(ControlCursor.both, (l) => l.controlCursorBoth),
+  ],
+  visible: () => !isAndroid,
+);
+
 final cameraQualitySetting = ChoiceSetting<CameraQuality>(
   key: 'calls.camera_quality',
   section: SettingsSection.calls,
@@ -610,6 +625,7 @@ final List<Setting<Object>> appSettings = [
   cardDecodingSetting,
   directStreamsSetting,
   directStreamsBigSetting,
+  controlCursorSetting,
   voiceRackSetting,
   ...drawHotkeySettings.values,
   closeToTraySetting,

@@ -114,7 +114,7 @@ void main() {
     // Turned off: everything is as usual again.
     ctl.enable('tuner', on: false);
     await tester.pump();
-    expect(c.read(controlTuningProvider), const ControlTuning());
+    expect(c.read(controlTuningProvider), const ControlTuning(cursor: ControlCursor.mine));
     core.calls.clear();
     c.read(lagShownProvider.notifier).toggle();
     await tester.pump();
