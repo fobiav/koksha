@@ -5715,4 +5715,72 @@ class L10nJa extends L10n {
 
   @override
   String get rackModuleIsOff => 'オフ';
+
+  @override
+  String get lagShow => '遅延の場所を表示';
+
+  @override
+  String get lagHide => '遅延を隠す';
+
+  @override
+  String get lagTitle => '配信の遅延';
+
+  @override
+  String get lagMine => '自分の配信';
+
+  @override
+  String get lagEncoding => '圧縮';
+
+  @override
+  String get lagQueue => '送信待ち';
+
+  @override
+  String get lagWay => 'サーバー経由の経路';
+
+  @override
+  String get lagWayDirect => '直接の経路';
+
+  @override
+  String get lagBuffer => 'バッファー';
+
+  @override
+  String get lagDecoding => '展開';
+
+  @override
+  String get lagControl => '操作：手元から映像まで';
+
+  @override
+  String get lagInput => '命令：ネットワーク';
+
+  @override
+  String get lagApps => '命令：両方のアプリ';
+
+  @override
+  String get lagDoing => '相手側での実行';
+
+  @override
+  String get lagBack => '映像の戻り';
+
+  @override
+  String get lagInputLost => '失われた動き';
+
+  @override
+  String get lagPicture => '映像';
+
+  @override
+  String get lagSize => 'サイズ';
+
+  @override
+  String get lagSpeed => '速度';
+
+  @override
+  String lagMbps(String speed) {
+    return '$speed Mbit/秒';
+  }
+
+  @override
+  String get lagFreezes => '停止回数';
+
+  @override
+  String get lagUnknown => '相手のバージョンが古いため、相手側の時間は分かりません。';
 }

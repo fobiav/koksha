@@ -87,6 +87,7 @@ Map<String, double> _since(Map<String, double> now, Map<String, double>? prev) =
 class CallStats {
   const CallStats({
     this.ping,
+    this.serverPing,
     this.loss,
     this.jitter,
     this.codec,
@@ -104,6 +105,9 @@ class CallStats {
 
   /// Ms.
   final int? ping;
+
+  /// To the call server, where what I send goes; [ping] may be of a direct connection.
+  final int? serverPing;
 
   /// The worse of the two directions, %.
   final double? loss;
@@ -135,6 +139,7 @@ class CallStats {
   /// Add the speed: the previous measurement was [seconds] ago.
   CallStats since(CallStats prev, double seconds) => CallStats(
     ping: ping,
+    serverPing: serverPing,
     loss: loss,
     jitter: jitter,
     codec: codec,
@@ -173,7 +178,7 @@ class StatEntry {
 
 /// Reduce track reports ([local] are mine) to one set.
 CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, LinkQuality quality) {
-  double? pingOut, pingIn, lossOut, jitter;
+  double? pingServer, pingOut, pingIn, lossOut, jitter;
   var sent = 0.0, received = 0.0, lost = 0.0, got = 0.0;
   final sound = <String, double>{};
   double? room;
@@ -225,6 +230,8 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
           final rtt = e.number('currentRoundTripTime');
           if (rtt == null || e.text('state') != 'succeeded' || e.text('nominated') == 'false') continue;
           local ? pingOut = rtt * 1000 : pingIn = rtt * 1000;
+          // Direct connections come after the server.
+          if (local) pingServer ??= rtt * 1000;
           if (local) room = e.number('availableOutgoingBitrate') ?? room;
           final mine = all[e.text('localCandidateId')];
           path ??= mine?.text('candidateType') == 'relay' ? 'relay' : mine?.text('protocol');
@@ -263,6 +270,7 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
   final loss = [?lossIn, ?lossOut];
   return CallStats(
     ping: (pingOut ?? pingIn)?.round(),
+    serverPing: pingServer?.round(),
     loss: loss.isEmpty ? null : loss.reduce((a, b) => a > b ? a : b),
     jitter: jitter?.round(),
     codec: codec,

@@ -5851,4 +5851,73 @@ class L10nTr extends L10n {
 
   @override
   String get rackModuleIsOff => 'Kapalı';
+
+  @override
+  String get lagShow => 'Gecikmenin yerini göster';
+
+  @override
+  String get lagHide => 'Gecikmeyi gizle';
+
+  @override
+  String get lagTitle => 'Yayın gecikmesi';
+
+  @override
+  String get lagMine => 'Yayınım';
+
+  @override
+  String get lagEncoding => 'Sıkıştırma';
+
+  @override
+  String get lagQueue => 'Gönderme beklemesi';
+
+  @override
+  String get lagWay => 'Sunucu üzerinden yol';
+
+  @override
+  String get lagWayDirect => 'Doğrudan yol';
+
+  @override
+  String get lagBuffer => 'Arabellek';
+
+  @override
+  String get lagDecoding => 'Açma';
+
+  @override
+  String get lagControl => 'Kontrol: elden görüntüye';
+
+  @override
+  String get lagInput => 'Komut: ağ';
+
+  @override
+  String get lagApps => 'Komut: iki uygulama';
+
+  @override
+  String get lagDoing => 'Orada uygulama';
+
+  @override
+  String get lagBack => 'Görüntü dönüşü';
+
+  @override
+  String get lagInputLost => 'Kaybolan hareketler';
+
+  @override
+  String get lagPicture => 'Görüntü';
+
+  @override
+  String get lagSize => 'Boyut';
+
+  @override
+  String get lagSpeed => 'Hız';
+
+  @override
+  String lagMbps(String speed) {
+    return '$speed Mbit/sn';
+  }
+
+  @override
+  String get lagFreezes => 'Donmalar';
+
+  @override
+  String get lagUnknown =>
+      'Karşı tarafta eski sürüm var: onun kısmı bilinmiyor.';
 }

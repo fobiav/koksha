@@ -5907,4 +5907,73 @@ class L10nFr extends L10n {
 
   @override
   String get rackModuleIsOff => 'Désactivé';
+
+  @override
+  String get lagShow => 'Montrer où est le retard';
+
+  @override
+  String get lagHide => 'Masquer le retard';
+
+  @override
+  String get lagTitle => 'Retard du partage';
+
+  @override
+  String get lagMine => 'Mon partage';
+
+  @override
+  String get lagEncoding => 'Compression';
+
+  @override
+  String get lagQueue => 'Attente d’envoi';
+
+  @override
+  String get lagWay => 'Trajet par le serveur';
+
+  @override
+  String get lagWayDirect => 'Trajet direct';
+
+  @override
+  String get lagBuffer => 'Tampon';
+
+  @override
+  String get lagDecoding => 'Décompression';
+
+  @override
+  String get lagControl => 'Contrôle : de la main à l’image';
+
+  @override
+  String get lagInput => 'Commande : réseau';
+
+  @override
+  String get lagApps => 'Commande : les deux applications';
+
+  @override
+  String get lagDoing => 'Exécution là-bas';
+
+  @override
+  String get lagBack => 'Image retour';
+
+  @override
+  String get lagInputLost => 'Mouvements perdus';
+
+  @override
+  String get lagPicture => 'Image';
+
+  @override
+  String get lagSize => 'Taille';
+
+  @override
+  String get lagSpeed => 'Débit';
+
+  @override
+  String lagMbps(String speed) {
+    return '$speed Mbit/s';
+  }
+
+  @override
+  String get lagFreezes => 'Blocages';
+
+  @override
+  String get lagUnknown =>
+      'L’autre côté a une version plus ancienne : sa part est inconnue.';
 }

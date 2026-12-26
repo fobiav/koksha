@@ -14,6 +14,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
+use std::time::Instant;
 
 #[cfg(windows)]
 mod owner;
@@ -96,7 +97,8 @@ enum Work {
 /// Input that waits for its turn.
 #[derive(Default)]
 struct Queue {
-    works: VecDeque<Work>,
+    /// Each with the time when it came.
+    works: VecDeque<(Instant, Work)>,
     over: bool,
     /// For the journal: how many movements came and how many of them were already out of date.
     moves: u32,
@@ -109,13 +111,13 @@ impl Queue {
     fn add(&mut self, work: Work) {
         if let Work::Move(..) = work {
             self.moves += 1;
-            if let Some(last @ Work::Move(..)) = self.works.back_mut() {
+            if let Some(last @ (_, Work::Move(..))) = self.works.back_mut() {
                 self.skipped += 1;
-                *last = work;
+                *last = (Instant::now(), work);
                 return;
             }
         }
-        self.works.push_back(work);
+        self.works.push_back((Instant::now(), work));
     }
 }
 
@@ -130,6 +132,8 @@ struct Shared {
     blocked: AtomicBool,
     /// The longest work since the last question, microseconds.
     slowest: AtomicU32,
+    /// From the coming of a work to its end, usual for the last ones, microseconds.
+    delay: AtomicU32,
 }
 
 impl Shared {
@@ -140,7 +144,7 @@ impl Shared {
 
     /// Waits for the next work; `None`: control is over.
     #[cfg_attr(not(windows), allow(dead_code))]
-    fn next(&self) -> Option<Work> {
+    fn next(&self) -> Option<(Instant, Work)> {
         let mut queue = self
             .came
             .wait_while(lock(&self.queue), |q| q.works.is_empty() && !q.over)
@@ -149,6 +153,17 @@ impl Shared {
             return None;
         }
         queue.works.pop_front()
+    }
+
+    /// A work that came at `came` has just been done.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn done(&self, came: Instant) {
+        let now = came.elapsed().as_micros().min(10_000_000) as u32;
+        let usual = match self.delay.load(Ordering::Relaxed) {
+            0 => now,
+            before => (before * 7 + now) / 8,
+        };
+        self.delay.store(usual.max(1), Ordering::Relaxed);
     }
 }
 
@@ -276,6 +291,14 @@ pub fn journal() -> String {
     format!(
         "{moves} movements, {skipped} out of date, the slowest {slowest:.1} ms, the owner took the mouse {taken} times"
     )
+}
+
+/// How long the input waits and is being done here, ms; `None` until something has been done.
+pub fn delay() -> Option<f64> {
+    match lock(&STATE).as_ref()?.shared.delay.load(Ordering::Relaxed) {
+        0 => None,
+        us => Some(f64::from(us) / 1000.0),
+    }
 }
 
 fn add(work: Work) {
@@ -432,7 +455,7 @@ mod tests {
         q.add(Work::Move(0.3, 0.3));
         q.add(Work::Move(0.4, 0.4));
         assert_eq!(
-            q.works,
+            q.works.iter().map(|(_, w)| *w).collect::<Vec<_>>(),
             [
                 Work::Move(0.2, 0.2),
                 Work::Button(Button::Left, true),

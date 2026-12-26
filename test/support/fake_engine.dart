@@ -219,6 +219,12 @@ class FakeEngine implements CallEngine {
   @override
   Future<CallStats?> stats() async => callStats;
 
+  /// By the identity of the sharer.
+  final streamsStats = <String, CallStats? Function()>{};
+
+  @override
+  Future<CallStats?> streamStats(String identity) async => streamsStats[identity]?.call();
+
   final volumes = <String, double>{};
   @override
   final watched = <String, ScreenWatch>{};

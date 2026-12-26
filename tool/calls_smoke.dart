@@ -141,6 +141,8 @@ class _Server {
           ..height = m['height']! as int
           ..moves = m['moves']! as int
           ..measured = m['measured']! as int
+          ..lag = m['lag']! as String
+          ..allLag = m['allLag']! as bool
           ..direct = m['direct']! as bool
           ..stream = m['stream']! as String
           ..card = m['card']! as String;
@@ -219,6 +221,10 @@ class _Person {
 
   /// How many times the statistics of the call were measured.
   int measured = 0;
+
+  /// Where the delay of the watched stream comes from; every step is known.
+  String lag = '';
+  bool allLag = false;
 
   /// How many times the equalizer of the stream has moved.
   int moves = 0;
@@ -369,6 +375,10 @@ Future<void> _participant(String user, int port) async {
   box.listen(callStatsProvider, (_, s) {
     if (s.value?.ping != null) measured++;
   });
+  // Where the delay of the stream comes from; the sharer answers.
+  box.listen(lagProbeProvider, (_, _) {});
+  StreamLag? lag;
+  if (_direct && user == 'b@x') box.listen(streamLagProvider('a@x|D'), (_, now) => lag = now.value);
   if (_hide || _direct) {
     mainWindow();
     runApp(UncontrolledProviderScope(container: box, child: const _Screens()));
@@ -410,6 +420,8 @@ Future<void> _participant(String user, int port) async {
       'measured': measured,
       'direct': box.read(activeCallProvider)?.participants.any((p) => p.direct) ?? false,
       'stream': stream,
+      'lag': '${lag ?? ''}',
+      'allLag': lag != null && lag!.whole && lag!.steps.length == LagStep.values.length,
       'card': stats?.videoIn == null ? videoEncoderState() : videoDecoderState(),
     });
   });
@@ -789,9 +801,11 @@ Future<void> _directly(_Person a, _Person b) async {
     final goes = a.measured > before.a && b.measured > before.b;
     _failed |= !goes;
     if (!goes) _say('FAIL $what: the statistics have stopped');
+    _failed |= !b.allLag;
+    if (!b.allLag) _say('FAIL $what: not every step of the delay is known');
     _say(
       '${ok ? 'ok  ' : 'FAIL'} $what: ${b.direct ? 'directly' : 'through the server'}\n'
-      '     sending ${a.stream}\n     receiving ${b.stream}',
+      '     sending ${a.stream}\n     receiving ${b.stream}\n     ${b.lag}',
     );
   }
 

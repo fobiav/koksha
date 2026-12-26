@@ -10,6 +10,7 @@ import '../../contacts/ui/person_avatar.dart';
 import 'call_volume.dart';
 import 'draw_layer.dart';
 import 'remote_surface.dart';
+import 'stream_lag_panel.dart';
 
 /// The picture of a stream or camera without buttons: video with participants'
 /// drawings on top. The same in a separate window and in full screen.
@@ -105,6 +106,7 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
               ? () => remote.ask(target.identity)
               : null,
         ),
+      if (target.screen) lagTool(ref, l),
       if (p != null && !mine)
         AppTileTool.menu(
           icon: AppIcons.voiceChannel,
@@ -163,6 +165,9 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
                       if (controlling) RemoteControlSurface(identity: target.identity, aspect: control.aspect),
                     ],
                   ),
+                  panel: target.screen && ref.watch(lagShownProvider)
+                      ? StreamLagPanel(identity: target.identity)
+                      : null,
                   onDoubleTap: drawing || controlling ? null : close,
                   onMenu: controlling || drawing ? null : menu,
                   tools: tools,

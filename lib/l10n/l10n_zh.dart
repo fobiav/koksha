@@ -5663,4 +5663,72 @@ class L10nZh extends L10n {
 
   @override
   String get rackModuleIsOff => '关';
+
+  @override
+  String get lagShow => '显示延迟在哪里';
+
+  @override
+  String get lagHide => '隐藏延迟';
+
+  @override
+  String get lagTitle => '直播延迟';
+
+  @override
+  String get lagMine => '我的直播';
+
+  @override
+  String get lagEncoding => '压缩';
+
+  @override
+  String get lagQueue => '等待发送';
+
+  @override
+  String get lagWay => '经服务器的路程';
+
+  @override
+  String get lagWayDirect => '直连的路程';
+
+  @override
+  String get lagBuffer => '缓冲';
+
+  @override
+  String get lagDecoding => '解压';
+
+  @override
+  String get lagControl => '控制：从手到画面';
+
+  @override
+  String get lagInput => '命令：网络';
+
+  @override
+  String get lagApps => '命令：两端程序';
+
+  @override
+  String get lagDoing => '对方执行';
+
+  @override
+  String get lagBack => '画面返回';
+
+  @override
+  String get lagInputLost => '丢失的移动';
+
+  @override
+  String get lagPicture => '画面';
+
+  @override
+  String get lagSize => '尺寸';
+
+  @override
+  String get lagSpeed => '速度';
+
+  @override
+  String lagMbps(String speed) {
+    return '$speed Mbit/s';
+  }
+
+  @override
+  String get lagFreezes => '卡顿次数';
+
+  @override
+  String get lagUnknown => '对方是旧版本：看不到对方部分的时间。';
 }

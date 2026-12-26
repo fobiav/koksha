@@ -5899,4 +5899,73 @@ class L10nDe extends L10n {
 
   @override
   String get rackModuleIsOff => 'Aus';
+
+  @override
+  String get lagShow => 'Zeigen, wo die Verzögerung entsteht';
+
+  @override
+  String get lagHide => 'Verzögerung ausblenden';
+
+  @override
+  String get lagTitle => 'Verzögerung der Übertragung';
+
+  @override
+  String get lagMine => 'Meine Übertragung';
+
+  @override
+  String get lagEncoding => 'Komprimieren';
+
+  @override
+  String get lagQueue => 'Warten auf das Senden';
+
+  @override
+  String get lagWay => 'Weg über den Server';
+
+  @override
+  String get lagWayDirect => 'Direkter Weg';
+
+  @override
+  String get lagBuffer => 'Puffer';
+
+  @override
+  String get lagDecoding => 'Entpacken';
+
+  @override
+  String get lagControl => 'Steuerung: von der Hand zum Bild';
+
+  @override
+  String get lagInput => 'Befehl: Netzwerk';
+
+  @override
+  String get lagApps => 'Befehl: beide Programme';
+
+  @override
+  String get lagDoing => 'Ausführung dort';
+
+  @override
+  String get lagBack => 'Bild zurück';
+
+  @override
+  String get lagInputLost => 'Verlorene Bewegungen';
+
+  @override
+  String get lagPicture => 'Bild';
+
+  @override
+  String get lagSize => 'Größe';
+
+  @override
+  String get lagSpeed => 'Tempo';
+
+  @override
+  String lagMbps(String speed) {
+    return '$speed Mbit/s';
+  }
+
+  @override
+  String get lagFreezes => 'Aussetzer';
+
+  @override
+  String get lagUnknown =>
+      'Die andere Seite hat eine ältere Version: Ihr Teil ist unbekannt.';
 }

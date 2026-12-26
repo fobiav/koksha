@@ -83,6 +83,12 @@ pub fn input_journal() -> String {
     input::journal()
 }
 
+/// How long the controller's input waits and is being done here, ms; nothing until some has come.
+#[frb(sync)]
+pub fn input_delay() -> Option<f64> {
+    input::delay()
+}
+
 /// The system cursor over the shared source.
 #[frb(non_opaque)]
 pub struct InputCursor {
