@@ -9,6 +9,7 @@ import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_idle.dart';
 import 'app_round_button.dart';
+import 'app_scroll_row.dart';
 import 'app_theme_spot.dart';
 import 'middle.dart';
 
@@ -362,10 +363,10 @@ class AppStageFocus extends StatelessWidget {
             height: edge ? stripHeight : stripHeight - 8,
             padding: EdgeInsets.only(top: 8, bottom: edge ? 8 : 0),
             child: Center(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+              child: AppScrollRow(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(spacing: 8, children: [for (final s in strip) SizedBox(width: 150, height: 92, child: s)]),
+                gap: 8,
+                children: [for (final s in strip) SizedBox(width: 150, height: 92, child: s)],
               ),
             ),
           ),

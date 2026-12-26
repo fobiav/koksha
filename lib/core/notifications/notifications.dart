@@ -41,7 +41,11 @@ final roomOnScreenProvider = Provider<String?>((ref) {
   return switch (ref.watch(activeWindowProvider)) {
     ChatWindowTarget(:final roomId) => roomId,
     StreamWindowTarget() || PanelWindowTarget() || PopupWindowTarget() => null,
-    null => ref.watch(appActiveProvider) ? ref.watch(selectedRoomProvider) : null,
+    null when ref.watch(appActiveProvider) => switch (ref.watch(selectedRoomProvider)) {
+      final id? when !ref.watch(chatCoveredProvider(id)) => id,
+      _ => null,
+    },
+    null => null,
   };
 });
 

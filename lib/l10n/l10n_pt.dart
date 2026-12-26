@@ -221,6 +221,9 @@ class L10nPt extends L10n {
   String get msgCopy => 'Copiar';
 
   @override
+  String get msgCopySelected => 'Copiar a seleção';
+
+  @override
   String get msgDelete => 'Excluir';
 
   @override
@@ -1695,6 +1698,38 @@ class L10nPt extends L10n {
   String get statusInvisible => 'Invisível';
 
   @override
+  String get statusBusyNote => 'Os outros veem que está ocupado';
+
+  @override
+  String get statusDndNote => 'Não recebe notificações';
+
+  @override
+  String get statusInvisibleNote => 'Os outros veem-no offline';
+
+  @override
+  String statusUntil(String time) {
+    return 'Até $time';
+  }
+
+  @override
+  String get statusFor15Minutes => 'Durante 15 minutos';
+
+  @override
+  String get statusFor1Hour => 'Durante 1 hora';
+
+  @override
+  String get statusFor8Hours => 'Durante 8 horas';
+
+  @override
+  String get statusFor24Hours => 'Durante 24 horas';
+
+  @override
+  String get statusFor3Days => 'Durante 3 dias';
+
+  @override
+  String get statusForever => 'Para sempre';
+
+  @override
   String get statusDescription =>
       '“Não perturbe” desativa as notificações. No modo invisível todos veem você offline e as confirmações de leitura ficam ocultas.';
 
@@ -1903,6 +1938,10 @@ class L10nPt extends L10n {
 
   @override
   String get stickerImporting => 'Adicionando figurinhas';
+
+  @override
+  String get stickerImportPaused =>
+      'O servidor pede uma pausa. Tente mais tarde: os stickers já enviados ficam guardados';
 
   @override
   String stickerImported(int done, int total) {
@@ -2912,6 +2951,15 @@ class L10nPt extends L10n {
   String get voiceChatHide => 'Ocultar conversa';
 
   @override
+  String get callExpand => 'Expandir a chamada';
+
+  @override
+  String get callCollapse => 'Mostrar as mensagens abaixo';
+
+  @override
+  String get callChatShow => 'Mostrar o chat';
+
+  @override
   String membersOnline(int count) {
     return 'Online — $count';
   }
@@ -3345,22 +3393,6 @@ class L10nPt extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       'Outros, até desconhecidos, saberão seu endereço IP, e cada espectador ocupa o envio de quem compartilha.';
-
-  @override
-  String get settingControlCursor => 'Cursor enquanto controlo';
-
-  @override
-  String get settingControlCursorDescription =>
-      'Sobre a tela que você controla. O seu se move sem atraso.';
-
-  @override
-  String get controlCursorMine => 'Só o meu';
-
-  @override
-  String get controlCursorTheirs => 'Só o do outro computador';
-
-  @override
-  String get controlCursorBoth => 'Os dois';
 
   @override
   String get directTitle => 'Caminho';
@@ -5898,12 +5930,6 @@ class L10nPt extends L10n {
 
   @override
   String get rackModuleIsOff => 'Desligado';
-
-  @override
-  String get lagShow => 'Mostrar onde está o atraso';
-
-  @override
-  String get lagHide => 'Ocultar o atraso';
 
   @override
   String get lagTitle => 'Atraso da transmissão';

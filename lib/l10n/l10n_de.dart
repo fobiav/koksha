@@ -222,6 +222,9 @@ class L10nDe extends L10n {
   String get msgCopy => 'Kopieren';
 
   @override
+  String get msgCopySelected => 'Auswahl kopieren';
+
+  @override
   String get msgDelete => 'Löschen';
 
   @override
@@ -1707,6 +1710,38 @@ class L10nDe extends L10n {
   String get statusInvisible => 'Unsichtbar';
 
   @override
+  String get statusBusyNote => 'Andere sehen, dass du beschäftigt bist';
+
+  @override
+  String get statusDndNote => 'Du bekommst keine Benachrichtigungen';
+
+  @override
+  String get statusInvisibleNote => 'Andere sehen dich offline';
+
+  @override
+  String statusUntil(String time) {
+    return 'Bis $time';
+  }
+
+  @override
+  String get statusFor15Minutes => 'Für 15 Minuten';
+
+  @override
+  String get statusFor1Hour => 'Für 1 Stunde';
+
+  @override
+  String get statusFor8Hours => 'Für 8 Stunden';
+
+  @override
+  String get statusFor24Hours => 'Für 24 Stunden';
+
+  @override
+  String get statusFor3Days => 'Für 3 Tage';
+
+  @override
+  String get statusForever => 'Für immer';
+
+  @override
   String get statusDescription =>
       '„Nicht stören“ schaltet Benachrichtigungen aus. Unsichtbar sehen dich alle offline, und Lesebestätigungen sind verborgen.';
 
@@ -1915,6 +1950,10 @@ class L10nDe extends L10n {
 
   @override
   String get stickerImporting => 'Sticker werden hinzugefügt';
+
+  @override
+  String get stickerImportPaused =>
+      'Der Server bittet um eine Pause. Versuche es später: Hochgeladene Sticker bleiben erhalten';
 
   @override
   String stickerImported(int done, int total) {
@@ -2925,6 +2964,15 @@ class L10nDe extends L10n {
   String get voiceChatHide => 'Chat ausblenden';
 
   @override
+  String get callExpand => 'Anruf vergrößern';
+
+  @override
+  String get callCollapse => 'Nachrichten darunter anzeigen';
+
+  @override
+  String get callChatShow => 'Chat anzeigen';
+
+  @override
   String membersOnline(int count) {
     return 'Online — $count';
   }
@@ -3359,22 +3407,6 @@ class L10nDe extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       'Andere, auch Unbekannte, erfahren deine IP-Adresse, und jeder Zuschauer belastet den Upload des Zeigenden.';
-
-  @override
-  String get settingControlCursor => 'Mauszeiger, während ich steuere';
-
-  @override
-  String get settingControlCursorDescription =>
-      'Über dem Bildschirm, den du steuerst. Der eigene bewegt sich ohne Verzögerung.';
-
-  @override
-  String get controlCursorMine => 'Nur meiner';
-
-  @override
-  String get controlCursorTheirs => 'Nur der des anderen Computers';
-
-  @override
-  String get controlCursorBoth => 'Beide';
 
   @override
   String get directTitle => 'Weg';
@@ -5919,12 +5951,6 @@ class L10nDe extends L10n {
 
   @override
   String get rackModuleIsOff => 'Aus';
-
-  @override
-  String get lagShow => 'Zeigen, wo die Verzögerung entsteht';
-
-  @override
-  String get lagHide => 'Verzögerung ausblenden';
 
   @override
   String get lagTitle => 'Verzögerung der Übertragung';

@@ -217,6 +217,9 @@ class L10nZh extends L10n {
   String get msgCopy => '复制';
 
   @override
+  String get msgCopySelected => '复制所选内容';
+
+  @override
   String get msgDelete => '删除';
 
   @override
@@ -1629,6 +1632,38 @@ class L10nZh extends L10n {
   String get statusInvisible => '隐身';
 
   @override
+  String get statusBusyNote => '其他人会看到您正忙';
+
+  @override
+  String get statusDndNote => '您不会收到通知';
+
+  @override
+  String get statusInvisibleNote => '其他人看到您离线';
+
+  @override
+  String statusUntil(String time) {
+    return '直到$time';
+  }
+
+  @override
+  String get statusFor15Minutes => '15 分钟';
+
+  @override
+  String get statusFor1Hour => '1 小时';
+
+  @override
+  String get statusFor8Hours => '8 小时';
+
+  @override
+  String get statusFor24Hours => '24 小时';
+
+  @override
+  String get statusFor3Days => '3 天';
+
+  @override
+  String get statusForever => '永久';
+
+  @override
   String get statusDescription => '“请勿打扰”会关闭通知。隐身时所有人看到你离线，已读回执也会隐藏。';
 
   @override
@@ -1833,6 +1868,9 @@ class L10nZh extends L10n {
 
   @override
   String get stickerImporting => '正在添加贴纸';
+
+  @override
+  String get stickerImportPaused => '服务器要求稍作等待。请稍后重试：已上传的贴纸会保留';
 
   @override
   String stickerImported(int done, int total) {
@@ -2820,6 +2858,15 @@ class L10nZh extends L10n {
   String get voiceChatHide => '隐藏聊天';
 
   @override
+  String get callExpand => '展开通话';
+
+  @override
+  String get callCollapse => '在下方显示消息';
+
+  @override
+  String get callChatShow => '显示聊天';
+
+  @override
   String membersOnline(int count) {
     return '在线 — $count';
   }
@@ -3234,21 +3281,6 @@ class L10nZh extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       '其他人（包括陌生人）会知道你的 IP 地址，每位观众都会占用分享者的上行带宽。';
-
-  @override
-  String get settingControlCursor => '我控制时的光标';
-
-  @override
-  String get settingControlCursorDescription => '显示在你控制的屏幕上。自己的光标没有延迟。';
-
-  @override
-  String get controlCursorMine => '只显示我的';
-
-  @override
-  String get controlCursorTheirs => '只显示对方电脑的';
-
-  @override
-  String get controlCursorBoth => '两个都显示';
 
   @override
   String get directTitle => '路径';
@@ -5682,12 +5714,6 @@ class L10nZh extends L10n {
 
   @override
   String get rackModuleIsOff => '关';
-
-  @override
-  String get lagShow => '显示延迟在哪里';
-
-  @override
-  String get lagHide => '隐藏延迟';
 
   @override
   String get lagTitle => '直播延迟';

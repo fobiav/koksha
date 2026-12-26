@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/calls/calls.dart';
@@ -42,12 +43,17 @@ FakeClient _client() => FakeClient()
   };
 
 void main() {
-  Future<ExtensionsNotifier> open(WidgetTester tester, FakeExtensions core, Widget screen) async {
+  Future<ExtensionsNotifier> open(
+    WidgetTester tester,
+    FakeExtensions core,
+    Widget screen, {
+    List<Override> overrides = const [],
+  }) async {
     final c = await pumpWithClient(
       tester,
       _client(),
       screen,
-      overrides: [extensionsCoreProvider.overrideWithValue(core)],
+      overrides: [extensionsCoreProvider.overrideWithValue(core), ...overrides],
     );
     final ctl = c.read(extensionsProvider.notifier)..start('');
     await tester.pump(const Duration(seconds: 13));
@@ -101,22 +107,33 @@ void main() {
       fakeExtension(name: 'Tuner', permissions: [ExtensionPermission.control]),
       fakeExtension(name: 'Snow'),
     ]);
-    final ctl = await open(tester, core, const SizedBox.shrink());
+    var role = 'controlling';
+    final ctl = await open(
+      tester,
+      core,
+      const SizedBox.shrink(),
+      overrides: [
+        controlReportProvider.overrideWith((_) => {'role': role, 'stats': null}),
+      ],
+    );
     final c = ProviderScope.containerOf(tester.element(find.byType(SizedBox).first));
     core.push('tuner', 'control', {'cursor': 'mine', 'kbps': 5000000, 'size': 'big', 'overlay': true});
     await tester.pump();
     expect(
       c.read(controlTuningProvider),
-      const ControlTuning(cursor: ControlCursor.mine, screen: ScreenTuning(kbps: 30000)),
+      const ControlTuning(cursor: ControlCursor.mine, screen: ScreenTuning(kbps: 30000), overlay: true),
     );
-    expect(c.read(lagShownProvider), isTrue);
-    expect(core.calls.single, 'event tuner control {"role":null,"overlay":true,"stats":null}');
+    role = 'watching';
+    c.invalidate(controlReportProvider);
+    await tester.pump();
+    expect(core.calls.single, 'event tuner control {"role":"watching","stats":null}');
+    core.calls.clear();
     // Turned off: everything is as usual again.
     ctl.enable('tuner', on: false);
     await tester.pump();
-    expect(c.read(controlTuningProvider), const ControlTuning(cursor: ControlCursor.mine));
+    expect(c.read(controlTuningProvider), const ControlTuning());
     core.calls.clear();
-    c.read(lagShownProvider.notifier).toggle();
+    c.invalidate(controlReportProvider);
     await tester.pump();
     expect(core.calls, isEmpty);
   });

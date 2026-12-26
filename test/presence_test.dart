@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/format.dart';
@@ -31,6 +32,32 @@ void main() {
       presenceDot(const PresenceInfo(user: 'a@b', activity: PresenceActivity.online, status: UserStatus.busy)),
       AppPresenceDot.busy,
     );
+  });
+
+  testWidgets('a status chosen for a time ends by itself', (tester) async {
+    final client = FakeClient();
+    final c = await pumpWithClient(tester, client, const SizedBox());
+    c.listen(privacyProvider, (_, _) {});
+    PrivacySettings dnd(Duration left) => PrivacySettings(
+      status: UserStatus.dnd,
+      statusUntil: DateTime.now().add(left).millisecondsSinceEpoch,
+      showOnline: ShowOnlineTo.contacts,
+      showOnlineAllow: const ['a@b'],
+      receipts: false,
+    );
+    await c.read(privacyProvider.notifier).save(dnd(const Duration(hours: 1)));
+    expect(c.read(privacyProvider)!.status, UserStatus.dnd);
+    // It ended while the app was closed: another device has not told the server either.
+    client
+      ..privacySettings = dnd(const Duration(minutes: -5))
+      ..push(const ClientUpdate(kind: UpdateKind.privacy, users: []));
+    await tester.pump();
+    await tester.pump();
+    expect(c.read(privacyProvider)!.status, UserStatus.online);
+    await tester.pump(const Duration(milliseconds: 1));
+    final p = client.privacySettings;
+    expect((p.status, p.statusUntil), (UserStatus.online, null));
+    expect((p.showOnline, p.showOnlineAllow.single, p.receipts), (ShowOnlineTo.contacts, 'a@b', false));
   });
 
   testWidgets('an hour without actions is "sleeping", an action is online again', (tester) async {

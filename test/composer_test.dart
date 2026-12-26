@@ -395,6 +395,23 @@ void main() {
     });
   });
 
+  testWidgets('recent emoji are the first ones and are kept with the account', (tester) async {
+    final client = _client()..prefs['recent_emoji'] = '["🦊","🐙"]';
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Friends').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Emoji and stickers').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Recent'), findsOneWidget);
+    await tester.tap(find.text('🐙').first);
+    await tester.pumpAndSettle();
+    expect(client.prefs['recent_emoji'], '["🐙","🦊"]');
+    // Nothing moves under the mouse while the panel is open.
+    double left(String emoji) =>
+        tester.getCenter(find.descendant(of: find.byType(AppEmojiPicker), matching: find.text(emoji)).first).dx;
+    expect(left('🦊'), lessThan(left('🐙')));
+  });
+
   testWidgets('recent stickers are kept with the account', (tester) async {
     final client = _client();
     final c = await pumpWithClient(tester, client, const HomeScreen());

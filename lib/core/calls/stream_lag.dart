@@ -343,17 +343,6 @@ final streamLagProvider = StreamProvider.autoDispose.family<StreamLag?, String>(
   });
 });
 
-/// Whether the delay is shown over the large stream.
-class LagShown extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void toggle() => state = !state;
-  void show(bool on) => state = on;
-}
-
-final lagShownProvider = NotifierProvider<LagShown, bool>(LagShown.new);
-
 /// While I control someone's screen, the delay goes to the journal: the first question when the
 /// mouse is late. Lives as long as the app runs.
 final controlLagJournalProvider = Provider<void>((ref) {

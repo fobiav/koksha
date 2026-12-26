@@ -64,6 +64,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 
 - A message first goes to the `pending` queue (it is seen at once), then it is encrypted and sent with a `txn_id`. After a reconnection the queue is sent again and the server does not create a duplicate.
 - An event that came without its key is kept with its `session_id` and decrypted when the key arrives over Olm or from the key backup.
+- A window that is not in front is looked after by `shown_check.dart`: a second after a change of the open chat it makes sure that the change has been read and drawn, and writes to the log what was not.
 - The local database is `<data folder>/accounts/<address hash>/<device>.db`. Its encryption key is derived from the device key, which is kept in the protected storage of the system. Logging out deletes the database.
 
 ## Calls
@@ -84,7 +85,8 @@ The interface knows nothing about encryption and network. It reads ready data fr
 
 - The voice from a chosen place (Windows): WebRTC has one channel for a microphone, so `rust/src/stereo.rs` makes a second track with two (`mic/place.rs` puts the voice on its place) and the usual one is silent meanwhile. `lib/core/calls/stereo_voice.dart` is the only file that uses the insides of the media libraries. **Nothing is fed into that track while the microphone is off**: the engine stops it before it turns the microphone off and starts it after. Check with `KOKSHA_SMOKE_EARS`.
 - Windows lowers other programs for "communications" devices; the app opens its sound in the usual role (`windows/runner/webrtc_audio.cpp`), so games and music stay as loud.
-- Remote control (`rust/src/input/`) types and clicks with `SendInput`, as a mouse and a keyboard would. The input goes from core to core over a connection of its own (`line.rs`), past the interface; without a direct way, as messages of the call. The controller sees one cursor, their own, unless `controlCursorSetting` says otherwise; how it looks, how the picture is sent meanwhile and what is told about the delay is `lib/core/calls/control_tuning.dart`, whose knobs an extension with the right `control` turns.
+- A call stands above the messages of its chat, or takes the whole place as in a voice channel (`call_chat.dart`). While the chat is covered, its new messages are not read and are told about.
+- Remote control (`rust/src/input/`) types and clicks with `SendInput`, as a mouse and a keyboard would. The input goes from core to core over a connection of its own (`line.rs`), past the interface; without a direct way, as messages of the call. The controller sees one cursor, the one of the other computer. The own one instead of it, how it looks, how the picture is sent meanwhile and the numbers of the delay are `lib/core/calls/control_tuning.dart`: only an extension with the right `control` turns these knobs, the app itself has no settings for them.
 
 ## The feel
 

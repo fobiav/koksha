@@ -24,6 +24,7 @@ import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
+import 'package:koksha/ui/kit/app_side_menu.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/app_video_tile.dart';
 import 'package:koksha/ui/kit/kit.dart'
@@ -442,6 +443,15 @@ void main() {
     await tap(find.text(_t('Close')));
     await tap(find.byTooltip(_t('Menu')));
     await shoot(tester, 'menu');
+    await tap(find.byType(AppStatusButton));
+    final over = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await over.addPointer(location: tester.getCenter(find.text(_t('Do not disturb'))));
+    await over.moveTo(tester.getCenter(find.text(_t('Do not disturb'))) + const Offset(1, 0));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'status');
+    await tap(find.text(_t('For 1 hour')));
+    await shoot(tester, 'statusset');
+    await over.removePointer();
     await tap(find.byTooltip(_t('Close menu')));
     await tap(find.text('Friends'));
     await shoot(tester, 'group');
@@ -645,10 +655,6 @@ void main() {
     engine.changesForTest();
     await tester.pumpAndSettle();
     await shoot(tester, 'twostreams');
-    // Where the delay comes from.
-    await tap(find.byTooltip(_t('Show where the delay is')).last);
-    await shoot(tester, 'lag');
-    await tap(find.byTooltip(_t('Hide the delay')).last);
     await tap(find.byTooltip(_t('Side by side')));
     await shoot(tester, 'sidebyside');
     await tap(find.byType(AppVideoTile).last);
@@ -678,6 +684,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await shoot(tester, 'chatcallmin');
     tester.view.physicalSize = const Size(1280, 800);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip(_t('Expand the call')));
+    await tester.pump(const Duration(seconds: 1));
+    await shoot(tester, 'chatcallwide');
+    await tester.tap(find.byTooltip(_t('Show the chat')));
+    await tester.pump(const Duration(seconds: 1));
+    await shoot(tester, 'chatcallwidechat');
+    await tester.tap(find.byTooltip(_t('Show the messages below')));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byTooltip(_t('Open the whiteboard')));
     await tester.pump(const Duration(seconds: 1));
@@ -727,6 +741,11 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tap(find.byTooltip(_t('Menu')));
     await shoot(tester, 'phonemenu');
+    await tap(find.byType(AppStatusButton));
+    await shoot(tester, 'phonestatus');
+    await tap(find.text(_t('Do not disturb')).last);
+    await shoot(tester, 'phonestatustime');
+    await tap(find.text(_t('Forever')));
     await tap(find.text(_t('Settings')));
     await shoot(tester, 'phonesettings');
     await tap(find.byTooltip(_t('Close')));

@@ -222,6 +222,9 @@ class L10nRu extends L10n {
   String get msgCopy => 'Копировать';
 
   @override
+  String get msgCopySelected => 'Копировать выделенное';
+
+  @override
   String get msgDelete => 'Удалить';
 
   @override
@@ -1691,6 +1694,38 @@ class L10nRu extends L10n {
   String get statusInvisible => 'Невидимка';
 
   @override
+  String get statusBusyNote => 'Другие видят, что вы заняты';
+
+  @override
+  String get statusDndNote => 'Вы не получаете уведомления';
+
+  @override
+  String get statusInvisibleNote => 'Другие видят вас не в сети';
+
+  @override
+  String statusUntil(String time) {
+    return 'До $time';
+  }
+
+  @override
+  String get statusFor15Minutes => 'На 15 минут';
+
+  @override
+  String get statusFor1Hour => 'На 1 час';
+
+  @override
+  String get statusFor8Hours => 'На 8 часов';
+
+  @override
+  String get statusFor24Hours => 'На 24 часа';
+
+  @override
+  String get statusFor3Days => 'На 3 дня';
+
+  @override
+  String get statusForever => 'Навсегда';
+
+  @override
   String get statusDescription =>
       '«Не беспокоить» выключает уведомления. Невидимку все видят не в сети, и отметки о прочтении не видны.';
 
@@ -1898,6 +1933,10 @@ class L10nRu extends L10n {
 
   @override
   String get stickerImporting => 'Добавляю стикеры';
+
+  @override
+  String get stickerImportPaused =>
+      'Сервер просит сделать перерыв. Повторите позже: загруженные стикеры не потеряются';
 
   @override
   String stickerImported(int done, int total) {
@@ -2906,6 +2945,15 @@ class L10nRu extends L10n {
   String get voiceChatHide => 'Скрыть чат';
 
   @override
+  String get callExpand => 'Развернуть звонок';
+
+  @override
+  String get callCollapse => 'Вернуть сообщения вниз';
+
+  @override
+  String get callChatShow => 'Показать чат';
+
+  @override
   String membersOnline(int count) {
     return 'В сети — $count';
   }
@@ -3334,22 +3382,6 @@ class L10nRu extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       'Другие, даже незнакомые, узнают ваш IP-адрес, а каждый зритель нагружает интернет показывающего.';
-
-  @override
-  String get settingControlCursor => 'Курсор, когда я управляю';
-
-  @override
-  String get settingControlCursorDescription =>
-      'Поверх экрана, которым вы управляете. Свой движется без задержки.';
-
-  @override
-  String get controlCursorMine => 'Только мой';
-
-  @override
-  String get controlCursorTheirs => 'Только того компьютера';
-
-  @override
-  String get controlCursorBoth => 'Оба';
 
   @override
   String get directTitle => 'Путь';
@@ -5878,12 +5910,6 @@ class L10nRu extends L10n {
 
   @override
   String get rackModuleIsOff => 'Выкл.';
-
-  @override
-  String get lagShow => 'Показать, где задержка';
-
-  @override
-  String get lagHide => 'Скрыть задержку';
 
   @override
   String get lagTitle => 'Задержка трансляции';

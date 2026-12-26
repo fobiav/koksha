@@ -15429,13 +15429,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PrivacySettings dco_decode_privacy_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return PrivacySettings(
       status: dco_decode_user_status(arr[0]),
-      showOnline: dco_decode_show_online_to(arr[1]),
-      showOnlineAllow: dco_decode_list_String(arr[2]),
-      receipts: dco_decode_bool(arr[3]),
+      statusUntil: dco_decode_opt_box_autoadd_i_64(arr[1]),
+      showOnline: dco_decode_show_online_to(arr[2]),
+      showOnlineAllow: dco_decode_list_String(arr[3]),
+      receipts: dco_decode_bool(arr[4]),
     );
   }
 
@@ -19286,11 +19287,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PrivacySettings sse_decode_privacy_settings(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_status = sse_decode_user_status(deserializer);
+    var var_statusUntil = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_showOnline = sse_decode_show_online_to(deserializer);
     var var_showOnlineAllow = sse_decode_list_String(deserializer);
     var var_receipts = sse_decode_bool(deserializer);
     return PrivacySettings(
       status: var_status,
+      statusUntil: var_statusUntil,
       showOnline: var_showOnline,
       showOnlineAllow: var_showOnlineAllow,
       receipts: var_receipts,
@@ -23052,6 +23055,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_user_status(self.status, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.statusUntil, serializer);
     sse_encode_show_online_to(self.showOnline, serializer);
     sse_encode_list_String(self.showOnlineAllow, serializer);
     sse_encode_bool(self.receipts, serializer);

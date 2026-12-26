@@ -48,7 +48,7 @@ class _StreamWindowState extends ConsumerState<StreamWindow> {
               fit: StackFit.expand,
               children: [
                 StreamPicture(target: target),
-                if (target.screen && ref.watch(lagShownProvider))
+                if (target.screen && ref.watch(controlTuningProvider.select((t) => t.overlay)))
                   Positioned(
                     left: t.space.s,
                     top: t.space.s,
@@ -102,13 +102,6 @@ class _StreamWindowState extends ConsumerState<StreamWindow> {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 4,
                         children: [
-                          if (target.screen)
-                            AppIconButton(
-                              icon: AppIcons.connection,
-                              tooltip: ref.watch(lagShownProvider) ? l.lagHide : l.lagShow,
-                              active: ref.watch(lagShownProvider),
-                              onPressed: ref.read(lagShownProvider.notifier).toggle,
-                            ),
                           AppIconButton(
                             icon: AppIcons.pin,
                             tooltip: open.onTop ? l.windowOnTopOff : l.windowOnTop,

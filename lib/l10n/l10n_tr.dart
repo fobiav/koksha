@@ -221,6 +221,9 @@ class L10nTr extends L10n {
   String get msgCopy => 'Kopyala';
 
   @override
+  String get msgCopySelected => 'Seçileni kopyala';
+
+  @override
   String get msgDelete => 'Sil';
 
   @override
@@ -1689,6 +1692,38 @@ class L10nTr extends L10n {
   String get statusInvisible => 'Görünmez';
 
   @override
+  String get statusBusyNote => 'Başkaları meşgul olduğunuzu görür';
+
+  @override
+  String get statusDndNote => 'Bildirim almazsınız';
+
+  @override
+  String get statusInvisibleNote => 'Başkaları sizi çevrimdışı görür';
+
+  @override
+  String statusUntil(String time) {
+    return '$time tarihine kadar';
+  }
+
+  @override
+  String get statusFor15Minutes => '15 dakika';
+
+  @override
+  String get statusFor1Hour => '1 saat';
+
+  @override
+  String get statusFor8Hours => '8 saat';
+
+  @override
+  String get statusFor24Hours => '24 saat';
+
+  @override
+  String get statusFor3Days => '3 gün';
+
+  @override
+  String get statusForever => 'Süresiz';
+
+  @override
   String get statusDescription =>
       '“Rahatsız etmeyin” bildirimleri kapatır. Görünmezken herkes seni çevrimdışı görür ve okundu bilgisi gizlenir.';
 
@@ -1897,6 +1932,10 @@ class L10nTr extends L10n {
 
   @override
   String get stickerImporting => 'Çıkartmalar ekleniyor';
+
+  @override
+  String get stickerImportPaused =>
+      'Sunucu ara verilmesini istiyor. Sonra yeniden deneyin: yüklenen çıkartmalar korunur';
 
   @override
   String stickerImported(int done, int total) {
@@ -2904,6 +2943,15 @@ class L10nTr extends L10n {
   String get voiceChatHide => 'Sohbeti gizle';
 
   @override
+  String get callExpand => 'Aramayı genişlet';
+
+  @override
+  String get callCollapse => 'Mesajları altta göster';
+
+  @override
+  String get callChatShow => 'Sohbeti göster';
+
+  @override
   String membersOnline(int count) {
     return 'Çevrimiçi — $count';
   }
@@ -3332,22 +3380,6 @@ class L10nTr extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       'Tanımadıklarınız dahil diğerleri IP adresinizi öğrenir ve her izleyici paylaşanın yükleme hızını kullanır.';
-
-  @override
-  String get settingControlCursor => 'Ben denetlerken imleç';
-
-  @override
-  String get settingControlCursorDescription =>
-      'Denetlediğiniz ekranın üzerinde. Kendi imleciniz gecikmeden hareket eder.';
-
-  @override
-  String get controlCursorMine => 'Yalnızca benimki';
-
-  @override
-  String get controlCursorTheirs => 'Yalnızca o bilgisayarınki';
-
-  @override
-  String get controlCursorBoth => 'İkisi de';
 
   @override
   String get directTitle => 'Yol';
@@ -5871,12 +5903,6 @@ class L10nTr extends L10n {
 
   @override
   String get rackModuleIsOff => 'Kapalı';
-
-  @override
-  String get lagShow => 'Gecikmenin yerini göster';
-
-  @override
-  String get lagHide => 'Gecikmeyi gizle';
 
   @override
   String get lagTitle => 'Yayın gecikmesi';

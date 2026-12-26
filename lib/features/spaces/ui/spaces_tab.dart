@@ -10,7 +10,6 @@ import '../../calls/ui/call_actions.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
 import '../../contacts/ui/person_menu.dart';
-import '../state/members_panel.dart';
 import '../state/spaces_state.dart';
 import 'proposals.dart';
 import 'space_dialogs.dart';

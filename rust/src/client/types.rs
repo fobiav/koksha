@@ -632,6 +632,8 @@ pub enum ShowOnlineTo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrivacySettings {
     pub status: UserStatus,
+    /// Until when the status is set, Unix ms; then it is [`UserStatus::Online`] again.
+    pub status_until: Option<i64>,
     pub show_online: ShowOnlineTo,
     /// To whom to show always.
     pub show_online_allow: Vec<String>,
@@ -643,6 +645,7 @@ impl Default for PrivacySettings {
     fn default() -> Self {
         Self {
             status: UserStatus::Online,
+            status_until: None,
             show_online: ShowOnlineTo::All,
             show_online_allow: Vec::new(),
             receipts: true,

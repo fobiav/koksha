@@ -18285,11 +18285,13 @@ impl SseDecode for crate::client::types::PrivacySettings {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_status = <crate::client::types::UserStatus>::sse_decode(deserializer);
+        let mut var_statusUntil = <Option<i64>>::sse_decode(deserializer);
         let mut var_showOnline = <crate::client::types::ShowOnlineTo>::sse_decode(deserializer);
         let mut var_showOnlineAllow = <Vec<String>>::sse_decode(deserializer);
         let mut var_receipts = <bool>::sse_decode(deserializer);
         return crate::client::types::PrivacySettings {
             status: var_status,
+            status_until: var_statusUntil,
             show_online: var_showOnline,
             show_online_allow: var_showOnlineAllow,
             receipts: var_receipts,
@@ -22253,6 +22255,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::PrivacySettings {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.status.into_into_dart().into_dart(),
+            self.status_until.into_into_dart().into_dart(),
             self.show_online.into_into_dart().into_dart(),
             self.show_online_allow.into_into_dart().into_dart(),
             self.receipts.into_into_dart().into_dart(),
@@ -25845,6 +25848,7 @@ impl SseEncode for crate::client::types::PrivacySettings {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::client::types::UserStatus>::sse_encode(self.status, serializer);
+        <Option<i64>>::sse_encode(self.status_until, serializer);
         <crate::client::types::ShowOnlineTo>::sse_encode(self.show_online, serializer);
         <Vec<String>>::sse_encode(self.show_online_allow, serializer);
         <bool>::sse_encode(self.receipts, serializer);

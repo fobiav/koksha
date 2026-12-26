@@ -877,6 +877,9 @@ class PresenceInfo {
 /// Own visibility settings (open fields of `prefs`).
 class PrivacySettings {
   final UserStatus status;
+
+  /// Until when the status is set, Unix ms; then it is [`UserStatus::Online`] again.
+  final PlatformInt64? statusUntil;
   final ShowOnlineTo showOnline;
 
   /// To whom to show always.
@@ -887,6 +890,7 @@ class PrivacySettings {
 
   const PrivacySettings({
     required this.status,
+    this.statusUntil,
     required this.showOnline,
     required this.showOnlineAllow,
     required this.receipts,
@@ -895,6 +899,7 @@ class PrivacySettings {
   @override
   int get hashCode =>
       status.hashCode ^
+      statusUntil.hashCode ^
       showOnline.hashCode ^
       showOnlineAllow.hashCode ^
       receipts.hashCode;
@@ -905,6 +910,7 @@ class PrivacySettings {
       other is PrivacySettings &&
           runtimeType == other.runtimeType &&
           status == other.status &&
+          statusUntil == other.statusUntil &&
           showOnline == other.showOnline &&
           showOnlineAllow == other.showOnlineAllow &&
           receipts == other.receipts;

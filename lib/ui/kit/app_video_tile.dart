@@ -127,7 +127,8 @@ class _AppVideoTileState extends State<AppVideoTile> {
     final w = widget;
     final radius = w.edge ? BorderRadius.zero : BorderRadius.circular(t.radii.l);
     final shown = AppIdle.shownOf(context);
-    final hover = _hover && shown;
+    // Over the buttons of the stage the mouse is still at its large picture.
+    final hover = (w.edge ? AppIdle.insideOf(context) ?? _hover : _hover) && shown;
     final gap = w.small ? 4.0 : 8.0;
     final tile = Container(
       decoration: BoxDecoration(color: w.video == null ? c.stageTile : const Color(0xFF000000), borderRadius: radius),

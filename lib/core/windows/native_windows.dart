@@ -36,11 +36,12 @@ class FlutterWindowBackend implements WindowBackend {
 
   @override
   NativeWindow open(WindowOptions options, void Function() onClosed) {
+    final delegate = _Delegate();
     final controller = fw.WindowController(
       size: options.size,
       constraints: BoxConstraints(minWidth: options.minimum.width, minHeight: options.minimum.height),
       title: options.title,
-      delegate: _Delegate(onClosed),
+      delegate: delegate,
     );
     final native = nativeWindowOf(controller);
     if (native != null) {
@@ -65,7 +66,9 @@ class FlutterWindowBackend implements WindowBackend {
       controller,
       options.frameless || native == null || !isWindows ? null : _Frame(native),
       edge: options.clear ? 0 : 20,
+      onClosed: onClosed,
     );
+    delegate.window = window;
     // After everything above that waits for its turn: the window has its frame and size.
     Timer.run(window._settled.complete);
     return window;
@@ -117,19 +120,23 @@ void _toCorner(wm.Window w, Size size, {required double edge}) {
 }
 
 class _Delegate with fw.WindowControllerDelegate {
-  _Delegate(this.onClosed);
-
-  final void Function() onClosed;
+  late final _FlutterWindow window;
 
   @override
-  void onWindowDestroyed() => onClosed();
+  void onWindowCloseRequested(fw.WindowController controller) => window.close();
+
+  @override
+  void onWindowDestroyed() => window._gone();
 }
 
 class _FlutterWindow implements NativeWindow {
-  _FlutterWindow(this._c, this.frame, {required this.edge});
+  _FlutterWindow(this._c, this.frame, {required this.edge, required this.onClosed});
 
   final fw.WindowController _c;
+  final void Function() onClosed;
   final _settled = Completer<void>();
+  bool _closed = false;
+  bool _dragging = false;
 
   /// Between the window in the corner and the edges of the screen.
   final double edge;
@@ -155,11 +162,25 @@ class _FlutterWindow implements NativeWindow {
 
   @override
   void close() {
-    frame?.dispose();
+    if (_closed) return;
     // How a window closes is not shown: without its content it is a white box.
     final w = _c.isDestroyed || !isWindows ? null : nativeWindowOf(_c);
     if (w != null) cloakWindow(window: _handle(w));
-    _c.destroy();
+    _gone();
+    if (!_dragging) _destroyLater();
+  }
+
+  /// A window closes from a press on it, and the engine is still busy with that press: it goes on with
+  /// the window after everything here has returned. Destroyed before that, it takes the program with it.
+  void _destroyLater() => Timer.run(() {
+    if (!_c.isDestroyed) _c.destroy();
+  });
+
+  void _gone() {
+    if (_closed) return;
+    _closed = true;
+    frame?.dispose();
+    onClosed();
   }
 
   @override
@@ -195,7 +216,14 @@ class _FlutterWindow implements NativeWindow {
   }
 
   @override
-  void startDragging() => nativeWindowOf(_c)?.startDragging();
+  void startDragging() {
+    if (_c.isDestroyed || _dragging) return;
+    // On Windows it returns when the window is let go, and timers run meanwhile: inside of the press.
+    _dragging = true;
+    nativeWindowOf(_c)?.startDragging();
+    _dragging = false;
+    if (_closed) _destroyLater();
+  }
 
   @override
   Widget view(Widget child) => fw.Window(key: ObjectKey(_c), controller: _c, child: child);

@@ -43,6 +43,22 @@ Color presenceColor(AppPresenceDot p, AppColors c) => switch (p) {
   AppPresenceDot.offline => c.textFaint,
 };
 
+/// The dot of a status by itself: in a button, a menu.
+class AppDot extends StatelessWidget {
+  const AppDot(this.dot, {super.key, this.size = 10});
+
+  final AppPresenceDot dot;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: presenceColor(dot, context.tokens.colors), shape: BoxShape.circle),
+    ),
+  );
+}
+
 /// A circle with a picture or, without one, the first letter of the name. The
 /// colour is constant for one `seed` (address) and adapts to the theme.
 /// `presence` is the "online" dot in the corner.

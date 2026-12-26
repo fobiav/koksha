@@ -221,6 +221,9 @@ class L10nEn extends L10n {
   String get msgCopy => 'Copy';
 
   @override
+  String get msgCopySelected => 'Copy selected text';
+
+  @override
   String get msgDelete => 'Delete';
 
   @override
@@ -1689,6 +1692,38 @@ class L10nEn extends L10n {
   String get statusInvisible => 'Invisible';
 
   @override
+  String get statusBusyNote => 'Others see that you are busy';
+
+  @override
+  String get statusDndNote => 'You get no notifications';
+
+  @override
+  String get statusInvisibleNote => 'Others see you offline';
+
+  @override
+  String statusUntil(String time) {
+    return 'Until $time';
+  }
+
+  @override
+  String get statusFor15Minutes => 'For 15 minutes';
+
+  @override
+  String get statusFor1Hour => 'For 1 hour';
+
+  @override
+  String get statusFor8Hours => 'For 8 hours';
+
+  @override
+  String get statusFor24Hours => 'For 24 hours';
+
+  @override
+  String get statusFor3Days => 'For 3 days';
+
+  @override
+  String get statusForever => 'Forever';
+
+  @override
   String get statusDescription =>
       '“Do not disturb” turns notifications off. When invisible, everyone sees you offline and read receipts are hidden.';
 
@@ -1896,6 +1931,10 @@ class L10nEn extends L10n {
 
   @override
   String get stickerImporting => 'Adding stickers';
+
+  @override
+  String get stickerImportPaused =>
+      'The server asks for a break. Try again later: the stickers already uploaded are kept';
 
   @override
   String stickerImported(int done, int total) {
@@ -2905,6 +2944,15 @@ class L10nEn extends L10n {
   String get voiceChatHide => 'Hide chat';
 
   @override
+  String get callExpand => 'Expand the call';
+
+  @override
+  String get callCollapse => 'Show the messages below';
+
+  @override
+  String get callChatShow => 'Show the chat';
+
+  @override
   String membersOnline(int count) {
     return 'Online — $count';
   }
@@ -3332,22 +3380,6 @@ class L10nEn extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       'Others, even strangers, will learn your IP address, and each viewer adds to the sharer\'s upload.';
-
-  @override
-  String get settingControlCursor => 'Cursor while I control';
-
-  @override
-  String get settingControlCursorDescription =>
-      'Over a screen that you control. Your own moves without delay.';
-
-  @override
-  String get controlCursorMine => 'Only mine';
-
-  @override
-  String get controlCursorTheirs => 'Only of that computer';
-
-  @override
-  String get controlCursorBoth => 'Both';
 
   @override
   String get directTitle => 'Path';
@@ -5877,12 +5909,6 @@ class L10nEn extends L10n {
 
   @override
   String get rackModuleIsOff => 'Off';
-
-  @override
-  String get lagShow => 'Show where the delay is';
-
-  @override
-  String get lagHide => 'Hide the delay';
 
   @override
   String get lagTitle => 'Delay of the stream';

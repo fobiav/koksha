@@ -21,6 +21,7 @@ use super::types::{PresenceActivity, PresenceInfo, PrivacySettings, ShowOnlineTo
 use super::{Client, ClientUpdate, UpdateKind};
 use crate::error::CoreResult;
 use crate::net::Method;
+use crate::store::now_ms;
 
 impl From<Status> for UserStatus {
     fn from(s: Status) -> Self {
@@ -73,6 +74,7 @@ pub(super) fn privacy_from(prefs: &Value) -> PrivacySettings {
             .and_then(Status::parse)
             .unwrap_or_default()
             .into(),
+        status_until: prefs.get("status_until").and_then(Value::as_i64),
         show_online: match text("show_online").and_then(ShowOnline::parse) {
             Some(ShowOnline::Contacts) => ShowOnlineTo::Contacts,
             Some(ShowOnline::None) => ShowOnlineTo::Nobody,
@@ -250,6 +252,10 @@ impl Client {
             "status".into(),
             Status::from(p.status).as_str().to_owned().into(),
         );
+        match p.status_until {
+            Some(until) => all.insert("status_until".into(), until.into()),
+            None => all.remove("status_until"),
+        };
         all.insert("show_online".into(), show_str(p.show_online).into());
         all.insert(
             "show_online_allow".into(),
@@ -272,7 +278,8 @@ impl Client {
 
     /// "Do not disturb": notifications are not shown.
     pub(super) fn do_not_disturb(&self) -> bool {
-        self.privacy().status == UserStatus::Dnd
+        let p = self.privacy();
+        p.status == UserStatus::Dnd && p.status_until.is_none_or(|t| t > now_ms())
     }
 }
 
@@ -284,12 +291,15 @@ mod tests {
     fn privacy_defaults_and_values() {
         let p = privacy_from(&serde_json::json!({"discoverable": true}));
         assert_eq!(p.status, UserStatus::Online);
+        assert_eq!(p.status_until, None);
         assert_eq!(p.show_online, ShowOnlineTo::All);
         assert!(p.receipts);
         let p = privacy_from(&serde_json::json!({
-            "status": "dnd", "show_online": "none", "show_online_allow": ["a@b"], "receipts": false
+            "status": "dnd", "show_online": "none", "show_online_allow": ["a@b"], "receipts": false,
+            "status_until": 1_800_000_000_000_i64
         }));
         assert_eq!(p.status, UserStatus::Dnd);
+        assert_eq!(p.status_until, Some(1_800_000_000_000));
         assert_eq!(p.show_online, ShowOnlineTo::Nobody);
         assert_eq!(p.show_online_allow, vec!["a@b".to_owned()]);
         assert!(!p.receipts);

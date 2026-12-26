@@ -487,8 +487,8 @@ fn official_extensions_work() {
     let ring = b.next("control");
     assert_eq!(
         (&ring["shape"], &ring["cursor"]),
-        (&json!("ring"), &Value::Null),
-        "which one is seen is a matter of the settings"
+        (&json!("ring"), &json!("theirs")),
+        "only the one of the other computer unless it is changed"
     );
     let window = b.next("window");
     b.ext.ui(
@@ -511,7 +511,8 @@ fn official_extensions_work() {
         json!([40]),
     );
     b.next("control");
-    let delay = |ms: f64| json!({ "role": "controlling", "overlay": false, "stats": { "total": ms - 10.0, "control": ms } });
+    let delay =
+        |ms: f64| json!({ "role": "controlling", "stats": { "total": ms - 10.0, "control": ms } });
     let feed = |b: &Bench, ms: f64, seconds: usize| {
         for _ in 0..seconds {
             b.ext.event(control, "control", delay(ms));
@@ -532,7 +533,7 @@ fn official_extensions_work() {
     assert_eq!(speeds, [8000, 6000, 4000, 2000, 20000].map(|v| json!(v)));
     b.ext.event(control, "control", json!({ "role": null }));
     // The numbers open by themselves when there are some.
-    let numbers = json!({ "role": "controlling", "overlay": false, "stats": {
+    let numbers = json!({ "role": "controlling", "stats": {
         "encoding": 4.0, "way": 9.5, "buffer": 12.0, "decoding": 2.0, "total": 27.5, "whole": true,
         "direct": true, "line": true, "input": 11.0, "doing": 0.4, "control": 38.9, "inputLost": 0.0,
         "width": 1440, "height": 810, "fps": 59.6, "codec": "H.264", "kbps": 7400, "loss": 0.1,

@@ -233,7 +233,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       onPressed: () => setState(() => _layout = _Layout.sideBySide),
     );
     AppTileTool gridTool() => AppTileTool(
-      icon: AppIcons.shrink,
+      icon: AppIcons.tiles,
       tooltip: l.callToGrid,
       onPressed: () => setState(() => _layout = _Layout.grid),
     );
@@ -266,8 +266,6 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 ? () => remote.ask(ctlTarget)
                 : null,
           ),
-        if (controllingHere && large) ?cursorTool(context, ref, l),
-        if (large && x.screen) lagTool(ref, l),
         if (!p.local)
           AppTileTool.menu(
             icon: AppIcons.voiceChannel,
@@ -401,7 +399,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             : p.local
             ? l.screenSoundOnlyMine
             : l.screenSoundOnlyOf,
-        panel: x.screen && !unwatched && focus?.key == x.key && ref.watch(lagShownProvider)
+        panel:
+            x.screen && !unwatched && focus?.key == x.key && ref.watch(controlTuningProvider.select((t) => t.overlay))
             ? StreamLagPanel(identity: p.identity)
             : null,
         quality: x.screen ? null : linkQualityLevel(p.quality),

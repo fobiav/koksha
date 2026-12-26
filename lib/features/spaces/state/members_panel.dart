@@ -61,14 +61,3 @@ final membersWidthProvider = NotifierProvider<LayoutSize, double>(
 
 /// Whether the window is wide enough for the strip next to the chat.
 bool membersRoomy(BuildContext context) => MediaQuery.sizeOf(context).width >= 760;
-
-/// Whether the voice channel chat is open next to the call stage.
-class VoiceChat extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void toggle() => state = !state;
-  void show() => state = true;
-}
-
-final voiceChatProvider = NotifierProvider<VoiceChat, bool>(VoiceChat.new);

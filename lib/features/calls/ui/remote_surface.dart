@@ -6,29 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
-import '../../../core/settings/settings_registry.dart';
-import '../../../core/settings/settings_store.dart';
-import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import 'draw_layer.dart';
-
-/// The button beside the one that ends control: whose cursor is seen. `null` while an extension has
-/// chosen it.
-AppTileTool? cursorTool(BuildContext context, WidgetRef ref, L10n l) {
-  final now = ref.watch(controlTuningProvider).cursor;
-  if (ref.read(controlTuningProvider.notifier).cursorTaken) return null;
-  final setting = controlCursorSetting;
-  return AppTileTool.menu(
-    icon: AppIcons.cursor,
-    tooltip: setting.title(l),
-    onMenu: (at) async {
-      final chosen = await showAppMenu<ControlCursor>(context, at, [
-        for (final o in setting.options) AppMenuItem(o.value, o.label(l), selected: o.value == now),
-      ]);
-      if (chosen != null && context.mounted) ref.read(settingsProvider.notifier).set(setting, chosen);
-    },
-  );
-}
 
 /// A transparent layer over someone's stream that I control: mouse and keyboard
 /// go to the sharer. Coordinates are fractions of the stream picture (fitted

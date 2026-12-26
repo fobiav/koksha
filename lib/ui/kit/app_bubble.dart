@@ -255,7 +255,19 @@ class _AppRichTextState extends State<AppRichText> {
           ? null
           : (sel, _) => widget.onSelectionChanged!(sel.isCollapsed ? '' : sel.textInside(_plain)),
     );
-    return MetaData(metaData: AppDragZone.text, child: text);
+    return MetaData(
+      metaData: AppDragZone.text,
+      child: RawGestureDetector(
+        // The menu is about what is selected: the right button must not take the selection off.
+        gestures: {
+          EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+            () => EagerGestureRecognizer(allowedButtonsFilter: (buttons) => buttons == kSecondaryButton),
+            (_) {},
+          ),
+        },
+        child: text,
+      ),
+    );
   }
 }
 

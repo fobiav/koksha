@@ -47,6 +47,11 @@ async fn patiently<T, F: Future<Output = CoreResult<T>>>(ask: impl Fn() -> F) ->
     ask().await
 }
 
+/// Where the uploaded stickers of an import that failed are kept.
+fn unfinished(name: &str) -> String {
+    format!("sticker.telegram.unfinished.{name}")
+}
+
 /// By what the same sticker is recognised later.
 fn identity(s: &TelegramSticker) -> &str {
     // Servers before 0.1.7 do not send the constant one.
@@ -157,20 +162,51 @@ impl Client {
             });
         };
         tell(0);
-        let (set_ref, name_ref) = (&set, &name);
-        let mut coming = stream::iter(0..total)
+        let mut files = self.unfinished_import(&name).await?;
+        let added = self.finish_import(&name, &set, &mut files, tell).await;
+        // The next attempt goes on from here: what is uploaded is not uploaded again.
+        let left = if added.is_ok() { &[][..] } else { &files };
+        let left = serde_json::to_vec(left).map_err(|_| bad("pack"))?;
+        self.inner.store.kv_set(&unfinished(&name), &left)?;
+        added
+    }
+
+    /// Stickers uploaded by an attempt that did not come to the end and still on the server.
+    async fn unfinished_import(&self, name: &str) -> CoreResult<Vec<StickerFile>> {
+        let kept = self.inner.store.kv_get(&unfinished(name))?;
+        let mut files: Vec<StickerFile> = kept
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        if !files.is_empty() {
+            let there = self.own_uploads().await?;
+            files.retain(|f| there.contains(f.file.uri()));
+        }
+        Ok(files)
+    }
+
+    /// Bring the stickers of the set that are not among `files` and make a pack of all of them.
+    async fn finish_import(
+        &self,
+        name: &str,
+        set: &TelegramStickerSet,
+        files: &mut Vec<StickerFile>,
+        tell: impl Fn(usize),
+    ) -> CoreResult<StickerPackRef> {
+        let missing: Vec<usize> = (0..set.stickers.len())
+            .filter(|i| {
+                let id = identity(&set.stickers[*i]);
+                !files.iter().any(|f| f.telegram.as_deref() == Some(id))
+            })
+            .collect();
+        let mut done = set.stickers.len() - missing.len();
+        let mut coming = stream::iter(missing)
             .map(|i| async move {
-                match self
-                    .telegram_sticker(name_ref, i, &set_ref.stickers[i])
-                    .await?
-                {
+                match self.telegram_sticker(name, i, &set.stickers[i]).await? {
                     Some(new) => self.upload_sticker(new).await.map(Some),
                     None => Ok(None),
                 }
             })
             .buffered(AT_ONCE);
-        let mut files = Vec::new();
-        let mut done = 0;
         while let Some(file) = coming.next().await {
             files.extend(file?);
             done += 1;
@@ -180,7 +216,13 @@ impl Client {
         if files.is_empty() {
             return Err(bad("the pack has no stickers that can be shown"));
         }
-        self.new_uploaded_pack(&set.title, files, source(&set))
+        let place = |f: &StickerFile| {
+            let id = f.telegram.as_deref();
+            set.stickers.iter().position(|s| Some(identity(s)) == id)
+        };
+        files.retain(|f| place(f).is_some());
+        files.sort_by_key(place);
+        self.new_uploaded_pack(&set.title, files.clone(), source(set))
             .await
     }
 

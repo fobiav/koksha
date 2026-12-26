@@ -20,6 +20,9 @@ class AppIdle extends StatefulWidget {
   /// [AppIdle]).
   static bool shownOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_IdleScope>()?.shown ?? true;
 
+  /// Whether the mouse is inside of the [AppIdle] around [context]; `null` outside of one.
+  static bool? insideOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_IdleScope>()?.inside;
+
   @override
   State<AppIdle> createState() => _AppIdleState();
 }
@@ -28,6 +31,9 @@ const _idleAfter = Duration(milliseconds: 2500);
 
 class _AppIdleState extends State<AppIdle> {
   bool _shown = true;
+
+  /// The mouse is anywhere here, on a control too.
+  bool _inside = false;
 
   /// The mouse is on a control: it stays.
   bool _held = false;
@@ -86,31 +92,37 @@ class _AppIdleState extends State<AppIdle> {
       behavior: HitTestBehavior.translucent,
       onPointerDown: _wake,
       child: MouseRegion(
-        opaque: false,
+        // Not `opaque: false`: such a region lets a press through to everything under it, even from
+        // a button. There it is one more gesture to wait for, or the edge of the page, which beeps.
         cursor: shown ? MouseCursor.defer : SystemMouseCursors.none,
-        onEnter: _wake,
+        onEnter: (e) {
+          setState(() => _inside = true);
+          _wake(e);
+        },
         onHover: _wake,
         onExit: (e) {
+          setState(() => _inside = false);
           // Lifting a finger is not leaving.
           if (e.kind != PointerDeviceKind.mouse || AppDragShield.held) return;
           _held = false;
           _timer?.cancel();
           _show(false);
         },
-        child: _IdleScope(shown: shown, hold: _hold, child: widget.child),
+        child: _IdleScope(shown: shown, inside: _inside, hold: _hold, child: widget.child),
       ),
     );
   }
 }
 
 class _IdleScope extends InheritedWidget {
-  const _IdleScope({required this.shown, required this.hold, required super.child});
+  const _IdleScope({required this.shown, required this.inside, required this.hold, required super.child});
 
   final bool shown;
+  final bool inside;
   final ValueChanged<bool> hold;
 
   @override
-  bool updateShouldNotify(_IdleScope old) => shown != old.shown;
+  bool updateShouldNotify(_IdleScope old) => shown != old.shown || inside != old.inside;
 }
 
 /// Controls inside an [AppIdle]: fade out and do not catch presses while
@@ -133,7 +145,8 @@ class AppIdleFade extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         opacity: shown ? 1 : 0,
         child: MouseRegion(
-          opaque: false,
+          // A press on a control is only about the control, see [AppIdle].
+          hitTestBehavior: HitTestBehavior.deferToChild,
           onEnter: (_) => scope?.hold(true),
           onExit: (_) => scope?.hold(false),
           child: child,
