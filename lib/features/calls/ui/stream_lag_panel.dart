@@ -5,19 +5,8 @@ import '../../../core/calls/calls.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 
-/// The button of the panel on the tile of a stream.
-AppTileTool lagTool(WidgetRef ref, L10n l) {
-  final shown = ref.watch(lagShownProvider);
-  return AppTileTool(
-    icon: AppIcons.connection,
-    tooltip: shown ? l.lagHide : l.lagShow,
-    active: shown,
-    onPressed: ref.read(lagShownProvider.notifier).toggle,
-  );
-}
-
 /// Where the delay of a stream comes from; while I control the screen, also the delay of the
-/// control.
+/// control. Shown when an extension asks for it.
 class StreamLagPanel extends ConsumerWidget {
   const StreamLagPanel({super.key, required this.identity});
 

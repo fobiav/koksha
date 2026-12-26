@@ -41,12 +41,24 @@ final stickerPackProvider = FutureProvider.family<StickerPack, StickerPackRef>((
   return c.stickerPack(pack: pack);
 });
 
-/// Recent emoji (in memory, up to 24).
+/// Recent emoji, newest first, the same on all devices.
 class RecentEmoji extends Notifier<List<String>> {
-  @override
-  List<String> build() => const [];
+  static const _key = 'recent_emoji';
+  static const _max = 27;
 
-  void use(String e) => state = [e, ...state.where((x) => x != e)].take(24).toList();
+  @override
+  List<String> build() {
+    try {
+      return (jsonDecode(ref.watch(clientPrefProvider(_key)) ?? '[]') as List).cast<String>().toList();
+    } on Object {
+      return const [];
+    }
+  }
+
+  void use(String e) {
+    final next = [e, ...state.where((x) => x != e)].take(_max).toList();
+    ref.read(clientPrefProvider(_key).notifier).set(jsonEncode(next)).ignore();
+  }
 }
 
 final recentEmojiProvider = NotifierProvider<RecentEmoji, List<String>>(RecentEmoji.new);

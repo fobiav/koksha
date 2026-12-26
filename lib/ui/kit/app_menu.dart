@@ -1,25 +1,40 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show SemanticsRole;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_avatar.dart';
+import 'app_icon.dart';
+import 'app_icon_button.dart';
 import 'app_rows.dart';
 import 'middle.dart';
 
 /// A context menu item.
 class AppMenuItem<T> {
-  const AppMenuItem(T this.value, this.label, {this.icon, this.danger = false, this.selected = false})
-    : divider = false,
-      child = null;
+  const AppMenuItem(
+    T this.value,
+    this.label, {
+    this.icon,
+    this.dot,
+    this.note,
+    this.danger = false,
+    this.selected = false,
+    this.more = const [],
+  }) : divider = false,
+       child = null;
 
   /// Something to use right in the menu, without closing it (a slider).
   const AppMenuItem.child(Widget this.child)
     : value = null,
       label = '',
       icon = null,
+      dot = null,
+      note = null,
       danger = false,
       selected = false,
+      more = const [],
       divider = false;
 
   /// A line between groups of items.
@@ -27,18 +42,31 @@ class AppMenuItem<T> {
     : value = null,
       label = '',
       icon = null,
+      dot = null,
+      note = null,
       danger = false,
       selected = false,
+      more = const [],
       divider = true,
       child = null;
 
   final T? value;
   final String label;
   final IconData? icon;
+
+  /// Instead of an icon: a status.
+  final AppPresenceDot? dot;
+
+  /// What it does, under the label.
+  final String? note;
   final bool danger;
 
   /// The present choice in a list of options.
   final bool selected;
+
+  /// Finer choices: beside the item while the mouse is on it, or the next page of a sheet. A press on
+  /// the item itself is still its own [value].
+  final List<AppMenuItem<T>> more;
   final bool divider;
   final Widget? child;
 }
@@ -228,7 +256,7 @@ class _MenuItems<T> extends StatelessWidget {
         else if (i.child case final child?)
           child
         else
-          _MenuRow(i, onTap: () => onPicked(i.value as T)),
+          _MenuRow<T>(i, onPicked: onPicked),
     ],
   );
 }
@@ -320,52 +348,310 @@ class _MenuPickState<T> extends State<_MenuPick<T>> {
       child: Semantics(
         role: SemanticsRole.menuItem,
         button: true,
-        child: _MenuRow(widget.item, focused: _focused, onTap: _pick),
+        child: _MenuRow<T>(widget.item, focused: _focused, onPicked: (v) => Navigator.of(context).pop<T>(v)),
       ),
     ),
   );
 }
 
-class _MenuRow extends StatelessWidget {
-  const _MenuRow(this.item, {required this.onTap, this.focused = false});
+class _MenuRow<T> extends StatefulWidget {
+  const _MenuRow(this.item, {required this.onPicked, this.focused = false});
 
-  final AppMenuItem<Object?> item;
+  final AppMenuItem<T> item;
   final bool focused;
-  final VoidCallback onTap;
+  final ValueChanged<T> onPicked;
+
+  @override
+  State<_MenuRow<T>> createState() => _MenuRowState<T>();
+}
+
+class _MenuRowState<T> extends State<_MenuRow<T>> {
+  final _more = OverlayPortalController();
+
+  /// The menu beside a row lets the mouse cross its corner on the way there.
+  static const _patience = Duration(milliseconds: 180);
+  Timer? _leaving;
+  Rect _at = Rect.zero;
+
+  void _enter() {
+    _leaving?.cancel();
+    if (_more.isShowing || !mounted) return;
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    _at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+    _more.show();
+  }
+
+  void _leave() {
+    _leaving?.cancel();
+    _leaving = Timer(_patience, () {
+      if (_more.isShowing) _more.hide();
+    });
+  }
+
+  @override
+  void dispose() {
+    _leaving?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final i = widget.item;
+    final row = _row(context);
+    if (i.more.isEmpty) return row;
+    return MouseRegion(
+      onEnter: (_) => _enter(),
+      onExit: (_) => _leave(),
+      child: OverlayPortal(
+        controller: _more,
+        overlayChildBuilder: (_) => CustomSingleChildLayout(
+          delegate: _BesideLayout(_at, top: AppLitRow.around(context.tokens, context.tokens.space.xs).top),
+          child: MouseRegion(
+            onEnter: (_) => _enter(),
+            onExit: (_) => _leave(),
+            child: Material(
+              color: context.tokens.colors.menu,
+              elevation: context.tokens.lift,
+              shape: _menuShape(context.tokens),
+              child: Padding(
+                padding: _menuPadding(context.tokens),
+                child: SizedBox(
+                  width: 180,
+                  child: _MenuItems<T>(items: i.more, onPicked: widget.onPicked),
+                ),
+              ),
+            ),
+          ),
+        ),
+        child: row,
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final i = item;
+    final i = widget.item;
     // Under the mouse only the background changes.
     final fg = i.danger ? c.danger : (i.selected ? c.onRowActive : c.text);
     final light = c.textStrong.withValues(alpha: 0.09);
+    final note = i.note;
+    final gap = SizedBox(width: t.touch ? t.space.m : t.space.s);
     return AppLitRow(
       selected: i.selected,
       lit: light,
-      onTap: onTap,
+      onTap: () => widget.onPicked(i.value as T),
       builder: (_, hover) => Container(
-        height: t.sizes.row,
-        padding: EdgeInsets.symmetric(horizontal: t.touch ? t.space.m : t.space.s),
+        constraints: BoxConstraints(minHeight: t.sizes.row),
+        padding: EdgeInsets.symmetric(
+          horizontal: t.touch ? t.space.m : t.space.s,
+          vertical: note == null ? 0 : t.space.s,
+        ),
         // Over the colour of the chosen one.
-        decoration: hover && i.selected || focused
+        decoration: hover && i.selected || widget.focused
             ? BoxDecoration(color: light, borderRadius: BorderRadius.circular(t.radii.m))
             : null,
         child: Row(
           children: [
-            if (i.icon != null) ...[
-              Icon(i.icon, size: t.sizes.iconS, color: fg),
-              SizedBox(width: t.touch ? t.space.m : t.space.s),
-            ],
+            if (i.icon != null) ...[Icon(i.icon, size: t.sizes.iconS, color: fg), gap],
+            if (i.dot case final dot?) ...[AppDot(dot), gap],
             Expanded(
-              child: AppLine(
-                i.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: (t.touch ? t.text.body : t.text.muted).copyWith(color: fg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: t.space.xxs,
+                children: [
+                  AppLine(
+                    i.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: (t.touch || note != null ? t.text.body : t.text.muted).copyWith(color: fg),
+                  ),
+                  if (note != null)
+                    AppLine(
+                      note,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.text.caption.copyWith(
+                        color: i.selected ? c.onRowActive.withValues(alpha: 0.75) : c.textMuted,
+                      ),
+                    ),
+                ],
               ),
             ),
+            if (i.more.isNotEmpty) ...[
+              gap,
+              Icon(AppIcons.next, size: t.sizes.iconS, color: i.selected ? fg : c.textMuted),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// To the right of a row, or to the left of it where there is no room; the first item of the menu is in
+/// line with the row.
+class _BesideLayout extends SingleChildLayoutDelegate {
+  const _BesideLayout(this.row, {required this.top});
+
+  final Rect row;
+
+  /// Above the first item.
+  final double top;
+
+  /// To the edge of the menu the row is in, and between the two menus.
+  static const _gap = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final right = row.right + _gap;
+    final x = right + childSize.width <= size.width - 4 ? right : row.left - _gap - childSize.width;
+    return Offset(max(4, x), (row.top - top).clamp(4, max(4, size.height - childSize.height - 4)));
+  }
+
+  @override
+  bool shouldRelayout(_BesideLayout old) => old.row != row || old.top != top;
+}
+
+/// A menu for a finger: large rows on a sheet from the bottom. Finer choices ([AppMenuItem.more]) are
+/// its next page. Returns the chosen value.
+Future<T?> showAppSheetMenu<T>(BuildContext context, {required String title, required List<AppMenuItem<T>> items}) {
+  final t = context.tokens;
+  return showModalBottomSheet<T>(
+    context: context,
+    routeSettings: _menuRoute,
+    backgroundColor: t.colors.menu,
+    barrierColor: Colors.black.withValues(alpha: 0.5),
+    isScrollControlled: true,
+    useSafeArea: true,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(t.radii.l))),
+    builder: (_) => _SheetMenu<T>(title: title, items: items),
+  );
+}
+
+class _SheetMenu<T> extends StatefulWidget {
+  const _SheetMenu({required this.title, required this.items});
+
+  final String title;
+  final List<AppMenuItem<T>> items;
+
+  @override
+  State<_SheetMenu<T>> createState() => _SheetMenuState<T>();
+}
+
+class _SheetMenuState<T> extends State<_SheetMenu<T>> {
+  AppMenuItem<T>? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final open = _open;
+    return PopScope(
+      canPop: open == null,
+      onPopInvokedWithResult: (done, _) {
+        if (!done) setState(() => _open = null);
+      },
+      child: SafeArea(
+        top: false,
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(t.space.s, t.space.s, t.space.s, t.space.m),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: t.colors.textFaint,
+                      borderRadius: BorderRadius.circular(t.radii.pill),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      if (open == null)
+                        SizedBox(width: t.space.m)
+                      else ...[
+                        AppIconButton(
+                          icon: AppIcons.back,
+                          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                          onPressed: () => setState(() => _open = null),
+                        ),
+                        SizedBox(width: t.space.xs),
+                      ],
+                      Expanded(
+                        child: AppLine(
+                          open?.label ?? widget.title,
+                          maxLines: 1,
+                          style: t.text.heading.copyWith(color: t.colors.textStrong),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                for (final i in open?.more ?? widget.items)
+                  if (i.divider)
+                    Container(
+                      height: 1,
+                      margin: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.xs),
+                      color: _line(t),
+                    )
+                  else
+                    _row(context, i),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, AppMenuItem<T> i) {
+    final t = context.tokens;
+    final c = t.colors;
+    final fg = i.selected ? c.onRowActive : c.text;
+    return AppLitRow(
+      selected: i.selected,
+      onTap: () => i.more.isEmpty ? Navigator.of(context).pop<T>(i.value) : setState(() => _open = i),
+      builder: (_, _) => Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
+        child: Row(
+          spacing: t.space.m,
+          children: [
+            if (i.dot case final dot?) AppDot(dot, size: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: t.space.xxs,
+                children: [
+                  AppLine(i.label, maxLines: 1, style: t.text.body.copyWith(color: fg)),
+                  if (i.note case final note?)
+                    AppLine(
+                      note,
+                      maxLines: 2,
+                      style: t.text.muted.copyWith(
+                        color: i.selected ? c.onRowActive.withValues(alpha: 0.75) : c.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (i.more.isNotEmpty) Icon(AppIcons.next, size: t.sizes.iconM, color: i.selected ? fg : c.textMuted),
           ],
         ),
       ),

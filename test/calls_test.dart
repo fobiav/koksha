@@ -28,15 +28,18 @@ import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/calls/ui/call_actions.dart';
+import 'package:koksha/features/calls/ui/call_buttons.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/phone_camera_bar.dart';
 import 'package:koksha/features/calls/ui/remote_surface.dart' show RemoteControlSurface, fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
+import 'package:koksha/features/chats/ui/chat_view.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart'
     show
+        AppIcons,
         AppButton,
         AppDrawSurface,
         AppEqualizer,
@@ -1592,7 +1595,7 @@ void main() {
     // As the interface does.
     c.listen(remoteControlProvider, (_, _) {});
     final tunings = c.read(controlTuningProvider.notifier)
-      ..set('control', ControlTuning.parse({'kbps': 12000, 'keep': 'speed', 'shape': 'dot'}));
+      ..set('control', ControlTuning.parse({'cursor': 'mine', 'kbps': 12000, 'keep': 'speed', 'shape': 'dot'}));
     List<Map<String, Object?>> said() => [
       for (final (_, m) in engine.sent)
         if (decode(m) case final j when j['t'] == 'ask' || j['t'] == 'set') j,
@@ -1606,15 +1609,12 @@ void main() {
     expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': true, 'kbps': 12000, 'keep': 'speed'});
     final count = said().length;
     // What concerns only this computer is not told.
-    tunings.set('control', ControlTuning.parse({'kbps': 12000, 'keep': 'speed'}));
+    tunings.set('control', ControlTuning.parse({'cursor': 'mine', 'kbps': 12000, 'keep': 'speed'}));
     await flush();
     expect(said().length, count);
     tunings.set('control', null);
     await flush();
-    expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': true}, reason: 'as in the settings');
-    c.read(settingsProvider.notifier).set(controlCursorSetting, ControlCursor.theirs);
-    await flush();
-    expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': false});
+    expect(said().last, {'t': 'set', 'to': '$bob|B', 'cursor': false}, reason: 'without the extension as usual');
   });
 
   testWidgets('whose cursor is seen over a controlled screen and what the own one is like', (tester) async {
@@ -1640,19 +1640,23 @@ void main() {
     addTearDown(mouse.removePointer);
     final middle = tester.getCenter(find.byType(RemoteControlSurface));
     MouseCursor? seen() => RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
-    final settings = c.read(settingsProvider.notifier);
+    final tunings = c.read(controlTuningProvider.notifier);
+    void choose(String cursor) => tunings.set('control', ControlTuning.parse({'cursor': cursor}));
     await mouse.addPointer(location: middle);
     await tester.pump();
-    expect(seen(), SystemMouseCursors.basic, reason: 'mine, as usual');
+    expect(seen(), SystemMouseCursors.none, reason: 'only the one of the other computer');
+    choose('mine');
+    await tester.pump();
+    expect(seen(), SystemMouseCursors.basic);
     // It takes the shape of the other one.
     (c.read(remoteCursorsProvider.notifier) as _Cursors).put(const RemoteCursor(0.5, 0.5, CursorShape.hand));
     await tester.pump();
     expect(seen(), SystemMouseCursors.click);
     (c.read(remoteCursorsProvider.notifier) as _Cursors).put(null);
-    settings.set(controlCursorSetting, ControlCursor.both);
+    choose('both');
     await tester.pump();
     expect(seen(), SystemMouseCursors.basic);
-    settings.set(controlCursorSetting, ControlCursor.theirs);
+    choose('theirs');
     await tester.pump();
     expect(seen(), SystemMouseCursors.none);
     // Beside the picture.
@@ -1661,12 +1665,10 @@ void main() {
     expect(seen(), SystemMouseCursors.basic);
 
     // Drawn, with the presses; disappears when it is still.
-    final tunings = c.read(controlTuningProvider.notifier)
-      ..set(
-        'control',
-        ControlTuning.parse({'shape': 'dot', 'scale': 2, 'presses': true, 'still': 1, 'color': '#ff0000'}),
-      );
-    expect((c.read(controlTuningProvider).cursor, tunings.cursorTaken), (ControlCursor.theirs, false));
+    tunings.set(
+      'control',
+      ControlTuning.parse({'shape': 'dot', 'scale': 2, 'presses': true, 'still': 1, 'color': '#ff0000'}),
+    );
     await mouse.moveTo(middle + const Offset(100, 0));
     await tester.pump();
     expect(seen(), SystemMouseCursors.none);
@@ -1682,10 +1684,10 @@ void main() {
     await tester.pump();
     expect(find.byType(AppPointer), findsOneWidget);
 
-    // An extension may choose the cursor itself and the speed of the wheel.
+    // And the speed of the wheel.
     tunings.set('control', ControlTuning.parse({'cursor': 'mine', 'wheel': -1.5}));
     await tester.pump();
-    expect((seen(), tunings.cursorTaken), (SystemMouseCursors.basic, true));
+    expect(seen(), SystemMouseCursors.basic);
     final wheel = (c.read(remoteControlProvider.notifier) as _Controlling).wheels;
     final turn = PointerScrollEvent(position: middle, scrollDelta: const Offset(0, 100));
     await tester.sendEventToBinding(turn);
@@ -1917,7 +1919,7 @@ void main() {
     final remote = c.read(remoteControlProvider.notifier);
     await remote.ask('$bob|B');
     // The cursor stays in the picture: it is the only one.
-    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B', 'cursor': true});
+    expect(decode(engine.sent.last.$2), {'t': 'ask', 'to': '$bob|B'});
     expect(c.read(remoteControlProvider).pending, '$bob|B');
     // Until allowed, no input is sent.
     remote.button(CtlButton.left, true);
@@ -2590,12 +2592,19 @@ void main() {
     engine.watched['$bob|B'] = ScreenWatch.full;
     engine.changesForTest();
     final presses = (c.read(remoteControlProvider.notifier) as _Controlling).presses;
+    final sounds = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemSound.play') sounds.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     for (final full in [false, true]) {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: c,
           child: MaterialApp(
-            theme: buildThemeData(tokensFor(AppThemeId.dark)),
+            // The way a page appears on a phone would hide its edge.
+            theme: buildThemeData(tokensFor(AppThemeId.dark)).copyWith(platform: TargetPlatform.windows),
             locale: const Locale('en'),
             supportedLocales: L10n.supportedLocales,
             localizationsDelegates: const [
@@ -2604,11 +2613,12 @@ void main() {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: Material(
-              child: full
-                  ? const FullscreenStreamView(target: StreamWindowTarget('$bob|B', screen: true))
-                  : Consumer(builder: (_, ref, _) => CallPanel(call: ref.watch(activeCallProvider)!)),
-            ),
+            // As in the shell: nothing but the edge of the page is under the full screen.
+            home: full
+                ? const FullscreenStreamView(target: StreamWindowTarget('$bob|B', screen: true))
+                : Material(
+                    child: Consumer(builder: (_, ref, _) => CallPanel(call: ref.watch(activeCallProvider)!)),
+                  ),
           ),
         ),
       );
@@ -2618,7 +2628,142 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(presses, [CtlButton.right], reason: 'full screen: $full');
       expect(find.text('Stream volume'), findsNothing, reason: 'full screen: $full');
+      // The edge of the page under the stream beeps when a press reaches it.
+      await tester.tap(find.byType(RemoteControlSurface), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(presses, [CtlButton.right, CtlButton.left], reason: 'full screen: $full');
+      expect(sounds, isEmpty, reason: 'full screen: $full');
     }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a call of a chat takes the whole place, new messages are not read behind it', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    final two = callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)]);
+    RoomItem withBob({int unread = 0}) => RoomItem(
+      canInvite: true,
+      canCreateChannels: true,
+      proposals: 0,
+      roomId: '!r',
+      kind: RoomKind.dm,
+      title: 'Bob',
+      peer: bob,
+      memberCount: 2,
+      unread: unread,
+      myRole: Role.member,
+      peerDeleted: false,
+      archived: false,
+      pinned: false,
+      muted: false,
+      markedUnread: false,
+    );
+    client
+      ..roomList = [withBob()]
+      ..timelines = {
+        '!r': [message('1', bob, 'Before', seq: 1)],
+      }
+      ..onJoin = (_) => JoinedCall(call: two, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, watching: true),
+    ];
+    engine.watched['$bob|B'] = ScreenWatch.full;
+    final c = await pumpWithClient(tester, client, const ChatView(roomId: '!r'), engine: engine);
+    c.read(selectedRoomProvider.notifier).select('!r');
+    c.read(appActiveProvider.notifier).set(true);
+    c.listen(roomOnScreenProvider, (_, _) {});
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Expand the call'), findsNothing);
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.changesForTest();
+    // Notes over the stream go away by themselves.
+    Future<void> settle() => tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await settle();
+    expect(find.text('Before'), findsOneWidget);
+    expect(c.read(roomOnScreenProvider), '!r');
+    final low = tester.getSize(find.byType(CallPanel)).height;
+    final panel = tester.state(find.byType(CallPanel));
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.byType(CallPanel)));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Expand the call'));
+    await tester.pump();
+    await settle();
+    expect(find.text('Before'), findsNothing);
+    expect(tester.getRect(find.byType(CallPanel)), Offset.zero & const Size(1280, 900));
+    expect(low, lessThan(700));
+    expect(tester.state(find.byType(CallPanel)), same(panel), reason: 'the large tile and the volume stay');
+    expect(c.read(roomOnScreenProvider), isNull, reason: 'a message is told about');
+
+    client
+      ..timelines['!r'] = [...client.timelines['!r']!, message('2', bob, 'After', seq: 2)]
+      ..roomList = [withBob(unread: 1)]
+      ..push(const ClientUpdate(kind: UpdateKind.timeline, roomId: '!r', users: []))
+      ..push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+    await tester.pump();
+    await settle();
+    expect(client.calls, isNot(contains('read 2')));
+    expect(find.text('1'), findsOneWidget);
+
+    // The chat on the side, as in a voice channel.
+    await tester.tap(find.byTooltip('Show the chat'));
+    await tester.pump();
+    await settle();
+    expect(tester.getRect(find.text('After')).left, greaterThan(tester.getRect(find.byType(CallPanel)).right));
+    await tester.tapAt(tester.getCenter(find.text('After')));
+    await tester.pump();
+    await settle();
+    expect(client.calls, contains('read 2'));
+
+    // Back above the messages.
+    await tester.tap(find.byTooltip('Show the messages below'));
+    await tester.pump();
+    await settle();
+    expect(tester.getSize(find.byType(CallPanel)).height, low);
+    expect(find.text('After'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a button over a large stream answers at once', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final two = callOf([member(me, 'A', 10, self: true), member(bob, 'B', 20)]);
+    client.onJoin = (_) => JoinedCall(call: two, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true, watching: true),
+    ];
+    final c = container();
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.watched['$bob|B'] = ScreenWatch.full;
+    engine.changesForTest();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: L10n.localizationsDelegates,
+          home: Material(
+            child: Consumer(builder: (_, ref, _) => CallPanel(call: ref.watch(activeCallProvider)!)),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final gear = find.descendant(of: find.byType(CallMicButton), matching: find.byIcon(AppIcons.settings));
+    await tester.tap(gear, kind: PointerDeviceKind.mouse);
+    // Not after the time for the second press of a double one, which the stream under it waits for.
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('All microphone settings…'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

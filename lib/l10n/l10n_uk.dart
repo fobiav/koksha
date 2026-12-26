@@ -223,6 +223,9 @@ class L10nUk extends L10n {
   String get msgCopy => 'Копіювати';
 
   @override
+  String get msgCopySelected => 'Копіювати виділене';
+
+  @override
   String get msgDelete => 'Видалити';
 
   @override
@@ -1694,6 +1697,38 @@ class L10nUk extends L10n {
   String get statusInvisible => 'Невидимка';
 
   @override
+  String get statusBusyNote => 'Інші бачать, що ви зайняті';
+
+  @override
+  String get statusDndNote => 'Ви не отримуєте сповіщень';
+
+  @override
+  String get statusInvisibleNote => 'Інші бачать вас не в мережі';
+
+  @override
+  String statusUntil(String time) {
+    return 'До $time';
+  }
+
+  @override
+  String get statusFor15Minutes => 'На 15 хвилин';
+
+  @override
+  String get statusFor1Hour => 'На 1 годину';
+
+  @override
+  String get statusFor8Hours => 'На 8 годин';
+
+  @override
+  String get statusFor24Hours => 'На 24 години';
+
+  @override
+  String get statusFor3Days => 'На 3 дні';
+
+  @override
+  String get statusForever => 'Назавжди';
+
+  @override
   String get statusDescription =>
       '«Не турбувати» вимикає сповіщення. Невидимку всі бачать не в мережі, а позначки прочитання приховано.';
 
@@ -1901,6 +1936,10 @@ class L10nUk extends L10n {
 
   @override
   String get stickerImporting => 'Додаю стікери';
+
+  @override
+  String get stickerImportPaused =>
+      'Сервер просить зробити перерву. Повторіть пізніше: завантажені стікери не загубляться';
 
   @override
   String stickerImported(int done, int total) {
@@ -2909,6 +2948,15 @@ class L10nUk extends L10n {
   String get voiceChatHide => 'Сховати чат';
 
   @override
+  String get callExpand => 'Розгорнути дзвінок';
+
+  @override
+  String get callCollapse => 'Повернути повідомлення вниз';
+
+  @override
+  String get callChatShow => 'Показати чат';
+
+  @override
   String membersOnline(int count) {
     return 'У мережі — $count';
   }
@@ -3335,22 +3383,6 @@ class L10nUk extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       'Інші, навіть незнайомі, дізнаються вашу IP-адресу, а кожен глядач навантажує інтернет того, хто показує.';
-
-  @override
-  String get settingControlCursor => 'Курсор, коли я керую';
-
-  @override
-  String get settingControlCursorDescription =>
-      'Поверх екрана, яким ви керуєте. Свій рухається без затримки.';
-
-  @override
-  String get controlCursorMine => 'Лише мій';
-
-  @override
-  String get controlCursorTheirs => 'Лише того комп’ютера';
-
-  @override
-  String get controlCursorBoth => 'Обидва';
 
   @override
   String get directTitle => 'Шлях';
@@ -5879,12 +5911,6 @@ class L10nUk extends L10n {
 
   @override
   String get rackModuleIsOff => 'Вимк.';
-
-  @override
-  String get lagShow => 'Показати, де затримка';
-
-  @override
-  String get lagHide => 'Сховати затримку';
 
   @override
   String get lagTitle => 'Затримка трансляції';

@@ -106,8 +106,6 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
               ? () => remote.ask(target.identity)
               : null,
         ),
-      if (controlling) ?cursorTool(context, ref, l),
-      if (target.screen) lagTool(ref, l),
       if (p != null && !mine)
         AppTileTool.menu(
           icon: AppIcons.voiceChannel,
@@ -166,7 +164,7 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
                       if (controlling) RemoteControlSurface(identity: target.identity, aspect: control.aspect),
                     ],
                   ),
-                  panel: target.screen && ref.watch(lagShownProvider)
+                  panel: target.screen && ref.watch(controlTuningProvider.select((t) => t.overlay))
                       ? StreamLagPanel(identity: target.identity)
                       : null,
                   onDoubleTap: drawing || controlling ? null : close,

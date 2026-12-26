@@ -122,7 +122,7 @@ Runs once when the extension is turned on.
 | --- | --- |
 | `app.on('button', (id) => {})` | a button from the header was pressed |
 | `app.on('call', ({ active }) => {})` | the person has entered or left a call |
-| `app.on('control', (now) => {})` | every second of remote control: its numbers (`control`, [see below](#remote-control)) |
+| `app.on('control', (now) => {})` | every second of remote control, or of a stream if asked for: its numbers (`control`, [see below](#remote-control)) |
 | `app.on('close', () => {})` | the person has closed the window of the extension |
 | `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
 | `app.panel(panel)` | a small panel over the chats; `app.panel(null)` takes it away |
@@ -286,8 +286,8 @@ Needs `control`. An extension never starts control, never presses anything and d
 ```js
 app.control({
   // While the person controls someone's screen:
-  cursor: 'mine',     // mine: the own cursor, theirs is taken out of the picture; theirs: the one in the picture,
-                      // the own one is hidden; both. Leave it out: as in the settings of the app
+  cursor: 'theirs',   // theirs: the one in the picture, the own one is hidden; mine: the own cursor, theirs is
+                      // taken out of the picture; both
   shape: 'system',    // the own cursor: system, arrow, dot, cross, ring; all but the system one are drawn
   scale: 1,           // times larger, 1…4, and its colour: for the drawn ones
   color: '#ff3b30',
@@ -301,12 +301,14 @@ app.control({
   even: false,        // true: frames go out evenly, but later
   // While someone controls this computer:
   hideHere: false,    // the cursor is hidden from the whole system, until its owner touches the mouse (Windows)
-  overlay: true,      // shows or hides the numbers over the stream; leave it out to change nothing
+  // Always:
+  overlay: false,     // the numbers over the large stream
+  streams: false,     // tells the numbers of an ordinary stream too: ask only while they are looked at
 });
 ```
 
 - It holds for as long as the extension runs and works only during control: an ordinary stream does not change, and after control everything is as before. Other viewers of the controlled screen see the same picture.
-- `app.on('control', (now) => {})` comes every second and with every change: `now.role` is `controlling`, `controlled` or `null`, `now.overlay` tells whether the numbers are over the stream, `now.stats` is `null` until something is known.
+- `app.on('control', (now) => {})` comes every second and with every change: `now.role` is `controlling`, `controlled`, with `streams` also `watching` and `sharing`, or `null`; `now.stats` is `null` until something is known.
 - `now.stats`, times in ms: the steps of the picture `encoding`, `queue`, `way`, `buffer`, `decoding` and their sum `total`; `whole` is false while the steps of the other side are not known; `input` (the mouse on its way), of it `apps`, `doing`, and `control`, the whole time from a movement to its picture; `inputLost` and `loss` in %; `width`, `height`, `fps`, `codec`, `freezes`, `kbps`; `direct` (past the server) and `line` (the mouse goes by a line of its own). What is not known is `null` or missing.
 
 ## `koksha.chat((chat) => { … })`

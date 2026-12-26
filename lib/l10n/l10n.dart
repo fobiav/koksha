@@ -494,6 +494,12 @@ abstract class L10n {
   /// **'Copy'**
   String get msgCopy;
 
+  /// No description provided for @msgCopySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy selected text'**
+  String get msgCopySelected;
+
   /// No description provided for @msgDelete.
   ///
   /// In en, this message translates to:
@@ -3122,6 +3128,66 @@ abstract class L10n {
   /// **'Invisible'**
   String get statusInvisible;
 
+  /// No description provided for @statusBusyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see that you are busy'**
+  String get statusBusyNote;
+
+  /// No description provided for @statusDndNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You get no notifications'**
+  String get statusDndNote;
+
+  /// No description provided for @statusInvisibleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see you offline'**
+  String get statusInvisibleNote;
+
+  /// No description provided for @statusUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {time}'**
+  String statusUntil(String time);
+
+  /// No description provided for @statusFor15Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'For 15 minutes'**
+  String get statusFor15Minutes;
+
+  /// No description provided for @statusFor1Hour.
+  ///
+  /// In en, this message translates to:
+  /// **'For 1 hour'**
+  String get statusFor1Hour;
+
+  /// No description provided for @statusFor8Hours.
+  ///
+  /// In en, this message translates to:
+  /// **'For 8 hours'**
+  String get statusFor8Hours;
+
+  /// No description provided for @statusFor24Hours.
+  ///
+  /// In en, this message translates to:
+  /// **'For 24 hours'**
+  String get statusFor24Hours;
+
+  /// No description provided for @statusFor3Days.
+  ///
+  /// In en, this message translates to:
+  /// **'For 3 days'**
+  String get statusFor3Days;
+
+  /// No description provided for @statusForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Forever'**
+  String get statusForever;
+
   /// No description provided for @statusDescription.
   ///
   /// In en, this message translates to:
@@ -3487,6 +3553,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Adding stickers'**
   String get stickerImporting;
+
+  /// No description provided for @stickerImportPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server asks for a break. Try again later: the stickers already uploaded are kept'**
+  String get stickerImportPaused;
 
   /// No description provided for @stickerImported.
   ///
@@ -5246,6 +5318,24 @@ abstract class L10n {
   /// **'Hide chat'**
   String get voiceChatHide;
 
+  /// No description provided for @callExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand the call'**
+  String get callExpand;
+
+  /// No description provided for @callCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the messages below'**
+  String get callCollapse;
+
+  /// No description provided for @callChatShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the chat'**
+  String get callChatShow;
+
   /// No description provided for @membersOnline.
   ///
   /// In en, this message translates to:
@@ -6031,36 +6121,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Others, even strangers, will learn your IP address, and each viewer adds to the sharer\'s upload.'**
   String get settingDirectStreamsBigDescription;
-
-  /// No description provided for @settingControlCursor.
-  ///
-  /// In en, this message translates to:
-  /// **'Cursor while I control'**
-  String get settingControlCursor;
-
-  /// No description provided for @settingControlCursorDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Over a screen that you control. Your own moves without delay.'**
-  String get settingControlCursorDescription;
-
-  /// No description provided for @controlCursorMine.
-  ///
-  /// In en, this message translates to:
-  /// **'Only mine'**
-  String get controlCursorMine;
-
-  /// No description provided for @controlCursorTheirs.
-  ///
-  /// In en, this message translates to:
-  /// **'Only of that computer'**
-  String get controlCursorTheirs;
-
-  /// No description provided for @controlCursorBoth.
-  ///
-  /// In en, this message translates to:
-  /// **'Both'**
-  String get controlCursorBoth;
 
   /// No description provided for @directTitle.
   ///
@@ -10496,18 +10556,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Off'**
   String get rackModuleIsOff;
-
-  /// No description provided for @lagShow.
-  ///
-  /// In en, this message translates to:
-  /// **'Show where the delay is'**
-  String get lagShow;
-
-  /// No description provided for @lagHide.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide the delay'**
-  String get lagHide;
 
   /// No description provided for @lagTitle.
   ///

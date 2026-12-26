@@ -1,6 +1,7 @@
 // How remote control looks and what it costs: whose cursor is seen, what the own one is like and how
-// the picture is sent meanwhile. Whose cursor is chosen in the settings; an extension with the right
-// `control` turns this and the other knobs. It never gives, takes or uses control itself.
+// the picture is sent meanwhile. Usually only the cursor of the other computer is seen; an extension
+// with the right `control` turns this and the other knobs. It never gives, takes or uses control
+// itself.
 
 import 'dart:ui' show Color;
 
@@ -8,8 +9,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show parseColorHex;
-import '../settings/settings_registry.dart';
-import '../settings/settings_store.dart';
 import 'calls.dart';
 
 /// What the own cursor over the picture is like. Everything but the [system] one is drawn, whoever's
@@ -19,7 +18,7 @@ enum ControlShape { system, arrow, dot, cross, ring }
 @immutable
 class ControlTuning {
   const ControlTuning({
-    this.cursor,
+    this.cursor = ControlCursor.theirs,
     this.shape = ControlShape.system,
     this.scale = 1,
     this.color,
@@ -28,10 +27,11 @@ class ControlTuning {
     this.wheel = 1,
     this.screen = const ScreenTuning(),
     this.hideHere = false,
+    this.streams = false,
+    this.overlay = false,
   });
 
-  /// `null`: as in the settings.
-  final ControlCursor? cursor;
+  final ControlCursor cursor;
   final ControlShape shape;
 
   /// How many times larger the drawn cursor is.
@@ -55,6 +55,12 @@ class ControlTuning {
   /// While this computer is controlled, its own cursor is hidden for the whole system.
   final bool hideHere;
 
+  /// The numbers of a stream are wanted without control too.
+  final bool streams;
+
+  /// The delay is shown over the large stream.
+  final bool overlay;
+
   static const kbpsRange = (500, 30000), fpsRange = (5, 60), sizeRange = (0.25, 1.0);
   static const scaleRange = (1.0, 4.0), wheelRange = (0.25, 5.0), stillRange = (0.5, 60.0);
 
@@ -64,7 +70,7 @@ class ControlTuning {
     final still = _number(json['still'], stillRange);
     final wheel = json['wheel'];
     return ControlTuning(
-      cursor: ControlCursor.values.asNameMap()[json['cursor']],
+      cursor: ControlCursor.values.asNameMap()[json['cursor']] ?? ControlCursor.theirs,
       shape: ControlShape.values.asNameMap()[json['shape']] ?? ControlShape.system,
       scale: _number(json['scale'], scaleRange) ?? 1,
       color: parseColorHex('${json['color'] ?? ''}'),
@@ -73,6 +79,8 @@ class ControlTuning {
       wheel: wheel is num && wheel < 0 ? -(_number(-wheel, wheelRange) ?? 1) : _number(wheel, wheelRange) ?? 1,
       screen: readScreen(json),
       hideHere: json['hideHere'] == true,
+      streams: json['streams'] == true,
+      overlay: json['overlay'] == true,
     );
   }
 
@@ -88,18 +96,6 @@ class ControlTuning {
     even: json['even'] == true,
   );
 
-  ControlTuning seeing(ControlCursor cursor) => ControlTuning(
-    cursor: cursor,
-    shape: shape,
-    scale: scale,
-    color: color,
-    presses: presses,
-    still: still,
-    wheel: wheel,
-    screen: screen,
-    hideHere: hideHere,
-  );
-
   /// What the other computer has to do for it (`set`, spec 07 §7.8).
   Map<String, Object?> get wish => {
     'cursor': cursor == ControlCursor.mine,
@@ -110,25 +106,21 @@ class ControlTuning {
     if (screen.even) 'even': true,
   };
 
-  (Object?, Object?, Object?, Object?, Object?, Object?, Object?, Object?, Object?) get _all =>
-      (cursor, shape, scale, color, presses, still, wheel, screen, hideHere);
+  List<Object?> get _all => [cursor, shape, scale, color, presses, still, wheel, screen, hideHere, streams, overlay];
 
   @override
-  bool operator ==(Object other) => other is ControlTuning && other._all == _all;
+  bool operator ==(Object other) => other is ControlTuning && listEquals(other._all, _all);
 
   @override
-  int get hashCode => _all.hashCode;
+  int get hashCode => Object.hashAll(_all);
 }
 
-/// Of the running extension that has set it last; its cursor is never `null` here.
+/// Of the running extension that has set it last.
 class ControlTunings extends Notifier<ControlTuning> {
   final _all = <String, ControlTuning>{};
 
   @override
-  ControlTuning build() => _chosen(readSetting(ref, controlCursorSetting));
-
-  /// An extension has chosen the cursor instead of the settings.
-  bool get cursorTaken => _all.values.lastOrNull?.cursor != null;
+  ControlTuning build() => _all.values.lastOrNull ?? const ControlTuning();
 
   void set(String extension, ControlTuning? tuning) {
     _all.remove(extension);
@@ -141,25 +133,27 @@ class ControlTunings extends Notifier<ControlTuning> {
     _choose();
   }
 
-  void _choose() => state = _chosen(ref.read(settingsProvider.notifier).valueOf(controlCursorSetting));
-
-  ControlTuning _chosen(ControlCursor usual) {
-    final last = _all.values.lastOrNull ?? const ControlTuning();
-    return last.seeing(last.cursor ?? usual);
-  }
+  void _choose() => state = _all.values.lastOrNull ?? const ControlTuning();
 }
 
 final controlTuningProvider = NotifierProvider<ControlTunings, ControlTuning>(ControlTunings.new);
 
 /// What an extension with the right `control` hears every second: only numbers, neither who it is nor
-/// what is in the picture. `role` is `null` when there is no remote control.
+/// what is in the picture. `role` is `null` when there is nothing to measure.
 final controlReportProvider = Provider.autoDispose<Map<String, Object?>>((ref) {
   final (:controlling, :controlled) = ref.watch(
     remoteControlProvider.select((s) => (controlling: s.controlling, controlled: s.controlledBy != null)),
   );
-  final overlay = ref.watch(lagShownProvider);
-  final me = ref.watch(activeCallProvider.select((c) => c?.participants.where((p) => p.local).firstOrNull?.identity));
-  final whose = controlling ?? (controlled ? me : null);
+  final streams = ref.watch(controlTuningProvider.select((t) => t.streams));
+  final (:me, :watched, :shared) = ref.watch(
+    activeCallProvider.select((c) {
+      final people = c?.participants ?? const <EngineParticipant>[];
+      final me = people.where((p) => p.local).firstOrNull;
+      final watched = people.where((p) => !p.local && p.screenOn && p.watching).firstOrNull;
+      return (me: me?.identity, watched: watched?.identity, shared: me?.screenOn ?? false);
+    }),
+  );
+  final whose = controlling ?? (controlled ? me : (streams ? watched ?? (shared ? me : null) : null));
   final lag = whose == null ? null : ref.watch(streamLagProvider(whose)).value;
   double? short(double? v) => v == null ? null : (v * 10).round() / 10;
   return {
@@ -167,8 +161,11 @@ final controlReportProvider = Provider.autoDispose<Map<String, Object?>>((ref) {
         ? 'controlling'
         : controlled
         ? 'controlled'
-        : null,
-    'overlay': overlay,
+        : whose == null
+        ? null
+        : whose == me
+        ? 'sharing'
+        : 'watching',
     'stats': lag == null
         ? null
         : {

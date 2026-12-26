@@ -16,6 +16,7 @@ import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../state/sticker_files.dart';
 import '../state/stickers_state.dart';
+import 'emoji_picker.dart';
 import 'sticker_maker.dart';
 
 void _sendSticker(WidgetRef ref, String roomId, StickerPackRef saved, Sticker s) {
@@ -155,15 +156,7 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
           SizedBox(height: t.space.s),
           Expanded(
             child: switch (_tab) {
-              _Tab.emoji => AppEmojiPicker(
-                searchHint: l.emojiSearch,
-                recent: ref.read(recentEmojiProvider),
-                recentTitle: l.stickerRecent,
-                onPicked: (e) {
-                  ref.read(recentEmojiProvider.notifier).use(e);
-                  widget.onEmoji(e);
-                },
-              ),
+              _Tab.emoji => EmojiPicker(onPicked: widget.onEmoji),
               _Tab.stickers => _stickers(context),
             },
           ),
@@ -188,39 +181,32 @@ class _ComposerPanelState extends ConsumerState<ComposerPanel> {
         Row(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(right: t.space.xs),
-                      child: AppChip(
-                        label: l.stickerFavorites,
-                        selected: favorites,
-                        onTap: () => setState(() => _pack = _favorites),
-                      ),
+              child: AppScrollRow(
+                current: favorites
+                    ? 0
+                    : current == null
+                    ? (recent.isEmpty ? null : 1)
+                    : packs.indexOf(current) + (recent.isEmpty ? 1 : 2),
+                children: [
+                  AppChip(
+                    label: l.stickerFavorites,
+                    selected: favorites,
+                    onTap: () => setState(() => _pack = _favorites),
+                  ),
+                  if (recent.isNotEmpty)
+                    AppChip(
+                      label: l.stickerRecent,
+                      selected: current == null && !favorites,
+                      onTap: () => setState(() => _pack = null),
                     ),
-                    if (recent.isNotEmpty)
-                      Padding(
-                        padding: EdgeInsets.only(right: t.space.xs),
-                        child: AppChip(
-                          label: l.stickerRecent,
-                          selected: current == null && !favorites,
-                          onTap: () => setState(() => _pack = null),
-                        ),
-                      ),
-                    for (final p in packs)
-                      Padding(
-                        padding: EdgeInsets.only(right: t.space.xs),
-                        child: AppChip(
-                          label: p.name,
-                          selected: p == current,
-                          onTap: () => setState(() => _pack = p.uri),
-                          onMenu: (at) => _packMenu(context, p, at),
-                        ),
-                      ),
-                  ],
-                ),
+                  for (final p in packs)
+                    AppChip(
+                      label: p.name,
+                      selected: p == current,
+                      onTap: () => setState(() => _pack = p.uri),
+                      onMenu: (at) => _packMenu(context, p, at),
+                    ),
+                ],
               ),
             ),
             Builder(

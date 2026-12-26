@@ -11,6 +11,7 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../../chats/state/chats_state.dart';
+import '../../chats/ui/emoji_picker.dart';
 import '../../chats/ui/texts.dart';
 import '../../contacts/state/contacts_state.dart';
 import '../../contacts/ui/person_avatar.dart';
@@ -191,10 +192,7 @@ class _Field extends ConsumerWidget {
             final emoji = await showAppDialog<String>(
               context,
               title: field.title,
-              content: (ctx) => SizedBox(
-                height: 360,
-                child: AppEmojiPicker(searchHint: l.emojiSearch, onPicked: (e) => Navigator.of(ctx).pop(e)),
-              ),
+              content: (ctx) => SizedBox(height: 360, child: EmojiPicker(onPicked: (e) => Navigator.of(ctx).pop(e))),
             );
             if (emoji != null) onChanged(emoji);
           },

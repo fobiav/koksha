@@ -24,6 +24,7 @@ import '../state/chats_state.dart';
 import '../state/stickers_state.dart';
 import 'attachment_view.dart';
 import 'dialogs.dart';
+import 'emoji_picker.dart';
 import 'p2p_file_view.dart';
 import 'pins.dart';
 import 'readers_dialog.dart';
@@ -48,6 +49,7 @@ enum _Action {
   selectText,
   edit,
   copy,
+  copySelected,
   copyImage,
   saveFile,
   makeSticker,
@@ -114,6 +116,8 @@ class MessageTile extends ConsumerWidget {
       if (_live && canEdit(item)) AppMenuItem(_Action.edit, l.msgEdit, icon: AppIcons.edit),
       if (sent && isMessage && item.ttl == null && _live && canPin(room))
         AppMenuItem(_Action.pin, pinned ? l.msgUnpin : l.msgPin, icon: AppIcons.pin),
+      if (isMessage && quote != null && !closed)
+        AppMenuItem(_Action.copySelected, l.msgCopySelected, icon: AppIcons.copy),
       if (isMessage && item.text.isNotEmpty && !closed) AppMenuItem(_Action.copy, l.msgCopy, icon: AppIcons.copy),
       // With a mouse the text is selected right in the message.
       if (context.tokens.touch && isMessage && item.text.isNotEmpty && !closed)
@@ -196,6 +200,8 @@ class MessageTile extends ConsumerWidget {
           await showReadersDialog(context, ref, roomId, item);
         case _Action.addPack:
           await showStickerPackPreview(context, ref, item.sticker!, roomId: _live ? roomId : null);
+        case _Action.copySelected:
+          await Clipboard.setData(ClipboardData(text: quote!));
         case _Action.copy:
           await Clipboard.setData(ClipboardData(text: messagePlain(item)));
         case _Action.delete:
@@ -223,10 +229,7 @@ class MessageTile extends ConsumerWidget {
     final key = await showAppDialog<String>(
       context,
       title: l.msgReact,
-      content: (ctx) => SizedBox(
-        height: 360,
-        child: AppEmojiPicker(searchHint: l.emojiSearch, onPicked: (e) => Navigator.of(ctx).pop(e)),
-      ),
+      content: (ctx) => SizedBox(height: 360, child: EmojiPicker(onPicked: (e) => Navigator.of(ctx).pop(e))),
     );
     if (key != null) await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
   }

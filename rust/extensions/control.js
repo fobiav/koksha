@@ -3,7 +3,7 @@
   "api": 1,
   "id": "control",
   "icon": "🖱️",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": {"en": "Advanced remote control settings", "ru": "Расширенные настройки удалённого управления", "es": "Ajustes avanzados del control remoto", "pt": "Definições avançadas do controlo remoto", "de": "Erweiterte Einstellungen der Fernsteuerung", "fr": "Réglages avancés du contrôle à distance", "zh": "远程控制高级设置", "ja": "リモート操作の詳細設定", "tr": "Gelişmiş uzaktan denetim ayarları", "uk": "Розширені налаштування віддаленого керування"},
   "description": {"en": "Remote control of a screen: which cursor is seen, the quality and smoothing of the picture for a shorter delay, and where every millisecond goes.", "ru": "Удалённое управление экраном: какой курсор видно, качество и сглаживание картинки, чтобы задержка была меньше, и куда уходит каждая миллисекунда.", "es": "Control remoto de una pantalla: qué cursor se ve, la calidad y el suavizado de la imagen para reducir el retardo, y adónde va cada milisegundo.", "pt": "Controlo remoto de um ecrã: que cursor se vê, a qualidade e a suavização da imagem para reduzir o atraso, e para onde vai cada milissegundo.", "de": "Fernsteuerung eines Bildschirms: welcher Mauszeiger zu sehen ist, Qualität und Glättung des Bildes für weniger Verzögerung und wohin jede Millisekunde geht.", "fr": "Contrôle à distance d’un écran : quel curseur est visible, la qualité et le lissage de l’image pour réduire le délai, et où passe chaque milliseconde.", "zh": "远程控制屏幕：显示哪个光标，调节画质和平滑度以降低延迟，并查看每一毫秒用在哪里。", "ja": "画面のリモート操作：どのカーソルを表示するか、遅延を減らすための画質となめらかさ、そして1ミリ秒ごとの内訳。", "tr": "Ekranın uzaktan denetimi: hangi imleç görünsün, gecikmeyi azaltmak için görüntü kalitesi ve yumuşatma, her milisaniyenin nereye gittiği.", "uk": "Віддалене керування екраном: який курсор видно, якість і згладжування картинки, щоб затримка була меншою, і куди йде кожна мілісекунда."},
   "permissions": ["control"],
@@ -19,7 +19,6 @@ const TEXTS = {
   tabStats: {"en": "Numbers", "ru": "Числа", "es": "Cifras", "pt": "Números", "de": "Zahlen", "fr": "Chiffres", "zh": "数据", "ja": "数値", "tr": "Sayılar", "uk": "Числа"},
   tabCursor: {"en": "Cursor", "ru": "Курсор", "es": "Cursor", "pt": "Cursor", "de": "Mauszeiger", "fr": "Curseur", "zh": "光标", "ja": "カーソル", "tr": "İmleç", "uk": "Курсор"},
   tabPicture: {"en": "Picture", "ru": "Картинка", "es": "Imagen", "pt": "Imagem", "de": "Bild", "fr": "Image", "zh": "画面", "ja": "映像", "tr": "Görüntü", "uk": "Картинка"},
-  app: {"en": "As in the settings", "ru": "Как в настройках", "es": "Como en los ajustes", "pt": "Como nas definições", "de": "Wie in den Einstellungen", "fr": "Comme dans les réglages", "zh": "与设置相同", "ja": "設定のとおり", "tr": "Ayarlardaki gibi", "uk": "Як у налаштуваннях"},
   shape: {"en": "What mine is like", "ru": "Как выглядит мой", "es": "Cómo es el mío", "pt": "Como é o meu", "de": "Wie meiner aussieht", "fr": "Aspect du mien", "zh": "我的光标样式", "ja": "自分のカーソルの形", "tr": "Benimki nasıl görünür", "uk": "Який вигляд має мій"},
   system: {"en": "Ordinary", "ru": "Обычный", "es": "Normal", "pt": "Normal", "de": "Gewöhnlich", "fr": "Ordinaire", "zh": "普通", "ja": "通常", "tr": "Olağan", "uk": "Звичайний"},
   hidden: {"en": "Hidden", "ru": "Спрятан", "es": "Oculto", "pt": "Oculto", "de": "Verborgen", "fr": "Masqué", "zh": "隐藏", "ja": "非表示", "tr": "Gizli", "uk": "Схований"},
@@ -76,7 +75,7 @@ const TEXTS = {
   reset: {"en": "Put everything back", "ru": "Вернуть как было", "es": "Restablecer todo", "pt": "Repor tudo", "de": "Alles zurücksetzen", "fr": "Tout rétablir", "zh": "全部恢复", "ja": "すべて元に戻す", "tr": "Hepsini sıfırla", "uk": "Повернути як було"},
   hideHere: {"en": "Hide the cursor of the system", "ru": "Прятать курсор системы", "es": "Ocultar el cursor del sistema", "pt": "Ocultar o cursor do sistema", "de": "Mauszeiger des Systems verbergen", "fr": "Masquer le curseur du système", "zh": "隐藏系统光标", "ja": "システムのカーソルを隠す", "tr": "Sistem imlecini gizle", "uk": "Ховати курсор системи"},
   hideNote: {"en": "While someone controls this computer, Windows does not draw its cursor at all, and they see only their own. It comes back as soon as you touch the mouse, and when control ends.", "ru": "Пока этим компьютером управляют, Windows совсем не рисует его курсор, и управляющий видит только свой. Он вернётся, как только вы тронете мышь, и когда управление закончится.", "es": "Mientras alguien controla este equipo, Windows no dibuja su cursor y esa persona solo ve el suyo. Vuelve en cuanto tocas el ratón y cuando termina el control.", "pt": "Enquanto alguém controla este computador, o Windows não desenha o cursor e essa pessoa só vê o seu. Volta assim que tocar no rato e quando o controlo terminar.", "de": "Solange jemand diesen Computer steuert, zeichnet Windows seinen Mauszeiger gar nicht, und man sieht nur den eigenen. Er kommt zurück, sobald du die Maus berührst und wenn die Steuerung endet.", "fr": "Pendant que quelqu’un contrôle cet ordinateur, Windows ne dessine plus son curseur et cette personne ne voit que le sien. Il revient dès que vous touchez la souris et à la fin du contrôle.", "zh": "有人控制这台电脑时，Windows 完全不绘制光标，对方只看到自己的光标。你一动鼠标或控制结束，光标就会恢复。", "ja": "誰かがこのパソコンを操作している間、Windows はカーソルを描かず、相手には自分のカーソルだけが見えます。マウスに触れるか操作が終わると戻ります。", "tr": "Biri bu bilgisayarı denetlerken Windows imlecini hiç çizmez, denetleyen yalnızca kendininkini görür. Fareye dokunduğunuzda ve denetim bitince geri gelir.", "uk": "Поки цим комп’ютером керують, Windows зовсім не малює його курсор, і той, хто керує, бачить лише свій. Він повернеться, щойно ви торкнетеся миші, і коли керування закінчиться."},
-  idle: {"en": "The numbers appear while someone controls a screen: you or somebody else yours.", "ru": "Числа появятся, когда вы управляете чьим-то экраном или управляют вашим.", "es": "Los números aparecen mientras controlas una pantalla o alguien controla la tuya.", "pt": "Os números aparecem enquanto controla um ecrã ou alguém controla o seu.", "de": "Die Zahlen erscheinen, solange du einen Bildschirm steuerst oder deiner gesteuert wird.", "fr": "Les chiffres apparaissent quand vous contrôlez un écran ou qu’on contrôle le vôtre.", "zh": "当你控制屏幕或你的屏幕被控制时，会显示数据。", "ja": "画面を操作している間、または操作されている間に数値が表示されます。", "tr": "Bir ekranı denetlerken ya da sizinki denetlenirken sayılar görünür.", "uk": "Числа з’являться, коли ви керуєте чиїмось екраном або керують вашим."},
+  idle: {"en": "The numbers appear while you watch a stream, share your screen or somebody controls a screen.", "ru": "Числа появятся, когда вы смотрите трансляцию, показываете экран или кто-то управляет экраном.", "es": "Los números aparecen mientras ves una transmisión, compartes tu pantalla o alguien controla una pantalla.", "pt": "Os números aparecem enquanto vê uma transmissão, partilha o ecrã ou alguém controla um ecrã.", "de": "Die Zahlen erscheinen, während du eine Übertragung ansiehst, deinen Bildschirm teilst oder jemand einen Bildschirm steuert.", "fr": "Les chiffres apparaissent quand vous regardez une diffusion, partagez votre écran ou que quelqu’un contrôle un écran.", "zh": "观看直播、共享屏幕或有人控制屏幕时会显示数据。", "ja": "配信を見ているとき、画面を共有しているとき、または誰かが画面を操作しているときに数値が表示されます。", "tr": "Bir yayını izlerken, ekranını paylaşırken veya biri bir ekranı denetlerken sayılar görünür.", "uk": "Числа з’являться, коли ви дивитеся трансляцію, показуєте екран або хтось керує екраном."},
   reply: {"en": "From a movement to the picture", "ru": "От движения до картинки", "es": "Del movimiento a la imagen", "pt": "Do movimento à imagem", "de": "Von der Bewegung zum Bild", "fr": "Du geste à l’image", "zh": "从移动到画面", "ja": "動きから映像まで", "tr": "Hareketten görüntüye", "uk": "Від руху до картинки"},
   delay: {"en": "Delay of the picture", "ru": "Задержка картинки", "es": "Retardo de la imagen", "pt": "Atraso da imagem", "de": "Verzögerung des Bildes", "fr": "Délai de l’image", "zh": "画面延迟", "ja": "映像の遅延", "tr": "Görüntü gecikmesi", "uk": "Затримка картинки"},
   minute: {"en": "From {0} to {2}, usually {1} ms", "ru": "От {0} до {2}, обычно {1} мс", "es": "De {0} a {2}, normalmente {1} ms", "pt": "De {0} a {2}, normalmente {1} ms", "de": "Von {0} bis {2}, meist {1} ms", "fr": "De {0} à {2}, en général {1} ms", "zh": "{0} 到 {2}，通常 {1} 毫秒", "ja": "{0}～{2}、通常 {1} ミリ秒", "tr": "{0} ile {2} arası, genelde {1} ms", "uk": "Від {0} до {2}, зазвичай {1} мс"},
@@ -113,9 +112,8 @@ const PRESETS = {
   sharp: { ...USUAL, kbps: 20000 },
   weak: { ...USUAL, kbps: 1500, size: 0.5, keep: 'speed' },
 };
-// `app`: as in the settings of the app.
 const CURSOR = {
-  cursor: 'app',
+  cursor: 'theirs',
   shape: 'system',
   scale: 1,
   color: 'white',
@@ -147,11 +145,13 @@ const GRID = '#8a94a6';
 koksha.app((app) => {
   const say = (key, ...values) =>
     values.reduce((text, v, i) => text.replace(`{${i}}`, v), TEXTS[key][app.language] ?? TEXTS[key].en);
-  const chosen = { ...USUAL, ...CURSOR, limit: 0, hideHere: false, ...app.storage.get('chosen', {}) };
+  const chosen = { ...USUAL, ...CURSOR, limit: 0, hideHere: false, overlay: false, ...app.storage.get('chosen', {}) };
+  // Version 1.0 had one more: as in the settings of the app.
+  if (chosen.cursor === 'app') chosen.cursor = CURSOR.cursor;
   const view = { period: 1, step: 'whole', ...app.storage.get('view', {}) };
   let page = 'cursor';
   let open = false;
-  let now = { role: null, overlay: false, stats: null };
+  let now = { role: null, stats: null };
   // The numbers of every second.
   let past = [];
 
@@ -164,16 +164,16 @@ koksha.app((app) => {
   const fresh = () => ({ level: 0, wait: 0, quiet: 0, before: 0, useless: false, last: [] });
   let guard = fresh();
 
-  const apply = (more) => {
-    const { cursor, color, back, wheel, limit, ...rest } = chosen;
+  const apply = () => {
+    const { color, back, wheel, limit, ...rest } = chosen;
     const step = LADDER[guard.level - 1];
     app.control({
       ...rest,
-      cursor: cursor === 'app' ? undefined : cursor,
       color: color === 'white' ? undefined : COLORS[color],
       wheel: back ? -wheel : wheel,
       ...(step && { kbps: Math.min(rest.kbps ?? step.kbps, step.kbps), size: Math.min(rest.size, step.size), keep: 'speed' }),
-      ...more,
+      // The numbers of a stream that is only watched are gathered while they are looked at.
+      streams: open && page === 'stats',
     });
   };
 
@@ -228,8 +228,8 @@ koksha.app((app) => {
     ui.choice(say(key), options.map(([v, title]) => ({ value: v, title })), value, onChange);
 
   const cursor = () => [
-    choice('cursor', chosen.cursor, ['app', 'mine', 'theirs', 'both'].map((c) => [c, say(c)]), set('cursor')),
-    ['mine', 'theirs'].includes(chosen.cursor) && ui.text(say(`${chosen.cursor}Note`), { style: 'muted' }),
+    choice('cursor', chosen.cursor, ['theirs', 'mine', 'both'].map((c) => [c, say(c)]), set('cursor')),
+    chosen.cursor !== 'both' && ui.text(say(`${chosen.cursor}Note`), { style: 'muted' }),
     choice(
       'shape',
       chosen.shape,
@@ -346,8 +346,9 @@ koksha.app((app) => {
 
   const stats = () => {
     const s = now.stats;
-    const overlay = ui.toggle(say('overlay'), now.overlay, (on) => apply({ overlay: on }));
+    const overlay = ui.toggle(say('overlay'), chosen.overlay, set('overlay'));
     if (!s) return [ui.text(say('idle'), { style: 'muted' }), overlay];
+    const there = ['controlling', 'watching'].includes(now.role);
     const whole = wholeOf(s);
     const all = past
       .slice(-view.period * MINUTE)
@@ -381,11 +382,11 @@ koksha.app((app) => {
           row('loss', s.loss, percent),
           row('inputLost', s.inputLost, percent),
           row('freezes', s.freezes),
-          now.role === 'controlling' && row('route', say(s.direct ? 'direct' : 'server')),
+          there && row('route', say(s.direct ? 'direct' : 'server')),
           now.role === 'controlling' && row('fastLine', say(s.line ? 'yes' : 'no')),
         ].filter(Boolean),
       ),
-      now.role === 'controlling' && !s.whole && ui.text(say('part'), { style: 'muted' }),
+      there && !s.whole && ui.text(say('part'), { style: 'muted' }),
       overlay,
     ];
   };
@@ -395,6 +396,7 @@ koksha.app((app) => {
       say(title),
       () => {
         page = name;
+        apply();
         draw();
       },
       { style: page === name ? 'main' : undefined },
@@ -424,10 +426,12 @@ koksha.app((app) => {
   app.on('button', () => {
     open = true;
     if (now.role) page = 'stats';
+    apply();
     draw();
   });
   app.on('close', () => {
     open = false;
+    apply();
   });
   apply();
 });

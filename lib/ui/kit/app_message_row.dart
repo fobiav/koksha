@@ -97,8 +97,8 @@ class _AppMessageRowState extends State<AppMessageRow> {
   bool _down = false;
   Timer? _soon;
 
-  /// The mouse has to stay on a message: nothing flickers while the chat is scrolled.
-  static const _pause = Duration(seconds: 1);
+  /// The mouse has to stay on a message for a moment: nothing flickers while the chat is scrolled.
+  static const _pause = Duration(milliseconds: 150);
 
   /// Where the middle of the button is: to the right of the corner and below it.
   static const _beside = 10.0;

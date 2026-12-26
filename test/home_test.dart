@@ -1,15 +1,18 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/navigation.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/format.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/chats/ui/texts.dart';
 import 'package:koksha/features/contacts/ui/address_text.dart';
+import 'package:koksha/features/contacts/ui/status_menu.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
@@ -108,7 +111,74 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the reaction at the corner: after a second on a message, opens upwards', (tester) async {
+  testWidgets('a status is chosen for a time in a menu beside', (tester) async {
+    final client = FakeClient()..roomList = [_dm('!a', 'Anna')];
+    await pumpWithClient(tester, client, const HomeScreen(), session: fakeSession);
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AppStatusButton));
+    await tester.pumpAndSettle();
+    expect(find.text('You get no notifications'), findsOneWidget);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Do not disturb')));
+    await tester.pumpAndSettle();
+    final row = tester.getRect(find.text('Do not disturb')), hour = tester.getRect(find.text('For 1 hour'));
+    expect(hour.left, greaterThan(row.right));
+    // Over the row below on the way: the menu waits for the mouse.
+    await mouse.moveTo(Offset(hour.left, tester.getCenter(find.text('For 15 minutes')).dy));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('For 1 hour'));
+    await tester.pumpAndSettle();
+    final p = client.privacySettings;
+    expect(p.status, UserStatus.dnd);
+    final left = p.statusUntil! - DateTime.now().millisecondsSinceEpoch;
+    expect(left, inInclusiveRange(59 * 60 * 1000, 60 * 60 * 1000));
+
+    // A press on the status itself: until it is changed.
+    await tester.tap(find.byType(AppStatusButton));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Until '), findsOneWidget);
+    await tester.tap(find.text('Invisible'));
+    await tester.pumpAndSettle();
+    expect((client.privacySettings.status, client.privacySettings.statusUntil), (UserStatus.invisible, null));
+  });
+
+  testWidgets('on a phone a status is chosen on a sheet, its time is the next page', (tester) async {
+    debugPhoneOverride = true;
+    addTearDown(() => debugPhoneOverride = null);
+    final client = FakeClient();
+    await pumpWithClient(
+      tester,
+      client,
+      Consumer(
+        builder: (context, ref, _) =>
+            AppButton(label: 'Status', onPressed: () => pickStatus(context, ref, Offset.zero)),
+      ),
+      session: fakeSession,
+    );
+    tester.view.physicalSize = const Size(390, 800);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Status'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Busy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Others see that you are busy'), findsNothing);
+    final row = tester.getRect(find.ancestor(of: find.text('For 3 days'), matching: find.byType(AppLitRow)));
+    expect(row.height, greaterThanOrEqualTo(56));
+    expect(tester.getRect(find.text('Forever')).bottom, greaterThan(700), reason: 'at the bottom of the screen');
+    // Back is to the first page.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Busy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forever'));
+    await tester.pumpAndSettle();
+    expect((client.privacySettings.status, client.privacySettings.statusUntil), (UserStatus.busy, null));
+    expect(find.text('For 3 days'), findsNothing);
+  });
+
+  testWidgets('the reaction at the corner: after a moment on a message, opens upwards', (tester) async {
     final client = FakeClient()
       ..roomList = [_dm('!a', 'Anna')]
       ..timelines = {
@@ -123,10 +193,10 @@ void main() {
     // The mouse passes over the messages: nothing appears.
     for (var i = 1; i <= 3; i++) {
       await mouse.moveTo(tester.getCenter(find.text('message number $i', findRichText: true)));
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(button, findsNothing);
     }
-    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     expect(button, findsOneWidget);
     final bubble = tester.getRect(
@@ -174,7 +244,7 @@ void main() {
     await mouse.addPointer(location: Offset.zero);
     await mouse.moveTo(top.center);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     final button = find.byType(AppReactionButton);
     final small = tester.getRect(button);

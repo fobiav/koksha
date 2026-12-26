@@ -423,8 +423,6 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
         ref.read(voicePlaceProvider.notifier).set(id, VoicePlace.parse(value));
       case 'control':
         ref.read(controlTuningProvider.notifier).set(id, ControlTuning.parse(value));
-        // Said only when the person has pressed it there.
-        if (value case {'overlay': final bool shown}) ref.read(lagShownProvider.notifier).show(shown);
       case 'mode':
         state = state.copyWith(modes: _with(state.modes, id, ExtensionMode.parse(value)));
       case 'panel':

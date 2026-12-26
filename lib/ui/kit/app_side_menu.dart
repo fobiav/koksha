@@ -106,11 +106,7 @@ class AppStatusButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: t.space.s,
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: presenceColor(dot, c), shape: BoxShape.circle),
-              ),
+              AppDot(dot),
               AppLine(
                 label,
                 style: t.text.caption.copyWith(color: c.textStrong, fontWeight: FontWeight.w600),

@@ -100,6 +100,10 @@ pub(super) struct FileJson {
 }
 
 impl FileJson {
+    pub fn uri(&self) -> &str {
+        &self.uri
+    }
+
     pub fn is_webp(&self) -> bool {
         self.mime == "image/webp"
     }

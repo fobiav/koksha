@@ -69,6 +69,7 @@ export 'app_round_button.dart';
 export 'app_rows.dart';
 export 'app_safe_frame.dart';
 export 'app_scaffold.dart';
+export 'app_scroll_row.dart';
 export 'app_search_hit.dart';
 export 'app_segmented.dart';
 export 'app_select.dart';

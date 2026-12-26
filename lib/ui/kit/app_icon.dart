@@ -127,7 +127,6 @@ abstract final class AppIcons {
   static const IconData record = LucideIcons.circleDot;
   static const IconData recordStop = LucideIcons.circleStop;
   static const IconData remoteControl = LucideIcons.mousePointer2;
-  static const IconData cursor = LucideIcons.mousePointerClick;
   static const IconData direct = LucideIcons.arrowLeftRight;
   static const IconData seed = LucideIcons.upload;
   static const IconData seedStop = LucideIcons.circleMinus;
@@ -151,7 +150,9 @@ abstract final class AppIcons {
   static const IconData headphones = LucideIcons.headphones;
   static const IconData headphonesOff = LucideIcons.headphoneOff;
   static const IconData expand = LucideIcons.expand;
-  static const IconData shrink = LucideIcons.shrink;
+  static const IconData callExpand = LucideIcons.panelBottomClose;
+  static const IconData callCollapse = LucideIcons.panelBottomOpen;
+  static const IconData tiles = LucideIcons.layoutGrid;
   static const IconData connection = LucideIcons.activity;
   static const IconData stickerAdd = LucideIcons.copyPlus;
   static const IconData spelling = LucideIcons.spellCheck;

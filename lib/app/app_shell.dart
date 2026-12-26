@@ -47,6 +47,9 @@ class AppShell extends ConsumerWidget {
     ref.listen(stickerImportEndsProvider, (_, next) {
       final end = next.value;
       if (end == null) return;
+      if (end.error case CoreError(apiCode: ErrorCode.rateLimited)) {
+        return showAppToast(context, l.stickerImportPaused, tone: AppStatusTone.danger);
+      }
       if (end.error case final e?) return showError(context, e);
       showAppToast(context, l.stickerAdded(end.added!.name), tone: AppStatusTone.success);
     });

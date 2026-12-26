@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/app_active.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/features/chats/state/chats_state.dart';
+import 'package:koksha/features/chats/state/shown_check.dart';
 import 'package:koksha/features/chats/ui/chat_view.dart';
 import 'package:koksha/features/chats/ui/composer.dart';
 import 'package:koksha/features/contacts/ui/person_avatar.dart';
@@ -15,7 +18,65 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
 
+const _plainGroup = RoomItem(
+  canInvite: true,
+  canCreateChannels: true,
+  proposals: 0,
+  roomId: '!g@example.org',
+  kind: RoomKind.group,
+  title: 'Friends',
+  memberCount: 3,
+  unread: 0,
+  myRole: Role.owner,
+  peerDeleted: false,
+  archived: false,
+  pinned: false,
+  muted: false,
+  markedUnread: false,
+);
+
 void main() {
+  testWidgets('the right button keeps the selection of a message and offers to copy it', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final copied = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text']);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final client = FakeClient()
+      ..roomList = [_plainGroup]
+      ..timelines = {
+        '!g@example.org': [
+          message(r'$1', 'anna@example.org', 'first second', seq: 1, spans: [plainSpan('first second')]),
+        ],
+      };
+    final c = await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    final text = tester.getRect(find.text('first second', findRichText: true).last);
+    final mouse = await tester.startGesture(text.centerLeft + const Offset(1, 0), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    await mouse.moveTo(text.center - const Offset(8, 0));
+    await tester.pump();
+    await mouse.up();
+    await tester.pump(const Duration(seconds: 1));
+    final chosen = c.read(selectedTextProvider('!g@example.org'))!.text;
+    expect('first second', startsWith(chosen));
+
+    // The field of the chat took the focus back.
+    await tester.showKeyboard(find.byType(TextField).last);
+    await tester.pump();
+    // Not on the selected part itself.
+    await tester.tapAt(text.centerRight - const Offset(4, 0), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(c.read(selectedTextProvider('!g@example.org'))?.text, chosen);
+    await tester.tap(find.text('Copy selected text'));
+    await tester.pumpAndSettle();
+    expect(copied, [chosen]);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('chat list, opening a chat and sending a message', (tester) async {
     final client = FakeClient()
       ..roomList = [
@@ -250,25 +311,9 @@ void main() {
   });
 
   testWidgets('markup, forwarded, quote, selection and forwarding', (tester) async {
-    const group = RoomItem(
-      canInvite: true,
-      canCreateChannels: true,
-      proposals: 0,
-      roomId: '!g@example.org',
-      kind: RoomKind.group,
-      title: 'Friends',
-      memberCount: 3,
-      unread: 0,
-      myRole: Role.owner,
-      peerDeleted: false,
-      archived: false,
-      pinned: false,
-      muted: false,
-      markedUnread: false,
-    );
     final client = FakeClient()
       ..roomList = [
-        group,
+        _plainGroup,
         const RoomItem(
           canInvite: true,
           canCreateChannels: true,
@@ -469,5 +514,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
     }
+  });
+
+  testWidgets('a message whose news is lost gets to the open chat of a window nobody touches', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_plainGroup]
+      ..timelines = {
+        _plainGroup.roomId: [message('1', 'a@b', 'Before', seq: 1)],
+      };
+    final c = await pumpWithClient(tester, client, const HomeScreen());
+    c.listen(shownCheckProvider, (_, _) {});
+    c.listen(appActiveProvider, (_, _) {});
+    c.read(selectedRoomProvider.notifier).select(_plainGroup.roomId);
+    c.read(appActiveProvider.notifier).set(false);
+    await tester.pumpAndSettle();
+    client.push(ClientUpdate(kind: UpdateKind.timeline, roomId: _plainGroup.roomId, users: const []));
+    await tester.pump(const Duration(milliseconds: 100));
+    client.timelines[_plainGroup.roomId] = [
+      ...client.timelines[_plainGroup.roomId]!,
+      message('2', 'a@b', 'After', seq: 2),
+    ];
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('After'), findsNothing);
+    await tester.pump(shownCheckAfter);
+    await tester.pumpAndSettle();
+    expect(find.text('After'), findsOneWidget);
   });
 }

@@ -217,6 +217,9 @@ class L10nJa extends L10n {
   String get msgCopy => 'コピー';
 
   @override
+  String get msgCopySelected => '選択部分をコピー';
+
+  @override
   String get msgDelete => '削除';
 
   @override
@@ -1645,6 +1648,38 @@ class L10nJa extends L10n {
   String get statusInvisible => '非表示';
 
   @override
+  String get statusBusyNote => '取り込み中であることが相手に表示されます';
+
+  @override
+  String get statusDndNote => '通知は届きません';
+
+  @override
+  String get statusInvisibleNote => '相手にはオフラインと表示されます';
+
+  @override
+  String statusUntil(String time) {
+    return '$timeまで';
+  }
+
+  @override
+  String get statusFor15Minutes => '15分間';
+
+  @override
+  String get statusFor1Hour => '1時間';
+
+  @override
+  String get statusFor8Hours => '8時間';
+
+  @override
+  String get statusFor24Hours => '24時間';
+
+  @override
+  String get statusFor3Days => '3日間';
+
+  @override
+  String get statusForever => '無期限';
+
+  @override
   String get statusDescription =>
       '「通知オフ」では通知が鳴りません。「非表示」では全員にオフラインと表示され、既読も隠されます。';
 
@@ -1851,6 +1886,10 @@ class L10nJa extends L10n {
 
   @override
   String get stickerImporting => 'ステッカーを追加中';
+
+  @override
+  String get stickerImportPaused =>
+      'サーバーが休止を求めています。後でもう一度お試しください。アップロード済みのステッカーは残ります';
 
   @override
   String stickerImported(int done, int total) {
@@ -2844,6 +2883,15 @@ class L10nJa extends L10n {
   String get voiceChatHide => 'チャットを隠す';
 
   @override
+  String get callExpand => '通話を広げる';
+
+  @override
+  String get callCollapse => 'メッセージを下に表示';
+
+  @override
+  String get callChatShow => 'チャットを表示';
+
+  @override
   String membersOnline(int count) {
     return 'オンライン — $count';
   }
@@ -3260,22 +3308,6 @@ class L10nJa extends L10n {
   @override
   String get settingDirectStreamsBigDescription =>
       '知らない人にもIPアドレスが知られます。視聴者が増えるほど配信者の上り回線を使います。';
-
-  @override
-  String get settingControlCursor => '操作中のカーソル';
-
-  @override
-  String get settingControlCursorDescription =>
-      '操作している画面の上に表示します。自分のカーソルは遅れません。';
-
-  @override
-  String get controlCursorMine => '自分のだけ';
-
-  @override
-  String get controlCursorTheirs => '相手のパソコンのだけ';
-
-  @override
-  String get controlCursorBoth => '両方';
 
   @override
   String get directTitle => '経路';
@@ -5735,12 +5767,6 @@ class L10nJa extends L10n {
 
   @override
   String get rackModuleIsOff => 'オフ';
-
-  @override
-  String get lagShow => '遅延の場所を表示';
-
-  @override
-  String get lagHide => '遅延を隠す';
 
   @override
   String get lagTitle => '配信の遅延';

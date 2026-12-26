@@ -107,6 +107,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
   /// The search stays the same field when the header moves over a stream and back.
   final _searchKey = GlobalKey();
 
+  /// So does the stage when the call is expanded: the large tile stays.
+  final _callKey = GlobalKey();
+
   /// Show a message: load the timeline up to it, scroll and highlight.
   Future<void> _jumpTo(String id) async {
     final l = L10n.of(context);
@@ -185,7 +188,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
     // focused.
     final seen = solo
         ? ref.watch(activeWindowProvider) == ChatWindowTarget(widget.roomId)
-        : ref.watch(mainWindowActiveProvider);
+        : ref.watch(mainWindowActiveProvider) && !ref.watch(chatCoveredProvider(widget.roomId));
 
     // Back at the chat: whatever was missed meanwhile is read now.
     if (seen && !_seen && timeline.hasValue) ref.read(timelineProvider(widget.roomId).notifier).reload().ignore();
@@ -243,6 +246,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final inCall = active != null && active.roomId == widget.roomId;
     // On a phone a call takes the whole screen until the chat is opened.
     final phoneCall = t.touch && inCall && !voice;
+    // On a computer it can be expanded: the same stage as of a voice channel.
+    final canExpand = !solo && !t.touch && inCall && !voice;
+    final expanded = canExpand && ref.watch(expandedCallProvider);
     final selecting = ref.watch(messageSelectionProvider(widget.roomId).select((s) => s.isNotEmpty));
     // A call above the messages: the bar goes under it, next to them.
     final underCall = !solo && (voice || inCall || ongoing != null);
@@ -255,7 +261,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final searching = ref.watch(chatSearchProvider(widget.roomId).select((s) => s != null));
     ref.listen(chatSearchProvider(widget.roomId).select((s) => s?.asked), (_, asked) {
       // The chat is hidden by the call: it must be seen.
-      if (asked != null && !solo && (voice || phoneCall) && !ref.read(voiceChatProvider)) {
+      if (asked != null && !solo && (voice || phoneCall || expanded) && !ref.read(voiceChatProvider)) {
         ref.read(voiceChatProvider.notifier).toggle();
       }
     });
@@ -383,13 +389,28 @@ class _ChatViewState extends ConsumerState<ChatView> {
                     ),
                   ),
                 ],
-                if ((voice || phoneCall) && !solo) ...[
-                  t.touch ? const AppGap.xs() : const AppGap.s(),
+                if (canExpand) ...[
+                  const AppGap.s(),
                   AppIconButton(
-                    icon: AppIcons.chat,
-                    tooltip: chatOpen ? l.voiceChatHide : l.voiceChatShow,
-                    active: chatOpen,
-                    onPressed: ref.read(voiceChatProvider.notifier).toggle,
+                    icon: expanded ? AppIcons.callCollapse : AppIcons.callExpand,
+                    tooltip: expanded ? l.callCollapse : l.callExpand,
+                    onPressed: ref.read(expandedCallProvider.notifier).toggle,
+                  ),
+                ],
+                if ((voice || phoneCall || expanded) && !solo) ...[
+                  t.touch ? const AppGap.xs() : const AppGap.s(),
+                  AppBadged(
+                    count: chatOpen ? 0 : room?.unread ?? 0,
+                    child: AppIconButton(
+                      icon: AppIcons.chat,
+                      tooltip: chatOpen
+                          ? l.voiceChatHide
+                          : voice
+                          ? l.voiceChatShow
+                          : l.callChatShow,
+                      active: chatOpen,
+                      onPressed: ref.read(voiceChatProvider.notifier).toggle,
+                    ),
                   ),
                 ],
                 if (channel && !solo) ...[
@@ -415,10 +436,10 @@ class _ChatViewState extends ConsumerState<ChatView> {
       children: [
         if (room != null && selecting && !underCall) SelectionBar(room: room) else if (!onStage) header(),
         Expanded(
-          child: (voice || phoneCall && !chatOpen) && !solo
+          child: (voice || expanded || phoneCall && !chatOpen) && !solo
               ? _VoiceSplit(
                   stage: inCall
-                      ? CallPanel(call: active, compact: false, title: header, titleStays: searching)
+                      ? CallPanel(key: _callKey, call: active, compact: false, title: header, titleStays: searching)
                       : CallJoinView(roomId: widget.roomId, title: title, call: ongoing),
                   chat: chatOpen ? AppChatBackground(child: chat) : null,
                 )
@@ -431,6 +452,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                       children: [
                         if (!solo && inCall)
                           CallPanel(
+                            key: _callKey,
                             call: active,
                             title: header,
                             titleStays: searching,

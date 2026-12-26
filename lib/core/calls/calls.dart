@@ -34,6 +34,7 @@ import 'stream_sounds.dart';
 import 'voice_place.dart';
 
 export '../rust/bridge/api/input.dart' show CursorShape;
+export 'call_chat.dart';
 export 'call_cipher.dart' show CallCipher, callCipherProvider;
 export 'call_engine.dart';
 export 'control_tuning.dart';

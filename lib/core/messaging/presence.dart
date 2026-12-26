@@ -83,23 +83,65 @@ String? presenceText(PresenceInfo? p, L10n l, {DateTime? now}) {
 
 /// Own visibility settings (shared by the devices of the account).
 class PrivacyController extends Notifier<PrivacySettings?> {
+  Timer? _term;
+
   @override
   PrivacySettings? build() {
     final c = ref.watch(clientProvider);
-    listenUpdates(ref, (u) => u.kind == UpdateKind.privacy, (_) => state = ref.read(clientProvider)?.privacy());
-    return c?.privacy();
+    listenUpdates(ref, (u) => u.kind == UpdateKind.privacy, (_) => state = _timed(ref.read(clientProvider)?.privacy()));
+    ref.onDispose(() => _term?.cancel());
+    return _timed(c?.privacy());
   }
+
+  /// A status chosen for a time ends by itself.
+  PrivacySettings? _timed(PrivacySettings? p) {
+    _term?.cancel();
+    final until = p?.statusUntil?.toInt();
+    if (p == null || until == null) return p;
+    final left = until - DateTime.now().millisecondsSinceEpoch;
+    _term = Timer(Duration(milliseconds: left.clamp(0, _longest.inMilliseconds)), _ended);
+    return left > 0 ? p : _online(p);
+  }
+
+  /// Timers of a sleeping computer may be early or late: the clock decides.
+  static const _longest = Duration(minutes: 30);
+  static const _again = Duration(minutes: 1);
+
+  Future<void> _ended() async {
+    final p = ref.read(clientProvider)?.privacy();
+    final until = p?.statusUntil?.toInt();
+    if (p == null || until == null) return;
+    if (until > DateTime.now().millisecondsSinceEpoch) {
+      state = _timed(p);
+      return;
+    }
+    try {
+      await save(_online(p));
+    } catch (_) {
+      // Here it has already ended; the server is told later.
+      if (!ref.mounted) return;
+      state = _online(p);
+      _term = Timer(_again, _ended);
+    }
+  }
+
+  static PrivacySettings _online(PrivacySettings p) => PrivacySettings(
+    status: UserStatus.online,
+    showOnline: p.showOnline,
+    showOnlineAllow: p.showOnlineAllow,
+    receipts: p.receipts,
+  );
 
   /// Save; an error goes to the caller (to be shown to the person).
   Future<void> save(PrivacySettings next) async {
     final c = ref.read(clientProvider);
     if (c == null) return;
     final prev = state;
-    state = next;
+    state = _timed(next);
     try {
       await c.setPrivacy(settings: next);
     } catch (_) {
-      state = prev;
+      state = _timed(prev);
       rethrow;
     }
   }
@@ -153,10 +195,11 @@ final idleTrackerProvider = Provider<IdleTracker?>((ref) {
   return t;
 });
 
-/// Save part of the status and privacy settings, the rest stays.
+/// Save part of the status and privacy settings, the rest stays. [until]: when [status] ends.
 Future<void> savePrivacy(
   WidgetRef ref, {
   UserStatus? status,
+  DateTime? until,
   ShowOnlineTo? showOnline,
   List<String>? showOnlineAllow,
   bool? receipts,
@@ -168,6 +211,7 @@ Future<void> savePrivacy(
       .save(
         PrivacySettings(
           status: status ?? p.status,
+          statusUntil: status == null ? p.statusUntil : until?.millisecondsSinceEpoch,
           showOnline: showOnline ?? p.showOnline,
           showOnlineAllow: showOnlineAllow ?? p.showOnlineAllow,
           receipts: receipts ?? p.receipts,

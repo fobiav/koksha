@@ -6,6 +6,7 @@ import '../../../core/accounts/profile.dart';
 import '../../../core/errors.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../chats/ui/emoji_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
 
 /// Nickname, first and last name and how others see them.
@@ -184,10 +185,7 @@ Future<String?> _showNicknameDialog(BuildContext context, String current) async 
           ),
           if (emoji) ...[
             const AppGap.m(),
-            SizedBox(
-              height: 300,
-              child: AppEmojiPicker(searchHint: l.emojiSearch, onPicked: (e) => _insert(name, e)),
-            ),
+            SizedBox(height: 300, child: EmojiPicker(onPicked: (e) => _insert(name, e))),
           ],
         ],
       ),

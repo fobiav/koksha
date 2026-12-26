@@ -18,6 +18,7 @@ import '../core/notifications/notifications.dart';
 import '../core/platform.dart';
 import '../core/update/update.dart';
 import '../features/auth/state/invite_links.dart';
+import '../features/chats/state/shown_check.dart';
 import 'unread_badges.dart';
 
 /// Operating system services: tray and window, notifications, invite links.
@@ -73,6 +74,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(desktopShellProvider);
     ref.watch(messageNotificationsProvider);
     ref.watch(popupWindowProvider);
+    ref.watch(shownCheckProvider);
     ref.watch(unreadBadgesProvider);
     ref.watch(inviteLinksProvider);
     ref.watch(idleTrackerProvider);
