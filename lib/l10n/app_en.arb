@@ -1479,6 +1479,30 @@
       }
     }
   },
+  "p2pConnecting": "{size} · connecting",
+  "@p2pConnecting": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pUnreachable": "{size} · no direct connection yet, trying again",
+  "@p2pUnreachable": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "p2pSpeed": "{speed}/s",
+  "@p2pSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
   "p2pProgress": "{done} of {size} · sources: {peers}",
   "@p2pProgress": {
     "placeholders": {

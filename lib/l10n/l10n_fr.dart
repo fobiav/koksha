@@ -2614,6 +2614,21 @@ class L10nFr extends L10n {
   }
 
   @override
+  String p2pConnecting(String size) {
+    return '$size · connexion';
+  }
+
+  @override
+  String p2pUnreachable(String size) {
+    return '$size · pas encore de connexion directe, nouvel essai';
+  }
+
+  @override
+  String p2pSpeed(String speed) {
+    return '$speed/s';
+  }
+
+  @override
   String p2pProgress(String done, String size, int peers) {
     return '$done sur $size · sources : $peers';
   }

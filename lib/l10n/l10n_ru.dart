@@ -2593,6 +2593,21 @@ class L10nRu extends L10n {
   }
 
   @override
+  String p2pConnecting(String size) {
+    return '$size · соединяемся';
+  }
+
+  @override
+  String p2pUnreachable(String size) {
+    return '$size · соединиться напрямую не удаётся, пробуем ещё';
+  }
+
+  @override
+  String p2pSpeed(String speed) {
+    return '$speed/с';
+  }
+
+  @override
   String p2pProgress(String done, String size, int peers) {
     return '$done из $size · раздают: $peers';
   }

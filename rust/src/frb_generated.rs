@@ -17798,10 +17798,12 @@ impl SseDecode for crate::client::types::P2pState {
         return match inner {
             0 => crate::client::types::P2pState::Absent,
             1 => crate::client::types::P2pState::Searching,
-            2 => crate::client::types::P2pState::Downloading,
-            3 => crate::client::types::P2pState::Failed,
-            4 => crate::client::types::P2pState::Seeding,
-            5 => crate::client::types::P2pState::Ready,
+            2 => crate::client::types::P2pState::Connecting,
+            3 => crate::client::types::P2pState::Unreachable,
+            4 => crate::client::types::P2pState::Downloading,
+            5 => crate::client::types::P2pState::Failed,
+            6 => crate::client::types::P2pState::Seeding,
+            7 => crate::client::types::P2pState::Ready,
             _ => unreachable!("Invalid variant for P2pState: {}", inner),
         };
     }
@@ -17813,11 +17815,15 @@ impl SseDecode for crate::client::types::P2pTransfer {
         let mut var_state = <crate::client::types::P2pState>::sse_decode(deserializer);
         let mut var_done = <u64>::sse_decode(deserializer);
         let mut var_peers = <u32>::sse_decode(deserializer);
+        let mut var_speed = <u64>::sse_decode(deserializer);
+        let mut var_note = <String>::sse_decode(deserializer);
         let mut var_path = <Option<String>>::sse_decode(deserializer);
         return crate::client::types::P2pTransfer {
             state: var_state,
             done: var_done,
             peers: var_peers,
+            speed: var_speed,
+            note: var_note,
             path: var_path,
         };
     }
@@ -21660,10 +21666,12 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::P2pState {
         match self {
             Self::Absent => 0.into_dart(),
             Self::Searching => 1.into_dart(),
-            Self::Downloading => 2.into_dart(),
-            Self::Failed => 3.into_dart(),
-            Self::Seeding => 4.into_dart(),
-            Self::Ready => 5.into_dart(),
+            Self::Connecting => 2.into_dart(),
+            Self::Unreachable => 3.into_dart(),
+            Self::Downloading => 4.into_dart(),
+            Self::Failed => 5.into_dart(),
+            Self::Seeding => 6.into_dart(),
+            Self::Ready => 7.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -21686,6 +21694,8 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::P2pTransfer {
             self.state.into_into_dart().into_dart(),
             self.done.into_into_dart().into_dart(),
             self.peers.into_into_dart().into_dart(),
+            self.speed.into_into_dart().into_dart(),
+            self.note.into_into_dart().into_dart(),
             self.path.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -25321,10 +25331,12 @@ impl SseEncode for crate::client::types::P2pState {
             match self {
                 crate::client::types::P2pState::Absent => 0,
                 crate::client::types::P2pState::Searching => 1,
-                crate::client::types::P2pState::Downloading => 2,
-                crate::client::types::P2pState::Failed => 3,
-                crate::client::types::P2pState::Seeding => 4,
-                crate::client::types::P2pState::Ready => 5,
+                crate::client::types::P2pState::Connecting => 2,
+                crate::client::types::P2pState::Unreachable => 3,
+                crate::client::types::P2pState::Downloading => 4,
+                crate::client::types::P2pState::Failed => 5,
+                crate::client::types::P2pState::Seeding => 6,
+                crate::client::types::P2pState::Ready => 7,
                 _ => {
                     unimplemented!("");
                 }
@@ -25340,6 +25352,8 @@ impl SseEncode for crate::client::types::P2pTransfer {
         <crate::client::types::P2pState>::sse_encode(self.state, serializer);
         <u64>::sse_encode(self.done, serializer);
         <u32>::sse_encode(self.peers, serializer);
+        <u64>::sse_encode(self.speed, serializer);
+        <String>::sse_encode(self.note, serializer);
         <Option<String>>::sse_encode(self.path, serializer);
     }
 }

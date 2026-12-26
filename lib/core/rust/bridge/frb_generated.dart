@@ -14986,13 +14986,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   P2pTransfer dco_decode_p_2_p_transfer(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return P2pTransfer(
       state: dco_decode_p_2_p_state(arr[0]),
       done: dco_decode_u_64(arr[1]),
       peers: dco_decode_u_32(arr[2]),
-      path: dco_decode_opt_String(arr[3]),
+      speed: dco_decode_u_64(arr[3]),
+      note: dco_decode_String(arr[4]),
+      path: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -18816,11 +18818,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_state = sse_decode_p_2_p_state(deserializer);
     var var_done = sse_decode_u_64(deserializer);
     var var_peers = sse_decode_u_32(deserializer);
+    var var_speed = sse_decode_u_64(deserializer);
+    var var_note = sse_decode_String(deserializer);
     var var_path = sse_decode_opt_String(deserializer);
     return P2pTransfer(
       state: var_state,
       done: var_done,
       peers: var_peers,
+      speed: var_speed,
+      note: var_note,
       path: var_path,
     );
   }
@@ -22568,6 +22574,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_p_2_p_state(self.state, serializer);
     sse_encode_u_64(self.done, serializer);
     sse_encode_u_32(self.peers, serializer);
+    sse_encode_u_64(self.speed, serializer);
+    sse_encode_String(self.note, serializer);
     sse_encode_opt_String(self.path, serializer);
   }
 

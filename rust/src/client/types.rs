@@ -490,6 +490,10 @@ pub enum P2pState {
     Absent,
     /// Looking for someone to download from.
     Searching,
+    /// Found, connecting to them.
+    Connecting,
+    /// Found, but the networks do not let the devices connect; tried again from time to time.
+    Unreachable,
     Downloading,
     /// The download stopped with an error and can be started again.
     Failed,
@@ -507,6 +511,10 @@ pub struct P2pTransfer {
     pub done: u64,
     /// How many devices are exchanging it.
     pub peers: u32,
+    /// Bytes per second now: coming while downloading, going while sharing.
+    pub speed: u64,
+    /// How the last connection went, for the journal.
+    pub note: String,
     /// Where the finished file lies.
     pub path: Option<String>,
 }

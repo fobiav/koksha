@@ -20,7 +20,7 @@ use crate::error::{CoreError, CoreErrorKind, CoreResult, ErrorCode};
 use crate::net::Http;
 use crate::p2p::failed;
 use crate::p2p::pieces::{self, Meta, PIECE, Part};
-use crate::p2p::rtc::{self, Channel, Msg};
+use crate::p2p::rtc::{self, Channel, Msg, Stage};
 use crate::p2p::wire::{Device, Frame, FrameKind, Request, Signal, frames};
 
 /// In rooms with up to this many members everyone is asked for the file.
@@ -40,6 +40,8 @@ const STALL: Duration = Duration::from_secs(30);
 /// How often to ask again while there is nobody to download from.
 const ASK_EVERY: Duration = Duration::from_secs(20);
 const PROGRESS_EVERY: Duration = Duration::from_millis(300);
+/// The speed is an average over this time.
+const SPEED_OVER: Duration = Duration::from_secs(3);
 
 /// An own copy of a file: shared while `seeding`.
 #[derive(Debug, Clone)]
@@ -60,7 +62,37 @@ pub(super) struct Transfers {
     /// Offers waiting for an answer: `(who, device, session)`.
     answers: HashMap<(String, String, String), oneshot::Sender<String>>,
     /// Whom we are giving to now: `(file, who, device)`.
-    uploads: HashSet<(String, String, String)>,
+    uploads: HashMap<(String, String, String), Speed>,
+    /// How the last connection of a file went.
+    notes: HashMap<String, String>,
+}
+
+/// Bytes exchanged a moment ago; `None` until the connection opens.
+#[derive(Default)]
+struct Speed(Option<VecDeque<(Instant, u64)>>);
+
+impl Speed {
+    fn add(&mut self, bytes: usize) {
+        let now = Instant::now();
+        let last = self.0.get_or_insert_default();
+        last.push_back((now, bytes as u64));
+        while last.front().is_some_and(|(at, _)| now - *at > SPEED_OVER) {
+            last.pop_front();
+        }
+    }
+
+    fn per_second(&self) -> u64 {
+        let Some(last) = &self.0 else { return 0 };
+        let now = Instant::now();
+        let recent = || last.iter().filter(|(at, _)| now - *at <= SPEED_OVER);
+        let Some((since, _)) = recent().next() else {
+            return 0;
+        };
+        // The first moments would give a wild number.
+        let ms = (now - *since).as_millis().max(500);
+        let bytes: u64 = recent().map(|(_, b)| b).sum();
+        u64::try_from(u128::from(bytes) * 1000 / ms).unwrap_or(u64::MAX)
+    }
 }
 
 struct Download {
@@ -68,8 +100,19 @@ struct Download {
     cancel: watch::Sender<bool>,
     done: u64,
     peers: u32,
+    speed: u64,
+    link: Link,
     /// The download stopped with an error.
     error: bool,
+}
+
+/// While nothing is being downloaded.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum Link {
+    #[default]
+    Searching,
+    Connecting,
+    Unreachable,
 }
 
 /// Shared work of all connections of one download.
@@ -87,6 +130,30 @@ struct JobState {
     todo: VecDeque<u32>,
     left: u32,
     part: Option<Part>,
+    /// Connections that are open.
+    open: u32,
+    /// The last one did not open.
+    unreachable: bool,
+    speed: Speed,
+}
+
+/// An open connection of a download.
+struct Opened<'a>(&'a Job);
+
+impl<'a> Opened<'a> {
+    fn new(job: &'a Job) -> Self {
+        let mut s = job.state();
+        s.open += 1;
+        s.unreachable = false;
+        drop(s);
+        Self(job)
+    }
+}
+
+impl Drop for Opened<'_> {
+    fn drop(&mut self) {
+        self.0.state().open -= 1;
+    }
 }
 
 impl Job {
@@ -153,6 +220,12 @@ async fn blocking<T: Send + 'static>(
 impl Client {
     fn transfers(&self) -> MutexGuard<'_, Transfers> {
         self.inner.p2p.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Remembers how a connection went; the app writes it to the journal.
+    fn note_p2p(&self, file: &str, note: String) {
+        self.transfers().notes.insert(file.to_owned(), note);
+        self.emit_p2p(file);
     }
 
     fn emit_p2p(&self, file: &str) {
@@ -232,11 +305,18 @@ impl Client {
             .flatten()
             .filter(|f| pieces::is_intact(&f.path, &f.meta));
         let t = self.transfers();
-        let uploads = t.uploads.iter().filter(|(f, ..)| f == file).count();
+        let uploads: Vec<_> = t
+            .uploads
+            .iter()
+            .filter(|((f, ..), s)| f == file && s.0.is_some())
+            .map(|(_, s)| s.per_second())
+            .collect();
         let mut out = P2pTransfer {
             state: P2pState::Absent,
             done: 0,
-            peers: u32::try_from(uploads).unwrap_or(u32::MAX),
+            peers: u32::try_from(uploads.len()).unwrap_or(u32::MAX),
+            speed: uploads.iter().sum(),
+            note: t.notes.get(file).cloned().unwrap_or_default(),
             path: None,
         };
         if let Some(f) = local {
@@ -250,11 +330,16 @@ impl Client {
         } else if let Some(d) = t.downloads.get(file) {
             out.state = match (d.error, d.peers) {
                 (true, _) => P2pState::Failed,
-                (_, 0) => P2pState::Searching,
+                (_, 0) => match d.link {
+                    Link::Searching => P2pState::Searching,
+                    Link::Connecting => P2pState::Connecting,
+                    Link::Unreachable => P2pState::Unreachable,
+                },
                 _ => P2pState::Downloading,
             };
             out.done = d.done;
             out.peers = d.peers;
+            out.speed = d.speed;
         }
         out
     }
@@ -286,6 +371,8 @@ impl Client {
                     cancel,
                     done: 0,
                     peers: 0,
+                    speed: 0,
+                    link: Link::Searching,
                     error: false,
                 },
             );
@@ -464,13 +551,14 @@ impl Client {
         let key = (file.clone(), to.0.clone(), to.1.clone());
         {
             let mut t = self.transfers();
-            if t.uploads.len() >= UPLOADS_MAX || !t.uploads.insert(key.clone()) {
+            if t.uploads.len() >= UPLOADS_MAX || t.uploads.contains_key(&key) {
                 return Ok(());
             }
+            t.uploads.insert(key.clone(), Speed::default());
         }
         let _upload = Upload {
             client: self.clone(),
-            key,
+            key: key.clone(),
         };
         let offer = rtc::Offer::new(&self.stun().await).await?;
         let (tx, answer) = oneshot::channel();
@@ -498,13 +586,25 @@ impl Client {
         let Ok(Ok(sdp)) = answer else {
             return Ok(());
         };
-        self.emit_p2p(&f.meta.id);
-        self.serve(offer.accept(&sdp)?, &f).await
+        let mine = rtc::addresses(&offer.sdp);
+        let mut ch = offer.accept(&sdp)?;
+        let stage = ch.opened().await;
+        self.note_p2p(&f.meta.id, how("giving", stage, &mine, &sdp));
+        if stage != Stage::Open {
+            return Ok(());
+        }
+        self.serve(ch, &f, &key).await
     }
 
     /// Answers requests while the connection is alive and sharing has not stopped.
-    async fn serve(&self, mut ch: Channel, f: &LocalFile) -> CoreResult<()> {
+    async fn serve(
+        &self,
+        mut ch: Channel,
+        f: &LocalFile,
+        key: &(String, String, String),
+    ) -> CoreResult<()> {
         let mut stop = self.inner.stop.subscribe();
+        let mut told = Instant::now();
         loop {
             let msg = tokio::select! {
                 m = ch.recv() => m,
@@ -536,6 +636,13 @@ impl Client {
                 if !ch.send(Msg::Binary(frame)).await {
                     return Ok(());
                 }
+            }
+            if let Some(speed) = self.transfers().uploads.get_mut(key) {
+                speed.add(data.len());
+            }
+            if told.elapsed() >= PROGRESS_EVERY {
+                told = Instant::now();
+                self.emit_p2p(id);
             }
         }
     }
@@ -591,7 +698,7 @@ impl Client {
                 }
                 () = sleep_until(report_at) => {
                     report_at = Instant::now() + PROGRESS_EVERY;
-                    self.report(job, connected.len());
+                    self.report(job, !connected.is_empty());
                 }
                 Some((from, signal)) = signals.recv() => {
                     if !members.contains(&from.0) {
@@ -651,17 +758,26 @@ impl Client {
         Ok(true)
     }
 
-    fn report(&self, job: &Job, peers: usize) {
+    fn report(&self, job: &Job, connecting: bool) {
         let left = job.ready.initialized().then(|| job.state().left);
         let done = left.map_or(0, |left| {
             job.meta
                 .size
                 .saturating_sub(u64::from(left) * job.meta.piece)
         });
-        let peers = u32::try_from(peers).unwrap_or(u32::MAX);
+        let (peers, speed, unreachable) = {
+            let s = job.state();
+            (s.open, s.speed.per_second(), s.unreachable)
+        };
+        let link = match (unreachable, connecting) {
+            (true, _) => Link::Unreachable,
+            (_, true) => Link::Connecting,
+            _ => Link::Searching,
+        };
+        let now = (done, peers, speed, link);
         let changed = match self.transfers().downloads.get_mut(&job.meta.id) {
-            Some(d) if (d.done, d.peers) != (done, peers) => {
-                (d.done, d.peers) = (done, peers);
+            Some(d) if (d.done, d.peers, d.speed, d.link) != now => {
+                (d.done, d.peers, d.speed, d.link) = now;
                 true
             }
             _ => false,
@@ -703,7 +819,9 @@ impl Client {
         sdp: &str,
         stun: &[String],
     ) -> CoreResult<()> {
-        let (sdp, ch) = rtc::answer(sdp, stun).await?;
+        let theirs = sdp;
+        let (sdp, mut ch) = rtc::answer(sdp, stun).await?;
+        let mine = rtc::addresses(&sdp);
         self.signal(
             from,
             &Signal::Answer {
@@ -713,8 +831,29 @@ impl Client {
             },
         )
         .await?;
+        let stage = ch.opened().await;
+        self.note_p2p(&job.meta.id, how("downloading", stage, &mine, theirs));
+        if stage != Stage::Open {
+            let mut s = job.state();
+            s.unreachable = s.open == 0;
+            drop(s);
+            return Err(failed("the devices cannot connect"));
+        }
+        let _open = Opened::new(job);
         fetch(job, ch).await
     }
+}
+
+/// A line for the journal. Without external addresses on both sides devices connect only inside one
+/// network.
+fn how(what: &str, stage: Stage, mine: &str, theirs: &str) -> String {
+    let result = match stage {
+        Stage::Open => "connected",
+        Stage::Reached => "packets go through, but the channel did not open",
+        Stage::Silent => "no packet got through",
+    };
+    let theirs = rtc::addresses(theirs);
+    format!("{what}: {result}; own addresses: {mine}; of the other side: {theirs}")
 }
 
 async fn request(ch: &Channel, r: &Request) -> CoreResult<()> {
@@ -764,11 +903,11 @@ async fn fetch(job: &Job, mut ch: Channel) -> CoreResult<()> {
                     Ok((hashes, part, missing))
                 })
                 .await?;
-                *job.state() = JobState {
-                    left: u32::try_from(missing.len()).unwrap_or(u32::MAX),
-                    todo: missing.into(),
-                    part: Some(part),
-                };
+                let mut s = job.state();
+                s.left = u32::try_from(missing.len()).unwrap_or(u32::MAX);
+                s.todo = missing.into();
+                s.part = Some(part);
+                drop(s);
                 Ok::<_, CoreError>(hashes)
             })
             .await?;
@@ -808,6 +947,7 @@ async fn fetch(job: &Job, mut ch: Channel) -> CoreResult<()> {
             .filter(|b| f.offset as usize == b.len() && b.len() + f.data.len() <= full)
             .ok_or_else(|| failed("invalid piece"))?;
         buf.extend_from_slice(f.data);
+        job.state().speed.add(f.data.len());
         if buf.len() < full {
             continue;
         }

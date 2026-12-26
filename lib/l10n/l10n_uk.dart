@@ -2596,6 +2596,21 @@ class L10nUk extends L10n {
   }
 
   @override
+  String p2pConnecting(String size) {
+    return '$size · з’єднуємося';
+  }
+
+  @override
+  String p2pUnreachable(String size) {
+    return '$size · з’єднатися напряму не вдається, пробуємо ще';
+  }
+
+  @override
+  String p2pSpeed(String speed) {
+    return '$speed/с';
+  }
+
+  @override
   String p2pProgress(String done, String size, int peers) {
     return '$done з $size · джерел: $peers';
   }

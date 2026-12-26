@@ -697,6 +697,12 @@ enum P2pState {
 
   /// Looking for someone to download from.
   searching,
+
+  /// Found, connecting to them.
+  connecting,
+
+  /// Found, but the networks do not let the devices connect; tried again from time to time.
+  unreachable,
   downloading,
 
   /// The download stopped with an error and can be started again.
@@ -719,6 +725,12 @@ class P2pTransfer {
   /// How many devices are exchanging it.
   final int peers;
 
+  /// Bytes per second now: coming while downloading, going while sharing.
+  final BigInt speed;
+
+  /// How the last connection went, for the journal.
+  final String note;
+
   /// Where the finished file lies.
   final String? path;
 
@@ -726,12 +738,19 @@ class P2pTransfer {
     required this.state,
     required this.done,
     required this.peers,
+    required this.speed,
+    required this.note,
     this.path,
   });
 
   @override
   int get hashCode =>
-      state.hashCode ^ done.hashCode ^ peers.hashCode ^ path.hashCode;
+      state.hashCode ^
+      done.hashCode ^
+      peers.hashCode ^
+      speed.hashCode ^
+      note.hashCode ^
+      path.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -741,6 +760,8 @@ class P2pTransfer {
           state == other.state &&
           done == other.done &&
           peers == other.peers &&
+          speed == other.speed &&
+          note == other.note &&
           path == other.path;
 }
 

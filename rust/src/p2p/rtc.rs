@@ -11,7 +11,7 @@ use str0m::channel::ChannelId;
 use str0m::net::{Protocol, Receive};
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc};
 use tokio::io::ReadBuf;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 use tokio::time::{Instant, sleep_until};
 
 use super::failed;
@@ -34,13 +34,30 @@ pub enum Msg {
     Binary(Vec<u8>),
 }
 
+/// How far a connection has got: tells what was in the way when it did not open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Stage {
+    /// No packet has got through.
+    Silent,
+    /// Packets go both ways, the channel is not open yet.
+    Reached,
+    Open,
+}
+
 /// An open connection. A dropped `Channel` sends the rest of its queue and closes.
 pub struct Channel {
     tx: mpsc::Sender<Msg>,
     rx: mpsc::Receiver<Msg>,
+    stage: watch::Receiver<Stage>,
 }
 
 impl Channel {
+    /// Waits until the channel opens; another stage means that it will not.
+    pub async fn opened(&mut self) -> Stage {
+        self.stage.wait_for(|s| *s == Stage::Open).await.ok();
+        *self.stage.borrow()
+    }
+
     /// `false`: the connection is gone. Waits until there is room in the queue.
     pub async fn send(&self, msg: Msg) -> bool {
         self.tx.send(msg).await.is_ok()
@@ -94,6 +111,17 @@ pub async fn answer(offer: &str, stun: &[String]) -> CoreResult<(String, Channel
     Ok((answer.to_sdp_string(), spawn(rtc, locals, None)))
 }
 
+/// What addresses an SDP offers, for the journal: how many of the own network and external ones,
+/// without the addresses themselves.
+pub fn addresses(sdp: &str) -> String {
+    let count = |kind: &str| sdp.lines().filter(|l| l.contains(kind)).count();
+    format!(
+        "{} local and {} external",
+        count(" typ host"),
+        count(" typ srflx")
+    )
+}
+
 async fn prepare(stun: &[String]) -> CoreResult<(Rtc, Vec<Local>)> {
     let locals = gather(stun).await;
     if locals.is_empty() {
@@ -119,10 +147,12 @@ async fn prepare(stun: &[String]) -> CoreResult<(Rtc, Vec<Local>)> {
 fn spawn(rtc: Rtc, locals: Vec<Local>, channel: Option<ChannelId>) -> Channel {
     let (tx, outbox) = mpsc::channel(OUTBOX);
     let (inbox, rx) = mpsc::channel(INBOX);
+    let (reached, stage) = watch::channel(Stage::Silent);
     let driver = Driver {
         rtc,
         locals,
         channel,
+        reached,
         open: false,
         outbox,
         inbox,
@@ -131,13 +161,14 @@ fn spawn(rtc: Rtc, locals: Vec<Local>, channel: Option<ChannelId>) -> Channel {
     };
     // Any engine error means one thing: the connection is gone.
     tokio::spawn(async move { driver.run().await.ok() });
-    Channel { tx, rx }
+    Channel { tx, rx, stage }
 }
 
 struct Driver {
     rtc: Rtc,
     locals: Vec<Local>,
     channel: Option<ChannelId>,
+    reached: watch::Sender<Stage>,
     open: bool,
     outbox: mpsc::Receiver<Msg>,
     inbox: mpsc::Sender<Msg>,
@@ -158,6 +189,11 @@ impl Driver {
     async fn run(mut self) -> CoreResult<()> {
         let give_up = Instant::now() + OPEN_TIMEOUT;
         let mut buf = vec![0u8; 2048];
+        // The engine sends nothing until it is told the time. Without this the answering side kept
+        // silent waiting for a packet, and the router let none in: it had sent none itself.
+        self.rtc
+            .handle_input(Input::Timeout(std::time::Instant::now()))
+            .map_err(failed)?;
         loop {
             let Some(wake) = self.drain().await? else {
                 return Ok(());
@@ -216,7 +252,17 @@ impl Driver {
                 Output::Event(Event::IceConnectionStateChange(
                     IceConnectionState::Disconnected,
                 )) => return Ok(None),
+                Output::Event(Event::IceConnectionStateChange(
+                    IceConnectionState::Connected | IceConnectionState::Completed,
+                )) => {
+                    self.reached.send_if_modified(|s| {
+                        let first = *s == Stage::Silent;
+                        *s = (*s).max(Stage::Reached);
+                        first
+                    });
+                }
                 Output::Event(Event::ChannelOpen(id, _)) => {
+                    self.reached.send_replace(Stage::Open);
                     self.channel = Some(id);
                     self.open = true;
                 }
@@ -285,13 +331,28 @@ async fn recv_any(locals: &[Local], buf: &mut [u8]) -> (usize, SocketAddr, usize
 
 #[cfg(test)]
 mod tests {
+    use tokio::time::timeout;
+
     use super::*;
+
+    /// A router lets packets in only after one has gone out, so the answering side must not wait for
+    /// the other one: here nobody ever writes to it.
+    #[tokio::test]
+    async fn answering_side_speaks_first() {
+        let offer = Offer::new(&[]).await.expect("offer");
+        let (_, _channel) = answer(&offer.sdp, &[]).await.expect("answer");
+        let mut buf = [0; 2048];
+        let packet = timeout(Duration::from_secs(3), recv_any(&offer.locals, &mut buf)).await;
+        assert!(packet.is_ok(), "the answering side is silent");
+    }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn data_channel_between_two_peers() {
         let offer = Offer::new(&[]).await.expect("offer");
         let (sdp, mut b) = answer(&offer.sdp, &[]).await.expect("answer");
+        assert_eq!(addresses(&sdp).split(" and ").nth(1), Some("0 external"));
         let mut a = offer.accept(&sdp).expect("accept");
+        assert_eq!(b.opened().await, Stage::Open);
         assert!(b.send(Msg::Text("give".into())).await);
         assert_eq!(a.recv().await, Some(Msg::Text("give".into())));
 
