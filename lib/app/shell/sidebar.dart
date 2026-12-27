@@ -38,6 +38,7 @@ import '../../ui/kit/kit.dart';
 import '../../ui/theme/tokens.dart';
 import '../navigation.dart';
 import 'side_menu.dart';
+import 'sidebar_fold.dart';
 
 /// Side panel: the ☰ menu, search, "new chat", the "Chats" and "Servers" tabs.
 class Sidebar extends ConsumerStatefulWidget {
@@ -59,6 +60,25 @@ class _SidebarState extends ConsumerState<Sidebar> {
 
   /// Messages of which days to look for.
   AppDays? _days;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_searchEnds);
+  }
+
+  /// A folded panel unfolds for the search and folds back when nothing is looked for any more.
+  void _searchEnds() {
+    if (_focus.hasFocus || _query.text.trim().isNotEmpty || _days != null) return;
+    // The dates are being chosen.
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
+    ref.read(sidebarFoldProvider.notifier).search(false);
+  }
+
+  void _search() {
+    ref.read(sidebarFoldProvider.notifier).search(true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+  }
 
   @override
   void dispose() {
@@ -115,7 +135,8 @@ class _SidebarState extends ConsumerState<Sidebar> {
     final tab = ref.watch(sidebarTabProvider);
     final requests = ref.watch(incomingCountProvider);
     final unread = ref.watch(roomsProvider.select((r) => r.fold(0, (n, x) => n + (x.muted ? 0 : x.unread))));
-    final searching = _query.text.trim().isNotEmpty || _days != null;
+    final strip = AppStrip.of(context);
+    final searching = !strip && (_query.text.trim().isNotEmpty || _days != null);
 
     return AppThemeSpot(
       AppThemePart.sidebar,
@@ -127,8 +148,9 @@ class _SidebarState extends ConsumerState<Sidebar> {
             SizedBox(
               height: 56,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+                padding: EdgeInsets.symmetric(horizontal: strip ? 0 : 8),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     AppBadged(
                       count: requests,
@@ -138,20 +160,22 @@ class _SidebarState extends ConsumerState<Sidebar> {
                         onPressed: () => showSideMenu(context, ref),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: AppTextField(
-                        search: true,
-                        fill: t.colors.search,
-                        controller: _query,
-                        focusNode: _focus,
-                        hint: l.sideSearch,
-                        onChanged: _onQuery,
-                        actions: [SearchDaysButton(days: _days, onPicked: (v) => setState(() => _days = v))],
+                    SizedBox(width: strip ? t.space.xs : 8),
+                    if (strip) AppIconButton(icon: AppIcons.search, tooltip: l.sideSearch, onPressed: _search),
+                    if (!strip)
+                      Expanded(
+                        child: AppTextField(
+                          search: true,
+                          fill: t.colors.search,
+                          controller: _query,
+                          focusNode: _focus,
+                          hint: l.sideSearch,
+                          onChanged: _onQuery,
+                          actions: [SearchDaysButton(days: _days, onPicked: (v) => setState(() => _days = v))],
+                        ),
                       ),
-                    ),
-                    if (!t.touch) SizedBox(width: t.space.xs),
-                    if (!t.touch)
+                    if (!t.touch && !strip) SizedBox(width: t.space.xs),
+                    if (!t.touch && !strip)
                       Builder(
                         builder: (bctx) => AppIconButton(
                           icon: AppIcons.compose,
@@ -171,18 +195,24 @@ class _SidebarState extends ConsumerState<Sidebar> {
               value: tab,
               onChanged: ref.read(navigationProvider.notifier).open,
               tabs: [
-                AppTab(AppSection.chats, l.navChats, count: unread),
-                AppTab(AppSection.spaces, l.navSpaces, count: ref.watch(spacesUnreadProvider)),
+                AppTab(AppSection.chats, l.navChats, icon: AppIcons.chat, count: unread),
+                AppTab(AppSection.spaces, l.navSpaces, icon: AppIcons.server, count: ref.watch(spacesUnreadProvider)),
               ],
             ),
             const ConnectionBanner(),
             const UpdateBar(),
-            if (_days case final days?)
+            if (_days case final days? when !strip)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: SearchDaysChip(days: days, onCleared: () => setState(() => _days = null)),
+                  child: SearchDaysChip(
+                    days: days,
+                    onCleared: () {
+                      setState(() => _days = null);
+                      _searchEnds();
+                    },
+                  ),
                 ),
               ),
             Expanded(
@@ -190,7 +220,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                   ? _Found(query: _query.text.trim(), days: _days, people: _people)
                   : tab == AppSection.spaces
                   ? SpacesTab(autoOpen: !widget.narrow)
-                  : t.touch
+                  : t.touch && !strip
                   ? Stack(
                       children: [
                         const Positioned.fill(child: RoomList()),
@@ -412,65 +442,87 @@ class _UserPanel extends ConsumerWidget {
     final status = ref.watch(privacyProvider)?.status ?? UserStatus.online;
     final self = ref.watch(selfAudioProvider);
     final mic = ref.watch(micOpenProvider);
+    final strip = AppStrip.of(context);
+    final avatar = PersonAvatar(address: me.address, name: me.displayName, size: 32, presence: statusDot(status));
+    final buttons = [
+      AppIconButton(
+        icon: mic ? AppIcons.mic : AppIcons.micOff,
+        tooltip: mic ? l.callMicOff : l.callMicOn,
+        danger: !mic,
+        onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
+      ),
+      AppIconButton(
+        icon: self.deafened ? AppIcons.headphonesOff : AppIcons.headphones,
+        tooltip: self.deafened ? l.callSoundOn : l.callSoundOff,
+        danger: self.deafened,
+        onPressed: ref.read(selfAudioProvider.notifier).toggleDeafen,
+      ),
+      AppIconButton(
+        icon: AppIcons.settings,
+        tooltip: l.userSettings,
+        onPressed: () => ref.read(navigationProvider.notifier).open(AppSection.settings),
+      ),
+    ];
+    Widget pressable(Widget child) => MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => pickStatus(context, ref, d.globalPosition),
+        child: child,
+      ),
+    );
     return AppFrame(
       place: AppFramePlace.panel,
       child: Container(
-        height: 56,
+        height: strip ? null : 56,
         // In line with the voice panel above.
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: strip ? EdgeInsets.symmetric(vertical: t.space.s) : const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: t.colors.panel,
           border: Border(top: BorderSide(color: t.colors.border)),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (d) => pickStatus(context, ref, d.globalPosition),
-                  child: Row(
-                    children: [
-                      PersonAvatar(address: me.address, name: me.displayName, size: 32, presence: statusDot(status)),
-                      const AppGap.s(),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AppText(me.displayName, style: AppTextStyle.bodyStrong, maxLines: 1),
-                            AppText.caption(statusLabel(status, l, feminine: ref.watch(feminineProvider)), maxLines: 1),
-                          ],
-                        ),
-                      ),
-                    ],
+        child: strip
+            ? AppStripButtons(
+                children: [
+                  SizedBox.square(
+                    dimension: t.sizes.row,
+                    child: AppTooltip(
+                      message: me.displayName,
+                      child: pressable(Center(child: avatar)),
+                    ),
                   ),
-                ),
+                  ...buttons.reversed,
+                ],
+              )
+            : Row(
+                spacing: t.space.xs,
+                children: [
+                  Expanded(
+                    child: pressable(
+                      Row(
+                        children: [
+                          avatar,
+                          const AppGap.s(),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppText(me.displayName, style: AppTextStyle.bodyStrong, maxLines: 1),
+                                AppText.caption(
+                                  statusLabel(status, l, feminine: ref.watch(feminineProvider)),
+                                  maxLines: 1,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  ...buttons,
+                ],
               ),
-            ),
-            const AppGap.xs(),
-            AppIconButton(
-              icon: mic ? AppIcons.mic : AppIcons.micOff,
-              tooltip: mic ? l.callMicOff : l.callMicOn,
-              danger: !mic,
-              onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
-            ),
-            const AppGap.xs(),
-            AppIconButton(
-              icon: self.deafened ? AppIcons.headphonesOff : AppIcons.headphones,
-              tooltip: self.deafened ? l.callSoundOn : l.callSoundOff,
-              danger: self.deafened,
-              onPressed: ref.read(selfAudioProvider.notifier).toggleDeafen,
-            ),
-            const AppGap.xs(),
-            AppIconButton(
-              icon: AppIcons.settings,
-              tooltip: l.userSettings,
-              onPressed: () => ref.read(navigationProvider.notifier).open(AppSection.settings),
-            ),
-          ],
-        ),
       ),
     );
   }

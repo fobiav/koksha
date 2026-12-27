@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_shell.dart';
+import 'package:koksha/app/shell/sidebar_fold.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/extensions/extensions.dart';
@@ -26,6 +27,7 @@ import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/update/update.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/features/security/state/security_state.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_side_menu.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
@@ -476,6 +478,7 @@ void main() {
             ),
       overrides: [
         updaterProvider.overrideWithValue(const _Updater()),
+        accountBackupProvider.overrideWithValue(null),
         extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         microphoneProvider.overrideWithValue(_microphone()),
@@ -620,6 +623,15 @@ void main() {
     });
     await tester.pumpAndSettle();
     await shoot(tester, 'mode');
+    container.read(sidebarFoldProvider.notifier)
+      ..drag(-600, from: 340, strip: 84)
+      ..drop();
+    await tester.pumpAndSettle();
+    await shoot(tester, 'stripchats');
+    container.read(sidebarFoldProvider.notifier)
+      ..drag(256, from: 84, strip: 84)
+      ..drop();
+    await tester.pumpAndSettle();
     core.push('weather', 'mode', null);
     await tap(find.text(_t('Servers')));
     await shoot(tester, 'servers');
@@ -627,6 +639,15 @@ void main() {
     await shoot(tester, 'server');
     await tap(find.byTooltip(_t('Show the list with names')));
     await shoot(tester, 'members');
+    container.read(sidebarFoldProvider.notifier)
+      ..drag(-600, from: 340, strip: 84)
+      ..drop();
+    await tester.pumpAndSettle();
+    await shoot(tester, 'stripserver');
+    container.read(sidebarFoldProvider.notifier)
+      ..drag(256, from: 84, strip: 84)
+      ..drop();
+    await tester.pumpAndSettle();
     await tap(find.byTooltip(_t('Settings')));
     for (final (i, name) in const [
       'Voice and microphone',
@@ -690,6 +711,15 @@ void main() {
     engine.changesForTest();
     await tester.pumpAndSettle();
     await shoot(tester, 'voice');
+    container.read(sidebarFoldProvider.notifier)
+      ..drag(-600, from: 340, strip: 84)
+      ..drop();
+    await tester.pumpAndSettle();
+    await shoot(tester, 'stripvoice');
+    container.read(sidebarFoldProvider.notifier)
+      ..drag(256, from: 84, strip: 84)
+      ..drop();
+    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(800, 560);
     await tester.pumpAndSettle();
     await shoot(tester, 'voicemin');

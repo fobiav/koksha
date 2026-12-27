@@ -87,6 +87,7 @@ export 'app_spoiler.dart';
 export 'app_stage.dart';
 export 'app_stat_row.dart';
 export 'app_status.dart';
+export 'app_strip.dart';
 export 'app_swatches.dart';
 export 'app_switch.dart';
 export 'app_system_images.dart';

@@ -365,33 +365,90 @@ class _MenuRow<T> extends StatefulWidget {
   State<_MenuRow<T>> createState() => _MenuRowState<T>();
 }
 
+/// The one menu beside a row that is open. Another row takes its place at once, unless the mouse only
+/// crosses that row on the way to the open menu.
+abstract final class _Beside {
+  static const _patience = Duration(milliseconds: 180);
+
+  static _MenuRowState<Object?>? _row;
+  static Timer? _later;
+
+  /// The last places of the mouse over the rows.
+  static final _trail = <Offset>[];
+
+  static void overRow(_MenuRowState<Object?> row, Offset mouse) {
+    _later?.cancel();
+    _trail.add(mouse);
+    if (_trail.length > 5) _trail.removeAt(0);
+    if (_row == row) return;
+    if (_heading(mouse)) {
+      _later = Timer(_patience, () => _open(row));
+    } else {
+      _open(row);
+    }
+  }
+
+  static void overMenu() {
+    _later?.cancel();
+    _trail.clear();
+  }
+
+  static void left() {
+    _later?.cancel();
+    _later = Timer(_patience, () => _open(null));
+  }
+
+  static void gone(_MenuRowState<Object?> row) {
+    if (_row != row) return;
+    _later?.cancel();
+    _trail.clear();
+    _row = null;
+  }
+
+  static void _open(_MenuRowState<Object?>? row) {
+    _row?._hide();
+    _row = row != null && row.mounted ? row : null;
+    _row?._show();
+  }
+
+  /// The mouse is between the lines from where it was to the near corners of the open menu.
+  static bool _heading(Offset mouse) {
+    final menu = _row?._menuPlace;
+    if (menu == null || _trail.isEmpty) return false;
+    final from = _trail.first;
+    final near = menu.center.dx > from.dx ? menu.left : menu.right;
+    if (near == from.dx) return false;
+    final part = (mouse.dx - from.dx) / (near - from.dx);
+    return part > 0 &&
+        mouse.dy >= from.dy + (menu.top - from.dy) * part &&
+        mouse.dy <= from.dy + (menu.bottom - from.dy) * part;
+  }
+}
+
 class _MenuRowState<T> extends State<_MenuRow<T>> {
   final _more = OverlayPortalController();
-
-  /// The menu beside a row lets the mouse cross its corner on the way there.
-  static const _patience = Duration(milliseconds: 180);
-  Timer? _leaving;
+  final _menu = GlobalKey();
   Rect _at = Rect.zero;
 
-  void _enter() {
-    _leaving?.cancel();
-    if (_more.isShowing || !mounted) return;
+  Rect? get _menuPlace => switch (_menu.currentContext?.findRenderObject()) {
+    final RenderBox box when box.hasSize => box.localToGlobal(Offset.zero) & box.size,
+    _ => null,
+  };
+
+  void _show() {
     final box = context.findRenderObject()! as RenderBox;
     final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
     _at = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
     _more.show();
   }
 
-  void _leave() {
-    _leaving?.cancel();
-    _leaving = Timer(_patience, () {
-      if (_more.isShowing) _more.hide();
-    });
+  void _hide() {
+    if (_more.isShowing) _more.hide();
   }
 
   @override
   void dispose() {
-    _leaving?.cancel();
+    _Beside.gone(this);
     super.dispose();
   }
 
@@ -401,15 +458,17 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
     final row = _row(context);
     if (i.more.isEmpty) return row;
     return MouseRegion(
-      onEnter: (_) => _enter(),
-      onExit: (_) => _leave(),
+      onEnter: (e) => _Beside.overRow(this, e.position),
+      onHover: (e) => _Beside.overRow(this, e.position),
+      onExit: (_) => _Beside.left(),
       child: OverlayPortal(
         controller: _more,
         overlayChildBuilder: (_) => CustomSingleChildLayout(
           delegate: _BesideLayout(_at, top: AppLitRow.around(context.tokens, context.tokens.space.xs).top),
           child: MouseRegion(
-            onEnter: (_) => _enter(),
-            onExit: (_) => _leave(),
+            key: _menu,
+            onEnter: (_) => _Beside.overMenu(),
+            onExit: (_) => _Beside.left(),
             child: Material(
               color: context.tokens.colors.menu,
               elevation: context.tokens.lift,

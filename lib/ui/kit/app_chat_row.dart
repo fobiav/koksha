@@ -4,6 +4,8 @@ import '../theme/tokens.dart';
 import 'app_badge.dart';
 import 'app_icon.dart';
 import 'app_rows.dart';
+import 'app_strip.dart';
+import 'app_tooltip.dart';
 import 'middle.dart';
 
 /// A row of the chat and server list: a 48 avatar, name and time, preview and
@@ -71,6 +73,23 @@ class AppChatRow extends StatelessWidget {
     final soft = on ? c.onRowActive.withValues(alpha: 0.8) : c.textMuted;
     final faint = on ? c.onRowActive : c.textFaint;
     final titleColor = on ? c.onRowActive : (w.accentTitle ? c.success : c.textStrong);
+    if (AppStrip.of(context)) {
+      return AppTooltip(
+        message: w.title,
+        byMouse: true,
+        child: AppLitRow(
+          selected: on,
+          onTap: w.onTap,
+          onMenu: w.onMenu,
+          builder: (_, _) => SizedBox(
+            height: t.compact ? (t.touch ? 56 : 48) : t.sizes.chat,
+            child: Center(
+              child: AppBadged(count: w.unread, muted: w.muted, marked: w.markedUnread, child: w.avatar),
+            ),
+          ),
+        ),
+      );
+    }
     return AppLitRow(
       selected: on,
       flat: t.touch,

@@ -213,12 +213,14 @@ class RoomList extends ConsumerWidget {
       // scale: the height of the button
       padding: t.touch ? EdgeInsets.only(bottom: 56 + 2 * t.space.l) : AppLitRow.around(t, t.space.s),
       children: [
-        for (final r in requests)
-          ContactRequestCard(
-            r,
-            key: ValueKey('request:${r.id}'),
-            avatar: PersonAvatar(address: r.person.address, name: r.person.displayName, size: 40, dot: false),
-          ),
+        // In the strip their number is on the menu.
+        if (!AppStrip.of(context))
+          for (final r in requests)
+            ContactRequestCard(
+              r,
+              key: ValueKey('request:${r.id}'),
+              avatar: PersonAvatar(address: r.person.address, name: r.person.displayName, size: 40, dot: false),
+            ),
         if (saved != null && savedFirst)
           RoomRow(saved)
         else if (saved == null)
@@ -232,7 +234,7 @@ class RoomList extends ConsumerWidget {
           ),
         const SecretChatTiles(),
         for (final r in others) RoomRow(r),
-        if (others.every((r) => r.kind == RoomKind.saved))
+        if (!AppStrip.of(context) && others.every((r) => r.kind == RoomKind.saved))
           Padding(
             padding: EdgeInsets.all(t.space.xl),
             child: AppText.muted(l.chatsEmpty, align: TextAlign.center),

@@ -18,6 +18,7 @@ import '../../ui/kit/kit.dart';
 import '../../ui/theme/tokens.dart';
 import '../navigation.dart';
 import 'sidebar.dart';
+import 'sidebar_fold.dart';
 
 /// The main screen: chats and servers on the left, the open chat on the right.
 /// A narrow window shows one of them.
@@ -103,7 +104,11 @@ class HomeScreen extends ConsumerWidget {
                   )
                 : open ?? const Sidebar(narrow: true);
           }
-          final width = ref.watch(sidebarWidthProvider).clamp(sidebarMinWidth, box.maxWidth * 0.46);
+          final strip = ref.watch(sidebarFoldProvider).strip;
+          final stripWidth = AppStrip.widthOf(t);
+          final width = strip
+              ? stripWidth
+              : ref.watch(sidebarWidthProvider).clamp(sidebarMinWidth, box.maxWidth * 0.46);
           final panel = ref.watch(membersPanelProvider);
           final roomy = membersRoomy(context);
           final beside = box.maxWidth > 1100;
@@ -115,7 +120,10 @@ class HomeScreen extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(width: width, child: const Sidebar()),
+                  SizedBox(
+                    width: width,
+                    child: AppStrip(on: strip, child: const Sidebar()),
+                  ),
                   Expanded(
                     child: AppThemeSpot(
                       AppThemePart.chat,
@@ -150,14 +158,15 @@ class HomeScreen extends ConsumerWidget {
               const Positioned.fill(child: FloatingStream()),
               // The edge of the list, it can be dragged.
               Positioned(
+                key: const ValueKey('sidebar edge'),
                 left: width - 3,
                 top: 0,
                 bottom: 0,
                 width: 6,
                 child: AppResizeEdge(
                   axis: Axis.horizontal,
-                  onDrag: ref.read(sidebarWidthProvider.notifier).drag,
-                  onEnd: ref.read(sidebarWidthProvider.notifier).save,
+                  onDrag: (d) => ref.read(sidebarFoldProvider.notifier).drag(d, from: width, strip: stripWidth),
+                  onEnd: ref.read(sidebarFoldProvider.notifier).drop,
                 ),
               ),
             ],
