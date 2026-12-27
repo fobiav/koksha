@@ -58,7 +58,8 @@ class _SpaceList extends ConsumerWidget {
             },
             onMenu: (at) => showSpaceMenu(context, ref, s, at),
           ),
-        if (spaces.isEmpty) Padding(padding: EdgeInsets.all(t.space.m), child: AppText.muted(l.spacesEmpty)),
+        if (spaces.isEmpty && !AppStrip.of(context))
+          Padding(padding: EdgeInsets.all(t.space.m), child: AppText.muted(l.spacesEmpty)),
         AppAddRow(icon: AppIcons.add, label: l.sideCreateSpace, onTap: () => showNewSpaceDialog(context, ref)),
         AppAddRow(icon: AppIcons.personAdd, label: l.sideJoinSpace, onTap: () => showJoinSpaceDialog(context, ref)),
       ],
@@ -79,6 +80,7 @@ class _ChannelList extends ConsumerWidget {
     final s = space;
     final calls = ref.watch(knownCallsProvider);
     bool isVoice(RoomItem c) => c.channel?.voice == true;
+    final strip = AppStrip.of(context);
     final text = s.channels.where((c) => !isVoice(c)).toList();
     final voice = s.channels.where(isVoice).toList();
 
@@ -91,56 +93,78 @@ class _ChannelList extends ConsumerWidget {
           )
         : null;
 
+    final back = AppBackButton(
+      tooltip: l.spacesBack,
+      onPressed: () => ref.read(selectedSpaceProvider.notifier).select(null),
+    );
+    void menu(BuildContext button) {
+      final box = button.findRenderObject()! as RenderBox;
+      showSpaceMenu(context, ref, s, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           height: t.sizes.header,
-          padding: EdgeInsets.symmetric(horizontal: t.space.s),
+          padding: EdgeInsets.symmetric(horizontal: strip ? 0 : t.space.s),
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: t.colors.border)),
           ),
-          child: Row(
-            children: [
-              AppBackButton(
-                tooltip: l.spacesBack,
-                onPressed: () => ref.read(selectedSpaceProvider.notifier).select(null),
-              ),
-              const AppGap.s(),
-              RoomAvatar(room: s.space, title: s.space.title, size: 32),
-              const AppGap.s(),
-              Expanded(child: AppText.heading(s.space.title, maxLines: 1)),
-              AppIconButton(
-                icon: AppIcons.personAdd,
-                tooltip: s.space.canInvite ? l.spaceInvite : l.proposeTitle,
-                onPressed: () =>
-                    s.space.canInvite ? showSpaceInviteDialog(context, ref, s) : showProposeDialog(context, ref, s),
-              ),
-              const AppGap.xs(),
-              Builder(
-                builder: (bctx) => AppBadged(
-                  count: s.space.proposals,
-                  child: AppIconButton(
-                    icon: AppIcons.settings,
-                    tooltip: s.space.proposals > 0 ? l.spaceMenuProposals(s.space.proposals) : l.spaceMenu,
-                    onPressed: () {
-                      final box = bctx.findRenderObject()! as RenderBox;
-                      showSpaceMenu(context, ref, s, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
-                    },
-                  ),
+          child: strip
+              ? AppStripButtons(
+                  children: [
+                    back,
+                    Builder(
+                      builder: (bctx) => AppBadged(
+                        count: s.space.proposals,
+                        child: AppHover(
+                          circle: true,
+                          tooltip: s.space.title,
+                          onTap: () => menu(bctx),
+                          child: RoomAvatar(room: s.space, title: s.space.title, size: 32),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    back,
+                    const AppGap.s(),
+                    RoomAvatar(room: s.space, title: s.space.title, size: 32),
+                    const AppGap.s(),
+                    Expanded(child: AppText.heading(s.space.title, maxLines: 1)),
+                    AppIconButton(
+                      icon: AppIcons.personAdd,
+                      tooltip: s.space.canInvite ? l.spaceInvite : l.proposeTitle,
+                      onPressed: () => s.space.canInvite
+                          ? showSpaceInviteDialog(context, ref, s)
+                          : showProposeDialog(context, ref, s),
+                    ),
+                    const AppGap.xs(),
+                    Builder(
+                      builder: (bctx) => AppBadged(
+                        count: s.space.proposals,
+                        child: AppIconButton(
+                          icon: AppIcons.settings,
+                          tooltip: s.space.proposals > 0 ? l.spaceMenuProposals(s.space.proposals) : l.spaceMenu,
+                          onPressed: () => menu(bctx),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
         Expanded(
           child: ListView(
             padding: AppLitRow.around(t, t.space.s),
             children: [
-              const SizedBox(height: 8),
-              AppListSection(l.channelsText, trailing: addButton(voice: false)),
+              // In the strip only the line between the two kinds is left.
+              if (!strip) const SizedBox(height: 8),
+              if (!strip) AppListSection(l.channelsText, trailing: addButton(voice: false)),
               for (final ch in text) ..._channel(context, ref, ch, calls[ch.roomId]),
-              const SizedBox(height: 8),
+              if (!strip) const SizedBox(height: 8),
               AppListSection(l.channelsVoice, trailing: addButton(voice: true)),
               for (final ch in voice) ..._channel(context, ref, ch, calls[ch.roomId]),
             ],
@@ -160,6 +184,8 @@ class _ChannelList extends ConsumerWidget {
         title: ch.title,
         strong: ch.unread > 0 || ch.markedUnread,
         selected: ch.roomId == ref.watch(selectedRoomProvider),
+        unread: ch.unread,
+        muted: ch.muted,
         trailing: _ChannelTrailing(channel: ch),
         onTap: () => ch.channel?.voice == true
             ? startCall(context, ref, ch.roomId)
@@ -167,17 +193,35 @@ class _ChannelList extends ConsumerWidget {
         onMenu: (at) => showChannelMenu(context, ref, space, ch, at),
       ),
       for (final m in _uniqueUsers(call))
-        Padding(
-          padding: const EdgeInsets.only(left: 32),
-          child: AppListTile(
-            dense: true,
-            leading: PersonAvatar(address: m.user, name: m.name, size: 24, dot: false),
-            title: m.name,
-            selected: active?.roomId == ch.roomId && m.me,
-            onTap: m.me ? null : () => showPersonCard(context, ref, m.user),
-            onMenu: m.me ? null : (at) => showPersonMenu(context, ref, address: m.user, name: m.name, at: at, room: ch),
+        if (AppStrip.of(context))
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: context.tokens.space.xs / 2),
+            child: Center(
+              child: AppHover(
+                circle: true,
+                tooltip: m.name,
+                onTap: m.me ? null : () => showPersonCard(context, ref, m.user),
+                onMenu: m.me
+                    ? null
+                    : (at) => showPersonMenu(context, ref, address: m.user, name: m.name, at: at, room: ch),
+                child: PersonAvatar(address: m.user, name: m.name, size: 24, dot: false),
+              ),
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(left: 32),
+            child: AppListTile(
+              dense: true,
+              leading: PersonAvatar(address: m.user, name: m.name, size: 24, dot: false),
+              title: m.name,
+              selected: active?.roomId == ch.roomId && m.me,
+              onTap: m.me ? null : () => showPersonCard(context, ref, m.user),
+              onMenu: m.me
+                  ? null
+                  : (at) => showPersonMenu(context, ref, address: m.user, name: m.name, at: at, room: ch),
+            ),
           ),
-        ),
     ];
   }
 }

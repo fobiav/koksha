@@ -43,7 +43,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `lib/core/rust/bridge/` | bridge code lives (generated, not edited by hand) |
 | `lib/l10n/app_*.arb` | interface texts live, one file per language |
 | `lib/features/<feature>/` | a feature lives: `ui/` screens, `state/` state (Riverpod), `data/` calls to the core |
-| `lib/app/` | the app is put together: the root of every window (`AppRoot`: theme, localization), separate windows next to the main one (`AppWindowsHost`), sections, shortcuts; `SystemServices` turns on the tray and notifications (only from `main`) |
+| `lib/app/` | the app is put together: the root of every window (`AppRoot`: theme, localization), separate windows next to the main one (`AppWindowsHost`), sections, shortcuts; the side panel, which folds to a strip of avatars (`shell/sidebar_fold.dart`; what lies in it asks `AppStrip.of` and draws itself without names); `SystemServices` turns on the tray and notifications (only from `main`) |
 | `rust/src/api/` | core functions visible from Dart (a thin layer) |
 | `rust/src/net/` | HTTP requests, WebSocket and SSH are created, server errors are parsed |
 | `rust/src/p2p/` | direct file transfer: a WebRTC connection, STUN, pieces and frames; it knows nothing about accounts (who gives what to whom is in `client/p2p.rs`) |

@@ -51,11 +51,15 @@ class AppBadge extends StatelessWidget {
   }
 }
 
-/// A number over the corner of a button; zero shows only the button.
+/// A number over the corner of a button or an avatar; zero shows only the button.
 class AppBadged extends StatelessWidget {
-  const AppBadged({super.key, required this.count, required this.child});
+  const AppBadged({super.key, required this.count, required this.child, this.muted = false, this.marked = false});
 
   final int count;
+  final bool muted;
+
+  /// A dot when there is no number.
+  final bool marked;
   final Widget child;
 
   @override
@@ -63,11 +67,13 @@ class AppBadged extends StatelessWidget {
     clipBehavior: Clip.none,
     children: [
       child,
-      if (count > 0)
+      if (count > 0 || marked)
         Positioned(
           right: -2,
           top: -4,
-          child: IgnorePointer(child: AppBadge(count: count)),
+          child: IgnorePointer(
+            child: AppBadge(count: count, muted: muted),
+          ),
         ),
     ],
   );

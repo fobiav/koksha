@@ -21,18 +21,33 @@ class ConnectionBanner extends ConsumerWidget {
     final link = ref.watch(linkStateProvider);
     if (link == LinkState.online) return const SizedBox.shrink();
     final outage = ref.watch(longOutageProvider).value;
+    final text = outage == null
+        ? (link == LinkState.offline ? l.linkOffline : l.linkConnecting)
+        : _text(outage, formatWhen(outage.since.millisecondsSinceEpoch, l), l);
+    final tone = link == LinkState.connecting && outage == null ? AppStatusTone.info : AppStatusTone.warning;
+    final backup = outage != null && outage.ready ? outage.backup : null;
+    if (AppStrip.of(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: AppStripButtons(
+          children: [
+            AppIconButton(
+              icon: AppIcons.server,
+              tooltip: text,
+              danger: tone == AppStatusTone.warning,
+              onPressed: backup == null ? null : () => showMoveToBackupDialog(context, backup),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppStatus(
-            tone: link == LinkState.connecting && outage == null ? AppStatusTone.info : AppStatusTone.warning,
-            text: outage == null
-                ? (link == LinkState.offline ? l.linkOffline : l.linkConnecting)
-                : _text(outage, formatWhen(outage.since.millisecondsSinceEpoch, l), l),
-          ),
-          if (outage case (since: _, :final backup?, ready: true)) ...[
+          AppStatus(tone: tone, text: text),
+          if (backup != null) ...[
             const AppGap.s(),
             AppButton(
               label: l.outageMove,

@@ -161,6 +161,24 @@ class UpdateBar extends ConsumerWidget {
     final waits = s.phase == UpdatePhase.ready || s.phase == UpdatePhase.available;
     if (s.release == null || !waits && !s.agreed) return const SizedBox.shrink();
     final l = L10n.of(context);
+    if (AppStrip.of(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: AppStripButtons(
+          children: [
+            if (s.agreed)
+              const AppSpinner()
+            else
+              AppIconButton(
+                icon: AppIcons.update,
+                tooltip: l.updateBar(s.release!.version),
+                accent: true,
+                onPressed: () => ref.read(updateProvider.notifier).check(ask: true),
+              ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: AppCard(

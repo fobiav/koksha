@@ -5,6 +5,8 @@ import 'app_button.dart';
 import 'app_frame.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_icon_button.dart';
+import 'app_strip.dart';
 import 'middle.dart';
 
 /// A button in [AppVoicePanel].
@@ -58,6 +60,27 @@ class AppVoicePanel extends StatelessWidget {
           width: width,
           height: t.sizes.row,
           child: Icon(icon, size: t.sizes.iconM, color: fg ?? c.text),
+        ),
+      );
+    }
+
+    if (AppStrip.of(context)) {
+      final size = t.sizes.row;
+      return _Box(
+        child: AppStripButtons(
+          children: [
+            button(AppIcons.call, '$status\n$place', onOpen, fg: connected ? c.success : c.warning, width: size),
+            button(AppIcons.callEnd, leaveTooltip, onLeave, bg: c.danger, fg: c.onAccent, width: size),
+            for (final a in actions)
+              button(
+                a.icon,
+                a.tooltip,
+                a.onPressed,
+                bg: a.on ? c.success : null,
+                fg: a.on ? c.onAccent : null,
+                width: size,
+              ),
+          ],
         ),
       );
     }
@@ -120,15 +143,19 @@ class AppVoiceJoinPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Box(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        _Place(status: status, place: place, color: context.tokens.colors.success, onOpen: onOpen),
-        AppButton(label: join, icon: AppIcons.call, variant: AppButtonVariant.success, onPressed: onJoin),
-      ],
-    ),
+    child: AppStrip.of(context)
+        ? AppStripButtons(
+            children: [AppIconButton(icon: AppIcons.call, tooltip: '$status\n$place\n$join', onPressed: onJoin)],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              _Place(status: status, place: place, color: context.tokens.colors.success, onOpen: onOpen),
+              AppButton(label: join, icon: AppIcons.call, variant: AppButtonVariant.success, onPressed: onJoin),
+            ],
+          ),
   );
 }
 
@@ -143,7 +170,7 @@ class _Box extends StatelessWidget {
     return AppFrame(
       place: AppFramePlace.voice,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: AppStrip.of(context) ? 0 : 8, vertical: 8),
         decoration: BoxDecoration(
           color: c.panel,
           border: Border(top: BorderSide(color: c.border)),

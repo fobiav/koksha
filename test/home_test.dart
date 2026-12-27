@@ -5,11 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/navigation.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/app/shell/sidebar.dart';
 import 'package:koksha/core/format.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/features/chats/ui/room_list.dart';
 import 'package:koksha/features/chats/ui/texts.dart';
 import 'package:koksha/features/contacts/ui/address_text.dart';
 import 'package:koksha/features/contacts/ui/status_menu.dart';
@@ -77,6 +79,61 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(c.read(navigationProvider), AppSection.settings);
+  });
+
+  testWidgets('the list of chats keeps its smallest width and folds at the very edge', (tester) async {
+    final client = FakeClient()..roomList = [_dm('!a', 'Anna', unread: 3), _dm('!b', 'Boris')];
+    final c = await pumpWithClient(tester, client, const HomeScreen(), session: fakeSession);
+    final edge = find.byKey(const ValueKey('sidebar edge'));
+    double width() => tester.getSize(find.byType(Sidebar)).width;
+    expect(width(), 340);
+
+    final mouse = await tester.startGesture(tester.getCenter(edge), kind: PointerDeviceKind.mouse);
+    Future<void> to(double x) async {
+      await mouse.moveTo(Offset(x, 300));
+      await tester.pumpAndSettle();
+    }
+
+    await to(200);
+    expect(width(), sidebarMinWidth);
+    await to(130);
+    expect(width(), sidebarMinWidth, reason: 'not at the edge yet');
+    await to(100);
+    expect(width(), 84);
+    await to(150);
+    expect(width(), sidebarMinWidth, reason: 'the same drag brings it back');
+    await to(30);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(width(), 84);
+    expect(find.text('Anna'), findsNothing);
+    expect(find.text('3'), findsWidgets);
+    expect(c.read(settingsBackendProvider).load()['layout.sidebar_folded'], '1');
+
+    // A chat opens by its avatar, the tabs are icons.
+    await tester.tap(find.byType(RoomRow).last);
+    await tester.pumpAndSettle();
+    expect(c.read(selectedRoomProvider), '!b');
+    expect(width(), 84);
+
+    // The search unfolds the panel and folds it back.
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    expect(width(), sidebarMinWidth);
+    await tester.enterText(find.byType(TextField).first, 'ann');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoomRow), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(width(), 84);
+
+    await tester.drag(edge, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(width(), 284);
+    expect(find.text('Anna'), findsOneWidget);
+    expect(c.read(settingsBackendProvider).load()['layout.sidebar_folded'], '0');
   });
 
   testWidgets('a section over the chat closes with the cross, the tab stays', (tester) async {
