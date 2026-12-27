@@ -36,7 +36,7 @@ class AppChannelRow extends StatelessWidget {
     final t = context.tokens;
     final c = t.colors;
     final on = c.onRowActive;
-    final lost = selected && contrastOf(c.textMuted, c.rowActive) < 2.5;
+    final lost = selected && contrastOf(c.textMuted, c.rowActiveSeen) < 2.5;
     return Theme(
       data: lost
           ? Theme.of(context).copyWith(

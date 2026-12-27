@@ -196,7 +196,10 @@ class AppColors {
 
   /// Text on the selected one.
   Color get onRowActive =>
-      [textStrong, onAccent].reduce((a, b) => contrastOf(b, rowActive) > contrastOf(a, rowActive) ? b : a);
+      [textStrong, onAccent].reduce((a, b) => contrastOf(b, rowActiveSeen) > contrastOf(a, rowActiveSeen) ? b : a);
+
+  /// The chosen line as it is seen: a look may make it and the list transparent.
+  Color get rowActiveSeen => Color.alphaBlend(rowActive, Color.alphaBlend(sidebar, surface));
 
   /// The area of a call and a tile of a person without a picture.
   Color get stage => _element('stage', chatBackground);

@@ -632,22 +632,44 @@ fn official_extensions_work() {
     assert!(!wrong.iter().any(|e| e.kind == "error"), "{wrong:?}");
 }
 
-/// What `docs/EXTENSIONS.md` promises, by its own example.
+/// What `docs/EXTENSIONS.md` promises, by its own examples.
 #[test]
-fn the_example_of_the_guide_works() {
+fn the_examples_of_the_guide_work() {
     // Git on Windows may end lines its own way.
     let guide = include_str!("../../../docs/EXTENSIONS.md").replace("\r\n", "\n");
-    let example = guide
+    let (whole, parts): (Vec<_>, Vec<_>) = guide
         .split("```js\n")
-        .find(|part| part.starts_with("/* koksha-extension"))
-        .and_then(|part| part.split("```").next())
-        .expect("an example");
+        .skip(1)
+        .filter_map(|part| part.split("```").next())
+        .partition(|part| part.starts_with("/* koksha-extension"));
     let mut b = bench();
-    let id = b.ext.install(example, None).expect("installs");
+    let id = b.ext.install(whole[0], None).expect("installs");
     b.ext
         .allow(&id, &b.item(&id).manifest.consent())
         .expect("allows");
     b.ext.command(&id, "r1", "dice", "20");
     let draft = b.next("draft");
     assert!(draft.as_str().expect("text").ends_with("of 20"), "{draft}");
+
+    let header = json!({
+        "permissions": ["look", "voice", "control"], "hosts": ["api.example.com"],
+    });
+    assert!(parts.len() > 8);
+    for part in parts {
+        let code = if part.contains("koksha.app(") {
+            part.to_owned()
+        } else {
+            format!("koksha.app((app) => {{\n{part}\n}});")
+        };
+        b.put(
+            &header,
+            &format!("{code}\nkoksha.app((app) => app.toast('done'));"),
+        );
+        b.next("toast");
+        let wrong = b.journals();
+        assert!(
+            !wrong.iter().any(|e| e.kind == "error"),
+            "{part}\n{wrong:?}"
+        );
+    }
 }
