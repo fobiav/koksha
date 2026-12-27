@@ -131,6 +131,13 @@ void main() {
     expect(clear.applyAsLook(light, decor: scene(0xFF101020)), same(light));
   });
 
+  test('the text of a chosen line is chosen by what is seen, not by a colour that is seen through', () {
+    AppColors chosen(int color) =>
+        CustomTheme(colors: {'rowActive': color}).applyTo(tokensFor(AppThemeId.light)).colors;
+    expect(chosen(0xFF4F63B8).onRowActive, chosen(0xFF4F63B8).onAccent);
+    expect(chosen(0x334F63B8).onRowActive, chosen(0x334F63B8).textStrong);
+  });
+
   testWidgets('own messages with a text colour of their own change everything inside', (tester) async {
     final t = const CustomTheme(colors: {'bubbleMine': 0xFF545CB4, 'bubbleTextMine': 0xFFFFFFFF})
         .applyTo(tokensFor(AppThemeId.light));

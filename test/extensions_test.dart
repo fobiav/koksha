@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,13 +9,17 @@ import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/extensions/extensions.dart';
+import 'package:koksha/core/feel/feel.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/sound/sound_themes.dart';
 import 'package:koksha/features/extensions/ui/chat_parts.dart';
 import 'package:koksha/features/extensions/ui/consent.dart';
 import 'package:koksha/features/extensions/ui/extension_layer.dart';
 import 'package:koksha/features/extensions/ui/extension_page.dart';
 import 'package:koksha/features/extensions/ui/extensions_panel.dart';
 import 'package:koksha/ui/kit/kit.dart';
+import 'package:koksha/ui/theme/custom_theme.dart';
+import 'package:koksha/ui/theme/themes.dart';
 import 'package:koksha/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -453,6 +459,54 @@ void main() {
   test('the guide comes with the app', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     expect(await rootBundle.loadString(extensionGuide), contains('/* koksha-extension'));
+  });
+
+  test('the guide knows every name', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final guide = await rootBundle.loadString(extensionGuide);
+    final words = RegExp('`[^`\\n]+`').allMatches(guide).expand((m) => m[0]!.replaceAll('`', '').split(' ')).toSet();
+    final names = [
+      ...AppColors.names,
+      ...[...appFonts, ...appTitleFonts].expand((f) => f.split(' ')),
+      ...AppSound.values.map((s) => s.name),
+      ...FeelFly.values.map((f) => f.name),
+      ...AppFramePlace.values.map((p) => p.name),
+    ];
+    expect(names.where((n) => !words.contains(n)), isEmpty);
+    expect(AppInfoPanel.icons.keys.where((n) => !guide.contains('$n,') && !guide.contains('$n or')), isEmpty);
+  });
+
+  test('the looks of the guide are applied', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final guide = await rootBundle.loadString(extensionGuide);
+    final looks = [
+      for (final m in RegExp(r'^app\.look\((\{.*?^\})\);', multiLine: true, dotAll: true).allMatches(guide))
+        // From JavaScript to JSON.
+        jsonDecode(
+          m[1]!
+              .replaceAll(RegExp(r'//.*'), '')
+              .replaceAll("'", '"')
+              .replaceAllMapped(RegExp(r'(\w+):'), (k) => '"${k[1]}":')
+              .replaceAllMapped(RegExp(r',(\s*[}\]])'), (k) => k[1]!),
+        ),
+    ];
+    expect(looks, hasLength(2));
+    for (final json in looks) {
+      final look = ExtensionLook.parse(json)!;
+      final base = tokensFor(look.base!);
+      final next = look.theme.applyAsLook(base, decor: look.decor);
+      expect(next, isNot(same(base)), reason: '$json');
+      final names = (json as Map<String, dynamic>)['colors'] as Map<String, dynamic>;
+      expect(look.theme.colors.keys, names.keys);
+      final c = next.colors;
+      for (final under in look.decor.scene?.colors ?? [c.background]) {
+        for (final ground in [c.background, c.surface, c.window, c.sidebar, c.header, c.composer, c.panel]) {
+          expect(contrastOf(c.text, Color.alphaBlend(ground, under)), greaterThan(4.5));
+        }
+        expect(contrastOf(c.textMuted, Color.alphaBlend(c.sidebar, under)), greaterThan(3));
+      }
+      expect(contrastOf(c.bubbleTextMine, c.bubbleMine), greaterThan(4.5));
+    }
   });
 
   const clown = PublicExtension(
