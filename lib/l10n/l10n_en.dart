@@ -3352,7 +3352,7 @@ class L10nEn extends L10n {
   String get streamSlowMine => 'Your internet is too slow for this stream';
 
   @override
-  String get streamSlowSharer => 'The sharer\'s internet is not keeping up';
+  String get streamSlowSharer => 'Poor connection to the sharer';
 
   @override
   String get streamSlowComputer => 'The sharer\'s computer is not keeping up';

@@ -993,7 +993,7 @@
   "screenSoundOnlyOf": "Comparte solo sonido",
   "screenSoundOnlyMine": "Compartes solo sonido",
   "streamSlowMine": "Tu internet es demasiado lento para esta transmisión",
-  "streamSlowSharer": "El internet de quien comparte no da abasto",
+  "streamSlowSharer": "Mala conexión con quien comparte",
   "streamSlowComputer": "El ordenador de quien comparte no da abasto",
   "streamSlowMyComputer": "Tu ordenador no da abasto",
   "streamSlowViewer": "Calidad reducida: un espectador tiene internet lento",

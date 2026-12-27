@@ -993,7 +993,7 @@
   "screenSoundOnlyOf": "Yalnızca ses paylaşıyor",
   "screenSoundOnlyMine": "Yalnızca ses paylaşıyorsun",
   "streamSlowMine": "İnternetin bu paylaşım için yavaş",
-  "streamSlowSharer": "Paylaşan kişinin interneti yetişemiyor",
+  "streamSlowSharer": "Paylaşan kişiyle bağlantı kötü",
   "streamSlowComputer": "Paylaşan kişinin bilgisayarı yetişemiyor",
   "streamSlowMyComputer": "Bilgisayarın yetişemiyor",
   "streamSlowViewer": "Kalite düşürüldü: bir izleyicinin interneti yavaş",

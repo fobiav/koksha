@@ -993,7 +993,7 @@
   "screenSoundOnlyOf": "Teilt nur Ton",
   "screenSoundOnlyMine": "Du teilst nur Ton",
   "streamSlowMine": "Dein Internet ist zu langsam für diese Übertragung",
-  "streamSlowSharer": "Das Internet der teilenden Person kommt nicht mit",
+  "streamSlowSharer": "Schlechte Verbindung zur teilenden Person",
   "streamSlowComputer": "Der Computer der teilenden Person kommt nicht mit",
   "streamSlowMyComputer": "Dein Computer kommt nicht mit",
   "streamSlowViewer": "Geringere Qualität: Ein Zuschauer hat langsames Internet",

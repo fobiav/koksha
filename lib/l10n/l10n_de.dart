@@ -3375,8 +3375,7 @@ class L10nDe extends L10n {
       'Dein Internet ist zu langsam für diese Übertragung';
 
   @override
-  String get streamSlowSharer =>
-      'Das Internet der teilenden Person kommt nicht mit';
+  String get streamSlowSharer => 'Schlechte Verbindung zur teilenden Person';
 
   @override
   String get streamSlowComputer =>

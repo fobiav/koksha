@@ -3378,7 +3378,7 @@ class L10nFr extends L10n {
 
   @override
   String get streamSlowSharer =>
-      'La connexion de la personne qui partage ne suit pas';
+      'Mauvaise connexion avec la personne qui partage';
 
   @override
   String get streamSlowComputer =>

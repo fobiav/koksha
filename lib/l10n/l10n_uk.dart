@@ -3355,7 +3355,7 @@ class L10nUk extends L10n {
   String get streamSlowMine => 'Вашого інтернету не вистачає для трансляції';
 
   @override
-  String get streamSlowSharer => 'Інтернет у того, хто показує, не встигає';
+  String get streamSlowSharer => 'Поганий зв’язок із тим, хто показує';
 
   @override
   String get streamSlowComputer => 'Комп\'ютер того, хто показує, не встигає';

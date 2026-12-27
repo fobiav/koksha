@@ -993,7 +993,7 @@
   "screenSoundOnlyOf": "Транслирует только звук",
   "screenSoundOnlyMine": "Вы транслируете только звук",
   "streamSlowMine": "Вашего интернета не хватает для трансляции",
-  "streamSlowSharer": "Интернет у показывающего не успевает",
+  "streamSlowSharer": "Плохая связь с показывающим",
   "streamSlowComputer": "Компьютер показывающего не успевает",
   "streamSlowMyComputer": "Ваш компьютер не успевает",
   "streamSlowViewer": "Качество снижено: у зрителя медленный интернет",

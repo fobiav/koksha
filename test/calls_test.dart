@@ -1764,6 +1764,44 @@ void main() {
     expect(said.last, containsPair('to', '$bob|B'));
   });
 
+  test('the sharer tells how the stream goes, a bad direct way is left', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    c.listen(streamFlowProvider, (_, _) {});
+    engine
+      ..speed = 8000
+      ..ways = const [ScreenWay(room: 7900), ScreenWay(to: '$bob|B', why: 'bandwidth', room: 300, ping: 46, loss: 4.26)]
+      ..people = [
+        const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+        const EngineParticipant(identity: '$bob|B', screenOn: true, watching: true, direct: true),
+      ];
+    engine.watched['$bob|B'] = ScreenWatch.full;
+    engine.changesForTest();
+    await flush();
+    await Future<void>.delayed(flowStep * 1.2);
+    final said = [
+      for (final (topic, m) in engine.sent)
+        if (topic == flowTopic) decode(m),
+    ];
+    const way = {'t': 'way', 'to': '$bob|B', 'why': 'bandwidth', 'of': 8000, 'room': 300, 'ping': 46, 'loss': 4.3};
+    expect(said, [way], reason: 'one bad way of two is the trouble of that viewer');
+
+    Future<void> hear(Map<String, Object?> j) async {
+      engine.receive('$bob|B', flowTopic, seal({...way, 'to': '$me|A', ...j}));
+      await flush();
+    }
+
+    await hear({});
+    expect(engine.leftDirect, isEmpty, reason: 'it may be only for a moment');
+    await Future<void>.delayed(const Duration(seconds: 6));
+    await hear({});
+    await Future<void>.delayed(const Duration(milliseconds: 4500));
+    await hear({'to': null});
+    await hear({'to': '$bob|C'});
+    expect(engine.leftDirect, isEmpty, reason: 'about others');
+    await hear({});
+    expect(engine.leftDirect, ['$bob|B']);
+  });
+
   test('streams share the channel of the call server, direct viewers take nothing of it', () async {
     final (c, _, seal) = await recordingCall(RoomKind.dm, Role.member);
     c.listen(streamFlowProvider, (_, _) {});

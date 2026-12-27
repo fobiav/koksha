@@ -459,6 +459,9 @@ class LiveKitEngine implements CallEngine {
   Set<String> get directViewers => _direct.viewers;
 
   @override
+  void leaveDirect(String identity) => _direct.leave(identity);
+
+  @override
   void allowDirect(bool on, {required List<String> stun}) {
     _direct.stun = stun;
     if (_directAllowed == on) return;
@@ -688,7 +691,7 @@ class LiveKitEngine implements CallEngine {
       }
     }
     // After the server: the picture of the stream is there, when it goes both ways.
-    for (final peer in _direct.outgoing) {
+    for (final peer in _direct.outgoing.values) {
       await add(true, _entries(peer.stats()));
     }
     for (final id in room.remoteParticipants.keys.toList()) {
@@ -709,7 +712,7 @@ class LiveKitEngine implements CallEngine {
       if (track != null) (local: local, entries: await _reports(track, local: local)),
       // After the server: whoever watches directly does not get it from there.
       if (local)
-        for (final peer in _direct.outgoing) (local: true, entries: await _entries(peer.stats())),
+        for (final peer in _direct.outgoing.values) (local: true, entries: await _entries(peer.stats())),
     ];
     return reports.isEmpty ? null : readCallStats(reports, LinkQuality.unknown);
   }
@@ -1284,36 +1287,49 @@ class LiveKitEngine implements CallEngine {
   }
 
   @override
-  Future<String?> screenLimitedBy() async {
+  Future<List<ScreenWay>> screenWays() async {
     final track = _ownScreen;
     final full = screenSpeed;
-    if (track == null || full == null) return null;
+    if (track == null || full == null) return const [];
     final ways = [
       // Every connection has a limit of its own; the one to the server counts while someone watches.
-      if (track.sender case final sender?) (sender.getStats(), _screenLimit ?? full),
-      for (final peer in _direct.outgoing) (peer.stats(), full),
+      if (track.sender case final sender?) (null, sender.getStats(), _screenLimit ?? full),
+      for (final MapEntry(key: who, value: peer) in _direct.outgoing.entries) (who, peer.stats(), full),
     ];
-    final reasons = <String?>[];
-    for (final (reports, limit) in ways) {
+    final out = <ScreenWay>[];
+    for (final (to, reports, limit) in ways) {
       String? why;
-      double? room;
+      double? room, ping, loss;
       var sends = false;
       for (final e in await _entries(reports)) {
-        if (e.type == 'outbound-rtp' && (e.text('kind') ?? e.text('mediaType')) != 'audio') {
+        final video = (e.text('kind') ?? e.text('mediaType')) != 'audio';
+        if (e.type == 'outbound-rtp' && video) {
           sends = (e.number('framesPerSecond') ?? 0) > 0;
           why = e.text('qualityLimitationReason');
           if (sends) await _followSize(track, e);
         }
-        if (e.type == 'candidate-pair') room = e.number('availableOutgoingBitrate') ?? room;
+        if (e.type == 'remote-inbound-rtp' && video) loss = e.number('fractionLost') ?? loss;
+        if (e.type == 'candidate-pair') {
+          room = e.number('availableOutgoingBitrate') ?? room;
+          if (e.text('state') == 'succeeded' && e.text('nominated') != 'false') {
+            ping = e.number('currentRoundTripTime') ?? ping;
+          }
+        }
       }
       if (!sends) continue;
       // WebRTC also says so when the chosen speed itself is small for the size of the picture.
-      if (why == 'bandwidth' && (room ?? 0) > 0.8 * 1000 * limit) why = null;
-      reasons.add(why == 'none' ? null : why);
+      if (why == 'none' || why == 'bandwidth' && (room ?? 0) > 0.8 * 1000 * limit) why = null;
+      out.add(
+        ScreenWay(
+          to: to,
+          why: why,
+          room: room == null ? null : room ~/ 1000,
+          ping: ping == null ? null : (ping * 1000).round(),
+          loss: loss == null ? null : loss * 100,
+        ),
+      );
     }
-    if (reasons.contains('cpu')) return 'cpu';
-    // One slow connection of several is the trouble of that viewer.
-    return reasons.isNotEmpty && reasons.every((r) => r == 'bandwidth') ? 'bandwidth' : null;
+    return out;
   }
 
   @override

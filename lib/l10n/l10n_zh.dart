@@ -3254,7 +3254,7 @@ class L10nZh extends L10n {
   String get streamSlowMine => '你的网速不足以流畅观看共享';
 
   @override
-  String get streamSlowSharer => '共享者的网络跟不上';
+  String get streamSlowSharer => '与共享者的连接不佳';
 
   @override
   String get streamSlowComputer => '共享者的电脑跟不上';

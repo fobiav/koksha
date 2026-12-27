@@ -185,7 +185,7 @@ class FakeEngine implements CallEngine {
   Stream<({String? to, Map<String, Object?> message})> get directMessages => direct.stream;
 
   int? speed;
-  String? limitedBy;
+  List<ScreenWay> ways = const [];
   final arrivals = <String, ScreenArrival>{};
   final limits = <int>[];
 
@@ -196,7 +196,11 @@ class FakeEngine implements CallEngine {
   Future<void> limitScreen(int kbps) async => limits.add(kbps);
 
   @override
-  Future<String?> screenLimitedBy() async => limitedBy;
+  Future<List<ScreenWay>> screenWays() async => ways;
+
+  @override
+  void leaveDirect(String identity) => leftDirect.add(identity);
+  final leftDirect = <String>[];
 
   @override
   Future<ScreenArrival?> screenArrival(String identity) async => arrivals[identity];

@@ -163,6 +163,8 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
       _seenAt.clear();
       _said.clear();
       _mineUntil.clear();
+      _poorTimes.clear();
+      _wayAt.clear();
       _limit = null;
       _told = null;
       _viewers.clear();
@@ -191,6 +193,64 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
       case 'state':
         _said[m.identity] = FlowTrouble.named(j['why']);
         _show();
+      case 'way' when j['to'] == null || j['to'] == me:
+        _onWay(m.identity, j);
+    }
+  }
+
+  /// What the sharer knows about the way of the stream to me: only they see it, but the trouble is
+  /// noticed here, so it goes to this journal too.
+  void _onWay(String sharer, Map<String, Object?> j) {
+    final direct = j['to'] != null;
+    final watched = ref.read(activeCallProvider)?.participants.where((p) => p.identity == sharer && p.watching);
+    final (room, of) = (j['room'], j['of']);
+    if (room is! int || of is! int || !(watched?.any((p) => p.direct == direct) ?? false)) return;
+    final now = _clock.elapsed;
+    appLog.add(
+      'Stream',
+      'the sharer sends ${direct ? 'directly' : 'through the server'}, room $room of $of kbit/s, '
+          'ping ${j['ping'] ?? '?'} ms, loss ${j['loss'] ?? '?'} %, limited by ${j['why']}',
+    );
+    if (!direct || j['why'] != 'bandwidth' || room >= of * _poor) {
+      _poorTimes.remove(sharer);
+      return;
+    }
+    var (since, last) = _poorTimes[sharer] ?? (now, now);
+    // Nothing is told while everything is well.
+    if (now - last > _wayNews * 2) since = now;
+    _poorTimes[sharer] = (since, now);
+    if (now - since < _poorFor) return;
+    _poorTimes.remove(sharer);
+    appLog.add('Stream', 'the direct way is bad, watching through the server');
+    _call.engine?.leaveDirect(sharer);
+  }
+
+  /// A direct way with room for less than this part of the stream for so long is left.
+  static const _poor = 0.4;
+  static const _poorFor = Duration(seconds: 10);
+
+  /// Since when the direct way of a sharer is poor and when it was told the last time.
+  final _poorTimes = <String, (Duration, Duration)>{};
+
+  /// The sharer tells about a way that is worse than chosen this often.
+  static const _wayNews = Duration(seconds: 5);
+  final _wayAt = <String?, Duration>{};
+
+  Future<void> _tellWays(List<ScreenWay> ways, int full) async {
+    final now = _clock.elapsed;
+    for (final w in ways) {
+      if (w.why == null || now - (_wayAt[w.to] ?? -_wayNews) < _wayNews) continue;
+      _wayAt[w.to] = now;
+      final loss = w.loss;
+      await _call.sendCallData(flowTopic, {
+        't': 'way',
+        'to': ?w.to,
+        'why': w.why,
+        'of': full,
+        'room': ?w.room,
+        'ping': ?w.ping,
+        if (loss != null) 'loss': (loss * 10).round() / 10,
+      }, to: w.to);
     }
   }
 
@@ -248,7 +308,16 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
     if (_limit?.grow(_clock.elapsed) ?? false) {
       await _apply(_limit!.limited ? null : 'full again');
     }
-    final why = switch (await engine.screenLimitedBy()) {
+    final ways = await engine.screenWays();
+    await _tellWays(ways, full);
+    final reasons = [for (final w in ways) w.why];
+    // One slow connection of several is the trouble of that viewer.
+    final limitedBy = reasons.contains('cpu')
+        ? 'cpu'
+        : reasons.isNotEmpty && reasons.every((r) => r == 'bandwidth')
+        ? 'bandwidth'
+        : null;
+    final why = switch (limitedBy) {
       'cpu' => FlowTrouble.computer,
       _ when _limit?.limited ?? false => FlowTrouble.viewer,
       _ when _channel != null && _channel! < full => FlowTrouble.server,
