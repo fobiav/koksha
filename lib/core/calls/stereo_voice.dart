@@ -8,6 +8,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:flutter_webrtc/src/native/media_stream_track_impl.dart' show MediaStreamTrackNative;
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:livekit_client/src/core/engine.dart' show Engine;
+import 'package:livekit_client/src/internal/events.dart' show EngineTrackAddedEvent;
 import 'package:livekit_client/src/proto/livekit_models.pb.dart' show AudioTrackFeature, TrackInfo;
 import 'package:livekit_client/src/proto/livekit_rtc.pb.dart' show AddTrackRequest;
 
@@ -32,10 +33,18 @@ class _StereoEngine extends Engine {
   }
 }
 
-lk.Room stereoRoom(lk.RoomOptions options) => lk.Room(
-  roomOptions: options,
-  engine: _StereoEngine(connectOptions: const lk.ConnectOptions(), roomOptions: options),
-);
+/// [onTrack] is told about a track as soon as it exists; the library itself tells when it has already
+/// begun to play.
+lk.Room stereoRoom(lk.RoomOptions options, {void Function(String sid, rtc.MediaStreamTrack track)? onTrack}) {
+  final engine = _StereoEngine(connectOptions: const lk.ConnectOptions(), roomOptions: options);
+  if (onTrack != null) {
+    engine.events.on<EngineTrackAddedEvent>((e) {
+      // `participant|track`.
+      onTrack(e.stream.id.split('|').last, e.track);
+    });
+  }
+  return lk.Room(roomOptions: options, engine: engine);
+}
 
 /// The own voice heard from a chosen place. While it plays, the usual microphone track is silent;
 /// it can play only while the microphone is on.
