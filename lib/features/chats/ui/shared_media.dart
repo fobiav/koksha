@@ -151,11 +151,7 @@ class _SharedMediaState extends ConsumerState<SharedMedia> {
               title: a.name,
               subtitle: '${formatSize(a.size.toInt(), l)} · ${when(i)}',
               onTap: () => openAttachment(context, ref, a),
-              trailing: AppIconButton(
-                icon: AppIcons.download,
-                tooltip: l.fileSave,
-                onPressed: () => saveAttachment(context, ref, a),
-              ),
+              trailing: AttachmentSaveButton(attachment: a),
             ),
           for (final (i, url) in links)
             AppListTile(

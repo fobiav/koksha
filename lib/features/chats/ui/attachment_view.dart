@@ -13,8 +13,10 @@ import '../../../core/format.dart';
 import '../../../core/media/video.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/open_file.dart';
+import '../../../core/platform.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../core/storage/file_cache.dart';
+import '../../../core/storage/saved_files.dart';
 import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
@@ -43,9 +45,45 @@ Future<void> saveAttachment(BuildContext context, WidgetRef ref, Attachment a) a
     final src = await cachedAttachment(ref, a);
     final dest = await freeDownload(a.name);
     await src.copy(dest.path);
-    if (context.mounted) showSavedToast(context, dest.path);
+    if (!context.mounted) return;
+    ref.read(savedFilesProvider.notifier).remember(a.sha256, dest.path);
+    showSavedToast(context, dest.path);
   } catch (e) {
     if (context.mounted) showError(context, e);
+  }
+}
+
+/// Show the saved attachment in its folder.
+Future<void> revealAttachment(BuildContext context, WidgetRef ref, Attachment a) async {
+  if (ref.read(savedFilesProvider.notifier).find(a.sha256) case final file?) return revealFile(file.path);
+  // It is not there any more: "Save" is back.
+  showAppToast(context, L10n.of(context).fileGone);
+}
+
+/// "Save", and after that "Show in folder" (on a phone there is no folder to show).
+class AttachmentSaveButton extends ConsumerWidget {
+  const AttachmentSaveButton({super.key, required this.attachment, this.onSave});
+
+  final Attachment attachment;
+
+  /// Instead of plain saving: the place shows that it is busy.
+  final VoidCallback? onSave;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    if (isDesktop && ref.watch(savedPathProvider(attachment.sha256)) != null) {
+      return AppIconButton(
+        icon: AppIcons.folder,
+        tooltip: l.fileReveal,
+        onPressed: () => revealAttachment(context, ref, attachment),
+      );
+    }
+    return AppIconButton(
+      icon: AppIcons.download,
+      tooltip: l.fileSave,
+      onPressed: onSave ?? () => saveAttachment(context, ref, attachment),
+    );
   }
 }
 
@@ -82,7 +120,9 @@ Future<void> copyAttachmentImage(BuildContext context, WidgetRef ref, Attachment
 /// cannot play it).
 Future<void> openAttachment(BuildContext context, WidgetRef ref, Attachment a) async {
   try {
-    final file = await namedAttachment(ref, a);
+    // The saved one, so that changes made in it stay with the person.
+    final saved = isDesktop ? ref.read(savedFilesProvider.notifier).find(a.sha256) : null;
+    final file = saved ?? await namedAttachment(ref, a);
     await openFile(file.path, mime: a.mime);
   } catch (e) {
     if (context.mounted) showError(context, e);
@@ -210,7 +250,7 @@ class AttachmentView extends ConsumerStatefulWidget {
   /// A picture or video is blurred until pressed.
   final bool spoiler;
 
-  /// The menu of a picture or video.
+  /// The menu of the file.
   final void Function(Offset at)? onMenu;
 
   @override
@@ -262,8 +302,13 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
         ),
       );
     }
-    if (isAudio(a)) return AudioAttachment(attachment: a);
-    final row = _row(context, a, l);
+    if (isAudio(a)) {
+      return AppMenuArea(
+        onMenu: widget.onMenu,
+        child: AudioAttachment(attachment: a),
+      );
+    }
+    final row = AppMenuArea(onMenu: widget.onMenu, child: _row(context, a, l));
     if (!isVideo(a) || !ref.read(videoBackendProvider).supported) return row;
     return _covered(
       AppMenuArea(
@@ -282,6 +327,8 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
       widget.spoiler ? AppSpoiler(hint: L10n.of(context).spoilerHint, child: child) : child;
 
   Widget _row(BuildContext context, Attachment a, L10n l) {
+    final size = formatSize(a.size.toInt(), l);
+    final saved = ref.watch(savedPathProvider(a.sha256)) != null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -290,7 +337,10 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
         Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [AppBubbleText(a.name), AppBubbleText(formatSize(a.size.toInt(), l), small: true, muted: true)],
+            children: [
+              AppBubbleText(a.name),
+              AppBubbleText(saved ? l.fileSavedSize(size) : size, small: true, muted: true),
+            ],
           ),
         ),
         const SizedBox(width: 8),
@@ -303,11 +353,7 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
             onPressed: () => _run(() => openAttachment(context, ref, a)),
           ),
           const AppGap.xs(),
-          AppIconButton(
-            icon: AppIcons.download,
-            tooltip: l.fileSave,
-            onPressed: () => _run(() => saveAttachment(context, ref, a)),
-          ),
+          AttachmentSaveButton(attachment: a, onSave: () => _run(() => saveAttachment(context, ref, a))),
         ],
       ],
     );
@@ -461,6 +507,7 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
   AudioPlayer? _player;
   final _subs = <StreamSubscription<Object?>>[];
   bool _loading = false;
+  bool _saving = false;
   bool _isPlaying = false;
   Duration _pos = Duration.zero;
   Duration? _dur;
@@ -528,6 +575,23 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
       pauseTooltip: l.audioPause,
       onToggle: _toggle,
       onSeek: (d) => _player?.seek(d),
+      // A voice message is saved from its menu.
+      trailing: isVoiceName(widget.attachment.name)
+          ? null
+          : SizedBox.square(
+              dimension: context.tokens.sizes.row,
+              child: Center(
+                child: _saving
+                    ? const AppSpinner(size: 18)
+                    : AttachmentSaveButton(attachment: widget.attachment, onSave: _save),
+              ),
+            ),
     );
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await saveAttachment(context, ref, widget.attachment);
+    if (mounted) setState(() => _saving = false);
   }
 }

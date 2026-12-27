@@ -6087,4 +6087,12 @@ class L10nFr extends L10n {
 
   @override
   String get hotkeyWindow => 'Afficher ou masquer la fenêtre';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · enregistré';
+  }
+
+  @override
+  String get fileGone => 'Le fichier n’est plus là';
 }

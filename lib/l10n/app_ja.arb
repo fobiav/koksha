@@ -1780,5 +1780,7 @@
   "hotkeyStream": "配信を開始または停止",
   "hotkeyStreamPicture": "配信の映像",
   "hotkeyStreamSound": "配信の音声",
-  "hotkeyWindow": "ウィンドウの表示・非表示"
+  "hotkeyWindow": "ウィンドウの表示・非表示",
+  "fileSavedSize": "{size} · 保存済み",
+  "fileGone": "ファイルはもうそこにありません"
 }

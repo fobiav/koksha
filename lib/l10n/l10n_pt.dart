@@ -6058,4 +6058,12 @@ class L10nPt extends L10n {
 
   @override
   String get hotkeyWindow => 'Mostrar ou ocultar a janela';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · salvo';
+  }
+
+  @override
+  String get fileGone => 'O arquivo não está mais lá';
 }

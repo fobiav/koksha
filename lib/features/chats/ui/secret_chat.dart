@@ -8,6 +8,7 @@ import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/secret.dart';
+import '../../../core/platform.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
@@ -387,6 +388,9 @@ class _SecretFileViewState extends ConsumerState<SecretFileView> {
   Future<Uint8List>? _image;
   bool _busy = false;
 
+  /// Where it has been saved. Not remembered: a secret chat leaves no traces.
+  String? _saved;
+
   Future<Uint8List> _bytes() => ref.read(clientProvider)!.secretFile(chatId: widget.chatId, id: widget.id);
 
   @override
@@ -401,11 +405,14 @@ class _SecretFileViewState extends ConsumerState<SecretFileView> {
       final bytes = await (_image ?? _bytes());
       final dest = await freeDownload(widget.file.name);
       await dest.writeAsBytes(bytes);
-      if (mounted) showSavedToast(context, dest.path);
+      if (!mounted) return;
+      setState(() => _saved = dest.path);
+      showSavedToast(context, dest.path);
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    if (mounted) setState(() => _busy = false);
   }
 
   void _zoom(Uint8List image) {
@@ -461,7 +468,14 @@ class _SecretFileViewState extends ConsumerState<SecretFileView> {
         if (_busy)
           const AppSpinner(size: 18)
         else
-          AppIconButton(icon: AppIcons.download, tooltip: l.fileSave, onPressed: _save),
+          switch (_saved) {
+            final path? when isDesktop => AppIconButton(
+              icon: AppIcons.folder,
+              tooltip: l.fileReveal,
+              onPressed: () => revealFile(path),
+            ),
+            _ => AppIconButton(icon: AppIcons.download, tooltip: l.fileSave, onPressed: _save),
+          },
       ],
     );
   }

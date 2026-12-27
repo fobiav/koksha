@@ -27,6 +27,7 @@ class AppAudioPlayer extends StatelessWidget {
     required this.playTooltip,
     required this.pauseTooltip,
     this.busy = false,
+    this.trailing,
   });
 
   final String title;
@@ -40,6 +41,9 @@ class AppAudioPlayer extends StatelessWidget {
 
   /// The file is still loading.
   final bool busy;
+
+  /// At the right edge: a button to save the file.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +88,7 @@ class AppAudioPlayer extends StatelessWidget {
               ],
             ),
           ),
+          if (trailing case final end?) ...[SizedBox(width: t.space.s), end],
         ],
       ),
     );

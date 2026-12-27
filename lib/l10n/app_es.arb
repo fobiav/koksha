@@ -1780,5 +1780,7 @@
   "hotkeyStream": "Iniciar o detener la transmisión",
   "hotkeyStreamPicture": "Imagen de la transmisión",
   "hotkeyStreamSound": "Sonido de la transmisión",
-  "hotkeyWindow": "Mostrar u ocultar la ventana"
+  "hotkeyWindow": "Mostrar u ocultar la ventana",
+  "fileSavedSize": "{size} · guardado",
+  "fileGone": "El archivo ya no está ahí"
 }

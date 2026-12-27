@@ -5891,4 +5891,12 @@ class L10nJa extends L10n {
 
   @override
   String get hotkeyWindow => 'ウィンドウの表示・非表示';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · 保存済み';
+  }
+
+  @override
+  String get fileGone => 'ファイルはもうそこにありません';
 }

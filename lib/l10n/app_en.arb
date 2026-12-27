@@ -3466,5 +3466,14 @@
   "hotkeyStream": "Start or stop the stream",
   "hotkeyStreamPicture": "Picture of the stream",
   "hotkeyStreamSound": "Sound of the stream",
-  "hotkeyWindow": "Show or hide the window"
+  "hotkeyWindow": "Show or hide the window",
+  "fileSavedSize": "{size} · saved",
+  "@fileSavedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "fileGone": "The file is not there any more"
 }
