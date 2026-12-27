@@ -273,6 +273,26 @@ class ScreenArrival {
   final int? ping;
 }
 
+/// One way of the own stream: to the call server or straight to a viewer.
+class ScreenWay {
+  const ScreenWay({this.to, this.why, this.room, this.ping, this.loss});
+
+  /// Null: the call server.
+  final String? to;
+
+  /// Why less is sent than chosen, as WebRTC says: `cpu`, `bandwidth`; `null`: it is not.
+  final String? why;
+
+  /// What fits there as WebRTC sees it, kbit/s.
+  final int? room;
+
+  /// Ms.
+  final int? ping;
+
+  /// Percent.
+  final double? loss;
+}
+
 /// Connection to the LiveKit room of one call. Stream tracks (WebRTC `id`s) are
 /// recorded by the core.
 class ScreenTracks {
@@ -367,6 +387,9 @@ abstract interface class CallEngine {
   /// Who gets the own stream directly now.
   Set<String> get directViewers;
 
+  /// Watch this stream through the call server until the next one: the direct way is bad.
+  void leaveDirect(String identity);
+
   /// The chosen speed of the picture of the own stream (kbit/s), `null` without one.
   int? get screenSpeed;
 
@@ -374,8 +397,8 @@ abstract interface class CallEngine {
   /// another quality is chosen.
   Future<void> limitScreen(int kbps);
 
-  /// Why the own stream is worse than chosen, as WebRTC says: `cpu`, `bandwidth`; `null`: it is not.
-  Future<String?> screenLimitedBy();
+  /// The ways the own stream really goes now; empty: nobody watches it.
+  Future<List<ScreenWay>> screenWays();
 
   /// What has come of the picture of someone's stream; `null`: it is not watched.
   Future<ScreenArrival?> screenArrival(String identity);

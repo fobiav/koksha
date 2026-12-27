@@ -3353,7 +3353,7 @@ class L10nRu extends L10n {
   String get streamSlowMine => 'Вашего интернета не хватает для трансляции';
 
   @override
-  String get streamSlowSharer => 'Интернет у показывающего не успевает';
+  String get streamSlowSharer => 'Плохая связь с показывающим';
 
   @override
   String get streamSlowComputer => 'Компьютер показывающего не успевает';

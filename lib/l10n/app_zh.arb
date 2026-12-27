@@ -993,7 +993,7 @@
   "screenSoundOnlyOf": "仅共享声音",
   "screenSoundOnlyMine": "你正在仅共享声音",
   "streamSlowMine": "你的网速不足以流畅观看共享",
-  "streamSlowSharer": "共享者的网络跟不上",
+  "streamSlowSharer": "与共享者的连接不佳",
   "streamSlowComputer": "共享者的电脑跟不上",
   "streamSlowMyComputer": "你的电脑跟不上",
   "streamSlowViewer": "已降低画质：有观看者网速较慢",

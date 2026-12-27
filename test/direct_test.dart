@@ -186,6 +186,30 @@ void main() {
     net.close();
   });
 
+  test('a bad direct way is left until the next stream', () async {
+    final net = Net();
+    final a = net.add('a'), b = net.add('b');
+    b.watch('a', true);
+    a.share(_direct);
+    await pumpEventQueue();
+    net.link('a', 'b', up: true);
+    expect(b.up('a'), isTrue);
+    b.leave('a');
+    expect((b.up('a'), b.holds('a')), (false, false), reason: 'the server is asked for the stream');
+    expect(b.stream('a'), isNotNull, reason: 'its picture goes on meanwhile');
+    net.peer('b').onLink(true);
+    expect(b.up('a'), isFalse);
+    a.share(_direct);
+    await pumpEventQueue();
+    expect(net.peers['b'], hasLength(1));
+    a.share(null);
+    await pumpEventQueue();
+    a.share(_direct);
+    await pumpEventQueue();
+    expect(net.peers['b'], hasLength(2), reason: 'another stream');
+    net.close();
+  });
+
   test('nobody waits longer than the patience', () async {
     final net = Net();
     final a = net.add('a'), b = net.add('b');

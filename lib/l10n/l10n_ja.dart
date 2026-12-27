@@ -3281,7 +3281,7 @@ class L10nJa extends L10n {
   String get streamSlowMine => 'この共有には回線速度が足りません';
 
   @override
-  String get streamSlowSharer => '共有している人の回線が追いついていません';
+  String get streamSlowSharer => '共有している人との接続が良くありません';
 
   @override
   String get streamSlowComputer => '共有している人のパソコンが追いついていません';

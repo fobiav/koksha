@@ -3351,7 +3351,7 @@ class L10nTr extends L10n {
   String get streamSlowMine => 'İnternetin bu paylaşım için yavaş';
 
   @override
-  String get streamSlowSharer => 'Paylaşan kişinin interneti yetişemiyor';
+  String get streamSlowSharer => 'Paylaşan kişiyle bağlantı kötü';
 
   @override
   String get streamSlowComputer => 'Paylaşan kişinin bilgisayarı yetişemiyor';

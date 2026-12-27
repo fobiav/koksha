@@ -1929,7 +1929,7 @@
   "screenSoundOnlyOf": "Shares sound only",
   "screenSoundOnlyMine": "You are sharing sound only",
   "streamSlowMine": "Your internet is too slow for this stream",
-  "streamSlowSharer": "The sharer's internet is not keeping up",
+  "streamSlowSharer": "Poor connection to the sharer",
   "streamSlowComputer": "The sharer's computer is not keeping up",
   "streamSlowMyComputer": "Your computer is not keeping up",
   "streamSlowViewer": "Lower quality: a viewer's internet is slow",

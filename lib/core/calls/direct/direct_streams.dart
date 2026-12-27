@@ -112,6 +112,9 @@ class _Link {
   bool connected = false;
   bool closed = false;
 
+  /// It is used only until the server sends the stream.
+  bool leaving = false;
+
   /// Someone still waits for the first connection.
   bool waiting = true;
 
@@ -165,10 +168,10 @@ class DirectStreams {
       if (value.up) key,
   };
 
-  Iterable<DirectPeer> get outgoing => [
-    for (final l in _viewers.values)
-      if (l.up) l.peer,
-  ];
+  Map<String, DirectPeer> get outgoing => {
+    for (final MapEntry(:key, :value) in _viewers.entries)
+      if (value.up) key: value.peer,
+  };
 
   /// What is shared now, `null`: nothing. Called after every change.
   void share(DirectMedia? media) {
@@ -255,6 +258,22 @@ class DirectStreams {
     }
   }
 
+  /// The direct way is worse than it may be through the server: no more of it until the next stream.
+  void leave(String identity) {
+    final link = _streams[identity];
+    if (link == null || link.leaving) return;
+    _rest(identity, null);
+    _fade(identity, link);
+    changed();
+  }
+
+  /// Until the server sends the picture the direct one goes on.
+  void _fade(String who, _Link link) {
+    link.leaving = true;
+    link.up = link.waiting = false;
+    _closeLater(_streams, who, link);
+  }
+
   void show(String identity, bool on) {
     final link = _streams[identity];
     if (link == null || link.shown == on) return;
@@ -263,12 +282,13 @@ class DirectStreams {
   }
 
   void _join(String who) {
-    if (_closed ||
-        !_wanted.contains(who) ||
-        !_ways.contains(who) ||
-        _streams.containsKey(who) ||
-        _resting.containsKey(who)) {
+    if (_closed || !_wanted.contains(who) || !_ways.contains(who) || _resting.containsKey(who)) {
       return;
+    }
+    if (_streams[who] case final before?) {
+      if (!before.leaving) return;
+      // Of the stream before this one.
+      _drop(_streams, who, before);
     }
     final id = [for (var i = 0; i < 8; i++) _random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
     final link = _streams[who] = _connect(_streams, who, id);
@@ -305,11 +325,7 @@ class DirectStreams {
     }
     _wake(who);
     if (!_ways.remove(who)) return;
-    if (_streams[who] case final link?) {
-      // Until the server sends the picture the direct one goes on.
-      link.up = link.waiting = false;
-      _closeLater(_streams, who, link);
-    }
+    if (_streams[who] case final link?) _fade(who, link);
     changed();
   }
 
@@ -336,7 +352,7 @@ class DirectStreams {
       [_streams[to], _viewers[to]].any((l) => l != null && l.up && !l.closed && l.peer.send(topic, data, fast: fast));
 
   void _onLink(Map<String, _Link> where, String who, _Link link, bool up) {
-    if (link.closed || where[who] != link || link.up == up) return;
+    if (link.closed || link.leaving || where[who] != link || link.up == up) return;
     final viewer = where == _streams;
     if (up) {
       link.timer?.cancel();

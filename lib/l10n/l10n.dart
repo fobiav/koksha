@@ -6071,7 +6071,7 @@ abstract class L10n {
   /// No description provided for @streamSlowSharer.
   ///
   /// In en, this message translates to:
-  /// **'The sharer\'s internet is not keeping up'**
+  /// **'Poor connection to the sharer'**
   String get streamSlowSharer;
 
   /// No description provided for @streamSlowComputer.
