@@ -14,8 +14,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOSIZE,
     SWP_NOZORDER, SendMessageW, SetForegroundWindow, SetWindowPos, ShowWindow, ULW_ALPHA,
     UpdateLayeredWindow, WM_CLOSE, WM_MOUSEACTIVATE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
-    WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_POPUP,
+    WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_SHOWWINDOW, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use windows::core::{PCWSTR, w};
 
@@ -276,6 +276,10 @@ unsafe extern "system" fn side(
             WM_NCLBUTTONDOWN | WM_NCLBUTTONUP | WM_NCLBUTTONDBLCLK => {
                 SendMessageW(owner, message, Some(wparam), Some(lparam))
             }
+            // A reason means that this is the system: it brings back what it has hidden together with
+            // the window, even around a window that has become maximised meanwhile. The window itself
+            // shows and hides its shadow.
+            WM_SHOWWINDOW if lparam.0 != 0 => LRESULT(0),
             WM_CLOSE => LRESULT(0),
             _ => DefWindowProcW(hwnd, message, wparam, lparam),
         }
