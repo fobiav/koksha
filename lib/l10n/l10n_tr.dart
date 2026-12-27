@@ -5226,12 +5226,11 @@ class L10nTr extends L10n {
   String get settingsSectionHotkeys => 'Kısayol tuşları';
 
   @override
-  String get hotkeysNote =>
-      'Arama sırasında, Koksha penceresi etkinken çalışır. Tek başına harf ya da rakam, siz yazarken yok sayılır.';
+  String get hotkeysNote => 'Yazarken tek başına bir harf veya rakam çalışmaz.';
 
   @override
   String get hotkeysShareNote =>
-      'Ekranınızı paylaşırken Ctrl veya Alt\'lı birleşimler ve F1–F12 diğer programların üzerinde de çalışır.';
+      'Ctrl veya Alt içeren kısayollar ve F1–F12 başka programların üzerinde de çalışır: ses ve yayın görüşme sırasında, çizim ekranınızı paylaşırken, sistem kısayolları her zaman.';
 
   @override
   String get hotkeyNone => 'Atanmadı';
@@ -5250,7 +5249,7 @@ class L10nTr extends L10n {
 
   @override
   String get hotkeysModeNote =>
-      'Tuş ya basılı tuttuğunuz sürece çalışır ya da bir basış aracı açar, sonraki basış önceki duruma döner.';
+      'Tuş ya basılı tutarken çalışır ya da açıp kapatır. Mikrofon tuşu basılıyken tersine çalışır: kapalı mikrofon, siz bırakana kadar açıktır.';
 
   @override
   String get stickerSend => 'Gönder';
@@ -5988,4 +5987,46 @@ class L10nTr extends L10n {
 
   @override
   String get msgEarlier => 'Önceki mesaj';
+
+  @override
+  String get settingsSectionStream => 'Yayın';
+
+  @override
+  String get settingsVideo => 'Kamera ve yayın';
+
+  @override
+  String get settingsPersonal => 'Kişiselleştirme';
+
+  @override
+  String get settingsGeneral => 'Genel';
+
+  @override
+  String get settingsProtection => 'Güvenlik ve gizlilik';
+
+  @override
+  String get hotkeysVoice => 'Ses';
+
+  @override
+  String get hotkeysDrawing => 'Çizim';
+
+  @override
+  String get hotkeysSystem => 'Sistem ve bildirimler';
+
+  @override
+  String get hotkeyMic => 'Mikrofon';
+
+  @override
+  String get hotkeyDeafen => 'Mikrofon ve kulaklık';
+
+  @override
+  String get hotkeyStream => 'Yayını başlat veya bitir';
+
+  @override
+  String get hotkeyStreamPicture => 'Yayının görüntüsü';
+
+  @override
+  String get hotkeyStreamSound => 'Yayının sesi';
+
+  @override
+  String get hotkeyWindow => 'Pencereyi göster veya gizle';
 }

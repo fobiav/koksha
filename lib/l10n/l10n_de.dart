@@ -5270,11 +5270,11 @@ class L10nDe extends L10n {
 
   @override
   String get hotkeysNote =>
-      'Funktionieren während eines Anrufs, solange das Koksha-Fenster aktiv ist. Einzelne Buchstaben und Ziffern werden beim Tippen ignoriert.';
+      'Ein einfacher Buchstabe oder eine Ziffer wirkt nicht, während du tippst.';
 
   @override
   String get hotkeysShareNote =>
-      'Während du deinen Bildschirm teilst, funktionieren Kombinationen mit Strg oder Alt und F1–F12 auch über anderen Programmen.';
+      'Kombinationen mit Strg oder Alt und F1–F12 wirken auch über anderen Programmen: Stimme und Übertragung während eines Anrufs, Zeichnen, solange du deinen Bildschirm teilst, die des Systems immer.';
 
   @override
   String get hotkeyNone => 'Nicht belegt';
@@ -5293,7 +5293,7 @@ class L10nDe extends L10n {
 
   @override
   String get hotkeysModeNote =>
-      'Eine Taste wirkt entweder, solange du sie hältst, oder ein Druck schaltet das Werkzeug ein und der nächste stellt den vorherigen Zustand wieder her.';
+      'Eine Taste wirkt, solange du sie hältst, oder sie schaltet um. Solange die Mikrofontaste gehalten wird, ist es umgekehrt: Ein ausgeschaltetes Mikrofon ist an, bis du loslässt.';
 
   @override
   String get stickerSend => 'Senden';
@@ -6036,4 +6036,46 @@ class L10nDe extends L10n {
 
   @override
   String get msgEarlier => 'Frühere Nachricht';
+
+  @override
+  String get settingsSectionStream => 'Übertragung';
+
+  @override
+  String get settingsVideo => 'Kamera und Übertragung';
+
+  @override
+  String get settingsPersonal => 'Personalisierung';
+
+  @override
+  String get settingsGeneral => 'Allgemein';
+
+  @override
+  String get settingsProtection => 'Sicherheit und Privatsphäre';
+
+  @override
+  String get hotkeysVoice => 'Stimme';
+
+  @override
+  String get hotkeysDrawing => 'Zeichnen';
+
+  @override
+  String get hotkeysSystem => 'System und Benachrichtigungen';
+
+  @override
+  String get hotkeyMic => 'Mikrofon';
+
+  @override
+  String get hotkeyDeafen => 'Mikrofon und Kopfhörer';
+
+  @override
+  String get hotkeyStream => 'Übertragung starten oder beenden';
+
+  @override
+  String get hotkeyStreamPicture => 'Bild der Übertragung';
+
+  @override
+  String get hotkeyStreamSound => 'Ton der Übertragung';
+
+  @override
+  String get hotkeyWindow => 'Fenster zeigen oder verbergen';
 }

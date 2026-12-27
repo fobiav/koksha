@@ -5231,11 +5231,11 @@ class L10nRu extends L10n {
 
   @override
   String get hotkeysNote =>
-      'Работают во время звонка, пока окно Koksha активно. Обычная буква или цифра не срабатывает, пока вы печатаете.';
+      'Обычная буква или цифра не срабатывает, пока вы печатаете.';
 
   @override
   String get hotkeysShareNote =>
-      'Когда вы показываете экран, сочетания с Ctrl или Alt и клавиши F1–F12 работают и поверх других программ.';
+      'Сочетания с Ctrl или Alt и клавиши F1–F12 работают и поверх других программ: голос и трансляция во время звонка, рисование, пока вы показываете экран, системные всегда.';
 
   @override
   String get hotkeyNone => 'Не назначено';
@@ -5254,7 +5254,7 @@ class L10nRu extends L10n {
 
   @override
   String get hotkeysModeNote =>
-      'Клавиша либо работает, пока вы её держите, либо одно нажатие включает инструмент, а следующее возвращает то, что было.';
+      'Клавиша либо работает, пока вы её держите, либо переключает. Пока зажата клавиша микрофона, он работает наоборот: выключенный включён, пока вы не отпустите.';
 
   @override
   String get stickerSend => 'Отправить';
@@ -5994,4 +5994,46 @@ class L10nRu extends L10n {
 
   @override
   String get msgEarlier => 'Более раннее сообщение';
+
+  @override
+  String get settingsSectionStream => 'Трансляция';
+
+  @override
+  String get settingsVideo => 'Камера и трансляция';
+
+  @override
+  String get settingsPersonal => 'Персонализация';
+
+  @override
+  String get settingsGeneral => 'Общие';
+
+  @override
+  String get settingsProtection => 'Безопасность и конфиденциальность';
+
+  @override
+  String get hotkeysVoice => 'Голос';
+
+  @override
+  String get hotkeysDrawing => 'Рисование';
+
+  @override
+  String get hotkeysSystem => 'Система и уведомления';
+
+  @override
+  String get hotkeyMic => 'Микрофон';
+
+  @override
+  String get hotkeyDeafen => 'Микрофон и наушники';
+
+  @override
+  String get hotkeyStream => 'Начать или закончить трансляцию';
+
+  @override
+  String get hotkeyStreamPicture => 'Картинка трансляции';
+
+  @override
+  String get hotkeyStreamSound => 'Звук трансляции';
+
+  @override
+  String get hotkeyWindow => 'Показать или скрыть окно';
 }

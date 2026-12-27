@@ -5230,11 +5230,11 @@ class L10nEn extends L10n {
 
   @override
   String get hotkeysNote =>
-      'Work during a call, while the Koksha window is active. A plain letter or digit is ignored while you are typing.';
+      'A plain letter or digit does not work while you type.';
 
   @override
   String get hotkeysShareNote =>
-      'While you share your screen, combinations with Ctrl or Alt and F1–F12 also work above other programs.';
+      'Combinations with Ctrl or Alt and F1–F12 also work above other programs: voice and stream during a call, drawing while you share your screen, the system ones always.';
 
   @override
   String get hotkeyNone => 'Not set';
@@ -5253,7 +5253,7 @@ class L10nEn extends L10n {
 
   @override
   String get hotkeysModeNote =>
-      'Each key either works while you hold it, or a press turns the tool on and the next one brings back what was before.';
+      'A key either works while you hold it or switches. While the microphone key is held, the microphone is the other way round: one that is off works until you let go.';
 
   @override
   String get stickerSend => 'Send';
@@ -5994,4 +5994,46 @@ class L10nEn extends L10n {
 
   @override
   String get msgEarlier => 'Earlier message';
+
+  @override
+  String get settingsSectionStream => 'Stream';
+
+  @override
+  String get settingsVideo => 'Camera and stream';
+
+  @override
+  String get settingsPersonal => 'Personalisation';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsProtection => 'Security and privacy';
+
+  @override
+  String get hotkeysVoice => 'Voice';
+
+  @override
+  String get hotkeysDrawing => 'Drawing';
+
+  @override
+  String get hotkeysSystem => 'System and notifications';
+
+  @override
+  String get hotkeyMic => 'Microphone';
+
+  @override
+  String get hotkeyDeafen => 'Microphone and headphones';
+
+  @override
+  String get hotkeyStream => 'Start or stop the stream';
+
+  @override
+  String get hotkeyStreamPicture => 'Picture of the stream';
+
+  @override
+  String get hotkeyStreamSound => 'Sound of the stream';
+
+  @override
+  String get hotkeyWindow => 'Show or hide the window';
 }

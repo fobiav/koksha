@@ -90,7 +90,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     // On a phone the app may run without a window: there is nothing to draw.
     _seen = _seen || ref.watch(appOnScreenProvider);
     ref.watch(screenPenProvider);
-    ref.watch(drawHotkeysProvider);
+    ref.watch(hotkeysProvider);
     ref.watch(controlPanelProvider);
     ref.watch(streamSoundsProvider);
     ref.watch(streamFlowProvider);

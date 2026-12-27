@@ -212,11 +212,11 @@ void main() {
 
     c.read(navigationProvider.notifier).open(AppSection.settings);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Privacy'));
+    await tester.tap(find.text('Security'));
     await tester.pumpAndSettle();
     expect(find.byType(AppBackButton), findsWidgets);
     await back();
-    expect(find.text('Sounds'), findsOneWidget, reason: 'the list of sections');
+    expect(find.text('Personalisation'), findsOneWidget, reason: 'the list of sections');
     await back();
     expect(find.byType(AppWindowPanel), findsNothing);
 

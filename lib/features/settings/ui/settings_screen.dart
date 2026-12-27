@@ -66,22 +66,72 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
 
+    /// The section and what is below its settings.
+    Widget part(SettingsSection s) => switch (s) {
+      SettingsSection.appearance => const AppearancePanel(),
+      SettingsSection.desktop => const _Below(SettingsSection.desktop, UpdatePanel()),
+      SettingsSection.storage => const _Below(SettingsSection.storage, StoragePanel()),
+      SettingsSection.connection => const ConnectionPanel(),
+      _ => SettingsList(s),
+    };
+    // Sections that share a page, each in its own tab.
+    AppNavPage tabs(String id, IconData icon, String label, List<(SettingsSection, String)> sections) => AppNavPage(
+      id: id,
+      icon: icon,
+      label: label,
+      builder: (_) => _Tabs(sections: sections, initial: initial, part: part),
+    );
+    AppNavPage headed(String id, IconData icon, String label, List<(String, Widget)> parts, {String? title}) =>
+        AppNavPage(
+          id: id,
+          icon: icon,
+          label: label,
+          title: title,
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, (title, part)) in parts.indexed) ...[
+                if (i > 0) const AppGap.l(),
+                AppText.heading(title),
+                const AppGap.m(),
+                part,
+              ],
+            ],
+          ),
+        );
+
     return AppNavPanel(
       title: l.settingsTitle,
-      initial: initial?.name,
+      initial: switch (initial) {
+        null => null,
+        SettingsSection.appearance || SettingsSection.sounds => 'personal',
+        SettingsSection.desktop || SettingsSection.storage || SettingsSection.connection => 'app',
+        SettingsSection.camera || SettingsSection.stream => 'video',
+        final s => s.name,
+      },
       pages: [
         AppNavPage(id: 'profile', icon: AppIcons.contacts, label: l.profileTitle, builder: (_) => const ProfilePanel()),
-        section(SettingsSection.calls, AppIcons.mic, above: const MicTestPanel()),
-        if (visibleSettings(SettingsSection.hotkeys).isNotEmpty)
-          section(SettingsSection.hotkeys, AppIcons.keyboard, above: const HotkeysNote()),
-        section(SettingsSection.notifications, AppIcons.unmuted, below: const MutedPanel()),
-        section(SettingsSection.sounds, AppIcons.volume),
         AppNavPage(
-          id: 'appearance',
-          icon: AppIcons.palette,
-          label: l.settingsSectionAppearance,
-          builder: (_) => const AppearancePanel(),
+          id: 'accounts',
+          icon: AppIcons.person,
+          label: l.accountsTitle,
+          builder: (_) => const AccountsPanel(),
         ),
+        section(SettingsSection.calls, AppIcons.mic, above: const MicTestPanel()),
+        headed('video', AppIcons.screenShare, l.settingsVideo, [
+          for (final s in [SettingsSection.camera, SettingsSection.stream]) (s.label(l), SettingsList(s)),
+        ]),
+        if (visibleSettings(SettingsSection.hotkeys).isNotEmpty)
+          AppNavPage(
+            id: SettingsSection.hotkeys.name,
+            icon: AppIcons.keyboard,
+            label: SettingsSection.hotkeys.label(l),
+            builder: (_) => const HotkeysPanel(),
+          ),
+        section(SettingsSection.notifications, AppIcons.unmuted, below: const MutedPanel()),
+        tabs('personal', AppIcons.palette, l.settingsPersonal, [
+          for (final s in [SettingsSection.appearance, SettingsSection.sounds]) (s, s.label(l)),
+        ]),
         AppNavPage(
           id: 'extensions',
           icon: AppIcons.extension,
@@ -94,23 +144,14 @@ class SettingsScreen extends ConsumerWidget {
           label: l.panelStickers,
           builder: (_) => const StickersPanel(),
         ),
-        AppNavPage(id: 'privacy', icon: AppIcons.lock, label: l.privacyTitle, builder: (_) => const PrivacyPanel()),
-        AppNavPage(id: 'security', icon: AppIcons.key, label: l.securityTitle, builder: (_) => const SecurityPanel()),
-        AppNavPage(
-          id: 'accounts',
-          icon: AppIcons.person,
-          label: l.accountsTitle,
-          builder: (_) => const AccountsPanel(),
-        ),
-        if (visibleSettings(SettingsSection.desktop).isNotEmpty)
-          section(SettingsSection.desktop, AppIcons.window, below: const UpdatePanel()),
-        section(SettingsSection.storage, AppIcons.backup, below: const StoragePanel()),
-        AppNavPage(
-          id: SettingsSection.connection.name,
-          icon: AppIcons.connection,
-          label: SettingsSection.connection.label(l),
-          builder: (_) => const ConnectionPanel(),
-        ),
+        headed('protection', AppIcons.lock, l.securityTitle, title: l.settingsProtection, [
+          (l.privacyTitle, const PrivacyPanel()),
+          (l.securityTitle, const SecurityPanel()),
+        ]),
+        tabs('app', AppIcons.window, SettingsSection.desktop.label(l), [
+          if (visibleSettings(SettingsSection.desktop).isNotEmpty) (SettingsSection.desktop, l.settingsGeneral),
+          for (final s in [SettingsSection.storage, SettingsSection.connection]) (s, s.label(l)),
+        ]),
         if (admin)
           AppNavPage(id: 'admin', icon: AppIcons.server, label: l.adminTitle, builder: (_) => const AdminPanel()),
       ],
@@ -119,6 +160,53 @@ class SettingsScreen extends ConsumerWidget {
           : (icon: AppIcons.logout, label: l.settingsLogout, onTap: () => confirmLogout(context, ref, me.address)),
     );
   }
+}
+
+/// Settings of a section and a panel below them.
+class _Below extends StatelessWidget {
+  const _Below(this.section, this.panel);
+
+  final SettingsSection section;
+  final Widget panel;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [SettingsList(section), const AppGap.m(), panel],
+  );
+}
+
+/// Several sections on one page, one is shown at a time.
+class _Tabs extends StatefulWidget {
+  const _Tabs({required this.sections, required this.initial, required this.part});
+
+  final List<(SettingsSection, String)> sections;
+  final SettingsSection? initial;
+  final Widget Function(SettingsSection section) part;
+
+  @override
+  State<_Tabs> createState() => _TabsState();
+}
+
+class _TabsState extends State<_Tabs> {
+  late SettingsSection _now = widget.sections
+      .map((s) => s.$1)
+      .firstWhere((s) => s == widget.initial, orElse: () => widget.sections.first.$1);
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AppSegmented<SettingsSection>(
+        expand: true,
+        segments: [for (final (s, label) in widget.sections) AppSegment(s, label)],
+        value: _now,
+        onChanged: (s) => setState(() => _now = s),
+      ),
+      const AppGap.l(),
+      KeyedSubtree(key: ValueKey(_now), child: widget.part(_now)),
+    ],
+  );
 }
 
 /// Ask and log out of the account.

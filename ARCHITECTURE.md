@@ -27,7 +27,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `lib/ui/kit/app_mark.dart` | the mark of the app is drawn; `flutter test tool/icons_test.dart` makes the icons of Windows, Android and the tray from it |
 | `windows/runner/taskbar.cpp` | the taskbar is told to show the icon of the window, not of the shortcut in the Start menu |
 | `lib/core/actions/` | actions are described (icon, name, shortcut, handler) |
-| `lib/core/settings/` | settings are described (`ChoiceSetting`, `ToggleSetting`…) and stored (`SettingsBackend`: `settings.json` in the data folder, memory in tests; a broken file must never stop the app from starting); the settings screen is built from the registry |
+| `lib/core/settings/` | settings are described (`ChoiceSetting`, `ToggleSetting`…) and stored (`SettingsBackend`: `settings.json` in the data folder, memory in tests; a broken file must never stop the app from starting); the settings screen is built from the registry. A page may hold several sections (tabs or headings), a request for a section opens its page and tab. Hotkeys (`HotkeySetting`) are in groups and are all pressed through `lib/core/calls/hotkeys.dart` |
 | `lib/core/language.dart` | the interface language is chosen and stored |
 | `lib/core/platform.dart` | the platform is checked (`isDesktop`, `isAndroid`, `isWindows`) |
 | `lib/core/notifications/` | notifications are shown and it is decided which message deserves one |

@@ -11,6 +11,7 @@ import 'package:koksha/core/secrets/secret_store.dart';
 import 'package:koksha/features/security/data/security_repository.dart';
 import 'package:koksha/features/security/ui/outage_banner.dart';
 import 'package:koksha/features/security/ui/security_panel.dart';
+import 'package:koksha/features/settings/ui/accounts_panel.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,7 +94,11 @@ class FakeSecurity implements SecurityRepository {
   }
 }
 
-Future<ProviderContainer> pumpPanel(WidgetTester tester, FakeSecurity security) async {
+Future<ProviderContainer> pumpPanel(
+  WidgetTester tester,
+  FakeSecurity security, [
+  Widget panel = const SecurityPanel(),
+]) async {
   final cleaned = <String>[];
   final c = ProviderContainer(
     overrides: [
@@ -119,7 +124,7 @@ Future<ProviderContainer> pumpPanel(WidgetTester tester, FakeSecurity security) 
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: const Material(child: SingleChildScrollView(child: SecurityPanel())),
+        home: Material(child: SingleChildScrollView(child: panel)),
       ),
     ),
   );
@@ -206,7 +211,7 @@ void main() {
 
   testWidgets('deleting the account: a wrong password, then it is gone here too', (tester) async {
     final security = FakeSecurity();
-    final c = await pumpPanel(tester, security);
+    final c = await pumpPanel(tester, security, const AccountsPanel());
     await tester.ensureVisible(find.text('Delete account').last);
     await tester.tap(find.text('Delete account').last);
     await tester.pumpAndSettle();

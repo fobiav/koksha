@@ -141,7 +141,7 @@ final speakerSetting = DeviceSetting(
 );
 final cameraSetting = DeviceSetting(
   key: 'calls.camera',
-  section: SettingsSection.calls,
+  section: SettingsSection.camera,
   title: (l) => l.settingCamera,
   kind: MediaKind.camera,
 );
@@ -390,15 +390,17 @@ final callSoundsSetting = ToggleSetting(
   defaultValue: true,
 );
 
-// Screen sharing and camera: chosen in their own windows in a call and
-// remembered until next time, so they are not in the settings list.
+// Screen sharing and camera: the windows where they are turned on in a call
+// have the same settings.
 
 /// What to share: video and sound, video only, sound only.
 final screenModeSetting = ChoiceSetting<ScreenMode>(
   key: 'calls.screen_mode',
-  section: SettingsSection.calls,
+  section: SettingsSection.stream,
   title: (l) => l.screenModeTitle,
   defaultValue: ScreenMode.both,
+  // On the others only the picture is shared.
+  visible: () => isWindows,
   options: [
     SettingOption(ScreenMode.both, (l) => l.screenModeBoth),
     SettingOption(ScreenMode.video, (l) => l.screenModeVideo),
@@ -409,7 +411,7 @@ final screenModeSetting = ChoiceSetting<ScreenMode>(
 /// What matters more in the shared picture.
 final screenQualitySetting = ChoiceSetting<ScreenQuality>(
   key: 'calls.screen_quality',
-  section: SettingsSection.calls,
+  section: SettingsSection.stream,
   title: (l) => l.screenQualityTitle,
   defaultValue: ScreenQuality.smooth,
   options: [
@@ -423,7 +425,7 @@ final screenCodecSetting = ChoiceSetting<ScreenCodec>(
   // Not `calls.screen_codec`: there was no choice by itself, and everyone
   // begins with it.
   key: 'calls.stream_codec',
-  section: SettingsSection.calls,
+  section: SettingsSection.stream,
   title: (l) => l.screenCodecTitle,
   defaultValue: ScreenCodec.auto,
   options: [
@@ -434,7 +436,7 @@ final screenCodecSetting = ChoiceSetting<ScreenCodec>(
 /// Watched streams are decoded by the video card where it can.
 final cardDecodingSetting = ToggleSetting(
   key: 'calls.card_decoding',
-  section: SettingsSection.calls,
+  section: SettingsSection.stream,
   title: (l) => l.settingCardDecoding,
   description: (l) => l.settingCardDecodingDescription,
   defaultValue: true,
@@ -444,7 +446,7 @@ final cardDecodingSetting = ToggleSetting(
 /// In calls of two and small groups streams go past the call server.
 final directStreamsSetting = ToggleSetting(
   key: 'calls.direct_streams',
-  section: SettingsSection.calls,
+  section: SettingsSection.stream,
   title: (l) => l.settingDirectStreams,
   description: (l) => l.settingDirectStreamsDescription,
   defaultValue: true,
@@ -453,7 +455,7 @@ final directStreamsSetting = ToggleSetting(
 /// The same in spaces and big groups, where people may not know each other.
 final directStreamsBigSetting = ToggleSetting(
   key: 'calls.direct_streams_big',
-  section: SettingsSection.calls,
+  section: SettingsSection.stream,
   title: (l) => l.settingDirectStreamsBig,
   description: (l) => l.settingDirectStreamsBigDescription,
   defaultValue: false,
@@ -461,7 +463,7 @@ final directStreamsBigSetting = ToggleSetting(
 
 final cameraQualitySetting = ChoiceSetting<CameraQuality>(
   key: 'calls.camera_quality',
-  section: SettingsSection.calls,
+  section: SettingsSection.camera,
   title: (l) => l.cameraQualityTitle,
   defaultValue: CameraQuality.p720,
   options: [
@@ -474,7 +476,7 @@ final cameraQualitySetting = ChoiceSetting<CameraQuality>(
 /// Own camera on the own screen is mirrored.
 final cameraMirrorSetting = ToggleSetting(
   key: 'calls.camera_mirror',
-  section: SettingsSection.calls,
+  section: SettingsSection.camera,
   title: (l) => l.cameraMirror,
   defaultValue: true,
 );
@@ -564,19 +566,24 @@ final Map<AppSound, SoundSetting> soundSettings = {
     ),
 };
 
-/// Hotkeys of drawing. A picture is chosen in a window, it has no key.
-final Map<String, HotkeySetting> drawHotkeySettings = {
+HotkeySetting _hotkey(HotkeyAction action, String key, String Function(L10n l) title) =>
+    HotkeySetting(action, key: 'hotkeys.$key', title: title, visible: () => isDesktop);
+
+/// Hotkeys, by their keys in the store. For drawing a picture is chosen in a
+/// window, it has no key.
+final Map<String, HotkeySetting> hotkeySettings = {
   for (final s in [
-    HotkeySetting(const DrawModeKey(), key: 'hotkeys.draw', title: (l) => l.callDraw, visible: () => isDesktop),
-    HotkeySetting(const DrawBoardKey(), key: 'hotkeys.board', title: (l) => l.callBoard, visible: () => isDesktop),
+    _hotkey(const MicrophoneKey(), 'mic', (l) => l.hotkeyMic),
+    _hotkey(const DeafenKey(), 'deafen', (l) => l.hotkeyDeafen),
+    _hotkey(const StreamKey(), 'stream', (l) => l.hotkeyStream),
+    _hotkey(const StreamPictureKey(), 'stream_picture', (l) => l.hotkeyStreamPicture),
+    _hotkey(const StreamSoundKey(), 'stream_sound', (l) => l.hotkeyStreamSound),
+    _hotkey(const DrawModeKey(), 'draw', (l) => l.callDraw),
+    _hotkey(const DrawBoardKey(), 'board', (l) => l.callBoard),
     for (final t in DrawTool.values)
-      if (t != DrawTool.image)
-        HotkeySetting(
-          DrawToolKey(t),
-          key: 'hotkeys.draw.${t.name}',
-          title: (l) => drawToolName(t, l),
-          visible: () => isDesktop,
-        ),
+      if (t != DrawTool.image) _hotkey(DrawToolKey(t), 'draw.${t.name}', (l) => drawToolName(t, l)),
+    _hotkey(const QuietKey(), 'quiet', (l) => l.statusDnd),
+    _hotkey(const WindowKey(), 'window', (l) => l.hotkeyWindow),
   ])
     s.key: s,
 };
@@ -599,7 +606,6 @@ final List<Setting<Object>> appSettings = [
   microphoneSetting,
   speakerSetting,
   callVolumeSetting,
-  cameraSetting,
   autoGainSetting,
   noiseSuppressionSetting,
   micClicksSetting,
@@ -607,11 +613,17 @@ final List<Setting<Object>> appSettings = [
   highPassSetting,
   micLowCutSetting,
   micGainSetting,
+  voiceRackSetting,
+  cameraSetting,
+  cameraQualitySetting,
+  cameraMirrorSetting,
+  screenModeSetting,
+  screenQualitySetting,
+  screenCodecSetting,
   cardDecodingSetting,
   directStreamsSetting,
   directStreamsBigSetting,
-  voiceRackSetting,
-  ...drawHotkeySettings.values,
+  ...hotkeySettings.values,
   closeToTraySetting,
   autostartSetting,
   cacheLimitSetting,

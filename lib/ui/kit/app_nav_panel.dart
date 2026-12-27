@@ -12,13 +12,16 @@ import 'middle.dart';
 
 /// A page in [AppNavPanel].
 class AppNavPage {
-  const AppNavPage({required this.id, required this.icon, required this.label, required this.builder});
+  const AppNavPage({required this.id, required this.icon, required this.label, this.title, required this.builder});
 
   /// Stays the same in any language, so the open page does too.
   final String id;
 
   final IconData icon;
   final String label;
+
+  /// Above the page, where the list has room only for a shorter [label].
+  final String? title;
   final WidgetBuilder builder;
 }
 
@@ -95,7 +98,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                 key: ValueKey(page.id),
                 padding: EdgeInsets.all(t.touch ? t.space.l : t.space.xl),
                 children: [
-                  if (!narrow) ...[AppLine(page.label, style: t.text.title), SizedBox(height: t.space.l)],
+                  if (!narrow) ...[AppLine(page.title ?? page.label, style: t.text.title), SizedBox(height: t.space.l)],
                   AppRows.inside(
                     context,
                     padding: t.touch ? t.space.l : t.space.xl,
@@ -124,7 +127,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                     ],
                     Expanded(
                       child: AppLine(
-                        narrow && page != null ? page.label : widget.title,
+                        narrow && page != null ? page.title ?? page.label : widget.title,
                         style: t.text.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

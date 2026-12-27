@@ -5112,12 +5112,11 @@ class L10nJa extends L10n {
   String get settingsSectionHotkeys => 'ホットキー';
 
   @override
-  String get hotkeysNote =>
-      '通話中、Koksha のウィンドウがアクティブなときに使えます。文字や数字だけのキーは入力中は無視されます。';
+  String get hotkeysNote => '文字の入力中は、文字や数字だけのキーは働きません。';
 
   @override
   String get hotkeysShareNote =>
-      '画面共有中は、Ctrl や Alt との組み合わせと F1～F12 がほかのプログラムの上でも使えます。';
+      'Ctrl や Alt との組み合わせと F1～F12 は、ほかのプログラムの上でも働きます。音声と配信は通話中、描画は画面の共有中、システムは常に使えます。';
 
   @override
   String get hotkeyNone => '未設定';
@@ -5136,7 +5135,7 @@ class L10nJa extends L10n {
 
   @override
   String get hotkeysModeNote =>
-      'キーは、押している間だけ働くか、一度押すとツールがオンになり、もう一度押すと前の状態に戻ります。';
+      'キーは押している間だけ働くか、切り替えとして働きます。マイクのキーを押している間は逆になり、オフのマイクは離すまでオンになります。';
 
   @override
   String get stickerSend => '送信';
@@ -5850,4 +5849,46 @@ class L10nJa extends L10n {
 
   @override
   String get msgEarlier => '以前のメッセージ';
+
+  @override
+  String get settingsSectionStream => '配信';
+
+  @override
+  String get settingsVideo => 'カメラと配信';
+
+  @override
+  String get settingsPersonal => 'カスタマイズ';
+
+  @override
+  String get settingsGeneral => '全般';
+
+  @override
+  String get settingsProtection => 'セキュリティとプライバシー';
+
+  @override
+  String get hotkeysVoice => '音声';
+
+  @override
+  String get hotkeysDrawing => '描画';
+
+  @override
+  String get hotkeysSystem => 'システムと通知';
+
+  @override
+  String get hotkeyMic => 'マイク';
+
+  @override
+  String get hotkeyDeafen => 'マイクとヘッドホン';
+
+  @override
+  String get hotkeyStream => '配信を開始または停止';
+
+  @override
+  String get hotkeyStreamPicture => '配信の映像';
+
+  @override
+  String get hotkeyStreamSound => '配信の音声';
+
+  @override
+  String get hotkeyWindow => 'ウィンドウの表示・非表示';
 }

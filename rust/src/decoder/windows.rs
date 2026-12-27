@@ -96,6 +96,8 @@ struct Stream {
     shown: Option<(Box<Image>, Buffer)>,
     /// VP9: the last picture has not been taken yet.
     waiting: bool,
+    /// Of the last key frame.
+    size: (u32, u32),
 }
 
 // SAFETY: the pointers belong to the decoder, which WebRTC uses from one thread at a time.
@@ -120,7 +122,10 @@ enum Step {
 impl Stream {
     /// `size`: of a key frame.
     fn step(&mut self, codec: Codec, frame: &[u8], size: Option<(u32, u32)>) -> Step {
+        let mut resized = false;
         if let Some((width, height)) = size {
+            resized = self.size != (width, height);
+            self.size = (width, height);
             let big = width.saturating_mul(height) > SMALL;
             match self.way {
                 Way::Processor if big && working(codec) => match Card::start(codec) {
@@ -134,7 +139,15 @@ impl Stream {
         let Way::Card(card) = &mut self.way else {
             return Step::Pass;
         };
-        match card.decode(frame, size) {
+        let mut done = card.decode(frame, size);
+        if resized && done.is_err() {
+            // Not every card takes a new size on the way; a key frame can begin anew.
+            done = Card::start(codec).and_then(|new| {
+                **card = new;
+                card.decode(frame, size)
+            });
+        }
+        match done {
             Ok(()) => {
                 let (picture, spent) = (&card.picture, card.spent);
                 say(format!(

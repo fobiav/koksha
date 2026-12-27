@@ -5249,11 +5249,11 @@ class L10nPt extends L10n {
 
   @override
   String get hotkeysNote =>
-      'Funcionam durante uma chamada, com a janela do Koksha ativa. Uma letra ou número sozinho é ignorado enquanto você digita.';
+      'Uma letra ou um número sozinho não funciona enquanto você digita.';
 
   @override
   String get hotkeysShareNote =>
-      'Enquanto você compartilha a tela, combinações com Ctrl ou Alt e F1–F12 também funcionam sobre outros programas.';
+      'Combinações com Ctrl ou Alt e as teclas F1–F12 também funcionam sobre outros programas: voz e transmissão durante uma chamada, desenho enquanto você compartilha a tela e as do sistema sempre.';
 
   @override
   String get hotkeyNone => 'Não definida';
@@ -5272,7 +5272,7 @@ class L10nPt extends L10n {
 
   @override
   String get hotkeysModeNote =>
-      'Cada tecla funciona enquanto você a segura, ou um toque liga a ferramenta e o seguinte traz de volta o que havia antes.';
+      'A tecla funciona enquanto você a segura ou como interruptor. Enquanto a tecla do microfone está pressionada, ele funciona ao contrário: desligado, fica ligado até você soltar.';
 
   @override
   String get stickerSend => 'Enviar';
@@ -6016,4 +6016,46 @@ class L10nPt extends L10n {
 
   @override
   String get msgEarlier => 'Mensagem anterior';
+
+  @override
+  String get settingsSectionStream => 'Transmissão';
+
+  @override
+  String get settingsVideo => 'Câmera e transmissão';
+
+  @override
+  String get settingsPersonal => 'Personalização';
+
+  @override
+  String get settingsGeneral => 'Geral';
+
+  @override
+  String get settingsProtection => 'Segurança e privacidade';
+
+  @override
+  String get hotkeysVoice => 'Voz';
+
+  @override
+  String get hotkeysDrawing => 'Desenho';
+
+  @override
+  String get hotkeysSystem => 'Sistema e notificações';
+
+  @override
+  String get hotkeyMic => 'Microfone';
+
+  @override
+  String get hotkeyDeafen => 'Microfone e fones';
+
+  @override
+  String get hotkeyStream => 'Iniciar ou parar a transmissão';
+
+  @override
+  String get hotkeyStreamPicture => 'Imagem da transmissão';
+
+  @override
+  String get hotkeyStreamSound => 'Som da transmissão';
+
+  @override
+  String get hotkeyWindow => 'Mostrar ou ocultar a janela';
 }

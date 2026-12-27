@@ -9,6 +9,7 @@ import '../core/settings/setting.dart';
 import '../core/settings/settings_request.dart';
 import '../features/calls/ui/incoming_call_banner.dart';
 import '../features/calls/ui/mini_call_view.dart';
+import '../features/calls/ui/screen_picker.dart';
 import '../features/calls/ui/stream_view.dart';
 import '../features/chats/state/sticker_files.dart';
 import '../features/chats/state/stickers_state.dart';
@@ -92,6 +93,7 @@ class AppShell extends ConsumerWidget {
     ref.listen(navigationProvider, (_, s) {
       if (s != AppSection.settings) ref.read(settingsRequestProvider.notifier).clear();
     });
+    ref.listen(screenPickRequestProvider, (_, _) => pickAndShareScreen(context, ref));
     // The theme editor hides settings while open and brings them back when
     // closed.
     ref.listen(themeEditorOpenProvider, (_, open) {
