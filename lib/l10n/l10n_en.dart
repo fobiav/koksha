@@ -5984,4 +5984,14 @@ class L10nEn extends L10n {
   @override
   String get lagUnknown =>
       'The other side has an older version: its part is not known.';
+
+  @override
+  String get peopleHistory => 'Show earlier messages to new members';
+
+  @override
+  String get timelineClosed =>
+      'Earlier messages will open once someone who has them is online.';
+
+  @override
+  String get msgEarlier => 'Earlier message';
 }

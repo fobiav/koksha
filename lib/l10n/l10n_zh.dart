@@ -5788,4 +5788,13 @@ class L10nZh extends L10n {
 
   @override
   String get lagUnknown => '对方是旧版本：看不到对方部分的时间。';
+
+  @override
+  String get peopleHistory => '向新成员显示之前的消息';
+
+  @override
+  String get timelineClosed => '当拥有这些消息的成员上线后，之前的消息就会显示。';
+
+  @override
+  String get msgEarlier => '之前的消息';
 }

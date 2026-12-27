@@ -365,8 +365,12 @@ class FakeClient extends Fake implements KokshaClient {
 
   @override
   Future<TimelinePage> timeline({required String roomId, int? before}) async =>
+      pageBefore?.call(before) ??
       await readTimeline?.call() ??
-      TimelinePage(items: before == null ? timelines[roomId] ?? const [] : const [], hasMore: false);
+      TimelinePage(items: before == null ? timelines[roomId] ?? const [] : const [], hasMore: false, closed: false);
+
+  /// Pages of a chat that is read in parts.
+  TimelinePage Function(int? before)? pageBefore;
 
   /// How many results a page of the search has.
   int searchPage = 30;
@@ -567,7 +571,8 @@ class FakeClient extends Fake implements KokshaClient {
   Future<List<MemberItem>> members({required String roomId}) async => memberList;
 
   @override
-  Future<void> addMember({required String roomId, required String address}) async => calls.add('add $roomId $address');
+  Future<void> addMember({required String roomId, required String address, required bool history}) async =>
+      calls.add('add $roomId $address history=$history');
 
   @override
   Future<String> createSpace({required String name}) async {
@@ -592,23 +597,23 @@ class FakeClient extends Fake implements KokshaClient {
       calls.add('move $channel $position');
 
   @override
-  Future<SpaceInviteLink> spaceInvite({required String space, required bool renew}) async {
-    calls.add('invite $space $renew');
+  Future<SpaceInviteLink> spaceInvite({required String space, required bool renew, required bool history}) async {
+    calls.add('invite $space $renew history=$history');
     return SpaceInviteLink(
       code: renew ? 'NEW' : 'OLD',
-      link: 'https://example.org/join#space=x&code=${renew ? 'NEW' : 'OLD'}',
+      link: 'https://example.org/join#space=x&code=${renew ? 'NEW' : 'OLD'}${history ? '&history=1' : ''}',
     );
   }
 
   @override
-  Future<String> sendSpaceInvite({required String space, required String address}) async {
-    calls.add('invite $space $address');
+  Future<String> sendSpaceInvite({required String space, required String address, required bool history}) async {
+    calls.add('invite $space $address history=$history');
     return '!dm';
   }
 
   @override
-  Future<String> joinSpace({required String space, required String code}) async {
-    calls.add('join $space $code');
+  Future<String> joinSpace({required String space, required String code, String? history}) async {
+    calls.add('join $space $code${history == null ? '' : ' $history'}');
     return space;
   }
 
@@ -737,8 +742,10 @@ TimelineItem message(
   List<Attachment> attachments = const [],
   P2pFile? p2p,
   bool spoiler = false,
+  ReplyPreview? reply,
 }) => TimelineItem(
   spoiler: spoiler,
+  reply: reply,
   id: id,
   seq: seq,
   sender: sender,

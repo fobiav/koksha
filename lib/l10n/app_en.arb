@@ -3449,5 +3449,8 @@
     }
   },
   "lagFreezes": "Freezes",
-  "lagUnknown": "The other side has an older version: its part is not known."
+  "lagUnknown": "The other side has an older version: its part is not known.",
+  "peopleHistory": "Show earlier messages to new members",
+  "timelineClosed": "Earlier messages will open once someone who has them is online.",
+  "msgEarlier": "Earlier message"
 }

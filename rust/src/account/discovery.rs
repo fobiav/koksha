@@ -51,6 +51,7 @@ pub fn parse_invite(text: &str) -> Option<InviteLink> {
             name: pair(params, "name").filter(|n| !n.trim().is_empty()),
             space,
             code,
+            history: pair(params, "history").filter(|h| !h.is_empty()),
         }),
         _ => None,
     };
@@ -408,12 +409,16 @@ mod tests {
             Some(SpaceCode {
                 name: None,
                 space: "!s@koksha.space".into(),
-                code: "AB".into()
+                code: "AB".into(),
+                history: None,
             })
         );
         let l = parse_invite("koksha://join?server=https%3A%2F%2Fa.org&space=!s%40a.org&code=X")
             .expect("link");
         assert_eq!(l.space.map(|s| s.code), Some("X".into()));
+        let l = parse_invite("https://a.org/join#space=!s%40a.org&code=X&history=1.s.a%40a.org")
+            .expect("link");
+        assert_eq!(l.space.and_then(|s| s.history), Some("1.s.a@a.org".into()));
         assert_eq!(parse_invite("koksha.space"), None);
         assert_eq!(parse_invite("https://koksha.space"), None);
     }

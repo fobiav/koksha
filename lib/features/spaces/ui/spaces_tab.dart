@@ -50,6 +50,7 @@ class _SpaceList extends ConsumerWidget {
             preview: l.membersCount(s.space.memberCount),
             mark: s.space.myRole == Role.owner ? AppIcons.owner : null,
             unread: s.unread,
+            muted: s.space.muted,
             onTap: () {
               ref.read(selectedSpaceProvider.notifier).select(s.space.roomId);
               final first = autoOpen ? firstTextChannel(s) : null;

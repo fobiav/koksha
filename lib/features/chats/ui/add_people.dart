@@ -25,16 +25,62 @@ Future<void> showAddPeopleDialog(BuildContext context, WidgetRef ref, RoomItem r
   return showAppDialog<void>(
     context,
     title: l.peopleAdd,
-    content: (_) => AddFromContacts(room: room),
+    content: (_) => HistoryChoice(
+      room: room,
+      builder: (history) => AddFromContacts(room: room, history: history),
+    ),
     actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
   );
 }
 
-/// My contacts who are not in the group or server yet, each with "Add".
-class AddFromContacts extends ConsumerStatefulWidget {
-  const AddFromContacts({super.key, required this.room});
+/// Whether newcomers read what was written before them: the one who invites
+/// decides. On a server they do unless it is turned off, in a group the other
+/// way round.
+class HistoryChoice extends StatefulWidget {
+  const HistoryChoice({super.key, required this.room, required this.builder, this.onChanged});
 
   final RoomItem room;
+  final Widget Function(bool history) builder;
+  final ValueChanged<bool>? onChanged;
+
+  static bool byDefault(RoomItem room) => room.kind == RoomKind.space;
+
+  @override
+  State<HistoryChoice> createState() => _HistoryChoiceState();
+}
+
+class _HistoryChoiceState extends State<HistoryChoice> {
+  late bool _history = HistoryChoice.byDefault(widget.room);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCheckbox(
+          value: _history,
+          label: l.peopleHistory,
+          onChanged: (v) {
+            setState(() => _history = v);
+            widget.onChanged?.call(v);
+          },
+        ),
+        const AppGap.m(),
+        widget.builder(_history),
+      ],
+    );
+  }
+}
+
+/// My contacts who are not in the group or server yet, each with "Add".
+class AddFromContacts extends ConsumerStatefulWidget {
+  const AddFromContacts({super.key, required this.room, required this.history});
+
+  final RoomItem room;
+
+  /// Those who are added may read what was written before them.
+  final bool history;
 
   @override
   ConsumerState<AddFromContacts> createState() => _AddFromContactsState();
@@ -64,9 +110,9 @@ class _AddFromContactsState extends ConsumerState<AddFromContacts> {
     try {
       final c = ref.read(clientProvider);
       if (_invites) {
-        await c?.sendSpaceInvite(space: id, address: p.address);
+        await c?.sendSpaceInvite(space: id, address: p.address, history: widget.history);
       } else {
-        await c?.addMember(roomId: id, address: p.address);
+        await c?.addMember(roomId: id, address: p.address, history: widget.history);
       }
       if (!mounted) return;
       _added.add(p.address);

@@ -426,6 +426,7 @@ class AppBubbleQuote extends StatelessWidget {
     this.lines = 1,
   });
 
+  /// Empty: only the text is shown.
   final String title;
   final String text;
   final bool italic;
@@ -455,12 +456,13 @@ class AppBubbleQuote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppLine(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: bar, fontWeight: FontWeight.w600),
-          ),
+          if (title.isNotEmpty)
+            AppLine(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(color: bar, fontWeight: FontWeight.w600),
+            ),
           AppLine(
             text,
             maxLines: lines,

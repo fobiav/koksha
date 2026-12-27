@@ -64,6 +64,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 
 - A message first goes to the `pending` queue (it is seen at once), then it is encrypted and sent with a `txn_id`. After a reconnection the queue is sent again and the server does not create a duplicate.
 - An event that came without its key is kept with its `session_id` and decrypted when the key arrives over Olm or from the key backup.
+- What was written before a newcomer (`client/history.rs`, spec 05 §5.3.2) opens only by a signed permission of the one who invited them: over Olm in a group, in the link of a server. With it the device asks the members for the keys; closed messages are not in the timeline, `TimelinePage.closed` tells that some are on their way.
 - A window that is not in front is looked after by `shown_check.dart`: a second after a change of the open chat it makes sure that the change has been read and drawn, and writes to the log what was not.
 - The local database is `<data folder>/accounts/<address hash>/<device>.db`. Its encryption key is derived from the device key, which is kept in the protected storage of the system. Logging out deletes the database.
 

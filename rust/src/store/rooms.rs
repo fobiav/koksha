@@ -119,6 +119,10 @@ impl Store {
             "DELETE FROM outbound_sessions WHERE room_id = ?1",
             [room_id],
         )?;
+        db.execute(
+            "DELETE FROM kv WHERE key = 'history.grant.' || ?1",
+            [room_id],
+        )?;
         Ok(())
     }
 

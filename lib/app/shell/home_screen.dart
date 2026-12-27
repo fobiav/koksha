@@ -52,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
       ref.read(pendingSpaceInviteProvider.notifier).set(null);
       ref.read(navigationProvider.notifier).open(AppSection.spaces);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) confirmJoinSpace(context, ref, next.space, next.code);
+        if (context.mounted) confirmJoinSpace(context, ref, next);
       });
     });
 

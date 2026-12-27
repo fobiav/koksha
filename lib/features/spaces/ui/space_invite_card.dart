@@ -66,7 +66,11 @@ class _SpaceInviteViewState extends ConsumerState<SpaceInviteView> {
                   child: AppButton(
                     label: l.spaceJoinAction,
                     variant: AppButtonVariant.primary,
-                    onPressed: _busy ? null : () => _run(() => joinSpace(context, ref, i.space, i.code)),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => joinSpace(context, ref, SpaceCode(space: i.space, code: i.code, history: i.history)),
+                          ),
                   ),
                 ),
                 // The message goes away, on all own devices.

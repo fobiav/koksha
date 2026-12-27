@@ -34,6 +34,7 @@ pub fn space_invite(text: &str) -> Option<SpaceInviteCard> {
                 .unwrap_or_else(|| code.space.rsplit('@').next().unwrap_or_default().to_owned()),
             space: code.space,
             code: code.code,
+            history: code.history,
             alone: word.len() == text.trim().len(),
         })
     })

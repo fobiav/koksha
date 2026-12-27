@@ -14,6 +14,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../chats/ui/add_people.dart';
 import '../../chats/ui/delete_room.dart';
 import '../../chats/ui/dialogs.dart';
+import '../../chats/ui/room_list.dart';
 import '../../chats/ui/shared_media.dart';
 import '../../contacts/ui/avatar_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
@@ -90,7 +91,7 @@ Future<void> showNewSpaceDialog(BuildContext context, WidgetRef ref) async {
             // it again.
             if (image case final i?) await c.setRoomAvatar(roomId: id, image: i);
             for (final address in chosen) {
-              await c.sendSpaceInvite(space: id, address: address);
+              await c.sendSpaceInvite(space: id, address: address, history: true);
             }
           } catch (e) {
             if (context.mounted) showError(context, e, api: {ErrorCode.forbidden: l.groupCantAdd});
@@ -112,7 +113,7 @@ Future<void> showJoinSpaceDialog(BuildContext context, WidgetRef ref) async {
   final l = L10n.of(context);
   final link = TextEditingController();
   String? error;
-  final code = await showAppDialog<({String space, String code})>(
+  final code = await showAppDialog<SpaceCode>(
     context,
     owned: [link],
     title: l.spaceJoin,
@@ -137,18 +138,18 @@ Future<void> showJoinSpaceDialog(BuildContext context, WidgetRef ref) async {
             showAppToast(ctx, l.spaceJoinBadLink, tone: AppStatusTone.danger);
             return;
           }
-          Navigator.of(ctx).pop((space: parsed.space, code: parsed.code));
+          Navigator.of(ctx).pop(parsed);
         },
       ),
     ],
   );
-  if (code != null && context.mounted) await joinSpace(context, ref, code.space, code.code);
+  if (code != null && context.mounted) await joinSpace(context, ref, code);
 }
 
 /// An invite from the link that opened the app: ask and join.
-Future<void> confirmJoinSpace(BuildContext context, WidgetRef ref, String space, String code) async {
+Future<void> confirmJoinSpace(BuildContext context, WidgetRef ref, SpaceCode invite) async {
   final l = L10n.of(context);
-  final server = space.split('@').last;
+  final server = invite.space.split('@').last;
   final ok = await showAppDialog<bool>(
     context,
     title: l.spaceJoin,
@@ -162,16 +163,16 @@ Future<void> confirmJoinSpace(BuildContext context, WidgetRef ref, String space,
       ),
     ],
   );
-  if (ok == true && context.mounted) await joinSpace(context, ref, space, code);
+  if (ok == true && context.mounted) await joinSpace(context, ref, invite);
 }
 
-/// Join a server by a code and open it.
-Future<void> joinSpace(BuildContext context, WidgetRef ref, String space, String code) async {
+/// Join a server by an invite and open it.
+Future<void> joinSpace(BuildContext context, WidgetRef ref, SpaceCode invite) async {
   final c = ref.read(clientProvider);
   if (c == null) return;
   final l = L10n.of(context);
   try {
-    final id = await c.joinSpace(space: space, code: code);
+    final id = await c.joinSpace(space: invite.space, code: invite.code, history: invite.history);
     openSpace(ref, id);
   } catch (e) {
     if (context.mounted) {
@@ -187,8 +188,9 @@ Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceIte
   if (c == null) return;
   final l = L10n.of(context);
   SpaceInviteLink invite;
+  var history = HistoryChoice.byDefault(s.space);
   try {
-    invite = await c.spaceInvite(space: s.space.roomId, renew: false);
+    invite = await c.spaceInvite(space: s.space.roomId, renew: false, history: history);
   } catch (e) {
     if (context.mounted) showError(context, e, api: {ErrorCode.forbidden: l.spaceAdminOnly});
     return;
@@ -201,9 +203,27 @@ Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceIte
       builder: (ctx, setState) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppText.section(l.peopleFromContacts),
-          const AppGap.xs(),
-          AddFromContacts(room: s.space),
+          HistoryChoice(
+            room: s.space,
+            onChanged: (v) async {
+              history = v;
+              try {
+                final next = await c.spaceInvite(space: s.space.roomId, renew: false, history: v);
+                // The box could have been pressed again meanwhile.
+                if (ctx.mounted && history == v) setState(() => invite = next);
+              } catch (e) {
+                if (ctx.mounted) showError(ctx, e);
+              }
+            },
+            builder: (history) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppText.section(l.peopleFromContacts),
+                const AppGap.xs(),
+                AddFromContacts(room: s.space, history: history),
+              ],
+            ),
+          ),
           const AppGap.m(),
           AppText.section(l.peopleByLink),
           const AppGap.xs(),
@@ -228,7 +248,7 @@ Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceIte
                 variant: AppButtonVariant.ghost,
                 onPressed: () async {
                   try {
-                    final next = await c.spaceInvite(space: s.space.roomId, renew: true);
+                    final next = await c.spaceInvite(space: s.space.roomId, renew: true, history: history);
                     setState(() => invite = next);
                     if (ctx.mounted) showAppToast(ctx, l.spaceInviteRenewed);
                   } catch (e) {
@@ -381,7 +401,7 @@ Future<void> showChannelAccessDialog(BuildContext context, WidgetRef ref, SpaceI
   );
 }
 
-enum _SpaceAction { invite, propose, proposals, newChannel, rename, members, leave, delete }
+enum _SpaceAction { invite, propose, proposals, newChannel, rename, members, mute, leave, delete }
 
 /// Server menu (in the header of the channel list and by the right button on
 /// the icon).
@@ -397,6 +417,7 @@ Future<void> showSpaceMenu(BuildContext context, WidgetRef ref, SpaceItem s, Off
     if (s.space.canCreateChannels) AppMenuItem(_SpaceAction.newChannel, l.channelNew, icon: AppIcons.add),
     if (admin) AppMenuItem(_SpaceAction.rename, l.spaceRename, icon: AppIcons.edit),
     AppMenuItem(_SpaceAction.members, l.spaceMembers, icon: AppIcons.group),
+    muteMenuItem(_SpaceAction.mute, s.space, l),
     const AppMenuItem.divider(),
     AppMenuItem(_SpaceAction.leave, l.spaceLeave, icon: AppIcons.exit, danger: true),
     if (canDeleteRoom(s.space)) AppMenuItem(_SpaceAction.delete, l.deleteSpace, icon: AppIcons.delete, danger: true),
@@ -415,6 +436,8 @@ Future<void> showSpaceMenu(BuildContext context, WidgetRef ref, SpaceItem s, Off
       await showNewChannelDialog(context, ref, s);
     case _SpaceAction.rename:
       await showEditRoomDialog(context, ref, s.space, l.spaceRename);
+    case _SpaceAction.mute:
+      await switchMute(context, ref, s.space, at);
     case _SpaceAction.members:
       await showMembersDialog(context, ref, s.space);
     case _SpaceAction.leave:
@@ -423,7 +446,7 @@ Future<void> showSpaceMenu(BuildContext context, WidgetRef ref, SpaceItem s, Off
   }
 }
 
-enum _ChannelAction { media, window, up, down, rename, access, mute, unmute, delete }
+enum _ChannelAction { media, window, up, down, rename, access, mute, delete }
 
 /// New positions of channels after moving `index` by `delta` (−1 is up): only
 /// those whose position changed.
@@ -454,9 +477,7 @@ Future<void> showChannelMenu(BuildContext context, WidgetRef ref, SpaceItem s, R
     if (admin && index < s.channels.length - 1) AppMenuItem(_ChannelAction.down, l.channelDown, icon: AppIcons.down),
     if (admin) AppMenuItem(_ChannelAction.rename, l.channelRename, icon: AppIcons.edit),
     if (admin) AppMenuItem(_ChannelAction.access, l.channelAccess, icon: AppIcons.lock),
-    ch.muted
-        ? AppMenuItem(_ChannelAction.unmute, l.roomUnmute, icon: AppIcons.unmuted)
-        : AppMenuItem(_ChannelAction.mute, l.roomMute, icon: AppIcons.muted),
+    muteMenuItem(_ChannelAction.mute, ch, l),
     if (admin) ...[
       const AppMenuItem.divider(),
       AppMenuItem(_ChannelAction.delete, l.deleteChannel, icon: AppIcons.delete, danger: true),
@@ -481,9 +502,7 @@ Future<void> showChannelMenu(BuildContext context, WidgetRef ref, SpaceItem s, R
       case _ChannelAction.delete:
         await showDeleteRoomDialog(context, ref, ch);
       case _ChannelAction.mute:
-        await c.setMuted(roomId: ch.roomId, until: 0);
-      case _ChannelAction.unmute:
-        await c.setMuted(roomId: ch.roomId);
+        await switchMute(context, ref, ch, at);
     }
   } catch (e) {
     if (context.mounted) showError(context, e, api: {ErrorCode.forbidden: l.spaceAdminOnly});

@@ -346,6 +346,22 @@ impl Client {
                                 .ok()
                         });
                     }
+                    ToDevice::HistoryRequest {
+                        sender,
+                        sender_device,
+                        content,
+                    } => {
+                        let me = self.clone();
+                        tokio::spawn(async move {
+                            me.answer_history_request(&sender, &sender_device, &content)
+                                .await
+                                .ok()
+                        });
+                    }
+                    ToDevice::HistoryGrant { sender, content } => {
+                        self.take_history_grant(&sender, &content)?
+                    }
+                    ToDevice::HistoryShare(content) => self.take_history(&content)?,
                     ToDevice::CallKey {
                         sender,
                         sender_device,

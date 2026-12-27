@@ -379,10 +379,19 @@ class SpaceCode {
   final String space;
   final String code;
 
-  const SpaceCode({this.name, required this.space, required this.code});
+  /// The permission of the inviter to read what was written before (spec 05 §5.3.2).
+  final String? history;
+
+  const SpaceCode({
+    this.name,
+    required this.space,
+    required this.code,
+    this.history,
+  });
 
   @override
-  int get hashCode => name.hashCode ^ space.hashCode ^ code.hashCode;
+  int get hashCode =>
+      name.hashCode ^ space.hashCode ^ code.hashCode ^ history.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -391,5 +400,6 @@ class SpaceCode {
           runtimeType == other.runtimeType &&
           name == other.name &&
           space == other.space &&
-          code == other.code;
+          code == other.code &&
+          history == other.history;
 }

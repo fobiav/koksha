@@ -10700,6 +10700,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The other side has an older version: its part is not known.'**
   String get lagUnknown;
+
+  /// No description provided for @peopleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Show earlier messages to new members'**
+  String get peopleHistory;
+
+  /// No description provided for @timelineClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier messages will open once someone who has them is online.'**
+  String get timelineClosed;
+
+  /// No description provided for @msgEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier message'**
+  String get msgEarlier;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

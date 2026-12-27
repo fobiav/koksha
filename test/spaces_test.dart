@@ -81,7 +81,7 @@ void main() {
     await tester.tap(find.text('Create').last);
     await tester.pumpAndSettle();
     expect(client.calls, contains('space Friends'));
-    expect(client.calls.where((c) => c.startsWith('invite ') && c.endsWith('anna@example.org')), hasLength(1));
+    expect(client.calls.where((c) => c.startsWith('invite ') && c.contains(' anna@example.org ')), hasLength(1));
   });
 
   testWidgets('server channels, opening a channel, moving', (tester) async {
@@ -106,6 +106,27 @@ void main() {
     await tester.tap(find.text('Move down'));
     await tester.pumpAndSettle();
     expect(client.calls, containsAll(['move !b@example.org 0', 'move !a@example.org 1']));
+  });
+
+  testWidgets('a server and a channel are muted from their menus', (tester) async {
+    final client = FakeClient()..spaceList = [_friends()];
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+    Future<void> mute(String title, String time) async {
+      await tester.tap(find.text(title).first, buttons: 2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mute'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(time));
+      await tester.pumpAndSettle();
+    }
+
+    await mute('Friends', 'Forever');
+    expect(client.calls, contains('mute $_space forever'));
+    await _open(tester);
+    await mute('general', 'Forever');
+    expect(client.calls, contains('mute !a@example.org forever'));
   });
 
   testWidgets('another tab brings back the place in it, unread stays until a press', (tester) async {
@@ -156,25 +177,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(AppButton, 'Invite'));
     await tester.pumpAndSettle();
-    expect(client.calls, contains('invite $_space boris@example.org'));
+    expect(client.calls, contains('invite $_space boris@example.org history=true'));
     expect(find.text('Invite sent'), findsOneWidget);
     expect(find.textContaining('code=OLD'), findsOneWidget);
+    // The one who invites decides whether newcomers see earlier messages.
+    expect(find.textContaining('history=1'), findsOneWidget);
+    await tester.tap(find.text('Show earlier messages to new members'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('history=1'), findsNothing);
+    expect(client.calls, contains('invite $_space false history=false'));
     await tester.tap(find.text('New link'));
     await tester.pumpAndSettle();
     expect(find.textContaining('code=NEW'), findsOneWidget);
-    expect(client.calls, containsAll(['invite $_space false', 'invite $_space true']));
+    expect(client.calls, containsAll(['invite $_space false history=true', 'invite $_space true history=false']));
     await tester.pump(const Duration(seconds: 4)); // the "link no longer works" toast fades
   });
 
   testWidgets('an invite in a message: join, decline, already inside', (tester) async {
     final client = FakeClient();
-    const invite = SpaceInviteCard(space: _space, code: 'X', name: 'Friends', alone: true);
+    const invite = SpaceInviteCard(space: _space, code: 'X', history: '1.s.a@b', name: 'Friends', alone: true);
     final item = message('e1', 'anna@example.org', 'https://example.org/join#…', spaceInvite: invite);
     await pumpWithClient(tester, client, SpaceInviteView(invite: invite, item: item));
     expect(find.text('Friends'), findsOneWidget);
     await tester.tap(find.widgetWithText(AppButton, 'Join'));
     await tester.pumpAndSettle();
-    expect(client.calls, contains('join $_space X'));
+    expect(client.calls, contains('join $_space X 1.s.a@b'));
     await tester.tap(find.widgetWithText(AppButton, 'Decline'));
     await tester.pumpAndSettle();
     expect(client.calls, contains('dismiss e1'));
@@ -199,7 +226,7 @@ void main() {
   testWidgets('an invite link from the system: ask and join', (tester) async {
     final client = FakeClient();
     final c = await pumpWithClient(tester, client, const HomeScreen());
-    c.read(pendingSpaceInviteProvider.notifier).set((space: '!x@other.org', code: 'K'));
+    c.read(pendingSpaceInviteProvider.notifier).set(const SpaceCode(space: '!x@other.org', code: 'K'));
     await tester.pumpAndSettle();
     expect(find.textContaining('other.org'), findsOneWidget);
     await tester.tap(find.text('Join'));

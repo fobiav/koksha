@@ -23,7 +23,7 @@ fn field<'a>(v: &'a Value, k: &str) -> &'a str {
 }
 
 /// Encrypted content of a message or of an edit.
-fn encrypted(ev: &RoomEvent) -> Option<&Value> {
+pub(super) fn encrypted(ev: &RoomEvent) -> Option<&Value> {
     match ev.kind.as_str() {
         event_type::MESSAGE => Some(&ev.content),
         event_type::EDIT => ev.content.get("new_content"),
@@ -34,7 +34,7 @@ fn encrypted(ev: &RoomEvent) -> Option<&Value> {
 impl Client {
     /// Ask for the key of an event if it does not come by itself.
     pub(super) fn ask_key_later(&self, ev: &RoomEvent) {
-        if now_ms() - ev.origin_ts > ASK_AGE_MS {
+        if self.ask_history_of(ev) || now_ms() - ev.origin_ts > ASK_AGE_MS {
             return;
         }
         let Some((session, device)) = encrypted(ev).and_then(megolm_sender) else {
@@ -81,7 +81,7 @@ impl Client {
         for ev in self.inner.store.waiting_since(now_ms() - ASK_AGE_MS)? {
             self.ask_key_later(&ev);
         }
-        Ok(())
+        self.ask_missing_history()
     }
 
     /// Another device asks for the key of my message.
@@ -119,7 +119,7 @@ impl Client {
     }
 
     /// Whether a person is in the room now and was in it when the event was sent: newcomers do not
-    /// get what was written before them.
+    /// get what was written before them (in a channel they ask for it, `history.rs`).
     async fn could_read(&self, user: &str, ev: &RoomEvent) -> CoreResult<bool> {
         if user == self.inner.me {
             return Ok(true);
@@ -131,21 +131,6 @@ impl Client {
         if !state.members.iter().any(here) {
             return Ok(false);
         }
-        // A change of the role is written as "join" too, so what matters is the last change
-        // before the event.
-        let mut later = false;
-        let mut before = None;
-        for m in self.inner.store.member_events(&ev.room_id)? {
-            if field(&m.content, "user") != user {
-                continue;
-            }
-            if m.seq < ev.seq {
-                before = Some(field(&m.content, "membership") == "join");
-            } else {
-                later = true;
-            }
-        }
-        // Nothing before the event but something after it: most likely they joined later.
-        Ok(before.unwrap_or(!later))
+        Ok(!self.stays_of(&ev.room_id, user)?.came_after(ev.seq))
     }
 }

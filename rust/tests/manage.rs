@@ -176,8 +176,11 @@ async fn rights_proposals_and_readers() {
     vera.accept_request(&req.id).await.expect("accept");
 
     let group = anna.create_space("Server").await.expect("space");
-    let link = anna.space_invite(&group, false).await.expect("link");
-    boris.join_space(&group, &link.code).await.expect("join");
+    let link = anna.space_invite(&group, false, false).await.expect("link");
+    boris
+        .join_space(&group, &link.code, None)
+        .await
+        .expect("join");
     let my = |c: &Client| {
         let mut spaces = c.spaces().ok()?.into_iter();
         spaces.find(|s| s.space.room_id == group)
@@ -201,7 +204,9 @@ async fn rights_proposals_and_readers() {
         .expect("answer");
     // Accepting adds nobody without their consent: Vera joins by the invite.
     assert!(my(&vera).is_none());
-    vera.join_space(&group, &link.code).await.expect("join");
+    vera.join_space(&group, &link.code, None)
+        .await
+        .expect("join");
     eventually("server at Vera", || async { my(&vera) }).await;
 
     anna.set_role(&group, &boris_s.address, Role::Admin)

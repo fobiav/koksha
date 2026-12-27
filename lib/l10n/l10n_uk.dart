@@ -5986,4 +5986,14 @@ class L10nUk extends L10n {
   @override
   String get lagUnknown =>
       'У співрозмовника стара версія: його частину не видно.';
+
+  @override
+  String get peopleHistory => 'Показувати новачкам попередні повідомлення';
+
+  @override
+  String get timelineClosed =>
+      'Попередні повідомлення відкриються, коли в мережі буде хтось, у кого вони є.';
+
+  @override
+  String get msgEarlier => 'Попереднє повідомлення';
 }

@@ -248,6 +248,8 @@ pub struct SpaceInviteLink {
 pub struct SpaceInviteCard {
     pub space: String,
     pub code: String,
+    /// The permission to read earlier messages (`join_space`).
+    pub history: Option<String>,
     pub name: String,
     /// There is nothing but the link in the message.
     pub alone: bool,
@@ -337,6 +339,11 @@ pub struct ReplyPreview {
     pub quoted: bool,
     /// A reply to a disappearing message: its text is not shown.
     pub disappearing: bool,
+    /// The message is deleted: nothing of it is left.
+    pub deleted: bool,
+    /// There is no text and there will be none soon: the message was written before I came or is
+    /// not loaded.
+    pub earlier: bool,
 }
 
 /// Forwarded: author and time of the original.
@@ -524,6 +531,8 @@ pub struct P2pTransfer {
 pub struct TimelinePage {
     pub items: Vec<TimelineItem>,
     pub has_more: bool,
+    /// Something written before I came is not shown yet: its keys are being asked for.
+    pub closed: bool,
 }
 
 /// What to look for in a chat; an empty field does not limit.

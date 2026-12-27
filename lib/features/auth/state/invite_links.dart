@@ -27,7 +27,7 @@ bool openInviteLink(ProviderRead read, String text) {
   if (link == null) return false;
   final space = link.space;
   if (space != null && read(clientProvider) != null) {
-    read(pendingSpaceInviteProvider.notifier).set((space: space.space, code: space.code));
+    read(pendingSpaceInviteProvider.notifier).set(space);
     return true;
   }
   final from = link.from;

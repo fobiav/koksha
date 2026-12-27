@@ -5984,4 +5984,14 @@ class L10nRu extends L10n {
 
   @override
   String get lagUnknown => 'У собеседника старая версия: его часть не видна.';
+
+  @override
+  String get peopleHistory => 'Показывать новичкам прошлые сообщения';
+
+  @override
+  String get timelineClosed =>
+      'Более ранние сообщения откроются, когда в сети будет кто-то, у кого они есть.';
+
+  @override
+  String get msgEarlier => 'Более раннее сообщение';
 }

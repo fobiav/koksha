@@ -506,6 +506,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                     items: value.items,
                     loadingMore: value.loadingMore,
                     atStart: !value.hasMore,
+                    closed: value.closed,
                     room: room,
                     firstNew: _firstNew,
                     controller: _scroll,
@@ -611,6 +612,7 @@ class _Timeline extends ConsumerWidget {
     required this.items,
     required this.loadingMore,
     required this.atStart,
+    required this.closed,
     required this.room,
     required this.firstNew,
     required this.controller,
@@ -626,6 +628,9 @@ class _Timeline extends ConsumerWidget {
 
   /// Everything from the very beginning is loaded.
   final bool atStart;
+
+  /// Something earlier waits for its keys.
+  final bool closed;
   final RoomItem? room;
   final String? firstNew;
   final ScrollController controller;
@@ -653,7 +658,12 @@ class _Timeline extends ConsumerWidget {
     final t = context.tokens;
     final l = L10n.of(context);
     final channel = room?.kind == RoomKind.channel;
-    final intro = channel && atStart
+    final intro = atStart && closed
+        ? Padding(
+            padding: EdgeInsets.all(t.space.m),
+            child: AppText.muted(l.timelineClosed, align: TextAlign.center),
+          )
+        : channel && atStart
         ? AppChannelIntro(
             icon: room!.channel?.voice == true ? AppIcons.voiceChannel : AppIcons.channel,
             title: l.channelWelcome(room!.title),

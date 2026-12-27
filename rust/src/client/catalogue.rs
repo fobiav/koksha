@@ -132,7 +132,7 @@ impl Client {
     }
 
     /// The identity key from the signed profile, fresh.
-    async fn identity_key_of(&self, address: &str) -> CoreResult<String> {
+    pub(super) async fn identity_key_of(&self, address: &str) -> CoreResult<String> {
         let p: SignedProfile = self.inner.api.get(&["users", address], &[]).await?;
         if p.user != address || p.verify().is_err() {
             return Err(untrusted("the profile of the publisher is damaged"));

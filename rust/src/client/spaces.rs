@@ -123,20 +123,30 @@ impl Client {
     }
 
     /// Invite code of the server (admin); `renew` makes a new one, the previous stops working.
-    pub async fn space_invite(&self, space: &str, renew: bool) -> CoreResult<SpaceInviteLink> {
+    /// `history`: those who join by the link may read what was written before them.
+    pub async fn space_invite(
+        &self,
+        space: &str,
+        renew: bool,
+        history: bool,
+    ) -> CoreResult<SpaceInviteLink> {
         let path = ["spaces", space, "invite"];
         let inv: SpaceInvite = if renew {
             self.inner.api.send(Method::POST, &path, &()).await?
         } else {
             self.inner.api.get(&path, &[]).await?
         };
+        let grant = match history {
+            true => Some(self.history_grant(space, None)?.in_link()),
+            false => None,
+        };
         Ok(SpaceInviteLink {
-            link: self.space_link(space, &inv.code),
+            link: self.space_link(space, &inv.code, grant.as_deref()),
             code: inv.code,
         })
     }
 
-    fn space_link(&self, space: &str, code: &str) -> String {
+    fn space_link(&self, space: &str, code: &str, history: Option<&str>) -> String {
         let mine = domain_of(&self.inner.me);
         let owner = domain_of(space).unwrap_or_default();
         let base = if mine == Some(owner) {
@@ -154,13 +164,21 @@ impl Client {
         if let Some(name) = self.room(space).ok().flatten().map(|r| r.title) {
             frag.append_pair("name", &name);
         }
+        if let Some(history) = history {
+            frag.append_pair("history", history);
+        }
         let frag = frag.finish();
         format!("{base}/join#{frag}")
     }
 
     /// Invite a person: a direct message with the link. Returns the direct chat.
-    pub async fn send_space_invite(&self, space: &str, address: &str) -> CoreResult<String> {
-        let invite = self.space_invite(space, false).await?;
+    pub async fn send_space_invite(
+        &self,
+        space: &str,
+        address: &str,
+        history: bool,
+    ) -> CoreResult<String> {
+        let invite = self.space_invite(space, false, history).await?;
         let dm = self.open_dm(address).await?;
         self.send_message(
             &dm,
@@ -173,8 +191,14 @@ impl Client {
         Ok(dm)
     }
 
-    /// Join a server with channels by a code. Returns the server id.
-    pub async fn join_space(&self, space: &str, code: &str) -> CoreResult<String> {
+    /// Join a server with channels by a code. `history` is the permission from the invite to read
+    /// what was written before. Returns the server id.
+    pub async fn join_space(
+        &self,
+        space: &str,
+        code: &str,
+        history: Option<&str>,
+    ) -> CoreResult<String> {
         let req = JoinSpaceRequest {
             space: space.trim().to_owned(),
             code: code.trim().to_owned(),
@@ -187,6 +211,9 @@ impl Client {
         self.inner.store.put_room(&room)?;
         // Channels arrive as invitations: fetch them at once.
         self.refresh_rooms().await?;
+        if let Some(history) = history {
+            self.take_link_grant(&room.room_id, history)?;
+        }
         Ok(room.room_id)
     }
 }

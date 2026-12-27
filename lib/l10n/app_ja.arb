@@ -1763,5 +1763,8 @@
   "lagSpeed": "速度",
   "lagMbps": "{speed} Mbit/秒",
   "lagFreezes": "停止回数",
-  "lagUnknown": "相手のバージョンが古いため、相手側の時間は分かりません。"
+  "lagUnknown": "相手のバージョンが古いため、相手側の時間は分かりません。",
+  "peopleHistory": "新しいメンバーに以前のメッセージを表示する",
+  "timelineClosed": "以前のメッセージは、それを持っている人がオンラインになると表示されます。",
+  "msgEarlier": "以前のメッセージ"
 }
