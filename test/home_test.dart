@@ -304,6 +304,42 @@ void main() {
     expect(button, findsNothing);
   });
 
+  testWidgets('the open reactions stand still under the mouse', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_dm('!a', 'Anna')]
+      ..timelines = {
+        '!a': [for (var i = 1; i <= 3; i++) message('$i', 'Anna@example.org', 'message number $i', seq: i)],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+    // The scale of the screen of a laptop: most places are between its pixels. The window is low,
+    // so not all reactions fit.
+    tester.view.devicePixelRatio = 1.25;
+    tester.view.physicalSize = const Size(1251, 460);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    final button = find.byType(AppReactionButton);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('message number 3', findRichText: true)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    await mouse.moveTo(tester.getCenter(button));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    Rect of(String emoji) => tester.getRect(find.descendant(of: button, matching: find.text(emoji)));
+    final before = (of('❤️'), of('👍'));
+    await mouse.moveTo(before.$2.center);
+    await tester.pumpAndSettle();
+    expect((of('❤️'), of('👍')), before);
+    expect(find.descendant(of: button, matching: find.byType(Scrollbar)), findsNothing);
+    expect(find.descendant(of: button, matching: find.byType(RawScrollbar)), findsNothing);
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('the reaction of a message at the top of the chat opens down', (tester) async {
     final client = FakeClient()
       ..roomList = [_dm('!a', 'Anna')]
@@ -335,7 +371,7 @@ void main() {
     await tester.pumpAndSettle();
     final open = tester.getRect(button);
     expect(open.top, closeTo(small.top, 0.1), reason: 'it grows down');
-    expect(open.height, closeTo(AppReactionButton.heightOf(6), 6), reason: 'nothing is cut');
+    expect(open.height, closeTo(AppReactionButton.sizeOf(6).height, 6), reason: 'nothing is cut');
     await mouse.down(small.center);
     await mouse.up();
     await tester.pumpAndSettle();

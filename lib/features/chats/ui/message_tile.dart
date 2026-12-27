@@ -495,7 +495,7 @@ class MessageTile extends ConsumerWidget {
               onMore: () => _react(context, ref, null),
             )
           : null,
-      hoverSize: (closed: AppReactionButton.small, open: AppReactionButton.heightOf(_cornerReactions.length)),
+      hoverSize: (closed: AppReactionButton.small, open: AppReactionButton.sizeOf(_cornerReactions.length)),
       onTap: tapToSelect,
       onMenu: (at) => selecting
           ? SelectedMessages(ref, room!).menu(context, at, item)
