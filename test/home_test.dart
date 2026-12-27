@@ -182,7 +182,30 @@ void main() {
     await tester.pumpAndSettle();
     final row = tester.getRect(find.text('Do not disturb')), hour = tester.getRect(find.text('For 1 hour'));
     expect(hour.left, greaterThan(row.right));
-    // Over the row below on the way: the menu waits for the mouse.
+    // Along the rows: the menu of the one under the mouse takes the place of the other at once.
+    for (final other in ['Invisible', 'Do not disturb', 'Busy', 'Do not disturb']) {
+      await mouse.moveTo(tester.getCenter(find.text(other)));
+      await tester.pump();
+      expect(find.text('For 1 hour'), findsOneWidget, reason: other);
+      expect(
+        tester.getRect(find.text('For 15 minutes')).top,
+        closeTo(tester.getRect(find.text(other)).top, 24),
+        reason: other,
+      );
+    }
+    // Towards the open menu over a corner of the next row: the menu stays.
+    final open = tester.getTopLeft(find.text('For 1 hour')), from = tester.getCenter(find.text('Do not disturb'));
+    final next = tester.getCenter(find.text('Invisible')).dy;
+    await mouse.moveTo(Offset(open.dx - 24, next));
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('For 1 hour')), open);
+    // It stopped there: now the row is meant.
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getTopLeft(find.text('For 1 hour')).dy, greaterThan(open.dy));
+    await mouse.moveTo(from);
+    await tester.pump();
+    expect(find.text('For 1 hour'), findsOneWidget);
+    // Straight into the menu.
     await mouse.moveTo(Offset(hour.left, tester.getCenter(find.text('For 15 minutes')).dy));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('For 1 hour'));
