@@ -5841,4 +5841,13 @@ class L10nJa extends L10n {
 
   @override
   String get lagUnknown => '相手のバージョンが古いため、相手側の時間は分かりません。';
+
+  @override
+  String get peopleHistory => '新しいメンバーに以前のメッセージを表示する';
+
+  @override
+  String get timelineClosed => '以前のメッセージは、それを持っている人がオンラインになると表示されます。';
+
+  @override
+  String get msgEarlier => '以前のメッセージ';
 }

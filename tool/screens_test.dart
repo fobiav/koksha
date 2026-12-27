@@ -281,7 +281,15 @@ FakeClient _client() {
           'Sergey',
           'It works, checked on two monitors',
           mine: true,
-          reply: const ReplyPreview(eventId: '4', senderName: 'Anna', text: long, disappearing: false, quoted: false),
+          reply: const ReplyPreview(
+            eventId: '4',
+            senderName: 'Anna',
+            text: long,
+            disappearing: false,
+            quoted: false,
+            deleted: false,
+            earlier: false,
+          ),
           reactions: const [
             ReactionGroup(
               key: '👍',

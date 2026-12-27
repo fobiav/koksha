@@ -1763,5 +1763,8 @@
   "lagSpeed": "Velocidade",
   "lagMbps": "{speed} Mbit/s",
   "lagFreezes": "Congelamentos",
-  "lagUnknown": "O outro lado tem uma versão antiga: a parte dele não é conhecida."
+  "lagUnknown": "O outro lado tem uma versão antiga: a parte dele não é conhecida.",
+  "peopleHistory": "Mostrar as mensagens anteriores aos novos membros",
+  "timelineClosed": "As mensagens anteriores serão abertas quando alguém que as tenha estiver online.",
+  "msgEarlier": "Mensagem anterior"
 }

@@ -12,6 +12,7 @@ mod contacts;
 mod deletion;
 mod extensions;
 mod files;
+mod history;
 pub mod links;
 mod manage;
 pub mod markup;
@@ -115,6 +116,8 @@ struct Inner {
     members: Mutex<HashMap<String, rooms::MembersAge>>,
     /// Sessions whose key has already been asked for in this run.
     keys_asked: Mutex<HashSet<String>>,
+    /// Keys of what was written in channels before I came.
+    history: Mutex<history::HistoryKeys>,
     /// Queued messages the server has accepted but the stream has not brought yet (`event_id` →
     /// `txn_id`). The lock also covers replacing a queued message with its event, so the timeline
     /// never shows both or neither.
@@ -227,6 +230,7 @@ impl Client {
                 fresh: extensions::FreshMessages::default(),
                 members: Mutex::default(),
                 keys_asked: Mutex::default(),
+                history: Mutex::default(),
                 privacy: Mutex::new(PrivacySettings::default()),
                 expiry: Mutex::new(HashMap::new()),
                 delivered: Mutex::new(HashMap::new()),

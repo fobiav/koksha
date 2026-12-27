@@ -352,7 +352,8 @@ impl Client {
         Ok(list)
     }
 
-    pub async fn add_member(&self, room_id: &str, address: &str) -> CoreResult<()> {
+    /// Adds a person to a group. `history`: they may read what was written before them.
+    pub async fn add_member(&self, room_id: &str, address: &str, history: bool) -> CoreResult<()> {
         self.inner
             .api
             .call(
@@ -360,7 +361,12 @@ impl Client {
                 &["rooms", room_id, "members", address],
                 None::<&()>,
             )
-            .await
+            .await?;
+        // The server passes messages only between those who share a room.
+        if history {
+            self.send_history_grant(room_id, address).await?;
+        }
+        Ok(())
     }
 
     /// Remove a member or, with the own address, leave the group.

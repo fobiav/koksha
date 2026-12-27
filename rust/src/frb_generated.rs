@@ -197,6 +197,7 @@ fn wire__crate__api__client__KokshaClient_add_member_impl(
             >>::sse_decode(&mut deserializer);
             let api_room_id = <String>::sse_decode(&mut deserializer);
             let api_address = <String>::sse_decode(&mut deserializer);
+            let api_history = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::error::CoreError>(
@@ -222,6 +223,7 @@ fn wire__crate__api__client__KokshaClient_add_member_impl(
                             &*api_that_guard,
                             api_room_id,
                             api_address,
+                            api_history,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -2692,6 +2694,7 @@ fn wire__crate__api__client__KokshaClient_join_space_impl(
             >>::sse_decode(&mut deserializer);
             let api_space = <String>::sse_decode(&mut deserializer);
             let api_code = <String>::sse_decode(&mut deserializer);
+            let api_history = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::error::CoreError>(
@@ -2717,6 +2720,7 @@ fn wire__crate__api__client__KokshaClient_join_space_impl(
                             &*api_that_guard,
                             api_space,
                             api_code,
+                            api_history,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -6020,6 +6024,7 @@ fn wire__crate__api__client__KokshaClient_send_space_invite_impl(
             >>::sse_decode(&mut deserializer);
             let api_space = <String>::sse_decode(&mut deserializer);
             let api_address = <String>::sse_decode(&mut deserializer);
+            let api_history = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::error::CoreError>(
@@ -6045,6 +6050,7 @@ fn wire__crate__api__client__KokshaClient_send_space_invite_impl(
                             &*api_that_guard,
                             api_space,
                             api_address,
+                            api_history,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -7606,6 +7612,7 @@ fn wire__crate__api__client__KokshaClient_space_invite_impl(
             >>::sse_decode(&mut deserializer);
             let api_space = <String>::sse_decode(&mut deserializer);
             let api_renew = <bool>::sse_decode(&mut deserializer);
+            let api_history = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::error::CoreError>(
@@ -7631,6 +7638,7 @@ fn wire__crate__api__client__KokshaClient_space_invite_impl(
                             &*api_that_guard,
                             api_space,
                             api_renew,
+                            api_history,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -18455,12 +18463,16 @@ impl SseDecode for crate::client::types::ReplyPreview {
         let mut var_text = <Option<String>>::sse_decode(deserializer);
         let mut var_quoted = <bool>::sse_decode(deserializer);
         let mut var_disappearing = <bool>::sse_decode(deserializer);
+        let mut var_deleted = <bool>::sse_decode(deserializer);
+        let mut var_earlier = <bool>::sse_decode(deserializer);
         return crate::client::types::ReplyPreview {
             event_id: var_eventId,
             sender_name: var_senderName,
             text: var_text,
             quoted: var_quoted,
             disappearing: var_disappearing,
+            deleted: var_deleted,
+            earlier: var_earlier,
         };
     }
 }
@@ -18969,10 +18981,12 @@ impl SseDecode for crate::account::types::SpaceCode {
         let mut var_name = <Option<String>>::sse_decode(deserializer);
         let mut var_space = <String>::sse_decode(deserializer);
         let mut var_code = <String>::sse_decode(deserializer);
+        let mut var_history = <Option<String>>::sse_decode(deserializer);
         return crate::account::types::SpaceCode {
             name: var_name,
             space: var_space,
             code: var_code,
+            history: var_history,
         };
     }
 }
@@ -18982,11 +18996,13 @@ impl SseDecode for crate::client::types::SpaceInviteCard {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_space = <String>::sse_decode(deserializer);
         let mut var_code = <String>::sse_decode(deserializer);
+        let mut var_history = <Option<String>>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_alone = <bool>::sse_decode(deserializer);
         return crate::client::types::SpaceInviteCard {
             space: var_space,
             code: var_code,
+            history: var_history,
             name: var_name,
             alone: var_alone,
         };
@@ -19244,9 +19260,11 @@ impl SseDecode for crate::client::types::TimelinePage {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_items = <Vec<crate::client::types::TimelineItem>>::sse_decode(deserializer);
         let mut var_hasMore = <bool>::sse_decode(deserializer);
+        let mut var_closed = <bool>::sse_decode(deserializer);
         return crate::client::types::TimelinePage {
             items: var_items,
             has_more: var_hasMore,
+            closed: var_closed,
         };
     }
 }
@@ -22487,6 +22505,8 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::ReplyPreview {
             self.text.into_into_dart().into_dart(),
             self.quoted.into_into_dart().into_dart(),
             self.disappearing.into_into_dart().into_dart(),
+            self.deleted.into_into_dart().into_dart(),
+            self.earlier.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -23170,6 +23190,7 @@ impl flutter_rust_bridge::IntoDart for crate::account::types::SpaceCode {
             self.name.into_into_dart().into_dart(),
             self.space.into_into_dart().into_dart(),
             self.code.into_into_dart().into_dart(),
+            self.history.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -23191,6 +23212,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::SpaceInviteCard {
         [
             self.space.into_into_dart().into_dart(),
             self.code.into_into_dart().into_dart(),
+            self.history.into_into_dart().into_dart(),
             self.name.into_into_dart().into_dart(),
             self.alone.into_into_dart().into_dart(),
         ]
@@ -23500,6 +23522,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::TimelinePage {
         [
             self.items.into_into_dart().into_dart(),
             self.has_more.into_into_dart().into_dart(),
+            self.closed.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -25977,6 +26000,8 @@ impl SseEncode for crate::client::types::ReplyPreview {
         <Option<String>>::sse_encode(self.text, serializer);
         <bool>::sse_encode(self.quoted, serializer);
         <bool>::sse_encode(self.disappearing, serializer);
+        <bool>::sse_encode(self.deleted, serializer);
+        <bool>::sse_encode(self.earlier, serializer);
     }
 }
 
@@ -26360,6 +26385,7 @@ impl SseEncode for crate::account::types::SpaceCode {
         <Option<String>>::sse_encode(self.name, serializer);
         <String>::sse_encode(self.space, serializer);
         <String>::sse_encode(self.code, serializer);
+        <Option<String>>::sse_encode(self.history, serializer);
     }
 }
 
@@ -26368,6 +26394,7 @@ impl SseEncode for crate::client::types::SpaceInviteCard {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.space, serializer);
         <String>::sse_encode(self.code, serializer);
+        <Option<String>>::sse_encode(self.history, serializer);
         <String>::sse_encode(self.name, serializer);
         <bool>::sse_encode(self.alone, serializer);
     }
@@ -26542,6 +26569,7 @@ impl SseEncode for crate::client::types::TimelinePage {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::client::types::TimelineItem>>::sse_encode(self.items, serializer);
         <bool>::sse_encode(self.has_more, serializer);
+        <bool>::sse_encode(self.closed, serializer);
     }
 }
 

@@ -39,7 +39,12 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> addKnownServer({required String domain});
 
-  Future<void> addMember({required String roomId, required String address});
+  /// `history`: the person may read what was written before them.
+  Future<void> addMember({
+    required String roomId,
+    required String address,
+    required bool history,
+  });
 
   Future<OneTimeInviteLink> addOneTimeInvite();
 
@@ -197,7 +202,11 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<JoinedCall> joinCall({required String roomId});
 
-  Future<String> joinSpace({required String space, required String code});
+  Future<String> joinSpace({
+    required String space,
+    required String code,
+    String? history,
+  });
 
   /// Calls the client knows about (incoming ones at startup).
   List<CallInfo> knownCalls();
@@ -404,6 +413,7 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<String> sendSpaceInvite({
     required String space,
     required String address,
+    required bool history,
   });
 
   /// Send a sticker; returns `txn_id`.
@@ -498,6 +508,7 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<SpaceInviteLink> spaceInvite({
     required String space,
     required bool renew,
+    required bool history,
   });
 
   List<SpaceItem> spaces();

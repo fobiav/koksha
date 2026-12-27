@@ -1037,12 +1037,21 @@ class ReplyPreview {
   /// A reply to a disappearing message: its text is not shown.
   final bool disappearing;
 
+  /// The message is deleted: nothing of it is left.
+  final bool deleted;
+
+  /// There is no text and there will be none soon: the message was written before I came or is
+  /// not loaded.
+  final bool earlier;
+
   const ReplyPreview({
     required this.eventId,
     required this.senderName,
     this.text,
     required this.quoted,
     required this.disappearing,
+    required this.deleted,
+    required this.earlier,
   });
 
   @override
@@ -1051,7 +1060,9 @@ class ReplyPreview {
       senderName.hashCode ^
       text.hashCode ^
       quoted.hashCode ^
-      disappearing.hashCode;
+      disappearing.hashCode ^
+      deleted.hashCode ^
+      earlier.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1062,7 +1073,9 @@ class ReplyPreview {
           senderName == other.senderName &&
           text == other.text &&
           quoted == other.quoted &&
-          disappearing == other.disappearing;
+          disappearing == other.disappearing &&
+          deleted == other.deleted &&
+          earlier == other.earlier;
 }
 
 /// A contact request.
@@ -1534,6 +1547,9 @@ enum ShowOnlineTo { all, contacts, nobody }
 class SpaceInviteCard {
   final String space;
   final String code;
+
+  /// The permission to read earlier messages (`join_space`).
+  final String? history;
   final String name;
 
   /// There is nothing but the link in the message.
@@ -1542,13 +1558,18 @@ class SpaceInviteCard {
   const SpaceInviteCard({
     required this.space,
     required this.code,
+    this.history,
     required this.name,
     required this.alone,
   });
 
   @override
   int get hashCode =>
-      space.hashCode ^ code.hashCode ^ name.hashCode ^ alone.hashCode;
+      space.hashCode ^
+      code.hashCode ^
+      history.hashCode ^
+      name.hashCode ^
+      alone.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1557,6 +1578,7 @@ class SpaceInviteCard {
           runtimeType == other.runtimeType &&
           space == other.space &&
           code == other.code &&
+          history == other.history &&
           name == other.name &&
           alone == other.alone;
 }
@@ -1887,10 +1909,17 @@ class TimelinePage {
   final List<TimelineItem> items;
   final bool hasMore;
 
-  const TimelinePage({required this.items, required this.hasMore});
+  /// Something written before I came is not shown yet: its keys are being asked for.
+  final bool closed;
+
+  const TimelinePage({
+    required this.items,
+    required this.hasMore,
+    required this.closed,
+  });
 
   @override
-  int get hashCode => items.hashCode ^ hasMore.hashCode;
+  int get hashCode => items.hashCode ^ hasMore.hashCode ^ closed.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1898,7 +1927,8 @@ class TimelinePage {
       other is TimelinePage &&
           runtimeType == other.runtimeType &&
           items == other.items &&
-          hasMore == other.hasMore;
+          hasMore == other.hasMore &&
+          closed == other.closed;
 }
 
 /// Kind of change.

@@ -32,13 +32,20 @@ enum _RoomAction {
   pin,
   unpin,
   mute,
-  unmute,
   markUnread,
   markRead,
   storage,
+  secret,
   leave,
   delete,
 }
+
+bool _canBeSecret(RoomItem r) => r.kind == RoomKind.dm && r.peer != null && !r.archived && !r.peerDeleted;
+
+/// Notifications in the menu of a chat, a channel or a server (`switchMute`).
+AppMenuItem<T> muteMenuItem<T>(T action, RoomItem r, L10n l) => r.muted
+    ? AppMenuItem(action, l.roomUnmute, icon: AppIcons.unmuted)
+    : AppMenuItem(action, l.roomMute, icon: AppIcons.muted);
 
 /// Chat menu: in a separate window, pin, mute, mark (un)read. `info` adds
 /// "Profile" or "About the group" (the "⋯" menu in the chat header). These
@@ -55,14 +62,13 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
     r.pinned
         ? AppMenuItem(_RoomAction.unpin, l.roomUnpin, icon: AppIcons.pin)
         : AppMenuItem(_RoomAction.pin, l.roomPin, icon: AppIcons.pin),
-    r.muted
-        ? AppMenuItem(_RoomAction.unmute, l.roomUnmute, icon: AppIcons.unmuted)
-        : AppMenuItem(_RoomAction.mute, l.roomMute, icon: AppIcons.muted),
+    muteMenuItem(_RoomAction.mute, r, l),
     if (r.kind != RoomKind.saved) AppMenuItem(_RoomAction.peek, l.roomPeek, icon: AppIcons.hideOnline),
     if (ref.read(appWindowsProvider.notifier).available)
       AppMenuItem(_RoomAction.window, l.windowOpenChat, icon: AppIcons.newWindow),
     if (r.kind == RoomKind.saved) AppMenuItem(_RoomAction.media, l.chatMedia, icon: AppIcons.image),
     AppMenuItem(_RoomAction.storage, l.roomStorage, icon: AppIcons.backup),
+    if (_canBeSecret(r)) AppMenuItem(_RoomAction.secret, l.secretStart, icon: AppIcons.lock),
     if (info || r.kind == RoomKind.group) ...[
       const AppMenuItem.divider(),
       AppMenuItem(
@@ -94,6 +100,8 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
         }
       case _RoomAction.media:
         await showRoomMediaDialog(context, ref, r);
+      case _RoomAction.secret:
+        await startSecretChat(context, ref, r.peer!);
       case _RoomAction.storage:
         await showServerFilesDialog(context, ref, roomId: r.roomId);
       case _RoomAction.peek:
@@ -108,10 +116,8 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
         openChatWindow(context, ref, r);
       case _RoomAction.pin || _RoomAction.unpin:
         await c.setPinned(roomId: r.roomId, pinned: action == _RoomAction.pin);
-      case _RoomAction.unmute:
-        await c.setMuted(roomId: r.roomId);
       case _RoomAction.mute:
-        await showMuteMenu(context, ref, r, at);
+        await switchMute(context, ref, r, at);
       case _RoomAction.markUnread:
         await c.setMarkedUnread(roomId: r.roomId, unread: true);
       case _RoomAction.markRead:
@@ -123,6 +129,16 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
           if (last != null) await c.markRead(roomId: r.roomId, eventId: last.id);
         }
     }
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Turns notifications on, or asks for how long to turn them off.
+Future<void> switchMute(BuildContext context, WidgetRef ref, RoomItem r, Offset at) async {
+  if (!r.muted) return showMuteMenu(context, ref, r, at);
+  try {
+    await ref.read(clientProvider)?.setMuted(roomId: r.roomId);
   } catch (e) {
     if (context.mounted) showError(context, e);
   }

@@ -360,10 +360,10 @@ class MessageTile extends ConsumerWidget {
           if (item.via case final via?) AppBubbleText(l.extVia(via), small: true, italic: true, muted: true),
           if (item.reply case final r?)
             AppBubbleQuote(
-              onTap: () => ref.read(jumpProvider(roomId).notifier).go(r.eventId),
+              onTap: r.deleted || r.earlier ? null : () => ref.read(jumpProvider(roomId).notifier).go(r.eventId),
               title: r.senderName,
-              text: r.disappearing ? l.msgDisappearing : (r.quoted ? l.quoted(r.text ?? '') : r.text ?? l.msgWaiting),
-              italic: r.quoted,
+              text: _replyText(r, l),
+              italic: r.quoted || r.deleted || r.earlier,
               titleColor: item.mine && !flat ? null : t.colors.link,
             ),
           if (item.sticker case final st?)
@@ -630,4 +630,11 @@ class _DisappearTimerState extends ConsumerState<DisappearTimer> {
       ),
     );
   }
+}
+
+String _replyText(ReplyPreview r, L10n l) {
+  if (r.deleted) return l.msgRedacted;
+  if (r.disappearing) return l.msgDisappearing;
+  if (r.quoted) return l.quoted(r.text ?? '');
+  return r.text ?? (r.earlier ? l.msgEarlier : l.msgWaiting);
 }

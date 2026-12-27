@@ -234,7 +234,7 @@ void main() {
       ..readTimeline = null
       ..timelines[room] = [first, second];
     await tell();
-    slow.complete(TimelinePage(items: [first], hasMore: false));
+    slow.complete(TimelinePage(items: [first], hasMore: false, closed: false));
     await tester.pump();
     expect(shown(), ['first', 'second']);
 
@@ -251,6 +251,96 @@ void main() {
     client.timelines[room] = [first];
     await tell(null);
     expect(shown(), ['first']);
+  });
+
+  testWidgets('earlier messages appear when their keys come', (tester) async {
+    const room = '!d@example.org';
+    TimelineItem at(int seq) => message('e$seq', 'anna@example.org', 'm$seq', seq: seq);
+    var open = false;
+    final client = FakeClient()
+      ..pageBefore = (before) => switch (before) {
+        null => TimelinePage(items: [at(9)], hasMore: true, closed: false),
+        9 when !open => TimelinePage(items: [at(6)], hasMore: false, closed: true),
+        9 => TimelinePage(items: [at(6), at(7)], hasMore: true, closed: false),
+        6 => TimelinePage(items: [at(4), at(5)], hasMore: true, closed: false),
+        _ => throw StateError('nobody scrolled up to $before'),
+      };
+    final c = await pumpWithClient(tester, client, const SizedBox());
+    c.listen(timelineProvider(room), (_, _) {});
+    TimelineState? now() => c.read(timelineProvider(room)).value;
+    await tester.pump();
+    await c.read(timelineProvider(room).notifier).loadMore();
+    expect(now()?.items.map((i) => i.seq), [6, 9]);
+    expect((now()?.closed, now()?.hasMore), (true, false));
+
+    open = true;
+    client.push(const ClientUpdate(kind: UpdateKind.timeline, roomId: room, users: []));
+    await tester.pump();
+    expect(now()?.items.map((i) => i.seq), [4, 5, 6, 7, 9]);
+    expect((now()?.closed, now()?.hasMore), (false, true));
+  });
+
+  testWidgets('a reply to a message that is gone, the line about closed ones', (tester) async {
+    ReplyPreview reply({bool deleted = false, bool earlier = false}) => ReplyPreview(
+      eventId: 'gone',
+      senderName: '',
+      disappearing: false,
+      quoted: false,
+      deleted: deleted,
+      earlier: earlier,
+    );
+    final client = FakeClient()
+      ..roomList = [_plainGroup]
+      ..pageBefore = (_) => TimelinePage(
+        items: [
+          message('1', 'anna@example.org', 'one', reply: reply(deleted: true)),
+          message('2', 'anna@example.org', 'two', seq: 2, reply: reply(earlier: true)),
+        ],
+        hasMore: false,
+        closed: true,
+      );
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text(_plainGroup.title));
+    await tester.pumpAndSettle();
+    expect(find.text('Message deleted'), findsOneWidget);
+    expect(find.text('Earlier message'), findsOneWidget);
+    expect(find.textContaining('decryption key'), findsNothing);
+    expect(find.textContaining('Earlier messages will open'), findsOneWidget);
+  });
+
+  testWidgets('a secret chat from the menu of a direct chat', (tester) async {
+    final client = FakeClient()
+      ..roomList = [
+        const RoomItem(
+          canInvite: true,
+          canCreateChannels: true,
+          proposals: 0,
+          roomId: '!d@example.org',
+          kind: RoomKind.dm,
+          title: 'Anna',
+          peer: 'anna@example.org',
+          memberCount: 2,
+          unread: 0,
+          myRole: Role.member,
+          peerDeleted: false,
+          archived: false,
+          pinned: false,
+          muted: false,
+          markedUnread: false,
+        ),
+        _plainGroup,
+      ];
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text(_plainGroup.title), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Secret chat'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anna'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Secret chat'));
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('secretOpen anna@example.org'));
   });
 
   testWidgets('messages of others are deleted only for me', (tester) async {

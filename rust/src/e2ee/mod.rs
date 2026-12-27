@@ -282,6 +282,10 @@ impl Machine {
         }
         let mut s = self.inbound(&row)?;
         let msg = MegolmMessage::from_base64(&ciphertext).map_err(crypto_err)?;
+        // The key opens only later messages of the session: an earlier one may still come.
+        if msg.message_index() < s.first_known_index() {
+            return Ok(None);
+        }
         let plain = s.decrypt(&msg).map_err(crypto_err)?;
         let inner: Value = serde_json::from_slice(&plain.plaintext).map_err(crypto_err)?;
         Ok(Some(inner))
@@ -304,6 +308,55 @@ impl Machine {
             .map_err(crypto_err)?
             .message_index();
         Ok(s.export_at(index).map(|k| k.to_base64()))
+    }
+
+    /// The whole of a session this device has, for another member of the room.
+    pub fn export_session(&self, session_id: &str, room_id: &str) -> CoreResult<Option<String>> {
+        let Some(row) = self.store.inbound_session(session_id)? else {
+            return Ok(None);
+        };
+        if row.room_id != room_id {
+            return Ok(None);
+        }
+        let s = self.inbound(&row)?;
+        Ok(Some(s.export_at_first_known_index().to_base64()))
+    }
+
+    /// Saves a session given by another member. `false`: it opens nothing new.
+    pub fn import_session(
+        &self,
+        room_id: &str,
+        session_id: &str,
+        sender: &str,
+        sender_device: &str,
+        key: &str,
+    ) -> CoreResult<bool> {
+        let key = ExportedSessionKey::from_base64(key).map_err(crypto_err)?;
+        let mut s = InboundGroupSession::import(&key, MegolmConfig::version_1());
+        if s.session_id() != session_id {
+            return Err(crypto_err("the session id does not match the key"));
+        }
+        if let Some(old) = self.store.inbound_session(session_id)? {
+            let mut had = self.inbound(&old)?;
+            if s.first_known_index() >= had.first_known_index() {
+                return Ok(false);
+            }
+            // Both have to be parts of one session.
+            s = had
+                .merge(&mut s)
+                .ok_or_else(|| crypto_err("another session with the same id"))?;
+        }
+        self.store.save_inbound_session(
+            &InboundRow {
+                session_id: session_id.to_owned(),
+                room_id: room_id.to_owned(),
+                sender: sender.to_owned(),
+                sender_device: sender_device.to_owned(),
+                pickle: s.pickle().encrypt(self.store.pickle_key()),
+            },
+            false,
+        )?;
+        Ok(true)
     }
 
     fn inbound(&self, row: &InboundRow) -> CoreResult<InboundGroupSession> {
@@ -385,6 +438,16 @@ impl Machine {
                 sender_device: sender_device.to_owned(),
                 content: inner,
             }),
+            HISTORY_REQUEST_TYPE => Ok(ToDevice::HistoryRequest {
+                sender: sender.to_owned(),
+                sender_device: sender_device.to_owned(),
+                content: inner,
+            }),
+            HISTORY_GRANT_TYPE => Ok(ToDevice::HistoryGrant {
+                sender: sender.to_owned(),
+                content: inner,
+            }),
+            HISTORY_SHARE_TYPE => Ok(ToDevice::HistoryShare(inner)),
             CALL_KEY_TYPE => match serde_json::from_value::<CallKeyContent>(inner) {
                 Ok(key) => Ok(ToDevice::CallKey {
                     sender: sender.to_owned(),
@@ -489,6 +552,19 @@ pub enum ToDevice {
         sender_device: String,
         content: Value,
     },
+    /// The one who invites me to a room allows me to read its history.
+    HistoryGrant {
+        sender: String,
+        content: Value,
+    },
+    /// Someone came to a room and asks for the keys of its history (spec 05 §5.3.2).
+    HistoryRequest {
+        sender: String,
+        sender_device: String,
+        content: Value,
+    },
+    /// Keys of the history of a room.
+    HistoryShare(Value),
     /// A call key from the device `sender`/`sender_device`.
     CallKey {
         sender: String,
@@ -519,6 +595,12 @@ pub const P2P_TYPE: &str = "p2p";
 /// Types of the Olm messages about a missing room key: the request and the answer.
 pub const ROOM_KEY_REQUEST_TYPE: &str = "room_key_request";
 pub const ROOM_KEY_SHARE_TYPE: &str = "room_key_share";
+
+/// Types of the Olm messages about the history of a channel: the request and the answer.
+/// The permission to read the history of a room.
+pub const HISTORY_GRANT_TYPE: &str = "room_history_grant";
+pub const HISTORY_REQUEST_TYPE: &str = "room_history_request";
+pub const HISTORY_SHARE_TYPE: &str = "room_history_share";
 
 /// Session id and sending device of encrypted content.
 pub fn megolm_sender(content: &Value) -> Option<(String, String)> {

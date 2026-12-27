@@ -1763,5 +1763,8 @@
   "lagSpeed": "Hız",
   "lagMbps": "{speed} Mbit/sn",
   "lagFreezes": "Donmalar",
-  "lagUnknown": "Karşı tarafta eski sürüm var: onun kısmı bilinmiyor."
+  "lagUnknown": "Karşı tarafta eski sürüm var: onun kısmı bilinmiyor.",
+  "peopleHistory": "Yeni üyelere önceki mesajları göster",
+  "timelineClosed": "Önceki mesajlar, onlara sahip biri çevrimiçi olduğunda açılacak.",
+  "msgEarlier": "Önceki mesaj"
 }

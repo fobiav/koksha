@@ -100,7 +100,7 @@ impl Store {
         self.db().execute(
             "INSERT INTO inbound_sessions (session_id, room_id, sender, sender_device, pickle, backed_up)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-             ON CONFLICT(session_id) DO UPDATE SET pickle = excluded.pickle",
+             ON CONFLICT(session_id) DO UPDATE SET pickle = excluded.pickle, backed_up = excluded.backed_up",
             params![s.session_id, s.room_id, s.sender, s.sender_device, s.pickle, backed_up],
         )?;
         Ok(())

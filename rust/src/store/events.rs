@@ -341,6 +341,36 @@ impl Store {
         )
     }
 
+    /// Undecrypted messages of a room, the newest first.
+    pub fn waiting_in(&self, room_id: &str) -> CoreResult<Vec<RoomEvent>> {
+        self.raw_events(
+            "SELECT raw FROM events WHERE room_id = ?1 AND session_id IS NOT NULL AND body IS NULL
+             AND redacted = 0 ORDER BY seq DESC LIMIT 2000",
+            params![room_id],
+        )
+    }
+
+    /// Where a message is: the room, its number, whether it is decrypted.
+    pub fn event_place(&self, event_id: &str) -> CoreResult<Option<(String, i64, bool)>> {
+        Ok(self
+            .db()
+            .query_row(
+                "SELECT room_id, seq, body IS NOT NULL FROM events WHERE event_id = ?1",
+                [event_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?)
+    }
+
+    /// Whether the message is known here as deleted, for everyone or for this account.
+    pub fn is_deleted(&self, event_id: &str) -> CoreResult<bool> {
+        Ok(self.db().query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM events WHERE event_id = ?1 AND NOT ({PRESENT}))"),
+            [event_id],
+            |r| r.get(0),
+        )?)
+    }
+
     pub fn event(&self, event_id: &str) -> CoreResult<Option<RoomEvent>> {
         let found = self.raw_events(
             "SELECT raw FROM events WHERE event_id = ?1 AND redacted = 0",

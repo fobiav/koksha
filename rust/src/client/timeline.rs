@@ -22,6 +22,8 @@ use crate::net::Method;
 use crate::store::{PendingRow, TimelineRow, now_ms};
 
 const PAGE: u32 = 50;
+/// Pages in a row with only closed messages (written before I came) that are looked through.
+const CLOSED_PAGES: usize = 5;
 const UNDECRYPTABLE: &str = "undecryptable";
 
 /// How long the queue of a room waits when the server answers "too often".
@@ -39,6 +41,18 @@ fn start_key(room_id: &str) -> String {
 
 pub(super) fn str_field<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
+}
+
+/// A part of the timeline as it is in the database.
+struct Part {
+    items: Vec<TimelineItem>,
+    /// Those of them that are on the server.
+    seen: usize,
+    has_more: bool,
+    /// The oldest event looked at, shown or not.
+    oldest: Option<i64>,
+    /// Something is not shown: it was written before I came.
+    closed: bool,
 }
 
 impl Client {
@@ -338,7 +352,31 @@ impl Client {
 
     /// A timeline page up to `before` (exclusive); without `before`, the latest events and unsent
     /// ones. What is missing is loaded from the server.
+    ///
+    /// Messages written before I came are not shown while they are closed. A page with nothing to
+    /// show is skipped; after several of them in a row there is nothing more to read.
     pub async fn timeline(&self, room_id: &str, before: Option<i64>) -> CoreResult<TimelinePage> {
+        let mut page = self.timeline_part(room_id, before).await?;
+        for _ in 0..CLOSED_PAGES {
+            let Some(oldest) = page.oldest.filter(|_| page.seen == 0 && page.has_more) else {
+                break;
+            };
+            let next = self.timeline_part(room_id, Some(oldest)).await?;
+            page = Part {
+                items: [next.items, page.items].concat(),
+                closed: page.closed || next.closed,
+                ..next
+            };
+        }
+        Ok(TimelinePage {
+            // The next page is read from the oldest message shown.
+            has_more: page.has_more && page.seen > 0,
+            closed: page.closed && self.history_is_open(room_id),
+            items: page.items,
+        })
+    }
+
+    async fn timeline_part(&self, room_id: &str, before: Option<i64>) -> CoreResult<Part> {
         let s = &self.inner.store;
         let hidden = self.hidden_messages();
         let limit = PAGE + hidden.len() as u32;
@@ -365,18 +403,29 @@ impl Client {
         self.fetch_missing_profiles(senders);
         let others_read = s.room(room_id)?.map_or(0, |r| r.others_read_seq);
         // Channel events (place in the list) are not shown in the timeline.
+        let stays = self.stays_of(room_id, &self.inner.me)?;
+        let mut closed = false;
         let mut items: Vec<TimelineItem> = rows
             .iter()
             .filter(|r| r.kind != event_type::CHANNEL && !hidden.contains(&r.event_id))
+            .filter(|r| {
+                let is = Self::is_closed(&stays, &r.kind, r.body.as_ref(), r.seq);
+                closed |= is;
+                !is
+            })
             .map(|r| {
                 let mut item = self.item(r);
                 item.read = item.mine && item.seq <= others_read;
                 item
             })
             .collect();
+        let seen = items.len();
         items.extend(queued.iter().map(|p| self.pending_item(p)));
-        Ok(TimelinePage {
+        Ok(Part {
             has_more: rows.len() as u32 == limit || !at_start,
+            oldest: rows.first().map(|r| r.seq),
+            seen,
+            closed,
             items,
         })
     }
@@ -384,8 +433,11 @@ impl Client {
     fn reply_preview(&self, event_id: &str, quote: Option<&str>) -> ReplyPreview {
         let found = self.inner.store.event_body(event_id).ok().flatten();
         let quote = quote.filter(|q| !q.trim().is_empty());
+        let deleted = found.is_none() && self.inner.store.is_deleted(event_id).unwrap_or(false);
         ReplyPreview {
             event_id: event_id.to_owned(),
+            deleted,
+            earlier: found.is_none() && !deleted && self.is_earlier(event_id),
             sender_name: found
                 .as_ref()
                 .map(|(s, _)| self.display_name(s))

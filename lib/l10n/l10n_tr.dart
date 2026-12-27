@@ -5978,4 +5978,14 @@ class L10nTr extends L10n {
   @override
   String get lagUnknown =>
       'Karşı tarafta eski sürüm var: onun kısmı bilinmiyor.';
+
+  @override
+  String get peopleHistory => 'Yeni üyelere önceki mesajları göster';
+
+  @override
+  String get timelineClosed =>
+      'Önceki mesajlar, onlara sahip biri çevrimiçi olduğunda açılacak.';
+
+  @override
+  String get msgEarlier => 'Önceki mesaj';
 }

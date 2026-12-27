@@ -37,16 +37,20 @@ final roomsProvider = NotifierProvider<RoomsController, List<RoomItem>>(RoomsCon
 /// Timeline: events in ascending order, whether there are earlier ones, whether
 /// loading is going on.
 class TimelineState {
-  const TimelineState({this.items = const [], this.hasMore = true, this.loadingMore = false});
+  const TimelineState({this.items = const [], this.hasMore = true, this.loadingMore = false, this.closed = false});
 
   final List<TimelineItem> items;
   final bool hasMore;
   final bool loadingMore;
 
-  TimelineState copyWith({List<TimelineItem>? items, bool? hasMore, bool? loadingMore}) => TimelineState(
+  /// Something written before me is not shown yet: its keys are being asked for.
+  final bool closed;
+
+  TimelineState copyWith({List<TimelineItem>? items, bool? hasMore, bool? loadingMore, bool? closed}) => TimelineState(
     items: items ?? this.items,
     hasMore: hasMore ?? this.hasMore,
     loadingMore: loadingMore ?? this.loadingMore,
+    closed: closed ?? this.closed,
   );
 }
 
@@ -73,7 +77,7 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     });
     if (c == null) return const TimelineState(hasMore: false);
     final page = await c.timeline(roomId: roomId);
-    return TimelineState(items: page.items, hasMore: page.hasMore);
+    return TimelineState(items: page.items, hasMore: page.hasMore, closed: page.closed);
   }
 
   void _drop(Set<String> ids) {
@@ -123,7 +127,7 @@ class TimelineController extends AsyncNotifier<TimelineState> {
       if (c == null) return;
       _retry?.cancel();
       try {
-        final page = await c.timeline(roomId: roomId);
+        final page = await _read(c);
         _errors = 0;
         if (ref.mounted) _take(page);
       } catch (e) {
@@ -134,13 +138,41 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     }
   }
 
+  /// The latest page. While something earlier is closed, everything read so far
+  /// is read again with a page above it: an opened message can be anywhere.
+  Future<TimelinePage> _read(KokshaClient c) async {
+    var page = await c.timeline(roomId: roomId);
+    final cur = state.value;
+    if (cur == null || !cur.closed) return page;
+    final from = _oldest(cur.items);
+    while (page.hasMore) {
+      final at = _oldest(page.items);
+      if (at == null || from != null && at < from) break;
+      final next = await c.timeline(roomId: roomId, before: at);
+      page = TimelinePage(
+        items: [...next.items, ...page.items],
+        hasMore: next.hasMore,
+        closed: page.closed || next.closed,
+      );
+    }
+    return page;
+  }
+
+  static int? _oldest(List<TimelineItem> items) => items.where((i) => i.state == SendState.sent).firstOrNull?.seq;
+
   void _take(TimelinePage page) {
     final cur = state.value ?? const TimelineState();
-    final firstNew = page.items.where((i) => i.state == SendState.sent).firstOrNull?.seq;
+    final firstNew = _oldest(page.items);
     final older = firstNew == null
         ? const <TimelineItem>[]
         : cur.items.where((i) => i.state == SendState.sent && i.seq < firstNew).toList();
-    state = AsyncData(cur.copyWith(items: [...older, ...page.items], hasMore: older.isEmpty ? page.hasMore : null));
+    state = AsyncData(
+      cur.copyWith(
+        items: [...older, ...page.items],
+        hasMore: older.isEmpty ? page.hasMore : null,
+        closed: older.isEmpty ? page.closed : null,
+      ),
+    );
   }
 
   /// Load earlier events.
@@ -148,13 +180,20 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     final c = _client;
     final cur = state.value;
     if (c == null || cur == null || !cur.hasMore || cur.loadingMore) return;
-    final oldest = cur.items.where((i) => i.state == SendState.sent).firstOrNull?.seq;
+    final oldest = _oldest(cur.items);
     if (oldest == null) return;
     state = AsyncData(cur.copyWith(loadingMore: true));
     try {
       final page = await c.timeline(roomId: roomId, before: oldest);
       final now = state.value ?? cur;
-      state = AsyncData(now.copyWith(items: [...page.items, ...now.items], hasMore: page.hasMore, loadingMore: false));
+      state = AsyncData(
+        now.copyWith(
+          items: [...page.items, ...now.items],
+          hasMore: page.hasMore,
+          loadingMore: false,
+          closed: now.closed || page.closed,
+        ),
+      );
     } catch (_) {
       state = AsyncData((state.value ?? cur).copyWith(loadingMore: false));
     }

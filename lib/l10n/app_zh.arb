@@ -1763,5 +1763,8 @@
   "lagSpeed": "速度",
   "lagMbps": "{speed} Mbit/s",
   "lagFreezes": "卡顿次数",
-  "lagUnknown": "对方是旧版本：看不到对方部分的时间。"
+  "lagUnknown": "对方是旧版本：看不到对方部分的时间。",
+  "peopleHistory": "向新成员显示之前的消息",
+  "timelineClosed": "当拥有这些消息的成员上线后，之前的消息就会显示。",
+  "msgEarlier": "之前的消息"
 }

@@ -883,12 +883,15 @@ async fn spaces_with_channels() {
     );
 
     // Invite by link: Boris is not a contact but joins by the code.
-    let inv = anna.space_invite(&space, false).await.expect("invite");
+    let inv = anna
+        .space_invite(&space, false, false)
+        .await
+        .expect("invite");
     let link = account::parse_invite(&inv.link).expect("link");
     let code = link.space.expect("space code");
     assert_eq!(code.space, space);
     boris
-        .join_space(&code.space, &code.code)
+        .join_space(&code.space, &code.code, None)
         .await
         .expect("join");
     let general = eventually("channels at Boris", || async {
@@ -900,7 +903,7 @@ async fn spaces_with_channels() {
 
     // An invite to a person is a message with a card.
     let dm = anna
-        .send_space_invite(&space, boris.me())
+        .send_space_invite(&space, boris.me(), false)
         .await
         .expect("send the invite");
     eventually("invite at Boris", || {
@@ -1711,4 +1714,150 @@ async fn search_in_a_chat() {
         }
     }
     assert_eq!(count, 60);
+}
+
+fn write(c: &Client, room: &str, text: &str, reply_to: Option<String>) {
+    c.send_message(room, text, reply_to, None, vec![], Default::default())
+        .expect("send");
+}
+
+async fn sees(c: &Client, room: &str, text: &str) -> TimelineItem {
+    // One's own message has its final id after sending.
+    eventually(text, || {
+        find_item(c, room, |i| i.text == text && i.state == SendState::Sent)
+    })
+    .await
+}
+
+async fn members_known(c: &Client, room: &str, n: usize) {
+    eventually("members", || async {
+        (c.members(room).await.ok()?.len() == n).then_some(())
+    })
+    .await;
+}
+
+/// What was written before a newcomer is read by them only if the inviter allowed it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn earlier_messages_by_the_choice_of_the_inviter() {
+    let base = server().await;
+    let mut people = Vec::new();
+    for name in ["anna", "boris", "clara", "denis"] {
+        let session = register(&base, name).await;
+        let client = Client::in_memory(&session).expect("client");
+        go_online(&client).await;
+        people.push(client);
+    }
+    let [anna, boris, clara, denis] = &people[..] else {
+        unreachable!()
+    };
+    let space = anna.create_space("Friends").await.expect("space");
+    let general = anna.spaces().expect("spaces")[0].channels[0]
+        .room_id
+        .clone();
+    let open = anna.space_invite(&space, false, true).await.expect("link");
+    let closed = anna.space_invite(&space, false, false).await.expect("link");
+    let join = |c: &Client, link: &str| {
+        let code = account::parse_invite(link)
+            .and_then(|l| l.space)
+            .expect("code");
+        let c = c.clone();
+        async move {
+            c.join_space(&code.space, &code.code, code.history.as_deref())
+                .await
+                .expect("join")
+        }
+    };
+    write(anna, &general, "from anna", None);
+    let first = sees(anna, &general, "from anna").await;
+    join(boris, &open.link).await;
+    // The answer comes from another member too.
+    sees(boris, &general, "from anna").await;
+    write(boris, &general, "from boris", Some(first.id.clone()));
+    sees(anna, &general, "from boris").await;
+
+    join(clara, &open.link).await;
+    sees(clara, &general, "from anna").await;
+    let reply = sees(clara, &general, "from boris").await;
+    let quote = reply.reply.expect("reply");
+    assert_eq!(quote.text.as_deref(), Some("from anna"));
+    let page = clara.timeline(&general, None).await.expect("timeline");
+    assert!(!page.closed && !page.has_more);
+
+    // The link without the permission: earlier messages are neither shown nor promised.
+    join(denis, &closed.link).await;
+    members_known(denis, &general, 4).await;
+    write(boris, &general, "after denis", Some(first.id.clone()));
+    let reply = sees(denis, &general, "after denis").await;
+    let quote = reply.reply.expect("reply");
+    assert!(quote.earlier && !quote.deleted && quote.text.is_none());
+    let page = denis.timeline(&general, None).await.expect("timeline");
+    assert!(!page.closed && !page.has_more);
+    let messages = page.items.iter().filter(|i| i.kind == ItemKind::Message);
+    assert_eq!(messages.count(), 1);
+    // The permission can be given later, with a new link.
+    join(denis, &open.link).await;
+    sees(denis, &general, "from anna").await;
+
+    // Of a deleted message nothing is left in the replies to it.
+    anna.delete_messages(&general, vec![first.id.clone()])
+        .await
+        .expect("delete");
+    eventually("the reply says so", || {
+        find_item(clara, &general, |i| {
+            i.text == "from boris"
+                && i.reply
+                    .as_ref()
+                    .is_some_and(|r| r.deleted && !r.earlier && r.text.is_none())
+        })
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn earlier_messages_of_a_group() {
+    let base = server().await;
+    let (anna_s, boris_s) = (
+        register(&base, "anna").await,
+        register(&base, "boris").await,
+    );
+    let clara_s = register(&base, "clara").await;
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    go_online(&anna).await;
+    let mut others = Vec::new();
+    for s in [&boris_s, &clara_s] {
+        let c = Client::in_memory(s).expect("client");
+        go_online(&c).await;
+        befriend(&anna, &c).await;
+        others.push(c);
+    }
+    let (boris, clara) = (&others[0], &others[1]);
+    let group = anna.create_group("Trip", vec![]).await.expect("group");
+    write(&anna, &group, "before all", None);
+    sees(&anna, &group, "before all").await;
+
+    anna.add_member(&group, boris.me(), true)
+        .await
+        .expect("add");
+    sees(boris, &group, "before all").await;
+
+    anna.add_member(&group, clara.me(), false)
+        .await
+        .expect("add");
+    members_known(clara, &group, 3).await;
+    write(&anna, &group, "now", None);
+    sees(clara, &group, "now").await;
+    let page = clara.timeline(&group, None).await.expect("timeline");
+    assert!(!page.closed && page.items.iter().all(|i| i.text != "before all"));
+}
+
+/// Mutual contacts: only they can be added to a group.
+async fn befriend(a: &Client, b: &Client) {
+    a.request_contact(b.me(), None, None)
+        .await
+        .expect("request");
+    let request = eventually("request", || async {
+        b.contacts().await.ok()?.incoming.into_iter().next()
+    })
+    .await;
+    b.accept_request(&request.id).await.expect("accept");
 }

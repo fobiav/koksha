@@ -8,9 +8,11 @@ import 'package:path_provider/path_provider.dart';
 import '../accounts/accounts.dart';
 import '../language.dart';
 import '../log.dart';
+import '../rust/bridge/account/types.dart' show SpaceCode;
 import '../rust/bridge/api/client.dart';
 import '../rust/bridge/client/types.dart';
 
+export '../rust/bridge/account/types.dart' show SpaceCode;
 export '../rust/bridge/api/client.dart' show KokshaClient, RoomKind, Role, ChannelInfo;
 export '../rust/bridge/client/markup.dart' show MarkupSpan;
 export '../rust/bridge/client/prefs.dart' show PersonNote;
@@ -136,19 +138,17 @@ extension RoomKindShared on RoomKind {
 
 /// An invite to a server with channels from the link that opened the app: the
 /// "Servers" section asks whether to join and clears it.
-class PendingSpaceInvite extends Notifier<({String space, String code})?> {
+class PendingSpaceInvite extends Notifier<SpaceCode?> {
   @override
-  ({String space, String code})? build() {
+  SpaceCode? build() {
     ref.watch(currentSessionProvider);
     return null;
   }
 
-  void set(({String space, String code})? v) => state = v;
+  void set(SpaceCode? v) => state = v;
 }
 
-final pendingSpaceInviteProvider = NotifierProvider<PendingSpaceInvite, ({String space, String code})?>(
-  PendingSpaceInvite.new,
-);
+final pendingSpaceInviteProvider = NotifierProvider<PendingSpaceInvite, SpaceCode?>(PendingSpaceInvite.new);
 
 /// A personal invite from a link: whose and the code. The main screen asks
 /// whether to add the person to contacts and clears it.

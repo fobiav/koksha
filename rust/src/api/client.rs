@@ -221,20 +221,35 @@ impl KokshaClient {
         on_core(async move { c.move_channel(&channel, position).await }).await
     }
 
-    pub async fn space_invite(&self, space: String, renew: bool) -> R<SpaceInviteLink> {
+    pub async fn space_invite(
+        &self,
+        space: String,
+        renew: bool,
+        history: bool,
+    ) -> R<SpaceInviteLink> {
         let c = self.0.clone();
-        on_core(async move { c.space_invite(&space, renew).await }).await
+        on_core(async move { c.space_invite(&space, renew, history).await }).await
     }
 
     /// Invite a person to a server: a direct message with the link.
-    pub async fn send_space_invite(&self, space: String, address: String) -> R<String> {
+    pub async fn send_space_invite(
+        &self,
+        space: String,
+        address: String,
+        history: bool,
+    ) -> R<String> {
         let c = self.0.clone();
-        on_core(async move { c.send_space_invite(&space, &address).await }).await
+        on_core(async move { c.send_space_invite(&space, &address, history).await }).await
     }
 
-    pub async fn join_space(&self, space: String, code: String) -> R<String> {
+    pub async fn join_space(
+        &self,
+        space: String,
+        code: String,
+        history: Option<String>,
+    ) -> R<String> {
         let c = self.0.clone();
-        on_core(async move { c.join_space(&space, &code).await }).await
+        on_core(async move { c.join_space(&space, &code, history.as_deref()).await }).await
     }
 
     /// Rename a group, a server with channels or a channel.
@@ -248,9 +263,10 @@ impl KokshaClient {
         on_core(async move { c.members(&room_id).await }).await
     }
 
-    pub async fn add_member(&self, room_id: String, address: String) -> R<()> {
+    /// `history`: the person may read what was written before them.
+    pub async fn add_member(&self, room_id: String, address: String, history: bool) -> R<()> {
         let c = self.0.clone();
-        on_core(async move { c.add_member(&room_id, &address).await }).await
+        on_core(async move { c.add_member(&room_id, &address, history).await }).await
     }
 
     pub async fn remove_member(&self, room_id: String, address: String) -> R<()> {

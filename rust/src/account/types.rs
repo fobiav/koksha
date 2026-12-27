@@ -68,6 +68,8 @@ pub struct SpaceCode {
     /// `room_id` of the server with channels.
     pub space: String,
     pub code: String,
+    /// The permission of the inviter to read what was written before (spec 05 §5.3.2).
+    pub history: Option<String>,
 }
 
 /// A logged-in account with all secrets of the device.
