@@ -16,6 +16,7 @@ import '../../chats/ui/texts.dart';
 import '../../contacts/state/contacts_state.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../settings/ui/color_dialog.dart';
+import '../../settings/ui/mic_advanced_panel.dart';
 import 'catalogue.dart';
 import 'consent.dart';
 import 'extensions_held.dart';
@@ -55,6 +56,10 @@ class ExtensionPage extends ConsumerWidget {
           AppText.caption([l.extVersion(item.version), ?item.publisher].join(' · ')),
           for (final f in item.fields)
             _Field(key: ValueKey(f.key), field: f, onChanged: (v) => change((c) => c.setValue(item.id, f.key, v))),
+          if (item.id == microphoneExtension) ...[
+            const AppGap.m(),
+            if (item.enabled) const MicAdvancedPanel() else AppText.muted(l.voiceExtOff),
+          ],
           if (item.worksInChats) ...[
             const AppGap.m(),
             AppText.section(l.extChats),

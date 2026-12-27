@@ -19,6 +19,7 @@ class AppSegmented<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.expand = false,
+    this.small = false,
   });
 
   final List<AppSegment<T>> segments;
@@ -30,10 +31,17 @@ class AppSegmented<T> extends StatelessWidget {
   /// Options share the full width equally ("Log in" and "Sign up" tabs).
   final bool expand;
 
+  /// At the right of a row of settings: low, with equal narrow options.
+  final bool small;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
+    // In a light theme the usual colour of what is chosen is lost on the bar.
+    final (chosen, onChosen) = contrastOf(c.rowActiveSeen, c.surfaceRaised) < 1.2
+        ? (c.accent, c.onAccent)
+        : (c.rowActive, c.onRowActive);
     final inner = BorderRadius.circular(t.radii.inside(t.radii.m, t.space.xs));
     Widget segment(AppSegment<T> s) => AppHover(
       borderRadius: inner,
@@ -41,19 +49,19 @@ class AppSegmented<T> extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         // Together with the edges as tall as a field.
-        height: t.sizes.row - 2 * t.space.xs,
-        padding: EdgeInsets.symmetric(horizontal: t.space.m),
-        decoration: BoxDecoration(
-          color: s.value == value ? c.rowActive : c.rowActive.withValues(alpha: 0),
-          borderRadius: inner,
-        ),
+        height: t.sizes.row - 2 * t.space.xs * (small && !t.touch ? 2 : 1),
+        width: small ? 52 * t.textScale : null,
+        padding: EdgeInsets.symmetric(horizontal: small ? t.space.xxs : t.space.m),
+        decoration: BoxDecoration(color: s.value == value ? chosen : chosen.withValues(alpha: 0), borderRadius: inner),
         child: Center(
           widthFactor: expand ? null : 1,
           child: AppLine(
             s.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: t.text.label.copyWith(color: s.value == value ? c.onRowActive : c.textMuted),
+            style: (small ? t.text.caption.copyWith(fontWeight: t.text.label.fontWeight) : t.text.label).copyWith(
+              color: s.value == value ? onChosen : c.textMuted,
+            ),
           ),
         ),
       ),

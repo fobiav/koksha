@@ -33,7 +33,7 @@ typedef _Choice = ({UserStatus status, Duration? term});
 
 /// The menu for choosing the own status, the same in the side menu, at the
 /// bottom of the "Servers" tab and in the profile; on a phone a sheet from the bottom.
-Future<void> pickStatus(BuildContext context, WidgetRef ref, Offset at) async {
+Future<void> pickStatus(BuildContext context, WidgetRef ref, Offset at, {double maxWidth = 320}) async {
   final l = L10n.of(context);
   final now = ref.read(privacyProvider);
   if (now == null) return;
@@ -68,7 +68,7 @@ Future<void> pickStatus(BuildContext context, WidgetRef ref, Offset at) async {
   ];
   final v = context.tokens.touch
       ? await showAppSheetMenu<_Choice>(context, title: l.statusTitle, items: items)
-      : await showAppMenu<_Choice>(context, at, items);
+      : await showAppMenu<_Choice>(context, at, items, maxWidth: maxWidth);
   if (v == null || (v.status == now.status && v.term == null && until == null)) return;
   final term = v.term;
   try {

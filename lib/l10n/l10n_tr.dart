@@ -6037,4 +6037,148 @@ class L10nTr extends L10n {
 
   @override
   String get fileGone => 'Dosya artık orada değil';
+
+  @override
+  String get voiceVersion => 'İşleme sürümü';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote =>
+      'Yeni işleme: gürültüyü çok daha iyi giderir ve ses düzeyini kendisi dengeler.';
+
+  @override
+  String get voiceLegacyNote =>
+      'Ses, Koksha 0.1.30 sürümündeki gibi, önceki ayarlarla işlenir.';
+
+  @override
+  String get voiceLevel => 'Ses işleme';
+
+  @override
+  String get voiceLevelNone => 'Yok';
+
+  @override
+  String get voiceLevelUsual => 'Standart';
+
+  @override
+  String get voiceLevelMost => 'En yüksek';
+
+  @override
+  String get voiceLevelNoneNote =>
+      'Ses olduğu gibi gider. İyi mikrofonu ve sessiz odası olanlar için.';
+
+  @override
+  String get voiceLevelUsualNote =>
+      'Gürültüyü giderir ve ses düzeyini dengeler. Ses doğal kalır. Çoğu kişiye uygundur.';
+
+  @override
+  String get voiceLevelMostNote =>
+      'Gürültüyü daha güçlü giderir ve ses düzeyini daha çok dengeler. Gürültülü oda için.';
+
+  @override
+  String get voiceStrengthOff => 'Kapalı';
+
+  @override
+  String get voiceStrengthOn => 'Açık';
+
+  @override
+  String get voiceStrengthMost => 'En çok';
+
+  @override
+  String get voiceVolume => 'Sesin düzeyi';
+
+  @override
+  String get voiceVolumeNote => 'Otomatik ses düzeyiyle birlikte çalışır.';
+
+  @override
+  String get voiceNoise => 'Gürültü giderme';
+
+  @override
+  String get voiceNoiseNote =>
+      'Odanın gürültüsünü, fanları ve diğer sesleri giderir. Bilgisayarı en çok yoran budur.';
+
+  @override
+  String get voiceEven => 'Sıkıştırma';
+
+  @override
+  String get voiceEvenNote =>
+      'Yüksek sesli sözcükleri kısar, konuşma daha düzgün duyulur.';
+
+  @override
+  String get voiceClicks => 'Klavye ve fare tıklamaları';
+
+  @override
+  String get voiceClicksNote => 'Tuş ve tıklama seslerini giderir.';
+
+  @override
+  String get voiceWithNoise => 'Gürültü gidermeyle birlikte çalışır.';
+
+  @override
+  String get voiceDeclip => 'Patlamayı düzeltme';
+
+  @override
+  String get voiceDeclipNote =>
+      'Mikrofon çok yüksekse dalganın kesilen tepelerini onarır.';
+
+  @override
+  String get voiceGain => 'Otomatik ses düzeyi';
+
+  @override
+  String get voiceGainNote =>
+      'Her mikrofonla aynı düzeyde duyulursun. Windows’taki ses düzeyi değişmez.';
+
+  @override
+  String get voiceSilence => 'Sözcükler arasında sessizlik';
+
+  @override
+  String get voiceSilenceNote => 'Sen susarken arka plandan kalanları keser.';
+
+  @override
+  String get voiceReset => 'Eski haline getir';
+
+  @override
+  String get voiceListenNote =>
+      'Kulaklıkla daha iyi olur. “Kendimi duy” aramadakiler için mikrofonunu kapatır, “İzleme” açık bırakır. Kendini işlenmiş olarak, bu yüzden biraz gecikmeli duyarsın.';
+
+  @override
+  String get voiceMoved =>
+      '“Gelişmiş mikrofon ayarları” uzantısına taşındılar. O kapalıyken önceden ayarlananlar çalışmayı sürdürür.';
+
+  @override
+  String get voiceMovedOn =>
+      'Gürültü engelleme, otomatik kazanç, ekolayzer, gate ve diğerleri:';
+
+  @override
+  String get voiceFormer => 'Önceki ayarlar';
+
+  @override
+  String get voiceFormerOpen => 'Aç';
+
+  @override
+  String get voiceForBoth => 'New ve Legacy için';
+
+  @override
+  String get voiceForLegacy => 'Yalnızca Legacy için';
+
+  @override
+  String get voiceLegacyIdle =>
+      'Şu anda New işlemesi açık, bu ayarlar hiçbir şeyi değiştirmez.';
+
+  @override
+  String get voiceLegacyOn => 'Legacy’yi aç';
+
+  @override
+  String get voiceExtOff => 'Uzantıyı aç, ayarları burada görünür.';
+
+  @override
+  String get voiceBroken =>
+      'Gürültü giderme başlamadı, gerisi çalışıyor. Uygulamayı yeniden yükle.';
+
+  @override
+  String get voiceSlow =>
+      'Bilgisayar gürültü gidermeye yetişemiyor, bu yüzden şimdi kapalı. Gerisi çalışıyor.';
 }

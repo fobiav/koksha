@@ -5,9 +5,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show EqPoint, FrequencyView;
+import '../log.dart';
 import '../platform.dart';
 import '../rust/bridge/api/mic.dart' as bridge;
 import '../settings/setting.dart';
@@ -100,9 +102,63 @@ class MicEffects {
   final ({double ceiling, double release})? limiter;
 }
 
+/// What the new processing does with the voice.
+class NewVoice {
+  const NewVoice({
+    this.noise = 0,
+    this.even = 0,
+    this.clicks = false,
+    this.silence = false,
+    this.gain = false,
+    this.target = -25,
+    this.declip = false,
+  });
+
+  /// How much the noise is lowered at most, dB; 0: not at all.
+  final double noise;
+
+  /// How much loud words are lowered, 0…1.
+  final double even;
+  final bool clicks;
+
+  /// Silence between words.
+  final bool silence;
+
+  /// Bring the voice to [target], dB.
+  final bool gain;
+  final double target;
+
+  /// Draw the tops of the wave that the microphone has cut off.
+  final bool declip;
+}
+
+/// How noise removal of the new processing is doing.
+enum VoiceState {
+  fine,
+
+  /// Has not started; everything else works.
+  broken,
+
+  /// Too much for this computer, so it is off.
+  slow,
+}
+
 /// The microphone in the core (a fake in tests).
 abstract interface class Microphone {
   bool get supported;
+
+  /// The new processing; `null`: the old one works, by [setEffects]. Takes effect
+  /// at once.
+  void setVoice(NewVoice? voice);
+  VoiceState voiceState();
+
+  /// Why noise removal has not started.
+  String? voiceProblem();
+
+  /// What the new processing has learned about the microphone; remembered for
+  /// every one of them.
+  List<double> voiceMemory();
+  void setVoiceMemory(List<double> memory);
 
   /// Takes effect at once, in a call and in the test.
   void setEffects(MicEffects effects);
@@ -174,6 +230,37 @@ class RustMicrophone implements Microphone {
 
   @override
   bool get supported => isWindows && bridge.micSupported();
+
+  @override
+  void setVoice(NewVoice? voice) => bridge.micSetVoice(
+    voice: voice == null
+        ? null
+        : bridge.MicVoice(
+            noiseDb: voice.noise,
+            even: voice.even,
+            clicks: voice.clicks,
+            silence: voice.silence,
+            gain: voice.gain,
+            targetDb: voice.target,
+            declip: voice.declip,
+          ),
+  );
+
+  @override
+  VoiceState voiceState() => switch (bridge.micVoiceState()) {
+    bridge.MicVoiceState.fine => VoiceState.fine,
+    bridge.MicVoiceState.broken => VoiceState.broken,
+    bridge.MicVoiceState.slow => VoiceState.slow,
+  };
+
+  @override
+  String? voiceProblem() => bridge.micVoiceProblem();
+
+  @override
+  List<double> voiceMemory() => bridge.micVoiceMemory();
+
+  @override
+  void setVoiceMemory(List<double> memory) => bridge.micSetVoiceMemory(memory: Float32List.fromList(memory));
 
   @override
   void setEffects(MicEffects effects) => bridge.micSet(options: _options(effects));
@@ -348,10 +435,15 @@ class NoiseSamples extends Notifier<Map<String, List<double>>> {
 
 final noiseSamplesProvider = NotifierProvider<NoiseSamples, Map<String, List<double>>>(NoiseSamples.new);
 
+/// Whether the voice is processed the new way.
+final newVoiceOnProvider = Provider<bool>(
+  (ref) => ref.watch(microphoneProvider).supported && readSetting(ref, voiceVersionSetting) == VoiceVersion.fresh,
+);
+
 /// The sample that is being removed now: the rack and noise removal are on and
 /// the current microphone has one.
 final activeNoiseProvider = Provider<List<double>?>((ref) {
-  if (!ref.watch(microphoneProvider).supported) return null;
+  if (!ref.watch(microphoneProvider).supported || ref.watch(newVoiceOnProvider)) return null;
   if (!readSetting(ref, voiceRackSetting) || !readSetting(ref, micDenoiseSetting)) return null;
   return ref.watch(noiseSamplesProvider)[readSetting(ref, microphoneSetting)];
 });
@@ -414,12 +506,91 @@ final currentMicEffectsProvider = Provider<MicEffects>((ref) {
   );
 });
 
+/// What the chosen level asks for. [read] gives the value of a setting.
+NewVoice newVoiceOf(T Function<T extends Object>(Setting<T>) read) {
+  final s = voiceSwitches[read<VoiceLevel>(voiceLevelSetting)];
+  if (s == null) return const NewVoice();
+  final noise = read(s.noise);
+  return NewVoice(
+    noise: switch (noise) {
+      VoiceStrength.off => 0,
+      VoiceStrength.on => 18,
+      VoiceStrength.most => 40,
+    },
+    even: switch (read(s.even)) {
+      VoiceStrength.off => 0,
+      VoiceStrength.on => 0.3,
+      VoiceStrength.most => 1,
+    },
+    clicks: noise != VoiceStrength.off && read(s.clicks),
+    silence: noise != VoiceStrength.off && s.silence != null && read(s.silence!),
+    gain: read(s.gain),
+    target: read(voiceVolumeSetting),
+    declip: read(s.declip),
+  );
+}
+
 /// Keeps the processing in the core equal to the settings; lives as long as the
 /// app runs.
 final micEffectsProvider = Provider<void>((ref) {
   final effects = ref.watch(currentMicEffectsProvider);
+  final fresh = ref.watch(newVoiceOnProvider) ? newVoiceOf(<T extends Object>(s) => readSetting(ref, s)) : null;
   final mic = ref.read(microphoneProvider);
-  if (mic.supported) mic.setEffects(effects);
+  if (!mic.supported) return;
+  mic
+    ..setEffects(effects)
+    ..setVoice(fresh);
+});
+
+/// How noise removal is doing while someone looks at it.
+final voiceStateProvider = StreamProvider.autoDispose<VoiceState>((ref) async* {
+  final mic = ref.watch(microphoneProvider);
+  if (!ref.watch(newVoiceOnProvider)) return;
+  yield mic.voiceState();
+  yield* Stream.periodic(const Duration(seconds: 1), (_) => mic.voiceState()).distinct();
+});
+
+/// Remembers what the new processing has learned about every microphone: the
+/// first words of the next talk sound right at once. Also writes to the journal when noise
+/// removal has trouble. Lives as long as the app runs.
+final voiceMemoryProvider = Provider<void>((ref) {
+  const key = 'calls.voice_memory';
+  if (!ref.watch(newVoiceOnProvider)) return;
+  final mic = ref.read(microphoneProvider);
+  final store = ref.read(settingsBackendProvider);
+  final device = readSetting(ref, microphoneSetting);
+  Map<String, Object?> all() {
+    try {
+      return jsonDecode(store.load()[key] ?? '{}') as Map<String, Object?>;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  var last = switch (all()[device]) {
+    final List<Object?> v => [for (final n in v) (n as num).toDouble()],
+    _ => const <double>[],
+  };
+  mic.setVoiceMemory(last);
+  var state = VoiceState.fine;
+  void look() {
+    final now = mic.voiceMemory();
+    if (now.isNotEmpty && !listEquals(now, last)) {
+      last = now;
+      // Six digits are more than the ear can tell.
+      final short = [for (final v in now) double.parse(v.toStringAsPrecision(6))];
+      unawaited(store.save(key, jsonEncode({...all(), device: short})));
+    }
+    final next = mic.voiceState();
+    if (next != state) appLog.add('Microphone', 'noise removal: ${next.name} ${mic.voiceProblem() ?? ''}'.trimRight());
+    state = next;
+  }
+
+  final timer = Timer.periodic(const Duration(seconds: 15), (_) => look());
+  ref.onDispose(() {
+    timer.cancel();
+    look();
+  });
 });
 
 const _learnedKey = 'calls.mic_learned';

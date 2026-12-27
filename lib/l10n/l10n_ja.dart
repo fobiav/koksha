@@ -5899,4 +5899,135 @@ class L10nJa extends L10n {
 
   @override
   String get fileGone => 'ファイルはもうそこにありません';
+
+  @override
+  String get voiceVersion => '処理のバージョン';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote => '新しい処理：雑音をはるかに強く取り除き、音量も自動でそろえます。';
+
+  @override
+  String get voiceLegacyNote => '声は Koksha 0.1.30 と同じ方法、以前の設定で処理されます。';
+
+  @override
+  String get voiceLevel => '声の処理';
+
+  @override
+  String get voiceLevelNone => 'なし';
+
+  @override
+  String get voiceLevelUsual => '標準';
+
+  @override
+  String get voiceLevelMost => '最大';
+
+  @override
+  String get voiceLevelNoneNote => '音はそのまま送られます。よいマイクと静かな部屋がある人向けです。';
+
+  @override
+  String get voiceLevelUsualNote =>
+      '雑音を取り除き、音量をそろえます。声は自然に聞こえます。ほとんどの人に向いています。';
+
+  @override
+  String get voiceLevelMostNote => '雑音の除去と音量の調整がより強くなります。騒がしい部屋向けです。';
+
+  @override
+  String get voiceStrengthOff => 'オフ';
+
+  @override
+  String get voiceStrengthOn => 'オン';
+
+  @override
+  String get voiceStrengthMost => '最大';
+
+  @override
+  String get voiceVolume => '声の音量';
+
+  @override
+  String get voiceVolumeNote => '自動音量と一緒に働きます。';
+
+  @override
+  String get voiceNoise => '雑音の除去';
+
+  @override
+  String get voiceNoiseNote => '部屋の雑音、ファンの音、その他の音を取り除きます。パソコンへの負荷が最も大きい機能です。';
+
+  @override
+  String get voiceEven => 'コンプレッション';
+
+  @override
+  String get voiceEvenNote => '大きすぎる言葉を小さくし、話し声をなめらかにします。';
+
+  @override
+  String get voiceClicks => 'キーボードとマウスの音';
+
+  @override
+  String get voiceClicksNote => 'キーを打つ音やクリック音を取り除きます。';
+
+  @override
+  String get voiceWithNoise => '雑音の除去と一緒に働きます。';
+
+  @override
+  String get voiceDeclip => '音割れの修復';
+
+  @override
+  String get voiceDeclipNote => 'マイクの音が大きすぎるとき、つぶれた波の頂点を復元します。';
+
+  @override
+  String get voiceGain => '自動音量';
+
+  @override
+  String get voiceGainNote => 'どのマイクでも同じ大きさで聞こえます。Windows の音量は変わりません。';
+
+  @override
+  String get voiceSilence => '言葉の間の無音';
+
+  @override
+  String get voiceSilenceNote => '話していない間、残った背景音を消します。';
+
+  @override
+  String get voiceReset => '元に戻す';
+
+  @override
+  String get voiceListenNote =>
+      'ヘッドホンの使用をおすすめします。「自分の声を聞く」は通話相手に対してマイクをオフにし、「モニタリング」はオンのままにします。処理後の自分の声が聞こえるため、少し遅れます。';
+
+  @override
+  String get voiceMoved => '拡張機能「マイクの詳細設定」に移りました。オフの間も、以前の設定がそのまま働きます。';
+
+  @override
+  String get voiceMovedOn => '雑音抑制、自動ゲイン、イコライザー、ゲートなど：';
+
+  @override
+  String get voiceFormer => '以前の設定';
+
+  @override
+  String get voiceFormerOpen => '開く';
+
+  @override
+  String get voiceForBoth => 'New と Legacy 共通';
+
+  @override
+  String get voiceForLegacy => 'Legacy のみ';
+
+  @override
+  String get voiceLegacyIdle => '今は New の処理がオンなので、この設定は何も変えません。';
+
+  @override
+  String get voiceLegacyOn => 'Legacy をオンにする';
+
+  @override
+  String get voiceExtOff => '拡張機能をオンにすると、ここに設定が表示されます。';
+
+  @override
+  String get voiceBroken => '雑音の除去を開始できませんでした。ほかは動いています。アプリを再インストールしてください。';
+
+  @override
+  String get voiceSlow => 'パソコンの処理が追いつかないため、雑音の除去は今オフです。ほかは動いています。';
 }

@@ -78,7 +78,13 @@ const _menuRoute = RouteSettings(name: 'menu');
 void closeAppMenus(NavigatorState navigator) => navigator.popUntil((r) => r.settings.name != _menuRoute.name);
 
 /// A context menu at [position]. Returns the chosen value.
-Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuItem<T>> items, {Widget? header}) {
+Future<T?> showAppMenu<T>(
+  BuildContext context,
+  Offset position,
+  List<AppMenuItem<T>> items, {
+  Widget? header,
+  double maxWidth = 320,
+}) {
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   // The window may have its own title bar above: the point is counted from it.
   return _showMenu(
@@ -86,7 +92,7 @@ Future<T?> showAppMenu<T>(BuildContext context, Offset position, List<AppMenuIte
     overlay.globalToLocal(position) & const Size(1, 1),
     items,
     header: header,
-    size: const BoxConstraints(minWidth: 200, maxWidth: 320),
+    size: BoxConstraints(minWidth: min(200, maxWidth), maxWidth: maxWidth),
   );
 }
 

@@ -518,9 +518,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   MicProcessing _micProcessing() {
     final s = ref.read(settingsProvider.notifier);
     return MicProcessing(
-      // The sample is of the untouched sound: the usual suppression before it would
-      // spoil the voice.
-      noiseSuppression: s.valueOf(noiseSuppressionSetting) && ref.read(activeNoiseProvider) == null,
+      // The new processing and the sample need the untouched sound: the usual suppression before
+      // them would spoil the voice.
+      noiseSuppression:
+          s.valueOf(noiseSuppressionSetting) && !ref.read(newVoiceOnProvider) && ref.read(activeNoiseProvider) == null,
       echoCancellation: s.valueOf(echoCancellationSetting),
       // On Windows the app has its own automatic gain with memory per
       // microphone; a second one would interfere.

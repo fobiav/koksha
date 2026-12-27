@@ -49,10 +49,35 @@ jobs:
 
       - name: "Core: formatting"
         working-directory: rust
-        run: cargo fmt --check
+        run: cargo fmt --all --check
       - name: "Core: clippy"
         working-directory: rust
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: "Core: tests"
         working-directory: rust
-        run: cargo test
+        run: cargo test --workspace
+
+  # The voice processing has C sources and a library of its own, so it is built and run on Windows too.
+  voice-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: ONNX Runtime
+        run: |
+          cmake -S ../windows/onnxruntime_check -B target/onnxruntime -DCMAKE_INSTALL_PREFIX="$(pwd -W)/target/voice"
+          cmake --install target/onnxruntime
+      - run: cargo test -p koksha-voice --features native --release
+      - name: The voice goes through the networks
+        run: |
+          python -c "import array,math;array.array('f',[0.2*math.sin(i/30)*math.sin(i/9000) for i in range(480000)]).tofile(open('in.f32','wb'))"
+          export ORT_DYLIB_PATH="$(pwd -W)/target/voice/onnxruntime.dll"
+          cargo run -p koksha-voice --features native --release --example file -- most in.f32 out.f32
+          test "$(stat -c %s out.f32)" -gt 1000000

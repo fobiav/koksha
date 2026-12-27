@@ -381,6 +381,110 @@ final micLimiterReleaseSetting = _knob(
   ratio: true,
 );
 
+/// Which processing of the voice works (Windows).
+enum VoiceVersion {
+  /// Noise is removed by a neural network, the volume is evened out by itself.
+  fresh,
+
+  /// Everything above: for those who tune the sound themselves.
+  legacy,
+}
+
+final voiceVersionSetting = ChoiceSetting<VoiceVersion>(
+  key: 'calls.voice_version',
+  section: SettingsSection.calls,
+  title: (l) => l.voiceVersion,
+  defaultValue: VoiceVersion.fresh,
+  visible: () => isWindows,
+  options: [
+    SettingOption(VoiceVersion.fresh, (l) => l.voiceNew),
+    SettingOption(VoiceVersion.legacy, (l) => l.voiceLegacy),
+  ],
+);
+
+/// How much the new processing does.
+enum VoiceLevel { none, usual, most }
+
+final voiceLevelSetting = ChoiceSetting<VoiceLevel>(
+  key: 'calls.voice_level',
+  section: SettingsSection.calls,
+  title: (l) => l.voiceLevel,
+  defaultValue: VoiceLevel.usual,
+  visible: () => isWindows,
+  options: [
+    SettingOption(VoiceLevel.none, (l) => l.voiceLevelNone),
+    SettingOption(VoiceLevel.usual, (l) => l.voiceLevelUsual),
+    SettingOption(VoiceLevel.most, (l) => l.voiceLevelMost),
+  ],
+);
+
+/// The volume the voice is brought to, one for both levels.
+final voiceVolumeSetting = RangeSetting(
+  key: 'calls.voice_volume',
+  section: SettingsSection.calls,
+  title: (l) => l.voiceVolume,
+  defaultValue: -25,
+  min: -30,
+  max: -18,
+  format: _db,
+);
+
+enum VoiceStrength { off, on, most }
+
+/// What can be changed in a level: every level keeps its own.
+class VoiceSwitches {
+  VoiceSwitches._(String level, {required bool most})
+    : noise = _strength('${level}_noise', (l) => l.voiceNoise, (l) => l.voiceNoiseNote, most: most),
+      even = _strength('${level}_even', (l) => l.voiceEven, (l) => l.voiceEvenNote, most: most),
+      clicks = _part('${level}_clicks', (l) => l.voiceClicks, (l) => l.voiceClicksNote),
+      declip = _part('${level}_declip', (l) => l.voiceDeclip, (l) => l.voiceDeclipNote),
+      gain = _part('${level}_gain', (l) => l.voiceGain, (l) => l.voiceGainNote),
+      silence = most ? _part('${level}_silence', (l) => l.voiceSilence, (l) => l.voiceSilenceNote) : null;
+
+  final ChoiceSetting<VoiceStrength> noise;
+  final ChoiceSetting<VoiceStrength> even;
+  final ToggleSetting clicks;
+  final ToggleSetting declip;
+  final ToggleSetting gain;
+
+  /// Only in the strong level.
+  final ToggleSetting? silence;
+
+  List<Setting<Object>> get all => [noise, even, clicks, declip, gain, ?silence];
+
+  static ChoiceSetting<VoiceStrength> _strength(
+    String key,
+    String Function(L10n l) title,
+    String Function(L10n l) description, {
+    required bool most,
+  }) => ChoiceSetting(
+    key: 'calls.voice_$key',
+    section: SettingsSection.calls,
+    title: title,
+    description: description,
+    defaultValue: most ? VoiceStrength.most : VoiceStrength.on,
+    options: [
+      SettingOption(VoiceStrength.off, (l) => l.voiceStrengthOff),
+      SettingOption(VoiceStrength.on, (l) => l.voiceStrengthOn),
+      SettingOption(VoiceStrength.most, (l) => l.voiceStrengthMost),
+    ],
+  );
+
+  static ToggleSetting _part(String key, String Function(L10n l) title, String Function(L10n l) description) =>
+      ToggleSetting(
+        key: 'calls.voice_$key',
+        section: SettingsSection.calls,
+        title: title,
+        description: description,
+        defaultValue: true,
+      );
+}
+
+final Map<VoiceLevel, VoiceSwitches> voiceSwitches = {
+  VoiceLevel.usual: VoiceSwitches._('usual', most: false),
+  VoiceLevel.most: VoiceSwitches._('most', most: true),
+};
+
 /// Call sounds: joined, left, microphone click.
 final callSoundsSetting = ToggleSetting(
   key: 'calls.sounds',

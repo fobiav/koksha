@@ -40,6 +40,9 @@ class AppNavPanel extends StatefulWidget {
   /// An action at the bottom of the section list ("Log out"), in red.
   final ({IconData icon, String label, VoidCallback onTap})? action;
 
+  /// Turns to another page from inside one.
+  static void go(BuildContext context, String id) => context.findAncestorStateOfType<_AppNavPanelState>()?._go(id);
+
   @override
   State<AppNavPanel> createState() => _AppNavPanelState();
 }
@@ -49,6 +52,8 @@ class _AppNavPanelState extends State<AppNavPanel> {
 
   /// `null`: nothing chosen yet, a wide window has the first page open.
   late String? _page = widget.initial;
+
+  void _go(String id) => setState(() => _page = id);
 
   @override
   Widget build(BuildContext context) {
@@ -76,12 +81,7 @@ class _AppNavPanelState extends State<AppNavPanel> {
                     spacing: 4,
                     children: [
                       for (final p in widget.pages)
-                        _NavRow(
-                          icon: p.icon,
-                          label: p.label,
-                          selected: p == page,
-                          onTap: () => setState(() => _page = p.id),
-                        ),
+                        _NavRow(icon: p.icon, label: p.label, selected: p == page, onTap: () => _go(p.id)),
                       const Spacer(),
                       if (widget.action case final a?)
                         _NavRow(icon: a.icon, label: a.label, danger: true, onTap: a.onTap),

@@ -2,6 +2,9 @@
 //! test with a level meter. Processing is in [`dsp`], system sound in `windows.rs` (Windows only so
 //! far).
 //!
+//! The new processing is in [`fresh`]; what is described above is the old one, for those who tune the
+//! sound themselves.
+//!
 //! There is one set of settings per app: the call and the test take them from [`set`].
 
 // Outside Windows there is nothing to attach the processing to, but tests check it.
@@ -15,6 +18,8 @@ mod dsp;
 mod filter;
 #[cfg(windows)]
 mod format;
+#[cfg_attr(not(windows), allow(dead_code))]
+pub mod fresh;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod noise;
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -81,10 +86,15 @@ pub fn gain_for(voice_db: f32) -> f32 {
 }
 
 /// Hold the system microphone volume during a call: only a person can move it in the sound
-/// settings.
+/// settings. Letting it go means that the call is over.
 pub fn hold_volume(on: bool) {
     #[cfg(windows)]
-    volume::hold(on);
+    {
+        volume::hold(on);
+        if !on {
+            windows::rest();
+        }
+    }
     #[cfg(not(windows))]
     let _ = on;
 }
@@ -108,10 +118,17 @@ pub fn set(new: MicSettings) {
     *settings() = new;
 }
 
-/// Make sure that WebRTC can open the sound cards of this computer. Call before connecting to a call.
+/// Make sure that WebRTC can open the sound cards of this computer and load what the processing needs.
+/// Call before connecting to a call.
 pub fn prepare() {
     #[cfg(windows)]
-    format::prepare();
+    {
+        format::prepare();
+        windows::rest();
+        if fresh::settings().is_some_and(|s| s.noise) {
+            fresh::nets::load();
+        }
+    }
 }
 
 /// Attach processing to the call microphone. Call after connecting to a call, from the interface

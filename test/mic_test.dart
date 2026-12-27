@@ -4,11 +4,13 @@ import 'dart:io';
 import 'dart:ui' show PointerDeviceKind, Size;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/mic_calibration.dart';
 import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/voice_rack.dart';
+import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/setting.dart';
@@ -20,16 +22,41 @@ import 'package:koksha/ui/kit/kit.dart';
 
 import 'support/fake_client.dart';
 import 'support/fake_engine.dart';
+import 'support/fake_extensions.dart';
 import 'support/fake_microphone.dart';
 
-/// Opens "Advanced settings" of the page.
-Future<void> _unfold(WidgetTester tester) async {
-  final title = find.text('Advanced settings', skipOffstage: false);
-  await tester.ensureVisible(title);
-  await tester.pump(const Duration(milliseconds: 100));
-  await tester.tap(title);
-  await tester.pump(const Duration(milliseconds: 100));
+/// The app with the settings open and the extension of the microphone turned on.
+Future<ProviderContainer> _settings(
+  WidgetTester tester,
+  FakeMicrophone mic, {
+  VoiceVersion version = VoiceVersion.legacy,
+  List<Override> overrides = const [],
+}) async {
+  final c = await pumpWithClient(
+    tester,
+    FakeClient(),
+    const SettingsScreen(),
+    session: fakeSession,
+    overrides: [
+      microphoneProvider.overrideWithValue(mic),
+      mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
+      extensionsCoreProvider.overrideWithValue(
+        FakeExtensions([fakeExtension(name: microphoneExtension, origin: ExtensionOrigin.official)]),
+      ),
+      ...overrides,
+    ],
+  );
+  c.read(extensionsProvider.notifier).start('');
+  c.read(settingsProvider.notifier).set(voiceVersionSetting, version);
+  await tester.pump(const Duration(seconds: 13));
+  await tester.tap(find.text('Voice and microphone'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 200));
+  return c;
 }
+
+/// Goes from the page to the settings of the old processing.
+Future<void> _unfold(WidgetTester tester) => _press(tester, find.text('Open'));
 
 /// Opens the presets under the modules of the rack.
 Future<void> _openPresets(WidgetTester tester) async {
@@ -134,7 +161,7 @@ void main() {
   });
 
   test('recorded noise is kept per microphone and replaces the usual suppression', () async {
-    final settings = MemorySettingsBackend();
+    final settings = MemorySettingsBackend({'calls.voice_version': 'legacy'});
     ProviderContainer app() {
       final c = ProviderContainer(
         overrides: [microphoneProvider.overrideWithValue(mic), settingsBackendProvider.overrideWithValue(settings)],
@@ -170,18 +197,7 @@ void main() {
 
   testWidgets('the noise is recorded with a button and removal turns on', (tester) async {
     mic.noise = [-80, -90];
-    final c = await pumpWithClient(
-      tester,
-      FakeClient(),
-      const SettingsScreen(),
-      session: fakeSession,
-      overrides: [
-        microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
-      ],
-    );
-    await tester.tap(find.text('Voice and microphone'));
-    await tester.pump(const Duration(milliseconds: 200));
+    final c = await _settings(tester, mic);
     c.read(settingsProvider.notifier).set(voiceRackSetting, true);
     await _unfold(tester);
     await _press(tester, find.text('Remove recorded noise'));
@@ -253,18 +269,7 @@ void main() {
 
   testWidgets('equalizer: live sound, a point is added, dragged and removed', (tester) async {
     mic.spectrum = FrequencyView(sound: List.filled(96, -60), result: List.filled(96, -70));
-    final c = await pumpWithClient(
-      tester,
-      FakeClient(),
-      const SettingsScreen(),
-      session: fakeSession,
-      overrides: [
-        microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
-      ],
-    );
-    await tester.tap(find.text('Voice and microphone'));
-    await tester.pump(const Duration(milliseconds: 200));
+    final c = await _settings(tester, mic);
     c.read(settingsProvider.notifier)
       ..set(voiceRackSetting, true)
       ..set(micEqSetting, true);
@@ -384,20 +389,8 @@ void main() {
       ..voices.addAll([null, -30])
       ..meters = const VoiceMeters(input: -12, output: -18, compressor: -6, compressorInput: -10)
       ..tone = const [EqPoint(125, 2)];
-    final c = await pumpWithClient(
-      tester,
-      FakeClient(),
-      const SettingsScreen(),
-      session: fakeSession,
-      overrides: [
-        microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
-        dataDirProvider.overrideWith((ref) async => '/data'),
-      ],
-    );
+    final c = await _settings(tester, mic, overrides: [dataDirProvider.overrideWith((ref) async => '/data')]);
     final store = c.read(settingsProvider.notifier);
-    await tester.tap(find.text('Voice and microphone'));
-    await tester.pump(const Duration(milliseconds: 200));
     await _openPresets(tester);
     List<ToggleSetting> working() => [
       for (final (i, m) in tester.widgetList<AppRackModule>(find.byType(AppRackModule)).indexed)
@@ -488,33 +481,12 @@ void main() {
   });
 
   testWidgets('calls page: the meter, the threshold mark, "Hear yourself"', (tester) async {
-    final c = await pumpWithClient(
-      tester,
-      FakeClient(),
-      const SettingsScreen(),
-      session: fakeSession,
-      overrides: [
-        microphoneProvider.overrideWithValue(mic),
-        mediaDevicesProvider.overrideWith((ref) => Stream.value(const <MediaDeviceInfo>[])),
-      ],
-    );
-    await tester.tap(find.text('Voice and microphone'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    final c = await _settings(tester, mic);
     expect(mic.started, [('', '')]);
     AppLevelMeter meter() => tester.widget(find.byType(AppLevelMeter).first);
     expect(meter().level, closeTo(0.5, 0.001));
     expect(meter().mark, isNull);
-    // The basic settings are few, the rest is folded.
-    for (final label in ['Automatic gain', 'Remove mouse and keyboard clicks', 'Low-frequency suppression']) {
-      expect(find.text(label, skipOffstage: false), findsOneWidget);
-    }
-    for (final label in ['MICROPHONE GAIN', 'Call sounds', 'Process the voice']) {
-      expect(find.text(label, skipOffstage: false), findsNothing);
-    }
-    await _unfold(tester);
-    expect(find.text('MICROPHONE GAIN', skipOffstage: false), findsOneWidget);
-    expect(find.byType(AppRackModule, skipOffstage: false), findsNWidgets(rackModules.length), reason: 'at hand');
+    expect(find.text('Automatic gain', skipOffstage: false), findsNothing, reason: 'moved to the extension');
 
     final store = c.read(settingsProvider.notifier)
       ..set(micGateSetting, true)
@@ -542,5 +514,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(mic.stopped, 1);
     expect(mic.listening, isFalse);
+  });
+
+  testWidgets('the page of the voice: New by default, a level, its tuning and the way to the old settings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = await _settings(tester, mic, version: VoiceVersion.fresh);
+    c.listen(micEffectsProvider, (_, _) {});
+    final store = c.read(settingsProvider.notifier);
+    expect(voiceVersionSetting.defaultValue, VoiceVersion.fresh);
+    expect((mic.voice!.noise, mic.voice!.even, mic.voice!.gain, mic.voice!.target), (18, 0.3, true, -25));
+    expect((mic.voice!.clicks, mic.voice!.declip, mic.voice!.silence), (true, true, false));
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('New'), lessThan(top('MICROPHONE LEVEL')));
+    expect(top('VOLUME OF THE VOICE'), lessThan(top('Noise removal')));
+    expect(find.text('Silence between words'), findsNothing);
+    expect(find.text('Restore as it was'), findsNothing);
+
+    // Without noise removal there is nothing to find clicks with.
+    await _press(tester, find.text('Off').first);
+    expect((mic.voice!.noise, mic.voice!.clicks), (0, false));
+    expect(find.text('Works together with noise removal.'), findsOneWidget);
+    await _press(tester, find.text('Automatic volume'));
+    expect(mic.voice!.gain, isFalse);
+    expect(tester.widget<AppSlider>(find.byType(AppSlider).last).onChanged, isNull);
+
+    // Every level keeps its own.
+    await _press(tester, find.text('Maximum'));
+    expect((mic.voice!.noise, mic.voice!.even, mic.voice!.silence, mic.voice!.gain), (40, 1, true, true));
+    expect(top('Silence between words'), greaterThan(top('Automatic volume')));
+    await _press(tester, find.text('Standard'));
+    expect(mic.voice!.noise, 0);
+    await _press(tester, find.text('Restore as it was'));
+    expect((mic.voice!.noise, mic.voice!.gain), (18, true));
+
+    await _press(tester, find.text('None'));
+    expect((mic.voice!.noise, mic.voice!.even, mic.voice!.gain, mic.voice!.declip), (0, 0, false, false));
+    expect(find.text('Noise removal'), findsNothing);
+    await _press(tester, find.text('Standard'));
+
+    // Trouble is said on the page.
+    mic.state = VoiceState.slow;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.textContaining('cannot keep up'), findsOneWidget);
+
+    await _press(tester, find.text('Legacy'));
+    expect(mic.voice, isNull);
+    expect(find.text('Noise removal'), findsNothing);
+    await _unfold(tester);
+    expect(find.text('Echo cancellation'), findsOneWidget);
+    for (final label in ['Automatic gain', 'Noise suppression', 'Remove mouse and keyboard clicks']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('MICROPHONE GAIN'), findsOneWidget);
+    expect(find.byType(AppRackModule), findsNWidgets(rackModules.length));
+    expect(find.text('Turn on Legacy'), findsNothing);
+    store.set(voiceVersionSetting, VoiceVersion.fresh);
+    await tester.pump();
+    await _press(tester, find.text('Turn on Legacy'));
+    expect(store.valueOf(voiceVersionSetting), VoiceVersion.legacy);
+
+    // Turned off, the extension shows nothing; the request to open it is used once.
+    c.read(extensionsProvider.notifier).enable(microphoneExtension, on: false);
+    await tester.pump();
+    expect(find.text('Automatic gain'), findsNothing);
+    expect(find.textContaining('Turn the extension on'), findsOneWidget);
+    await _press(tester, find.text('Notifications'));
+    await _press(tester, find.text('Extensions'));
+    expect(find.textContaining('Turn the extension on'), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('what the new processing has learned is remembered for every microphone', (tester) async {
+    final settings = MemorySettingsBackend();
+    ProviderContainer app() {
+      final c = ProviderContainer(
+        overrides: [microphoneProvider.overrideWithValue(mic), settingsBackendProvider.overrideWithValue(settings)],
+      );
+      return c..listen(voiceMemoryProvider, (_, _) {});
+    }
+
+    final c = app();
+    expect(mic.memory, isEmpty);
+    mic.memory = [1.23456789, -2];
+    await tester.pump(const Duration(seconds: 16));
+    c.read(settingsProvider.notifier).set(microphoneSetting, 'usb');
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(mic.memory, isEmpty, reason: 'another microphone');
+    mic.memory = [5];
+    c.dispose();
+    final again = app();
+    expect(mic.memory, [5]);
+    again.read(settingsProvider.notifier).set(microphoneSetting, '');
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(mic.memory, [1.23457, -2]);
+    again.dispose();
   });
 }

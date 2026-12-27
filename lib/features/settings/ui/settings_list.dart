@@ -21,11 +21,14 @@ List<Setting<Object>> visibleSettings(SettingsSection section) => [
 /// Settings of a section from the registry (those for fine tuning are folded) or
 /// a few chosen ones.
 class SettingsList extends ConsumerWidget {
-  const SettingsList(SettingsSection this.section, {super.key}) : only = const [];
-  const SettingsList.only(this.only, {super.key}) : section = null;
+  const SettingsList(SettingsSection this.section, {super.key}) : only = const [], enabled = true;
+  const SettingsList.only(this.only, {super.key, this.enabled = true}) : section = null;
 
   final SettingsSection? section;
   final List<Setting<Object>> only;
+
+  /// Whether the chosen ones can be changed now.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,7 +40,7 @@ class SettingsList extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final s in all)
-          if (chosen || s.advanced == advanced) _row(ref, l, s),
+          if (chosen || s.advanced == advanced) _row(ref, l, s, enabled: enabled),
       ],
     );
     return Column(
@@ -49,7 +52,7 @@ class SettingsList extends ConsumerWidget {
     );
   }
 
-  static Widget _row(WidgetRef ref, L10n l, Setting<Object> s) {
+  static Widget _row(WidgetRef ref, L10n l, Setting<Object> s, {required bool enabled}) {
     final store = ref.read(settingsProvider.notifier);
     return switch (s) {
       ToggleSetting() when identical(s, voiceRackSetting) => const VoiceRack(),
@@ -57,10 +60,10 @@ class SettingsList extends ConsumerWidget {
         value: store.valueOf(s),
         label: s.title(l),
         description: s.description?.call(l) ?? '',
-        onChanged: (v) => store.set(s, v),
+        onChanged: enabled ? (v) => store.set(s, v) : null,
       ),
       DeviceSetting() => _DeviceSelect(s),
-      RangeSetting() => _RangeRow(s),
+      RangeSetting() => _RangeRow(s, enabled: enabled),
       // Only in the voice rack.
       EqualizerSetting() => const SizedBox.shrink(),
       SoundSetting() => SoundRow(s),
@@ -113,9 +116,10 @@ class _AdvancedState extends State<_Advanced> {
 
 /// A slider: title, value and explanation.
 class _RangeRow extends ConsumerWidget {
-  const _RangeRow(this.setting);
+  const _RangeRow(this.setting, {required this.enabled});
 
   final RangeSetting setting;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -137,7 +141,7 @@ class _RangeRow extends ConsumerWidget {
             min: setting.min,
             max: setting.max,
             divisions: ((setting.max - setting.min) / setting.step).round(),
-            onChanged: (v) => ref.read(settingsProvider.notifier).set(setting, v),
+            onChanged: enabled ? (v) => ref.read(settingsProvider.notifier).set(setting, v) : null,
           ),
           if (setting.description?.call(l) case final note?) AppText.caption(note),
         ],

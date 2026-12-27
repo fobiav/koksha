@@ -7,6 +7,9 @@ import 'app_icon.dart';
 import 'app_rows.dart';
 import 'middle.dart';
 
+/// Width of the side menu.
+const appSideMenuWidth = 290.0;
+
 /// A menu sliding in from the left (the ☰ button). The rest of the window is
 /// dimmed, a press on it closes the menu.
 Future<T?> showAppSideMenu<T>(BuildContext context, {required WidgetBuilder builder}) => showGeneralDialog<T>(
@@ -19,7 +22,7 @@ Future<T?> showAppSideMenu<T>(BuildContext context, {required WidgetBuilder buil
     alignment: Alignment.centerLeft,
     child: Material(
       color: ctx.tokens.colors.surface,
-      child: SizedBox(width: 290, height: double.infinity, child: builder(ctx)),
+      child: SizedBox(width: appSideMenuWidth, height: double.infinity, child: builder(ctx)),
     ),
   ),
   transitionBuilder: (_, animation, _, child) => SlideTransition(

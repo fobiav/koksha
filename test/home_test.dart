@@ -130,9 +130,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(width(), 84);
 
-    await tester.drag(edge, const Offset(200, 0));
+    await tester.drag(edge, const Offset(250, 0));
     await tester.pumpAndSettle();
-    expect(width(), 284);
+    expect(width(), 334);
     expect(find.text('Anna'), findsOneWidget);
     expect(c.read(settingsBackendProvider).load()['layout.sidebar_folded'], '0');
   });
@@ -177,6 +177,11 @@ void main() {
     await tester.tap(find.byType(AppStatusButton));
     await tester.pumpAndSettle();
     expect(find.text('You get no notifications'), findsOneWidget);
+    final menu = find.ancestor(
+      of: find.text('You get no notifications'),
+      matching: find.byWidgetPredicate((w) => w is Material && w.elevation > 0),
+    );
+    expect(tester.getRect(menu).right, appSideMenuWidth - tester.getRect(menu).left, reason: 'inside the side menu');
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     await mouse.moveTo(tester.getCenter(find.text('Do not disturb')));

@@ -33,6 +33,24 @@ void micStereoClose({required String id}) =>
 void micSet({required MicOptions options}) =>
     RustLib.instance.api.crateApiMicMicSet(options: options);
 
+/// `None`: the voice is processed the old way, by [`mic_set`]. Takes effect at once.
+void micSetVoice({MicVoice? voice}) =>
+    RustLib.instance.api.crateApiMicMicSetVoice(voice: voice);
+
+MicVoiceState micVoiceState() =>
+    RustLib.instance.api.crateApiMicMicVoiceState();
+
+/// Why the networks have not started, for the journal.
+String? micVoiceProblem() => RustLib.instance.api.crateApiMicMicVoiceProblem();
+
+/// What the new processing has learned about the microphone: kept for the next talk.
+Float32List micVoiceMemory() =>
+    RustLib.instance.api.crateApiMicMicVoiceMemory();
+
+/// What was kept for the chosen microphone; empty: nothing.
+void micSetVoiceMemory({required List<double> memory}) =>
+    RustLib.instance.api.crateApiMicMicSetVoiceMemory(memory: memory);
+
 /// How much later the voice comes out with these settings, ms.
 double micDelay({required MicOptions options}) =>
     RustLib.instance.api.crateApiMicMicDelay(options: options);
@@ -434,4 +452,68 @@ class MicSpectrum {
           runtimeType == other.runtimeType &&
           before == other.before &&
           after == other.after;
+}
+
+/// The new processing of the voice.
+class MicVoice {
+  /// How much the noise is lowered at most, dB; 0: not at all.
+  final double noiseDb;
+
+  /// How much loud words are lowered, 0…1.
+  final double even;
+  final bool clicks;
+
+  /// Silence between words.
+  final bool silence;
+
+  /// Bring the voice to `target_db`.
+  final bool gain;
+  final double targetDb;
+
+  /// Draw the tops of the wave that the microphone has cut off.
+  final bool declip;
+
+  const MicVoice({
+    required this.noiseDb,
+    required this.even,
+    required this.clicks,
+    required this.silence,
+    required this.gain,
+    required this.targetDb,
+    required this.declip,
+  });
+
+  @override
+  int get hashCode =>
+      noiseDb.hashCode ^
+      even.hashCode ^
+      clicks.hashCode ^
+      silence.hashCode ^
+      gain.hashCode ^
+      targetDb.hashCode ^
+      declip.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MicVoice &&
+          runtimeType == other.runtimeType &&
+          noiseDb == other.noiseDb &&
+          even == other.even &&
+          clicks == other.clicks &&
+          silence == other.silence &&
+          gain == other.gain &&
+          targetDb == other.targetDb &&
+          declip == other.declip;
+}
+
+/// How the networks of the new processing are doing.
+enum MicVoiceState {
+  fine,
+
+  /// Have not started; see [`mic_voice_problem`].
+  broken,
+
+  /// Too much for this computer, so the noise stays.
+  slow,
 }

@@ -17,13 +17,13 @@ import 'accounts_panel.dart';
 import 'appearance_panel.dart';
 import 'connection_panel.dart';
 import 'hotkey_row.dart';
-import 'mic_test_panel.dart';
 import 'muted_panel.dart';
 import 'privacy_panel.dart';
 import 'profile_panel.dart';
 import 'settings_list.dart';
 import 'stickers_panel.dart';
 import 'storage_panel.dart';
+import 'voice_page.dart';
 
 /// The settings window: sections on the left, a page on the right. Pages with
 /// ordinary settings are built from the registry (nothing specific here except
@@ -52,14 +52,13 @@ class SettingsScreen extends ConsumerWidget {
     }
     final admin = ref.watch(myProfileProvider).value?.admin ?? false;
 
-    AppNavPage section(SettingsSection s, IconData icon, {Widget? above, Widget? below}) => AppNavPage(
+    AppNavPage section(SettingsSection s, IconData icon, {Widget? below}) => AppNavPage(
       id: s.name,
       icon: icon,
       label: s.label(l),
       builder: (_) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ?above,
           SettingsList(s),
           if (below != null) ...[const AppGap.m(), below],
         ],
@@ -117,7 +116,12 @@ class SettingsScreen extends ConsumerWidget {
           label: l.accountsTitle,
           builder: (_) => const AccountsPanel(),
         ),
-        section(SettingsSection.calls, AppIcons.mic, above: const MicTestPanel()),
+        AppNavPage(
+          id: SettingsSection.calls.name,
+          icon: AppIcons.mic,
+          label: SettingsSection.calls.label(l),
+          builder: (_) => const VoicePage(),
+        ),
         headed('video', AppIcons.screenShare, l.settingsVideo, [
           for (final s in [SettingsSection.camera, SettingsSection.stream]) (s.label(l), SettingsList(s)),
         ]),
