@@ -5841,4 +5841,12 @@ class L10nZh extends L10n {
 
   @override
   String get hotkeyWindow => '显示或隐藏窗口';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · 已保存';
+  }
+
+  @override
+  String get fileGone => '文件已不在该位置';
 }

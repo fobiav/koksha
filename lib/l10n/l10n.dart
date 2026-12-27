@@ -10802,6 +10802,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Show or hide the window'**
   String get hotkeyWindow;
+
+  /// No description provided for @fileSavedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · saved'**
+  String fileSavedSize(String size);
+
+  /// No description provided for @fileGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not there any more'**
+  String get fileGone;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

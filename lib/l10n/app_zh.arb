@@ -1780,5 +1780,7 @@
   "hotkeyStream": "开始或停止直播",
   "hotkeyStreamPicture": "直播画面",
   "hotkeyStreamSound": "直播声音",
-  "hotkeyWindow": "显示或隐藏窗口"
+  "hotkeyWindow": "显示或隐藏窗口",
+  "fileSavedSize": "{size} · 已保存",
+  "fileGone": "文件已不在该位置"
 }

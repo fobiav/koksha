@@ -6036,4 +6036,12 @@ class L10nRu extends L10n {
 
   @override
   String get hotkeyWindow => 'Показать или скрыть окно';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · сохранено';
+  }
+
+  @override
+  String get fileGone => 'Файла там больше нет';
 }

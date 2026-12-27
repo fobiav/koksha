@@ -11,6 +11,10 @@ import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/avatars.dart';
 import '../../../core/messaging/messaging.dart';
+import '../../../core/messaging/p2p.dart';
+import '../../../core/platform.dart';
+import '../../../core/storage/downloads.dart';
+import '../../../core/storage/saved_files.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
@@ -52,6 +56,7 @@ enum _Action {
   copySelected,
   copyImage,
   saveFile,
+  revealFile,
   makeSticker,
   addPack,
   copySticker,
@@ -105,6 +110,17 @@ class MessageTile extends ConsumerWidget {
     final closed = isClosed(item);
     // A disappearing one is neither saved nor copied.
     final keep = file != null && item.ttl == null;
+    // Where it lies on this computer, if it does.
+    final path = !isDesktop
+        ? null
+        : file != null
+        ? ref.read(savedFilesProvider.notifier).find(file.sha256)?.path
+        : item.p2P == null
+        ? null
+        : switch (ref.read(p2pTransferProvider(item.p2P!.id))) {
+            final tr? when tr.state == P2pState.ready || tr.state == P2pState.seeding => tr.path,
+            _ => null,
+          };
     final quote = selected?.eventId == item.id ? selected!.text : null;
     final choice = await showAppMenu<Object>(context, at, [
       if (sent && isMessage && _live) AppMenuItem(_Action.reply, l.msgReply, icon: AppIcons.reply),
@@ -124,6 +140,7 @@ class MessageTile extends ConsumerWidget {
         AppMenuItem(_Action.selectText, l.msgSelectText, icon: AppIcons.quote),
       if (keep && isImage(file)) AppMenuItem(_Action.copyImage, l.imageCopy, icon: AppIcons.image),
       if (keep) AppMenuItem(_Action.saveFile, l.fileSaveAs, icon: AppIcons.download),
+      if (path != null) AppMenuItem(_Action.revealFile, l.fileReveal, icon: AppIcons.folder),
       if (keep && isImage(file)) AppMenuItem(_Action.makeSticker, l.stickerMake, icon: AppIcons.sticker),
       if (_sticker case (_, final s)?)
         AppMenuItem(
@@ -187,6 +204,8 @@ class MessageTile extends ConsumerWidget {
           await copyAttachmentImage(context, ref, file!);
         case _Action.saveFile:
           await saveAttachment(context, ref, file!);
+        case _Action.revealFile:
+          await revealFile(path!);
         case _Action.makeSticker:
           final image = await cachedAttachment(ref, file!);
           final bytes = await image.readAsBytes();

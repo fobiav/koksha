@@ -1780,5 +1780,7 @@
   "hotkeyStream": "Yayını başlat veya bitir",
   "hotkeyStreamPicture": "Yayının görüntüsü",
   "hotkeyStreamSound": "Yayının sesi",
-  "hotkeyWindow": "Pencereyi göster veya gizle"
+  "hotkeyWindow": "Pencereyi göster veya gizle",
+  "fileSavedSize": "{size} · kaydedildi",
+  "fileGone": "Dosya artık orada değil"
 }

@@ -6038,4 +6038,12 @@ class L10nUk extends L10n {
 
   @override
   String get hotkeyWindow => 'Показати або сховати вікно';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · збережено';
+  }
+
+  @override
+  String get fileGone => 'Файлу там більше немає';
 }

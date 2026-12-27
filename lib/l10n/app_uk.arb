@@ -1780,5 +1780,7 @@
   "hotkeyStream": "Почати або закінчити трансляцію",
   "hotkeyStreamPicture": "Картинка трансляції",
   "hotkeyStreamSound": "Звук трансляції",
-  "hotkeyWindow": "Показати або сховати вікно"
+  "hotkeyWindow": "Показати або сховати вікно",
+  "fileSavedSize": "{size} · збережено",
+  "fileGone": "Файлу там більше немає"
 }

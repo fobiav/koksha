@@ -6078,4 +6078,12 @@ class L10nDe extends L10n {
 
   @override
   String get hotkeyWindow => 'Fenster zeigen oder verbergen';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · gespeichert';
+  }
+
+  @override
+  String get fileGone => 'Die Datei ist nicht mehr dort';
 }

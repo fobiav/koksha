@@ -6029,4 +6029,12 @@ class L10nTr extends L10n {
 
   @override
   String get hotkeyWindow => 'Pencereyi göster veya gizle';
+
+  @override
+  String fileSavedSize(String size) {
+    return '$size · kaydedildi';
+  }
+
+  @override
+  String get fileGone => 'Dosya artık orada değil';
 }

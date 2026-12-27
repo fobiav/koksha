@@ -1780,5 +1780,7 @@
   "hotkeyStream": "Démarrer ou arrêter la diffusion",
   "hotkeyStreamPicture": "Image de la diffusion",
   "hotkeyStreamSound": "Son de la diffusion",
-  "hotkeyWindow": "Afficher ou masquer la fenêtre"
+  "hotkeyWindow": "Afficher ou masquer la fenêtre",
+  "fileSavedSize": "{size} · enregistré",
+  "fileGone": "Le fichier n’est plus là"
 }
