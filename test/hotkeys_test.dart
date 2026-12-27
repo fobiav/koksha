@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/messaging/presence.dart';
 import 'package:koksha/core/settings/hotkey.dart';
 import 'package:koksha/core/settings/setting.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/sound/sounds.dart';
 import 'package:koksha/core/windows/windows.dart';
+import 'package:koksha/features/settings/ui/hotkey_row.dart';
 import 'package:koksha/features/settings/ui/settings_list.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +26,7 @@ const _me = 'me@example.org';
 const _bob = 'bob@example.org';
 final _bobs = screenBoard('$_bob|B');
 
-HotkeySetting _tool(DrawTool t) => drawHotkeySettings['hotkeys.draw.${t.name}']!;
+HotkeySetting _tool(DrawTool t) => hotkeySettings['hotkeys.draw.${t.name}']!;
 
 Hotkey _key(PhysicalKeyboardKey k, HotkeyMode mode, {bool ctrl = false}) =>
     Hotkey(key: k.usbHidUsage, label: 'x', ctrl: ctrl, mode: mode);
@@ -52,7 +54,7 @@ Future<(ProviderContainer, FakeOverlay)> _call(WidgetTester tester, {bool sharin
     Consumer(
       builder: (_, ref, _) {
         ref
-          ..watch(drawHotkeysProvider)
+          ..watch(hotkeysProvider)
           ..watch(activeCallProvider)
           ..watch(screenPenProvider);
         return AppTextField(controller: TextEditingController(), label: 'field');
@@ -118,7 +120,7 @@ void main() {
     c.read(drawTargetsProvider.notifier).offer(tester, _bobs);
     c.read(settingsProvider.notifier)
       ..set(_tool(DrawTool.arrow), _key(PhysicalKeyboardKey.keyA, HotkeyMode.toggle))
-      ..set(drawHotkeySettings['hotkeys.draw']!, _key(PhysicalKeyboardKey.keyD, HotkeyMode.toggle, ctrl: true));
+      ..set(hotkeySettings['hotkeys.draw']!, _key(PhysicalKeyboardKey.keyD, HotkeyMode.toggle, ctrl: true));
     await tester.tap(find.byType(EditableText));
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
@@ -146,9 +148,88 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('the microphone, the sound and the stream by keys above other programs', (tester) async {
+    final (c, overlay) = await _call(tester);
+    c.read(settingsProvider.notifier)
+      ..set(hotkeySettings['hotkeys.mic']!, _key(PhysicalKeyboardKey.f7, HotkeyMode.hold))
+      ..set(hotkeySettings['hotkeys.deafen']!, _key(PhysicalKeyboardKey.f8, HotkeyMode.toggle))
+      ..set(hotkeySettings['hotkeys.stream']!, _key(PhysicalKeyboardKey.f9, HotkeyMode.toggle));
+    Future<void> hold(PhysicalKeyboardKey? k) async {
+      overlay.held.clear();
+      if (k != null) overlay.held.add(k.usbHidUsage);
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+
+    SelfAudio now() => c.read(selfAudioProvider);
+    c.read(selfAudioProvider.notifier).toggleMic();
+    expect(now().mic, isFalse);
+    await hold(PhysicalKeyboardKey.f7);
+    expect(now().mic, isTrue);
+    // Held longer: nothing changes.
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(now().mic, isTrue);
+    await hold(null);
+    expect(now().mic, isFalse);
+
+    await hold(PhysicalKeyboardKey.f8);
+    await hold(null);
+    expect(now().deafened, isTrue);
+    await hold(PhysicalKeyboardKey.f8);
+    await hold(null);
+    expect(now().deafened, isFalse);
+
+    await hold(PhysicalKeyboardKey.f9);
+    await hold(null);
+    expect(c.read(screenPickRequestProvider), 1);
+    unawaited(c.read(activeCallProvider.notifier).leave());
+    await tester.pump(const Duration(seconds: 1));
+    // Without a call the stream has nothing to begin.
+    await hold(PhysicalKeyboardKey.f9);
+    expect(c.read(screenPickRequestProvider), 1);
+  });
+
+  testWidgets('"Do not disturb" by a key, also without a call', (tester) async {
+    final client = FakeClient();
+    final c = await pumpWithClient(
+      tester,
+      client,
+      Consumer(
+        builder: (_, ref, _) {
+          ref.watch(hotkeysProvider);
+          return const SizedBox();
+        },
+      ),
+      overrides: [screenOverlayProvider.overrideWithValue(FakeOverlay())],
+    );
+    final before = c.read(privacyProvider)!.status;
+    c
+        .read(settingsProvider.notifier)
+        .set(hotkeySettings['hotkeys.quiet']!, _key(PhysicalKeyboardKey.f6, HotkeyMode.toggle));
+    await tester.sendKeyEvent(LogicalKeyboardKey.f6);
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(c.read(privacyProvider)!.status, UserStatus.dnd);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f6);
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(c.read(privacyProvider)!.status, before);
+    c.read(settingsProvider.notifier).set(hotkeySettings['hotkeys.quiet']!, const Hotkey());
+    await tester.pump(const Duration(milliseconds: 40));
+  });
+
+  testWidgets('settings: groups of keys are folded', (tester) async {
+    await pumpWithClient(tester, FakeClient(), const SingleChildScrollView(child: HotkeysPanel()));
+    expect(find.text('Microphone and headphones'), findsOneWidget);
+    expect(find.text('Whiteboard'), findsNothing);
+    await tester.tap(find.text('Drawing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Whiteboard'), findsOneWidget);
+    await tester.tap(find.text('Voice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Microphone and headphones'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('settings: a key is assigned by pressing it and taken from another action', (tester) async {
-    final draw = drawHotkeySettings['hotkeys.draw']!;
-    final board = drawHotkeySettings['hotkeys.board']!;
+    final draw = hotkeySettings['hotkeys.draw']!;
+    final board = hotkeySettings['hotkeys.board']!;
     final c = await pumpWithClient(tester, FakeClient(), SettingsList.only([draw, board]));
     final store = c.read(settingsProvider.notifier);
     Future<void> assign(int row) async {

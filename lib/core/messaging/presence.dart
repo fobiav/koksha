@@ -132,6 +132,20 @@ class PrivacyController extends Notifier<PrivacySettings?> {
     receipts: p.receipts,
   );
 
+  /// "Do not disturb", or back to the status it was turned on from.
+  Future<void> toggleQuiet() async {
+    final p = state;
+    if (p == null) return;
+    final quiet = p.status == UserStatus.dnd;
+    final next = quiet ? _beforeQuiet : UserStatus.dnd;
+    if (!quiet) _beforeQuiet = p.status;
+    await save(
+      PrivacySettings(status: next, showOnline: p.showOnline, showOnlineAllow: p.showOnlineAllow, receipts: p.receipts),
+    );
+  }
+
+  UserStatus _beforeQuiet = UserStatus.online;
+
   /// Save; an error goes to the caller (to be shown to the person).
   Future<void> save(PrivacySettings next) async {
     final c = ref.read(clientProvider);

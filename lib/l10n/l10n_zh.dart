@@ -5071,10 +5071,11 @@ class L10nZh extends L10n {
   String get settingsSectionHotkeys => '快捷键';
 
   @override
-  String get hotkeysNote => '在通话中且 Koksha 窗口处于活动状态时有效。输入文字时，单独的字母或数字键不起作用。';
+  String get hotkeysNote => '输入文字时，单独的字母或数字不起作用。';
 
   @override
-  String get hotkeysShareNote => '共享屏幕时，带 Ctrl 或 Alt 的组合键以及 F1–F12 在其他程序上方也有效。';
+  String get hotkeysShareNote =>
+      '带 Ctrl 或 Alt 的组合键以及 F1–F12 在其他程序上方也有效：通话中的语音和直播，共享屏幕时的绘图，系统类始终有效。';
 
   @override
   String get hotkeyNone => '未设置';
@@ -5092,7 +5093,8 @@ class L10nZh extends L10n {
   String get hotkeyToggle => '开关切换';
 
   @override
-  String get hotkeysModeNote => '按键可以在按住时生效，也可以按一下开启工具，再按一下恢复之前的状态。';
+  String get hotkeysModeNote =>
+      '按键可以在按住时生效，也可以作为开关。按住麦克风键时状态相反：关闭的麦克风会开启，直到松开。';
 
   @override
   String get stickerSend => '发送';
@@ -5797,4 +5799,46 @@ class L10nZh extends L10n {
 
   @override
   String get msgEarlier => '之前的消息';
+
+  @override
+  String get settingsSectionStream => '直播';
+
+  @override
+  String get settingsVideo => '摄像头与直播';
+
+  @override
+  String get settingsPersonal => '个性化';
+
+  @override
+  String get settingsGeneral => '常规';
+
+  @override
+  String get settingsProtection => '安全与隐私';
+
+  @override
+  String get hotkeysVoice => '语音';
+
+  @override
+  String get hotkeysDrawing => '绘图';
+
+  @override
+  String get hotkeysSystem => '系统与通知';
+
+  @override
+  String get hotkeyMic => '麦克风';
+
+  @override
+  String get hotkeyDeafen => '麦克风和耳机';
+
+  @override
+  String get hotkeyStream => '开始或停止直播';
+
+  @override
+  String get hotkeyStreamPicture => '直播画面';
+
+  @override
+  String get hotkeyStreamSound => '直播声音';
+
+  @override
+  String get hotkeyWindow => '显示或隐藏窗口';
 }

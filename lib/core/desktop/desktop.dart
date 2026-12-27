@@ -111,6 +111,9 @@ class DesktopShell {
 
   void hide() => _window?.hide();
 
+  /// Hide the window I am in, otherwise bring it to the front.
+  void toggle() => _window?.isFocused == true ? hide() : show();
+
   /// Unread count and the microphone in a call on the taskbar button (`badge` is a
   /// PNG picture, `null` removes it) and in the tray hint.
   void setUnread(int count, Uint8List? badge) {

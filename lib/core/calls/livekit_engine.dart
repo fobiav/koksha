@@ -24,6 +24,7 @@ import 'direct/direct_streams.dart';
 import 'direct/rtc_peer.dart';
 import 'own_screen.dart';
 import 'phone_call.dart';
+import 'source_size.dart';
 import 'stereo_voice.dart';
 import 'voice_place.dart';
 
@@ -865,16 +866,13 @@ class LiveKitEngine implements CallEngine {
   /// See [setScreenControlled].
   ScreenTuning? _controlled;
 
-  /// Since the size was changed for the controller: for a moment the numbers are about the old one.
+  /// Since the size was changed for the controller or by the window itself: for a moment the numbers
+  /// are about the old one.
   final _tuned = Stopwatch();
 
   @override
   Future<void> setScreenControlled(ScreenTuning? tuning) {
-    if (tuning?.size != _controlled?.size) {
-      _tuned
-        ..reset()
-        ..start();
-    }
+    if (tuning?.size != _controlled?.size) _restartTuned();
     // The limit was found for the other speed.
     if (tuning?.kbps != _controlled?.kbps) _screenLimit = null;
     _controlled = tuning;
@@ -888,6 +886,10 @@ class LiveKitEngine implements CallEngine {
       await _fitScreen(screen);
     });
   }
+
+  void _restartTuned() => _tuned
+    ..reset()
+    ..start();
 
   void _markScreen(rtc.MediaStreamTrack track) {
     if (!isWindows) return;
@@ -969,7 +971,32 @@ class LiveKitEngine implements CallEngine {
     _shared = (source, options);
     if (!_cursorShown) await _applyCursor();
     _shareDirect();
+    _watchSize(source);
   });
+
+  SourceSize? _size;
+
+  void _watchSize(ScreenSource source) {
+    _size?.stop();
+    _size = !source.window ? null : SourceSize(() => _sizeOf(source), _onSize);
+  }
+
+  static Size? _sizeOf(ScreenSource source) => switch (bridge.sourceSize(sourceId: source.id, window: source.window)) {
+    final s? => Size(s.width.toDouble(), s.height.toDouble()),
+    null => null,
+  };
+
+  /// The shared window has another size: the scale follows before the first big frame is compressed.
+  void _onSize(Size size) {
+    final q = _shared?.$2.quality, screen = _ownScreen;
+    if (q == null || screen == null || screen.mediaStreamTrack is CardScreen) return;
+    final scale = _scaleOf(size, q);
+    if ((scale - _screenScale).abs() < 0.02 * _screenScale) return;
+    _restartTuned();
+    _screenScale = scale;
+    _shareDirect();
+    unawaited(_fitScreen(screen));
+  }
 
   @override
   Future<bool> askScreen() => rtc.Helper.requestCapturePermission();
@@ -1141,8 +1168,8 @@ class LiveKitEngine implements CallEngine {
     );
     // The capture gives the screen in its native size; scale it down to the
     // chosen one.
-    final area = switch (bridge.sourceSize(sourceId: source.id, window: source.window)) {
-      final s? => Size(s.width.toDouble(), s.height.toDouble()),
+    final area = switch (_sizeOf(source)) {
+      final s? => s,
       // A phone can be turned at any moment: its longer side is the width.
       null when isAndroid => switch (PlatformDispatcher.instance.displays.firstOrNull?.size) {
         final s? => Size(s.longestSide, s.shortestSide),
@@ -1361,6 +1388,8 @@ class LiveKitEngine implements CallEngine {
     final own = [_idleScreen, _bare];
     _idleScreen = _bare = null;
     _shared = null;
+    _size?.stop();
+    _size = null;
     _cursorShown = true;
     _controlled = null;
     for (final track in own) {

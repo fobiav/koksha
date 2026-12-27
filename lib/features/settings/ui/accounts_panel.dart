@@ -5,9 +5,11 @@ import '../../../core/accounts/accounts.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../calls/ui/leave_guard.dart';
+import '../../security/ui/delete_account.dart';
 import 'settings_screen.dart' show confirmLogout;
 
-/// The "Accounts" settings section: list, switching, logging out, adding.
+/// The "Accounts" settings section: list, switching, logging out, adding,
+/// deleting the current one.
 class AccountsPanel extends ConsumerWidget {
   const AccountsPanel({super.key});
 
@@ -60,6 +62,19 @@ class AccountsPanel extends ConsumerWidget {
             ),
           ],
         ),
+        if (ref.watch(currentSessionProvider) case final me?) ...[
+          const AppGap.l(),
+          AppSettingRow(
+            title: l.accountDelete,
+            // There may be several of them in the list above.
+            description: '${me.address}\n${l.accountDeleteHint}',
+            control: AppButton(
+              label: l.accountDelete,
+              variant: AppButtonVariant.danger,
+              onPressed: () => showDeleteAccountDialog(context, ref),
+            ),
+          ),
+        ],
       ],
     );
   }

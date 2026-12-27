@@ -5276,11 +5276,11 @@ class L10nFr extends L10n {
 
   @override
   String get hotkeysNote =>
-      'Fonctionnent pendant un appel, quand la fenêtre Koksha est active. Une lettre ou un chiffre seul est ignoré pendant la saisie.';
+      'Une simple lettre ou un chiffre ne fonctionne pas pendant la saisie.';
 
   @override
   String get hotkeysShareNote =>
-      'Pendant le partage d\'écran, les combinaisons avec Ctrl ou Alt et F1–F12 fonctionnent aussi par-dessus les autres programmes.';
+      'Les combinaisons avec Ctrl ou Alt et les touches F1–F12 fonctionnent aussi par-dessus les autres programmes : voix et diffusion pendant un appel, dessin pendant le partage de l’écran, celles du système toujours.';
 
   @override
   String get hotkeyNone => 'Non défini';
@@ -5299,7 +5299,7 @@ class L10nFr extends L10n {
 
   @override
   String get hotkeysModeNote =>
-      'Une touche agit tant que vous la maintenez, ou bien un appui active l\'outil et le suivant rétablit ce qu\'il y avait avant.';
+      'Une touche agit tant que vous la maintenez ou sert d’interrupteur. Tant que la touche du micro est maintenue, il fonctionne à l’inverse : coupé, il est actif jusqu’à ce que vous relâchiez.';
 
   @override
   String get stickerSend => 'Envoyer';
@@ -6045,4 +6045,46 @@ class L10nFr extends L10n {
 
   @override
   String get msgEarlier => 'Message précédent';
+
+  @override
+  String get settingsSectionStream => 'Diffusion';
+
+  @override
+  String get settingsVideo => 'Caméra et diffusion';
+
+  @override
+  String get settingsPersonal => 'Personnalisation';
+
+  @override
+  String get settingsGeneral => 'Général';
+
+  @override
+  String get settingsProtection => 'Sécurité et confidentialité';
+
+  @override
+  String get hotkeysVoice => 'Voix';
+
+  @override
+  String get hotkeysDrawing => 'Dessin';
+
+  @override
+  String get hotkeysSystem => 'Système et notifications';
+
+  @override
+  String get hotkeyMic => 'Micro';
+
+  @override
+  String get hotkeyDeafen => 'Micro et casque';
+
+  @override
+  String get hotkeyStream => 'Démarrer ou arrêter la diffusion';
+
+  @override
+  String get hotkeyStreamPicture => 'Image de la diffusion';
+
+  @override
+  String get hotkeyStreamSound => 'Son de la diffusion';
+
+  @override
+  String get hotkeyWindow => 'Afficher ou masquer la fenêtre';
 }

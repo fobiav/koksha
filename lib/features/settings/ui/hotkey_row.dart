@@ -22,6 +22,46 @@ class HotkeysNote extends StatelessWidget {
   }
 }
 
+/// Hotkeys by groups, each folded under its title.
+class HotkeysPanel extends StatefulWidget {
+  const HotkeysPanel({super.key});
+
+  @override
+  State<HotkeysPanel> createState() => _HotkeysPanelState();
+}
+
+class _HotkeysPanelState extends State<HotkeysPanel> {
+  final _open = {HotkeyGroup.voice};
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const HotkeysNote(),
+        const AppGap.s(),
+        for (final g in HotkeyGroup.values)
+          AppFold(
+            title: switch (g) {
+              HotkeyGroup.voice => l.hotkeysVoice,
+              HotkeyGroup.stream => l.settingsSectionStream,
+              HotkeyGroup.drawing => l.hotkeysDrawing,
+              HotkeyGroup.system => l.hotkeysSystem,
+            },
+            open: _open.contains(g),
+            onToggle: () => setState(() => _open.remove(g) || _open.add(g)),
+            children: [
+              if (_open.contains(g))
+                for (final s in hotkeySettings.values)
+                  if (s.action.group == g && s.isVisible) HotkeyRow(s, key: ValueKey(s.key)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 /// A hotkey: press the button and then the key; how it works; remove.
 class HotkeyRow extends ConsumerStatefulWidget {
   const HotkeyRow(this.setting, {super.key});
@@ -82,7 +122,7 @@ class _HotkeyRowState extends ConsumerState<HotkeyRow> {
   void _assign(Hotkey k) {
     final store = ref.read(settingsProvider.notifier);
     // One combination does one thing.
-    for (final s in drawHotkeySettings.values) {
+    for (final s in hotkeySettings.values) {
       final other = store.valueOf(s);
       if (s != widget.setting && other.sameKeys(k)) store.set(s, Hotkey(mode: other.mode));
     }

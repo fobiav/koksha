@@ -9384,13 +9384,13 @@ abstract class L10n {
   /// No description provided for @hotkeysNote.
   ///
   /// In en, this message translates to:
-  /// **'Work during a call, while the Koksha window is active. A plain letter or digit is ignored while you are typing.'**
+  /// **'A plain letter or digit does not work while you type.'**
   String get hotkeysNote;
 
   /// No description provided for @hotkeysShareNote.
   ///
   /// In en, this message translates to:
-  /// **'While you share your screen, combinations with Ctrl or Alt and F1–F12 also work above other programs.'**
+  /// **'Combinations with Ctrl or Alt and F1–F12 also work above other programs: voice and stream during a call, drawing while you share your screen, the system ones always.'**
   String get hotkeysShareNote;
 
   /// No description provided for @hotkeyNone.
@@ -9426,7 +9426,7 @@ abstract class L10n {
   /// No description provided for @hotkeysModeNote.
   ///
   /// In en, this message translates to:
-  /// **'Each key either works while you hold it, or a press turns the tool on and the next one brings back what was before.'**
+  /// **'A key either works while you hold it or switches. While the microphone key is held, the microphone is the other way round: one that is off works until you let go.'**
   String get hotkeysModeNote;
 
   /// No description provided for @stickerSend.
@@ -10718,6 +10718,90 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Earlier message'**
   String get msgEarlier;
+
+  /// No description provided for @settingsSectionStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream'**
+  String get settingsSectionStream;
+
+  /// No description provided for @settingsVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera and stream'**
+  String get settingsVideo;
+
+  /// No description provided for @settingsPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalisation'**
+  String get settingsPersonal;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Security and privacy'**
+  String get settingsProtection;
+
+  /// No description provided for @hotkeysVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get hotkeysVoice;
+
+  /// No description provided for @hotkeysDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing'**
+  String get hotkeysDrawing;
+
+  /// No description provided for @hotkeysSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System and notifications'**
+  String get hotkeysSystem;
+
+  /// No description provided for @hotkeyMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get hotkeyMic;
+
+  /// No description provided for @hotkeyDeafen.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone and headphones'**
+  String get hotkeyDeafen;
+
+  /// No description provided for @hotkeyStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Start or stop the stream'**
+  String get hotkeyStream;
+
+  /// No description provided for @hotkeyStreamPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture of the stream'**
+  String get hotkeyStreamPicture;
+
+  /// No description provided for @hotkeyStreamSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound of the stream'**
+  String get hotkeyStreamSound;
+
+  /// No description provided for @hotkeyWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide the window'**
+  String get hotkeyWindow;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

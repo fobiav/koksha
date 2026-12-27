@@ -20,6 +20,8 @@ enum SettingsSection {
   notifications,
   sounds,
   calls,
+  camera,
+  stream,
   hotkeys,
   desktop,
   storage,
@@ -30,6 +32,8 @@ enum SettingsSection {
     SettingsSection.notifications => l.settingsSectionNotifications,
     SettingsSection.sounds => l.settingsSectionSounds,
     SettingsSection.calls => l.settingsSectionCalls,
+    SettingsSection.camera => l.settingCamera,
+    SettingsSection.stream => l.settingsSectionStream,
     SettingsSection.hotkeys => l.settingsSectionHotkeys,
     SettingsSection.desktop => l.settingsSectionDesktop,
     SettingsSection.storage => l.settingsSectionStorage,
@@ -208,22 +212,62 @@ class SoundSetting extends Setting<SoundChoice> {
   SoundChoice? decode(String raw) => SoundChoice.decode(raw);
 }
 
+/// Groups of hotkeys in settings, in display order.
+enum HotkeyGroup { voice, stream, drawing, system }
+
 /// What a hotkey does.
 sealed class HotkeyAction {
-  const HotkeyAction();
+  const HotkeyAction(this.group);
+
+  final HotkeyGroup group;
+}
+
+/// My microphone. Held, it is the other way round until released: a microphone
+/// that is off works while the key is held.
+class MicrophoneKey extends HotkeyAction {
+  const MicrophoneKey() : super(HotkeyGroup.voice);
+}
+
+/// The microphone and the sound of the call together.
+class DeafenKey extends HotkeyAction {
+  const DeafenKey() : super(HotkeyGroup.voice);
+}
+
+/// Begin or end my stream.
+class StreamKey extends HotkeyAction {
+  const StreamKey() : super(HotkeyGroup.stream);
+}
+
+/// The picture or the sound of my stream.
+class StreamPictureKey extends HotkeyAction {
+  const StreamPictureKey() : super(HotkeyGroup.stream);
+}
+
+class StreamSoundKey extends HotkeyAction {
+  const StreamSoundKey() : super(HotkeyGroup.stream);
+}
+
+/// The status "Do not disturb": no notifications.
+class QuietKey extends HotkeyAction {
+  const QuietKey() : super(HotkeyGroup.system);
+}
+
+/// Show or hide the window of the app.
+class WindowKey extends HotkeyAction {
+  const WindowKey() : super(HotkeyGroup.system);
 }
 
 /// Drawing on what is in front of me: a stream, the whiteboard, my own screen.
 class DrawModeKey extends HotkeyAction {
-  const DrawModeKey();
+  const DrawModeKey() : super(HotkeyGroup.drawing);
 }
 
 class DrawBoardKey extends HotkeyAction {
-  const DrawBoardKey();
+  const DrawBoardKey() : super(HotkeyGroup.drawing);
 }
 
 class DrawToolKey extends HotkeyAction {
-  const DrawToolKey(this.tool);
+  const DrawToolKey(this.tool) : super(HotkeyGroup.drawing);
 
   final DrawTool tool;
 }
@@ -235,10 +279,11 @@ class HotkeySetting extends Setting<Hotkey> {
 
   final HotkeyAction action;
 
-  /// Text is typed after a click, a held key would get in the way.
   bool get holdable => switch (action) {
-    DrawToolKey(tool: DrawTool.text) => false,
-    _ => true,
+    // Text is typed after a click, a held key would get in the way.
+    DrawToolKey(:final tool) => tool != DrawTool.text,
+    DrawModeKey() || DrawBoardKey() || MicrophoneKey() => true,
+    _ => false,
   };
 
   @override

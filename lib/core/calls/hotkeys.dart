@@ -1,10 +1,9 @@
-// Hotkeys of drawing: the drawing mode, the whiteboard and every tool. The keys
-// are chosen in settings ([drawHotkeySettings]); each works while held or as a
-// switch.
+// Hotkeys: the microphone, the stream, drawing, notifications. The keys are
+// chosen in settings ([hotkeySettings]); some work while held or as a switch.
 //
-// In the app the keys come from the system events. While I share my screen, the
-// keys that type nothing are also asked from the core, so they work above other
-// programs.
+// In the app the keys come from the system events. Those that type nothing are
+// also asked from the core, so they work above other programs: the voice and the
+// stream during a call, drawing while I share my screen, the rest always.
 
 import 'dart:async';
 
@@ -14,6 +13,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show DrawTool;
+import '../desktop/desktop.dart';
+import '../log.dart';
+import '../messaging/presence.dart';
 import '../settings/hotkey.dart';
 import '../settings/setting.dart';
 import '../settings/settings_registry.dart';
@@ -49,21 +51,32 @@ class HotkeyRecording extends Notifier<bool> {
 
 final hotkeyRecordingProvider = NotifierProvider<HotkeyRecording, bool>(HotkeyRecording.new);
 
-class DrawHotkeys {
-  DrawHotkeys(this._ref) {
+/// A key asks to choose what to share: the window for it is shown by `AppShell`.
+class ScreenPickRequest extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void ask() => state++;
+}
+
+final screenPickRequestProvider = NotifierProvider<ScreenPickRequest, int>(ScreenPickRequest.new);
+
+class AppHotkeys {
+  AppHotkeys(this._ref) {
     HardwareKeyboard.instance.addHandler(_onKey);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     _life = AppLifecycleListener(onInactive: _onInactive);
-    _ref.listen(activeCallProvider.select((c) => c?.screenOn ?? false), (_, sharing) => _watch(sharing));
-    _ref.listen(activeCallProvider.select((c) => c == null), (_, none) {
-      if (none) _forget();
+    _ref.listen(activeCallProvider.select((c) => (c != null, c?.screenOn ?? false)), (_, now) {
+      if (!now.$1) _forget();
+      _watch();
     });
+    _ref.listen(settingsProvider, (_, _) => _watch(), fireImmediately: true);
   }
 
   final Ref _ref;
   late final AppLifecycleListener _life;
 
-  /// How often the core is asked about the keys while I share my screen.
+  /// How often the core is asked about the keys.
   static const _poll = Duration(milliseconds: 30);
 
   /// Pressed now → how to return everything (`null` for a switch).
@@ -74,6 +87,9 @@ class DrawHotkeys {
   DrawTool? _switched;
 
   Timer? _timer;
+
+  /// The keys the core is asked about.
+  Map<HotkeySetting, Hotkey> _asked = const {};
   final _pointers = <int>{};
   final _waiting = <VoidCallback>[];
 
@@ -88,8 +104,9 @@ class DrawHotkeys {
     _timer?.cancel();
   }
 
+  /// The call is over: there is nothing to draw on.
   void _forget() {
-    _down.clear();
+    _down.removeWhere((s, _) => s.action.group == HotkeyGroup.drawing);
     _waiting.clear();
     _back = null;
     _switched = null;
@@ -106,26 +123,42 @@ class DrawHotkeys {
 
   bool _onKey(KeyEvent e) {
     if (e is KeyDownEvent) {
-      if (_ref.read(activeCallProvider) == null) return false;
       final pressed = Hotkey.of(e, HotkeyMode.toggle);
-      for (final s in drawHotkeySettings.values) {
+      for (final s in hotkeySettings.values) {
         final k = _valueOf(s);
-        if (k.sameKeys(pressed) && (k.silent || !_typing)) _press(s, k);
+        if (k.sameKeys(pressed) && _works(s) && (k.silent || !_typing)) _press(s, k);
       }
     } else if (e is KeyUpEvent) {
-      _release((k) => k.key == e.physicalKey.usbHidUsage);
+      _release((_, k) => k.key == e.physicalKey.usbHidUsage);
     }
     return false;
   }
 
   /// Another window took the keyboard: the key will be released there.
-  void _onInactive() => _release((k) => _timer == null || !k.silent);
+  void _onInactive() => _release((s, _) => !_asked.containsKey(s));
 
-  void _watch(bool sharing) {
-    _timer?.cancel();
-    _timer = null;
-    if (sharing && _ref.read(screenOverlayProvider).supported) {
-      _timer = Timer.periodic(_poll, (_) => _ask());
+  /// Whether the action has a meaning now; [above]: from another program.
+  bool _works(HotkeySetting s, {bool above = false}) {
+    final call = _ref.read(activeCallProvider);
+    return switch (s.action.group) {
+      HotkeyGroup.voice => call != null || !above,
+      HotkeyGroup.stream => call != null,
+      HotkeyGroup.drawing => call != null && (!above || call.screenOn),
+      HotkeyGroup.system => true,
+    };
+  }
+
+  void _watch() {
+    _asked = {
+      if (_ref.read(screenOverlayProvider).supported)
+        for (final s in hotkeySettings.values)
+          if (_valueOf(s) case final k when k.assigned && k.silent && _works(s, above: true)) s: k,
+    };
+    if (_asked.isEmpty) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(_poll, (_) => _ask());
     }
   }
 
@@ -134,11 +167,7 @@ class DrawHotkeys {
   static const _alt = [0x000700E2, 0x000700E6];
 
   void _ask() {
-    final keys = {
-      for (final s in drawHotkeySettings.values)
-        if (_valueOf(s) case final k when k.assigned && k.silent) s: k,
-    };
-    if (keys.isEmpty) return;
+    final keys = {..._asked};
     final codes = [..._ctrl, ..._shift, ..._alt, for (final k in keys.values) k.key!];
     final down = _ref.read(screenOverlayProvider).keysDown(codes);
     bool any(List<int> of) => of.any((c) => down[codes.indexOf(c)]);
@@ -146,7 +175,7 @@ class DrawHotkeys {
     for (final MapEntry(key: s, value: k) in keys.entries) {
       final held = down[codes.indexOf(k.key!)];
       if (!held) {
-        _release((x) => x.key == k.key);
+        _release((_, x) => x.key == k.key);
         continue;
       }
       bool same(List<int> own, bool wanted, bool now) => own.contains(k.key) || wanted == now;
@@ -163,13 +192,13 @@ class DrawHotkeys {
     if (!hold) _switch(s);
   }
 
-  void _release(bool Function(Hotkey) which) {
+  void _release(bool Function(HotkeySetting, Hotkey) which) {
     for (final MapEntry(key: s, value: (k, undo)) in _down.entries.toList()) {
-      if (!which(k)) continue;
+      if (!which(s, k)) continue;
       _down.remove(s);
       if (undo == null) continue;
       // A line in progress is finished first.
-      _pointers.isEmpty ? undo() : _waiting.add(undo);
+      _pointers.isEmpty || s.action.group != HotkeyGroup.drawing ? undo() : _waiting.add(undo);
     }
   }
 
@@ -235,8 +264,26 @@ class DrawHotkeys {
           if (_state.brush.tool == tool) _draw.setTool(before);
           if (!wasOn) stop();
         };
+      case MicrophoneKey():
+        final audio = _ref.read(selfAudioProvider.notifier);
+        final before = _ref.read(selfAudioProvider).mic;
+        audio.toggleMic();
+        return () {
+          // Switched otherwise meanwhile: that stays.
+          if (_ref.read(selfAudioProvider).mic != before) audio.toggleMic();
+        };
+      case DeafenKey() || StreamKey() || StreamPictureKey() || StreamSoundKey() || QuietKey() || WindowKey():
+        _switch(s);
+        return null;
     }
   }
+
+  ActiveCallController get _call => _ref.read(activeCallProvider.notifier);
+
+  /// What a stream lacks from the start cannot be turned on.
+  bool _both(ActiveCall? call) => (call?.sharing ?? false) && _call.sharedMode == ScreenMode.both;
+
+  void _do(Future<void> work) => work.catchError((Object e) => appLog.add('Hotkeys', 'failed: $e'));
 
   void _switch(HotkeySetting s) {
     switch (s.action) {
@@ -261,9 +308,30 @@ class DrawHotkeys {
         // where to return.
         if (_switched == null || _back == null) _back = back;
         _switched = tool;
+      case MicrophoneKey():
+        _ref.read(selfAudioProvider.notifier).toggleMic();
+      case DeafenKey():
+        _ref.read(selfAudioProvider.notifier).toggleDeafen();
+      case StreamKey():
+        if (_ref.read(activeCallProvider)?.sharing ?? false) {
+          _do(_call.stopScreenShare());
+        } else {
+          _ref.read(desktopShellProvider)?.show();
+          _ref.read(screenPickRequestProvider.notifier).ask();
+        }
+      case StreamPictureKey():
+        final call = _ref.read(activeCallProvider);
+        if (_both(call)) _do(_call.setScreenPart(video: !call!.screenOn));
+      case StreamSoundKey():
+        final call = _ref.read(activeCallProvider);
+        if (_both(call)) _do(_call.setScreenPart(sound: !call!.screenSound));
+      case QuietKey():
+        _do(_ref.read(privacyProvider.notifier).toggleQuiet());
+      case WindowKey():
+        _ref.read(desktopShellProvider)?.toggle();
     }
   }
 }
 
 /// Lives as long as the app runs.
-final drawHotkeysProvider = Provider<void>((ref) => ref.onDispose(DrawHotkeys(ref).dispose));
+final hotkeysProvider = Provider<void>((ref) => ref.onDispose(AppHotkeys(ref).dispose));

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/settings/setting.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/update/update.dart';
 import 'package:koksha/features/settings/ui/settings_screen.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
@@ -8,6 +10,15 @@ import 'package:koksha/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
+
+class _NoUpdater extends Updater {
+  const _NoUpdater();
+
+  @override
+  bool get supported => false;
+  @override
+  String get version => '1.0.0';
+}
 
 void main() {
   testWidgets('settings: sections on the left, the page on the right', (tester) async {
@@ -25,7 +36,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.valueOf(notificationsSetting), isFalse);
 
-    await tester.tap(find.text('Appearance'));
+    await tester.tap(find.text('Personalisation'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
@@ -46,6 +57,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(customThemeProvider).isEmpty, isTrue);
     expect(store.valueOf(themeSetting), AppThemeId.dark);
+  });
+
+  testWidgets('settings: sections of one kind share a page', (tester) async {
+    await pumpWithClient(
+      tester,
+      FakeClient(),
+      const SettingsScreen(),
+      session: fakeSession,
+      overrides: [updaterProvider.overrideWithValue(const _NoUpdater())],
+    );
+    Future<void> open(String text) async {
+      await tester.tap(find.text(text).first);
+      await tester.pumpAndSettle();
+    }
+
+    await open('Voice and microphone');
+    expect(find.text('MICROPHONE'), findsOneWidget);
+    expect(find.text('CAMERA'), findsNothing);
+    await open('Camera and stream');
+    expect(find.text('CAMERA'), findsOneWidget);
+    expect(find.text('Direct streams'), findsOneWidget);
+    await open('Personalisation');
+    expect(find.text('ACCENT COLOUR'), findsOneWidget);
+    await open('Sounds');
+    expect(find.text('ACCENT COLOUR'), findsNothing);
+    await open('Security');
+    expect(find.text('Security and privacy'), findsOneWidget);
+    expect(find.text('Read receipts'), findsOneWidget);
+    expect(find.text('Recovery phrase'), findsOneWidget);
+    expect(find.text('Delete account'), findsNothing);
+    await open('Accounts');
+    expect(find.text('Delete account'), findsWidgets);
+    await open('App');
+    await open('Connection');
+    expect(find.text('CHAT'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('a request opens the tab of its section', (tester) async {
+    const screen = SettingsScreen(initial: SettingsSection.connection);
+    await pumpWithClient(tester, FakeClient(), screen, session: fakeSession);
+    expect(find.text('CHAT'), findsOneWidget);
   });
 
   testWidgets('in a narrow window: first the list of sections, then the page', (tester) async {

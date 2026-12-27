@@ -23,6 +23,7 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/update/update.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
@@ -412,6 +413,15 @@ FakeExtensions _extensions() =>
 /// Crooked icons on all the screens.
 final _uneven = <String>{};
 
+class _Updater extends Updater {
+  const _Updater();
+
+  @override
+  bool get supported => true;
+  @override
+  String get version => '1.0.0';
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -465,6 +475,7 @@ void main() {
               ),
             ),
       overrides: [
+        updaterProvider.overrideWithValue(const _Updater()),
         extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         microphoneProvider.overrideWithValue(_microphone()),
@@ -619,11 +630,13 @@ void main() {
     await tap(find.byTooltip(_t('Settings')));
     for (final (i, name) in const [
       'Voice and microphone',
-      'Appearance',
-      'Privacy',
+      'Personalisation',
       'Security',
+      'Camera and stream',
       'Stickers',
-      'Sounds',
+      'Hotkeys',
+      'Accounts',
+      'App',
     ].indexed) {
       await tap(find.text(_t(name)).first);
       await shoot(tester, 'settings$i');
