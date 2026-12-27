@@ -24,8 +24,10 @@ import 'direct/direct_streams.dart';
 import 'direct/rtc_peer.dart';
 import 'own_screen.dart';
 import 'phone_call.dart';
+import 'soft_start.dart';
 import 'source_size.dart';
 import 'stereo_voice.dart';
+import 'stream_sound.dart';
 import 'voice_place.dart';
 
 /// WebRTC reads its options once, so this goes before everything else: a frame
@@ -267,6 +269,7 @@ class LiveKitEngine implements CallEngine {
         defaultAudioOutputOptions: lk.AudioOutputOptions(deviceId: id(devices.speaker)),
         defaultCameraCaptureOptions: lk.CameraCaptureOptions(deviceId: id(devices.camera)),
       ),
+      onTrack: _quietAtFirst,
     );
     _room = room;
     final listener = room.createListener();
@@ -296,7 +299,10 @@ class LiveKitEngine implements CallEngine {
         if (e.publication.track?.sender case final sender?) RtcPeer.changeable(sender);
       })
       ..on<lk.TrackPublishedEvent>((e) => unawaited(_maybeSubscribe(e.participant, e.publication)))
-      ..on<lk.TrackSubscribedEvent>((e) => unawaited(_applyVolume(e.participant)))
+      ..on<lk.TrackSubscribedEvent>((e) {
+        if (e.publication.source == lk.TrackSource.screenShareAudio) _beginSoftly(e.participant, e.track);
+        unawaited(_applyVolume(e.participant));
+      })
       ..on<lk.DataReceivedEvent>((e) {
         final topic = e.topic;
         if (topic == null || e.participantIdentity.isEmpty || _data.isClosed) return;
@@ -480,11 +486,14 @@ class LiveKitEngine implements CallEngine {
   Future<void> _onDirect() async {
     if (_closed) return;
     for (final p in [...?_room?.remoteParticipants.values]) {
+      if (_direct.up(p.identity)) {
+        if (_direct.stream(p.identity)?.sound case final sound?) _beginSoftly(p, sound);
+        _applyVolume(p).ignore();
+      }
       for (final pub in [...p.trackPublications.values.where((x) => _isScreen(x.source))]) {
         if (_fromServer(p, pub.source) && !pub.subscribed) await pub.subscribe();
         if (_direct.up(p.identity) && pub.subscribed) await pub.unsubscribe();
       }
-      if (_direct.up(p.identity)) await _applyVolume(p);
     }
     _pauseUnseen();
     _changed();
@@ -513,17 +522,35 @@ class LiveKitEngine implements CallEngine {
     return (source == lk.TrackSource.screenShareVideo ? direct?.video : direct?.sound) ?? server;
   }
 
+  final _softStart = SoftStart();
+
+  /// The sound of a stream that has just come, see [SoftStart].
+  void _quietAtFirst(String sid, rtc.MediaStreamTrack track) {
+    final sound = _room?.remoteParticipants.values.any(
+      (p) => p.trackPublications[sid]?.source == lk.TrackSource.screenShareAudio,
+    );
+    if (sound ?? false) rtc.Helper.setVolume(0, track).ignore();
+  }
+
+  void _beginSoftly(lk.RemoteParticipant p, lk.Track sound) =>
+      _softStart.begin(sound.mediaStreamTrack, () => _applyVolume(p).ignore());
+
   Future<void> _applyVolume(lk.RemoteParticipant p) async {
     final user = p.identity.split('|').first;
-    for (final pub in p.audioTrackPublications) {
-      final track = pub.track;
-      final screen = pub.source == lk.TrackSource.screenShareAudio;
+    Future<void> set(lk.Track track, {required bool screen}) async {
       final silent = _deafened || (!screen && _silenced.contains(user));
       final v = silent ? 0.0 : (_volumes[(user, screen)] ?? 1.0) * _master;
-      if (track != null) await rtc.Helper.setVolume(v, track.mediaStreamTrack);
-      final direct = screen ? _direct.stream(p.identity)?.sound : null;
-      if (direct != null) await rtc.Helper.setVolume(v, direct.mediaStreamTrack);
+      try {
+        await rtc.Helper.setVolume(v * _softStart.of(track.mediaStreamTrack), track.mediaStreamTrack);
+      } catch (_) {
+        // This track is gone; the others still need theirs.
+      }
     }
+
+    for (final pub in p.audioTrackPublications) {
+      if (pub.track case final track?) await set(track, screen: pub.source == lk.TrackSource.screenShareAudio);
+    }
+    if (_direct.stream(p.identity)?.sound case final direct?) await set(direct, screen: true);
   }
 
   bool _deafened = false;
@@ -1008,20 +1035,23 @@ class LiveKitEngine implements CallEngine {
     final soundOnly = options.mode == ScreenMode.sound;
     final card = soundOnly ? null : await CardScreen.create(source, _capture(source, options.quality));
     final capture = _capture(source, options.quality, idle: soundOnly || card != null);
+    final mute = options.mode == ScreenMode.video;
+    final own = mute ? null : await StreamSound.create(source);
     final List<lk.LocalTrack> tracks;
     try {
-      tracks = switch (options.mode) {
-        ScreenMode.video when card != null => const [],
-        ScreenMode.video => [await lk.LocalVideoTrack.createScreenShareTrack(capture)],
-        _ => await lk.LocalVideoTrack.createScreenShareTracksWithAudio(capture),
+      tracks = switch (own) {
+        null when !mute => await lk.LocalVideoTrack.createScreenShareTracksWithAudio(capture),
+        _ when card != null => const [],
+        _ => [await lk.LocalVideoTrack.createScreenShareTrack(capture)],
       };
     } catch (_) {
       await card?.stop();
+      await own?.stop();
       rethrow;
     }
     final usual = tracks.whereType<lk.LocalVideoTrack>().firstOrNull;
     final video = card ?? usual!;
-    final sound = tracks.whereType<lk.LocalAudioTrack>().firstOrNull;
+    final sound = own ?? tracks.whereType<lk.LocalAudioTrack>().firstOrNull;
     if (card != null) _idleScreen = usual;
     if (soundOnly) {
       _idleScreen = video;
@@ -1030,7 +1060,12 @@ class LiveKitEngine implements CallEngine {
         throw StateError('sound is not being captured');
       }
     } else {
-      await _publishScreen(me, video, source, options);
+      try {
+        await _publishScreen(me, video, source, options);
+      } catch (_) {
+        await own?.stop();
+        rethrow;
+      }
     }
     // The window was closed or the system stopped the stream: end it
     // completely.
@@ -1086,9 +1121,9 @@ class LiveKitEngine implements CallEngine {
       _shareDirect(options);
       if (oldVideo.isNotEmpty) await Future<void>.delayed(_overlap);
     }
-    // Stopping any capture also stops the sound in the plugin, so the new
-    // sound starts only after the old captures are gone, with a capture of its
-    // own that is not sent.
+    // Stopping any capture also stops the sound in the plugin, so where the
+    // plugin takes it, the new sound starts only after the old captures are
+    // gone, with a capture of its own that is not sent.
     for (final track in [...oldVideo.map((p) => p.track), oldIdle].whereType<lk.LocalVideoTrack>()) {
       track.mediaStreamTrack.onEnded = null;
     }
@@ -1100,15 +1135,28 @@ class LiveKitEngine implements CallEngine {
     await oldBare?.stop();
     _bare = null;
     if (options.mode != ScreenMode.video) {
-      await Future<void>.delayed(_release);
-      final tracks = await lk.LocalVideoTrack.createScreenShareTracksWithAudio(
-        _capture(source, options.quality, idle: true),
-      );
-      final idle = _idleScreen = tracks.whereType<lk.LocalVideoTrack>().first;
-      final sound = tracks.whereType<lk.LocalAudioTrack>().firstOrNull;
+      var sound = await StreamSound.create(source);
+      lk.LocalVideoTrack? idle;
+      // Without a picture the capture tells that the window is closed.
+      if (sound == null || video == null) {
+        await Future<void>.delayed(_release);
+        final capture = _capture(source, options.quality, idle: true);
+        final List<lk.LocalTrack> tracks;
+        try {
+          tracks = sound == null
+              ? await lk.LocalVideoTrack.createScreenShareTracksWithAudio(capture)
+              : [await lk.LocalVideoTrack.createScreenShareTrack(capture)];
+        } catch (_) {
+          await sound?.stop();
+          rethrow;
+        }
+        idle = _idleScreen = tracks.whereType<lk.LocalVideoTrack>().first;
+        sound ??= tracks.whereType<lk.LocalAudioTrack>().firstOrNull;
+      }
       // Stopped or left in the meantime.
       if (video != null && !me.trackPublications.values.any((p) => p.track == video)) {
-        await idle.stop();
+        await idle?.stop();
+        await sound?.stop();
         _idleScreen = null;
         return;
       }
@@ -1118,7 +1166,7 @@ class LiveKitEngine implements CallEngine {
         await stopScreenShare();
         throw StateError('sound is not being captured');
       }
-      if (video == null) idle.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
+      if (video == null) idle?.mediaStreamTrack.onEnded = () => unawaited(stopScreenShare());
     }
     for (final p in oldSound) {
       await me.removePublishedTrack(p.sid);
@@ -1533,6 +1581,7 @@ class LiveKitEngine implements CallEngine {
     if (_listened.isNotEmpty) voices.voicesWatch(tracks: _listened = const []);
     _watchdog?.cancel();
     _direct.close();
+    _softStart.stop();
     _meter = _watchdog = null;
     final unused = _microphone;
     _microphone = null;
