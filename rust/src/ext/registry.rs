@@ -23,6 +23,9 @@ const OFFICIAL: &[&str] = &[
     include_str!("../../extensions/ragemode.js"),
     include_str!("../../extensions/stereo.js"),
     include_str!("../../extensions/control.js"),
+    // Only there the core processes the microphone.
+    #[cfg(any(windows, test))]
+    include_str!("../../extensions/microphone.js"),
     include_str!("../../extensions/weather.js"),
     include_str!("../../extensions/translator.js"),
 ];

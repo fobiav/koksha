@@ -6044,4 +6044,150 @@ class L10nEn extends L10n {
 
   @override
   String get fileGone => 'The file is not there any more';
+
+  @override
+  String get voiceVersion => 'Version of the processing';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote =>
+      'The new processing: removes noise much better and evens out the volume by itself.';
+
+  @override
+  String get voiceLegacyNote =>
+      'The voice is processed as in Koksha 0.1.30, with your former settings.';
+
+  @override
+  String get voiceLevel => 'Voice processing';
+
+  @override
+  String get voiceLevelNone => 'None';
+
+  @override
+  String get voiceLevelUsual => 'Standard';
+
+  @override
+  String get voiceLevelMost => 'Maximum';
+
+  @override
+  String get voiceLevelNoneNote =>
+      'The sound goes as it is. For those who already have a good microphone and a quiet room.';
+
+  @override
+  String get voiceLevelUsualNote =>
+      'Removes noise and evens out the volume. The voice sounds natural. Suits most people.';
+
+  @override
+  String get voiceLevelMostNote =>
+      'Removes noise and evens out the volume more strongly. For a noisy room.';
+
+  @override
+  String get voiceStrengthOff => 'Off';
+
+  @override
+  String get voiceStrengthOn => 'On';
+
+  @override
+  String get voiceStrengthMost => 'Max';
+
+  @override
+  String get voiceVolume => 'Volume of the voice';
+
+  @override
+  String get voiceVolumeNote => 'Works together with the automatic volume.';
+
+  @override
+  String get voiceNoise => 'Noise removal';
+
+  @override
+  String get voiceNoiseNote =>
+      'Removes the noise of the room, fans and other sounds. Loads the computer the most.';
+
+  @override
+  String get voiceEven => 'Compression';
+
+  @override
+  String get voiceEvenNote =>
+      'Makes loud words quieter, so that speech sounds more even.';
+
+  @override
+  String get voiceClicks => 'Keyboard and mouse clicks';
+
+  @override
+  String get voiceClicksNote => 'Removes the sound of keys and clicks.';
+
+  @override
+  String get voiceWithNoise => 'Works together with noise removal.';
+
+  @override
+  String get voiceDeclip => 'Repair of overload';
+
+  @override
+  String get voiceDeclipNote =>
+      'Restores the cut tops of the wave when the microphone is too loud.';
+
+  @override
+  String get voiceGain => 'Automatic volume';
+
+  @override
+  String get voiceGainNote =>
+      'You are heard equally loud with any microphone. The volume in Windows does not change.';
+
+  @override
+  String get voiceSilence => 'Silence between words';
+
+  @override
+  String get voiceSilenceNote =>
+      'Mutes what is left of the background while you are silent.';
+
+  @override
+  String get voiceReset => 'Restore as it was';
+
+  @override
+  String get voiceListenNote =>
+      'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. You hear yourself already processed, so a little later.';
+
+  @override
+  String get voiceMoved =>
+      'They have moved to the extension “Advanced microphone settings”. While it is off, what was set before goes on working.';
+
+  @override
+  String get voiceMovedOn =>
+      'Noise suppression, automatic gain, the equalizer, the gate and the rest:';
+
+  @override
+  String get voiceFormer => 'Former settings';
+
+  @override
+  String get voiceFormerOpen => 'Open';
+
+  @override
+  String get voiceForBoth => 'For New and Legacy';
+
+  @override
+  String get voiceForLegacy => 'Only for Legacy';
+
+  @override
+  String get voiceLegacyIdle =>
+      'The New processing is on now, so these settings change nothing.';
+
+  @override
+  String get voiceLegacyOn => 'Turn on Legacy';
+
+  @override
+  String get voiceExtOff =>
+      'Turn the extension on, and its settings will appear here.';
+
+  @override
+  String get voiceBroken =>
+      'Noise removal has not started, the rest works. Reinstall the app.';
+
+  @override
+  String get voiceSlow =>
+      'The computer cannot keep up with noise removal, so it is off now. The rest works.';
 }

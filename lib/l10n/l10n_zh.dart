@@ -5849,4 +5849,134 @@ class L10nZh extends L10n {
 
   @override
   String get fileGone => '文件已不在该位置';
+
+  @override
+  String get voiceVersion => '处理版本';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote => '新的处理方式：降噪效果强得多，并自动平衡音量。';
+
+  @override
+  String get voiceLegacyNote => '声音按 Koksha 0.1.30 的方式处理，沿用以前的设置。';
+
+  @override
+  String get voiceLevel => '语音处理';
+
+  @override
+  String get voiceLevelNone => '无';
+
+  @override
+  String get voiceLevelUsual => '标准';
+
+  @override
+  String get voiceLevelMost => '最强';
+
+  @override
+  String get voiceLevelNoneNote => '声音原样发送。适合麦克风好、房间安静的人。';
+
+  @override
+  String get voiceLevelUsualNote => '去除噪音并平衡音量，声音自然，适合大多数人。';
+
+  @override
+  String get voiceLevelMostNote => '更强的降噪和音量平衡，适合嘈杂的房间。';
+
+  @override
+  String get voiceStrengthOff => '关';
+
+  @override
+  String get voiceStrengthOn => '开';
+
+  @override
+  String get voiceStrengthMost => '最强';
+
+  @override
+  String get voiceVolume => '语音音量';
+
+  @override
+  String get voiceVolumeNote => '需与自动音量一起使用。';
+
+  @override
+  String get voiceNoise => '降噪';
+
+  @override
+  String get voiceNoiseNote => '去除房间噪音、风扇声和其他声音。对电脑的负担最大。';
+
+  @override
+  String get voiceEven => '压缩';
+
+  @override
+  String get voiceEvenNote => '降低过响的字词，让说话更平稳。';
+
+  @override
+  String get voiceClicks => '键盘和鼠标声';
+
+  @override
+  String get voiceClicksNote => '去除敲键和点击的声音。';
+
+  @override
+  String get voiceWithNoise => '需与降噪一起使用。';
+
+  @override
+  String get voiceDeclip => '过载修复';
+
+  @override
+  String get voiceDeclipNote => '麦克风过响时，恢复被削掉的波峰。';
+
+  @override
+  String get voiceGain => '自动音量';
+
+  @override
+  String get voiceGainNote => '无论用什么麦克风，别人听到的音量都一样。Windows 中的音量不变。';
+
+  @override
+  String get voiceSilence => '字词间静音';
+
+  @override
+  String get voiceSilenceNote => '你不说话时，消除残留的背景声。';
+
+  @override
+  String get voiceReset => '恢复原样';
+
+  @override
+  String get voiceListenNote =>
+      '最好戴耳机。“听到自己的声音”会对通话中的其他人关闭你的麦克风，“监听”则保持开启。你听到的是处理后的声音，因此会有一点延迟。';
+
+  @override
+  String get voiceMoved => '它们已移到扩展“麦克风高级设置”中。扩展关闭时，之前的设置仍然有效。';
+
+  @override
+  String get voiceMovedOn => '降噪、自动增益、均衡器、噪声门等：';
+
+  @override
+  String get voiceFormer => '以前的设置';
+
+  @override
+  String get voiceFormerOpen => '打开';
+
+  @override
+  String get voiceForBoth => '适用于 New 和 Legacy';
+
+  @override
+  String get voiceForLegacy => '仅适用于 Legacy';
+
+  @override
+  String get voiceLegacyIdle => '当前使用 New 处理，这些设置不起作用。';
+
+  @override
+  String get voiceLegacyOn => '启用 Legacy';
+
+  @override
+  String get voiceExtOff => '启用扩展后，这里会显示它的设置。';
+
+  @override
+  String get voiceBroken => '降噪未能启动，其余功能正常。请重新安装应用。';
+
+  @override
+  String get voiceSlow => '电脑跟不上降噪处理，现已关闭降噪，其余功能正常。';
 }

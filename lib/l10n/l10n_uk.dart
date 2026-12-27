@@ -6046,4 +6046,149 @@ class L10nUk extends L10n {
 
   @override
   String get fileGone => 'Файлу там більше немає';
+
+  @override
+  String get voiceVersion => 'Версія обробки';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote =>
+      'Нова обробка: прибирає шум набагато сильніше й сама вирівнює гучність.';
+
+  @override
+  String get voiceLegacyNote =>
+      'Голос обробляється, як у Koksha 0.1.30, з попередніми налаштуваннями.';
+
+  @override
+  String get voiceLevel => 'Обробка голосу';
+
+  @override
+  String get voiceLevelNone => 'Немає';
+
+  @override
+  String get voiceLevelUsual => 'Стандартно';
+
+  @override
+  String get voiceLevelMost => 'Максимум';
+
+  @override
+  String get voiceLevelNoneNote =>
+      'Звук іде як є. Для тих, у кого вже хороший мікрофон і тиха кімната.';
+
+  @override
+  String get voiceLevelUsualNote =>
+      'Прибирає шум і вирівнює гучність. Голос звучить природно. Підійде більшості.';
+
+  @override
+  String get voiceLevelMostNote =>
+      'Сильніше прибирає шум і вирівнює гучність. Для шумної кімнати.';
+
+  @override
+  String get voiceStrengthOff => 'Вимк';
+
+  @override
+  String get voiceStrengthOn => 'Увімк';
+
+  @override
+  String get voiceStrengthMost => 'Макс';
+
+  @override
+  String get voiceVolume => 'Гучність голосу';
+
+  @override
+  String get voiceVolumeNote => 'Працює разом з автогучністю.';
+
+  @override
+  String get voiceNoise => 'Шумодав';
+
+  @override
+  String get voiceNoiseNote =>
+      'Прибирає шум кімнати, вентилятори та сторонні звуки. Найбільше навантажує комп’ютер.';
+
+  @override
+  String get voiceEven => 'Компресія';
+
+  @override
+  String get voiceEvenNote =>
+      'Робить гучні слова тихішими, щоб мова звучала рівніше.';
+
+  @override
+  String get voiceClicks => 'Клацання клавіатури й миші';
+
+  @override
+  String get voiceClicksNote => 'Прибирає стукіт клавіш і кліки.';
+
+  @override
+  String get voiceWithNoise => 'Працює разом із шумодавом.';
+
+  @override
+  String get voiceDeclip => 'Виправлення перевантаження';
+
+  @override
+  String get voiceDeclipNote =>
+      'Відновлює зрізані верхівки хвилі, якщо мікрофон надто гучний.';
+
+  @override
+  String get voiceGain => 'Автогучність';
+
+  @override
+  String get voiceGainNote =>
+      'Вас чути однаково гучно з будь-яким мікрофоном. Гучність у Windows не змінюється.';
+
+  @override
+  String get voiceSilence => 'Тиша між словами';
+
+  @override
+  String get voiceSilenceNote => 'Глушить залишки фону, поки ви мовчите.';
+
+  @override
+  String get voiceReset => 'Повернути як було';
+
+  @override
+  String get voiceListenNote =>
+      'Краще в навушниках. «Чути себе» вимикає мікрофон для співрозмовників, «Моніторинг» залишає його ввімкненим. Ви чуєте себе вже з обробкою, тому з невеликою затримкою.';
+
+  @override
+  String get voiceMoved =>
+      'Вони переїхали в розширення «Розширені налаштування мікрофона». Поки воно вимкнене, працює те, що було налаштовано раніше.';
+
+  @override
+  String get voiceMovedOn =>
+      'Шумозаглушення, автопідсилення, еквалайзер, гейт та решта:';
+
+  @override
+  String get voiceFormer => 'Попередні налаштування';
+
+  @override
+  String get voiceFormerOpen => 'Відкрити';
+
+  @override
+  String get voiceForBoth => 'Для New і Legacy';
+
+  @override
+  String get voiceForLegacy => 'Лише для Legacy';
+
+  @override
+  String get voiceLegacyIdle =>
+      'Зараз увімкнена обробка New, тому ці налаштування нічого не змінюють.';
+
+  @override
+  String get voiceLegacyOn => 'Увімкнути Legacy';
+
+  @override
+  String get voiceExtOff =>
+      'Увімкніть розширення, і тут з’являться його налаштування.';
+
+  @override
+  String get voiceBroken =>
+      'Шумодав не запустився, решта працює. Перевстановіть програму.';
+
+  @override
+  String get voiceSlow =>
+      'Комп’ютер не встигає за шумодавом, тому зараз він вимкнений. Решта працює.';
 }

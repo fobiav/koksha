@@ -1,0 +1,22 @@
+[package]
+name = "koksha-voice"
+description = "The processing of the voice before it goes to a call"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[features]
+# Runs the networks: DPDFNet with ONNX Runtime, BBWENet from the sources of Opus.
+native = ["dep:ort", "dep:cc"]
+
+[dependencies]
+realfft = "3.5"
+# The library of ONNX Runtime is a file next to the app (`windows/onnxruntime.cmake`).
+ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = ["std", "load-dynamic", "api-24"] }
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+
+[[example]]
+name = "file"
+required-features = ["native"]

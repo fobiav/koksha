@@ -6,6 +6,7 @@ use std::time::Duration;
 use flutter_rust_bridge::frb;
 
 use crate::error::{CoreError, CoreErrorKind};
+use crate::mic::fresh::{self, State};
 use crate::mic::{
     self, Band, Compressor, DeEss, EQ_MAX, Gate, Limiter, LowCut, Meters, MicSettings,
     NOISE_POINTS, Noise, TestOptions, VoiceRange,
@@ -99,6 +100,31 @@ pub struct MicOptions {
     pub limiter: Option<MicLimiter>,
 }
 
+/// The new processing of the voice.
+pub struct MicVoice {
+    /// How much the noise is lowered at most, dB; 0: not at all.
+    pub noise_db: f32,
+    /// How much loud words are lowered, 0…1.
+    pub even: f32,
+    pub clicks: bool,
+    /// Silence between words.
+    pub silence: bool,
+    /// Bring the voice to `target_db`.
+    pub gain: bool,
+    pub target_db: f32,
+    /// Draw the tops of the wave that the microphone has cut off.
+    pub declip: bool,
+}
+
+/// How the networks of the new processing are doing.
+pub enum MicVoiceState {
+    Fine,
+    /// Have not started; see [`mic_voice_problem`].
+    Broken,
+    /// Too much for this computer, so the noise stays.
+    Slow,
+}
+
 /// The microphone sound by frequency, dB: from 20 Hz to 20 kHz in equal steps of pitch, before and
 /// after the processing.
 pub struct MicSpectrum {
@@ -151,6 +177,60 @@ pub fn mic_stereo_close(id: String) {
 #[frb(sync)]
 pub fn mic_set(options: MicOptions) {
     mic::set(settings(options));
+}
+
+/// `None`: the voice is processed the old way, by [`mic_set`]. Takes effect at once.
+#[frb(sync)]
+pub fn mic_set_voice(voice: Option<MicVoice>) {
+    fresh::set(voice.map(|v| {
+        let noise = v.noise_db > 0.0;
+        let chosen = fresh::Settings {
+            target_db: v.target_db,
+            clean_db: v.noise_db,
+            even: v.even,
+            silence: if noise && v.silence { 1.0 } else { 0.0 },
+            noise,
+            clicks: noise && v.clicks,
+            gain: v.gain,
+            declip: v.declip,
+            ..fresh::Settings::usual()
+        };
+        if fresh::untouched(&chosen) {
+            fresh::Settings::none()
+        } else {
+            chosen
+        }
+    }));
+}
+
+#[frb(sync)]
+pub fn mic_voice_state() -> MicVoiceState {
+    match fresh::state() {
+        State::Fine => MicVoiceState::Fine,
+        State::Broken(_) => MicVoiceState::Broken,
+        State::Slow => MicVoiceState::Slow,
+    }
+}
+
+/// Why the networks have not started, for the journal.
+#[frb(sync)]
+pub fn mic_voice_problem() -> Option<String> {
+    match fresh::state() {
+        State::Broken(why) => Some(why),
+        _ => None,
+    }
+}
+
+/// What the new processing has learned about the microphone: kept for the next talk.
+#[frb(sync)]
+pub fn mic_voice_memory() -> Vec<f32> {
+    fresh::memory()
+}
+
+/// What was kept for the chosen microphone; empty: nothing.
+#[frb(sync)]
+pub fn mic_set_voice_memory(memory: Vec<f32>) {
+    fresh::set_memory(memory);
 }
 
 /// How much later the voice comes out with these settings, ms.

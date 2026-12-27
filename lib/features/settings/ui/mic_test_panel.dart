@@ -28,7 +28,7 @@ class MicTestPanel extends ConsumerWidget {
           const AppGap.s(),
           const MicListenButtons(),
           const SizedBox(height: 8),
-          AppText.caption(l.micListenNote),
+          AppText.caption(ref.watch(newVoiceOnProvider) ? l.voiceListenNote : l.micListenNote),
         ],
       ),
     );
@@ -44,7 +44,9 @@ class MicLevelBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gate = watchSetting(ref, voiceRackSetting) && watchSetting(ref, micGateSetting);
+    // The new processing has no gate to tune.
+    final gate =
+        !ref.watch(newVoiceOnProvider) && watchSetting(ref, voiceRackSetting) && watchSetting(ref, micGateSetting);
     final mark = gate ? _share(watchSetting(ref, micThresholdSetting)) : null;
     return ValueListenableBuilder(
       valueListenable: ref.watch(micTestProvider).level,

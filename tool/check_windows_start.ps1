@@ -31,6 +31,11 @@ function Wait-App($what, [int]$besides = 0) {
   Fail "${what}: no window"
 }
 
+# Without these the app starts, but noise is not removed.
+foreach ($file in "onnxruntime.dll", "msvcp140_1.dll", "licenses\onnxruntime\LICENSE", "licenses\LICENSE-DPDFNET") {
+  if (-not (Test-Path (Join-Path $New $file))) { Fail "no $file next to the app" }
+}
+
 if (Test-Path $work) { Remove-Item $work -Recurse }
 New-Item $work -ItemType Directory | Out-Null
 $zip = "koksha-windows-x64-portable.zip"

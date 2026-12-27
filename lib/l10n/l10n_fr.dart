@@ -6095,4 +6095,150 @@ class L10nFr extends L10n {
 
   @override
   String get fileGone => 'Le fichier n’est plus là';
+
+  @override
+  String get voiceVersion => 'Version du traitement';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote =>
+      'Le nouveau traitement : supprime bien mieux le bruit et égalise lui-même le volume.';
+
+  @override
+  String get voiceLegacyNote =>
+      'La voix est traitée comme dans Koksha 0.1.30, avec vos anciens réglages.';
+
+  @override
+  String get voiceLevel => 'Traitement de la voix';
+
+  @override
+  String get voiceLevelNone => 'Aucun';
+
+  @override
+  String get voiceLevelUsual => 'Standard';
+
+  @override
+  String get voiceLevelMost => 'Maximum';
+
+  @override
+  String get voiceLevelNoneNote =>
+      'Le son passe tel quel. Pour ceux qui ont déjà un bon micro et une pièce calme.';
+
+  @override
+  String get voiceLevelUsualNote =>
+      'Supprime le bruit et égalise le volume. La voix reste naturelle. Convient à la plupart.';
+
+  @override
+  String get voiceLevelMostNote =>
+      'Supprime le bruit et égalise le volume plus fortement. Pour une pièce bruyante.';
+
+  @override
+  String get voiceStrengthOff => 'Non';
+
+  @override
+  String get voiceStrengthOn => 'Oui';
+
+  @override
+  String get voiceStrengthMost => 'Max';
+
+  @override
+  String get voiceVolume => 'Volume de la voix';
+
+  @override
+  String get voiceVolumeNote => 'Fonctionne avec le volume automatique.';
+
+  @override
+  String get voiceNoise => 'Suppression du bruit';
+
+  @override
+  String get voiceNoiseNote =>
+      'Supprime le bruit de la pièce, les ventilateurs et les autres sons. C’est ce qui charge le plus l’ordinateur.';
+
+  @override
+  String get voiceEven => 'Compression';
+
+  @override
+  String get voiceEvenNote =>
+      'Baisse les mots trop forts pour une parole plus régulière.';
+
+  @override
+  String get voiceClicks => 'Clics du clavier et de la souris';
+
+  @override
+  String get voiceClicksNote => 'Supprime le bruit des touches et des clics.';
+
+  @override
+  String get voiceWithNoise => 'Fonctionne avec la suppression du bruit.';
+
+  @override
+  String get voiceDeclip => 'Correction de la saturation';
+
+  @override
+  String get voiceDeclipNote =>
+      'Rétablit les crêtes coupées de l’onde quand le micro est trop fort.';
+
+  @override
+  String get voiceGain => 'Volume automatique';
+
+  @override
+  String get voiceGainNote =>
+      'On vous entend aussi fort avec n’importe quel micro. Le volume dans Windows ne change pas.';
+
+  @override
+  String get voiceSilence => 'Silence entre les mots';
+
+  @override
+  String get voiceSilenceNote =>
+      'Coupe ce qui reste du fond pendant que vous vous taisez.';
+
+  @override
+  String get voiceReset => 'Rétablir';
+
+  @override
+  String get voiceListenNote =>
+      'Mieux avec un casque. « M\'entendre » coupe votre micro pour les autres, « Retour micro » le laisse ouvert. Vous vous entendez déjà avec le traitement, donc avec un léger retard.';
+
+  @override
+  String get voiceMoved =>
+      'Ils sont passés dans l’extension « Réglages avancés du micro ». Tant qu’elle est désactivée, les réglages précédents restent en vigueur.';
+
+  @override
+  String get voiceMovedOn =>
+      'Suppression du bruit, gain automatique, égaliseur, gate et le reste :';
+
+  @override
+  String get voiceFormer => 'Anciens réglages';
+
+  @override
+  String get voiceFormerOpen => 'Ouvrir';
+
+  @override
+  String get voiceForBoth => 'Pour New et Legacy';
+
+  @override
+  String get voiceForLegacy => 'Seulement pour Legacy';
+
+  @override
+  String get voiceLegacyIdle =>
+      'Le traitement New est activé, ces réglages ne changent donc rien.';
+
+  @override
+  String get voiceLegacyOn => 'Activer Legacy';
+
+  @override
+  String get voiceExtOff =>
+      'Activez l’extension et ses réglages apparaîtront ici.';
+
+  @override
+  String get voiceBroken =>
+      'La suppression du bruit n’a pas démarré, le reste fonctionne. Réinstallez l’application.';
+
+  @override
+  String get voiceSlow =>
+      'L’ordinateur ne suit pas la suppression du bruit, elle est donc désactivée. Le reste fonctionne.';
 }

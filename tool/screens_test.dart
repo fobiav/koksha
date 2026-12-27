@@ -65,6 +65,9 @@ String _t(String english, {String? key}) {
   return _texts(_language)[key ?? from.keys.firstWhere((k) => from[k] == english)] as String;
 }
 
+/// The scrolled page around [what].
+Finder _page(Finder what) => find.ancestor(of: what, matching: find.byType(Scrollable)).first;
+
 final _fonts = {
   'Press Start 2P': ['assets/fonts/PressStart2P.ttf'],
   // The usual fonts of the systems.
@@ -362,6 +365,7 @@ final _frame = _Frame();
 FakeExtensions _extensions() =>
     FakeExtensions([
         fakeExtension(name: 'Weather', origin: ExtensionOrigin.official, hosts: const ['api.open-meteo.com']),
+        fakeExtension(name: microphoneExtension, origin: ExtensionOrigin.official),
         fakeExtension(
           name: 'Clown',
           permissions: const [ExtensionPermission.chatRead, ExtensionPermission.chatReact],
@@ -663,11 +667,22 @@ void main() {
       await tap(find.text(_t(name)).first);
       await shoot(tester, 'settings$i');
       if (i == 0) {
-        final advanced = find.text(_t('Advanced settings'), skipOffstage: false);
-        await tester.ensureVisible(advanced);
+        final noise = find.text(_t('Noise removal'), skipOffstage: false);
+        await tester.ensureVisible(noise);
         await tester.pumpAndSettle();
+        await tap(find.text(_t('Maximum', key: 'voiceLevelMost')));
+        await tester.scrollUntilVisible(find.text(_t('Silence between words')), 200, scrollable: _page(noise));
+        await tester.pumpAndSettle();
+        await shoot(tester, 'settingsvoice');
+        await tester.ensureVisible(find.text(_t('Legacy', key: 'voiceLegacy'), skipOffstage: false));
+        await tester.pumpAndSettle();
+        await tap(find.text(_t('Legacy', key: 'voiceLegacy')));
+        await shoot(tester, 'settingslegacy');
+        final open = find.text(_t('Open', key: 'voiceFormerOpen'), skipOffstage: false);
+        await tester.ensureVisible(open);
+        await tester.pumpAndSettle();
+        await tap(open);
         await shoot(tester, 'settingsbasic');
-        await tap(advanced);
         final presets = find.text(_t('Presets and calibration'), skipOffstage: false);
         await tester.ensureVisible(presets);
         await tester.pumpAndSettle();

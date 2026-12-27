@@ -5,7 +5,7 @@
 #
 # Builds what changes: the interface code (gen_snapshot.exe through Wine), the core (MinGW) and
 # the assets. The rest (koksha.exe and plugin libraries) comes from a previous full build
-# (koksha-windows of the "Build" workflow), so after changes in windows/ or in plugins with
+# (koksha-windows of the "Release" workflow), so after changes in windows/ or in plugins with
 # Windows code (pubspec.lock) a full build on Windows is needed.
 #
 # Needs: flutter, the rustup target x86_64-pc-windows-gnu, Ubuntu packages

@@ -6065,4 +6065,149 @@ class L10nPt extends L10n {
 
   @override
   String get fileGone => 'O arquivo não está mais lá';
+
+  @override
+  String get voiceVersion => 'Versão do processamento';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote =>
+      'O novo processamento: remove muito melhor o ruído e nivela o volume sozinho.';
+
+  @override
+  String get voiceLegacyNote =>
+      'A voz é processada como no Koksha 0.1.30, com as definições anteriores.';
+
+  @override
+  String get voiceLevel => 'Processamento da voz';
+
+  @override
+  String get voiceLevelNone => 'Nenhum';
+
+  @override
+  String get voiceLevelUsual => 'Padrão';
+
+  @override
+  String get voiceLevelMost => 'Máximo';
+
+  @override
+  String get voiceLevelNoneNote =>
+      'O som vai como está. Para quem já tem um bom microfone e um quarto silencioso.';
+
+  @override
+  String get voiceLevelUsualNote =>
+      'Remove o ruído e nivela o volume. A voz soa natural. Serve para a maioria.';
+
+  @override
+  String get voiceLevelMostNote =>
+      'Remove o ruído e nivela o volume com mais força. Para um quarto ruidoso.';
+
+  @override
+  String get voiceStrengthOff => 'Não';
+
+  @override
+  String get voiceStrengthOn => 'Sim';
+
+  @override
+  String get voiceStrengthMost => 'Máx';
+
+  @override
+  String get voiceVolume => 'Volume da voz';
+
+  @override
+  String get voiceVolumeNote => 'Funciona em conjunto com o volume automático.';
+
+  @override
+  String get voiceNoise => 'Supressão de ruído';
+
+  @override
+  String get voiceNoiseNote =>
+      'Remove o ruído do quarto, ventiladores e outros sons. É o que mais carrega o computador.';
+
+  @override
+  String get voiceEven => 'Compressão';
+
+  @override
+  String get voiceEvenNote =>
+      'Baixa as palavras altas para que a fala soe mais uniforme.';
+
+  @override
+  String get voiceClicks => 'Cliques do teclado e do mouse';
+
+  @override
+  String get voiceClicksNote => 'Remove o som das teclas e dos cliques.';
+
+  @override
+  String get voiceWithNoise => 'Funciona em conjunto com a supressão de ruído.';
+
+  @override
+  String get voiceDeclip => 'Correção da saturação';
+
+  @override
+  String get voiceDeclipNote =>
+      'Restaura os picos cortados da onda se o microfone estiver alto demais.';
+
+  @override
+  String get voiceGain => 'Volume automático';
+
+  @override
+  String get voiceGainNote =>
+      'Você é ouvido com o mesmo volume com qualquer microfone. O volume no Windows não muda.';
+
+  @override
+  String get voiceSilence => 'Silêncio entre palavras';
+
+  @override
+  String get voiceSilenceNote =>
+      'Silencia o que resta do fundo enquanto você está calado.';
+
+  @override
+  String get voiceReset => 'Restaurar como estava';
+
+  @override
+  String get voiceListenNote =>
+      'Melhor com fones. “Ouvir a mim mesmo” desliga seu microfone para os outros na chamada, “Monitoramento” o deixa ligado. Você se ouve já com o processamento, por isso com um pequeno atraso.';
+
+  @override
+  String get voiceMoved =>
+      'Elas passaram para a extensão “Definições avançadas do microfone”. Enquanto ela estiver desligada, continua valendo o que estava definido.';
+
+  @override
+  String get voiceMovedOn =>
+      'Supressão de ruído, ganho automático, equalizador, gate e o resto:';
+
+  @override
+  String get voiceFormer => 'Definições anteriores';
+
+  @override
+  String get voiceFormerOpen => 'Abrir';
+
+  @override
+  String get voiceForBoth => 'Para New e Legacy';
+
+  @override
+  String get voiceForLegacy => 'Só para Legacy';
+
+  @override
+  String get voiceLegacyIdle =>
+      'Agora está ligado o processamento New, por isso estas definições não mudam nada.';
+
+  @override
+  String get voiceLegacyOn => 'Ligar Legacy';
+
+  @override
+  String get voiceExtOff => 'Ligue a extensão e as definições aparecerão aqui.';
+
+  @override
+  String get voiceBroken =>
+      'A supressão de ruído não iniciou; o resto funciona. Reinstale o aplicativo.';
+
+  @override
+  String get voiceSlow =>
+      'O computador não acompanha a supressão de ruído, por isso ela está desligada. O resto funciona.';
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
+import '../../../core/settings/settings_request.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
@@ -43,10 +44,14 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
   /// The extension whose page is open.
   String? _open;
   bool _catalogue = false;
+  late final _request = ref.read(extensionRequestProvider.notifier);
 
   @override
   void initState() {
     super.initState();
+    _open = ref.read(extensionRequestProvider);
+    // Providers must not change while widgets are being built.
+    if (_open != null) unawaited(Future(() => _request.take()));
     unawaited(ref.read(extensionsProvider.notifier).check());
   }
 

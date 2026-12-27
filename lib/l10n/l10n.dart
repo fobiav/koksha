@@ -10814,6 +10814,264 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The file is not there any more'**
   String get fileGone;
+
+  /// No description provided for @voiceVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version of the processing'**
+  String get voiceVersion;
+
+  /// No description provided for @voiceNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get voiceNew;
+
+  /// No description provided for @voiceLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy'**
+  String get voiceLegacy;
+
+  /// No description provided for @voiceNewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The new processing: removes noise much better and evens out the volume by itself.'**
+  String get voiceNewNote;
+
+  /// No description provided for @voiceLegacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice is processed as in Koksha 0.1.30, with your former settings.'**
+  String get voiceLegacyNote;
+
+  /// No description provided for @voiceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice processing'**
+  String get voiceLevel;
+
+  /// No description provided for @voiceLevelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get voiceLevelNone;
+
+  /// No description provided for @voiceLevelUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get voiceLevelUsual;
+
+  /// No description provided for @voiceLevelMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get voiceLevelMost;
+
+  /// No description provided for @voiceLevelNoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound goes as it is. For those who already have a good microphone and a quiet room.'**
+  String get voiceLevelNoneNote;
+
+  /// No description provided for @voiceLevelUsualNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes noise and evens out the volume. The voice sounds natural. Suits most people.'**
+  String get voiceLevelUsualNote;
+
+  /// No description provided for @voiceLevelMostNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes noise and evens out the volume more strongly. For a noisy room.'**
+  String get voiceLevelMostNote;
+
+  /// No description provided for @voiceStrengthOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get voiceStrengthOff;
+
+  /// No description provided for @voiceStrengthOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get voiceStrengthOn;
+
+  /// No description provided for @voiceStrengthMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get voiceStrengthMost;
+
+  /// No description provided for @voiceVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume of the voice'**
+  String get voiceVolume;
+
+  /// No description provided for @voiceVolumeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Works together with the automatic volume.'**
+  String get voiceVolumeNote;
+
+  /// No description provided for @voiceNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise removal'**
+  String get voiceNoise;
+
+  /// No description provided for @voiceNoiseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the noise of the room, fans and other sounds. Loads the computer the most.'**
+  String get voiceNoiseNote;
+
+  /// No description provided for @voiceEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Compression'**
+  String get voiceEven;
+
+  /// No description provided for @voiceEvenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes loud words quieter, so that speech sounds more even.'**
+  String get voiceEvenNote;
+
+  /// No description provided for @voiceClicks.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard and mouse clicks'**
+  String get voiceClicks;
+
+  /// No description provided for @voiceClicksNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the sound of keys and clicks.'**
+  String get voiceClicksNote;
+
+  /// No description provided for @voiceWithNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Works together with noise removal.'**
+  String get voiceWithNoise;
+
+  /// No description provided for @voiceDeclip.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair of overload'**
+  String get voiceDeclip;
+
+  /// No description provided for @voiceDeclipNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Restores the cut tops of the wave when the microphone is too loud.'**
+  String get voiceDeclipNote;
+
+  /// No description provided for @voiceGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic volume'**
+  String get voiceGain;
+
+  /// No description provided for @voiceGainNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You are heard equally loud with any microphone. The volume in Windows does not change.'**
+  String get voiceGainNote;
+
+  /// No description provided for @voiceSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence between words'**
+  String get voiceSilence;
+
+  /// No description provided for @voiceSilenceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Mutes what is left of the background while you are silent.'**
+  String get voiceSilenceNote;
+
+  /// No description provided for @voiceReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore as it was'**
+  String get voiceReset;
+
+  /// No description provided for @voiceListenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. You hear yourself already processed, so a little later.'**
+  String get voiceListenNote;
+
+  /// No description provided for @voiceMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'They have moved to the extension “Advanced microphone settings”. While it is off, what was set before goes on working.'**
+  String get voiceMoved;
+
+  /// No description provided for @voiceMovedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise suppression, automatic gain, the equalizer, the gate and the rest:'**
+  String get voiceMovedOn;
+
+  /// No description provided for @voiceFormer.
+  ///
+  /// In en, this message translates to:
+  /// **'Former settings'**
+  String get voiceFormer;
+
+  /// No description provided for @voiceFormerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get voiceFormerOpen;
+
+  /// No description provided for @voiceForBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'For New and Legacy'**
+  String get voiceForBoth;
+
+  /// No description provided for @voiceForLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for Legacy'**
+  String get voiceForLegacy;
+
+  /// No description provided for @voiceLegacyIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'The New processing is on now, so these settings change nothing.'**
+  String get voiceLegacyIdle;
+
+  /// No description provided for @voiceLegacyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Legacy'**
+  String get voiceLegacyOn;
+
+  /// No description provided for @voiceExtOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the extension on, and its settings will appear here.'**
+  String get voiceExtOff;
+
+  /// No description provided for @voiceBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise removal has not started, the rest works. Reinstall the app.'**
+  String get voiceBroken;
+
+  /// No description provided for @voiceSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer cannot keep up with noise removal, so it is off now. The rest works.'**
+  String get voiceSlow;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

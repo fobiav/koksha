@@ -1,0 +1,3 @@
+# Sources of Opus and a model, as they are
+rust/voice/bbwenet/** -text linguist-vendored
+rust/voice/models/*.onnx binary

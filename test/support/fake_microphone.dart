@@ -23,6 +23,26 @@ class FakeMicrophone implements Microphone {
   @override
   void setEffects(MicEffects e) => effects = e;
 
+  /// The new processing; `null` in Legacy.
+  NewVoice? voice;
+  VoiceState state = VoiceState.fine;
+  List<double> memory = const [];
+
+  @override
+  void setVoice(NewVoice? v) => voice = v;
+
+  @override
+  VoiceState voiceState() => state;
+
+  @override
+  String? voiceProblem() => state == VoiceState.broken ? 'no library' : null;
+
+  @override
+  List<double> voiceMemory() => memory;
+
+  @override
+  void setVoiceMemory(List<double> m) => memory = m;
+
   @override
   double autoGain() => learned;
 

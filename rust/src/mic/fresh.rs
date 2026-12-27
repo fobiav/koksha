@@ -1,0 +1,351 @@
+//! The new processing of the voice (crate `koksha_voice`): its settings, its networks, what is
+//! remembered about the microphone, and what happens on a computer that is too slow for it.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard};
+use std::time::Instant;
+
+use koksha_voice::chain::{Chain, Nets};
+pub use koksha_voice::voice::Settings;
+
+/// `None`: the voice is processed the old way ([`super::dsp`]).
+static SETTINGS: Mutex<Option<Settings>> = Mutex::new(None);
+/// What is known about the chosen microphone, and how many times it has been given from outside.
+static MEMORY: Mutex<(u32, Vec<f32>)> = Mutex::new((0, Vec::new()));
+/// The networks have turned out to be too much for this computer.
+static SLOW: AtomicBool = AtomicBool::new(false);
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// How the networks are doing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum State {
+    /// Work, or are not needed.
+    Fine,
+    /// Could not be started, and why: everything else works without them.
+    Broken(String),
+    /// Too much for this computer, so the noise is not removed.
+    Slow,
+}
+
+pub fn state() -> State {
+    if let Some(why) = nets::broken() {
+        State::Broken(why)
+    } else if SLOW.load(Ordering::Relaxed) {
+        State::Slow
+    } else {
+        State::Fine
+    }
+}
+
+pub fn set(new: Option<Settings>) {
+    let mut now = lock(&SETTINGS);
+    if *now != new {
+        // The person has changed something: worth another try.
+        SLOW.store(false, Ordering::Relaxed);
+    }
+    *now = new;
+}
+
+pub fn settings() -> Option<Settings> {
+    *lock(&SETTINGS)
+}
+
+/// The sound stays as it is.
+pub fn untouched(s: &Settings) -> bool {
+    !(s.noise || s.gain || s.declip) && s.even == 0.0
+}
+
+/// What was found for the chosen microphone the last time; empty: nothing.
+pub fn set_memory(memory: Vec<f32>) {
+    let mut now = lock(&MEMORY);
+    *now = (now.0.wrapping_add(1), memory);
+}
+
+pub fn memory() -> Vec<f32> {
+    lock(&MEMORY).1.clone()
+}
+
+/// One stream of sound being processed: a call or the microphone test.
+pub struct Live {
+    rate: u32,
+    chain: Chain,
+    /// What the chain has been told: without noise removal until there are networks.
+    settings: Settings,
+    nets: Option<Box<dyn Nets + Send>>,
+    /// Which [`MEMORY`] the chain has started with.
+    known: u32,
+    pieces: u32,
+    /// Lately this part of the time of the sound has been spent on it.
+    load: f32,
+}
+
+impl Live {
+    /// More than this and the sound would soon break up.
+    const LOAD_MOST: f32 = 0.7;
+    /// The load is an average over about so many seconds.
+    const LOAD_TIME: f32 = 2.0;
+    /// How often what is learned is kept, in calls of [`Self::process`].
+    const KEEP: u32 = 500;
+
+    pub fn new(rate: u32, wanted: Settings) -> Self {
+        let nets = if wanted.noise { nets::take() } else { None };
+        let settings = Self::possible(wanted, nets.is_some());
+        let (known, chain) = Self::start(rate, settings);
+        Self {
+            rate,
+            chain,
+            settings,
+            nets,
+            known,
+            pieces: 0,
+            load: 0.0,
+        }
+    }
+
+    fn start(rate: u32, settings: Settings) -> (u32, Chain) {
+        let memory = lock(&MEMORY);
+        (memory.0, Chain::new(rate, settings, Some(&memory.1)))
+    }
+
+    fn possible(wanted: Settings, nets: bool) -> Settings {
+        Settings {
+            noise: wanted.noise && nets && !SLOW.load(Ordering::Relaxed),
+            ..wanted
+        }
+    }
+
+    pub fn fits(&self, rate: u32) -> bool {
+        self.rate == rate
+    }
+
+    /// `full`: full scale of the samples.
+    pub fn process(&mut self, samples: &mut [f32], full: f32, wanted: Settings) {
+        if samples.is_empty() {
+            return;
+        }
+        if wanted.noise && self.nets.is_none() {
+            self.nets = nets::take();
+        }
+        let settings = Self::possible(wanted, self.nets.is_some());
+        if lock(&MEMORY).0 != self.known {
+            // Another microphone.
+            (self.known, self.chain) = Self::start(self.rate, settings);
+        } else if settings != self.settings {
+            self.chain.set(settings);
+        }
+        self.settings = settings;
+
+        let started = Instant::now();
+        samples.iter_mut().for_each(|s| *s /= full);
+        match &mut self.nets {
+            Some(nets) => self.chain.process(samples, nets.as_mut()),
+            None => self.chain.process(samples, &mut NoNets),
+        }
+        samples.iter_mut().for_each(|s| *s *= full);
+        self.weigh(started.elapsed().as_secs_f32(), samples.len());
+
+        self.pieces += 1;
+        if self.pieces.is_multiple_of(Self::KEEP) && self.chain.report().voice_db.is_some() {
+            let mut kept = lock(&MEMORY);
+            if kept.0 == self.known {
+                kept.1 = self.chain.memory();
+            }
+        }
+    }
+
+    /// A voice with noise is better than a voice in shreds.
+    fn weigh(&mut self, spent: f32, samples: usize) {
+        let time = samples as f32 / self.rate as f32;
+        self.load += (spent / time - self.load) * (time / Self::LOAD_TIME).min(1.0);
+        if self.load > Self::LOAD_MOST && self.settings.noise {
+            self.load = 0.0;
+            SLOW.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+impl Drop for Live {
+    fn drop(&mut self) {
+        if let Some(nets) = self.nets.take() {
+            nets::give_back(nets);
+        }
+    }
+}
+
+/// While there are no networks: nothing is cleaned and nothing is drawn.
+struct NoNets;
+
+impl Nets for NoNets {
+    fn clean(&mut self, _: &mut [f32; koksha_voice::spectrum::NUMBERS], _: &mut Vec<f32>) {}
+
+    fn wide(
+        &mut self,
+        _: &[i16; koksha_voice::listen::HOP / 3],
+    ) -> [i16; koksha_voice::listen::HOP] {
+        [0; koksha_voice::listen::HOP]
+    }
+}
+
+/// Loading takes a moment and about 50 MB, so networks are loaded when noise is going to be removed,
+/// not in the thread of the sound, and go from one stream to the next.
+#[cfg(windows)]
+pub mod nets {
+    use std::path::PathBuf;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use koksha_voice::chain::Nets;
+    use koksha_voice::native::Native;
+
+    use super::lock;
+
+    static SPARE: Mutex<Option<Box<dyn Nets + Send>>> = Mutex::new(None);
+    static LOADING: AtomicBool = AtomicBool::new(false);
+    static BROKEN: Mutex<Option<String>> = Mutex::new(None);
+
+    /// Next to the app. Only by the full path: Windows has an old one of its own.
+    fn library() -> std::io::Result<PathBuf> {
+        Ok(std::env::current_exe()?.with_file_name("onnxruntime.dll"))
+    }
+
+    pub fn broken() -> Option<String> {
+        lock(&BROKEN).clone()
+    }
+
+    /// Waits until there are networks for the next stream.
+    pub fn load() {
+        if broken().is_some() || lock(&SPARE).is_some() || LOADING.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        let loaded = library()
+            .map_err(Into::into)
+            .and_then(|path| Native::new(&path));
+        match loaded {
+            Ok(nets) => *lock(&SPARE) = Some(Box::new(nets)),
+            Err(e) => *lock(&BROKEN) = Some(e.to_string()),
+        }
+        LOADING.store(false, Ordering::Relaxed);
+    }
+
+    /// Never waits: if there are none, they are being loaded.
+    pub fn take() -> Option<Box<dyn Nets + Send>> {
+        let spare = lock(&SPARE).take();
+        if spare.is_none() && lock(&BROKEN).is_none() && !LOADING.load(Ordering::Relaxed) {
+            std::thread::spawn(load);
+        }
+        spare
+    }
+
+    pub fn give_back(nets: Box<dyn Nets + Send>) {
+        *lock(&SPARE) = Some(nets);
+    }
+
+    /// Nobody needs them for now.
+    pub fn free() {
+        lock(&SPARE).take();
+    }
+}
+
+#[cfg(not(windows))]
+mod nets {
+    use koksha_voice::chain::Nets;
+
+    pub fn broken() -> Option<String> {
+        None
+    }
+
+    pub fn take() -> Option<Box<dyn Nets + Send>> {
+        None
+    }
+
+    pub fn give_back(_: Box<dyn Nets + Send>) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Slower than the sound itself when told so.
+    struct Heavy(bool);
+
+    impl Nets for Heavy {
+        fn clean(&mut self, _: &mut [f32; koksha_voice::spectrum::NUMBERS], _: &mut Vec<f32>) {
+            if self.0 {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+
+        fn wide(
+            &mut self,
+            _: &[i16; koksha_voice::listen::HOP / 3],
+        ) -> [i16; koksha_voice::listen::HOP] {
+            [0; koksha_voice::listen::HOP]
+        }
+    }
+
+    fn piece(i: usize) -> Vec<f32> {
+        (0..480)
+            .map(|j| ((i * 480 + j) as f32 * 0.03).sin() * 3_000.0)
+            .collect()
+    }
+
+    // One test: the settings, the memory and the state are the same for the whole process.
+    #[test]
+    fn a_stream_lives_through_everything() {
+        let usual = Settings::usual();
+        // Without networks the rest works, at the scale of WebRTC.
+        let mut live = Live::new(48_000, usual);
+        assert!(!live.settings.noise && live.settings.gain);
+        for i in 0..100 {
+            let mut sound = piece(i);
+            live.process(&mut sound, 32_768.0, usual);
+            assert!(sound.iter().all(|s| s.is_finite() && s.abs() < 32_768.0));
+            assert!(i < 10 || sound.iter().any(|s| s.abs() > 100.0));
+        }
+
+        // They have come: noise is removed from now on.
+        live.nets = Some(Box::new(Heavy(false)));
+        live.process(&mut piece(0), 32_768.0, usual);
+        assert!(live.settings.noise);
+
+        // Another microphone: the chain starts with what is known about it.
+        let mut known = live.chain.memory();
+        known[0] = 12.0;
+        set_memory(known.clone());
+        live.process(&mut piece(0), 32_768.0, usual);
+        assert!((live.chain.memory()[0] - 12.0).abs() < 1.0);
+        assert_eq!(memory(), known);
+        set_memory(vec![1.0, 2.0]);
+        live.process(&mut piece(0), 32_768.0, usual);
+
+        // Too much for the computer: the noise stays, the voice goes on.
+        assert_eq!(state(), State::Fine);
+        live.nets = Some(Box::new(Heavy(true)));
+        let mut i = 0;
+        while live.settings.noise && i < 600 {
+            live.process(&mut piece(i), 32_768.0, usual);
+            i += 1;
+        }
+        assert!(i > 50, "a short delay is not a reason: {i}");
+        assert_eq!(state(), State::Slow);
+        assert!(!live.settings.noise);
+        // Something was changed: another try.
+        set(Some(Settings::most()));
+        assert_eq!(state(), State::Fine);
+        assert_eq!(settings(), Some(Settings::most()));
+        set(None);
+    }
+
+    #[test]
+    fn nothing_chosen_is_nothing_done() {
+        assert!(untouched(&Settings::none()));
+        assert!(!untouched(&Settings::usual()));
+        assert!(!untouched(&Settings {
+            gain: true,
+            ..Settings::none()
+        }));
+    }
+}

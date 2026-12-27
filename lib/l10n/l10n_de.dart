@@ -6085,4 +6085,152 @@ class L10nDe extends L10n {
 
   @override
   String get fileGone => 'Die Datei ist nicht mehr dort';
+
+  @override
+  String get voiceVersion => 'Version der Verarbeitung';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceLegacy => 'Legacy';
+
+  @override
+  String get voiceNewNote =>
+      'Die neue Verarbeitung: entfernt Geräusche viel stärker und gleicht die Lautstärke selbst aus.';
+
+  @override
+  String get voiceLegacyNote =>
+      'Die Stimme wird wie in Koksha 0.1.30 verarbeitet, mit den bisherigen Einstellungen.';
+
+  @override
+  String get voiceLevel => 'Stimmverarbeitung';
+
+  @override
+  String get voiceLevelNone => 'Keine';
+
+  @override
+  String get voiceLevelUsual => 'Standard';
+
+  @override
+  String get voiceLevelMost => 'Maximum';
+
+  @override
+  String get voiceLevelNoneNote =>
+      'Der Ton bleibt, wie er ist. Für alle, die schon ein gutes Mikrofon und einen ruhigen Raum haben.';
+
+  @override
+  String get voiceLevelUsualNote =>
+      'Entfernt Geräusche und gleicht die Lautstärke aus. Die Stimme klingt natürlich. Passt für die meisten.';
+
+  @override
+  String get voiceLevelMostNote =>
+      'Entfernt Geräusche und gleicht die Lautstärke stärker aus. Für einen lauten Raum.';
+
+  @override
+  String get voiceStrengthOff => 'Aus';
+
+  @override
+  String get voiceStrengthOn => 'An';
+
+  @override
+  String get voiceStrengthMost => 'Max';
+
+  @override
+  String get voiceVolume => 'Lautstärke der Stimme';
+
+  @override
+  String get voiceVolumeNote =>
+      'Funktioniert zusammen mit der automatischen Lautstärke.';
+
+  @override
+  String get voiceNoise => 'Rauschunterdrückung';
+
+  @override
+  String get voiceNoiseNote =>
+      'Entfernt Raumgeräusche, Lüfter und fremde Töne. Belastet den Computer am meisten.';
+
+  @override
+  String get voiceEven => 'Kompression';
+
+  @override
+  String get voiceEvenNote =>
+      'Macht laute Wörter leiser, damit die Sprache gleichmäßiger klingt.';
+
+  @override
+  String get voiceClicks => 'Klicks von Tastatur und Maus';
+
+  @override
+  String get voiceClicksNote => 'Entfernt Tippgeräusche und Klicks.';
+
+  @override
+  String get voiceWithNoise =>
+      'Funktioniert zusammen mit der Rauschunterdrückung.';
+
+  @override
+  String get voiceDeclip => 'Übersteuerung ausbessern';
+
+  @override
+  String get voiceDeclipNote =>
+      'Stellt abgeschnittene Spitzen der Welle wieder her, wenn das Mikrofon zu laut ist.';
+
+  @override
+  String get voiceGain => 'Automatische Lautstärke';
+
+  @override
+  String get voiceGainNote =>
+      'Du bist mit jedem Mikrofon gleich laut zu hören. Die Lautstärke in Windows ändert sich nicht.';
+
+  @override
+  String get voiceSilence => 'Stille zwischen den Wörtern';
+
+  @override
+  String get voiceSilenceNote =>
+      'Dämpft den restlichen Hintergrund, solange du schweigst.';
+
+  @override
+  String get voiceReset => 'Wie vorher herstellen';
+
+  @override
+  String get voiceListenNote =>
+      'Besser mit Kopfhörern. „Mich selbst hören“ schaltet dein Mikrofon für andere im Anruf aus, „Mithören“ lässt es an. Du hörst dich schon verarbeitet, daher etwas später.';
+
+  @override
+  String get voiceMoved =>
+      'Sie sind in die Erweiterung „Erweiterte Mikrofoneinstellungen“ umgezogen. Solange sie aus ist, gilt weiter, was vorher eingestellt war.';
+
+  @override
+  String get voiceMovedOn =>
+      'Rauschunterdrückung, automatische Verstärkung, Equalizer, Gate und der Rest:';
+
+  @override
+  String get voiceFormer => 'Bisherige Einstellungen';
+
+  @override
+  String get voiceFormerOpen => 'Öffnen';
+
+  @override
+  String get voiceForBoth => 'Für New und Legacy';
+
+  @override
+  String get voiceForLegacy => 'Nur für Legacy';
+
+  @override
+  String get voiceLegacyIdle =>
+      'Jetzt ist die Verarbeitung New an, daher ändern diese Einstellungen nichts.';
+
+  @override
+  String get voiceLegacyOn => 'Legacy einschalten';
+
+  @override
+  String get voiceExtOff =>
+      'Schalte die Erweiterung ein, dann erscheinen hier ihre Einstellungen.';
+
+  @override
+  String get voiceBroken =>
+      'Die Rauschunterdrückung ist nicht gestartet, der Rest funktioniert. Installiere die App neu.';
+
+  @override
+  String get voiceSlow =>
+      'Der Computer kommt mit der Rauschunterdrückung nicht mit, daher ist sie jetzt aus. Der Rest funktioniert.';
 }

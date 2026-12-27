@@ -5,6 +5,9 @@ version = "0.1.30"
 edition = "2024"
 publish = false
 
+[workspace]
+members = ["voice"]
+
 [lib]
 crate-type = ["cdylib", "staticlib", "lib"]
 
@@ -47,6 +50,8 @@ netdev = "0.48"
 rusty_vp9 = "0.4"
 webp-animation = "0.10"
 nnnoiseless = { version = "0.5.2", default-features = false }
+# The new processing of the voice; its networks run only on Windows so far.
+koksha-voice = { path = "voice" }
 # Extensions run inside a WebAssembly interpreter (`src/ext`).
 wasmi = { version = "2.0", default-features = false, features = ["std", "stable", "validate", "auto-dispatch"] }
 
@@ -65,6 +70,7 @@ tar = { version = "0.4", default-features = false }
 
 # Recording a call and a stream: Media Foundation encoding, WASAPI sound.
 [target.'cfg(windows)'.dependencies]
+koksha-voice = { path = "voice", features = ["native"] }
 windows-capture = "2.0.1"
 wasapi = "0.28.0"
 # Remote control: input through SendInput.

@@ -34,6 +34,10 @@ export '../rust/bridge/api/extensions.dart'
         ExtensionPermission,
         PublicExtension;
 
+/// The page of this official extension is drawn by the app itself (`MicAdvancedPanel`): it shows the
+/// live sound, which extensions are never given.
+const microphoneExtension = 'official/microphone';
+
 /// The functions of the core; tests put in their own.
 class ExtensionsCore {
   const ExtensionsCore();

@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 26822514;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 860520408;
 
 // Section: executor
 
@@ -12628,6 +12628,70 @@ fn wire__crate__api__mic__mic_set_auto_gain_impl(
         },
     )
 }
+fn wire__crate__api__mic__mic_set_voice_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "mic_set_voice",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_voice = <Option<crate::api::mic::MicVoice>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::mic::mic_set_voice(api_voice);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__mic__mic_set_voice_memory_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "mic_set_voice_memory",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_memory = <Vec<f32>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::mic::mic_set_voice_memory(api_memory);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__mic__mic_stereo_close_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -12937,6 +13001,93 @@ fn wire__crate__api__mic__mic_test_stop_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__mic__mic_voice_memory_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "mic_voice_memory",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::mic::mic_voice_memory())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__mic__mic_voice_problem_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "mic_voice_problem",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::mic::mic_voice_problem())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__mic__mic_voice_state_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "mic_voice_state",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::mic::mic_voice_state())?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -17388,6 +17539,41 @@ impl SseDecode for crate::api::mic::MicSpectrum {
     }
 }
 
+impl SseDecode for crate::api::mic::MicVoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_noiseDb = <f32>::sse_decode(deserializer);
+        let mut var_even = <f32>::sse_decode(deserializer);
+        let mut var_clicks = <bool>::sse_decode(deserializer);
+        let mut var_silence = <bool>::sse_decode(deserializer);
+        let mut var_gain = <bool>::sse_decode(deserializer);
+        let mut var_targetDb = <f32>::sse_decode(deserializer);
+        let mut var_declip = <bool>::sse_decode(deserializer);
+        return crate::api::mic::MicVoice {
+            noise_db: var_noiseDb,
+            even: var_even,
+            clicks: var_clicks,
+            silence: var_silence,
+            gain: var_gain,
+            target_db: var_targetDb,
+            declip: var_declip,
+        };
+    }
+}
+
+impl SseDecode for crate::api::mic::MicVoiceState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::mic::MicVoiceState::Fine,
+            1 => crate::api::mic::MicVoiceState::Broken,
+            2 => crate::api::mic::MicVoiceState::Slow,
+            _ => unreachable!("Invalid variant for MicVoiceState: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::input::MinimizedWindow {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17867,6 +18053,17 @@ impl SseDecode for Option<crate::api::mic::MicNoise> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::mic::MicNoise>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::mic::MicVoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::mic::MicVoice>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -20072,44 +20269,44 @@ fn pde_ffi_dispatcher_primary_impl(
         254 => wire__crate__api__mic__mic_prepare_impl(port, ptr, rust_vec_len, data_len),
         256 => wire__crate__api__mic__mic_sample_keep_impl(port, ptr, rust_vec_len, data_len),
         257 => wire__crate__api__mic__mic_sample_play_impl(port, ptr, rust_vec_len, data_len),
-        270 => wire__crate__api__mic__mic_test_start_impl(port, ptr, rust_vec_len, data_len),
-        271 => wire__crate__api__mic__mic_test_stop_impl(port, ptr, rust_vec_len, data_len),
-        272 => wire__crate__api__mic__mic_voice_tone_impl(port, ptr, rust_vec_len, data_len),
-        275 => wire__crate__api__account__move_account_impl(port, ptr, rust_vec_len, data_len),
-        276 => wire__crate__api__account__my_profile_impl(port, ptr, rust_vec_len, data_len),
-        281 => wire__crate__api__overlay__overlay_hotkey_impl(port, ptr, rust_vec_len, data_len),
-        283 => wire__crate__api__overlay__overlay_pointer_impl(port, ptr, rust_vec_len, data_len),
-        289 => wire__crate__api__account__pick_server_impl(port, ptr, rust_vec_len, data_len),
-        290 => wire__crate__api__record__record_call_start_impl(port, ptr, rust_vec_len, data_len),
-        291 => wire__crate__api__record__record_call_stop_impl(port, ptr, rust_vec_len, data_len),
-        294 => wire__crate__api__record__record_stream_stop_impl(port, ptr, rust_vec_len, data_len),
-        297 => {
+        272 => wire__crate__api__mic__mic_test_start_impl(port, ptr, rust_vec_len, data_len),
+        273 => wire__crate__api__mic__mic_test_stop_impl(port, ptr, rust_vec_len, data_len),
+        277 => wire__crate__api__mic__mic_voice_tone_impl(port, ptr, rust_vec_len, data_len),
+        280 => wire__crate__api__account__move_account_impl(port, ptr, rust_vec_len, data_len),
+        281 => wire__crate__api__account__my_profile_impl(port, ptr, rust_vec_len, data_len),
+        286 => wire__crate__api__overlay__overlay_hotkey_impl(port, ptr, rust_vec_len, data_len),
+        288 => wire__crate__api__overlay__overlay_pointer_impl(port, ptr, rust_vec_len, data_len),
+        294 => wire__crate__api__account__pick_server_impl(port, ptr, rust_vec_len, data_len),
+        295 => wire__crate__api__record__record_call_start_impl(port, ptr, rust_vec_len, data_len),
+        296 => wire__crate__api__record__record_call_stop_impl(port, ptr, rust_vec_len, data_len),
+        299 => wire__crate__api__record__record_stream_stop_impl(port, ptr, rust_vec_len, data_len),
+        302 => {
             wire__crate__api__account__recover_with_phrase_impl(port, ptr, rust_vec_len, data_len)
         }
-        298 => wire__crate__api__account__register_impl(port, ptr, rust_vec_len, data_len),
-        299 => wire__crate__api__account__resolve_server_impl(port, ptr, rust_vec_len, data_len),
-        300 => wire__crate__api__account__restore_account_impl(port, ptr, rust_vec_len, data_len),
-        306 => {
+        303 => wire__crate__api__account__register_impl(port, ptr, rust_vec_len, data_len),
+        304 => wire__crate__api__account__resolve_server_impl(port, ptr, rust_vec_len, data_len),
+        305 => wire__crate__api__account__restore_account_impl(port, ptr, rust_vec_len, data_len),
+        311 => {
             wire__crate__api__video__screen_capture_ready_impl(port, ptr, rust_vec_len, data_len)
         }
-        313 => wire__crate__api__account__set_avatar_impl(port, ptr, rust_vec_len, data_len),
-        314 => wire__crate__api__account__set_backup_server_impl(port, ptr, rust_vec_len, data_len),
-        315 => wire__crate__api__account__set_birthday_impl(port, ptr, rust_vec_len, data_len),
-        317 => wire__crate__api__account__set_discoverable_impl(port, ptr, rust_vec_len, data_len),
-        318 => wire__crate__api__account__set_hide_common_impl(port, ptr, rust_vec_len, data_len),
-        319 => wire__crate__api__account__set_name_color_impl(port, ptr, rust_vec_len, data_len),
-        320 => wire__crate__api__account__set_names_impl(port, ptr, rust_vec_len, data_len),
-        324 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
-        325 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
-        326 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
-        327 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
-        330 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
-        331 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        332 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        334 => wire__crate__api__video__video_card_decoders_impl(port, ptr, rust_vec_len, data_len),
-        335 => wire__crate__api__video__video_card_encoder_impl(port, ptr, rust_vec_len, data_len),
-        338 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
-        342 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
+        318 => wire__crate__api__account__set_avatar_impl(port, ptr, rust_vec_len, data_len),
+        319 => wire__crate__api__account__set_backup_server_impl(port, ptr, rust_vec_len, data_len),
+        320 => wire__crate__api__account__set_birthday_impl(port, ptr, rust_vec_len, data_len),
+        322 => wire__crate__api__account__set_discoverable_impl(port, ptr, rust_vec_len, data_len),
+        323 => wire__crate__api__account__set_hide_common_impl(port, ptr, rust_vec_len, data_len),
+        324 => wire__crate__api__account__set_name_color_impl(port, ptr, rust_vec_len, data_len),
+        325 => wire__crate__api__account__set_names_impl(port, ptr, rust_vec_len, data_len),
+        329 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
+        330 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
+        331 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
+        332 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
+        335 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
+        336 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        337 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        339 => wire__crate__api__video__video_card_decoders_impl(port, ptr, rust_vec_len, data_len),
+        340 => wire__crate__api__video__video_card_encoder_impl(port, ptr, rust_vec_len, data_len),
+        343 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
+        347 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -20266,54 +20463,59 @@ fn pde_ffi_dispatcher_sync_impl(
         259 => wire__crate__api__mic__mic_sample_stop_impl(ptr, rust_vec_len, data_len),
         260 => wire__crate__api__mic__mic_set_impl(ptr, rust_vec_len, data_len),
         261 => wire__crate__api__mic__mic_set_auto_gain_impl(ptr, rust_vec_len, data_len),
-        262 => wire__crate__api__mic__mic_stereo_close_impl(ptr, rust_vec_len, data_len),
-        263 => wire__crate__api__mic__mic_stereo_open_impl(ptr, rust_vec_len, data_len),
-        264 => wire__crate__api__mic__mic_stereo_play_impl(ptr, rust_vec_len, data_len),
-        265 => wire__crate__api__mic__mic_supported_impl(ptr, rust_vec_len, data_len),
-        266 => wire__crate__api__mic__mic_test_level_impl(ptr, rust_vec_len, data_len),
-        267 => wire__crate__api__mic__mic_test_listen_impl(ptr, rust_vec_len, data_len),
-        268 => wire__crate__api__mic__mic_test_meters_impl(ptr, rust_vec_len, data_len),
-        269 => wire__crate__api__mic__mic_test_spectrum_impl(ptr, rust_vec_len, data_len),
-        273 => wire__crate__api__input__minimized_windows_impl(ptr, rust_vec_len, data_len),
-        274 => wire__crate__api__app__mouse_over_maximize_button_impl(ptr, rust_vec_len, data_len),
-        277 => wire__crate__api__client__open_call_data_impl(ptr, rust_vec_len, data_len),
-        278 => wire__crate__api__input__open_window_impl(ptr, rust_vec_len, data_len),
-        279 => wire__crate__api__overlay__overlay_excluded_impl(ptr, rust_vec_len, data_len),
-        280 => wire__crate__api__overlay__overlay_hide_impl(ptr, rust_vec_len, data_len),
-        282 => wire__crate__api__overlay__overlay_hotkey_stop_impl(ptr, rust_vec_len, data_len),
-        284 => wire__crate__api__overlay__overlay_pointer_stop_impl(ptr, rust_vec_len, data_len),
-        285 => wire__crate__api__overlay__overlay_show_impl(ptr, rust_vec_len, data_len),
-        286 => wire__crate__api__overlay__overlay_supported_impl(ptr, rust_vec_len, data_len),
-        287 => wire__crate__api__app__own_window_frame_impl(ptr, rust_vec_len, data_len),
-        288 => wire__crate__api__account__parse_invite_link_impl(ptr, rust_vec_len, data_len),
-        292 => wire__crate__api__record__record_set_mic_impl(ptr, rust_vec_len, data_len),
-        293 => wire__crate__api__record__record_stream_start_impl(ptr, rust_vec_len, data_len),
-        295 => wire__crate__api__record__record_stream_voices_impl(ptr, rust_vec_len, data_len),
-        296 => wire__crate__api__record__record_supported_impl(ptr, rust_vec_len, data_len),
-        301 => wire__crate__api__app__reveal_window_impl(ptr, rust_vec_len, data_len),
-        302 => wire__crate__api__video__screen_capture_close_impl(ptr, rust_vec_len, data_len),
-        303 => wire__crate__api__video__screen_capture_cursor_impl(ptr, rust_vec_len, data_len),
-        304 => wire__crate__api__video__screen_capture_open_impl(ptr, rust_vec_len, data_len),
-        305 => wire__crate__api__video__screen_capture_preview_impl(ptr, rust_vec_len, data_len),
-        307 => wire__crate__api__video__screen_capture_state_impl(ptr, rust_vec_len, data_len),
-        308 => wire__crate__api__video__screen_sound_close_impl(ptr, rust_vec_len, data_len),
-        309 => wire__crate__api__video__screen_sound_open_impl(ptr, rust_vec_len, data_len),
-        310 => wire__crate__api__video__screen_sound_state_impl(ptr, rust_vec_len, data_len),
-        311 => wire__crate__api__client__seal_call_data_impl(ptr, rust_vec_len, data_len),
-        312 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
-        316 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
-        321 => wire__crate__api__video__set_video_card_decoding_impl(ptr, rust_vec_len, data_len),
-        322 => wire__crate__api__app__set_window_icon_impl(ptr, rust_vec_len, data_len),
-        323 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
-        328 => wire__crate__api__synth__synth_fire_impl(ptr, rust_vec_len, data_len),
-        329 => wire__crate__api__synth__synth_play_impl(ptr, rust_vec_len, data_len),
-        333 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
-        336 => wire__crate__api__video__video_decoder_state_impl(ptr, rust_vec_len, data_len),
-        337 => wire__crate__api__video__video_encoder_state_impl(ptr, rust_vec_len, data_len),
-        339 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
-        340 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
-        341 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
-        343 => wire__crate__api__app__window_title_area_impl(ptr, rust_vec_len, data_len),
+        262 => wire__crate__api__mic__mic_set_voice_impl(ptr, rust_vec_len, data_len),
+        263 => wire__crate__api__mic__mic_set_voice_memory_impl(ptr, rust_vec_len, data_len),
+        264 => wire__crate__api__mic__mic_stereo_close_impl(ptr, rust_vec_len, data_len),
+        265 => wire__crate__api__mic__mic_stereo_open_impl(ptr, rust_vec_len, data_len),
+        266 => wire__crate__api__mic__mic_stereo_play_impl(ptr, rust_vec_len, data_len),
+        267 => wire__crate__api__mic__mic_supported_impl(ptr, rust_vec_len, data_len),
+        268 => wire__crate__api__mic__mic_test_level_impl(ptr, rust_vec_len, data_len),
+        269 => wire__crate__api__mic__mic_test_listen_impl(ptr, rust_vec_len, data_len),
+        270 => wire__crate__api__mic__mic_test_meters_impl(ptr, rust_vec_len, data_len),
+        271 => wire__crate__api__mic__mic_test_spectrum_impl(ptr, rust_vec_len, data_len),
+        274 => wire__crate__api__mic__mic_voice_memory_impl(ptr, rust_vec_len, data_len),
+        275 => wire__crate__api__mic__mic_voice_problem_impl(ptr, rust_vec_len, data_len),
+        276 => wire__crate__api__mic__mic_voice_state_impl(ptr, rust_vec_len, data_len),
+        278 => wire__crate__api__input__minimized_windows_impl(ptr, rust_vec_len, data_len),
+        279 => wire__crate__api__app__mouse_over_maximize_button_impl(ptr, rust_vec_len, data_len),
+        282 => wire__crate__api__client__open_call_data_impl(ptr, rust_vec_len, data_len),
+        283 => wire__crate__api__input__open_window_impl(ptr, rust_vec_len, data_len),
+        284 => wire__crate__api__overlay__overlay_excluded_impl(ptr, rust_vec_len, data_len),
+        285 => wire__crate__api__overlay__overlay_hide_impl(ptr, rust_vec_len, data_len),
+        287 => wire__crate__api__overlay__overlay_hotkey_stop_impl(ptr, rust_vec_len, data_len),
+        289 => wire__crate__api__overlay__overlay_pointer_stop_impl(ptr, rust_vec_len, data_len),
+        290 => wire__crate__api__overlay__overlay_show_impl(ptr, rust_vec_len, data_len),
+        291 => wire__crate__api__overlay__overlay_supported_impl(ptr, rust_vec_len, data_len),
+        292 => wire__crate__api__app__own_window_frame_impl(ptr, rust_vec_len, data_len),
+        293 => wire__crate__api__account__parse_invite_link_impl(ptr, rust_vec_len, data_len),
+        297 => wire__crate__api__record__record_set_mic_impl(ptr, rust_vec_len, data_len),
+        298 => wire__crate__api__record__record_stream_start_impl(ptr, rust_vec_len, data_len),
+        300 => wire__crate__api__record__record_stream_voices_impl(ptr, rust_vec_len, data_len),
+        301 => wire__crate__api__record__record_supported_impl(ptr, rust_vec_len, data_len),
+        306 => wire__crate__api__app__reveal_window_impl(ptr, rust_vec_len, data_len),
+        307 => wire__crate__api__video__screen_capture_close_impl(ptr, rust_vec_len, data_len),
+        308 => wire__crate__api__video__screen_capture_cursor_impl(ptr, rust_vec_len, data_len),
+        309 => wire__crate__api__video__screen_capture_open_impl(ptr, rust_vec_len, data_len),
+        310 => wire__crate__api__video__screen_capture_preview_impl(ptr, rust_vec_len, data_len),
+        312 => wire__crate__api__video__screen_capture_state_impl(ptr, rust_vec_len, data_len),
+        313 => wire__crate__api__video__screen_sound_close_impl(ptr, rust_vec_len, data_len),
+        314 => wire__crate__api__video__screen_sound_open_impl(ptr, rust_vec_len, data_len),
+        315 => wire__crate__api__video__screen_sound_state_impl(ptr, rust_vec_len, data_len),
+        316 => wire__crate__api__client__seal_call_data_impl(ptr, rust_vec_len, data_len),
+        317 => wire__crate__api__account__seed_servers_impl(ptr, rust_vec_len, data_len),
+        321 => wire__crate__api__app__set_capture_protection_impl(ptr, rust_vec_len, data_len),
+        326 => wire__crate__api__video__set_video_card_decoding_impl(ptr, rust_vec_len, data_len),
+        327 => wire__crate__api__app__set_window_icon_impl(ptr, rust_vec_len, data_len),
+        328 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
+        333 => wire__crate__api__synth__synth_fire_impl(ptr, rust_vec_len, data_len),
+        334 => wire__crate__api__synth__synth_play_impl(ptr, rust_vec_len, data_len),
+        338 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
+        341 => wire__crate__api__video__video_decoder_state_impl(ptr, rust_vec_len, data_len),
+        342 => wire__crate__api__video__video_encoder_state_impl(ptr, rust_vec_len, data_len),
+        344 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
+        345 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
+        346 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
+        348 => wire__crate__api__app__window_title_area_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -21842,6 +22044,49 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::mic::MicSpectrum>
     for crate::api::mic::MicSpectrum
 {
     fn into_into_dart(self) -> crate::api::mic::MicSpectrum {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::mic::MicVoice {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.noise_db.into_into_dart().into_dart(),
+            self.even.into_into_dart().into_dart(),
+            self.clicks.into_into_dart().into_dart(),
+            self.silence.into_into_dart().into_dart(),
+            self.gain.into_into_dart().into_dart(),
+            self.target_db.into_into_dart().into_dart(),
+            self.declip.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::mic::MicVoice {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::mic::MicVoice> for crate::api::mic::MicVoice {
+    fn into_into_dart(self) -> crate::api::mic::MicVoice {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::mic::MicVoiceState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Fine => 0.into_dart(),
+            Self::Broken => 1.into_dart(),
+            Self::Slow => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::mic::MicVoiceState
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::mic::MicVoiceState>
+    for crate::api::mic::MicVoiceState
+{
+    fn into_into_dart(self) -> crate::api::mic::MicVoiceState {
         self
     }
 }
@@ -25110,6 +25355,36 @@ impl SseEncode for crate::api::mic::MicSpectrum {
     }
 }
 
+impl SseEncode for crate::api::mic::MicVoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.noise_db, serializer);
+        <f32>::sse_encode(self.even, serializer);
+        <bool>::sse_encode(self.clicks, serializer);
+        <bool>::sse_encode(self.silence, serializer);
+        <bool>::sse_encode(self.gain, serializer);
+        <f32>::sse_encode(self.target_db, serializer);
+        <bool>::sse_encode(self.declip, serializer);
+    }
+}
+
+impl SseEncode for crate::api::mic::MicVoiceState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::mic::MicVoiceState::Fine => 0,
+                crate::api::mic::MicVoiceState::Broken => 1,
+                crate::api::mic::MicVoiceState::Slow => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::input::MinimizedWindow {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -25527,6 +25802,16 @@ impl SseEncode for Option<crate::api::mic::MicNoise> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::mic::MicNoise>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::mic::MicVoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::mic::MicVoice>::sse_encode(value, serializer);
         }
     }
 }
