@@ -97,11 +97,18 @@ impl Client {
             }
         };
         let last = self.last_message(&r);
+        // The server makes a direct chat for both as soon as one of them opens it.
+        let untouched = r
+            .last_event
+            .as_ref()
+            .is_none_or(|e| e.kind == koksha_proto::room::event_type::MEMBER);
+        let unused = r.kind == RoomKind::Dm && last.is_none() && (untouched || peer_deleted);
         let prefs = self.chat_prefs();
         RoomItem {
             kind: r.kind,
             title,
             peer_deleted,
+            unused,
             peer: r.peer,
             member_count: r.member_count,
             unread: r.unread,

@@ -210,6 +210,8 @@ pub struct RoomItem {
     pub archived: bool,
     /// The other person's account is deleted: read only.
     pub peer_deleted: bool,
+    /// A direct chat somebody opened, but with nothing in it: the list does not show it.
+    pub unused: bool,
     /// Notifications are off (now).
     pub muted: bool,
     /// Marked "unread" by hand.

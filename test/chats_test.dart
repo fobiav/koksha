@@ -29,6 +29,7 @@ const _plainGroup = RoomItem(
   unread: 0,
   myRole: Role.owner,
   peerDeleted: false,
+  unused: false,
   archived: false,
   pinned: false,
   muted: false,
@@ -91,6 +92,7 @@ void main() {
           unread: 2,
           myRole: Role.owner,
           peerDeleted: false,
+          unused: false,
           archived: false,
           pinned: false,
           muted: false,
@@ -119,6 +121,7 @@ void main() {
           unread: 0,
           myRole: Role.owner,
           peerDeleted: false,
+          unused: false,
           archived: false,
           pinned: false,
           muted: false,
@@ -177,6 +180,7 @@ void main() {
       unread: 0,
       myRole: Role.member,
       peerDeleted: false,
+      unused: false,
       archived: false,
       pinned: false,
       muted: false,
@@ -308,6 +312,37 @@ void main() {
     expect(find.textContaining('Earlier messages will open'), findsOneWidget);
   });
 
+  testWidgets('a direct chat where nobody has written is listed only while it is open', (tester) async {
+    const empty = RoomItem(
+      canInvite: false,
+      canCreateChannels: false,
+      proposals: 0,
+      roomId: '!e@example.org',
+      kind: RoomKind.dm,
+      title: 'Boris',
+      peer: 'boris@example.org',
+      memberCount: 2,
+      unread: 0,
+      myRole: Role.member,
+      peerDeleted: false,
+      unused: true,
+      archived: false,
+      pinned: false,
+      muted: false,
+      markedUnread: false,
+    );
+    final c = await pumpWithClient(tester, FakeClient()..roomList = [_plainGroup, empty], const HomeScreen());
+    Finder row(String name) => find.widgetWithText(AppChatRow, name);
+    expect(row('Friends'), findsOneWidget);
+    expect(row('Boris'), findsNothing);
+    c.read(selectedRoomProvider.notifier).select('!e@example.org');
+    await tester.pumpAndSettle();
+    expect(row('Boris'), findsOneWidget);
+    await tester.tap(row('Friends'));
+    await tester.pumpAndSettle();
+    expect(row('Boris'), findsNothing);
+  });
+
   testWidgets('a secret chat from the menu of a direct chat', (tester) async {
     final client = FakeClient()
       ..roomList = [
@@ -323,6 +358,7 @@ void main() {
           unread: 0,
           myRole: Role.member,
           peerDeleted: false,
+          unused: false,
           archived: false,
           pinned: false,
           muted: false,
@@ -359,6 +395,7 @@ void main() {
           unread: 0,
           myRole: Role.member,
           peerDeleted: false,
+          unused: false,
           archived: false,
           pinned: false,
           muted: false,
@@ -415,6 +452,7 @@ void main() {
           unread: 0,
           myRole: Role.owner,
           peerDeleted: false,
+          unused: false,
           archived: false,
           pinned: false,
           muted: false,
@@ -541,6 +579,7 @@ void main() {
           unread: 0,
           myRole: Role.owner,
           peerDeleted: false,
+          unused: false,
           archived: false,
           pinned: true,
           muted: false,
@@ -585,6 +624,7 @@ void main() {
           unread: 0,
           myRole: Role.owner,
           peerDeleted: false,
+          unused: false,
           archived: false,
           pinned: false,
           muted: false,

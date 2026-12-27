@@ -1129,6 +1129,9 @@ class RoomItem {
   /// The other person's account is deleted: read only.
   final bool peerDeleted;
 
+  /// A direct chat somebody opened, but with nothing in it: the list does not show it.
+  final bool unused;
+
   /// Notifications are off (now).
   final bool muted;
 
@@ -1162,6 +1165,7 @@ class RoomItem {
     required this.pinned,
     required this.archived,
     required this.peerDeleted,
+    required this.unused,
     required this.muted,
     required this.markedUnread,
     this.avatar,
@@ -1184,6 +1188,7 @@ class RoomItem {
       pinned.hashCode ^
       archived.hashCode ^
       peerDeleted.hashCode ^
+      unused.hashCode ^
       muted.hashCode ^
       markedUnread.hashCode ^
       avatar.hashCode ^
@@ -1208,6 +1213,7 @@ class RoomItem {
           pinned == other.pinned &&
           archived == other.archived &&
           peerDeleted == other.peerDeleted &&
+          unused == other.unused &&
           muted == other.muted &&
           markedUnread == other.markedUnread &&
           avatar == other.avatar &&

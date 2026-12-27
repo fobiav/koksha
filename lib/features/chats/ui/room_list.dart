@@ -203,9 +203,17 @@ class RoomList extends ConsumerWidget {
     final saved = rooms.where((r) => r.kind == RoomKind.saved).firstOrNull;
     final requests = ref.watch(contactsProvider).value?.incoming ?? const <RequestItem>[];
     final savedFirst = saved?.pinned ?? true;
+    final open = ref.watch(selectedRoomProvider);
+    // A direct chat where nobody has written is seen only while it is open or has a draft.
+    bool shown(RoomItem r) =>
+        !r.unused ||
+        r.pinned ||
+        r.markedUnread ||
+        r.roomId == open ||
+        ref.watch(draftProvider(r.roomId)).trim().isNotEmpty;
     final others = [
       for (final r in rooms)
-        if (r.kind != RoomKind.saved || !savedFirst) r,
+        if ((r.kind != RoomKind.saved || !savedFirst) && shown(r)) r,
     ];
 
     return ListView(
