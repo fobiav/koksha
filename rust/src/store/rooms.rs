@@ -84,6 +84,23 @@ impl Store {
         self.put_room(&room)
     }
 
+    /// The last event of a room is kept in its summary too: erases the ones of `sender` there.
+    pub(super) fn erase_last_of(&self, sender: &str) -> CoreResult<()> {
+        for mut room in self.rooms()? {
+            let archived = self.is_archived(&room.room_id);
+            if let Some(last) = room.last_event.as_mut()
+                && last.sender == sender
+                && matches!(last.kind.as_str(), "message" | "edit" | "reaction")
+                && !archived
+            {
+                last.redacted = true;
+                last.content = serde_json::json!({});
+                self.put_room(&room)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn set_read(&self, room_id: &str, seq: i64) -> CoreResult<()> {
         let Some(mut room) = self.room(room_id)? else {
             return Ok(());

@@ -36,6 +36,7 @@ RoomItem _room(
   unread: 0,
   myRole: role,
   peerDeleted: false,
+  unused: false,
   archived: false,
   pinned: false,
   muted: false,

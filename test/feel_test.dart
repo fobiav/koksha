@@ -108,6 +108,7 @@ void main() {
           unread: 0,
           myRole: Role.owner,
           peerDeleted: false,
+          unused: false,
           pinned: false,
           muted: false,
           archived: false,

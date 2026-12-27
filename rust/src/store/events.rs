@@ -232,6 +232,8 @@ impl Store {
         )?;
         tx.execute("DELETE FROM reactions WHERE sender = ?1", [sender])?;
         tx.commit()?;
+        drop(db);
+        self.erase_last_of(sender)?;
         Ok(erased)
     }
 

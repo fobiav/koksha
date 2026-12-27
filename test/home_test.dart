@@ -34,6 +34,7 @@ RoomItem _dm(String id, String title, {int unread = 0}) => RoomItem(
   unread: unread,
   myRole: Role.member,
   peerDeleted: false,
+  unused: false,
   archived: false,
   pinned: false,
   muted: false,

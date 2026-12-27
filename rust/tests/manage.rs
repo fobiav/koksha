@@ -312,6 +312,10 @@ async fn deleted_account_with_and_without_messages() {
             .await
             .expect("contact");
         let room = other.open_dm(&anna_s.address).await.expect("dm");
+        eventually("an opened chat is empty for the other person", || async {
+            anna.room(&room).ok().flatten().filter(|r| r.unused)
+        })
+        .await;
         other
             .send_message(&room, "hello", None, None, vec![], SendOptions::default())
             .expect("send");
@@ -338,6 +342,8 @@ async fn deleted_account_with_and_without_messages() {
             (left != erase).then_some(())
         })
         .await;
+        let item = anna.room(&room).expect("room").expect("still here");
+        assert_eq!(item.unused, erase, "a chat with nothing left is not listed");
     }
     assert!(account::account_status(&anna_s).await.is_ok());
 }

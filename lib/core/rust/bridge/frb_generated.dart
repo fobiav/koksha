@@ -15630,8 +15630,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RoomItem dco_decode_room_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return RoomItem(
       roomId: dco_decode_String(arr[0]),
       kind: dco_decode_room_kind(arr[1]),
@@ -15644,13 +15644,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pinned: dco_decode_bool(arr[8]),
       archived: dco_decode_bool(arr[9]),
       peerDeleted: dco_decode_bool(arr[10]),
-      muted: dco_decode_bool(arr[11]),
-      markedUnread: dco_decode_bool(arr[12]),
-      avatar: dco_decode_opt_String(arr[13]),
-      canInvite: dco_decode_bool(arr[14]),
-      canCreateChannels: dco_decode_bool(arr[15]),
-      proposals: dco_decode_u_32(arr[16]),
-      channel: dco_decode_opt_box_autoadd_channel_info(arr[17]),
+      unused: dco_decode_bool(arr[11]),
+      muted: dco_decode_bool(arr[12]),
+      markedUnread: dco_decode_bool(arr[13]),
+      avatar: dco_decode_opt_String(arr[14]),
+      canInvite: dco_decode_bool(arr[15]),
+      canCreateChannels: dco_decode_bool(arr[16]),
+      proposals: dco_decode_u_32(arr[17]),
+      channel: dco_decode_opt_box_autoadd_channel_info(arr[18]),
     );
   }
 
@@ -19513,6 +19514,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_pinned = sse_decode_bool(deserializer);
     var var_archived = sse_decode_bool(deserializer);
     var var_peerDeleted = sse_decode_bool(deserializer);
+    var var_unused = sse_decode_bool(deserializer);
     var var_muted = sse_decode_bool(deserializer);
     var var_markedUnread = sse_decode_bool(deserializer);
     var var_avatar = sse_decode_opt_String(deserializer);
@@ -19532,6 +19534,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pinned: var_pinned,
       archived: var_archived,
       peerDeleted: var_peerDeleted,
+      unused: var_unused,
       muted: var_muted,
       markedUnread: var_markedUnread,
       avatar: var_avatar,
@@ -23247,6 +23250,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.pinned, serializer);
     sse_encode_bool(self.archived, serializer);
     sse_encode_bool(self.peerDeleted, serializer);
+    sse_encode_bool(self.unused, serializer);
     sse_encode_bool(self.muted, serializer);
     sse_encode_bool(self.markedUnread, serializer);
     sse_encode_opt_String(self.avatar, serializer);

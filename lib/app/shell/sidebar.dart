@@ -273,7 +273,9 @@ class _Found extends ConsumerWidget {
     final rooms = [
       for (final r in ref.watch(roomsProvider))
         // With a date, messages are looked for.
-        if (q.isNotEmpty && (roomTitle(r, l).toLowerCase().contains(q) || (r.peer?.toLowerCase().contains(q) ?? false)))
+        if (q.isNotEmpty &&
+            !(r.unused && r.peerDeleted) &&
+            (roomTitle(r, l).toLowerCase().contains(q) || (r.peer?.toLowerCase().contains(q) ?? false)))
           r,
     ];
     final known = {for (final r in rooms) ?r.peer?.toLowerCase()};

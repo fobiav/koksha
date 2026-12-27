@@ -18544,6 +18544,7 @@ impl SseDecode for crate::client::types::RoomItem {
         let mut var_pinned = <bool>::sse_decode(deserializer);
         let mut var_archived = <bool>::sse_decode(deserializer);
         let mut var_peerDeleted = <bool>::sse_decode(deserializer);
+        let mut var_unused = <bool>::sse_decode(deserializer);
         let mut var_muted = <bool>::sse_decode(deserializer);
         let mut var_markedUnread = <bool>::sse_decode(deserializer);
         let mut var_avatar = <Option<String>>::sse_decode(deserializer);
@@ -18563,6 +18564,7 @@ impl SseDecode for crate::client::types::RoomItem {
             pinned: var_pinned,
             archived: var_archived,
             peer_deleted: var_peerDeleted,
+            unused: var_unused,
             muted: var_muted,
             marked_unread: var_markedUnread,
             avatar: var_avatar,
@@ -22624,6 +22626,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::RoomItem {
             self.pinned.into_into_dart().into_dart(),
             self.archived.into_into_dart().into_dart(),
             self.peer_deleted.into_into_dart().into_dart(),
+            self.unused.into_into_dart().into_dart(),
             self.muted.into_into_dart().into_dart(),
             self.marked_unread.into_into_dart().into_dart(),
             self.avatar.into_into_dart().into_dart(),
@@ -26070,6 +26073,7 @@ impl SseEncode for crate::client::types::RoomItem {
         <bool>::sse_encode(self.pinned, serializer);
         <bool>::sse_encode(self.archived, serializer);
         <bool>::sse_encode(self.peer_deleted, serializer);
+        <bool>::sse_encode(self.unused, serializer);
         <bool>::sse_encode(self.muted, serializer);
         <bool>::sse_encode(self.marked_unread, serializer);
         <Option<String>>::sse_encode(self.avatar, serializer);
