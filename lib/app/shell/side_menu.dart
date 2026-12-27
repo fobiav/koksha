@@ -105,7 +105,9 @@ class _SideMenu extends ConsumerWidget {
                         label: statusLabel(status, l, feminine: ref.watch(feminineProvider)),
                         onTap: () {
                           final box = bctx.findRenderObject()! as RenderBox;
-                          pickStatus(context, ref, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                          final at = box.localToGlobal(box.size.bottomLeft(Offset.zero));
+                          // Inside the side menu, as far from its right edge as from the left one.
+                          pickStatus(context, ref, at, maxWidth: appSideMenuWidth - 2 * at.dx);
                         },
                       ),
                     ),

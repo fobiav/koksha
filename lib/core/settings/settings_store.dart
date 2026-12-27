@@ -146,7 +146,7 @@ class LayoutFold extends Notifier<bool> {
 }
 
 /// Smallest width of the side panel.
-const sidebarMinWidth = 240.0;
+const sidebarMinWidth = 304.0;
 
 /// Width of the side panel with the chat list.
 final sidebarWidthProvider = NotifierProvider<LayoutSize, double>(
