@@ -20,6 +20,7 @@ const appFonts = [
   'PT Sans',
   'Roboto',
   'Philosopher',
+  'Cormorant Garamond',
   'Caveat',
   'Pacifico',
 ];
@@ -107,11 +108,16 @@ class CustomTheme {
   /// Over the look the person has chosen: only what is set here changes. A look
   /// that cannot be read is not applied, otherwise nobody would find the way to
   /// turn it off.
-  AppTokens applyAsLook(AppTokens on) {
+  AppTokens applyAsLook(AppTokens on, {AppDecor decor = const AppDecor()}) {
+    final scene = decor.scene;
     final next = on.copyWith(
       colors: on.colors.withOverrides({
-        for (final e in colors.entries) e.key: Color(_grounds.contains(e.key) ? e.value | 0xFF000000 : e.value),
+        for (final e in colors.entries)
+          e.key: Color(
+            _grounds.contains(e.key) || scene == null && _overScene.contains(e.key) ? e.value | 0xFF000000 : e.value,
+          ),
       }),
+      decor: decor,
       radii: AppRadii(base: radius ?? on.radii.base, bubbleBase: bubbleRadius ?? on.radii.bubbleBase),
       textScale: textScale == 1 ? on.textScale : textScale,
       font: font ?? on.font,
@@ -126,16 +132,25 @@ class CustomTheme {
       (c.text, c.menu),
       (c.textStrong, c.window),
       (c.textStrong, c.surface),
-      (c.bubbleText, c.bubbleMine),
       (c.bubbleText, c.bubbleTheirs),
+      (c.bubbleTextMine, c.bubbleMine),
       (c.onAccent, c.accent),
+      // What the scene is seen through, over every colour of it.
+      for (final under in scene?.colors ?? [c.background]) ...[
+        (c.onTitleBar, Color.alphaBlend(c.titleBar, under)),
+        for (final ground in [c.sidebar, c.panel, c.header, c.composer, c.members])
+          (c.text, Color.alphaBlend(ground, under)),
+      ],
     ].every((p) => contrastOf(p.$1, p.$2) >= 2);
     return readable ? next : on;
   }
 
   static const _grounds = {
-    'background', 'surface', 'surfaceRaised', 'sidebar', 'panel', 'composer', 'members', 'menu', 'window', 'accent', //
+    'background', 'surface', 'surfaceRaised', 'menu', 'window', 'accent', //
   };
+
+  /// Grounds that may be transparent when there is a scene behind the window.
+  static const _overScene = {'sidebar', 'panel', 'composer', 'members', 'header', 'titleBar'};
 
   CustomTheme _copy({
     Map<String, int>? colors,
@@ -170,13 +185,6 @@ class CustomTheme {
 
   static String _hex(int argb) => '#${argb.toRadixString(16).padLeft(8, '0')}';
 
-  static int? _parseHex(Object? v) {
-    if (v is! String) return null;
-    final hex = v.startsWith('#') ? v.substring(1) : v;
-    if (hex.length > 8) return null;
-    return int.tryParse(hex.length == 6 ? 'ff$hex' : hex, radix: 16);
-  }
-
   /// `shared` is for the clipboard: without the picture, which exists only
   /// here.
   Map<String, Object?> toJson({bool shared = false}) => {
@@ -200,8 +208,8 @@ class CustomTheme {
 
   static ChatBackdrop _backdrop(Object? j, {required bool foreign}) {
     if (j is! Map<String, dynamic>) return const ChatBackdrop();
-    final first = _parseHex(j['first']);
-    final second = _parseHex(j['second']);
+    final first = parseThemeColor(j['first']);
+    final second = parseThemeColor(j['second']);
     final strength = j['strength'];
     final image = foreign ? null : j['image'];
     final kind = ChatBackdropKind.values.asNameMap()[j['kind']] ?? ChatBackdropKind.gradient;
@@ -226,7 +234,7 @@ class CustomTheme {
       final colors = <String, int>{};
       if (j['colors'] case final Map<String, dynamic> m) {
         for (final e in m.entries) {
-          final n = _parseHex(e.value);
+          final n = parseThemeColor(e.value);
           if (n != null && AppColors.names.contains(e.key)) colors[e.key] = n;
         }
       }

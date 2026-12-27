@@ -89,6 +89,14 @@ flutter:
         - asset: assets/fonts/Philosopher-Regular.ttf
         - asset: assets/fonts/Philosopher-Bold.ttf
           weight: 700
+    - family: Cormorant Garamond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-Regular.ttf
+        - asset: assets/fonts/CormorantGaramond-Bold.ttf
+          weight: 700
+    - family: Forum
+      fonts:
+        - asset: assets/fonts/Forum.ttf
     - family: Caveat
       fonts:
         - asset: assets/fonts/Caveat.ttf

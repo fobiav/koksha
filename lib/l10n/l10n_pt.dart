@@ -5918,6 +5918,18 @@ class L10nPt extends L10n {
   String get themeElStageTile => 'Quadro do participante';
 
   @override
+  String get themeElHeader => 'Cabeçalho da conversa';
+
+  @override
+  String get themeElTitleBar => 'Barra de título da janela';
+
+  @override
+  String get themeElOnTitleBar => 'Texto da barra de título';
+
+  @override
+  String get themeElBubbleTextMine => 'Texto das próprias mensagens';
+
+  @override
   String get micMonitor => 'Monitoramento';
 
   @override

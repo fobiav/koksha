@@ -171,7 +171,7 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
           height: 56,
           padding: EdgeInsets.symmetric(horizontal: t.space.m),
           decoration: BoxDecoration(
-            color: t.colors.surface,
+            color: t.colors.header,
             border: Border(bottom: BorderSide(color: t.colors.border)),
           ),
           child: Row(

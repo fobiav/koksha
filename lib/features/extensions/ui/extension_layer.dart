@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
 import 'extension_view.dart';
 
 /// What extensions show over the app: effects and their windows. Dialogs of the
@@ -20,9 +21,11 @@ class ExtensionLayer extends ConsumerWidget {
     });
     final (asking, effects, windows) = ref.watch(extensionsProvider.select((s) => (s.asking, s.effects, s.windows)));
     if (asking) return const SizedBox.shrink();
+    final scene = context.tokens.decor.scene != null;
     return Stack(
       children: [
-        for (final e in effects.entries) Positioned.fill(key: ValueKey(('effect', e.key)), child: _Effect(e.value)),
+        for (final e in effects.entries)
+          if (!(scene && _behind(e.value))) Positioned.fill(key: ValueKey(('effect', e.key)), child: _Effect(e.value)),
         for (final (i, w) in windows.entries.indexed)
           Positioned.fill(
             key: ValueKey(('window', w.key)),
@@ -33,7 +36,27 @@ class ExtensionLayer extends ConsumerWidget {
   }
 }
 
-/// `{way: fall | rise | burst, emoji: [...], count, speed, size, opacity}`.
+/// An effect that flies behind the panels, not over the texts.
+bool _behind(Map<String, dynamic> effect) => effect['behind'] == true;
+
+/// The effects that fly over the scene of a look and under everything else.
+class ExtensionBackLayer extends ConsumerWidget {
+  const ExtensionBackLayer({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (asking, effects) = ref.watch(extensionsProvider.select((s) => (s.asking, s.effects)));
+    return Stack(
+      children: [
+        if (!asking)
+          for (final e in effects.entries)
+            if (_behind(e.value)) Positioned.fill(key: ValueKey(e.key), child: _Effect(e.value)),
+      ],
+    );
+  }
+}
+
+/// `{way: fall | rise | burst, emoji: [...], count, speed, size, opacity, behind}`.
 class _Effect extends StatelessWidget {
   const _Effect(this.spec);
 

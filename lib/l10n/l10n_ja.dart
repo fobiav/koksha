@@ -5757,6 +5757,18 @@ class L10nJa extends L10n {
   String get themeElStageTile => '参加者のタイル';
 
   @override
+  String get themeElHeader => 'チャットのヘッダー';
+
+  @override
+  String get themeElTitleBar => 'ウィンドウのタイトルバー';
+
+  @override
+  String get themeElOnTitleBar => 'タイトルバーの文字';
+
+  @override
+  String get themeElBubbleTextMine => '自分のメッセージの文字';
+
+  @override
   String get micMonitor => 'モニタリング';
 
   @override

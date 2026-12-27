@@ -412,62 +412,65 @@ class _UserPanel extends ConsumerWidget {
     final status = ref.watch(privacyProvider)?.status ?? UserStatus.online;
     final self = ref.watch(selfAudioProvider);
     final mic = ref.watch(micOpenProvider);
-    return Container(
-      height: 56,
-      // In line with the voice panel above.
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: t.colors.panel,
-        border: Border(top: BorderSide(color: t.colors.border)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => pickStatus(context, ref, d.globalPosition),
-                child: Row(
-                  children: [
-                    PersonAvatar(address: me.address, name: me.displayName, size: 32, presence: statusDot(status)),
-                    const AppGap.s(),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText(me.displayName, style: AppTextStyle.bodyStrong, maxLines: 1),
-                          AppText.caption(statusLabel(status, l, feminine: ref.watch(feminineProvider)), maxLines: 1),
-                        ],
+    return AppFrame(
+      place: AppFramePlace.panel,
+      child: Container(
+        height: 56,
+        // In line with the voice panel above.
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: t.colors.panel,
+          border: Border(top: BorderSide(color: t.colors.border)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (d) => pickStatus(context, ref, d.globalPosition),
+                  child: Row(
+                    children: [
+                      PersonAvatar(address: me.address, name: me.displayName, size: 32, presence: statusDot(status)),
+                      const AppGap.s(),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(me.displayName, style: AppTextStyle.bodyStrong, maxLines: 1),
+                            AppText.caption(statusLabel(status, l, feminine: ref.watch(feminineProvider)), maxLines: 1),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const AppGap.xs(),
-          AppIconButton(
-            icon: mic ? AppIcons.mic : AppIcons.micOff,
-            tooltip: mic ? l.callMicOff : l.callMicOn,
-            danger: !mic,
-            onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
-          ),
-          const AppGap.xs(),
-          AppIconButton(
-            icon: self.deafened ? AppIcons.headphonesOff : AppIcons.headphones,
-            tooltip: self.deafened ? l.callSoundOn : l.callSoundOff,
-            danger: self.deafened,
-            onPressed: ref.read(selfAudioProvider.notifier).toggleDeafen,
-          ),
-          const AppGap.xs(),
-          AppIconButton(
-            icon: AppIcons.settings,
-            tooltip: l.userSettings,
-            onPressed: () => ref.read(navigationProvider.notifier).open(AppSection.settings),
-          ),
-        ],
+            const AppGap.xs(),
+            AppIconButton(
+              icon: mic ? AppIcons.mic : AppIcons.micOff,
+              tooltip: mic ? l.callMicOff : l.callMicOn,
+              danger: !mic,
+              onPressed: ref.read(selfAudioProvider.notifier).toggleMic,
+            ),
+            const AppGap.xs(),
+            AppIconButton(
+              icon: self.deafened ? AppIcons.headphonesOff : AppIcons.headphones,
+              tooltip: self.deafened ? l.callSoundOn : l.callSoundOff,
+              danger: self.deafened,
+              onPressed: ref.read(selfAudioProvider.notifier).toggleDeafen,
+            ),
+            const AppGap.xs(),
+            AppIconButton(
+              icon: AppIcons.settings,
+              tooltip: l.userSettings,
+              onPressed: () => ref.read(navigationProvider.notifier).open(AppSection.settings),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -763,7 +763,8 @@ TimelineItem message(
   spaceInvite: spaceInvite,
 );
 
-/// A screen inside the app with a fake client.
+/// A screen inside the app with a fake client. [app] is the root to put it in
+/// instead of a plain one in [theme] and [language].
 Future<ProviderContainer> pumpWithClient(
   WidgetTester tester,
   FakeClient client,
@@ -773,6 +774,7 @@ Future<ProviderContainer> pumpWithClient(
   List<Override> overrides = const [],
   String language = 'en',
   AppThemeId theme = AppThemeId.dark,
+  Widget Function(Widget screen)? app,
 }) async {
   tester.view.physicalSize = const Size(1280, 900);
   tester.view.devicePixelRatio = 1;
@@ -801,26 +803,28 @@ Future<ProviderContainer> pumpWithClient(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: c,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: buildThemeData(tokensFor(theme)),
-        // A test may turn the screen into a phone on the way.
-        builder: (_, child) => LayoutBuilder(
-          builder: (_, _) => Theme(
-            data: buildThemeData(tokensFor(theme).copyWith(touch: isAndroid)),
-            child: child!,
+      child:
+          app?.call(screen) ??
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildThemeData(tokensFor(theme)),
+            // A test may turn the screen into a phone on the way.
+            builder: (_, child) => LayoutBuilder(
+              builder: (_, _) => Theme(
+                data: buildThemeData(tokensFor(theme).copyWith(touch: isAndroid)),
+                child: child!,
+              ),
+            ),
+            locale: Locale(language),
+            supportedLocales: L10n.supportedLocales,
+            localizationsDelegates: const [
+              L10n.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Material(child: screen),
           ),
-        ),
-        locale: Locale(language),
-        supportedLocales: L10n.supportedLocales,
-        localizationsDelegates: const [
-          L10n.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: Material(child: screen),
-      ),
     ),
   );
   await tester.pumpAndSettle();

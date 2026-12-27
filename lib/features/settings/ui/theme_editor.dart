@@ -21,16 +21,24 @@ List<(AppThemePart, String, List<String>)> themeColorGroups(L10n l) => [
     ['sidebar', 'search', 'rowHover', 'rowActive', 'onAccent', 'textStrong', 'textMuted', 'border'],
   ),
   (AppThemePart.panel, l.themeGroupPanel, ['panel', 'textStrong', 'textMuted']),
-  (AppThemePart.chat, l.themeGroupChat, ['chatBackground', 'text', 'textStrong', 'textMuted', 'scroll', 'border']),
+  (
+    AppThemePart.chat,
+    l.themeGroupChat,
+    ['chatBackground', 'header', 'text', 'textStrong', 'textMuted', 'scroll', 'border'],
+  ),
   (
     AppThemePart.bubbles,
     l.themeGroupBubbles,
-    ['bubbleMine', 'bubbleMetaMine', 'read', 'bubbleTheirs', 'bubbleMeta', 'bubbleText'],
+    ['bubbleMine', 'bubbleTextMine', 'bubbleMetaMine', 'read', 'bubbleTheirs', 'bubbleMeta', 'bubbleText'],
   ),
   (AppThemePart.composer, l.themeGroupComposer, ['composer', 'text', 'textFaint', 'accent']),
   (AppThemePart.members, l.themeGroupMembers, ['members', 'textStrong', 'textMuted', 'success']),
   (AppThemePart.menu, l.themeGroupMenu, ['menu', 'text', 'accent', 'onAccent', 'border']),
-  (AppThemePart.window, l.themeGroupWindow, ['window', 'textStrong', 'text', 'surfaceRaised', 'border']),
+  (
+    AppThemePart.window,
+    l.themeGroupWindow,
+    ['window', 'textStrong', 'text', 'surfaceRaised', 'border', 'titleBar', 'onTitleBar'],
+  ),
   (AppThemePart.call, l.themeGroupCall, ['stage', 'stageTile', 'surfaceRaised', 'textStrong', 'success', 'danger']),
   (AppThemePart.status, l.themeGroupStates, ['success', 'danger', 'warning', 'online', 'sleeping']),
   (
@@ -80,6 +88,10 @@ String themeColorLabel(L10n l, String name) => switch (name) {
   'rowActive' => l.themeElRowActive,
   'stage' => l.themeElStage,
   'stageTile' => l.themeElStageTile,
+  'header' => l.themeElHeader,
+  'titleBar' => l.themeElTitleBar,
+  'onTitleBar' => l.themeElOnTitleBar,
+  'bubbleTextMine' => l.themeElBubbleTextMine,
   _ => name,
 };
 

@@ -129,6 +129,9 @@ struct Inner {
 pub struct Extensions {
     inner: Arc<Mutex<Inner>>,
     updates: broadcast::Sender<Update>,
+    /// What the extensions have said since the start, for the first listener: they start before the
+    /// interface can listen, and a look told then would be lost.
+    early: Arc<Mutex<Option<broadcast::Receiver<Update>>>>,
 }
 
 fn wrong(text: impl Into<String>) -> CoreError {
@@ -267,10 +270,11 @@ impl Extensions {
     fn with_official(data_dir: &Path, language: &str, official: &[&str]) -> Self {
         let dir = data_dir.join("extensions");
         let inner = Inner::read(&dir, language.to_owned(), official);
-        let (updates, _) = broadcast::channel(1024);
+        let (updates, early) = broadcast::channel(1024);
         let me = Self {
             inner: Arc::new(Mutex::new(inner)),
             updates,
+            early: Arc::new(Mutex::new(Some(early))),
         };
         let any = {
             let mut i = me.lock();
@@ -293,7 +297,8 @@ impl Extensions {
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Update> {
-        self.updates.subscribe()
+        let early = self.early.lock().unwrap_or_else(|e| e.into_inner()).take();
+        early.unwrap_or_else(|| self.updates.subscribe())
     }
 
     fn tell(&self, id: &str, kind: &str) {

@@ -5899,6 +5899,18 @@ class L10nUk extends L10n {
   String get themeElStageTile => 'Плитка учасника';
 
   @override
+  String get themeElHeader => 'Шапка чату';
+
+  @override
+  String get themeElTitleBar => 'Заголовок вікна';
+
+  @override
+  String get themeElOnTitleBar => 'Текст у заголовку вікна';
+
+  @override
+  String get themeElBubbleTextMine => 'Текст своїх повідомлень';
+
+  @override
   String get micMonitor => 'Моніторинг';
 
   @override

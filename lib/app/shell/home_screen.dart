@@ -89,7 +89,8 @@ class HomeScreen extends ConsumerWidget {
         ? ChatView(key: ValueKey(selected), roomId: selected)
         : null;
     return ColoredBox(
-      color: t.colors.background,
+      // With a scene it is what lies behind.
+      color: t.decor.scene == null ? t.colors.background : t.colors.background.withValues(alpha: 0),
       child: LayoutBuilder(
         builder: (context, box) {
           if (box.maxWidth < _narrow) {
@@ -126,7 +127,12 @@ class HomeScreen extends ConsumerWidget {
               ),
               // In a medium window the list with names lies above the chat.
               if (membersOver)
-                Positioned(right: 0, top: 0, bottom: 0, child: MembersColumn(spaceId: parent, wide: true)),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: AppSolidGround(child: MembersColumn(spaceId: parent, wide: true)),
+                ),
               if (membersShown || membersOver)
                 Positioned(
                   key: const ValueKey('members edge'),
@@ -240,7 +246,8 @@ class _PhonePagesState extends State<_PhonePages> with SingleTickerProviderState
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    page,
+                    // The list below must not be seen through it.
+                    AppScene(child: page),
                     Positioned(
                       left: 0,
                       top: 0,

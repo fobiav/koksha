@@ -31,6 +31,32 @@ class AppChannelRow extends StatelessWidget {
   final VoidCallback? onTap;
   final void Function(Offset position)? onMenu;
 
+  /// A look may make the chosen row dark in a light theme: icons on it take the colour of its text.
+  Widget _onChosen(BuildContext context, Widget end) {
+    final t = context.tokens;
+    final c = t.colors;
+    final on = c.onRowActive;
+    final lost = selected && contrastOf(c.textMuted, c.rowActive) < 2.5;
+    return Theme(
+      data: lost
+          ? Theme.of(context).copyWith(
+              extensions: [
+                t.copyWith(
+                  colors: c.withOverrides({
+                    'text': on,
+                    'textMuted': on,
+                    'textStrong': on,
+                    'hover': on.withValues(alpha: 0.16),
+                    'active': on.withValues(alpha: 0.24),
+                  }),
+                ),
+              ],
+            )
+          : Theme.of(context),
+      child: end,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = this;
@@ -63,7 +89,7 @@ class AppChannelRow extends StatelessWidget {
                 ),
               ),
               SizedBox(width: t.space.xs),
-              ?w.trailing,
+              if (w.trailing case final end?) _onChosen(context, end),
             ],
           ),
         );

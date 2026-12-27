@@ -13,6 +13,7 @@ import '../../chats/ui/saved_toast.dart';
 import 'catalogue.dart';
 import 'consent.dart';
 import 'extension_page.dart';
+import 'extensions_held.dart';
 
 /// How to write an extension, for the version of the app that is running.
 const extensionGuide = 'docs/EXTENSIONS.md';
@@ -83,24 +84,7 @@ class _ExtensionsPanelState extends ConsumerState<ExtensionsPanel> {
       children: [
         AppText.muted(l.extHint),
         const AppGap.m(),
-        if (state.held) ...[
-          AppStatus(tone: AppStatusTone.warning, text: l.extHeld),
-          const AppGap.s(),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppButton(
-              label: l.extHeldRelease,
-              onPressed: () {
-                try {
-                  ref.read(extensionsProvider.notifier).release();
-                } catch (e) {
-                  showError(context, e);
-                }
-              },
-            ),
-          ),
-          const AppGap.m(),
-        ],
+        const ExtensionsHeld(),
         AppButtons(
           children: [
             AppButton(

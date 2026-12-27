@@ -10,6 +10,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../rust/bridge/api/extensions.dart' show extensionsStarted;
 import '../rust/bridge/api/update.dart' show exitWithin;
 
 const _channel = MethodChannel('koksha/close');
@@ -39,6 +40,12 @@ const _closing = Duration(seconds: 6);
 /// not be started again or updated. So it is ended when the time is over.
 Future<void> closeWindow(Window window) async {
   exitWithin(ms: _closing.inMilliseconds);
+  try {
+    // It lived until it was closed: however short, the start was a good one.
+    extensionsStarted();
+  } catch (_) {
+    // Extensions were not opened.
+  }
   if (Platform.isWindows) await _channel.invokeMethod<void>('ask', false);
   window.close();
 }

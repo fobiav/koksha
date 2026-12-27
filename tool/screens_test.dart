@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/calls/microphone.dart';
@@ -22,6 +23,7 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_side_menu.dart';
@@ -30,6 +32,7 @@ import 'package:koksha/ui/kit/app_video_tile.dart';
 import 'package:koksha/ui/kit/kit.dart'
     show AppChatRow, AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
 import 'package:koksha/ui/theme/themes.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
@@ -41,6 +44,10 @@ final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens'
 
 /// Language of the interface: `KOKSHA_LANGUAGE=de`, English by default.
 final _language = Platform.environment['KOKSHA_LANGUAGE'] ?? 'en';
+
+/// The look of an extension: `KOKSHA_LOOK=look.json`, a file with `look`, `effect` and `mode` as the
+/// extension gives them to `app.look`, `app.effect` and `app.mode`.
+final _look = Platform.environment['KOKSHA_LOOK'];
 
 /// Theme: `KOKSHA_THEME=light`.
 final _theme = AppThemeId.values.byName(Platform.environment['KOKSHA_THEME'] ?? 'dark');
@@ -55,11 +62,17 @@ String _t(String english, {String? key}) {
   return _texts(_language)[key ?? from.keys.firstWhere((k) => from[k] == english)] as String;
 }
 
-const _fonts = {
+final _fonts = {
   'Press Start 2P': ['assets/fonts/PressStart2P.ttf'],
   // The usual fonts of the systems.
   'Roboto': ['assets/fonts/Inter.ttf'],
   'Segoe UI': ['assets/fonts/Inter.ttf'],
+  for (final (name, files) in const [
+    ('Cormorant Garamond', ['CormorantGaramond-Regular.ttf', 'CormorantGaramond-Bold.ttf']),
+    ('Forum', ['Forum.ttf']),
+    ('Philosopher', ['Philosopher-Regular.ttf', 'Philosopher-Bold.ttf']),
+  ])
+    name: [for (final f in files) 'assets/fonts/$f'],
   'Emoji': ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'],
 };
 
@@ -313,6 +326,27 @@ class _Microphone extends FakeMicrophone {
   List<double> response() => curve;
 }
 
+class _Frame extends ChangeNotifier implements WindowFrame {
+  @override
+  bool get main => true;
+  @override
+  bool get maximized => false;
+  @override
+  void minimize() {}
+  @override
+  void toggleMaximize() {}
+  @override
+  void close() {}
+  @override
+  Widget dragArea(Widget child) => child;
+  @override
+  Widget maximizeArea(Widget child) => child;
+  @override
+  bool overMaximize() => false;
+}
+
+final _frame = _Frame();
+
 FakeExtensions _extensions() =>
     FakeExtensions([
         fakeExtension(name: 'Weather', origin: ExtensionOrigin.official, hosts: const ['api.open-meteo.com']),
@@ -412,6 +446,16 @@ void main() {
       engine: engine,
       language: _language,
       theme: _theme,
+      // A look is drawn by the root of the app itself.
+      app: _look == null
+          ? null
+          // The screen becomes a phone on the way.
+          : (screen) => LayoutBuilder(
+              builder: (_, _) => AppRoot(
+                frame: isAndroid ? null : _frame,
+                home: Material(type: MaterialType.transparency, child: screen),
+              ),
+            ),
       overrides: [
         extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
@@ -421,6 +465,7 @@ void main() {
         settingsBackendProvider.overrideWithValue(
           MemorySettingsBackend({
             'appearance.theme': _theme.name,
+            'appearance.language': _language,
             'calls.mic_eq_points': '120:-30:3,2500:5:1,9000:-14:0.8',
           }),
         ),
@@ -432,6 +477,17 @@ void main() {
 
     Future<void> tap(Finder f, {int buttons = 1}) async {
       await tester.tap(f, buttons: buttons);
+      await tester.pumpAndSettle();
+    }
+
+    container.read(extensionsProvider.notifier).start('');
+    final core = container.read(extensionsCoreProvider) as FakeExtensions;
+    if (_look case final file?) {
+      final look = jsonDecode(File(file).readAsStringSync()) as Map<String, dynamic>;
+      // Without the flying ones: they never settle.
+      for (final kind in const ['look', 'mode']) {
+        if (look[kind] case final value?) core.push('weather', kind, value);
+      }
       await tester.pumpAndSettle();
     }
 
@@ -519,8 +575,6 @@ void main() {
     await tester.pumpAndSettle();
     await shoot(tester, 'search');
     await tap(find.byTooltip(_t('Close')).last);
-    container.read(extensionsProvider.notifier).start('');
-    final core = container.read(extensionsCoreProvider) as FakeExtensions;
     core.push('weather', 'panel', {'icon': 'cloud-sun', 'title': '+4°', 'text': 'Рига', 'side': 'ветер 3 м/с'});
     await tester.pumpAndSettle();
     await shoot(tester, 'weather');
@@ -550,7 +604,7 @@ void main() {
     core.push('weather', 'mode', null);
     await tap(find.text(_t('Servers')));
     await shoot(tester, 'servers');
-    await tap(find.text('Koksha'));
+    await tap(find.text('Koksha').last);
     await shoot(tester, 'server');
     await tap(find.byTooltip(_t('Show the list with names')));
     await shoot(tester, 'members');

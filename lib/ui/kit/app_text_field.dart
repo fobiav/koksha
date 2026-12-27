@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_frame.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_menu.dart';
@@ -278,6 +279,15 @@ class _AppTextFieldState extends State<AppTextField> {
       borderRadius: BorderRadius.circular(t.touch ? half : t.radii.m),
       borderSide: w.bare ? BorderSide.none : BorderSide(color: color, width: 2),
     );
+    final dashed = w.search && !w.bare && error == null ? t.decor.frames[AppFramePlace.search] : null;
+    final still = dashed == null
+        ? border(w.fill ?? c.surfaceRaised)
+        : dashed.dash == null
+        ? border(dashed.line!)
+        : AppDashedInputBorder(
+            borderRadius: BorderRadius.circular(t.touch ? half : t.radii.m),
+            borderSide: BorderSide(color: dashed.dash!, width: dashed.width),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -340,7 +350,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   bottom: half - below,
                 ),
                 border: border(w.fill ?? c.surfaceRaised),
-                enabledBorder: border(error == null ? w.fill ?? c.surfaceRaised : c.danger),
+                enabledBorder: error == null ? still : border(c.danger),
                 focusedBorder: border(error == null ? c.accent : c.danger),
                 disabledBorder: border(w.fill ?? c.surfaceRaised),
               ),

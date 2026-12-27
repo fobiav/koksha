@@ -10533,6 +10533,30 @@ abstract class L10n {
   /// **'Participant\'s tile'**
   String get themeElStageTile;
 
+  /// No description provided for @themeElHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Header of a chat'**
+  String get themeElHeader;
+
+  /// No description provided for @themeElTitleBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Title bar of the window'**
+  String get themeElTitleBar;
+
+  /// No description provided for @themeElOnTitleBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on the title bar'**
+  String get themeElOnTitleBar;
+
+  /// No description provided for @themeElBubbleTextMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Text of own messages'**
+  String get themeElBubbleTextMine;
+
   /// No description provided for @micMonitor.
   ///
   /// In en, this message translates to:

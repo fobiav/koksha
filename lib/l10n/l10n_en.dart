@@ -5897,6 +5897,18 @@ class L10nEn extends L10n {
   String get themeElStageTile => 'Participant\'s tile';
 
   @override
+  String get themeElHeader => 'Header of a chat';
+
+  @override
+  String get themeElTitleBar => 'Title bar of the window';
+
+  @override
+  String get themeElOnTitleBar => 'Text on the title bar';
+
+  @override
+  String get themeElBubbleTextMine => 'Text of own messages';
+
+  @override
   String get micMonitor => 'Monitoring';
 
   @override

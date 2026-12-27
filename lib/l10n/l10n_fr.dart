@@ -5947,6 +5947,18 @@ class L10nFr extends L10n {
   String get themeElStageTile => 'Vignette du participant';
 
   @override
+  String get themeElHeader => 'En-tête de la discussion';
+
+  @override
+  String get themeElTitleBar => 'Barre de titre de la fenêtre';
+
+  @override
+  String get themeElOnTitleBar => 'Texte de la barre de titre';
+
+  @override
+  String get themeElBubbleTextMine => 'Texte de ses messages';
+
+  @override
   String get micMonitor => 'Retour micro';
 
   @override

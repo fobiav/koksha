@@ -226,15 +226,48 @@ app.look({
   font: 'Montserrat',
   backdrop: { kind: 'gradient', first: '#1b0548', second: '#3a0a4e', strength: 1 },
   compact: false,
+  title_font: 'Forum',       // names of windows and chats, tabs, buttons
+  scene: { … },              // what is behind the whole window, see below
+  frames: { … },             // lines around places, see below
 });
 ```
 
-- Fonts: `Inter`, `Rubik`, `Nunito`, `Montserrat`, `Manrope`, `Comfortaa`, `PT Sans`, `Roboto`, `Philosopher`, `Caveat`, `Pacifico`.
+- Fonts: `Inter`, `Rubik`, `Nunito`, `Montserrat`, `Manrope`, `Comfortaa`, `PT Sans`, `Roboto`, `Philosopher`, `Cormorant Garamond`, `Caveat`, `Pacifico`; for `title_font` also `Forum`. Letters of `Cormorant Garamond` are small: give `text_scale` about 1.2 with it.
 - `backdrop.kind`: `gradient`, `plain`, `dots`, `waves`; it is under the messages.
-- Colours: `background surface surfaceRaised hover active border borderStrong text textStrong textMuted textFaint accent accentHover onAccent link success danger warning bubbleMine bubbleTheirs bubbleText bubbleMeta bubbleMetaMine read chatBackground online sleeping scroll sidebar search panel composer members menu window rowHover rowActive stage stageTile`. `onAccent` is the text on `accent`, `bubbleMine` own messages, `bubbleMeta` the time in them, `stage` the area of a call and `stageTile` a person without a picture there.
+- Colours: `background surface surfaceRaised hover active border borderStrong text textStrong textMuted textFaint accent accentHover onAccent link success danger warning bubbleMine bubbleTheirs bubbleText bubbleMeta bubbleMetaMine read chatBackground online sleeping scroll sidebar search panel composer members menu window rowHover rowActive stage stageTile header titleBar onTitleBar bubbleTextMine`. `onAccent` is the text on `accent`, `bubbleMine` own messages, `bubbleMeta` the time in them, `bubbleTextMine` the text of own messages when it differs from `bubbleText` (then links and buttons in them are made from it), `header` the header of a chat, `titleBar` and `onTitleBar` the title bar of the window and its text, `stage` the area of a call and `stageTile` a person without a picture there.
+- A colour is `#RRGGBB` or `#AARRGGBB`: **how opaque it is comes first**, not last as in CSS. White that is seen half through is `#80FFFFFF`.
 - A whole new look needs all grounds together: `background surface surfaceRaised sidebar panel composer members menu window search`, and texts readable on each of them. **If text cannot be read on its ground, the app does not apply the look at all.** Aim at a contrast of 4.5 for `text` and 3 for `textMuted`.
 
-`app.effect({ way: 'fall', emoji: ['❄️'], count: 40, speed: 0.7, size: 16, opacity: 0.8 })`: `way` is `fall`, `rise` or `burst`; up to 80 pieces and 12 different emoji.
+`scene` is drawn behind the whole window, under the title bar too. `colors` go from the top left corner to the bottom right one, `shapes` lie over them:
+
+```js
+app.look({
+  colors: {
+    // Panels through which the scene is seen. Only these may be transparent, and only with a scene:
+    sidebar: '#D1F3F6FD', panel: '#80FFFFFF', header: '#D6F3F6FD', composer: '#F2FFFFFF',
+    members: '#D1F3F6FD', titleBar: '#4D545CB4', stage: '#99DCE6FA',
+  },
+  scene: {
+    colors: ['#7E96D4', '#93A9DF', '#B3C8F1'],                         // 1…4
+    shapes: [                                                          // up to 24
+      { kind: 'ring', x: 0.9, y: 0.1, size: 640, color: '#66FFFFFF', width: 2 },
+      { kind: 'star', x: 0.88, y: 0.2, size: 34, color: '#ffffff' },   // filled; with a width only its outline
+      { kind: 'drift', size: 120, color: '#59FFFFFF', shift: 0.35 },   // snow or clouds along the bottom
+    ],
+  },
+  frames: {
+    search: { dash: '#8E9BDB' },
+    row: { line: '#ffffff', dash: '#8E9BDB', gap: 1 },
+    composer: { line: '#ffffff', dash: '#B3FFFFFF', gap: 4 },
+  },
+});
+```
+
+- `x` and `y` are the middle of a shape as a part of the window, `size` is its width in points (the height of a `drift`), `shift` moves a drift sideways: put a paler one with another `shift` behind the first.
+- With a scene the chat has no `backdrop`: the scene is seen there. The texts have to be readable over **every** colour of the scene, otherwise the look is not applied.
+- `frames`: `line` is a solid line along the edge, `dash` a dashed one `gap` (0…6) outside of it, `width` 1…4. Places: `search` fields, the chosen `row` of a list, `composer`, `window` (settings, contacts), own `bubble`, `avatar`; `panel` (me at the bottom left) and `voice` (the call above it) have only a line on top. Lines take no space, nothing moves.
+
+`app.effect({ way: 'fall', emoji: ['❄️'], count: 40, speed: 0.7, size: 16, opacity: 0.8 })`: `way` is `fall`, `rise` or `burst`; up to 80 pieces and 12 different emoji. With `behind: true` and a `scene` they fly behind the panels and messages and never cover a text.
 
 ### The feel
 

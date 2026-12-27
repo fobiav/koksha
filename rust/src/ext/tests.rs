@@ -396,6 +396,25 @@ fn windows_timers_and_presses() {
 }
 
 #[test]
+fn what_is_shown_before_anyone_listens_is_not_lost() {
+    let b = bench();
+    b.put(
+        &json!({ "permissions": ["look"] }),
+        "koksha.app((app) => app.look({ radius: 0 }));",
+    );
+    let again = Extensions::with_official(&b.dir, "ru", &[]);
+    // The interface comes later than the extension has started.
+    std::thread::sleep(Duration::from_millis(300));
+    let mut late = Bench {
+        dir: b.dir.clone(),
+        updates: again.subscribe(),
+        ext: again,
+        did: channel().1,
+    };
+    assert_eq!(late.next("look")["radius"], 0);
+}
+
+#[test]
 fn choices_live_through_a_restart_and_a_failed_start_holds_extensions() {
     let b = bench();
     let id = b.put(&clown(), CLOWN);
