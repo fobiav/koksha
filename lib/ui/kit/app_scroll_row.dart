@@ -84,56 +84,98 @@ class _AppScrollRowState extends State<AppScrollRow> {
     final gap = widget.gap ?? context.tokens.space.xs;
     return Listener(
       onPointerSignal: _wheel,
-      child: NotificationListener<ScrollMetricsNotification>(
-        // How much there is has changed: the edges are drawn anew.
-        onNotification: (_) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() {});
-          });
-          return false;
-        },
-        child: ListenableBuilder(
-          listenable: _scroll,
-          builder: (_, child) {
-            final p = _scroll.hasClients && _scroll.position.hasContentDimensions ? _scroll.position : null;
-            final before = p == null ? 0.0 : (p.extentBefore / _fade).clamp(0.0, 1.0);
-            final after = p == null ? 0.0 : (p.extentAfter / _fade).clamp(0.0, 1.0);
-            return ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (r) {
-                final edge = (_fade / math.max(r.width, 1)).clamp(0.0, 0.5);
-                const full = Color(0xFF000000);
-                return LinearGradient(
-                  colors: [
-                    full.withValues(alpha: 1 - before),
-                    full,
-                    full,
-                    full.withValues(alpha: 1 - after),
-                  ],
-                  stops: [0, edge, 1 - edge, 1],
-                ).createShader(r);
-              },
-              child: child,
-            );
-          },
-          child: ScrollConfiguration(
-            // With the mouse too.
-            behavior: ScrollConfiguration.of(context)
-                .copyWith(scrollbars: false, dragDevices: PointerDeviceKind.values.toSet()),
-            child: SingleChildScrollView(
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              padding: widget.padding,
-              child: Row(
-                spacing: gap,
-                children: [
-                  for (final (i, child) in widget.children.indexed)
-                    i == widget.current ? KeyedSubtree(key: _chosen, child: child) : child,
-                ],
-              ),
+      child: AppScrollFade(
+        controller: _scroll,
+        fade: _fade,
+        child: ScrollConfiguration(
+          // With the mouse too.
+          behavior: ScrollConfiguration.of(context)
+              .copyWith(scrollbars: false, dragDevices: PointerDeviceKind.values.toSet()),
+          child: SingleChildScrollView(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            padding: widget.padding,
+            child: Row(
+              spacing: gap,
+              children: [
+                for (final (i, child) in widget.children.indexed)
+                  i == widget.current ? KeyedSubtree(key: _chosen, child: child) : child,
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Something scrolled without a scrollbar: the edge behind which there is more fades.
+class AppScrollFade extends StatefulWidget {
+  const AppScrollFade({
+    super.key,
+    required this.controller,
+    required this.fade,
+    this.axis = Axis.horizontal,
+    this.reverse = false,
+    required this.child,
+  });
+
+  /// Of [child].
+  final ScrollController controller;
+
+  /// How long the faded edge is.
+  final double fade;
+  final Axis axis;
+
+  /// It begins at the right or at the bottom.
+  final bool reverse;
+  final Widget child;
+
+  @override
+  State<AppScrollFade> createState() => _AppScrollFadeState();
+}
+
+class _AppScrollFadeState extends State<AppScrollFade> {
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final scroll = w.controller;
+    final across = w.axis == Axis.horizontal;
+    return NotificationListener<ScrollMetricsNotification>(
+      // How much there is has changed: the edges are drawn anew.
+      onNotification: (_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() {});
+        });
+        return false;
+      },
+      child: ListenableBuilder(
+        listenable: scroll,
+        builder: (_, child) {
+          final p = scroll.hasClients && scroll.position.hasContentDimensions ? scroll.position : null;
+          final before = p == null ? 0.0 : (p.extentBefore / w.fade).clamp(0.0, 1.0);
+          final after = p == null ? 0.0 : (p.extentAfter / w.fade).clamp(0.0, 1.0);
+          return ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) {
+              final edge = (w.fade / math.max(across ? r.width : r.height, 1)).clamp(0.0, 0.5);
+              const full = Color(0xFF000000);
+              return LinearGradient(
+                begin: across ? Alignment.centerLeft : Alignment.topCenter,
+                end: across ? Alignment.centerRight : Alignment.bottomCenter,
+                colors: [
+                  full.withValues(alpha: 1 - (w.reverse ? after : before)),
+                  full,
+                  full,
+                  full.withValues(alpha: 1 - (w.reverse ? before : after)),
+                ],
+                stops: [0, edge, 1 - edge, 1],
+              ).createShader(r);
+            },
+            child: child,
+          );
+        },
+        child: w.child,
       ),
     );
   }

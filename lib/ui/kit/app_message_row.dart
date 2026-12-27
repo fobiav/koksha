@@ -30,7 +30,7 @@ class AppMessageRow extends StatefulWidget {
     this.selected = false,
     this.selectable = true,
     this.hoverAction,
-    this.hoverSize = (closed: 0, open: 0),
+    this.hoverSize = (closed: 0, open: Size.zero),
     this.sideTime,
     this.onTap,
     this.onMenu,
@@ -61,7 +61,7 @@ class AppMessageRow extends StatefulWidget {
   final Widget Function({required bool down})? hoverAction;
 
   /// Sizes of that button and of its open column.
-  final ({double closed, double open}) hoverSize;
+  final ({double closed, Size open}) hoverSize;
 
   /// Time on the left on hover, for rows without a header.
   final String? sideTime;
@@ -95,6 +95,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
   double _lift = 0;
   double _room = 0;
   bool _down = false;
+  Offset _toPixel = Offset.zero;
   Timer? _soon;
 
   /// The mouse has to stay on a message for a moment: nothing flickers while the chat is scrolled.
@@ -129,8 +130,13 @@ class _AppMessageRowState extends State<AppMessageRow> {
     // The column does not touch what is above the timeline.
     final above = math.max(0.0, bottom - _lift - top - context.tokens.space.xs);
     final below = math.max(0.0, edge - bottom + _lift + widget.hoverSize.closed);
-    _down = above < widget.hoverSize.open && below > above;
-    _room = _down ? below : above;
+    _down = above < widget.hoverSize.open.height && below > above;
+    _room = math.min(_down ? below : above, widget.hoverSize.open.height);
+    // Whole pixels of the screen, as for every button.
+    final pixels = MediaQuery.devicePixelRatioOf(context);
+    double shift(double v) => (v * pixels).roundToDouble() / pixels - v;
+    final left = box.localToGlobal(Offset(box.size.width, 0)).dx + _beside - widget.hoverSize.open.width / 2;
+    _toPixel = Offset(shift(left), shift(bottom - _lift));
     _action.show();
   }
 
@@ -169,21 +175,27 @@ class _AppMessageRowState extends State<AppMessageRow> {
       showWhenUnlinked: false,
       targetAnchor: Alignment.bottomRight,
       followerAnchor: _down ? Alignment.topCenter : Alignment.bottomCenter,
-      offset: Offset(_beside, _hang - _lift - (_down ? widget.hoverSize.closed : 0)),
-      child: MouseRegion(
-        onEnter: (_) => _over(action: true),
-        onExit: (_) => _over(action: false),
-        child: TweenAnimationBuilder(
-          tween: Tween<double>(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          builder: (_, v, child) => Opacity(
-            opacity: v,
-            child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: _room),
-            child: widget.hoverAction?.call(down: _down),
+      offset: _toPixel + Offset(_beside, _hang - _lift - (_down ? widget.hoverSize.closed : 0)),
+      // The place is as large as the open column from the start. If it grew with it, the buttons would
+      // be painted by where the column was a frame ago, and move to their pixels only under the mouse.
+      child: SizedBox(
+        width: widget.hoverSize.open.width,
+        height: _room,
+        child: Align(
+          alignment: _down ? Alignment.topCenter : Alignment.bottomCenter,
+          child: MouseRegion(
+            onEnter: (_) => _over(action: true),
+            onExit: (_) => _over(action: false),
+            child: TweenAnimationBuilder(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              builder: (_, v, child) => Opacity(
+                opacity: v,
+                child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+              ),
+              child: widget.hoverAction?.call(down: _down),
+            ),
           ),
         ),
       ),

@@ -7,6 +7,7 @@ import 'app_emoji_picker.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
+import 'app_scroll_row.dart';
 import 'middle.dart';
 
 /// The reaction at the corner of a message under the mouse, as in Telegram: a press sets the first
@@ -26,8 +27,10 @@ class AppReactionButton extends StatefulWidget {
   static const small = 28.0;
 
   /// Of the open column with [count] emojis.
-  static double heightOf(int count) =>
-      (count + 1) * (_AppReactionButtonState._row + _AppReactionButtonState._gap) + _AppReactionButtonState._gap;
+  static Size sizeOf(int count) => Size(
+    _AppReactionButtonState._wide,
+    (count + 1) * (_AppReactionButtonState._row + _AppReactionButtonState._gap) + _AppReactionButtonState._gap,
+  );
 
   final List<String> emojis;
   final ValueChanged<String> onPicked;
@@ -50,6 +53,7 @@ class _AppReactionButtonState extends State<AppReactionButton> {
   /// The mouse only passes by: the column does not open.
   static const _pause = Duration(milliseconds: 120);
 
+  final _scroll = ScrollController();
   Timer? _soon;
   bool _open = false;
 
@@ -63,6 +67,7 @@ class _AppReactionButtonState extends State<AppReactionButton> {
   @override
   void dispose() {
     _soon?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -90,14 +95,25 @@ class _AppReactionButtonState extends State<AppReactionButton> {
           child: _open
               ? SizedBox(
                   width: _wide,
-                  child: SingleChildScrollView(
-                    // The first one stays under the mouse.
+                  // In a low window not all of them fit; a scrollbar would lie on the emojis.
+                  child: AppScrollFade(
+                    controller: _scroll,
+                    fade: _row / 2,
+                    axis: Axis.vertical,
                     reverse: !widget.down,
-                    padding: const EdgeInsets.symmetric(vertical: _gap),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: _gap,
-                      children: widget.down ? column : column.reversed.toList(),
+                    child: ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        // The first one stays under the mouse.
+                        reverse: !widget.down,
+                        padding: const EdgeInsets.symmetric(vertical: _gap),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: _gap,
+                          children: widget.down ? column : column.reversed.toList(),
+                        ),
+                      ),
                     ),
                   ),
                 )
