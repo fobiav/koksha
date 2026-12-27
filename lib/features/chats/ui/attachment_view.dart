@@ -507,6 +507,7 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
   AudioPlayer? _player;
   final _subs = <StreamSubscription<Object?>>[];
   bool _loading = false;
+  bool _saving = false;
   bool _isPlaying = false;
   Duration _pos = Duration.zero;
   Duration? _dur;
@@ -574,6 +575,23 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
       pauseTooltip: l.audioPause,
       onToggle: _toggle,
       onSeek: (d) => _player?.seek(d),
+      // A voice message is saved from its menu.
+      trailing: isVoiceName(widget.attachment.name)
+          ? null
+          : SizedBox.square(
+              dimension: context.tokens.sizes.row,
+              child: Center(
+                child: _saving
+                    ? const AppSpinner(size: 18)
+                    : AttachmentSaveButton(attachment: widget.attachment, onSave: _save),
+              ),
+            ),
     );
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await saveAttachment(context, ref, widget.attachment);
+    if (mounted) setState(() => _saving = false);
   }
 }

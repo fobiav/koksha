@@ -111,4 +111,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Show in folder'), findsOneWidget);
   });
+
+  testWidgets('sound has a button to save it, a voice message only the menu', (tester) async {
+    Attachment sound(String name) =>
+        Attachment(uri: name, name: name, mime: 'audio/mp4', size: BigInt.from(2048), key: 'k', sha256: name);
+    final client = FakeClient()
+      ..roomList = const [_group]
+      ..timelines = {
+        '!g': [
+          message(r'$1', 'anna@example.org', '', attachments: [sound('song.mp3')]),
+          message(r'$2', 'anna@example.org', '', attachments: [sound('voice_2026.m4a')]),
+        ],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AudioAttachment), findsNWidgets(2));
+    expect(find.byTooltip('Save'), findsOneWidget);
+    for (final player in [find.text('song.mp3'), find.text('Voice message')]) {
+      await tester.tapAt(tester.getTopLeft(player) + const Offset(4, 4), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Save to Downloads'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+    }
+  });
 }
