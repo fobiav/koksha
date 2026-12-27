@@ -160,6 +160,8 @@ typedef union {
 #ifndef DISABLE_NOLACE
     NoLACEState nolace;
 #endif
+    /* Koksha: neither of them is built, and MSVC has no empty unions. */
+    char nothing;
 } OSCEState;
 
 typedef struct {
