@@ -5898,6 +5898,18 @@ class L10nRu extends L10n {
   String get themeElStageTile => 'Плитка участника';
 
   @override
+  String get themeElHeader => 'Шапка чата';
+
+  @override
+  String get themeElTitleBar => 'Заголовок окна';
+
+  @override
+  String get themeElOnTitleBar => 'Текст в заголовке окна';
+
+  @override
+  String get themeElBubbleTextMine => 'Текст своих сообщений';
+
+  @override
   String get micMonitor => 'Мониторинг';
 
   @override

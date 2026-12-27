@@ -22,6 +22,8 @@ class AppChatBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.tokens.colors;
     final b = context.tokens.backdrop;
+    // The same tree with a scene and without it: a look must not restart the chat.
+    if (context.tokens.decor.scene != null) return CustomPaint(child: RepaintBoundary(child: child));
     final image = b.image;
     if (b.kind == ChatBackdropKind.image && image != null) {
       return Stack(
@@ -62,7 +64,9 @@ class AppBackdropPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(extensions: [context.tokens.copyWith(backdrop: backdrop)]),
+    data: Theme.of(context).copyWith(
+      extensions: [context.tokens.copyWith(backdrop: backdrop, decor: const AppDecor())],
+    ),
     child: const AppChatBackground(child: SizedBox.expand()),
   );
 }

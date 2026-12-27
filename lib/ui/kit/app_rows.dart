@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_frame.dart';
 import 'app_menu_area.dart';
 import 'app_press_area.dart';
 
@@ -199,7 +200,12 @@ class _AppLitRowState extends State<AppLitRow> {
                       : (_hover && w.onTap != null ? lit : lit.withValues(alpha: 0)),
                   borderRadius: radius,
                 ),
-                child: w.builder(context, _hover),
+                child: AppFrame(
+                  place: AppFramePlace.row,
+                  shown: w.selected,
+                  borderRadius: radius ?? BorderRadius.zero,
+                  child: w.builder(context, _hover),
+                ),
               ),
             ),
           ),

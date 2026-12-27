@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show parseColorHex;
 import '../../ui/theme/custom_theme.dart';
+import '../../ui/theme/decor.dart';
 import '../../ui/theme/themes.dart';
 import '../calls/calls.dart';
 import '../calls/voice_place.dart';
@@ -82,16 +83,25 @@ final extensionsCoreProvider = Provider<ExtensionsCore>((_) => const ExtensionsC
 
 /// What an extension does to the look of the whole app.
 class ExtensionLook {
-  const ExtensionLook({this.base, required this.theme});
+  const ExtensionLook({this.base, required this.theme, this.decor = const AppDecor()});
 
   /// The built-in theme it is made for; `null` is the chosen one.
   final AppThemeId? base;
   final CustomTheme theme;
 
+  /// The scene behind the window, lines and the font of titles.
+  final AppDecor decor;
+
   static ExtensionLook? parse(Object? json) {
     if (json is! Map<String, dynamic>) return null;
     final theme = CustomTheme.decode(jsonEncode(json), foreign: true);
-    return theme == null ? null : ExtensionLook(base: AppThemeId.values.asNameMap()[json['base']], theme: theme);
+    return theme == null
+        ? null
+        : ExtensionLook(
+            base: AppThemeId.values.asNameMap()[json['base']],
+            theme: theme,
+            decor: AppDecor.parse(json, appFonts),
+          );
   }
 }
 

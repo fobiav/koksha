@@ -211,7 +211,7 @@ class ChatSearchFilters extends ConsumerWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(t.touch ? 8 : 16, 8, t.touch ? 8 : 12, 8),
       decoration: BoxDecoration(
-        color: t.colors.surface,
+        color: t.colors.header,
         border: Border(bottom: BorderSide(color: t.colors.border)),
       ),
       child: Row(

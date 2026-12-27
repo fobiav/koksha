@@ -40,6 +40,7 @@ class AppWindowsHost extends ConsumerWidget {
                       child: AppRoot(
                         frame: o.window.frame,
                         title: o.title,
+                        scene: o.target is ChatWindowTarget || o.target is PanelWindowTarget,
                         home: _Revealed(
                           window: o.window,
                           child: Material(

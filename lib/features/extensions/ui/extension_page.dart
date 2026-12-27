@@ -18,6 +18,7 @@ import '../../contacts/ui/person_avatar.dart';
 import '../../settings/ui/color_dialog.dart';
 import 'catalogue.dart';
 import 'consent.dart';
+import 'extensions_held.dart';
 import 'extensions_panel.dart';
 
 /// Everything about one extension: its settings, chats, rights and journal.
@@ -50,6 +51,7 @@ class ExtensionPage extends ConsumerWidget {
           const AppGap.s(),
           ExtensionCard(item: item),
           const AppGap.s(),
+          if (item.enabled) const ExtensionsHeld(),
           AppText.caption([l.extVersion(item.version), ?item.publisher].join(' · ')),
           for (final f in item.fields)
             _Field(key: ValueKey(f.key), field: f, onChanged: (v) => change((c) => c.setValue(item.id, f.key, v))),

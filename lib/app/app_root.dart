@@ -11,6 +11,7 @@ import '../core/settings/settings_registry.dart';
 import '../core/settings/settings_store.dart';
 import '../core/spell.dart';
 import '../core/windows/windows.dart';
+import '../features/extensions/ui/extension_layer.dart';
 import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
 import '../ui/theme/themes.dart';
@@ -21,7 +22,7 @@ import 'window_frame.dart';
 /// window (main, chat, stream) has its own, so menus, dialogs and hints appear
 /// where they were opened.
 class AppRoot extends ConsumerStatefulWidget {
-  const AppRoot({super.key, required this.home, this.frame, this.title});
+  const AppRoot({super.key, required this.home, this.frame, this.title, this.scene = true});
 
   final Widget home;
 
@@ -30,6 +31,10 @@ class AppRoot extends ConsumerStatefulWidget {
 
   /// Window title; `null` means the app name.
   final String? title;
+
+  /// Whether the scene of a look is drawn here: windows of notifications and streams are seen through
+  /// or taken by the picture.
+  final bool scene;
 
   @override
   ConsumerState<AppRoot> createState() => _AppRootState();
@@ -48,7 +53,8 @@ class _AppRootState extends ConsumerState<AppRoot> {
   AppTokens _tokens() {
     final look = ref.watch(extensionsProvider.select((s) => s.look));
     final own = ref.watch(customThemeProvider).applyTo(tokensFor(look?.base ?? watchSetting(ref, themeSetting)));
-    return (look?.theme.applyAsLook(own) ?? own).copyWith(touch: isAndroid);
+    final tokens = look?.theme.applyAsLook(own, decor: look.decor) ?? own;
+    return tokens.copyWith(touch: isAndroid, decor: widget.scene ? null : tokens.decor.withoutScene());
   }
 
   @override
@@ -68,17 +74,20 @@ class _AppRootState extends ConsumerState<AppRoot> {
       GlobalWidgetsLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,
     ],
-    builder: (context, child) => WindowFrameHost(
-      frame: widget.frame,
-      closeMenus: _closeMenus,
-      title: widget.title ?? L10n.of(context).appName,
-      child: AppFeel(
-        spec: ref.watch(feelProvider.select((f) => f?.spec)),
-        voice: ref.watch(feelSoundsProvider),
-        child: switch (ref.watch(spellingProvider)) {
-          final s? => AppSpell(service: s.service, learn: s.learn, child: child ?? const SizedBox.shrink()),
-          _ => child ?? const SizedBox.shrink(),
-        },
+    builder: (context, child) => AppScene(
+      moving: widget.title == null ? const ExtensionBackLayer() : null,
+      child: WindowFrameHost(
+        frame: widget.frame,
+        closeMenus: _closeMenus,
+        title: widget.title ?? L10n.of(context).appName,
+        child: AppFeel(
+          spec: ref.watch(feelProvider.select((f) => f?.spec)),
+          voice: ref.watch(feelSoundsProvider),
+          child: switch (ref.watch(spellingProvider)) {
+            final s? => AppSpell(service: s.service, learn: s.learn, child: child ?? const SizedBox.shrink()),
+            _ => child ?? const SizedBox.shrink(),
+          },
+        ),
       ),
     ),
     home: widget.home,

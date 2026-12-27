@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_back.dart';
+import 'app_frame.dart';
 
 /// A section above the chat (contacts, settings): a window in the centre on a
 /// dimmed background; on a narrow screen it takes the whole window. Closed by
@@ -49,12 +50,17 @@ class AppWindowPanel extends StatelessWidget {
                       constraints: full
                           ? const BoxConstraints.expand()
                           : BoxConstraints(maxWidth: width, maxHeight: height ?? double.infinity),
-                      child: Material(
-                        color: t.colors.window,
-                        clipBehavior: Clip.antiAlias,
-                        elevation: full ? 0 : t.lift,
-                        borderRadius: BorderRadius.circular(full ? 0 : t.radii.l),
-                        child: _PanelScope(onClose: onClose, child: child),
+                      child: AppFrame(
+                        place: AppFramePlace.window,
+                        shown: !full,
+                        borderRadius: BorderRadius.circular(t.radii.l),
+                        child: Material(
+                          color: t.colors.window,
+                          clipBehavior: Clip.antiAlias,
+                          elevation: full ? 0 : t.lift,
+                          borderRadius: BorderRadius.circular(full ? 0 : t.radii.l),
+                          child: _PanelScope(onClose: onClose, child: child),
+                        ),
                       ),
                     ),
                   ),

@@ -7,6 +7,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import 'decor.dart';
+
+export 'decor.dart';
+
 /// Theme colours.
 @immutable
 class AppColors {
@@ -137,6 +141,10 @@ class AppColors {
     'rowActive': 'active',
     'stage': 'chatBackground',
     'stageTile': 'surface',
+    'header': 'surface',
+    'titleBar': 'surface',
+    'onTitleBar': 'text',
+    'bubbleTextMine': 'bubbleText',
   };
 
   Color _element(String name, Color parent) => elements[name] ?? parent;
@@ -194,6 +202,40 @@ class AppColors {
   Color get stage => _element('stage', chatBackground);
   Color get stageTile => _element('stageTile', surface);
 
+  /// The header over a chat.
+  Color get header => _element('header', surface);
+
+  /// The own title bar of the window and what is written on it.
+  Color get titleBar => _element('titleBar', surface);
+  Color get onTitleBar => _element('onTitleBar', text);
+
+  /// Text in own messages.
+  Color get bubbleTextMine => _element('bubbleTextMine', bubbleText);
+
+  /// The colours for what is inside an own message, when its text has a colour
+  /// of its own: links, buttons and lines are made from it too.
+  AppColors? get insideMine {
+    final fg = elements['bubbleTextMine'];
+    if (fg == null) return null;
+    final raised = Color.alphaBlend(fg.withValues(alpha: 0.14), bubbleMine);
+    return withOverrides({
+      'text': fg,
+      'textStrong': fg,
+      'bubbleText': fg,
+      'textMuted': bubbleMetaMine,
+      'textFaint': bubbleMetaMine,
+      'link': fg,
+      'accent': fg,
+      'accentHover': fg.withValues(alpha: 0.85),
+      'onAccent': bubbleMine,
+      'surface': raised,
+      'surfaceRaised': raised,
+      'hover': fg.withValues(alpha: 0.12),
+      'border': fg.withValues(alpha: 0.3),
+      'borderStrong': fg.withValues(alpha: 0.5),
+    });
+  }
+
   /// Colour names (for the theme editor and saving it).
   static const names = [
     'background',
@@ -235,6 +277,10 @@ class AppColors {
     'rowActive',
     'stage',
     'stageTile',
+    'header',
+    'titleBar',
+    'onTitleBar',
+    'bubbleTextMine',
   ];
 
   /// Colours by the names from [names].
@@ -278,6 +324,10 @@ class AppColors {
     'rowActive': rowActive,
     'stage': stage,
     'stageTile': stageTile,
+    'header': header,
+    'titleBar': titleBar,
+    'onTitleBar': onTitleBar,
+    'bubbleTextMine': bubbleTextMine,
   };
 
   /// The same colours with some replaced; unknown names are skipped.
@@ -515,34 +565,36 @@ class ChatBackdrop {
 /// Typography. Styles are built from theme colours.
 @immutable
 class AppTypography {
-  const AppTypography(this._c, {this.scale = 1});
+  const AppTypography(this._c, {this.scale = 1, this.titleFont});
 
   final AppColors _c;
 
   /// Text scale (from the theme editor).
   final double scale;
 
-  TextStyle get display => TextStyle(
-    fontSize: 24 * scale,
-    letterSpacing: 0,
-    fontWeight: FontWeight.w700,
-    color: _c.textStrong,
-    height: 1.25,
+  /// A font of titles ([AppDecor.titleFont]).
+  final String? titleFont;
+
+  /// Fonts for titles have one weight: a made-up bold one looks dirty.
+  TextStyle _title(TextStyle s) => titleFont == null
+      ? s
+      : s.copyWith(fontFamily: titleFont, fontWeight: appTitleFonts.contains(titleFont) ? FontWeight.w400 : null);
+
+  TextStyle get display => _title(
+    TextStyle(fontSize: 24 * scale, letterSpacing: 0, fontWeight: FontWeight.w700, color: _c.textStrong, height: 1.25),
   );
-  TextStyle get title => TextStyle(
-    fontSize: 20 * scale,
-    letterSpacing: 0,
-    fontWeight: FontWeight.w600,
-    color: _c.textStrong,
-    height: 1.25,
+  TextStyle get title => _title(
+    TextStyle(fontSize: 20 * scale, letterSpacing: 0, fontWeight: FontWeight.w600, color: _c.textStrong, height: 1.25),
   );
-  TextStyle get heading =>
-      TextStyle(fontSize: 16 * scale, letterSpacing: 0, fontWeight: FontWeight.w600, color: _c.textStrong, height: 1.3);
+  TextStyle get heading => _title(
+    TextStyle(fontSize: 16 * scale, letterSpacing: 0, fontWeight: FontWeight.w600, color: _c.textStrong, height: 1.3),
+  );
   TextStyle get body => TextStyle(fontSize: 15 * scale, letterSpacing: 0, color: _c.text, height: 1.38);
   TextStyle get bodyStrong => body.copyWith(fontWeight: FontWeight.w600, color: _c.textStrong);
   TextStyle get muted => TextStyle(fontSize: 14 * scale, letterSpacing: 0, color: _c.textMuted, height: 1.4);
   TextStyle get caption => TextStyle(fontSize: 12 * scale, letterSpacing: 0, color: _c.textMuted, height: 1.3);
-  TextStyle get label => TextStyle(fontSize: 14 * scale, letterSpacing: 0, fontWeight: FontWeight.w600, height: 1.2);
+  TextStyle get label =>
+      _title(TextStyle(fontSize: 14 * scale, letterSpacing: 0, fontWeight: FontWeight.w600, height: 1.2));
 
   /// Time and ticks in a bubble.
   TextStyle get meta => TextStyle(fontSize: 11 * scale, letterSpacing: 0, color: _c.bubbleMeta, height: 1.3);
@@ -570,6 +622,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     this.backdrop = const ChatBackdrop(),
     this.compact = false,
     this.touch = false,
+    this.decor = const AppDecor(),
   });
 
   final AppColors colors;
@@ -590,6 +643,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// A phone: larger rows, buttons and text, gestures instead of a mouse.
   final bool touch;
 
+  /// What the look of an extension draws besides colours.
+  final AppDecor decor;
+
   /// Text on a phone is larger: it is held farther than its size suggests.
   static const _touchText = 1.12;
 
@@ -606,7 +662,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
   // scale: the only shadow
   List<BoxShadow> get shadow => const [BoxShadow(color: Color(0x73000000), blurRadius: 12, offset: Offset(0, 4))];
 
-  AppTypography get text => AppTypography(colors, scale: touch ? textScale * _touchText : textScale);
+  AppTypography get text =>
+      AppTypography(colors, scale: touch ? textScale * _touchText : textScale, titleFont: decor.titleFont);
 
   @override
   AppTokens copyWith({
@@ -618,6 +675,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     ChatBackdrop? backdrop,
     bool? compact,
     bool? touch,
+    AppDecor? decor,
   }) => AppTokens(
     colors: colors ?? this.colors,
     radii: radii ?? this.radii,
@@ -628,6 +686,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     backdrop: backdrop ?? this.backdrop,
     compact: compact ?? this.compact,
     touch: touch ?? this.touch,
+    decor: decor ?? this.decor,
   );
 
   @override
@@ -646,6 +705,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       backdrop: t < 0.5 ? backdrop : other.backdrop,
       compact: t < 0.5 ? compact : other.compact,
       touch: t < 0.5 ? touch : other.touch,
+      decor: t < 0.5 ? decor : other.decor,
     );
   }
 }

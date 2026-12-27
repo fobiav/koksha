@@ -5891,6 +5891,18 @@ class L10nTr extends L10n {
   String get themeElStageTile => 'Katılımcı kutucuğu';
 
   @override
+  String get themeElHeader => 'Sohbet başlığı';
+
+  @override
+  String get themeElTitleBar => 'Pencere başlık çubuğu';
+
+  @override
+  String get themeElOnTitleBar => 'Başlık çubuğundaki metin';
+
+  @override
+  String get themeElBubbleTextMine => 'Kendi mesajlarının metni';
+
+  @override
   String get micMonitor => 'İzleme';
 
   @override

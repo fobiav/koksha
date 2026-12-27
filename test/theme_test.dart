@@ -89,6 +89,75 @@ void main() {
     expect(colorHex(const Color(0xFF5288C1)), '#5288C1');
   });
 
+  test('the decoration of a look: what is not understood is skipped', () {
+    final d = AppDecor.parse({
+      'title_font': 'Comic Sans',
+      'scene': {
+        'colors': ['#7E96D4', 'red', '#80B3C8F1'],
+        'shapes': [
+          {'kind': 'star', 'x': 0.9, 'y': double.nan, 'size': 1e9, 'color': '#ffffff'},
+          {'kind': 'cat', 'color': '#ffffff'},
+          {'kind': 'ring'},
+          for (var i = 0; i < 100; i++) {'kind': 'ring', 'color': '#ffffff'},
+        ],
+      },
+      'frames': {
+        'row': {'line': '#ffffff', 'width': 100, 'gap': -3},
+        'search': {'width': 2},
+        'nowhere': {'line': '#ffffff'},
+      },
+    }, appFonts);
+    expect(d.titleFont, isNull);
+    // The ground is never seen through: there is nothing under it.
+    expect(d.scene!.colors, const [Color(0xFF7E96D4), Color(0xFFB3C8F1)]);
+    expect(
+      d.scene!.shapes.first,
+      const AppSceneShape(kind: AppSceneKind.star, color: Color(0xFFFFFFFF), x: 0.9, size: 4000, width: 0),
+    );
+    expect(d.scene!.shapes, hasLength(AppSceneSpec.maxShapes - 2));
+    expect(d.frames, const {AppFramePlace.row: AppFrameSpec(line: Color(0xFFFFFFFF), width: 4)});
+    expect(AppDecor.parse(const {'scene': 1, 'frames': []}, appFonts), const AppDecor());
+  });
+
+  test('panels are transparent only over a scene, and texts must be seen on it', () {
+    final light = tokensFor(AppThemeId.light);
+    const look = CustomTheme(colors: {'sidebar': 0x80FFFFFF, 'menu': 0x80FFFFFF});
+    expect(look.applyAsLook(light).colors.sidebar, const Color(0xFFFFFFFF));
+    AppDecor scene(int color) => AppDecor(scene: AppSceneSpec(colors: [Color(color)]));
+    final over = look.applyAsLook(light, decor: scene(0xFFB3C8F1));
+    expect(over.colors.sidebar, const Color(0x80FFFFFF));
+    expect(over.colors.menu, const Color(0xFFFFFFFF));
+    const clear = CustomTheme(colors: {'sidebar': 0x00FFFFFF});
+    expect(clear.applyAsLook(light, decor: scene(0xFF101020)), same(light));
+  });
+
+  testWidgets('own messages with a text colour of their own change everything inside', (tester) async {
+    final t = const CustomTheme(colors: {'bubbleMine': 0xFF545CB4, 'bubbleTextMine': 0xFFFFFFFF})
+        .applyTo(tokensFor(AppThemeId.light));
+    late AppColors mine;
+    late AppColors theirs;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildThemeData(t),
+        home: Column(
+          children: [
+            AppBubble(
+              mine: true,
+              child: Builder(builder: (c) => Text('1', key: ValueKey(mine = c.tokens.colors))),
+            ),
+            AppBubble(
+              mine: false,
+              child: Builder(builder: (c) => Text('2', key: ValueKey(theirs = c.tokens.colors))),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(contrastOf(mine.link, t.colors.bubbleMine), greaterThan(4.5));
+    expect(contrastOf(mine.onAccent, mine.accent), greaterThan(4.5));
+    expect(theirs, same(t.colors));
+  });
+
   test('an own theme is kept on the device', () async {
     final backend = MemorySettingsBackend();
     final c = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(backend)]);

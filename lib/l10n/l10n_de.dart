@@ -5939,6 +5939,18 @@ class L10nDe extends L10n {
   String get themeElStageTile => 'Kachel des Teilnehmers';
 
   @override
+  String get themeElHeader => 'Kopfzeile des Chats';
+
+  @override
+  String get themeElTitleBar => 'Titelleiste des Fensters';
+
+  @override
+  String get themeElOnTitleBar => 'Text in der Titelleiste';
+
+  @override
+  String get themeElBubbleTextMine => 'Text eigener Nachrichten';
+
+  @override
   String get micMonitor => 'Mithören';
 
   @override

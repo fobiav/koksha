@@ -5704,6 +5704,18 @@ class L10nZh extends L10n {
   String get themeElStageTile => '参与者方块';
 
   @override
+  String get themeElHeader => '聊天顶栏';
+
+  @override
+  String get themeElTitleBar => '窗口标题栏';
+
+  @override
+  String get themeElOnTitleBar => '标题栏文字';
+
+  @override
+  String get themeElBubbleTextMine => '自己消息的文字';
+
+  @override
   String get micMonitor => '监听';
 
   @override

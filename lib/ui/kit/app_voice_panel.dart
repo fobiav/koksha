@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_button.dart';
+import 'app_frame.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'middle.dart';
@@ -139,13 +140,16 @@ class _Box extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.tokens.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        color: c.panel,
-        border: Border(top: BorderSide(color: c.border)),
+    return AppFrame(
+      place: AppFramePlace.voice,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: c.panel,
+          border: Border(top: BorderSide(color: c.border)),
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 }

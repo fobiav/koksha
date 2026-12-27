@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/extensions/extensions.dart';
@@ -10,8 +11,10 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/features/extensions/ui/chat_parts.dart';
 import 'package:koksha/features/extensions/ui/consent.dart';
 import 'package:koksha/features/extensions/ui/extension_layer.dart';
+import 'package:koksha/features/extensions/ui/extension_page.dart';
 import 'package:koksha/features/extensions/ui/extensions_panel.dart';
 import 'package:koksha/ui/kit/kit.dart';
+import 'package:koksha/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
@@ -352,6 +355,67 @@ void main() {
     expect(find.text('Rainy'), findsNothing);
   });
 
+  testWidgets('a look with a scene: it lies behind the window, the snow under the panels, nothing restarts', (
+    tester,
+  ) async {
+    final core = FakeExtensions([fakeExtension(name: 'winter')]);
+    final c = await pumpWithClient(
+      tester,
+      _client(),
+      const _Counter(),
+      overrides: [extensionsCoreProvider.overrideWithValue(core)],
+      app: (screen) => AppRoot(
+        home: Material(type: MaterialType.transparency, child: screen),
+      ),
+    );
+    c.read(extensionsProvider.notifier).start('');
+    await tester.pump(const Duration(seconds: 13));
+    await tester.tap(find.text('0'));
+    await tester.pump();
+    final scene = find.byKey(const ValueKey('scene'));
+    final snow = find.descendant(of: find.byType(ExtensionBackLayer), matching: find.byType(AppParticles));
+    expect(scene, findsNothing);
+    core
+      ..push('winter', 'effect', {
+        'emoji': ['❄'],
+        'behind': true,
+      })
+      ..push('winter', 'look', {
+        'base': 'light',
+        'title_font': 'Forum',
+        'scene': {
+          'colors': ['#93A9DF'],
+          'shapes': [
+            for (final kind in ['ring', 'star', 'drift']) {'kind': kind, 'color': '#80FFFFFF'},
+          ],
+        },
+      });
+    await tester.pump();
+    await tester.pump();
+    expect(scene, findsOneWidget);
+    expect(snow, findsOneWidget);
+    expect(tester.element(find.text('1')).tokens.text.title.fontFamily, 'Forum');
+    core.push('winter', 'look', null);
+    await tester.pump();
+    await tester.pump();
+    expect(scene, findsNothing);
+    expect(snow, findsNothing);
+    expect(find.text('1'), findsOneWidget);
+    core.push('winter', 'effect', null);
+    await tester.pump();
+  });
+
+  testWidgets('after a failed start the page of an extension says why it does not work', (tester) async {
+    final core = FakeExtensions([fakeExtension(name: 'Winter')])..heldNow = true;
+    await open(tester, core, const SingleChildScrollView(child: ExtensionsPanel()));
+    await tester.tap(find.byTooltip('Options'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExtensionPage), findsOneWidget);
+    await tester.tap(find.text('Turn on again'));
+    await tester.pumpAndSettle();
+    expect(core.heldNow, isFalse);
+  });
+
   testWidgets('settings declared by the extension', (tester) async {
     final core = FakeExtensions([
       fakeExtension(
@@ -487,4 +551,18 @@ void main() {
     // The hint goes away.
     await tester.pump(const Duration(seconds: 5));
   });
+}
+
+class _Counter extends StatefulWidget {
+  const _Counter();
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int _n = 0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(onTap: () => setState(() => _n++), child: Text('$_n'));
 }

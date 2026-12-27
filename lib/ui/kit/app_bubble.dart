@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_drag_select.dart';
+import 'app_frame.dart';
 import 'app_hover.dart';
 import 'app_theme_spot.dart';
 import 'middle.dart';
@@ -34,44 +35,51 @@ class AppBubble extends StatelessWidget {
   /// Highlight (for example, chosen for a reply).
   final bool highlighted;
 
+  /// The theme inside an own message whose text has a colour of its own.
+  static final _inside = Expando<ThemeData>();
+
+  static ThemeData _themeInside(ThemeData theme, AppTokens t, AppColors c) =>
+      _inside[t] ??= theme.copyWith(extensions: [t.copyWith(colors: c)]);
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
+    final theme = Theme.of(context);
+    final inside = mine ? c.insideMine : null;
     final r = Radius.circular(t.radii.bubble);
     // Messages of one bundle: corners between them are almost square, the last
     // one has a tail to the avatar.
     final joined = Radius.circular(t.radii.s);
     final tail = Radius.circular(t.radii.tail);
     final bg = mine ? c.bubbleMine : c.bubbleTheirs;
-    final fg = c.bubbleText;
+    final fg = mine ? c.bubbleTextMine : c.bubbleText;
+    final radius = t.touch && mine
+        ? BorderRadius.only(topLeft: r, topRight: first ? r : joined, bottomLeft: r, bottomRight: last ? tail : joined)
+        : BorderRadius.only(topLeft: first ? r : joined, topRight: r, bottomLeft: last ? tail : joined, bottomRight: r);
     return AppThemeSpot(
       AppThemePart.bubbles,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 620),
-        padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
-        decoration: BoxDecoration(
-          color: bg,
-          border: highlighted ? Border.all(color: c.warning, width: 2) : null,
-          borderRadius: t.touch && mine
-              ? BorderRadius.only(
-                  topLeft: r,
-                  topRight: first ? r : joined,
-                  bottomLeft: r,
-                  bottomRight: last ? tail : joined,
-                )
-              : BorderRadius.only(
-                  topLeft: first ? r : joined,
-                  topRight: r,
-                  bottomLeft: last ? tail : joined,
-                  bottomRight: r,
-                ),
-        ),
-        child: DefaultTextStyle.merge(
-          style: t.text.body.copyWith(color: fg),
-          child: IconTheme.merge(
-            data: IconThemeData(color: fg),
-            child: child,
+      child: AppFrame(
+        place: AppFramePlace.bubble,
+        shown: mine && !highlighted,
+        borderRadius: radius,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 620),
+          padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
+          decoration: BoxDecoration(
+            color: bg,
+            border: highlighted ? Border.all(color: c.warning, width: 2) : null,
+            borderRadius: radius,
+          ),
+          child: Theme(
+            data: inside == null ? theme : _themeInside(theme, t, inside),
+            child: DefaultTextStyle.merge(
+              style: t.text.body.copyWith(color: fg),
+              child: IconTheme.merge(
+                data: IconThemeData(color: fg),
+                child: child,
+              ),
+            ),
           ),
         ),
       ),

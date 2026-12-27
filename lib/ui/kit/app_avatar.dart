@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_frame.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_press_area.dart';
@@ -110,38 +111,44 @@ class AppAvatar extends StatelessWidget {
     final initials = square && words.length > 1 ? words.map((w) => w.characters.first.toUpperCase()).join() : letter;
     final radius = BorderRadius.circular(square ? size * 0.29 : size / 2);
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    final circle = Container(
-      width: size,
-      height: size,
-      // Over the letter: it is visible while the picture is loading or did not
-      // open.
-      foregroundDecoration: image == null
-          ? null
-          : BoxDecoration(
-              borderRadius: radius,
-              image: DecorationImage(
-                image: ResizeImage(image!, width: pixels, height: pixels, policy: ResizeImagePolicy.fit),
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-                onError: (_, _) {},
+    final circle = AppFrame(
+      place: AppFramePlace.avatar,
+      // In a very small one a line would cover the letter.
+      shown: size >= 24,
+      borderRadius: radius,
+      child: Container(
+        width: size,
+        height: size,
+        // Over the letter: it is visible while the picture is loading or did not
+        // open.
+        foregroundDecoration: image == null
+            ? null
+            : BoxDecoration(
+                borderRadius: radius,
+                image: DecorationImage(
+                  image: ResizeImage(image!, width: pixels, height: pixels, policy: ResizeImagePolicy.fit),
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  onError: (_, _) {},
+                ),
               ),
-            ),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: icon == null ? bg : null,
-        gradient: icon == null ? null : _iconGradient,
-        borderRadius: radius,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: icon == null ? bg : null,
+          gradient: icon == null ? null : _iconGradient,
+          borderRadius: radius,
+        ),
+        child: icon != null
+            ? Icon(
+                icon,
+                size: centredIcon(context, box: size, icon: size * 0.46),
+                color: t.colors.onAccent,
+              )
+            : AppCentredText(
+                initials,
+                style: t.text.bodyStrong.copyWith(color: t.colors.onAccent, fontSize: size * 0.42, height: 1.2),
+              ),
       ),
-      child: icon != null
-          ? Icon(
-              icon,
-              size: centredIcon(context, box: size, icon: size * 0.46),
-              color: t.colors.onAccent,
-            )
-          : AppCentredText(
-              initials,
-              style: t.text.bodyStrong.copyWith(color: t.colors.onAccent, fontSize: size * 0.42, height: 1.2),
-            ),
     );
     final p = presence;
     if (p == null) return AppCrisp(child: circle);

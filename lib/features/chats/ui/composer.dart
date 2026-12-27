@@ -595,9 +595,13 @@ class ComposerBox extends StatelessWidget {
         AppThemePart.composer,
         child: AppFeelSpot(
           id: AppFeelState.composerSpot,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: t.colors.composer, borderRadius: BorderRadius.circular(t.radii.l)),
-            child: child,
+          child: AppFrame(
+            place: AppFramePlace.composer,
+            borderRadius: BorderRadius.circular(t.radii.l),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: t.colors.composer, borderRadius: BorderRadius.circular(t.radii.l)),
+              child: child,
+            ),
           ),
         ),
       ),

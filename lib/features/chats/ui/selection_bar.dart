@@ -201,7 +201,7 @@ class _SelectionBarState extends ConsumerState<SelectionBar> {
           height: chatHeaderHeight,
           padding: EdgeInsets.symmetric(horizontal: t.touch ? 8 : t.space.l),
           decoration: BoxDecoration(
-            color: t.colors.surface,
+            color: t.colors.header,
             border: Border(bottom: BorderSide(color: t.colors.border)),
           ),
           child: t.touch

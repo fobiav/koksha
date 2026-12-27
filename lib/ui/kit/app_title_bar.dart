@@ -93,7 +93,7 @@ class AppTitleBar extends StatelessWidget {
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          color: c.surface,
+          color: c.titleBar,
           border: Border(bottom: BorderSide(color: c.border)),
         ),
         child: Row(
@@ -143,7 +143,12 @@ class AppTitleBar extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: t.text.caption.copyWith(
-        color: lit ? Color.lerp(m!.color, c.text, 0.25) : c.textMuted,
+        // A coloured bar has a colour for its text.
+        color: c.elements.containsKey('onTitleBar')
+            ? c.onTitleBar
+            : lit
+            ? Color.lerp(m!.color, c.text, 0.25)
+            : c.textMuted,
         fontWeight: lit ? FontWeight.w800 : FontWeight.w600,
       ),
     );
@@ -324,7 +329,7 @@ class _CaptionButtonState extends State<_CaptionButton> {
           child: Container(
             width: 46,
             color: red ? c.danger : (_hover ? c.hover : null),
-            child: Icon(widget.icon, size: 16, color: red ? c.onAccent : c.text),
+            child: Icon(widget.icon, size: 16, color: red ? c.onAccent : c.onTitleBar),
           ),
         ),
       ),

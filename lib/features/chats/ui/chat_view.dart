@@ -281,7 +281,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
             ? () => showRoomMediaDialog(context, ref, room!)
             : null,
         child: Container(
-          height: t.sizes.tool,
+          // Two lines of large text need more.
+          constraints: BoxConstraints(minHeight: t.sizes.tool),
           padding: EdgeInsets.symmetric(horizontal: t.space.s),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -298,7 +299,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
               ],
               Flexible(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText.heading(nameWithBirthday(title, peerBirthday, l), maxLines: 1),
@@ -320,7 +321,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
           decoration: over
               ? null
               : BoxDecoration(
-                  color: t.colors.surface,
+                  color: t.colors.header,
                   border: Border(bottom: BorderSide(color: t.colors.border)),
                 ),
           child: Row(

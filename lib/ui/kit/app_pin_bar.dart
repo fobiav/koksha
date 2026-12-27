@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -35,11 +37,14 @@ class AppPinBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
+    final line = t.text.muted.copyWith(height: 1.25);
+    // Two lines of large text need more.
+    final lines = MediaQuery.textScalerOf(context).scale(line.fontSize! * line.height!).ceilToDouble() * 2;
     return AppInk(
       color: c.surface,
       onTap: onTap,
       child: Container(
-        height: 48,
+        height: math.max(48, lines + 2 * t.space.xs + 1),
         padding: EdgeInsets.fromLTRB(t.space.l, t.space.xs, t.space.s, t.space.xs),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: c.border)),
@@ -73,13 +78,13 @@ class AppPinBar extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: t.text.muted.copyWith(color: c.accent, fontWeight: FontWeight.w600, height: 1.25),
+                    style: line.copyWith(color: c.accent, fontWeight: FontWeight.w600),
                   ),
                   AppLine(
                     text,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: t.text.muted.copyWith(color: c.text, height: 1.25),
+                    style: line.copyWith(color: c.text),
                   ),
                 ],
               ),
