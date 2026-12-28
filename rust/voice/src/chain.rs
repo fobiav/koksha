@@ -162,4 +162,19 @@ mod tests {
         }
         assert_eq!(chain.memory().len(), MEMORY);
     }
+
+    #[test]
+    fn the_network_rests_before_the_first_words_too() {
+        let mut nets = Plain::default();
+        let mut chain = Chain::new(48_000, Settings::usual(), None);
+        vec![0.0; 48_000 * 5]
+            .chunks_mut(480)
+            .for_each(|p| chain.process(p, &mut nets));
+        let quiet = chain.worked();
+        assert!(quiet < 300, "{quiet} pieces of 500");
+        tone(48_000)
+            .chunks_mut(480)
+            .for_each(|p| chain.process(p, &mut nets));
+        assert!(chain.worked() >= quiet + 100);
+    }
 }
