@@ -295,6 +295,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(web.visible, isTrue);
 
+    // A panel over the chat that is not a new screen: the page hides under it too.
+    final panel = OverlayEntry(
+      builder: (_) => const Positioned.fill(child: ColoredBox(color: Color(0xFF000000))),
+    );
+    Overlay.of(tester.element(find.byType(YoutubeCard))).insert(panel);
+    await tester.pump();
+    await tester.pump();
+    expect(web.visible, isFalse);
+    panel.remove();
+    await tester.pump();
+    await tester.pump();
+    expect(web.visible, isTrue);
+
     await tester.tap(find.byTooltip('Close').last);
     await tester.pumpAndSettle();
     expect(web.closed, isTrue);

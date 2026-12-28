@@ -110,15 +110,38 @@ class _WebSurfaceViewState extends State<WebSurfaceView> {
     if (!current || _offstage(box)) {
       return widget.surface.place(Rect.zero, (top: 0, bottom: 0), visible: false);
     }
-    final k = View.of(context).devicePixelRatio;
+    final view = View.of(context);
+    final k = view.devicePixelRatio;
     final rect = box.localToGlobal(Offset.zero) & box.size;
     var clip = rect;
     final list = Scrollable.maybeOf(context)?.context.findRenderObject();
     if (list is RenderBox && list.hasSize) clip = rect.intersect(list.localToGlobal(Offset.zero) & list.size);
+    // The page is a system window over the app: it would cover a menu or a panel that opens
+    // over this place, so it hides while anything lies on it.
+    if (_covered(clip, view.viewId)) return widget.surface.place(Rect.zero, (top: 0, bottom: 0), visible: false);
     widget.surface.place(Rect.fromLTWH(rect.left * k, rect.top * k, rect.width * k, rect.height * k), (
       top: (clip.top - rect.top) * k,
       bottom: (clip.bottom - rect.top) * k,
     ), visible: clip.height > 1 && clip.width > 1);
+  }
+
+  final _spot = GlobalKey();
+
+  /// Something of the app lies over a part of [clip] (global logical pixels).
+  bool _covered(Rect clip, int viewId) {
+    final own = _spot.currentContext?.findRenderObject();
+    if (own == null || clip.width < 2 || clip.height < 2) return false;
+    const steps = 4;
+    for (var i = 0; i <= steps; i++) {
+      for (var j = 0; j <= steps; j++) {
+        final at = Offset(clip.left + 1 + (clip.width - 2) * i / steps, clip.top + 1 + (clip.height - 2) * j / steps);
+        final hit = HitTestResult();
+        WidgetsBinding.instance.hitTestInView(hit, at, viewId);
+        final top = hit.path.firstOrNull?.target;
+        if (top != own) return true;
+      }
+    }
+    return false;
   }
 
   /// The row went far beyond the edge of the list: it is kept but not shown.
@@ -130,5 +153,6 @@ class _WebSurfaceViewState extends State<WebSurfaceView> {
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.expand();
+  Widget build(BuildContext context) =>
+      Listener(key: _spot, behavior: HitTestBehavior.opaque, child: const SizedBox.expand());
 }
