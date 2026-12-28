@@ -471,8 +471,12 @@ impl Voice {
             usual.unwrap_or(s.target_db)
         };
         let own_db = if s.gain { self.level.now_db() } else { 0.0 };
-        // No voice: neither now nor a moment ago.
-        if self.speech.now || usual.is_none_or(|u| left > u - EMPTY) || self.pitch.lasts > 2 {
+        // Until the voice is known, what the gain is made for.
+        let voice = usual.unwrap_or(aim - own_db);
+        // No voice: neither now nor a moment ago. An unknown one may be so quiet that the network has
+        // taken it away.
+        let unsure = usual.is_none() && known;
+        if self.speech.now || unsure || left > voice - EMPTY || self.pitch.lasts > 2 {
             self.empty = 0;
             self.background = (-120.0, 0.0);
         } else {
@@ -490,11 +494,9 @@ impl Voice {
             self.level.speech(kept, aim, s.even, most);
         }
         let coming = self.late.iter().map(|l| l.heard);
-        // Until the voice is known, what the gain is made for.
-        let voice = usual.or(Some(aim - own_db));
         let word = self
             .words
-            .next(kept, coming.clone(), voice, self.speech.loud, s.even);
+            .next(kept, coming.clone(), Some(voice), self.speech.loud, s.even);
         // A shout: what is still too loud after that.
         let left_db = std::iter::once(kept).chain(coming).map(|db| db - word);
         self.level.ahead(left_db, aim + SUDDEN);
