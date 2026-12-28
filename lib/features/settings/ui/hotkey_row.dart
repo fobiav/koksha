@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -77,6 +79,9 @@ class _HotkeyRowState extends ConsumerState<HotkeyRow> {
   late final _recording = ref.read(hotkeyRecordingProvider.notifier);
   bool _waiting = false;
 
+  /// The chosen keys are not released yet.
+  bool _holding = false;
+
   @override
   void initState() {
     super.initState();
@@ -87,7 +92,8 @@ class _HotkeyRowState extends ConsumerState<HotkeyRow> {
 
   @override
   void dispose() {
-    if (_waiting) {
+    if (_holding) HardwareKeyboard.instance.removeHandler(_onRelease);
+    if (_waiting || _holding) {
       final recording = _recording;
       Future.microtask(() => recording.set(false));
     }
@@ -98,8 +104,40 @@ class _HotkeyRowState extends ConsumerState<HotkeyRow> {
   void _wait(bool on) {
     if (on == _waiting || !mounted) return;
     setState(() => _waiting = on);
-    _recording.set(on);
-    if (on) _focus.requestFocus();
+    if (on) {
+      _stopHolding();
+      _recording.set(true);
+      _focus.requestFocus();
+    } else {
+      _silentUntilReleased();
+    }
+  }
+
+  /// The keys just chosen are still held: let go of them first, or they would do their new job
+  /// right away.
+  void _silentUntilReleased() {
+    if (HardwareKeyboard.instance.physicalKeysPressed.isEmpty) {
+      _recording.set(false);
+    } else if (!_holding) {
+      _holding = true;
+      HardwareKeyboard.instance.addHandler(_onRelease);
+    }
+  }
+
+  void _stopHolding() {
+    if (!_holding) return;
+    _holding = false;
+    HardwareKeyboard.instance.removeHandler(_onRelease);
+  }
+
+  bool _onRelease(KeyEvent e) {
+    if (HardwareKeyboard.instance.physicalKeysPressed.isEmpty) {
+      _stopHolding();
+      // After this release has passed by the hotkeys too.
+      final recording = _recording;
+      scheduleMicrotask(() => recording.set(false));
+    }
+    return false;
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {

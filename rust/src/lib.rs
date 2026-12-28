@@ -48,6 +48,7 @@ pub mod overlay;
 pub mod p2p;
 #[cfg(windows)]
 mod plugin;
+mod power;
 pub mod protect;
 pub mod record;
 mod screen;

@@ -16,6 +16,13 @@ pub fn memory_state() -> String {
     crate::crash::memory()
 }
 
+/// During a call Windows must not slow the app down when its window is not in front: the streams
+/// it watches would lose speed and quality. `false` if the system did not take it.
+#[frb(sync)]
+pub fn set_in_call(enabled: bool) -> bool {
+    crate::power::set_in_call(enabled)
+}
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 #[frb(sync)]

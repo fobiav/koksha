@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_active.dart';
@@ -18,7 +19,7 @@ import '../messaging/messaging.dart';
 import '../messaging/presence.dart';
 import '../platform.dart';
 import '../poll.dart';
-import '../rust/bridge/api/app.dart' show memoryState;
+import '../rust/bridge/api/app.dart' show memoryState, setInCall;
 import '../rust/bridge/api/video.dart' as bridge;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
@@ -780,6 +781,20 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     }
   }
 
+  bool _fast = false;
+
+  /// Replaced in tests: there is no core there.
+  @visibleForTesting
+  static bool Function(bool on) inCall = (on) => setInCall(enabled: on);
+
+  /// While in a call Windows must not slow the app down when its window is not in front: the
+  /// streams it watches would lose speed and size until watched anew.
+  void _fullSpeed(bool on) {
+    if (!isWindows || on == _fast) return;
+    _fast = on;
+    if (!inCall(on)) appLog.add('Call', 'the system keeps slowing the app down in the background');
+  }
+
   Future<void> _dropEngine() async {
     final e = _engine;
     _engine = null;
@@ -795,6 +810,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// The others are already heard; the own microphone joins them.
   Future<void> _openMicrophone(CallEngine engine, Stopwatch clock) async {
+    _fullSpeed(true);
     final mic = ref.read(microphoneProvider);
     // Turned off while connecting: it opens when it is turned on.
     if (state?.micOn == true && !mutedByAdmin) {
@@ -1188,6 +1204,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _setRinging(false);
     _held?.holdVolume(false);
     _held = null;
+    _fullSpeed(false);
     _ping?.cancel();
     _alone?.cancel();
     _askKey?.cancel();
