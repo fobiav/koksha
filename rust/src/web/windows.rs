@@ -4,24 +4,28 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    CreateCoreWebView2EnvironmentWithOptions, GetAvailableCoreWebView2BrowserVersionString,
-    ICoreWebView2_2, ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2Environment2,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, CreateCoreWebView2EnvironmentWithOptions,
+    GetAvailableCoreWebView2BrowserVersionString, ICoreWebView2, ICoreWebView2_2,
+    ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2Environment2,
 };
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
+    NavigationStartingEventHandler, NewWindowRequestedEventHandler,
+    WebResourceRequestedEventHandler, take_pwstr,
 };
 use windows::Win32::Foundation::{E_POINTER, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree};
+use windows::Win32::UI::Shell::{SHCreateMemStream, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow,
     GetWindowThreadProcessId, HWND_TOP, IsWindow, MSG, PM_REMOVE, PeekMessageW, RegisterClassW,
-    SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SetWindowPos, ShowWindow, TranslateMessage, WNDCLASSW,
-    WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
+    SW_HIDE, SW_SHOWNA, SW_SHOWNORMAL, SWP_NOACTIVATE, SetWindowPos, ShowWindow, TranslateMessage,
+    WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
 };
 use windows::core::{HSTRING, Interface, PCWSTR, PWSTR, w};
 
-use super::Place;
+use super::{Place, external, wrapper_html, wrapper_url};
 
 type Error = webview2_com::Error;
 
@@ -143,16 +147,27 @@ unsafe fn show(
     // SAFETY: see `run`.
     unsafe {
         let page = controller.CoreWebView2()?;
-        let request = environment
-            .cast::<ICoreWebView2Environment2>()?
-            .CreateWebResourceRequest(
-                &HSTRING::from(url),
-                w!("GET"),
-                None,
-                &HSTRING::from(format!("Referer: {referer}")),
-            )?;
-        page.cast::<ICoreWebView2_2>()?
-            .NavigateWithWebResourceRequest(&request)?;
+        let home = match wrapper_url(referer) {
+            Some(home) => {
+                serve(&environment, &page, &home, wrapper_html(url))?;
+                page.Navigate(&HSTRING::from(home.as_str()))?;
+                home
+            }
+            None => {
+                let request = environment
+                    .cast::<ICoreWebView2Environment2>()?
+                    .CreateWebResourceRequest(
+                        &HSTRING::from(url),
+                        w!("GET"),
+                        None,
+                        &HSTRING::from(format!("Referer: {referer}")),
+                    )?;
+                page.cast::<ICoreWebView2_2>()?
+                    .NavigateWithWebResourceRequest(&request)?;
+                url.to_owned()
+            }
+        };
+        keep_inside(&page, home)?;
 
         let mut shown = Place::default();
         loop {
@@ -181,6 +196,97 @@ unsafe fn show(
                 shown = next;
             }
         }
+    }
+}
+
+/// The page at `home` is given from memory and is never asked of the server.
+unsafe fn serve(
+    environment: &ICoreWebView2Environment,
+    page: &ICoreWebView2,
+    home: &str,
+    html: String,
+) -> Result<(), Error> {
+    let environment = environment.clone();
+    let wanted = home.to_owned();
+    let mut token = 0;
+    // SAFETY: the page and its handlers live in this thread.
+    unsafe {
+        page.AddWebResourceRequestedFilter(
+            &HSTRING::from(home),
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        )?;
+        page.add_WebResourceRequested(
+            &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut uri = PWSTR::null();
+                args.Request()?.Uri(&mut uri)?;
+                if take_pwstr(uri) != wanted {
+                    return Ok(());
+                }
+                let body = SHCreateMemStream(Some(html.as_bytes()));
+                let response = environment.CreateWebResourceResponse(
+                    body.as_ref(),
+                    200,
+                    w!("OK"),
+                    w!("Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store"),
+                )?;
+                args.SetResponse(&response)
+            })),
+            &mut token,
+        )?;
+    }
+    Ok(())
+}
+
+/// The clip stays in its place; any other page ("Watch on YouTube", the logo, a new window) opens
+/// in the browser, not in a window of the app.
+unsafe fn keep_inside(page: &ICoreWebView2, home: String) -> Result<(), Error> {
+    let mut token = 0;
+    // SAFETY: the page and its handlers live in this thread.
+    unsafe {
+        page.add_NavigationStarting(
+            &NavigationStartingEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut uri = PWSTR::null();
+                args.Uri(&mut uri)?;
+                let uri = take_pwstr(uri);
+                if uri != home {
+                    args.SetCancel(true)?;
+                    browse(&uri);
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+        page.add_NewWindowRequested(
+            &NewWindowRequestedEventHandler::create(Box::new(|_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut uri = PWSTR::null();
+                args.Uri(&mut uri)?;
+                args.SetHandled(true)?;
+                browse(&take_pwstr(uri));
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+    Ok(())
+}
+
+fn browse(uri: &str) {
+    if !external(uri) {
+        return;
+    }
+    // SAFETY: the strings live until the end of the call.
+    unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            &HSTRING::from(uri),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 
