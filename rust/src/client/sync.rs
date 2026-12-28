@@ -286,6 +286,8 @@ impl Client {
                     self.emit(ClientUpdate::of(UpdateKind::Rooms));
                 } else if s.set_others_read(&room_id, seq)? {
                     self.emit(ClientUpdate::timeline(&room_id));
+                    // The ticks of the last message in the list of chats too.
+                    self.emit(ClientUpdate::of(UpdateKind::Rooms));
                 }
             }
             Event::Presence { presence } => self.set_presence(vec![presence]),

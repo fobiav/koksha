@@ -10,6 +10,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// How much memory the app takes and how much is left, for the journal; empty: unknown here.
 String memoryState() => RustLib.instance.api.crateApiAppMemoryState();
 
+/// During a call Windows must not slow the app down when its window is not in front: the streams
+/// it watches would lose speed and quality. `false` if the system did not take it.
+bool setInCall({required bool enabled}) =>
+    RustLib.instance.api.crateApiAppSetInCall(enabled: enabled);
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 bool setCaptureProtection({required bool on_}) =>

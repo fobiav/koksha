@@ -255,4 +255,23 @@ void main() {
     expect(find.text('Not set'), findsNWidgets(2));
     expect(c.read(hotkeyRecordingProvider), isFalse);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('a key just chosen does nothing until it is released', (tester) async {
+    final draw = hotkeySettings['hotkeys.draw']!;
+    final c = await pumpWithClient(tester, FakeClient(), SettingsList.only([draw]));
+    await tester.tap(find.byType(AppButton).first);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyB);
+    await tester.pump();
+    expect(c.read(settingsProvider.notifier).valueOf(draw).text, 'Ctrl + B');
+    expect(find.text('Press a key…'), findsNothing);
+    // Still held: the hotkeys keep silent.
+    expect(c.read(hotkeyRecordingProvider), isTrue);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyB);
+    expect(c.read(hotkeyRecordingProvider), isTrue);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(c.read(hotkeyRecordingProvider), isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }

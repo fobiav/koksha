@@ -597,11 +597,35 @@ async fn presence_status_and_read_receipts() {
         find_item(&boris, &dm, |i| i.text == "one").await
     })
     .await;
+    // Only what came after the message: a list update of then would not do.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let mut updates = anna.subscribe();
     boris.mark_read(&dm, &first.id).await.expect("read");
     eventually("two ticks", || async {
         find_item(&anna, &dm, |i| i.text == "one" && i.read).await
     })
     .await;
+    // The list of chats is drawn anew too, with the ticks on the last message.
+    let listed = tokio::time::timeout(Duration::from_secs(5), async {
+        while let Ok(u) = updates.recv().await {
+            if u.kind == UpdateKind::Rooms {
+                return true;
+            }
+        }
+        false
+    })
+    .await;
+    assert_eq!(
+        listed,
+        Ok(true),
+        "the list of chats learns about the receipt"
+    );
+    let rooms = anna.rooms().expect("rooms");
+    let last = rooms
+        .iter()
+        .find(|r| r.room_id == dm)
+        .and_then(|r| r.last.as_ref());
+    assert!(last.is_some_and(|m| m.read), "the list shows it read");
 
     boris
         .set_privacy(PrivacySettings {

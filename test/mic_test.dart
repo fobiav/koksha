@@ -74,10 +74,16 @@ Future<void> _press(WidgetTester tester, Finder what) async {
 
 void main() {
   late FakeMicrophone mic;
+  final fullSpeed = <bool>[];
 
   setUp(() {
     mic = FakeMicrophone();
     debugWindowsOverride = true;
+    fullSpeed.clear();
+    ActiveCallController.inCall = (on) {
+      fullSpeed.add(on);
+      return true;
+    };
   });
   tearDown(() => debugWindowsOverride = null);
 
@@ -238,6 +244,7 @@ void main() {
     await c.read(activeCallProvider.notifier).join('!r');
     await Future<void>.delayed(Duration.zero);
     expect(mic.attached, 1);
+    expect(fullSpeed, [true], reason: 'Windows does not slow the app down in the background during a call');
     expect(c.read(activeCallProvider)?.micOn, isTrue);
 
     c.read(micListeningProvider.notifier).set(MicListen.alone);
@@ -265,6 +272,8 @@ void main() {
     c.read(selfAudioProvider.notifier).toggleMic();
     c.read(micListeningProvider.notifier).set(MicListen.off);
     await Future<void>.delayed(Duration.zero);
+    await c.read(activeCallProvider.notifier).leave();
+    expect(fullSpeed, [true, false], reason: 'after the call the system decides again');
   });
 
   testWidgets('equalizer: live sound, a point is added, dragged and removed', (tester) async {
