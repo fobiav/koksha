@@ -180,7 +180,7 @@ impl Nets for NoNets {
 
 /// Loading takes a moment and about 50 MB, so networks are loaded when noise is going to be removed,
 /// not in the thread of the sound, and go from one stream to the next.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod nets {
     use std::path::PathBuf;
     use std::sync::Mutex;
@@ -197,7 +197,12 @@ pub mod nets {
 
     /// Next to the app. Only by the full path: Windows has an old one of its own.
     fn library() -> std::io::Result<PathBuf> {
-        Ok(std::env::current_exe()?.with_file_name("onnxruntime.dll"))
+        let name = if cfg!(windows) {
+            "onnxruntime.dll"
+        } else {
+            "lib/libonnxruntime.so.1"
+        };
+        Ok(std::env::current_exe()?.with_file_name(name))
     }
 
     pub fn broken() -> Option<String> {
@@ -238,7 +243,7 @@ pub mod nets {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 mod nets {
     use koksha_voice::chain::Nets;
 

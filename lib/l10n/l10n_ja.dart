@@ -5234,11 +5234,11 @@ class L10nJa extends L10n {
 
   @override
   String get micCalWeak =>
-      'マイクの音がとても小さいです。Koksha が大きくしますが、Windows またはオーディオ機器で入力レベルを上げると音がよりきれいになります。';
+      'マイクの音がとても小さいです。Koksha が大きくしますが、システム設定またはオーディオ機器で入力レベルを上げると音がよりきれいになります。';
 
   @override
   String get micCalOverload =>
-      'マイクの音が大きすぎて音が割れています。Windows またはオーディオ機器で入力レベルを下げてから、もう一度調整してください。';
+      'マイクの音が大きすぎて音が割れています。システム設定またはオーディオ機器で入力レベルを下げてから、もう一度調整してください。';
 
   @override
   String get chatSearch => 'このチャットを検索';
@@ -5929,7 +5929,7 @@ class L10nJa extends L10n {
   String get voiceGain => '自動音量';
 
   @override
-  String get voiceGainNote => 'どのマイクでも同じ大きさで聞こえます。Windows の音量は変わりません。';
+  String get voiceGainNote => 'どのマイクでも同じ大きさで聞こえます。システムの音量は変わりません。';
 
   @override
   String get voiceSilence => '言葉の間の無音';

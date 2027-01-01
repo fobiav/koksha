@@ -1,40 +1,44 @@
 //! Microphone: own processing on top of WebRTC and the "Hear myself" test with a level meter. The
 //! usual processing is the neural cleaning of [`fresh`]; those who tune the sound themselves put the
-//! modules of [`dsp`] around it, [`whole`] joins them. System sound is in `windows.rs` (Windows only
-//! so far).
+//! modules of [`dsp`] around it, [`whole`] joins them. Windows and Linux so far: [`call`] is the way
+//! into a call, [`card`] is the sound of the system for the test.
 //!
 //! There is one set of settings per app: the call and the test take them from [`set`].
 
-// Outside Windows there is nothing to attach the processing to, but tests check it.
-#[cfg_attr(not(windows), allow(dead_code))]
+// Elsewhere there is nothing to attach the processing to, but tests check it.
+#[cfg(any(windows, target_os = "linux"))]
+mod call;
+#[cfg(any(windows, target_os = "linux"))]
+mod card;
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod clicks;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod deess;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod dsp;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod filter;
 #[cfg(windows)]
 mod format;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub mod fresh;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod noise;
+// The way into a call in stereo is only for Windows.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) mod place;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod sample;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod spectrum;
+#[cfg(any(windows, target_os = "linux"))]
+mod test;
 #[cfg(windows)]
 mod volume;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod whole;
 #[cfg(windows)]
-mod windows;
-
-#[cfg(windows)]
-pub(crate) use windows::{Tap, call_level, tap};
+pub(crate) use call::{Tap, call_level, tap};
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -62,8 +66,8 @@ pub fn auto_gain_db() -> f32 {
 /// Start with the gain found for this microphone earlier.
 pub fn set_auto_gain_db(db: f32) {
     AUTO_DB.store(db.to_bits(), Ordering::Relaxed);
-    #[cfg(windows)]
-    windows::set_auto_gain_db(db);
+    #[cfg(any(windows, target_os = "linux"))]
+    call::set_auto_gain_db(db);
 }
 
 /// The automatic gain for a voice measured by [`measure_voice`], dB.
@@ -74,19 +78,24 @@ pub fn gain_for(voice_db: f32) -> f32 {
 /// Hold the system microphone volume during a call: only a person can move it in the sound
 /// settings. Letting it go means that the call is over.
 pub fn hold_volume(on: bool) {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
+        #[cfg(windows)]
         volume::hold(on);
         if !on {
-            windows::rest();
+            call::rest();
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = on;
 }
 
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn settings() -> MutexGuard<'static, MicSettings> {
-    SETTINGS.lock().unwrap_or_else(|e| e.into_inner())
+    lock(&SETTINGS)
 }
 
 /// How much later the voice comes out with these settings, seconds.
@@ -96,7 +105,7 @@ pub fn delay(settings: &MicSettings) -> f32 {
 
 /// Whether the app processes the microphone itself on this system and can test it.
 pub fn supported() -> bool {
-    cfg!(windows)
+    cfg!(any(windows, target_os = "linux"))
 }
 
 /// Takes effect at once.
@@ -111,10 +120,11 @@ pub fn set(new: MicSettings) {
 /// Make sure that WebRTC can open the sound cards of this computer and load what the processing needs.
 /// Call before connecting to a call.
 pub fn prepare() {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
+        #[cfg(windows)]
         format::prepare();
-        windows::rest();
+        call::rest();
         if settings().voice.is_some_and(|v| v.noise) {
             fresh::nets::load();
         }
@@ -124,11 +134,11 @@ pub fn prepare() {
 /// Attach processing to the call microphone. Call after connecting to a call, from the interface
 /// thread. `false`: failed, the sound goes as is.
 pub fn attach() -> bool {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        windows::attach()
+        call::attach()
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         false
     }
@@ -143,20 +153,20 @@ pub struct TestOptions {
 
 /// Start the test (the previous one ends).
 pub fn test_start(options: TestOptions) {
-    #[cfg(windows)]
-    windows::test_start(options);
-    #[cfg(not(windows))]
+    #[cfg(any(windows, target_os = "linux"))]
+    test::test_start(options);
+    #[cfg(not(any(windows, target_os = "linux")))]
     drop(options);
 }
 
 /// Listen to the noise of the running test for a few seconds (nobody speaks) and make a sample of
 /// it. `None`: the test is not running or nothing is heard.
 pub fn learn_noise() -> Option<[f32; NOISE_POINTS]> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        windows::learn_noise()
+        test::learn_noise()
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         None
     }
@@ -164,11 +174,11 @@ pub fn learn_noise() -> Option<[f32; NOISE_POINTS]> {
 
 /// Volume of the voice in the running test over `time`, dB. `None`: nobody spoke.
 pub fn measure_voice(time: Duration) -> Option<f32> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        windows::measure_voice(time)
+        test::measure_voice(time)
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = time;
         None
@@ -178,18 +188,18 @@ pub fn measure_voice(time: Duration) -> Option<f32> {
 /// Keep what [`measure_voice`] has just heard as the voice sample; `more`: after what is already in
 /// the file.
 pub fn sample_keep(path: &Path, more: bool) -> std::io::Result<()> {
-    #[cfg(windows)]
-    let taken = windows::taken();
-    #[cfg(not(windows))]
+    #[cfg(any(windows, target_os = "linux"))]
+    let taken = test::taken();
+    #[cfg(not(any(windows, target_os = "linux")))]
     let taken = Vec::new();
     sample::save(path, sample::trim(&taken), more)
 }
 
 /// The equalizer for the voice that [`measure_voice`] has just heard; empty: nothing to correct.
 pub fn voice_tone() -> Vec<Band> {
-    #[cfg(windows)]
-    let taken = windows::taken();
-    #[cfg(not(windows))]
+    #[cfg(any(windows, target_os = "linux"))]
+    let taken = test::taken();
+    #[cfg(not(any(windows, target_os = "linux")))]
     let taken = Vec::new();
     sample::tone(&taken)
 }
@@ -197,25 +207,25 @@ pub fn voice_tone() -> Vec<Band> {
 /// Play the sample over and over, processed like the microphone.
 pub fn sample_play(path: &Path, speaker: String) -> std::io::Result<()> {
     let sound = sample::load(path)?;
-    #[cfg(windows)]
-    windows::sample_play(sound, speaker);
-    #[cfg(not(windows))]
+    #[cfg(any(windows, target_os = "linux"))]
+    test::sample_play(sound, speaker);
+    #[cfg(not(any(windows, target_os = "linux")))]
     drop((sound, speaker));
     Ok(())
 }
 
 pub fn sample_stop() {
-    #[cfg(windows)]
-    windows::sample_stop();
+    #[cfg(any(windows, target_os = "linux"))]
+    test::sample_stop();
 }
 
 /// Which part of the sample has been played, 0…1; `None`: it is not playing.
 pub fn sample_position() -> Option<f32> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        windows::sample_position()
+        test::sample_position()
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         None
     }
@@ -223,29 +233,29 @@ pub fn sample_position() -> Option<f32> {
 
 /// Whether to play the own voice to the headphones.
 pub fn test_listen(on: bool) {
-    #[cfg(windows)]
-    windows::test_listen(on);
-    #[cfg(not(windows))]
+    #[cfg(any(windows, target_os = "linux"))]
+    test::test_listen(on);
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = on;
 }
 
 /// The loudest microphone sound since the last call, dB (0 is the maximum): after the filters, as
 /// the threshold hears it.
 pub fn test_level() -> f32 {
-    #[cfg(windows)]
-    let peak = windows::test_peak();
-    #[cfg(not(windows))]
+    #[cfg(any(windows, target_os = "linux"))]
+    let peak = test::test_peak();
+    #[cfg(not(any(windows, target_os = "linux")))]
     let peak = 0.0;
     dsp::to_db(peak)
 }
 
 /// What every module of the test or of the sample has been doing since the last call.
 pub fn test_meters() -> Meters {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        windows::test_meters()
+        test::test_meters()
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         Meters::SILENCE
     }
@@ -253,11 +263,11 @@ pub fn test_meters() -> Meters {
 
 /// The microphone sound of the test by frequency, right now.
 pub fn test_spectrum() -> Spectrum {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        windows::test_spectrum()
+        test::test_spectrum()
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         Spectrum::default()
     }
@@ -270,6 +280,6 @@ pub fn response() -> Vec<f32> {
 }
 
 pub fn test_stop() {
-    #[cfg(windows)]
-    windows::test_stop();
+    #[cfg(any(windows, target_os = "linux"))]
+    test::test_stop();
 }

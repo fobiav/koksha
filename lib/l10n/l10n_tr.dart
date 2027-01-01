@@ -5351,11 +5351,11 @@ class L10nTr extends L10n {
 
   @override
   String get micCalWeak =>
-      'Mikrofon çok sessiz. Koksha sesi yükseltir, ancak düzeyi Windows\'ta veya ses kartında artırırsanız ses daha temiz olur.';
+      'Mikrofon çok sessiz. Koksha sesi yükseltir, ancak düzeyi sistem ayarlarında veya ses kartında artırırsanız ses daha temiz olur.';
 
   @override
   String get micCalOverload =>
-      'Mikrofon çok yüksek, ses bozuluyor. Düzeyi Windows\'ta veya ses kartında azaltın ve yeniden kalibre edin.';
+      'Mikrofon çok yüksek, ses bozuluyor. Düzeyi sistem ayarlarında veya ses kartında azaltın ve yeniden kalibre edin.';
 
   @override
   String get chatSearch => 'Bu sohbette ara';
@@ -6073,7 +6073,7 @@ class L10nTr extends L10n {
 
   @override
   String get voiceGainNote =>
-      'Her mikrofonla aynı düzeyde duyulursun. Windows’taki ses düzeyi değişmez.';
+      'Her mikrofonla aynı düzeyde duyulursun. Sistemdeki ses düzeyi değişmez.';
 
   @override
   String get voiceSilence => 'Sözcükler arasında sessizlik';

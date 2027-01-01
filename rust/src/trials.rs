@@ -149,6 +149,13 @@ mod find {
     }
 }
 
+/// `RTCAudioProcessing` of the plugin: lives as long as the plugin does. Call from the interface
+/// thread. `None` without the plugin (in tests).
+#[cfg(any(windows, target_os = "linux"))]
+pub(crate) fn sound_processing() -> Option<*mut std::ffi::c_void> {
+    find::sound()
+}
+
 /// Without the plugin (in tests) does nothing.
 pub fn set() {
     #[cfg(any(windows, target_os = "linux"))]

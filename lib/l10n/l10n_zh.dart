@@ -5195,10 +5195,10 @@ class L10nZh extends L10n {
   String get ringChannel => '来电';
 
   @override
-  String get micCalWeak => '麦克风音量很小。Koksha 会将其放大，但在 Windows 或声卡上调高电平，声音会更干净。';
+  String get micCalWeak => '麦克风音量很小。Koksha 会将其放大，但在系统设置或声卡上调高电平，声音会更干净。';
 
   @override
-  String get micCalOverload => '麦克风音量过大，声音失真。请在 Windows 或声卡上调低电平，然后重新校准。';
+  String get micCalOverload => '麦克风音量过大，声音失真。请在系统设置或声卡上调低电平，然后重新校准。';
 
   @override
   String get chatSearch => '在此聊天中搜索';
@@ -5882,7 +5882,7 @@ class L10nZh extends L10n {
   String get voiceGain => '自动音量';
 
   @override
-  String get voiceGainNote => '无论用什么麦克风，别人听到的音量都一样。Windows 中的音量不变。';
+  String get voiceGainNote => '无论用什么麦克风，别人听到的音量都一样。系统中的音量不变。';
 
   @override
   String get voiceSilence => '字词间静音';

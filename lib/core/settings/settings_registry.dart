@@ -158,7 +158,7 @@ final callVolumeSetting = RangeSetting(
   format: (l, v) => l.callVolumePercent(v.round()),
 );
 
-/// Automatic microphone gain of the system. On Windows the app processes the voice itself.
+/// Automatic microphone gain of the system, where the app does not process the voice itself.
 final autoGainSetting = ToggleSetting(
   // Another name on purpose: everyone starts with the new, gentler one.
   key: 'calls.mic_auto_gain',
@@ -166,7 +166,7 @@ final autoGainSetting = ToggleSetting(
   title: (l) => l.settingAutoGain,
   description: (l) => l.settingAutoGainDescription,
   defaultValue: true,
-  visible: () => !isWindows,
+  visible: () => !processesVoice,
 );
 
 /// Microphone noise suppression of the system.
@@ -176,7 +176,7 @@ final noiseSuppressionSetting = ToggleSetting(
   title: (l) => l.settingNoiseSuppression,
   description: (l) => l.settingNoiseSuppressionDescription,
   defaultValue: true,
-  visible: () => !isWindows,
+  visible: () => !processesVoice,
 );
 
 /// Echo cancellation (when the sound comes from speakers, not headphones).
@@ -195,7 +195,7 @@ final highPassSetting = ToggleSetting(
   title: (l) => l.settingHighPass,
   description: (l) => l.settingHighPassDescription,
   defaultValue: true,
-  visible: () => !isWindows,
+  visible: () => !processesVoice,
 );
 
 // The voice rack: modules one after another, like plugins in a sound editor. It works in place of the

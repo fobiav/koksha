@@ -5402,11 +5402,11 @@ class L10nFr extends L10n {
 
   @override
   String get micCalWeak =>
-      'Le micro est très faible. Koksha l\'amplifie, mais le son sera plus propre si vous augmentez son niveau dans Windows ou sur la carte son.';
+      'Le micro est très faible. Koksha l\'amplifie, mais le son sera plus propre si vous augmentez son niveau dans les réglages du système ou sur la carte son.';
 
   @override
   String get micCalOverload =>
-      'Le micro est trop fort, le son sature. Baissez son niveau dans Windows ou sur la carte son, puis recommencez le calibrage.';
+      'Le micro est trop fort, le son sature. Baissez son niveau dans les réglages du système ou sur la carte son, puis recommencez le calibrage.';
 
   @override
   String get chatSearch => 'Rechercher dans ce chat';
@@ -6131,7 +6131,7 @@ class L10nFr extends L10n {
 
   @override
   String get voiceGainNote =>
-      'On vous entend aussi fort avec n’importe quel micro. Le volume dans Windows ne change pas.';
+      'On vous entend aussi fort avec n’importe quel micro. Le volume dans les réglages du système ne change pas.';
 
   @override
   String get voiceSilence => 'Silence entre les mots';

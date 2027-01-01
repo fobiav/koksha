@@ -40,6 +40,8 @@ pub mod frame;
 pub mod host;
 pub mod input;
 mod journal;
+#[cfg(any(target_os = "android", target_os = "linux"))]
+mod library;
 // Bridge code, created by `flutter_rust_bridge_codegen generate`; do not edit by hand.
 #[allow(clippy::all, clippy::unwrap_used, clippy::pedantic)]
 mod frb_generated;
@@ -52,6 +54,8 @@ pub mod p2p;
 mod plugin;
 mod power;
 pub mod protect;
+#[cfg(target_os = "linux")]
+mod pulse;
 pub mod record;
 mod screen;
 mod sound;

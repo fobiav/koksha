@@ -34,4 +34,12 @@ String get systemVersion {
   return version.toLowerCase().startsWith(name) ? version : '$name $version';
 }
 
-bool get isLinux => !kIsWeb && Platform.isLinux;
+bool? _linuxOverride;
+
+bool get isLinux => _linuxOverride ?? (!kIsWeb && Platform.isLinux);
+
+@visibleForTesting
+set debugLinuxOverride(bool? v) => _linuxOverride = v;
+
+/// The app processes the voice itself before it goes to a call; elsewhere the system does it.
+bool get processesVoice => isWindows || isLinux;
