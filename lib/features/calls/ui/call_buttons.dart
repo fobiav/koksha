@@ -17,6 +17,7 @@ import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import 'camera_dialog.dart';
+import 'draw_layer.dart';
 import 'screen_picker.dart';
 
 class CallMicButton extends ConsumerWidget {
@@ -140,7 +141,7 @@ class CallCameraButton extends ConsumerWidget {
   }
 }
 
-enum _Share { change, stop, video, sound, pen }
+enum _Share { change, stop, video, sound, pen, perm }
 
 class CallScreenButton extends ConsumerWidget {
   const CallScreenButton({super.key, required this.call});
@@ -168,6 +169,7 @@ class CallScreenButton extends ConsumerWidget {
       ],
       if (ref.read(screenPenProvider.notifier).available)
         AppMenuItem(_Share.pen, ref.read(screenPenProvider) ? l.penStop : l.penStart, icon: AppIcons.draw),
+      AppMenuItem(_Share.perm, l.drawPerm, icon: AppIcons.group),
       AppMenuItem(_Share.stop, l.callScreenStop, icon: AppIcons.screenStop, danger: true),
     ]);
     switch (pick) {
@@ -175,6 +177,8 @@ class CallScreenButton extends ConsumerWidget {
         if (context.mounted) await pickAndShareScreen(context, ref);
       case _Share.pen:
         ref.read(screenPenProvider.notifier).toggle();
+      case _Share.perm:
+        if (context.mounted) await showDrawPermDialog(context);
       case _Share.stop:
         await ctl.stopScreenShare();
       case _Share.video:

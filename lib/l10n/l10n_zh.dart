@@ -3225,6 +3225,24 @@ class L10nZh extends L10n {
   String get screenQualityEconomyNote => '你或朋友的网络较慢时使用。720p、30 fps。';
 
   @override
+  String get settingOwnPreview => '向我显示自己的直播';
+
+  @override
+  String get settingOwnPreviewDescription => '观众始终能看到。关闭后电脑负担更小。';
+
+  @override
+  String get ownPreviewHide => '隐藏我的预览';
+
+  @override
+  String get ownPreviewHidden => '预览已隐藏';
+
+  @override
+  String get ownPreviewHiddenNote => '观众照常看到直播';
+
+  @override
+  String get ownPreviewShow => '显示';
+
+  @override
   String get settingCardDecoding => '用显卡解码直播';
 
   @override
@@ -3439,7 +3457,7 @@ class L10nZh extends L10n {
   String get drawCurveHint => '用鼠标弯曲后点击';
 
   @override
-  String get drawImage => '电脑中的图片（或按 Ctrl+V 从剪贴板粘贴）';
+  String get drawImage => '电脑中的图片';
 
   @override
   String get drawImageHint => '拖动标出图片位置，或直接点击。按 Esc 取消';
@@ -3537,10 +3555,10 @@ class L10nZh extends L10n {
   String get drawPatternLines => '横线';
 
   @override
-  String get drawCollapse => '收起面板';
+  String get drawLook => '颜色和粗细';
 
   @override
-  String get drawExpand => '显示工具';
+  String get drawImagePaste => '剪贴板中的图片';
 
   @override
   String get drawSave => '保存绘画';

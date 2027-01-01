@@ -187,11 +187,6 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (drawing)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: CallDrawToolbar(board: board),
-              ),
             Expanded(
               child: AppIdle(
                 enabled: !drawing && !controlling,
@@ -217,6 +212,11 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
                 ),
               ),
             ),
+            if (drawing)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: CallDrawToolbar(board: board),
+              ),
           ],
         ),
       ),
@@ -247,11 +247,6 @@ class _FullscreenBoardViewState extends ConsumerState<FullscreenBoardView> with 
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (drawing)
-              const Padding(
-                padding: EdgeInsets.all(8),
-                child: CallDrawToolbar(board: sharedBoard),
-              ),
             Expanded(
               child: AppIdle(
                 enabled: !drawing,
@@ -268,11 +263,16 @@ class _FullscreenBoardViewState extends ConsumerState<FullscreenBoardView> with 
               ),
             ),
             // While drawing nothing may lie over the board.
-            if (drawing)
-              const Padding(
+            if (drawing) ...const [
+              Padding(
                 padding: EdgeInsets.all(8),
+                child: CallDrawToolbar(board: sharedBoard),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
                 child: Center(child: buttons),
               ),
+            ],
           ],
         ),
       ),

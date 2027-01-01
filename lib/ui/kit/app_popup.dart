@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -24,7 +26,9 @@ class AppPopup extends StatefulWidget {
   final VoidCallback onClose;
   final Widget child;
   final double width;
-  final double height;
+
+  /// `null`: as tall as what is in it.
+  final double? height;
 
   /// Open downwards (for a panel at the top of the screen) instead of upwards.
   final bool below;
@@ -76,14 +80,18 @@ class _AppPopupState extends State<AppPopup> {
                 offset: Offset(0, widget.below ? t.space.xs : -t.space.xs),
                 child: TapRegion(
                   groupId: this,
-                  onTapOutside: (_) => widget.onClose(),
+                  // A press in a menu opened from here is not outside.
+                  onTapOutside: (_) {
+                    if (ModalRoute.isCurrentOf(context) ?? true) widget.onClose();
+                  },
                   child: Material(
                     color: t.colors.surface,
                     elevation: t.lift,
                     borderRadius: BorderRadius.circular(t.radii.l),
-                    child: SizedBox(
+                    child: Container(
                       width: widget.width.clamp(0, size.width - 24),
-                      height: widget.height.clamp(0, size.height - 140),
+                      height: widget.height?.clamp(0, size.height - 140),
+                      constraints: BoxConstraints(maxHeight: max(0, size.height - 140)),
                       child: AppLayer(
                         color: t.colors.surface,
                         child: Padding(padding: EdgeInsets.all(t.space.m), child: widget.popup(ctx)),

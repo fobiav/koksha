@@ -13,7 +13,8 @@
 //! [`ready`] says so before anything is shown, and the usual capture is used.
 //!
 //! `duplicate` takes the picture and the cursor from the system, `card` draws, [`pointer`] turns the
-//! shapes of cursors into pictures, `helper` is the program that does it, `source` is the WebRTC side.
+//! shapes of cursors into pictures, `helper` is the program that does it, `source` is the WebRTC side,
+//! [`small`] the picture for the one who shares.
 
 #[cfg(windows)]
 mod card;
@@ -24,6 +25,9 @@ mod helper;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod small;
 #[cfg(windows)]
 mod source;
 
@@ -69,7 +73,7 @@ impl Want {
 
 /// A picture of the screen as it goes to the encoder: I420 with rows of `row` bytes; both colours
 /// lie side by side under the brightness.
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 struct Ready<'a> {
     width: usize,
     height: usize,

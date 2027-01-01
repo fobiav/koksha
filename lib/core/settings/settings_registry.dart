@@ -603,6 +603,16 @@ final screenCodecSetting = ChoiceSetting<ScreenCodec>(
   ],
 );
 
+/// The own stream is drawn in the call; off: the computer does nothing for it.
+final ownPreviewSetting = ToggleSetting(
+  key: 'calls.own_preview',
+  section: SettingsSection.stream,
+  title: (l) => l.settingOwnPreview,
+  description: (l) => l.settingOwnPreviewDescription,
+  defaultValue: true,
+  visible: () => isDesktop,
+);
+
 /// Watched streams are decoded by the video card where it can.
 final cardDecodingSetting = ToggleSetting(
   key: 'calls.card_decoding',
@@ -824,6 +834,7 @@ final List<Setting<Object>> appSettings = [
   screenModeSetting,
   screenQualitySetting,
   screenCodecSetting,
+  ownPreviewSetting,
   cardDecodingSetting,
   directStreamsSetting,
   directStreamsBigSetting,

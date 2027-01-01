@@ -3343,6 +3343,26 @@ class L10nFr extends L10n {
       'Internet lent chez vous ou vos amis. 720p, 30 i/s.';
 
   @override
+  String get settingOwnPreview => 'Me montrer mon propre partage';
+
+  @override
+  String get settingOwnPreviewDescription =>
+      'Les spectateurs le voient toujours. Désactivé, l’ordinateur travaille moins.';
+
+  @override
+  String get ownPreviewHide => 'Masquer l’aperçu chez moi';
+
+  @override
+  String get ownPreviewHidden => 'Aperçu masqué';
+
+  @override
+  String get ownPreviewHiddenNote =>
+      'Les spectateurs voient le partage comme d’habitude';
+
+  @override
+  String get ownPreviewShow => 'Afficher';
+
+  @override
   String get settingCardDecoding =>
       'Décoder les diffusions sur la carte graphique';
 
@@ -3573,8 +3593,7 @@ class L10nFr extends L10n {
   String get drawCurveHint => 'Pliez avec la souris puis cliquez';
 
   @override
-  String get drawImage =>
-      'Image de l\'ordinateur (ou Ctrl+V du presse-papiers)';
+  String get drawImage => 'Image de l\'ordinateur';
 
   @override
   String get drawImageHint =>
@@ -3675,10 +3694,10 @@ class L10nFr extends L10n {
   String get drawPatternLines => 'Lignes';
 
   @override
-  String get drawCollapse => 'Réduire le panneau';
+  String get drawLook => 'Couleur et épaisseur';
 
   @override
-  String get drawExpand => 'Afficher les outils';
+  String get drawImagePaste => 'Image du presse-papiers';
 
   @override
   String get drawSave => 'Enregistrer le dessin';

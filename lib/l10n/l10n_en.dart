@@ -3319,6 +3319,25 @@ class L10nEn extends L10n {
       'Slow internet for you or your friends. 720p, 30 fps.';
 
   @override
+  String get settingOwnPreview => 'Show my own stream to me';
+
+  @override
+  String get settingOwnPreviewDescription =>
+      'Viewers see it anyway. Turned off, the computer works less.';
+
+  @override
+  String get ownPreviewHide => 'Hide the preview from me';
+
+  @override
+  String get ownPreviewHidden => 'Preview is hidden';
+
+  @override
+  String get ownPreviewHiddenNote => 'Viewers see the stream as usual';
+
+  @override
+  String get ownPreviewShow => 'Show';
+
+  @override
   String get settingCardDecoding => 'Decode streams on the video card';
 
   @override
@@ -3542,8 +3561,7 @@ class L10nEn extends L10n {
   String get drawCurveHint => 'Move the mouse to bend it and click';
 
   @override
-  String get drawImage =>
-      'Picture from the computer (or Ctrl+V from the clipboard)';
+  String get drawImage => 'Picture from the computer';
 
   @override
   String get drawImageHint =>
@@ -3642,10 +3660,10 @@ class L10nEn extends L10n {
   String get drawPatternLines => 'Lines';
 
   @override
-  String get drawCollapse => 'Collapse the panel';
+  String get drawLook => 'Colour and thickness';
 
   @override
-  String get drawExpand => 'Show tools';
+  String get drawImagePaste => 'Picture from the clipboard';
 
   @override
   String get drawSave => 'Save drawing';

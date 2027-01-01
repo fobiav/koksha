@@ -3330,6 +3330,26 @@ class L10nEs extends L10n {
       'Internet lento, tuyo o de tus amigos. 720p, 30 fps.';
 
   @override
+  String get settingOwnPreview => 'Mostrarme mi propia transmisión';
+
+  @override
+  String get settingOwnPreviewDescription =>
+      'Los espectadores la ven igualmente. Desactivado, el ordenador trabaja menos.';
+
+  @override
+  String get ownPreviewHide => 'Ocultar la vista previa para mí';
+
+  @override
+  String get ownPreviewHidden => 'Vista previa oculta';
+
+  @override
+  String get ownPreviewHiddenNote =>
+      'Los espectadores ven la transmisión como siempre';
+
+  @override
+  String get ownPreviewShow => 'Mostrar';
+
+  @override
   String get settingCardDecoding =>
       'Decodificar transmisiones en la tarjeta gráfica';
 
@@ -3560,8 +3580,7 @@ class L10nEs extends L10n {
   String get drawCurveHint => 'Mueve el ratón para doblarla y haz clic';
 
   @override
-  String get drawImage =>
-      'Imagen del ordenador (o Ctrl+V desde el portapapeles)';
+  String get drawImage => 'Imagen del ordenador';
 
   @override
   String get drawImageHint =>
@@ -3660,10 +3679,10 @@ class L10nEs extends L10n {
   String get drawPatternLines => 'Líneas';
 
   @override
-  String get drawCollapse => 'Contraer el panel';
+  String get drawLook => 'Color y grosor';
 
   @override
-  String get drawExpand => 'Mostrar herramientas';
+  String get drawImagePaste => 'Imagen del portapapeles';
 
   @override
   String get drawSave => 'Guardar dibujo';

@@ -11,7 +11,8 @@ import 'card_screen.dart';
 
 /// The own shared screen, only to see what the others see. Each frame is copied, sent to the video
 /// card and the whole window is drawn anew, all of that on the computer that is busy with the stream
-/// already, so only a few frames a second are shown.
+/// already. So only some frames a second are shown, and the core makes them as small as their place
+/// is; the plugin copies whole ones, and there are fewer of them.
 class OwnScreen extends StatefulWidget {
   const OwnScreen({super.key, required this.track, this.over});
 
@@ -26,6 +27,7 @@ class OwnScreen extends StatefulWidget {
 
 class _OwnScreenState extends State<OwnScreen> {
   static const _pause = Duration(milliseconds: 100);
+  static const _cardPause = Duration(milliseconds: 50);
   static const _patience = Duration(seconds: 1);
 
   final _renderer = rtc.RTCVideoRenderer();
@@ -36,7 +38,12 @@ class _OwnScreenState extends State<OwnScreen> {
 
   /// What the core has given: the plugin cannot show its tracks.
   ui.Image? _picture;
-  static const _width = 960;
+
+  /// How wide the picture has to be for its place.
+  int _width() {
+    final width = (context.findRenderObject()! as RenderBox).size.width * MediaQuery.devicePixelRatioOf(context);
+    return width.ceil().clamp(320, 1280);
+  }
 
   @override
   void initState() {
@@ -89,7 +96,7 @@ class _OwnScreenState extends State<OwnScreen> {
     while (true) {
       if (!mounted) return;
       if (windowSeenAt(context)) {
-        if (card.preview(_width) case final p?) {
+        if (card.preview(_width()) case final p?) {
           final done = Completer<ui.Image>();
           ui.decodeImageFromPixels(p.rgba, p.width, p.height, ui.PixelFormat.rgba8888, done.complete);
           final picture = await done.future;
@@ -99,7 +106,7 @@ class _OwnScreenState extends State<OwnScreen> {
           old?.dispose();
         }
       }
-      await Future<void>.delayed(_pause);
+      await Future<void>.delayed(_cardPause);
     }
   }
 

@@ -12,7 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Consumer, ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_shell.dart';
@@ -25,12 +25,14 @@ import 'package:koksha/core/media/sound_track.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/storage/file_cache.dart';
 import 'package:koksha/core/update/update.dart';
 import 'package:koksha/core/voice_recorder.dart';
 import 'package:koksha/core/web/web_page.dart';
 import 'package:koksha/core/windows/windows.dart';
+import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/chats/state/clips.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/features/security/state/security_state.dart';
@@ -597,6 +599,69 @@ void main() {
     await tester.tap(find.byTooltip(_t('Back')));
     await tester.pumpAndSettle();
     await shoot(tester, 'compactmin');
+  });
+
+  testWidgets('drawing and the own stream', (tester) async {
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugWindowsOverride = true;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugWindowsOverride = null);
+    // ignore: invalid_use_of_visible_for_testing_member
+    ActiveCallController.inCall = (_) => true;
+    final engine = FakeEngine()
+      ..people = const [
+        EngineParticipant(identity: '$_me|A', local: true, micOn: true, screenOn: true, watching: true),
+        EngineParticipant(identity: 'Anna@example.org|A', micOn: true),
+        EngineParticipant(identity: 'Bob@example.org|A'),
+      ];
+    final container = await pumpWithClient(
+      tester,
+      _client(),
+      Consumer(
+        builder: (_, ref, _) => switch (ref.watch(activeCallProvider)) {
+          final call? => CallPanel(call: call, compact: false),
+          null => const SizedBox(),
+        },
+      ),
+      session: fakeSession,
+      engine: engine,
+      language: _language,
+      theme: _theme,
+      overrides: [
+        mainWindowFrameProvider.overrideWithValue(_frame),
+        settingsBackendProvider.overrideWithValue(
+          MemorySettingsBackend({'appearance.theme': _theme.name, 'appearance.language': _language}),
+        ),
+        extensionsCoreProvider.overrideWithValue(_extensions()),
+      ],
+    );
+    tester.view.physicalSize = const Size(1200, 800);
+    await container.read(activeCallProvider.notifier).join('!g');
+    engine.changesForTest();
+    await tester.pumpAndSettle();
+    container.read(settingsProvider.notifier).set(ownPreviewSetting, false);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'ownhidden');
+    container.read(drawingProvider.notifier).openBoard(true);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'draw');
+    await tester.tap(find.byIcon(AppIcons.arrow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.arrow));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'drawshapes');
+    await tester.tap(find.text(_t('Ellipse')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(_t('Colour and thickness')));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'drawlook');
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(_t('More')).last);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'drawmore');
   });
 
   testWidgets('pictures', (tester) async {

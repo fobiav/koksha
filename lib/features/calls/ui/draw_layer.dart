@@ -181,32 +181,33 @@ class CallDrawToolbar extends ConsumerWidget {
             onScreen: true,
           ),
         },
-        onPaste: onScreen ? () => unawaited(_imageToScreen(context, ref, paste: true)) : null,
         onUndo: () => _undone(context, ctl.undo(board)),
-        onClear: () => ctl.clear(board),
-        onImage: () => unawaited(onScreen ? _imageToScreen(context, ref) : _pickImage(context, ref)),
-        collapsed: drawing.collapsed,
-        onCollapsed: ctl.setCollapsed,
         background: shared ? content.background : null,
         onBackground: shared ? ctl.setBackground : null,
-        trailing: onScreen
-            ? const []
-            : [
-                if (screenBoardOwner(board) == ctl.me)
-                  AppIconButton(
-                    icon: AppIcons.group,
-                    tooltip: l.drawPerm,
-                    onPressed: () => showDrawPermDialog(context),
-                  ),
-                Builder(
-                  builder: (context) => AppIconButton(
-                    icon: AppIcons.download,
-                    tooltip: l.drawSave,
-                    onPressed: () => unawaited(_saveMenu(context, ref, board)),
-                  ),
-                ),
-                AppIconButton(icon: AppIcons.check, tooltip: l.callDrawStop, onPressed: () => ctl.toggleDrawing(board)),
-              ],
+        onClear: () => ctl.clear(board),
+        onDone: onScreen ? null : () => ctl.toggleDrawing(board),
+        more: [
+          AppMenuItem(
+            () => unawaited(onScreen ? _imageToScreen(context, ref) : _pickImage(context, ref)),
+            l.drawImage,
+            icon: AppIcons.image,
+          ),
+          AppMenuItem(
+            () => unawaited(onScreen ? _imageToScreen(context, ref, paste: true) : _paste(context, ref)),
+            l.drawImagePaste,
+            icon: AppIcons.paste,
+          ),
+          if (!onScreen) ...[
+            AppMenuItem(
+              () => unawaited(_save(context, ref, board, only: false, toChat: true)),
+              l.drawSave,
+              icon: AppIcons.download,
+              more: _saveItems(context, ref, board),
+            ),
+            if (screenBoardOwner(board) == ctl.me)
+              AppMenuItem(() => unawaited(showDrawPermDialog(context)), l.drawPerm, icon: AppIcons.group),
+          ],
+        ],
       ),
     );
   }
@@ -236,24 +237,32 @@ Future<Uint8List?> _picture(WidgetRef ref, String board, {required bool only}) a
   return png?.buffer.asUint8List();
 }
 
-Future<void> _saveMenu(BuildContext context, WidgetRef ref, String board) async {
+/// What to save and where to.
+List<AppMenuItem<VoidCallback>> _saveItems(BuildContext context, WidgetRef ref, String board) {
   final l = L10n.of(context);
-  final box = context.findRenderObject()! as RenderBox;
   final whole = screenBoardOwner(board) == null ? l.drawSaveBoard : l.drawSaveSnapshot;
-  AppMenuItem<(bool, bool)> item(String what, {required bool only, required bool toChat}) => AppMenuItem(
-    (only, toChat),
+  AppMenuItem<VoidCallback> item(String what, {required bool only, required bool toChat}) => AppMenuItem(
+    () => unawaited(_save(context, ref, board, only: only, toChat: toChat)),
     toChat ? l.drawSaveToChat(what) : l.drawSaveToFile(what),
     icon: toChat ? AppIcons.chat : AppIcons.download,
   );
-  final picked = await showAppMenu<(bool, bool)>(context, box.localToGlobal(Offset(0, box.size.height)), [
+  return [
     item(whole, only: false, toChat: true),
     item(whole, only: false, toChat: false),
     const AppMenuItem.divider(),
     item(l.drawSaveOnly, only: true, toChat: true),
     item(l.drawSaveOnly, only: true, toChat: false),
-  ]);
-  if (picked == null || !context.mounted) return;
-  final (only, toChat) = picked;
+  ];
+}
+
+Future<void> _save(
+  BuildContext context,
+  WidgetRef ref,
+  String board, {
+  required bool only,
+  required bool toChat,
+}) async {
+  final l = L10n.of(context);
   try {
     final png = await _picture(ref, board, only: only);
     if (png == null) return;

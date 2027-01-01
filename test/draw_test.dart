@@ -131,12 +131,12 @@ void main() {
                     onBrush: (_) {},
                     onUndo: () {},
                     onClear: () {},
-                    onImage: () {},
-                    collapsed: false,
-                    onCollapsed: (_) {},
+                    more: [
+                      AppMenuItem(() {}, 'Picture', icon: AppIcons.image),
+                      AppMenuItem(() {}, 'Paste', icon: AppIcons.paste),
+                    ],
                     onScreen: true,
                     onMouse: (on) => mouse = on,
-                    onPaste: () {},
                     selected: AppDrawObjectControls(
                       stroke: const DrawStroke(
                         id: 't',
@@ -165,6 +165,78 @@ void main() {
     }
     await tester.tap(find.byIcon(AppIcons.eraser));
     expect(mouse, isTrue, reason: 'pressing the chosen tool gives the mouse back');
+  });
+
+  testWidgets('one row: kinds of tools share a button, the look is under the dot', (tester) async {
+    var brush = const DrawBrush();
+    var cleared = 0, pictures = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildThemeData(tokensFor(AppThemeId.dark)),
+        locale: const Locale('en'),
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Material(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: StatefulBuilder(
+              builder: (context, set) => AppDrawToolbar(
+                brush: brush,
+                onBrush: (b) => set(() => brush = b),
+                onUndo: () {},
+                onClear: () => cleared++,
+                onDone: () {},
+                more: [AppMenuItem(() => pictures++, 'Picture')],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> press(Finder f) async {
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    expect(tester.getSize(find.byType(AppDrawToolbar)).height, lessThan(60));
+    // The first press takes the tool, the second offers the others.
+    await press(find.byIcon(AppIcons.arrow));
+    expect(brush.tool, DrawTool.arrow);
+    await press(find.byIcon(AppIcons.arrow));
+    await press(find.text('Ellipse'));
+    expect(brush.tool, DrawTool.ellipse);
+    await press(find.byIcon(AppIcons.laser));
+    expect((brush.tool, brush.shape), (DrawTool.laser, DrawTool.ellipse), reason: 'the last shape is kept');
+    expect(DrawBrush.fromJson(brush.toJson()).shape, DrawTool.ellipse);
+    await press(find.byIcon(AppIcons.brush));
+    await press(find.byIcon(AppIcons.brush));
+    await press(find.text('Marker'));
+    expect(brush.tool, DrawTool.marker);
+
+    await press(find.byTooltip('Colour and thickness'));
+    await tester.tap(find.byType(AppSwitch));
+    await tester.pumpAndSettle();
+    expect(brush.fade, DrawBrush.fadeDefault);
+    await press(find.byTooltip('Custom colour'));
+    expect(find.byType(AppColorPicker), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSwitch), findsNothing);
+
+    // Choosing a font in a list does not close the look.
+    await press(find.byIcon(AppIcons.textTool));
+    await press(find.byTooltip('Colour and thickness'));
+    await press(find.text('Regular'));
+    await press(find.text('Serif'));
+    expect(brush.text.font, DrawFont.serif);
+    expect(find.text('Serif'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await press(find.byTooltip('Clear everything for everyone'));
+    await press(find.byTooltip('More'));
+    await press(find.text('Picture'));
+    expect((cleared, pictures), (1, 1));
   });
 
   testWidgets('polyline: clicks place points, Esc finishes', (tester) async {

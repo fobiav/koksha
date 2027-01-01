@@ -3326,6 +3326,26 @@ class L10nPt extends L10n {
       'Internet lenta, sua ou dos amigos. 720p, 30 fps.';
 
   @override
+  String get settingOwnPreview => 'Mostrar minha transmissão para mim';
+
+  @override
+  String get settingOwnPreviewDescription =>
+      'Os espectadores a veem de qualquer forma. Desligado, o computador trabalha menos.';
+
+  @override
+  String get ownPreviewHide => 'Ocultar a prévia para mim';
+
+  @override
+  String get ownPreviewHidden => 'Prévia oculta';
+
+  @override
+  String get ownPreviewHiddenNote =>
+      'Os espectadores veem a transmissão normalmente';
+
+  @override
+  String get ownPreviewShow => 'Mostrar';
+
+  @override
   String get settingCardDecoding =>
       'Decodificar transmissões na placa de vídeo';
 
@@ -3555,8 +3575,7 @@ class L10nPt extends L10n {
   String get drawCurveHint => 'Mova o mouse para curvar e clique';
 
   @override
-  String get drawImage =>
-      'Imagem do computador (ou Ctrl+V da área de transferência)';
+  String get drawImage => 'Imagem do computador';
 
   @override
   String get drawImageHint =>
@@ -3656,10 +3675,10 @@ class L10nPt extends L10n {
   String get drawPatternLines => 'Linhas';
 
   @override
-  String get drawCollapse => 'Recolher o painel';
+  String get drawLook => 'Cor e espessura';
 
   @override
-  String get drawExpand => 'Mostrar ferramentas';
+  String get drawImagePaste => 'Imagem da área de transferência';
 
   @override
   String get drawSave => 'Salvar desenho';

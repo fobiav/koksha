@@ -6014,6 +6014,42 @@ abstract class L10n {
   /// **'Slow internet for you or your friends. 720p, 30 fps.'**
   String get screenQualityEconomyNote;
 
+  /// No description provided for @settingOwnPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my own stream to me'**
+  String get settingOwnPreview;
+
+  /// No description provided for @settingOwnPreviewDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewers see it anyway. Turned off, the computer works less.'**
+  String get settingOwnPreviewDescription;
+
+  /// No description provided for @ownPreviewHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the preview from me'**
+  String get ownPreviewHide;
+
+  /// No description provided for @ownPreviewHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview is hidden'**
+  String get ownPreviewHidden;
+
+  /// No description provided for @ownPreviewHiddenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewers see the stream as usual'**
+  String get ownPreviewHiddenNote;
+
+  /// No description provided for @ownPreviewShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get ownPreviewShow;
+
   /// No description provided for @settingCardDecoding.
   ///
   /// In en, this message translates to:
@@ -6425,7 +6461,7 @@ abstract class L10n {
   /// No description provided for @drawImage.
   ///
   /// In en, this message translates to:
-  /// **'Picture from the computer (or Ctrl+V from the clipboard)'**
+  /// **'Picture from the computer'**
   String get drawImage;
 
   /// No description provided for @drawImageHint.
@@ -6614,17 +6650,17 @@ abstract class L10n {
   /// **'Lines'**
   String get drawPatternLines;
 
-  /// No description provided for @drawCollapse.
+  /// No description provided for @drawLook.
   ///
   /// In en, this message translates to:
-  /// **'Collapse the panel'**
-  String get drawCollapse;
+  /// **'Colour and thickness'**
+  String get drawLook;
 
-  /// No description provided for @drawExpand.
+  /// No description provided for @drawImagePaste.
   ///
   /// In en, this message translates to:
-  /// **'Show tools'**
-  String get drawExpand;
+  /// **'Picture from the clipboard'**
+  String get drawImagePaste;
 
   /// No description provided for @drawSave.
   ///

@@ -3319,6 +3319,26 @@ class L10nTr extends L10n {
       'Sende ya da arkadaşlarında internet yavaşsa. 720p, 30 fps.';
 
   @override
+  String get settingOwnPreview => 'Kendi yayınımı bana göster';
+
+  @override
+  String get settingOwnPreviewDescription =>
+      'İzleyiciler onu her durumda görür. Kapalıyken bilgisayar daha az çalışır.';
+
+  @override
+  String get ownPreviewHide => 'Önizlemeyi bende gizle';
+
+  @override
+  String get ownPreviewHidden => 'Önizleme gizli';
+
+  @override
+  String get ownPreviewHiddenNote =>
+      'İzleyiciler yayını her zamanki gibi görür';
+
+  @override
+  String get ownPreviewShow => 'Göster';
+
+  @override
   String get settingCardDecoding => 'Yayınları ekran kartında çöz';
 
   @override
@@ -3541,7 +3561,7 @@ class L10nTr extends L10n {
   String get drawCurveHint => 'Fareyle bük ve tıkla';
 
   @override
-  String get drawImage => 'Bilgisayardan resim (ya da Ctrl+V ile panodan)';
+  String get drawImage => 'Bilgisayardan resim';
 
   @override
   String get drawImageHint =>
@@ -3640,10 +3660,10 @@ class L10nTr extends L10n {
   String get drawPatternLines => 'Çizgiler';
 
   @override
-  String get drawCollapse => 'Paneli daralt';
+  String get drawLook => 'Renk ve kalınlık';
 
   @override
-  String get drawExpand => 'Araçları göster';
+  String get drawImagePaste => 'Panodaki resim';
 
   @override
   String get drawSave => 'Çizimi kaydet';

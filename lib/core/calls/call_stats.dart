@@ -246,13 +246,15 @@ CallStats readCallStats(List<({bool local, List<StatEntry> entries})> reports, L
             got += e.number('packetsReceived') ?? 0;
             final j = (e.number('jitter') ?? 0) * 1000;
             if (jitter == null || j > jitter) jitter = j;
-            for (final (name, key, per) in const [
-              ('lost', 'packetsLost', 1),
-              ('made up ms', 'concealedSamples', 48),
-              ('squeezed ms', 'removedSamplesForAcceleration', 48),
-              ('stretched ms', 'insertedSamplesForDeceleration', 48),
+            // The silence of a person who does not speak is concealed too, and nobody hears that.
+            final concealed = e.number('concealedSamples');
+            for (final (name, value, per) in [
+              ('lost', e.number('packetsLost'), 1),
+              ('made up ms', concealed == null ? null : concealed - (e.number('silentConcealedSamples') ?? 0), 48),
+              ('squeezed ms', e.number('removedSamplesForAcceleration'), 48),
+              ('stretched ms', e.number('insertedSamplesForDeceleration'), 48),
             ]) {
-              if (e.number(key) case final v?) sound[name] = (sound[name] ?? 0) + v / per;
+              if (value != null) sound[name] = (sound[name] ?? 0) + value / per;
             }
           } else {
             videoIn = video(e, all) ?? videoIn;
