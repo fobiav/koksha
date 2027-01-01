@@ -3011,6 +3011,21 @@ class L10nZh extends L10n {
   String get backdropPickOther => '选择其他图片';
 
   @override
+  String get backdropColor => '背景颜色';
+
+  @override
+  String get backdropLikeTheme => '与主题一致';
+
+  @override
+  String get backdropDotsColor => '圆点颜色';
+
+  @override
+  String get backdropWavesColor => '条纹颜色';
+
+  @override
+  String get backdropMarkStrength => '明显程度';
+
+  @override
   String get gradAccent => '与强调色一致';
 
   @override

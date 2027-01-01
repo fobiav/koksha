@@ -532,6 +532,8 @@ class ChatBackdrop {
     this.first,
     this.second,
     this.strength = defaultStrength,
+    this.mark,
+    this.markStrength,
     this.image,
   });
 
@@ -544,6 +546,12 @@ class ChatBackdrop {
   /// Gradient strength.
   final double strength;
 
+  /// Colour of the dots or stripes; `null` for the text and the accent.
+  final Color? mark;
+
+  /// How visible the dots or stripes are; `null` for [defaultMarkStrength].
+  final double? markStrength;
+
   /// Picture file on this device.
   final String? image;
 
@@ -551,6 +559,28 @@ class ChatBackdrop {
   static const defaultStrength = 0.22;
   static const minStrength = 0.05;
   static const maxStrength = 0.6;
+  static const minMarkStrength = 0.02;
+
+  static double defaultMarkStrength(ChatBackdropKind kind) => kind == ChatBackdropKind.dots ? 0.1 : 0.07;
+
+  /// Fields that may become `null` are given as functions.
+  ChatBackdrop copyWith({
+    ChatBackdropKind? kind,
+    Color? Function()? first,
+    Color? Function()? second,
+    double? strength,
+    Color? Function()? mark,
+    double? markStrength,
+    String? image,
+  }) => ChatBackdrop(
+    kind: kind ?? this.kind,
+    first: first == null ? this.first : first(),
+    second: second == null ? this.second : second(),
+    strength: strength ?? this.strength,
+    mark: mark == null ? this.mark : mark(),
+    markStrength: markStrength ?? this.markStrength,
+    image: image ?? this.image,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -559,10 +589,12 @@ class ChatBackdrop {
       other.first == first &&
       other.second == second &&
       other.strength == strength &&
+      other.mark == mark &&
+      other.markStrength == markStrength &&
       other.image == image;
 
   @override
-  int get hashCode => Object.hash(kind, first, second, strength, image);
+  int get hashCode => Object.hash(kind, first, second, strength, mark, markStrength, image);
 }
 
 /// Typography. Styles are built from theme colours.

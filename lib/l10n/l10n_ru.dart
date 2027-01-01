@@ -3101,6 +3101,21 @@ class L10nRu extends L10n {
   String get backdropPickOther => 'Выбрать другую картинку';
 
   @override
+  String get backdropColor => 'Цвет фона';
+
+  @override
+  String get backdropLikeTheme => 'Как в теме';
+
+  @override
+  String get backdropDotsColor => 'Цвет точек';
+
+  @override
+  String get backdropWavesColor => 'Цвет полос';
+
+  @override
+  String get backdropMarkStrength => 'Заметность';
+
+  @override
   String get gradAccent => 'Как акцент';
 
   @override

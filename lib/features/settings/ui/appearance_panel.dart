@@ -40,7 +40,6 @@ class AppearancePanel extends ConsumerWidget {
     final t = context.tokens;
     final custom = ref.watch(customThemeProvider);
     final store = ref.read(customThemeProvider.notifier);
-    final accent = custom.colors['accent'];
     final base = tokensFor(watchSetting(ref, themeSetting));
     final textSize = custom.textScale * CustomTheme.baseTextSize;
 
@@ -58,37 +57,14 @@ class AppearancePanel extends ConsumerWidget {
         const SettingsList(SettingsSection.appearance),
         AppText.section(l.accentTitle),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            AppColorDot(
-              colors: [base.colors.accent, accentPresets[1]],
-              tooltip: l.accentDefault,
-              selected: accent == null,
-              onTap: () => store.set(custom.withColor('accent', null)),
-            ),
-            for (final c in accentPresets)
-              AppColorDot(
-                colors: [c],
-                tooltip: colorHex(c),
-                selected: accent == c.toARGB32(),
-                onTap: () => store.set(custom.withColor('accent', c)),
-              ),
-            AppColorDot(
-              colors: [t.colors.accent],
-              tooltip: l.accentCustom,
-              icon: AppIcons.edit,
-              selected: accent != null && !accentPresets.any((c) => c.toARGB32() == accent),
-              onTap: () => pickThemeColor(
-                context,
-                ref,
-                l.accentTitle,
-                t.colors.accent,
-                (theme, c) => theme.withColor('accent', c),
-              ),
-            ),
-          ],
+        _ColorChoice(
+          title: l.accentTitle,
+          value: custom.color('accent'),
+          current: t.colors.accent,
+          standard: [base.colors.accent, accentPresets[1]],
+          standardName: l.accentDefault,
+          presets: accentPresets,
+          apply: (theme, c) => theme.withColor('accent', c),
         ),
         title(l.backdropTitle),
         _Backdrops(custom: custom),
@@ -167,14 +143,7 @@ class _Backdrops extends ConsumerWidget {
 
   void _set(WidgetRef ref, ChatBackdropKind kind, {String? image}) {
     final now = ref.read(customThemeProvider);
-    final b = now.backdrop;
-    ref
-        .read(customThemeProvider.notifier)
-        .set(
-          now.withBackdrop(
-            ChatBackdrop(kind: kind, first: b.first, second: b.second, strength: b.strength, image: image ?? b.image),
-          ),
-        );
+    ref.read(customThemeProvider.notifier).set(now.withBackdrop(now.backdrop.copyWith(kind: kind, image: image)));
   }
 
   @override
@@ -183,11 +152,14 @@ class _Backdrops extends ConsumerWidget {
     final t = context.tokens;
     final b = custom.backdrop;
     final store = ref.read(customThemeProvider.notifier);
-    ChatBackdrop gradient({Color? first, Color? second, double? strength}) => ChatBackdrop(
-      first: first ?? b.first,
-      second: second ?? b.second,
-      strength: strength ?? b.strength,
-      image: b.image,
+    final standard = tokensFor(watchSetting(ref, themeSetting)).colors.chatBackground;
+    final pattern = b.kind == ChatBackdropKind.dots || b.kind == ChatBackdropKind.waves;
+    final standardMark = b.kind == ChatBackdropKind.dots ? t.colors.text : t.colors.accent;
+    final markStrength = b.markStrength ?? ChatBackdrop.defaultMarkStrength(b.kind);
+    Widget strength(double value, double min, ValueChanged<double> onChanged) => AppSliderLine(
+      slider: AppSlider(value: value, min: min, max: ChatBackdrop.maxStrength, onChanged: onChanged),
+      text: l.percent((value * 100).round()),
+      textWidth: 56,
     );
     final labels = {
       ChatBackdropKind.gradient: l.backdropGradient,
@@ -208,15 +180,7 @@ class _Backdrops extends ConsumerWidget {
                   label: labels[kind]!,
                   preview: kind == ChatBackdropKind.image && b.image == null
                       ? const AppImagePlaceholder()
-                      : AppBackdropPreview(
-                          backdrop: ChatBackdrop(
-                            kind: kind,
-                            first: b.first,
-                            second: b.second,
-                            strength: b.strength,
-                            image: b.image,
-                          ),
-                        ),
+                      : AppBackdropPreview(backdrop: b.copyWith(kind: kind)),
                   selected: b.kind == kind,
                   onTap: () =>
                       kind == ChatBackdropKind.image && b.image == null ? _pickImage(context, ref) : _set(ref, kind),
@@ -229,6 +193,45 @@ class _Backdrops extends ConsumerWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: AppButton(label: l.backdropPickOther, onPressed: () => _pickImage(context, ref)),
+          ),
+        ],
+        if (b.kind != ChatBackdropKind.image) ...[
+          const AppGap.m(),
+          AppText.section(l.backdropColor),
+          const AppGap.s(),
+          _ColorChoice(
+            title: l.backdropColor,
+            value: custom.color('chatBackground'),
+            current: t.colors.chatBackground,
+            standard: [standard],
+            standardName: l.backdropLikeTheme,
+            presets: ThemeData.estimateBrightnessForColor(standard) == Brightness.dark
+                ? backdropDarkPresets
+                : backdropLightPresets,
+            outlined: true,
+            apply: (theme, c) => theme.withColor('chatBackground', c),
+          ),
+        ],
+        if (pattern) ...[
+          const AppGap.m(),
+          AppText.section(b.kind == ChatBackdropKind.dots ? l.backdropDotsColor : l.backdropWavesColor),
+          const AppGap.s(),
+          _ColorChoice(
+            title: b.kind == ChatBackdropKind.dots ? l.backdropDotsColor : l.backdropWavesColor,
+            value: b.mark,
+            current: b.mark ?? standardMark,
+            standard: [standardMark],
+            standardName: l.backdropLikeTheme,
+            presets: accentPresets,
+            outlined: true,
+            apply: (theme, c) => theme.withBackdrop(theme.backdrop.copyWith(mark: () => c)),
+          ),
+          const AppGap.s(),
+          AppText.caption(l.backdropMarkStrength),
+          strength(
+            markStrength,
+            ChatBackdrop.minMarkStrength,
+            (v) => store.set(custom.withBackdrop(b.copyWith(markStrength: v))),
           ),
         ],
         if (b.kind == ChatBackdropKind.gradient) ...[
@@ -244,11 +247,7 @@ class _Backdrops extends ConsumerWidget {
                   colors: [first ?? t.colors.accent, second ?? ChatBackdrop.defaultSecond],
                   tooltip: _gradientNames(l)[i],
                   selected: b.first == first && b.second == second,
-                  onTap: () => store.set(
-                    custom.withBackdrop(
-                      ChatBackdrop(first: first, second: second, strength: b.strength, image: b.image),
-                    ),
-                  ),
+                  onTap: () => store.set(custom.withBackdrop(b.copyWith(first: () => first, second: () => second))),
                 ),
               const SizedBox(width: 8),
               AppColorSwatch(
@@ -259,7 +258,7 @@ class _Backdrops extends ConsumerWidget {
                   ref,
                   l.gradFirst,
                   b.first ?? t.colors.accent,
-                  (theme, c) => theme.withBackdrop(gradient(first: c)),
+                  (theme, c) => theme.withBackdrop(theme.backdrop.copyWith(first: () => c)),
                 ),
               ),
               AppColorSwatch(
@@ -270,24 +269,74 @@ class _Backdrops extends ConsumerWidget {
                   ref,
                   l.gradSecond,
                   b.second ?? ChatBackdrop.defaultSecond,
-                  (theme, c) => theme.withBackdrop(gradient(second: c)),
+                  (theme, c) => theme.withBackdrop(theme.backdrop.copyWith(second: () => c)),
                 ),
               ),
             ],
           ),
           const AppGap.s(),
           AppText.caption(l.gradStrength),
-          AppSliderLine(
-            slider: AppSlider(
-              value: b.strength,
-              min: ChatBackdrop.minStrength,
-              max: ChatBackdrop.maxStrength,
-              onChanged: (v) => store.set(custom.withBackdrop(gradient(strength: v))),
-            ),
-            text: l.percent((b.strength * 100).round()),
-            textWidth: 56,
+          strength(
+            b.strength,
+            ChatBackdrop.minStrength,
+            (v) => store.set(custom.withBackdrop(b.copyWith(strength: v))),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Choosing one colour of the theme: as in the theme, ready ones, any.
+class _ColorChoice extends ConsumerWidget {
+  const _ColorChoice({
+    required this.title,
+    required this.value,
+    required this.current,
+    required this.standard,
+    required this.standardName,
+    required this.presets,
+    required this.apply,
+    this.outlined = false,
+  });
+
+  final String title;
+
+  /// The chosen colour; `null` as in the theme.
+  final Color? value;
+
+  /// The colour that is seen now.
+  final Color current;
+  final List<Color> standard;
+  final String standardName;
+  final List<Color> presets;
+  final CustomTheme Function(CustomTheme theme, Color? color) apply;
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    void set(Color? c) => ref.read(customThemeProvider.notifier).set(apply(ref.read(customThemeProvider), c));
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        AppColorDot(
+          colors: standard,
+          tooltip: standardName,
+          outlined: outlined,
+          selected: value == null,
+          onTap: () => set(null),
+        ),
+        for (final c in presets)
+          AppColorDot(colors: [c], tooltip: colorHex(c), outlined: outlined, selected: value == c, onTap: () => set(c)),
+        AppColorDot(
+          colors: [current],
+          tooltip: L10n.of(context).accentCustom,
+          icon: AppIcons.edit,
+          outlined: outlined,
+          selected: value != null && !presets.contains(value),
+          onTap: () => pickThemeColor(context, ref, title, current, apply),
+        ),
       ],
     );
   }
