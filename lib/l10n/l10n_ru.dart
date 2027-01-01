@@ -875,10 +875,6 @@ class L10nRu extends L10n {
   String get settingNoiseSuppression => 'Шумоподавление';
 
   @override
-  String get settingNoiseSuppressionDescription =>
-      'Убирает фоновый шум: вентилятор, клавиатуру, улицу';
-
-  @override
   String get settingMicDenoise => 'Убирать записанный шум';
 
   @override
@@ -1025,11 +1021,8 @@ class L10nRu extends L10n {
       'Нужно, если собеседников слышно из колонок';
 
   @override
-  String get settingAutoGain => 'Автоусиление микрофона';
-
-  @override
-  String get settingAutoGainDescription =>
-      'Подстраивает громкость голоса; может сбивать её посреди фразы';
+  String get settingEchoCancellationPhone =>
+      'Нужно, если собеседников слышно из динамика';
 
   @override
   String get settingHighPass => 'Подавление низких частот';
@@ -6241,6 +6234,34 @@ class L10nRu extends L10n {
   @override
   String get voiceSlow =>
       'Компьютер не успевает за шумодавом, поэтому сейчас он выключен. Остальное работает.';
+
+  @override
+  String get voiceSectionVolume => 'Громкость';
+
+  @override
+  String get phoneNoiseUsual => 'Обычное';
+
+  @override
+  String get phoneNoiseNetwork => 'Нейросеть';
+
+  @override
+  String get phoneNoiseOffNote => 'Слышно всё, что вокруг вас.';
+
+  @override
+  String get phoneNoiseUsualNote =>
+      'Как раньше: убирает ровный шум, например вентилятор.';
+
+  @override
+  String get phoneNoiseNetworkNote =>
+      'То же, что в программе для компьютера: убирает шум комнаты и чужие звуки. Тратит больше батареи. Если телефон не успевает, само переключается на обычное.';
+
+  @override
+  String get phoneNoiseSlow =>
+      'Телефон не успевает, поэтому сейчас работает обычное шумоподавление.';
+
+  @override
+  String get phoneNoiseBroken =>
+      'Нейросеть не запустилась, поэтому сейчас работает обычное шумоподавление.';
 
   @override
   String get devicesTitle => 'Устройства';

@@ -854,9 +854,6 @@ class L10nJa extends L10n {
   String get settingNoiseSuppression => 'ノイズ除去';
 
   @override
-  String get settingNoiseSuppressionDescription => 'ファン、キーボード、街の音などの雑音を取り除きます';
-
-  @override
   String get settingMicDenoise => '録音したノイズを除去';
 
   @override
@@ -992,10 +989,7 @@ class L10nJa extends L10n {
   String get settingEchoCancellationDescription => '相手の声をスピーカーで聞くときに必要です';
 
   @override
-  String get settingAutoGain => '自動音量調整';
-
-  @override
-  String get settingAutoGainDescription => '声の大きさを自動で調整します。話の途中で変わることがあります';
+  String get settingEchoCancellationPhone => '相手の声がスピーカーから聞こえるときに必要です';
 
   @override
   String get settingHighPass => '低音カット';
@@ -6084,6 +6078,31 @@ class L10nJa extends L10n {
 
   @override
   String get voiceSlow => 'パソコンの処理が追いつかないため、雑音の除去は今オフです。ほかは動いています。';
+
+  @override
+  String get voiceSectionVolume => '音量';
+
+  @override
+  String get phoneNoiseUsual => '標準';
+
+  @override
+  String get phoneNoiseNetwork => 'ニューラル';
+
+  @override
+  String get phoneNoiseOffNote => '周囲の音がすべて聞こえます。';
+
+  @override
+  String get phoneNoiseUsualNote => 'これまでどおり、扇風機などの一定の雑音を消します。';
+
+  @override
+  String get phoneNoiseNetworkNote =>
+      'パソコン版と同じで、部屋の雑音やほかの音を消します。電池を多く使います。処理が追いつかないときは自動で標準に切り替わります。';
+
+  @override
+  String get phoneNoiseSlow => '処理が追いつかないため、今は標準の雑音抑制が働いています。';
+
+  @override
+  String get phoneNoiseBroken => 'ニューラルが起動しなかったため、今は標準の雑音抑制が働いています。';
 
   @override
   String get devicesTitle => '端末';

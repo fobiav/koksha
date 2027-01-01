@@ -188,44 +188,43 @@ final callVolumeSetting = RangeSetting(
   format: (l, v) => l.callVolumePercent(v.round()),
 );
 
-/// Automatic microphone gain of the system, where the app does not process the voice itself.
-final autoGainSetting = ToggleSetting(
-  // Another name on purpose: everyone starts with the new, gentler one.
-  key: 'calls.mic_auto_gain',
-  section: SettingsSection.calls,
-  title: (l) => l.settingAutoGain,
-  description: (l) => l.settingAutoGainDescription,
-  defaultValue: true,
-  visible: () => !processesVoice,
-);
+/// What removes noise on a phone: the noise suppression of calls or the network of the app.
+enum PhoneNoise { off, usual, network }
 
-/// Microphone noise suppression of the system.
-final noiseSuppressionSetting = ToggleSetting(
-  key: 'calls.noise_suppression',
-  section: SettingsSection.calls,
-  title: (l) => l.settingNoiseSuppression,
-  description: (l) => l.settingNoiseSuppressionDescription,
-  defaultValue: true,
-  visible: () => !processesVoice,
-);
+final phoneNoiseSetting = _PhoneNoiseSetting();
+
+class _PhoneNoiseSetting extends ChoiceSetting<PhoneNoise> {
+  _PhoneNoiseSetting()
+    : super(
+        // The key of the former switch "Noise suppression".
+        key: 'calls.noise_suppression',
+        section: SettingsSection.calls,
+        title: (l) => l.settingNoiseSuppression,
+        defaultValue: PhoneNoise.usual,
+        visible: () => isAndroid,
+        options: [
+          SettingOption(PhoneNoise.off, (l) => l.voiceStrengthOff),
+          SettingOption(PhoneNoise.usual, (l) => l.phoneNoiseUsual),
+          SettingOption(PhoneNoise.network, (l) => l.phoneNoiseNetwork),
+        ],
+      );
+
+  /// What the switch was saved as: on, off.
+  @override
+  PhoneNoise? decode(String raw) => switch (raw) {
+    '1' => PhoneNoise.usual,
+    '0' => PhoneNoise.off,
+    _ => super.decode(raw),
+  };
+}
 
 /// Echo cancellation (when the sound comes from speakers, not headphones).
 final echoCancellationSetting = ToggleSetting(
   key: 'calls.echo_cancellation',
   section: SettingsSection.calls,
   title: (l) => l.settingEchoCancellation,
-  description: (l) => l.settingEchoCancellationDescription,
+  description: (l) => isAndroid ? l.settingEchoCancellationPhone : l.settingEchoCancellationDescription,
   defaultValue: true,
-);
-
-/// Low cut of the system (rumble, desk knocks).
-final highPassSetting = ToggleSetting(
-  key: 'calls.high_pass',
-  section: SettingsSection.calls,
-  title: (l) => l.settingHighPass,
-  description: (l) => l.settingHighPassDescription,
-  defaultValue: true,
-  visible: () => !processesVoice,
 );
 
 // The voice rack: modules one after another, like plugins in a sound editor. It works in place of the
@@ -422,7 +421,7 @@ final micLimiterReleaseSetting = _knob(
   ratio: true,
 );
 
-/// How much is done to the voice (Windows).
+/// How much is done to the voice.
 enum VoiceLevel { none, usual, most }
 
 final voiceLevelSetting = ChoiceSetting<VoiceLevel>(
@@ -430,7 +429,7 @@ final voiceLevelSetting = ChoiceSetting<VoiceLevel>(
   section: SettingsSection.calls,
   title: (l) => l.voiceLevel,
   defaultValue: VoiceLevel.usual,
-  visible: () => isWindows,
+  visible: () => testsVoice,
   options: [
     SettingOption(VoiceLevel.none, (l) => l.voiceLevelNone),
     SettingOption(VoiceLevel.usual, (l) => l.voiceLevelUsual),
@@ -740,10 +739,8 @@ final List<Setting<Object>> appSettings = [
   microphoneSetting,
   speakerSetting,
   callVolumeSetting,
-  autoGainSetting,
-  noiseSuppressionSetting,
+  phoneNoiseSetting,
   echoCancellationSetting,
-  highPassSetting,
   cameraSetting,
   cameraQualitySetting,
   cameraMirrorSetting,

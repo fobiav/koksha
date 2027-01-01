@@ -880,10 +880,6 @@ class L10nFr extends L10n {
   String get settingNoiseSuppression => 'Suppression du bruit';
 
   @override
-  String get settingNoiseSuppressionDescription =>
-      'Élimine le bruit de fond : ventilateurs, clavier, rue';
-
-  @override
   String get settingMicDenoise => 'Supprimer le bruit enregistré';
 
   @override
@@ -1031,11 +1027,8 @@ class L10nFr extends L10n {
       'Nécessaire quand on entend les autres par les haut-parleurs';
 
   @override
-  String get settingAutoGain => 'Gain automatique';
-
-  @override
-  String get settingAutoGainDescription =>
-      'Ajuste le volume de la voix ; peut le changer au milieu d\'une phrase';
+  String get settingEchoCancellationPhone =>
+      'Utile quand on entend les autres par le haut-parleur';
 
   @override
   String get settingHighPass => 'Suppression des graves';
@@ -6293,6 +6286,34 @@ class L10nFr extends L10n {
   @override
   String get voiceSlow =>
       'L’ordinateur ne suit pas la suppression du bruit, elle est donc désactivée. Le reste fonctionne.';
+
+  @override
+  String get voiceSectionVolume => 'Volume';
+
+  @override
+  String get phoneNoiseUsual => 'Normale';
+
+  @override
+  String get phoneNoiseNetwork => 'Neuronale';
+
+  @override
+  String get phoneNoiseOffNote => 'On entend tout ce qui vous entoure.';
+
+  @override
+  String get phoneNoiseUsualNote =>
+      'Comme avant : enlève un bruit constant, par exemple un ventilateur.';
+
+  @override
+  String get phoneNoiseNetworkNote =>
+      'Comme dans l’application pour ordinateur : enlève le bruit de la pièce et les sons étrangers. Consomme plus de batterie. Si le téléphone ne suit pas, il revient de lui-même à la normale.';
+
+  @override
+  String get phoneNoiseSlow =>
+      'Le téléphone ne suit pas, la réduction de bruit normale est donc utilisée.';
+
+  @override
+  String get phoneNoiseBroken =>
+      'La neuronale n’a pas démarré, la réduction de bruit normale est donc utilisée.';
 
   @override
   String get devicesTitle => 'Appareils';

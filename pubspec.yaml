@@ -55,6 +55,16 @@ flutter:
     - assets/tray/
     - assets/emoji/
     - docs/EXTENSIONS.md
+    # The licences of what processes the voice ask to be given together with it; on a computer they
+    # are installed next to the program (`windows/onnxruntime.cmake`, `linux/onnxruntime.cmake`).
+    - path: android/licenses/LICENSE-ONNXRUNTIME
+      platforms: [android]
+    - path: android/licenses/NOTICES-ONNXRUNTIME.txt
+      platforms: [android]
+    - path: rust/voice/models/LICENSE-DPDFNET
+      platforms: [android]
+    - path: rust/voice/bbwenet/LICENSE-OPUS
+      platforms: [android]
   shaders:
     - shaders/spots.frag
   fonts:

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/messaging/presence.dart';
@@ -20,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
 import 'support/fake_engine.dart';
+import 'support/fake_microphone.dart';
 import 'support/fake_windows.dart';
 
 const _me = 'me@example.org';
@@ -62,6 +64,7 @@ Future<(ProviderContainer, FakeOverlay)> _call(WidgetTester tester, {bool sharin
     ),
     overrides: [
       callEngineFactoryProvider.overrideWithValue(() => engine),
+      microphoneProvider.overrideWithValue(FakeMicrophone()),
       callCipherProvider.overrideWithValue(FakeCipher()),
       soundPlayerProvider.overrideWithValue(FakeSounds()),
       windowBackendProvider.overrideWithValue(FakeWindows()),

@@ -47,6 +47,15 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            // Libraries lie compressed in the APK, which people download as a file: half the size.
+            useLegacyPackaging = true
+            // The way from Java to ONNX Runtime is not needed.
+            excludes += "**/libonnxruntime4j_jni.so"
+        }
+    }
+
     buildTypes {
         release {
             // Without the key: signed for debugging.
@@ -67,6 +76,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Runs the network that removes noise (rust/voice); the core opens the library itself.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.29.0")
     // Comes with flutter_webrtc (the same version as in its build.gradle), needed here only to compile PhoneCamera.kt.
     compileOnly("io.github.webrtc-sdk:android:150.7871.09")
 }

@@ -884,10 +884,6 @@ class L10nDe extends L10n {
   String get settingNoiseSuppression => 'Rauschunterdrückung';
 
   @override
-  String get settingNoiseSuppressionDescription =>
-      'Entfernt Hintergrundgeräusche: Lüfter, Tastatur, Straße';
-
-  @override
   String get settingMicDenoise => 'Aufgenommenes Rauschen entfernen';
 
   @override
@@ -1036,11 +1032,8 @@ class L10nDe extends L10n {
       'Nötig, wenn man die anderen über Lautsprecher hört';
 
   @override
-  String get settingAutoGain => 'Automatische Verstärkung';
-
-  @override
-  String get settingAutoGainDescription =>
-      'Passt die Lautstärke der Stimme an; kann sie mitten im Satz ändern';
+  String get settingEchoCancellationPhone =>
+      'Nötig, wenn die anderen aus dem Lautsprecher zu hören sind';
 
   @override
   String get settingHighPass => 'Tiefenunterdrückung';
@@ -6284,6 +6277,34 @@ class L10nDe extends L10n {
   @override
   String get voiceSlow =>
       'Der Computer kommt mit der Rauschunterdrückung nicht mit, daher ist sie jetzt aus. Der Rest funktioniert.';
+
+  @override
+  String get voiceSectionVolume => 'Lautstärke';
+
+  @override
+  String get phoneNoiseUsual => 'Normal';
+
+  @override
+  String get phoneNoiseNetwork => 'Neuronal';
+
+  @override
+  String get phoneNoiseOffNote => 'Alles um Sie herum ist zu hören.';
+
+  @override
+  String get phoneNoiseUsualNote =>
+      'Wie bisher: entfernt gleichmäßiges Rauschen, etwa von einem Lüfter.';
+
+  @override
+  String get phoneNoiseNetworkNote =>
+      'Wie in der App für Computer: entfernt Raumgeräusche und fremde Töne. Braucht mehr Akku. Kommt das Telefon nicht mit, schaltet es selbst auf die normale um.';
+
+  @override
+  String get phoneNoiseSlow =>
+      'Das Telefon kommt nicht mit, daher arbeitet jetzt die normale Rauschunterdrückung.';
+
+  @override
+  String get phoneNoiseBroken =>
+      'Die neuronale ist nicht gestartet, daher arbeitet jetzt die normale Rauschunterdrückung.';
 
   @override
   String get devicesTitle => 'Geräte';

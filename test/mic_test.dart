@@ -106,6 +106,41 @@ void main() {
     expect(version, '1.7.0');
   });
 
+  group('on a phone', () {
+    setUp(() {
+      debugWindowsOverride = false;
+      debugLinuxOverride = false;
+      debugPhoneOverride = true;
+    });
+    tearDown(() {
+      debugLinuxOverride = null;
+      debugPhoneOverride = null;
+    });
+
+    test('noise is left to the call unless the network is chosen; the former switch is understood', () async {
+      final c = await _core(mic, settings: MemorySettingsBackend({'calls.noise_suppression': '0'}));
+      final store = c.read(settingsProvider.notifier);
+      expect(store.valueOf(phoneNoiseSetting), PhoneNoise.off);
+      expect((mic.voice.noise, mic.voice.clicks, mic.voice.gain, mic.voice.declip), (0, false, true, true));
+      store.set(phoneNoiseSetting, PhoneNoise.network);
+      await c.pump();
+      expect((mic.voice.noise, mic.voice.clicks), (18, true));
+      expect(c.read(micTunedProvider), isFalse, reason: 'the rack is for computers');
+    });
+
+    testWidgets('a page without a test and levels; says when the network cannot keep up', (tester) async {
+      final c = await _settings(tester, mic);
+      expect(find.text('Hear myself'), findsNothing);
+      expect(c.read(settingsProvider.notifier).valueOf(phoneNoiseSetting), PhoneNoise.usual);
+      mic.state = VoiceState.slow;
+      const trouble = 'The phone cannot keep up, so the usual noise suppression works now.';
+      expect(find.text(trouble), findsNothing);
+      await _press(tester, find.text('Neural'));
+      expect(c.read(settingsProvider.notifier).valueOf(phoneNoiseSetting), PhoneNoise.network);
+      expect(find.text(trouble), findsOneWidget);
+    });
+  });
+
   test('the usual processing is the cleaning alone', () async {
     final c = await _core(mic, tuned: false, settings: MemorySettingsBackend({'calls.mic_eq': '1'}));
     final e = mic.effects!;

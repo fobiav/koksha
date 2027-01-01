@@ -872,10 +872,6 @@ class L10nTr extends L10n {
   String get settingNoiseSuppression => 'Gürültü engelleme';
 
   @override
-  String get settingNoiseSuppressionDescription =>
-      'Arka plan gürültüsünü giderir: fan, klavye, sokak';
-
-  @override
   String get settingMicDenoise => 'Kaydedilen gürültüyü kaldır';
 
   @override
@@ -1023,11 +1019,8 @@ class L10nTr extends L10n {
       'Diğerleri hoparlörden dinlenirken gerekir';
 
   @override
-  String get settingAutoGain => 'Otomatik kazanç';
-
-  @override
-  String get settingAutoGainDescription =>
-      'Ses düzeyini ayarlar; cümlenin ortasında değiştirebilir';
+  String get settingEchoCancellationPhone =>
+      'Diğerleri hoparlörden duyuluyorsa gerekir';
 
   @override
   String get settingHighPass => 'Alçak frekans bastırma';
@@ -6233,6 +6226,34 @@ class L10nTr extends L10n {
   @override
   String get voiceSlow =>
       'Bilgisayar gürültü gidermeye yetişemiyor, bu yüzden şimdi kapalı. Gerisi çalışıyor.';
+
+  @override
+  String get voiceSectionVolume => 'Ses düzeyi';
+
+  @override
+  String get phoneNoiseUsual => 'Normal';
+
+  @override
+  String get phoneNoiseNetwork => 'Sinir ağı';
+
+  @override
+  String get phoneNoiseOffNote => 'Çevrenizdeki her şey duyulur.';
+
+  @override
+  String get phoneNoiseUsualNote =>
+      'Eskisi gibi: vantilatör gibi sabit gürültüyü giderir.';
+
+  @override
+  String get phoneNoiseNetworkNote =>
+      'Bilgisayar uygulamasındaki gibi: oda gürültüsünü ve yabancı sesleri giderir. Daha çok pil harcar. Telefon yetişemezse kendiliğinden normale geçer.';
+
+  @override
+  String get phoneNoiseSlow =>
+      'Telefon yetişemiyor, bu yüzden şimdi normal gürültü engelleme çalışıyor.';
+
+  @override
+  String get phoneNoiseBroken =>
+      'Sinir ağı başlamadı, bu yüzden şimdi normal gürültü engelleme çalışıyor.';
 
   @override
   String get devicesTitle => 'Cihazlar';

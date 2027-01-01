@@ -377,16 +377,14 @@ Future<void> _participant(String user, int port) async {
       if (_ears == null) microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
     ],
   );
-  // The tone in the microphone is steady, noise suppression would remove it.
-  box.read(settingsProvider.notifier)
-    ..set(noiseSuppressionSetting, _talk && Platform.environment['KOKSHA_SMOKE_TALK'] == '1')
-    ..set(
-      echoCancellationSetting,
-      _ears != null
-          ? Platform.environment['KOKSHA_SMOKE_ECHO'] != null
-          : _talk && Platform.environment['KOKSHA_SMOKE_TALK'] != 'raw',
-    )
-    ..set(autoGainSetting, false);
+  box
+      .read(settingsProvider.notifier)
+      .set(
+        echoCancellationSetting,
+        _ears != null
+            ? Platform.environment['KOKSHA_SMOKE_ECHO'] != null
+            : _talk && Platform.environment['KOKSHA_SMOKE_TALK'] != 'raw',
+      );
   if (Platform.environment['KOKSHA_SMOKE_QUALITY'] case final name?) {
     box.read(settingsProvider.notifier).set(screenQualitySetting, ScreenQuality.values.byName(name));
   }

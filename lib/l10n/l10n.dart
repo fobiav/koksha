@@ -1670,12 +1670,6 @@ abstract class L10n {
   /// **'Noise suppression'**
   String get settingNoiseSuppression;
 
-  /// No description provided for @settingNoiseSuppressionDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Removes background noise: fans, keyboard, street'**
-  String get settingNoiseSuppressionDescription;
-
   /// No description provided for @settingMicDenoise.
   ///
   /// In en, this message translates to:
@@ -1922,17 +1916,11 @@ abstract class L10n {
   /// **'Needed when others are heard through speakers'**
   String get settingEchoCancellationDescription;
 
-  /// No description provided for @settingAutoGain.
+  /// No description provided for @settingEchoCancellationPhone.
   ///
   /// In en, this message translates to:
-  /// **'Automatic gain'**
-  String get settingAutoGain;
-
-  /// No description provided for @settingAutoGainDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Adjusts voice volume; may change it mid-sentence'**
-  String get settingAutoGainDescription;
+  /// **'Needed when the others are heard from the loudspeaker'**
+  String get settingEchoCancellationPhone;
 
   /// No description provided for @settingHighPass.
   ///
@@ -11168,6 +11156,54 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The computer cannot keep up with noise removal, so it is off now. The rest works.'**
   String get voiceSlow;
+
+  /// No description provided for @voiceSectionVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get voiceSectionVolume;
+
+  /// No description provided for @phoneNoiseUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual'**
+  String get phoneNoiseUsual;
+
+  /// No description provided for @phoneNoiseNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Neural'**
+  String get phoneNoiseNetwork;
+
+  /// No description provided for @phoneNoiseOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything around you is heard.'**
+  String get phoneNoiseOffNote;
+
+  /// No description provided for @phoneNoiseUsualNote.
+  ///
+  /// In en, this message translates to:
+  /// **'As before: removes steady noise, such as a fan.'**
+  String get phoneNoiseUsualNote;
+
+  /// No description provided for @phoneNoiseNetworkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The same as in the app for computers: removes the noise of the room and other sounds. Uses more battery. If the phone cannot keep up, it switches to the usual one by itself.'**
+  String get phoneNoiseNetworkNote;
+
+  /// No description provided for @phoneNoiseSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone cannot keep up, so the usual noise suppression works now.'**
+  String get phoneNoiseSlow;
+
+  /// No description provided for @phoneNoiseBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'The neural one has not started, so the usual noise suppression works now.'**
+  String get phoneNoiseBroken;
 
   /// No description provided for @devicesTitle.
   ///

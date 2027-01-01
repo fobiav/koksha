@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
-import '../../../core/calls/microphone.dart' show micTunedProvider, microphoneProvider;
+import '../../../core/calls/microphone.dart' show micTunedProvider;
 import '../../../core/extensions/extensions.dart';
 import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
@@ -43,13 +43,12 @@ class CallMicButton extends ConsumerWidget {
   Future<void> _menu(BuildContext context, WidgetRef ref, Rect button) async {
     final l = L10n.of(context);
     final store = ref.read(settingsProvider.notifier);
-    Widget toggle(ToggleSetting s) => Consumer(
-      builder: (_, ref, _) =>
-          AppCheckbox(value: watchSetting(ref, s), label: s.title(l), onChanged: (v) => store.set(s, v)),
-    );
-    final level = store.valueOf(voiceLevelSetting);
-    final levels = voiceLevelSetting.options;
-    final own = ref.read(microphoneProvider).supported;
+    // How much is done to the voice; on a phone, to the noise. The own rack decides on its own.
+    final ChoiceSetting<Object>? voice = isAndroid
+        ? phoneNoiseSetting
+        : ref.read(micTunedProvider)
+        ? null
+        : voiceLevelSetting;
     final (mic, speaker) = (store.valueOf(microphoneSetting), store.valueOf(speakerSetting));
     final picked = await showAppLiveMenuAbove<Object>(
       context,
@@ -69,16 +68,12 @@ class CallMicButton extends ConsumerWidget {
               icon: AppIcons.headphones,
             ),
             const AppMenuItem.divider(),
-            if (own && !ref.read(micTunedProvider)) ...[
+            if (voice != null) ...[
               AppMenuItem(
                 _MicMenu.voice,
-                '${l.voiceLevel}: ${levels.firstWhere((o) => o.value == level).label(l)}',
+                '${voice.title(l)}: ${voice.options.firstWhere((o) => o.value == store.valueOf(voice)).label(l)}',
                 icon: AppIcons.sliders,
               ),
-              const AppMenuItem.divider(),
-            ] else if (!own) ...[
-              AppMenuItem.child(toggle(noiseSuppressionSetting)),
-              AppMenuItem.child(toggle(autoGainSetting)),
               const AppMenuItem.divider(),
             ],
             AppMenuItem(_MicMenu.settings, l.micAllSettings, icon: AppIcons.settings),
@@ -89,16 +84,20 @@ class CallMicButton extends ConsumerWidget {
     switch (picked) {
       case final String id:
         store.set(microphoneSetting, id);
-      case _MicMenu.voice when context.mounted:
-        final next = await showAppLiveMenuAbove<VoiceLevel>(
+      case _MicMenu.voice when context.mounted && voice != null:
+        final next = await showAppLiveMenuAbove<Object>(
           context,
           button,
           (_, menu) => menu([
-            for (final o in levels)
-              AppMenuItem(o.value, o.label(l), icon: o.value == level ? AppIcons.sent : AppIcons.sliders),
+            for (final o in voice.options)
+              AppMenuItem(
+                o.value,
+                o.label(l),
+                icon: o.value == store.valueOf(voice) ? AppIcons.sent : AppIcons.sliders,
+              ),
           ]),
         );
-        if (next != null) store.set(voiceLevelSetting, next);
+        if (next != null) store.set(voice, next);
       case _MicMenu.settings:
         ref.read(settingsRequestProvider.notifier).open(SettingsSection.calls);
       case _MicMenu.speakers when context.mounted:

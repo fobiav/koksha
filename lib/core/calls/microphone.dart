@@ -1,11 +1,12 @@
 // What is done to the sound of the microphone, and its test ("Hear myself"). The core
-// processes the sound (`rust/src/mic`), on Windows and Linux so far.
+// processes the sound (`rust/src/mic`); on Android it comes to the core through `PhoneVoice.kt`.
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show EqPoint, FrequencyView;
@@ -193,7 +194,7 @@ abstract interface class Microphone {
   Future<void> prepare();
 
   /// Attach processing to the call microphone (after connecting to it).
-  bool attach();
+  Future<bool> attach();
 
   Future<void> testStart({required String microphone, required String speaker});
   void testListen(bool on);
@@ -244,7 +245,7 @@ class RustMicrophone implements Microphone {
   const RustMicrophone();
 
   @override
-  bool get supported => processesVoice && bridge.micSupported();
+  bool get supported => bridge.micSupported();
 
   @override
   VoiceState voiceState() => switch (bridge.micVoiceState()) {
@@ -376,7 +377,9 @@ class RustMicrophone implements Microphone {
   Future<void> prepare() => bridge.micPrepare();
 
   @override
-  bool attach() => bridge.micAttach();
+  Future<bool> attach() async =>
+      bridge.micAttach() &&
+      (!isAndroid || (await const MethodChannel('koksha/voice').invokeMethod<bool>('attach') ?? false));
 
   @override
   Future<void> testStart({required String microphone, required String speaker}) =>
@@ -464,6 +467,7 @@ final noiseSamplesProvider = NotifierProvider<NoiseSamples, Map<String, List<dou
 /// paused.
 final micTunedProvider = Provider<bool>(
   (ref) =>
+      testsVoice &&
       ref.watch(microphoneProvider).supported &&
       ref.watch(extensionsProvider.select((s) => s.item(microphoneExtension)?.running ?? false)),
 );
@@ -550,9 +554,25 @@ VoiceCleaning levelCleaning(T Function<T extends Object>(Setting<T>) read) {
   );
 }
 
+/// The same on a phone, which has a few settings of its own.
+VoiceCleaning phoneCleaning(T Function<T extends Object>(Setting<T>) read) {
+  final s = voiceSwitches[VoiceLevel.usual]!;
+  final network = read<PhoneNoise>(phoneNoiseSetting) == PhoneNoise.network;
+  return VoiceCleaning(
+    noise: network ? 18 : 0,
+    even: 0.3,
+    clicks: network,
+    lows: true,
+    gain: read(s.gain),
+    target: read(voiceVolumeSetting),
+    declip: read(s.declip),
+  );
+}
+
 /// What is done to the chosen microphone now.
 final currentMicEffectsProvider = Provider<MicEffects>((ref) {
   T read<T extends Object>(Setting<T> s) => readSetting(ref, s);
+  if (isAndroid) return MicEffects(voice: phoneCleaning(read));
   if (!ref.watch(micTunedProvider)) return MicEffects(voice: levelCleaning(read));
   final device = read(microphoneSetting);
   return rackEffects(read, noise: ref.watch(noiseSamplesProvider)[device], voice: ref.watch(micVoicesProvider)[device]);

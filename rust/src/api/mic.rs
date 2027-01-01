@@ -12,7 +12,7 @@ use crate::mic::{
     Module, NOISE_POINTS, Noise, ORDER, TestOptions, VoiceRange,
 };
 
-/// Whether the app processes the microphone itself on this system and can test it.
+/// Whether the app processes the microphone itself on this system.
 #[frb(sync)]
 pub fn mic_supported() -> bool {
     mic::supported()

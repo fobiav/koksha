@@ -169,8 +169,8 @@ class LiveKitEngine implements CallEngine {
   static lk.AudioCaptureOptions _micOptions(MicProcessing m) => lk.AudioCaptureOptions(
     noiseSuppression: m.noiseSuppression,
     echoCancellation: m.echoCancellation,
-    autoGainControl: m.autoGain,
-    highPassFilter: m.highPass,
+    autoGainControl: false,
+    highPassFilter: false,
   );
 
   /// What [prepare] has made for [connect].

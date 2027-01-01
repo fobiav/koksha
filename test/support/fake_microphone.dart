@@ -49,7 +49,7 @@ class FakeMicrophone implements Microphone {
   void holdVolume(bool on) => holds.add(on);
 
   @override
-  bool attach() {
+  Future<bool> attach() async {
     attached++;
     return true;
   }

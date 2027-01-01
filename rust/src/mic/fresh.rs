@@ -180,7 +180,7 @@ impl Nets for NoNets {
 
 /// Loading takes a moment and about 50 MB, so networks are loaded when noise is going to be removed,
 /// not in the thread of the sound, and go from one stream to the next.
-#[cfg(all(any(windows, target_os = "linux"), not(test)))]
+#[cfg(all(any(windows, target_os = "linux", target_os = "android"), not(test)))]
 pub mod nets {
     use std::path::PathBuf;
     use std::sync::Mutex;
@@ -195,8 +195,12 @@ pub mod nets {
     static LOADING: AtomicBool = AtomicBool::new(false);
     static BROKEN: Mutex<Option<String>> = Mutex::new(None);
 
-    /// Next to the app. Only by the full path: Windows has an old one of its own.
+    /// Next to the app. Only by the full path: Windows has an old one of its own. A phone finds the
+    /// libraries of the app by name, they may not even be files of their own there.
     fn library() -> std::io::Result<PathBuf> {
+        if cfg!(target_os = "android") {
+            return Ok("libonnxruntime.so".into());
+        }
         let name = if cfg!(windows) {
             "onnxruntime.dll"
         } else {
@@ -245,7 +249,7 @@ pub mod nets {
 
 /// Where there are none. Tests are without them everywhere: whether the library lies next to the test
 /// must not change anything.
-#[cfg(any(test, not(any(windows, target_os = "linux"))))]
+#[cfg(any(test, not(any(windows, target_os = "linux", target_os = "android"))))]
 pub mod nets {
     use koksha_voice::chain::Nets;
 
@@ -259,10 +263,10 @@ pub mod nets {
 
     pub fn give_back(_: Box<dyn Nets + Send>) {}
 
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     pub fn load() {}
 
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     pub fn free() {}
 }
 

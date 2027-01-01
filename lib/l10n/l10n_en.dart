@@ -872,10 +872,6 @@ class L10nEn extends L10n {
   String get settingNoiseSuppression => 'Noise suppression';
 
   @override
-  String get settingNoiseSuppressionDescription =>
-      'Removes background noise: fans, keyboard, street';
-
-  @override
   String get settingMicDenoise => 'Remove recorded noise';
 
   @override
@@ -1023,11 +1019,8 @@ class L10nEn extends L10n {
       'Needed when others are heard through speakers';
 
   @override
-  String get settingAutoGain => 'Automatic gain';
-
-  @override
-  String get settingAutoGainDescription =>
-      'Adjusts voice volume; may change it mid-sentence';
+  String get settingEchoCancellationPhone =>
+      'Needed when the others are heard from the loudspeaker';
 
   @override
   String get settingHighPass => 'Low-frequency suppression';
@@ -6242,6 +6235,34 @@ class L10nEn extends L10n {
   @override
   String get voiceSlow =>
       'The computer cannot keep up with noise removal, so it is off now. The rest works.';
+
+  @override
+  String get voiceSectionVolume => 'Volume';
+
+  @override
+  String get phoneNoiseUsual => 'Usual';
+
+  @override
+  String get phoneNoiseNetwork => 'Neural';
+
+  @override
+  String get phoneNoiseOffNote => 'Everything around you is heard.';
+
+  @override
+  String get phoneNoiseUsualNote =>
+      'As before: removes steady noise, such as a fan.';
+
+  @override
+  String get phoneNoiseNetworkNote =>
+      'The same as in the app for computers: removes the noise of the room and other sounds. Uses more battery. If the phone cannot keep up, it switches to the usual one by itself.';
+
+  @override
+  String get phoneNoiseSlow =>
+      'The phone cannot keep up, so the usual noise suppression works now.';
+
+  @override
+  String get phoneNoiseBroken =>
+      'The neural one has not started, so the usual noise suppression works now.';
 
   @override
   String get devicesTitle => 'Devices';

@@ -1,46 +1,20 @@
-//! The microphone of a call: WebRTC has a place for custom processing at the very end
-//! (`RTCAudioProcessing::SetCapturePostProcessing`), but the `flutter_webrtc` plugin does not expose
-//! it to Dart, so the object is taken from the plugin itself.
+//! The microphone of a call: WebRTC has a place for custom processing at the very end, [`way`] is how
+//! the sound gets here from it.
 
-use std::ffi::c_void;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
+#[cfg(windows)]
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::whole::Whole;
 use super::{AUTO_DB, auto_gain_db, fresh, lock, settings};
 
+#[cfg_attr(target_os = "android", path = "call/phone.rs")]
+#[cfg_attr(not(target_os = "android"), path = "call/plugin.rs")]
+mod way;
+
 /// Full scale of samples inside WebRTC.
 const WEBRTC_FULL: f32 = 32_768.0;
-
-/// `RTCAudioProcessing::CustomProcessing`: a table of virtual methods. Visual C++ has one destructor
-/// in it, other compilers two; nobody calls them.
-#[repr(C)]
-struct ProcessingTable {
-    initialize: unsafe extern "system" fn(*mut Processing, i32, i32),
-    process: unsafe extern "system" fn(*mut Processing, i32, i32, i32, *mut f32),
-    reset: unsafe extern "system" fn(*mut Processing, i32),
-    release: unsafe extern "system" fn(*mut Processing),
-    destroy: [unsafe extern "system" fn(*mut Processing, u32) -> *mut Processing; 2],
-}
-
-#[repr(C)]
-struct Processing {
-    table: *const ProcessingTable,
-}
-
-// SAFETY: inside is only a pointer to a constant static table.
-unsafe impl Sync for Processing {}
-
-static TABLE: ProcessingTable = ProcessingTable {
-    initialize: on_initialize,
-    process: on_process,
-    reset: on_reset,
-    release: on_release,
-    destroy: [on_destroy; 2],
-};
-
-/// The object for WebRTC: lives as long as the app runs and has no data.
-static PROCESSING: Processing = Processing { table: &TABLE };
 
 /// The processing of the call.
 static CALL: Mutex<Option<Whole>> = Mutex::new(None);
@@ -52,51 +26,27 @@ pub fn rest() {
 }
 
 /// Whether a call is being processed.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn busy() -> bool {
     lock(&CALL).is_some()
 }
 
-/// WebRTC starts anew whenever its own settings change; the sound goes on, so the state stays.
-fn renew(rate: i32) {
-    let rate = rate.unsigned_abs();
-    let mut call = lock(&CALL);
+/// The processing for a sound of this rate. WebRTC starts anew whenever its own settings change; the
+/// sound goes on, so the state stays.
+fn renew(call: &mut Option<Whole>, rate: u32) -> &mut Whole {
     if !call.as_ref().is_some_and(|c| c.fits(rate)) {
         // First the old one gives its networks back.
         *call = None;
-        *call = Some(Whole::new(rate, auto_gain_db()));
     }
+    call.get_or_insert_with(|| Whole::new(rate, auto_gain_db()))
 }
 
-/// Channels of the processed sound. There are two when something in the call is sent in stereo and
-/// the echo canceller is off.
-static CHANNELS: AtomicI32 = AtomicI32::new(1);
-
-unsafe extern "system" fn on_initialize(_: *mut Processing, rate: i32, channels: i32) {
-    CHANNELS.store(channels, Ordering::Relaxed);
-    renew(rate);
-}
-
-unsafe extern "system" fn on_process(
-    _: *mut Processing,
-    _bands: i32,
-    frames: i32,
-    _size: i32,
-    buffer: *mut f32,
-) {
-    let Ok(frames) = usize::try_from(frames) else {
-        return;
-    };
-    if buffer.is_null() || frames == 0 {
-        return;
-    }
-    // SAFETY: WebRTC passes the first channel, `frames` samples (10 ms), and does not touch them
-    // until we return.
-    let samples = unsafe { std::slice::from_raw_parts_mut(buffer, frames) };
-    let rate = samples.len() as u32 * 100;
+/// 10 ms of the microphone on its way to the call.
+fn process(samples: &mut [f32]) {
     {
         let now = *settings();
         let mut call = lock(&CALL);
-        let call = call.get_or_insert_with(|| Whole::new(rate, auto_gain_db()));
+        let call = renew(&mut call, samples.len() as u32 * 100);
         call.process(samples, WEBRTC_FULL, &now);
         if now.auto_gain {
             AUTO_DB.store(call.auto_db().to_bits(), Ordering::Relaxed);
@@ -105,42 +55,20 @@ unsafe extern "system" fn on_process(
     let loudest = samples.iter().fold(0.0f32, |m, s| m.max(s.abs())) / WEBRTC_FULL;
     // Positive `f32` compare like their bits.
     CALL_PEAK.fetch_max(loudest.to_bits(), Ordering::Relaxed);
-    #[cfg(windows)]
-    {
-        taps::feed(samples);
-        if crate::stereo::feed(samples, WEBRTC_FULL) {
-            samples.fill(0.0);
-        }
-    }
-    if CHANNELS.load(Ordering::Relaxed) == 2 {
-        // SAFETY: the plugin gives only the first channel, but channels lie one after another in
-        // one block (`ChannelBuffer` of WebRTC). Left as it is, the second one would carry the
-        // unprocessed microphone past everything above.
-        unsafe { std::ptr::copy_nonoverlapping(buffer, buffer.add(frames), frames) };
-    }
 }
 
 /// The loudest sample sent to the call since the last poll (`f32` as bits).
 static CALL_PEAK: AtomicU32 = AtomicU32::new(0);
+
+/// Whether the sound of the call comes here.
+#[cfg(windows)]
+static ATTACHED: AtomicBool = AtomicBool::new(false);
 
 /// `None`: the processing is not attached.
 #[cfg(windows)]
 pub fn call_level() -> Option<f32> {
     let peak = f32::from_bits(CALL_PEAK.swap(0, Ordering::Relaxed));
     ATTACHED.load(Ordering::Relaxed).then_some(peak)
-}
-
-/// Whether WebRTC calls [`PROCESSING`].
-static ATTACHED: AtomicBool = AtomicBool::new(false);
-
-unsafe extern "system" fn on_reset(_: *mut Processing, rate: i32) {
-    renew(rate);
-}
-
-unsafe extern "system" fn on_release(_: *mut Processing) {}
-
-unsafe extern "system" fn on_destroy(this: *mut Processing, _: u32) -> *mut Processing {
-    this
 }
 
 /// The gain for this microphone is known already.
@@ -151,22 +79,12 @@ pub fn set_auto_gain_db(db: f32) {
 }
 
 pub fn attach() -> bool {
-    type SetPostProcessing = unsafe extern "system" fn(*mut c_void, *mut Processing);
-
-    /// After the two methods of the counter and the destructor of `RTCAudioProcessing`.
-    const SLOT: usize = if cfg!(windows) { 3 } else { 4 };
-
-    let Some(processing) = crate::trials::sound_processing() else {
+    if !way::open() {
         return false;
-    };
-    // SAFETY: the object lives as long as the plugin; the number of the method comes from the header
-    // (1.7.0, `test/mic_test.dart` reminds to check it); `PROCESSING` lives forever.
-    unsafe {
-        let table = *processing.cast::<*const SetPostProcessing>();
-        (*table.add(SLOT))(processing, (&raw const PROCESSING).cast_mut());
     }
     // Another call: nothing of the last one stays.
     *lock(&CALL) = None;
+    #[cfg(windows)]
     ATTACHED.store(true, Ordering::Relaxed);
     true
 }
