@@ -139,7 +139,8 @@ impl KokshaClient {
 
     /// Stream of changes for the interface.
     pub fn updates(&self, sink: StreamSink<ClientUpdate>) {
-        let mut rx = self.0.subscribe();
+        let client = self.0.clone();
+        let mut rx = client.subscribe();
         runtime().spawn(async move {
             loop {
                 match rx.recv().await {
@@ -151,8 +152,12 @@ impl KokshaClient {
                     // Fell behind: let the interface read everything again. An update of the
                     // timeline without a room is about every chat.
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
-                        for kind in [UpdateKind::Timeline, UpdateKind::Rooms] {
-                            if sink.add(ClientUpdate::of(kind)).is_err() {
+                        for update in [
+                            ClientUpdate::connection(client.link()),
+                            ClientUpdate::of(UpdateKind::Timeline),
+                            ClientUpdate::of(UpdateKind::Rooms),
+                        ] {
+                            if sink.add(update).is_err() {
                                 return;
                             }
                         }

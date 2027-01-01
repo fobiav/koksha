@@ -91,6 +91,7 @@ struct Inner {
     /// Ongoing calls by room (from the event stream).
     calls: Mutex<HashMap<String, koksha_proto::call::CallState>>,
     stop: watch::Sender<bool>,
+    link: Mutex<LinkState>,
     started: Mutex<bool>,
     /// Chat settings (`prefs.enc`) and their key; written one at a time.
     prefs: Mutex<prefs::ChatPrefs>,
@@ -217,6 +218,7 @@ impl Client {
                 typing: Mutex::new(HashMap::new()),
                 calls: Mutex::new(HashMap::new()),
                 stop,
+                link: Mutex::new(LinkState::Connecting),
                 started: Mutex::new(false),
                 prefs: Mutex::new(prefs::ChatPrefs::default()),
                 prefs_key,

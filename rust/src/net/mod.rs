@@ -4,9 +4,11 @@
 //! up here once.
 
 mod api;
+mod dial;
 mod http;
 pub mod ssh;
 
 pub use api::ApiClient;
+pub use dial::dial;
 pub use http::{Http, normalize_server_url, tls_config};
 pub use reqwest::Method;

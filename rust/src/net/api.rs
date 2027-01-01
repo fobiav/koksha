@@ -5,6 +5,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use url::Url;
 
+use super::http::parse;
 use super::{Http, Method};
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
 
@@ -65,6 +66,13 @@ impl ApiClient {
         Http::shared()
             .get_json(self.url(segments, query), Some(&self.token))
             .await
+    }
+
+    /// The same for an answer that may take as long as a file.
+    pub async fn get_large<T: DeserializeOwned>(&self, segments: &[&str]) -> CoreResult<T> {
+        let url = self.url(segments, &[]);
+        let body = Http::shared().download(url.clone(), &self.token).await?;
+        parse(&url, &body)
     }
 
     /// A request outside the client API (for example `api/info`), without a token.
