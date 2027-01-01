@@ -422,6 +422,52 @@ final micLimiterReleaseSetting = _knob(
   ratio: true,
 );
 
+/// What processes the voice on a computer while the own rack does not.
+enum VoiceVersion {
+  fresh,
+
+  /// The one from before the neural network: takes next to nothing of the processor, a reserve for
+  /// when the new one does not suit.
+  legacy,
+}
+
+final voiceVersionSetting = ChoiceSetting<VoiceVersion>(
+  key: 'calls.voice_version',
+  section: SettingsSection.calls,
+  title: (l) => l.voiceVersion,
+  defaultValue: VoiceVersion.fresh,
+  visible: () => testsVoice,
+  options: [
+    SettingOption(VoiceVersion.fresh, (l) => l.voiceNew),
+    SettingOption(VoiceVersion.legacy, (l) => l.voiceLegacy),
+  ],
+);
+
+/// The parts of Legacy; the low cut is [micLowCutSetting].
+final legacyGainSetting = ToggleSetting(
+  key: 'calls.mic_auto_gain',
+  section: SettingsSection.calls,
+  title: (l) => l.settingAutoGain,
+  description: (l) => l.settingAutoGainMemory,
+  defaultValue: true,
+);
+
+/// The noise suppression of WebRTC. A phone has a choice under this key ([phoneNoiseSetting]).
+final legacyNoiseSetting = ToggleSetting(
+  key: 'calls.noise_suppression',
+  section: SettingsSection.calls,
+  title: (l) => l.settingNoiseSuppression,
+  description: (l) => l.settingNoiseSuppressionDescription,
+  defaultValue: false,
+);
+final legacyClicksSetting = ToggleSetting(
+  key: 'calls.mic_clicks',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicClicks,
+  description: (l) => l.settingMicClicksDescription,
+  defaultValue: false,
+);
+
 /// How much is done to the voice.
 enum VoiceLevel { none, usual, most }
 

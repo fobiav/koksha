@@ -230,6 +230,36 @@ void main() {
     expect((now().autoGainTo, now().gainDb), (null, 6));
   });
 
+  test('Legacy works without the network, with the settings it had', () async {
+    final settings = MemorySettingsBackend({'calls.voice_version': 'legacy', 'calls.noise_suppression': '1'});
+    final c = await _core(mic, settings: settings, tuned: false);
+    final e = mic.effects!;
+    expect((e.voice, e.usualNoise, e.clicks, e.autoGainTo), (null, true, false, legacyVolume));
+    expect((e.lowCut?.hz, e.gate, e.compressor), (100, null, null));
+    final store = c.read(settingsProvider.notifier)
+      ..set(legacyNoiseSetting, false)
+      ..set(legacyGainSetting, false)
+      ..set(legacyClicksSetting, true)
+      ..set(micLowCutSetting, false);
+    await c.pump();
+    expect((mic.effects!.usualNoise, mic.effects!.clicks), (false, true));
+    expect((mic.effects!.autoGainTo, mic.effects!.lowCut), (null, null));
+    store.set(voiceVersionSetting, VoiceVersion.fresh);
+    await c.pump();
+    expect((mic.voice.noise, mic.effects!.usualNoise), (18, false));
+  });
+
+  testWidgets('Legacy is chosen on the page and shows its own settings', (tester) async {
+    final c = await _settings(tester, mic, tuned: false);
+    final former = find.text('Remove mouse and keyboard clicks', skipOffstage: false);
+    expect(former, findsNothing);
+    await _press(tester, find.text('Legacy'));
+    expect(c.read(settingsProvider.notifier).valueOf(voiceVersionSetting), VoiceVersion.legacy);
+    expect(former, findsOneWidget);
+    expect(find.text('Standard', skipOffstage: false), findsNothing);
+    expect(c.read(currentMicEffectsProvider).voice, isNull);
+  });
+
   test('the rack begins with what was heard before it', () async {
     // The usual processing, tuned by the person.
     var settings = MemorySettingsBackend({'calls.voice_level': 'most', 'calls.voice_volume': '-20.0'});

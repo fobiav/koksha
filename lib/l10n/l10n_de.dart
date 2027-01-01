@@ -6251,6 +6251,38 @@ class L10nDe extends L10n {
   String get fileGone => 'Die Datei ist nicht mehr dort';
 
   @override
+  String get voiceVersion => 'Version der Verarbeitung';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'Die neue Verarbeitung: entfernt Geräusche viel stärker und gleicht die Lautstärke selbst aus.';
+
+  @override
+  String get settingMicClicks => 'Maus- und Tastaturklicks entfernen';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Erkennt die Stimme und dämpft alles andere. Zwischen Wörtern ist nichts zu hören, beim Sprechen werden Klicks leiser. Die Stimme kann etwas weniger natürlich klingen.';
+
+  @override
+  String get settingAutoGain => 'Automatische Verstärkung';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Hält die Stimme gleich laut und merkt sich die passende Verstärkung für jedes Mikrofon';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Entfernt Hintergrundgeräusche: Lüfter, Tastatur, Straße';
+
+  @override
+  String get voiceLegacyNote =>
+      'Die frühere Verarbeitung ohne neuronales Netz. Belastet den Computer kaum: eine Reserve, falls New nicht passt.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override

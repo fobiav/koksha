@@ -11097,6 +11097,60 @@ abstract class L10n {
   /// **'The file is not there any more'**
   String get fileGone;
 
+  /// No description provided for @voiceVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version of the processing'**
+  String get voiceVersion;
+
+  /// No description provided for @voiceNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get voiceNew;
+
+  /// No description provided for @voiceNewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The new processing: removes noise much better and evens out the volume by itself.'**
+  String get voiceNewNote;
+
+  /// No description provided for @settingMicClicks.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove mouse and keyboard clicks'**
+  String get settingMicClicks;
+
+  /// No description provided for @settingMicClicksDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizes a voice and mutes everything else. Between words nothing is heard, during speech clicks get quieter. The voice may sound a little less natural.'**
+  String get settingMicClicksDescription;
+
+  /// No description provided for @settingAutoGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic gain'**
+  String get settingAutoGain;
+
+  /// No description provided for @settingAutoGainMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the voice at one volume and remembers the right gain for every microphone'**
+  String get settingAutoGainMemory;
+
+  /// No description provided for @settingNoiseSuppressionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes background noise: fans, keyboard, street'**
+  String get settingNoiseSuppressionDescription;
+
+  /// No description provided for @voiceLegacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The former processing, without the neural network. It hardly loads the computer: a reserve for when New does not suit.'**
+  String get voiceLegacyNote;
+
   /// No description provided for @voiceLegacy.
   ///
   /// In en, this message translates to:

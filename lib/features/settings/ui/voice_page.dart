@@ -28,7 +28,7 @@ class VoicePage extends ConsumerWidget {
         SettingsList.only([microphoneSetting, speakerSetting, callVolumeSetting, echoCancellationSetting]),
         const AppGap.s(),
         if (!tuned)
-          const _Level()
+          const _Version()
         else ...[
           if (watchSetting(ref, micNoiseWaySetting) == MicWay.fresh) const _Trouble(),
           const VoiceRack(),
@@ -119,6 +119,28 @@ class _Choice<T extends Object> extends ConsumerWidget {
         ),
         const AppGap.s(),
         AppText.caption(note),
+      ],
+    );
+  }
+}
+
+/// The new processing or the one kept as a reserve, and what can be changed in it.
+class _Version extends ConsumerWidget {
+  const _Version();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final fresh = watchSetting(ref, voiceVersionSetting) == VoiceVersion.fresh;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Choice(voiceVersionSetting, note: fresh ? l.voiceNewNote : l.voiceLegacyNote),
+        const AppGap.m(),
+        if (fresh)
+          const _Level()
+        else
+          SettingsList.only([legacyGainSetting, legacyNoiseSetting, legacyClicksSetting, micLowCutSetting]),
       ],
     );
   }

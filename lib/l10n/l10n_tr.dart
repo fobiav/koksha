@@ -6204,6 +6204,38 @@ class L10nTr extends L10n {
   String get fileGone => 'Dosya artık orada değil';
 
   @override
+  String get voiceVersion => 'İşleme sürümü';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'Yeni işleme: gürültüyü çok daha iyi giderir ve ses düzeyini kendisi dengeler.';
+
+  @override
+  String get settingMicClicks => 'Fare ve klavye tıklamalarını kaldır';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Sesi tanır ve geri kalan her şeyi kısar. Kelimeler arasında hiçbir şey duyulmaz, konuşurken tıklamalar azalır. Ses biraz daha az doğal gelebilir.';
+
+  @override
+  String get settingAutoGain => 'Otomatik kazanç';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Sesi aynı düzeyde tutar ve her mikrofon için uygun kazancı hatırlar';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Arka plan gürültüsünü giderir: fan, klavye, sokak';
+
+  @override
+  String get voiceLegacyNote =>
+      'Sinir ağı olmayan önceki işleme. Bilgisayarı neredeyse hiç yormaz: New uygun olmadığında yedek.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override

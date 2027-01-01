@@ -6062,6 +6062,35 @@ class L10nJa extends L10n {
   String get fileGone => 'ファイルはもうそこにありません';
 
   @override
+  String get voiceVersion => '処理のバージョン';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote => '新しい処理：雑音をはるかに強く取り除き、音量も自動でそろえます。';
+
+  @override
+  String get settingMicClicks => 'マウスとキーボードのクリック音を消す';
+
+  @override
+  String get settingMicClicksDescription =>
+      '声を認識し、それ以外を消音します。言葉の合間は何も聞こえず、話している間はクリック音が小さくなります。声が少し不自然に聞こえることがあります。';
+
+  @override
+  String get settingAutoGain => '自動音量調整';
+
+  @override
+  String get settingAutoGainMemory => '声を一定の大きさに保ち、マイクごとに適切な増幅量を記憶します';
+
+  @override
+  String get settingNoiseSuppressionDescription => 'ファン、キーボード、街の音などの雑音を取り除きます';
+
+  @override
+  String get voiceLegacyNote =>
+      'ニューラルネットワークを使わない以前の処理です。パソコンへの負荷がほとんどなく、New が合わないときの予備です。';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override

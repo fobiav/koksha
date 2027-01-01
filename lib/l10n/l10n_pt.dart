@@ -6232,6 +6232,38 @@ class L10nPt extends L10n {
   String get fileGone => 'O arquivo não está mais lá';
 
   @override
+  String get voiceVersion => 'Versão do processamento';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'O novo processamento: remove muito melhor o ruído e nivela o volume sozinho.';
+
+  @override
+  String get settingMicClicks => 'Remover cliques do mouse e do teclado';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Reconhece a voz e silencia o resto. Entre as palavras nada é ouvido; durante a fala os cliques ficam mais baixos. A voz pode soar um pouco menos natural.';
+
+  @override
+  String get settingAutoGain => 'Ganho automático';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Mantém a voz no mesmo volume e lembra o ganho certo para cada microfone';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Remove ruído de fundo: ventiladores, teclado, rua';
+
+  @override
+  String get voiceLegacyNote =>
+      'O processamento anterior, sem rede neural. Quase não exige do computador: uma reserva para quando o New não servir.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override

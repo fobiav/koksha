@@ -6211,6 +6211,38 @@ class L10nRu extends L10n {
   String get fileGone => 'Файла там больше нет';
 
   @override
+  String get voiceVersion => 'Версия обработки';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'Новая обработка: убирает шум намного сильнее и сама ровняет громкость.';
+
+  @override
+  String get settingMicClicks => 'Убирать щелчки мыши и клавиатуры';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Распознаёт голос и глушит всё остальное. Между словами щелчков не слышно совсем, во время речи они становятся тише. Голос может звучать чуть менее естественно.';
+
+  @override
+  String get settingAutoGain => 'Автоусиление микрофона';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Держит голос на одной громкости и запоминает подходящее усиление для каждого микрофона';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Убирает фоновый шум: вентилятор, клавиатуру, улицу';
+
+  @override
+  String get voiceLegacyNote =>
+      'Прежняя обработка, без нейросети. Почти не нагружает компьютер: запасной вариант, если New не подходит.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override

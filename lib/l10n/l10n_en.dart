@@ -6211,6 +6211,38 @@ class L10nEn extends L10n {
   String get fileGone => 'The file is not there any more';
 
   @override
+  String get voiceVersion => 'Version of the processing';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'The new processing: removes noise much better and evens out the volume by itself.';
+
+  @override
+  String get settingMicClicks => 'Remove mouse and keyboard clicks';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Recognizes a voice and mutes everything else. Between words nothing is heard, during speech clicks get quieter. The voice may sound a little less natural.';
+
+  @override
+  String get settingAutoGain => 'Automatic gain';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Keeps the voice at one volume and remembers the right gain for every microphone';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Removes background noise: fans, keyboard, street';
+
+  @override
+  String get voiceLegacyNote =>
+      'The former processing, without the neural network. It hardly loads the computer: a reserve for when New does not suit.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override

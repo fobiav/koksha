@@ -48,6 +48,8 @@ class CallMicButton extends ConsumerWidget {
         ? phoneNoiseSetting
         : ref.read(micTunedProvider)
         ? null
+        : store.valueOf(voiceVersionSetting) == VoiceVersion.legacy
+        ? voiceVersionSetting
         : voiceLevelSetting;
     final (mic, speaker) = (store.valueOf(microphoneSetting), store.valueOf(speakerSetting));
     final picked = await showAppLiveMenuAbove<Object>(
