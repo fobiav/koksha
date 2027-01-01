@@ -16,7 +16,7 @@ import 'voice_words.dart';
 
 /// Whether an attachment is shown as a video message: where the app cannot play
 /// it, it is a file like any other.
-bool showsVideoNote(WidgetRef ref, Attachment a) => isVideoNote(a) && ref.read(videoBackendProvider).supported;
+bool showsVideoNote(WidgetRef ref, Attachment a) => isVideoNote(a) && ref.read(videoBackendProvider).notes;
 
 /// The square of a video message: its first frame, and the clip while it plays.
 class VideoNoteSquare extends ConsumerWidget {

@@ -385,7 +385,10 @@ class FakeCameraPreview implements CameraPreview {
   Future<void> start(String device) async => this.device = device;
 
   @override
-  Widget? view({required bool mirror}) => Text('camera $device, mirror $mirror');
+  Future<void> flip() async => device = '$device turned';
+
+  @override
+  Widget? view({required bool mirror, bool cover = false}) => Text('camera $device, mirror $mirror');
 
   @override
   String? get trackId => device;

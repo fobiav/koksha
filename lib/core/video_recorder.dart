@@ -1,14 +1,17 @@
-// Recording of video messages into a file. The core writes them (Windows only
-// so far): the middle of the camera picture as a square, with the microphone.
-// Fake in tests.
+// Recording of video messages into a file: the middle of the camera picture as a
+// square, with the microphone. The core writes them on Windows, the system on
+// Android (android/.../PhoneRecorder.kt). Fake in tests.
 
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'calls/calls.dart';
+import 'platform.dart';
 import 'rust/bridge/api/record.dart' as bridge;
+import 'voice_recorder.dart';
 
 /// Start of the file name by which a video message is recognised.
 const _prefix = 'video_message_';
@@ -32,17 +35,20 @@ abstract interface class VideoRecorder {
   Future<void> cancel();
 }
 
-class CoreVideoRecorder implements VideoRecorder {
+/// What the systems have in common: the file.
+abstract class _FileRecorder implements VideoRecorder {
   String? _path;
 
-  @override
-  bool get supported => bridge.recordSupported();
+  Future<void> begin(String path, String track, String microphone);
+
+  /// Finishes the file.
+  Future<void> end();
 
   @override
   Future<void> start(CameraPreview camera, {required String microphone}) async {
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}${Platform.pathSeparator}$_prefix${DateTime.now().millisecondsSinceEpoch}.mp4';
-    bridge.recordMessageStart(path: path, video: camera.trackId ?? '', microphone: microphone);
+    await begin(path, camera.trackId ?? '', microphone);
     _path = path;
   }
 
@@ -50,7 +56,8 @@ class CoreVideoRecorder implements VideoRecorder {
   Future<String> stop() async {
     final path = _path;
     _path = null;
-    if (path == null || !await bridge.recordMessageStop()) throw StateError('no video message is being recorded');
+    if (path == null) throw StateError('no video message is being recorded');
+    await end();
     return path;
   }
 
@@ -60,11 +67,46 @@ class CoreVideoRecorder implements VideoRecorder {
     _path = null;
     if (path == null) return;
     try {
-      await bridge.recordMessageStop();
+      await end();
     } finally {
       await deleteVideoNote(path);
     }
   }
+}
+
+class CoreVideoRecorder extends _FileRecorder {
+  @override
+  bool get supported => bridge.recordSupported();
+
+  @override
+  Future<void> begin(String path, String track, String microphone) async =>
+      bridge.recordMessageStart(path: path, video: track, microphone: microphone);
+
+  @override
+  Future<void> end() async {
+    if (!await bridge.recordMessageStop()) throw StateError('the recording was lost');
+  }
+}
+
+/// The phone chooses the microphone itself.
+class PhoneVideoRecorder extends _FileRecorder {
+  PhoneVideoRecorder(this._voice);
+
+  static const _channel = MethodChannel('koksha/record');
+
+  final VoiceRecorder _voice;
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<void> begin(String path, String track, String microphone) async {
+    if (!await _voice.allowed()) throw StateError('the microphone is not allowed');
+    await _channel.invokeMethod<void>('start', {'path': path, 'track': track});
+  }
+
+  @override
+  Future<void> end() => _channel.invokeMethod<void>('stop');
 }
 
 /// A recording that is not sent leaves nothing on the disk.
@@ -79,4 +121,6 @@ Future<void> deleteVideoNote(String path) async {
   }
 }
 
-final videoRecorderProvider = Provider<VideoRecorder>((_) => CoreVideoRecorder());
+final videoRecorderProvider = Provider<VideoRecorder>(
+  (ref) => isAndroid ? PhoneVideoRecorder(ref.watch(voiceRecorderProvider)) : CoreVideoRecorder(),
+);

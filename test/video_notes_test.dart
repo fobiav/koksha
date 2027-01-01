@@ -10,7 +10,9 @@ import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/media/sound_focus.dart';
 import 'package:koksha/core/media/video.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/storage/file_cache.dart';
+import 'package:koksha/core/video_recorder.dart';
 import 'package:koksha/features/chats/state/playback.dart';
 import 'package:koksha/features/chats/ui/shared_media.dart';
 import 'package:koksha/features/chats/ui/spoken_row.dart';
@@ -21,6 +23,7 @@ import 'package:koksha/ui/kit/kit.dart';
 import 'support/fake_client.dart';
 import 'support/fake_engine.dart';
 import 'support/fake_video.dart';
+import 'support/fake_voice.dart';
 
 RoomItem _room(String id, String title) => RoomItem(
   canInvite: true,
@@ -146,6 +149,41 @@ void main() {
     expect(log, ['a', 'b']);
   });
 
+  test('a phone asks for the microphone, records by itself and leaves nothing of a failure', () async {
+    final dir = Directory.systemTemp.createTempSync();
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final log = <String>[];
+    String? path;
+    final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    const record = MethodChannel('koksha/record'), folders = MethodChannel('plugins.flutter.io/path_provider');
+    messenger
+      ..setMockMethodCallHandler(folders, (_) async => dir.path)
+      ..setMockMethodCallHandler(record, (call) async {
+        log.add(call.method);
+        if (call.method == 'stop') throw PlatformException(code: 'record');
+        path = (call.arguments as Map)['path'] as String;
+        File(path!).writeAsStringSync('');
+        return null;
+      });
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(folders, null)
+        ..setMockMethodCallHandler(record, null);
+    });
+    final voice = FakeVoiceRecorder()..granted = false;
+    final recorder = PhoneVideoRecorder(voice);
+    final camera = FakeCameraPreview();
+    await camera.start('front');
+    await expectLater(recorder.start(camera, microphone: ''), throwsStateError);
+    expect(log, isEmpty);
+    voice.granted = true;
+    await recorder.start(camera, microphone: '');
+    expect(isVideoNoteName(path!.split(Platform.pathSeparator).last), isTrue);
+    await expectLater(recorder.cancel(), throwsA(isA<PlatformException>()));
+    expect(log, ['start', 'stop']);
+    expect(File(path!).existsSync(), isFalse);
+  });
+
   testWidgets('a video message plays in its place and goes to the corner with another chat', (tester) async {
     final video = FakeVideo(length: 600);
     final (c, _) = await _start(tester, video: video);
@@ -245,6 +283,21 @@ void main() {
     await _wait(tester);
     expect(stage, findsNothing);
     expect(client.calls, containsAllInOrder(['upload video_message_1.mp4', 'send !a  files=1']));
+  });
+
+  testWidgets('on a phone the other side of the camera is one press away', (tester) async {
+    debugPhoneOverride = true;
+    addTearDown(() => debugPhoneOverride = null);
+    await _start(tester, video: FakeVideo(), recorder: FakeVideoRecorder());
+    await tester.tap(find.byTooltip('Record a video message'));
+    await _wait(tester);
+    expect(find.textContaining('turned'), findsNothing);
+    await tester.tap(find.byTooltip('Front or back camera'));
+    await _wait(tester);
+    expect(find.textContaining('turned'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close').last);
+    await _wait(tester);
+    expect(find.byType(VideoNoteStage), findsNothing);
   });
 
   testWidgets('Esc leaves nothing of a recording, a camera that fails is told about', (tester) async {

@@ -176,7 +176,7 @@ class PlaybackController extends Notifier<Playback?> {
   PlaybackItem? _beside(int by) {
     final now = state?.item;
     if (now == null) return null;
-    final videos = ref.read(videoBackendProvider).supported;
+    final videos = ref.read(videoBackendProvider).notes;
     final all = [
       for (final i in ref.read(timelineProvider(now.roomId)).value?.items ?? const <TimelineItem>[])
         if (i.kind == ItemKind.message && !isClosed(i))

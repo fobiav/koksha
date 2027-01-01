@@ -1,6 +1,6 @@
 // Video inside the app: the core reads frames, `audioplayers` plays sound and
-// keeps time. Windows only so far; on other systems the system player opens the
-// clip.
+// keeps time. Any clip on Windows, video messages on Android; other clips are
+// opened by the system player.
 
 import 'dart:async';
 import 'dart:io';
@@ -33,7 +33,11 @@ abstract interface class FrameSource {
 }
 
 abstract interface class VideoBackend {
+  /// Any clip.
   bool get supported;
+
+  /// Video messages: they are small.
+  bool get notes;
 
   /// Frames no larger than [limit]: decoding more than is shown is pointless.
   Future<FrameSource?> frames(String path, ui.Size limit);
@@ -52,6 +56,9 @@ class CoreVideoBackend implements VideoBackend {
   bool get supported => isWindows && bridge.videoSupported();
 
   @override
+  bool get notes => supported || isAndroid;
+
+  @override
   Future<FrameSource?> frames(String path, ui.Size limit) async {
     final r = await bridge.VideoReader.open(path: path, maxWidth: limit.width.ceil(), maxHeight: limit.height.ceil());
     return r == null ? null : _CoreFrames(r);
@@ -59,12 +66,15 @@ class CoreVideoBackend implements VideoBackend {
 
   @override
   Future<SoundTrack?> sound(String path) async {
-    // The player gets a file with sound alone: with the clip itself it may stand
-    // still, waiting for somebody to take the picture.
-    final sound = File('$path.sound.m4a');
-    if (!sound.existsSync() && !await bridge.videoSound(path: path, to: sound.path)) return null;
+    var sound = path;
+    if (isWindows) {
+      // The player gets a file with sound alone: with the clip itself it may stand
+      // still, waiting for somebody to take the picture.
+      sound = '$path.sound.m4a';
+      if (!File(sound).existsSync() && !await bridge.videoSound(path: path, to: sound)) return null;
+    }
     try {
-      return await openSoundTrack(sound.path);
+      return await openSoundTrack(sound);
     } catch (e) {
       appLog.error('video: sound did not open', e);
       return null;

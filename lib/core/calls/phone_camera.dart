@@ -66,6 +66,20 @@ class PhoneCameraState {
 class PhoneCamera extends Notifier<PhoneCameraState?> {
   static const _channel = MethodChannel('koksha/camera');
 
+  /// Asks the phone about the camera behind [track]; `null`: it gives no control
+  /// of it.
+  static Future<PhoneCameraState?> ask(String method, String track, [Map<String, Object> more = const {}]) async {
+    try {
+      final now = await _channel.invokeMapMethod<Object?, Object?>(method, {'track': track, ...more});
+      return now == null ? null : PhoneCameraState.of(now);
+    } on PlatformException catch (e) {
+      appLog.error('Phone camera, $method', e);
+    } on MissingPluginException {
+      // An interface test.
+    }
+    return null;
+  }
+
   String? _track;
 
   /// Asked for while the previous request was on its way.
@@ -91,22 +105,15 @@ class PhoneCamera extends Notifier<PhoneCameraState?> {
   }
 
   Future<void> _ask(String method, String track, [Map<String, Object> more = const {}]) async {
-    try {
-      final now = await _channel.invokeMapMethod<Object?, Object?>(method, {'track': track, ...more});
-      if (!ref.mounted || track != _track || now == null) return;
-      final next = PhoneCameraState.of(now);
-      if (next.front != state?.front) {
-        final mirror = ref.read(settingsProvider.notifier).valueOf(cameraMirrorSetting);
-        // Seen like in a mirror only by the front camera.
-        ref.read(activeCallProvider.notifier).engine?.setMirror(mirror && next.front);
-      }
-      // A zoom asked for later is already on the screen.
-      state = _next == null ? next : next.at(state?.zoom ?? next.zoom);
-    } on PlatformException catch (e) {
-      appLog.error('Phone camera, $method', e);
-    } on MissingPluginException {
-      // An interface test.
+    final next = await ask(method, track, more);
+    if (!ref.mounted || track != _track || next == null) return;
+    if (next.front != state?.front) {
+      final mirror = ref.read(settingsProvider.notifier).valueOf(cameraMirrorSetting);
+      // Seen like in a mirror only by the front camera.
+      ref.read(activeCallProvider.notifier).engine?.setMirror(mirror && next.front);
     }
+    // A zoom asked for later is already on the screen.
+    state = _next == null ? next : next.at(state?.zoom ?? next.zoom);
   }
 
   Future<void> zoom(double value) async {
