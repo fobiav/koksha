@@ -204,6 +204,11 @@ class AndroidEnvironment {
     } else {
       rustFlags = '$rustFlags-L\x1f$workaroundDir';
     }
+    if (target.android == 'armeabi-v7a') {
+      // Rust leaves NEON out of this target, and the speech recognition is
+      // written with it. The NDK compiles C with NEON for it anyway.
+      rustFlags = '$rustFlags\x1f-C\x1ftarget-feature=+neon';
+    }
     return rustFlags;
   }
 }
