@@ -386,4 +386,161 @@ mod tests {
         let b = reader.await.expect("reader");
         drop(b);
     }
+
+    /// A route between two sides: a bottleneck with a queue, a delay and packets lost on the way.
+    #[derive(Clone, Copy)]
+    struct Route {
+        /// Bytes a second.
+        speed: f64,
+        /// One way.
+        delay: Duration,
+        /// Of a hundred packets.
+        loss: f64,
+    }
+
+    /// One direction of a [`Route`], shared by all connections that go through it.
+    struct Way {
+        route: Route,
+        /// When the bottleneck has sent everything it has.
+        free: std::sync::Mutex<(Instant, u32)>,
+    }
+
+    impl Way {
+        /// As much as a home router holds.
+        const QUEUE: Duration = Duration::from_millis(60);
+
+        fn new(route: Route) -> std::sync::Arc<Self> {
+            std::sync::Arc::new(Self {
+                route,
+                free: std::sync::Mutex::new((Instant::now(), 1)),
+            })
+        }
+
+        /// When a packet comes out, `None`: lost.
+        fn pass(&self, size: usize) -> Option<Instant> {
+            let now = Instant::now();
+            let mut s = self.free.lock().expect("way");
+            // xorshift: the same losses in every run.
+            s.1 ^= s.1 << 13;
+            s.1 ^= s.1 >> 17;
+            s.1 ^= s.1 << 5;
+            if f64::from(s.1) / f64::from(u32::MAX) < self.route.loss / 100.0 {
+                return None;
+            }
+            let from = s.0.max(now);
+            if from - now > Self::QUEUE {
+                return None;
+            }
+            s.0 = from + Duration::from_secs_f64(size as f64 / self.route.speed);
+            Some(s.0 + self.route.delay)
+        }
+    }
+
+    /// The address where `to` is seen from the other end of the route.
+    async fn behind(to: SocketAddr, there: std::sync::Arc<Way>, back: std::sync::Arc<Way>) -> u16 {
+        use std::sync::Arc;
+        let bind = || async {
+            Arc::new(
+                tokio::net::UdpSocket::bind("0.0.0.0:0")
+                    .await
+                    .expect("socket"),
+            )
+        };
+        let (face, inner) = (bind().await, bind().await);
+        let port = face.local_addr().expect("address").port();
+        let (other, known) = watch::channel(None::<SocketAddr>);
+        let carry = |from: Arc<tokio::net::UdpSocket>,
+                     out: Arc<tokio::net::UdpSocket>,
+                     way: Arc<Way>,
+                     to: Option<SocketAddr>| {
+            let (other, known) = (other.clone(), known.clone());
+            let (tx, mut rx) = mpsc::unbounded_channel::<(Instant, Vec<u8>)>();
+            tokio::spawn(async move {
+                let mut buf = [0; 2048];
+                while let Ok((n, who)) = from.recv_from(&mut buf).await {
+                    if to.is_some() {
+                        other.send_if_modified(|o| o.replace(who) != Some(who));
+                    }
+                    if let Some(at) = way.pass(n) {
+                        tx.send((at, buf[..n].to_vec())).ok();
+                    }
+                }
+            });
+            tokio::spawn(async move {
+                while let Some((at, data)) = rx.recv().await {
+                    if at > Instant::now() + Duration::from_millis(1) {
+                        sleep_until(at).await;
+                    }
+                    let to = to.or(*known.borrow());
+                    if let Some(to) = to {
+                        out.send_to(&data, to).await.ok();
+                    }
+                }
+            });
+        };
+        carry(face.clone(), inner.clone(), there, Some(to));
+        carry(inner, face, back, None);
+        port
+    }
+
+    /// By hand: `ROUTE=<MB/s>,<ms there and back>,<% lost> FLOWS=<n> cargo test --release --lib
+    /// speed_of_a_route -- --ignored --nocapture`.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[ignore = "a measurement"]
+    async fn speed_of_a_route() {
+        let set = std::env::var("ROUTE").unwrap_or("12.5,40,0".into());
+        let n: Vec<f64> = set.split(',').map(|x| x.parse().expect("number")).collect();
+        let flows: usize = std::env::var("FLOWS").map_or(1, |f| f.parse().expect("number"));
+        let route = Route {
+            speed: n[0] * 1e6,
+            delay: Duration::from_secs_f64(n[1] / 2000.0),
+            loss: n[2],
+        };
+        let (there, back) = (Way::new(route), Way::new(route));
+        let got = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        for _ in 0..flows {
+            let offer = Offer::new(&[], true).await.expect("offer");
+            let (sdp, mut b) = answer(&offer.sdp, &[]).await.expect("answer");
+            // Each side knows the other one only behind the route.
+            let at = sdp
+                .lines()
+                .find(|l| l.contains(" typ host"))
+                .expect("address");
+            let part: Vec<&str> = at.split(' ').collect();
+            let to = format!("{}:{}", part[4], part[5]).parse().expect("address");
+            let port = behind(to, there.clone(), back.clone()).await;
+            let seen = at.replacen(&format!(" {} ", part[5]), &format!(" {port} "), 1);
+            let sdp: String = sdp
+                .lines()
+                .filter(|l| !l.contains(" typ ") || *l == at)
+                .map(|l| {
+                    if l == at {
+                        format!("{seen}\r\n")
+                    } else {
+                        format!("{l}\r\n")
+                    }
+                })
+                .collect();
+            let mut a = offer.accept(&sdp).expect("accept");
+            let got = got.clone();
+            tokio::spawn(async move {
+                while let Some(Msg::Binary(m)) = b.recv().await {
+                    got.fetch_add(m.len(), std::sync::atomic::Ordering::Relaxed);
+                }
+            });
+            tokio::spawn(async move {
+                assert_eq!(a.opened().await, Stage::Open);
+                while a.send(Msg::Binary(vec![7; 16 * 1024])).await {}
+            });
+        }
+        let mut before = 0;
+        print!("{set} x{flows}: MB/s");
+        for _ in 0..10 {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let now = got.load(std::sync::atomic::Ordering::Relaxed);
+            print!(" {:.1}", (now - before) as f64 / 2e6);
+            before = now;
+        }
+        println!("; on average {:.1}", before as f64 / 20e6);
+    }
 }

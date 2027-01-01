@@ -1272,7 +1272,7 @@ async fn p2p_file_between_devices() {
     let dir = std::env::temp_dir().join(format!("koksha-p2p-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("dir");
     let src = dir.join("movie.bin");
-    let data: Vec<u8> = (0..5_500_000u32).flat_map(|i| [(i % 253) as u8]).collect();
+    let data: Vec<u8> = (0..40_500_000u32).flat_map(|i| [(i % 253) as u8]).collect();
     std::fs::write(&src, &data).expect("write");
     anna.send_p2p_file(&room, &src, "look").await.expect("send");
 
@@ -1282,7 +1282,7 @@ async fn p2p_file_between_devices() {
     };
     let got = eventually("file at Boris", || find(boris.clone())).await;
     let file = got.p2p.clone().expect("p2p");
-    assert_eq!((file.name.as_str(), file.size), ("movie.bin", 5_500_000));
+    assert_eq!((file.name.as_str(), file.size), ("movie.bin", 40_500_000));
     assert_eq!(got.text, "look");
     assert_eq!(anna.p2p_transfer(&file.id).state, P2pState::Seeding);
     assert_eq!(boris.p2p_transfer(&file.id).state, P2pState::Absent);
@@ -1300,6 +1300,9 @@ async fn p2p_file_between_devices() {
     let done = eventually("downloaded at Boris", || ready(boris.clone())).await;
     let path = done.path.expect("path");
     assert_eq!(std::fs::read(&path).expect("read"), data);
+    // A file that is not small goes through several connections.
+    let lines = done.note.rsplit(' ').nth(1).and_then(|n| n.parse().ok());
+    assert!(lines > Some(1usize), "{}", done.note);
 
     // Editing the caption does not lose the file.
     let mine = eventually("file at Anna", || find(anna.clone())).await;
