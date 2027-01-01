@@ -24,9 +24,9 @@ use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GW_HWNDNEXT, GW_HWNDPREV,
     GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetTopWindow, GetWindow, GetWindowLongPtrW,
-    GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, IsIconic, IsWindowVisible,
-    LWA_ALPHA, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetLayeredWindowAttributes, SetPropW,
+    GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic, IsWindowVisible, LWA_ALPHA,
+    MSG, PM_REMOVE, PeekMessageW, RegisterClassW, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetLayeredWindowAttributes, SetPropW,
     SetWindowDisplayAffinity, SetWindowPos, ShowWindow, TranslateMessage, WDA_EXCLUDEFROMCAPTURE,
     WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
     WS_POPUP,
@@ -397,34 +397,63 @@ fn target_visible(target: &Target) -> bool {
 
 /// Keep the drawings right above the shared window (for a screen, above everything).
 fn raise(hwnd: HWND, target: &Target) {
-    let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
-    // SAFETY: the order of our own windows; foreign ones are only read.
-    unsafe {
-        let after = match target {
-            Target::Screen(_) => under_own(hwnd),
-            // The system does not let anyone lift a window over the active one, except always-on-top
-            // windows; nothing ordinary is above the active window anyway.
-            Target::Window(h) if GetForegroundWindow() == HWND(*h as *mut _) => under_own(hwnd),
-            Target::Window(h) => {
-                if GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 {
-                    let _ = SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, flags);
-                }
-                let prev = GetWindow(HWND(*h as *mut _), GW_HWNDPREV).unwrap_or_default();
-                if prev == hwnd {
-                    return;
-                }
-                let topmost = !prev.0.is_null()
-                    && GetWindowLongPtrW(prev, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0;
-                // Behind an always-on-top window we would become one ourselves.
-                if prev.0.is_null() || topmost {
-                    HWND_TOP
-                } else {
-                    prev
-                }
+    let below = match target {
+        Target::Screen(_) => None,
+        Target::Window(h) => ordinary_above(HWND(*h as *mut _), hwnd),
+    };
+    match below {
+        Some(other) => {
+            if is_topmost(hwnd) {
+                put_after(hwnd, HWND_NOTOPMOST);
             }
-        };
-        let _ = SetWindowPos(hwnd, Some(after), 0, 0, 0, 0, flags);
+            // SAFETY: only asks about the order of windows.
+            if unsafe { GetWindow(hwnd, GW_HWNDPREV) }.unwrap_or_default() != other {
+                put_after(hwnd, other);
+            }
+        }
+        // Nothing ordinary covers the source, so the drawings may be above everything. This is the
+        // only way to get over the active window: the system lets only always-on-top windows there.
+        None => {
+            // A place behind such a window does not make ours one of them, this has to come first.
+            if !is_topmost(hwnd) {
+                put_after(hwnd, HWND_TOPMOST);
+            }
+            put_after(hwnd, under_own(hwnd));
+        }
     }
+}
+
+/// The nearest visible window over `window` that is not an always-on-top one; `own` does not count.
+/// Nothing ordinary is ever over the active window.
+fn ordinary_above(window: HWND, own: HWND) -> Option<HWND> {
+    // SAFETY: only asks about windows; a vanished window returns an error.
+    unsafe {
+        if GetForegroundWindow() == window {
+            return None;
+        }
+        let mut next = GetWindow(window, GW_HWNDPREV);
+        while let Ok(h) = next
+            && (h == own || !is_topmost(h))
+        {
+            if h != own && IsWindowVisible(h).as_bool() {
+                return Some(h);
+            }
+            next = GetWindow(h, GW_HWNDPREV);
+        }
+    }
+    None
+}
+
+fn is_topmost(hwnd: HWND) -> bool {
+    // SAFETY: only asks about the window style.
+    unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 }
+}
+
+/// Put our window right behind another one or to a special place.
+fn put_after(hwnd: HWND, place: HWND) {
+    let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+    // SAFETY: the order of our own window.
+    let _ = unsafe { SetWindowPos(hwnd, Some(place), 0, 0, 0, 0, flags) };
 }
 
 /// Behind which window to put `hwnd`, so that it is above foreign programs but below our own
@@ -435,7 +464,7 @@ pub fn under_own(hwnd: HWND) -> HWND {
     unsafe {
         let mut next = GetTopWindow(None);
         while let Ok(h) = next
-            && GetWindowLongPtrW(h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0
+            && is_topmost(h)
         {
             let mut process = 0;
             GetWindowThreadProcessId(h, Some(&mut process));
@@ -581,6 +610,50 @@ mod tests {
         wait(200);
         assert_ne!(seen(a.0, a.1), RED, "erased");
         assert_eq!(seen(b.0, b.1), RED);
+        // A small window of our own over everything (the stream preview) was used, then the shared
+        // window again.
+        // SAFETY: our own windows with a system class.
+        let preview = unsafe {
+            let h = CreateWindowExW(
+                WS_EX_TOPMOST,
+                w!("STATIC"),
+                w!("preview"),
+                WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                700,
+                100,
+                200,
+                200,
+                None,
+                None,
+                None,
+                None,
+            );
+            let other = CreateWindowExW(
+                Default::default(),
+                w!("STATIC"),
+                w!("other"),
+                WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                100,
+                100,
+                500,
+                400,
+                None,
+                None,
+                None,
+                None,
+            );
+            let other = other.unwrap_or_default();
+            let _ = SetForegroundWindow(other);
+            wait(300);
+            assert_ne!(seen(b.0, b.1), RED, "over another window");
+            let _ = DestroyWindow(other);
+            let _ = SetForegroundWindow(hwnd);
+            h.unwrap_or_default()
+        };
+        wait(300);
+        assert_eq!(seen(b.0, b.1), RED, "lost under the active window");
+        // SAFETY: our own window.
+        let _ = unsafe { DestroyWindow(preview) };
         assert!(show(target, layer(size, 200, 200, [0; 4], true)));
         wait(200);
         // SAFETY: only asks about our own window.
