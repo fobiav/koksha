@@ -34,7 +34,7 @@ import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/calls/ui/draw_layer.dart';
 import 'package:koksha/features/calls/ui/mini_call_view.dart' show miniFocus;
 import 'package:koksha/features/calls/ui/phone_camera_bar.dart';
-import 'package:koksha/features/calls/ui/remote_surface.dart' show RemoteControlSurface, fitContain;
+import 'package:koksha/features/calls/ui/remote_surface.dart' show RemoteControlSurface, StreamLayers, fitContain;
 import 'package:koksha/features/calls/ui/stream_view.dart';
 import 'package:koksha/features/chats/ui/chat_view.dart';
 import 'package:koksha/l10n/l10n.dart';
@@ -2499,6 +2499,8 @@ void main() {
         'packetsReceived': '95',
         'jitter': 0.01,
         'bytesReceived': 1000,
+        'concealedSamples': 48100,
+        'silentConcealedSamples': 47620,
       }),
       StatEntry('v', 'inbound-rtp', {
         'kind': 'video',
@@ -2512,6 +2514,8 @@ void main() {
     ];
     final s = readCallStats([(local: false, entries: entries)], LinkQuality.good);
     expect((s.ping, s.loss, s.jitter, s.codec), (42, 5.0, 10, 'opus'));
+    // Silence is not counted as made up sound.
+    expect(s.sound, {'lost': 5, 'made up ms': 10});
     expect((s.videoIn!.width, s.videoIn!.fps), (1280, 30));
     expect('${s.videoIn}', contains('buffer 15.0 ms'));
     const before = VideoStats(width: 1, height: 1, fps: 1, work: {'buffer': (time: 1.4, count: 50)});
@@ -3154,6 +3158,51 @@ void main() {
     c.read(drawingProvider.notifier).openBoard(false);
     await tester.pump(const Duration(seconds: 1));
     expect(c.read(fullscreenStreamProvider), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the own stream: the preview is hidden for me and comes back', (tester) async {
+    debugDesktopOverride = true;
+    addTearDown(() => debugDesktopOverride = null);
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final alone = callOf([member(me, 'A', 10, self: true)]);
+    client.onJoin = (_) =>
+        JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
+    engine.people = [const EngineParticipant(identity: '$me|A', local: true, screenOn: true, watching: true)];
+    final c = container();
+    await tester.runAsync(() => c.read(activeCallProvider.notifier).join('!r'));
+    engine.changesForTest();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          theme: buildThemeData(tokensFor(AppThemeId.dark)),
+          locale: const Locale('en'),
+          supportedLocales: L10n.supportedLocales,
+          localizationsDelegates: const [
+            L10n.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Material(
+            child: Consumer(builder: (_, ref, _) => CallPanel(call: ref.watch(activeCallProvider)!)),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(StreamLayers), findsOneWidget);
+    await tester.tap(find.byTooltip('Hide the preview from me'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(StreamLayers), findsNothing, reason: 'nothing is drawn');
+    expect(find.byTooltip('Hide the preview from me'), findsNothing);
+    expect(c.read(settingsProvider.notifier).valueOf(ownPreviewSetting), isFalse);
+    await tester.tap(find.text('Show'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(StreamLayers), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

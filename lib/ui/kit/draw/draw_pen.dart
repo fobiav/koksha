@@ -8,6 +8,8 @@ import 'draw_model.dart';
 class DrawBrush {
   const DrawBrush({
     this.tool = DrawTool.pen,
+    this._line = DrawTool.pen,
+    this._shape = DrawTool.arrow,
     this.color = 0xFFFF3B5C,
     this.width = 4,
     this.alpha = 1,
@@ -18,6 +20,19 @@ class DrawBrush {
   });
 
   final DrawTool tool;
+
+  /// Tools that share a button of the panel: lines drawn by hand and shapes.
+  static const lines = [DrawTool.pen, DrawTool.marker];
+  static const shapes = [
+    DrawTool.line, DrawTool.arrow, DrawTool.rect, DrawTool.ellipse, DrawTool.curve, DrawTool.poly, //
+  ];
+
+  /// What the shared button gives: the last one of its tools.
+  DrawTool get line => lines.contains(tool) ? tool : _line;
+  DrawTool get shape => shapes.contains(tool) ? tool : _shape;
+  final DrawTool _line;
+  final DrawTool _shape;
+
   final int color;
 
   /// 1…40 in thousandths of the canvas width; the pointer has its own, 1…10.
@@ -56,6 +71,8 @@ class DrawBrush {
     Map<DrawTool, int>? fades,
   }) => DrawBrush(
     tool: tool ?? this.tool,
+    line: line,
+    shape: shape,
     color: color ?? this.color,
     width: width ?? this.width,
     alpha: alpha ?? this.alpha,
@@ -67,6 +84,8 @@ class DrawBrush {
 
   Map<String, Object?> toJson() => {
     'tool': tool.name,
+    'ln': line.name,
+    'sh': shape.name,
     'c': color,
     'w': width,
     'a': alpha,
@@ -82,6 +101,8 @@ class DrawBrush {
     final fades = j['fd'];
     return DrawBrush(
       tool: DrawTool.values.where((t) => t.name == j['tool'] && t != DrawTool.image).firstOrNull ?? d.tool,
+      line: lines.where((t) => t.name == j['ln']).firstOrNull ?? d.line,
+      shape: shapes.where((t) => t.name == j['sh']).firstOrNull ?? d.shape,
       color: (j['c'] as num?)?.toInt() ?? d.color,
       width: ((j['w'] as num?)?.toDouble() ?? d.width).clamp(1, 40),
       alpha: ((j['a'] as num?)?.toDouble() ?? d.alpha).clamp(0.1, 1),

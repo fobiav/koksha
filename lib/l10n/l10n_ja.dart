@@ -3251,6 +3251,24 @@ class L10nJa extends L10n {
   String get screenQualityEconomyNote => '自分や友だちの回線が遅いとき向け。720p、30 fps。';
 
   @override
+  String get settingOwnPreview => '自分の配信を自分に表示';
+
+  @override
+  String get settingOwnPreviewDescription => '視聴者には常に見えます。オフにするとパソコンの負担が減ります。';
+
+  @override
+  String get ownPreviewHide => '自分のプレビューを隠す';
+
+  @override
+  String get ownPreviewHidden => 'プレビューは非表示です';
+
+  @override
+  String get ownPreviewHiddenNote => '視聴者には通常どおり配信が見えます';
+
+  @override
+  String get ownPreviewShow => '表示';
+
+  @override
   String get settingCardDecoding => '配信をグラフィックボードでデコード';
 
   @override
@@ -3466,7 +3484,7 @@ class L10nJa extends L10n {
   String get drawCurveHint => 'マウスで曲げてクリック';
 
   @override
-  String get drawImage => 'コンピューターの画像（または Ctrl+V でクリップボードから）';
+  String get drawImage => 'コンピューターの画像';
 
   @override
   String get drawImageHint => 'ドラッグして画像の場所を決めるか、そのままクリック。Esc でキャンセル';
@@ -3564,10 +3582,10 @@ class L10nJa extends L10n {
   String get drawPatternLines => '罫線';
 
   @override
-  String get drawCollapse => 'パネルをたたむ';
+  String get drawLook => '色と太さ';
 
   @override
-  String get drawExpand => 'ツールを表示';
+  String get drawImagePaste => 'クリップボードの画像';
 
   @override
   String get drawSave => '絵を保存';

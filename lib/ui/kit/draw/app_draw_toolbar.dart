@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,10 +10,12 @@ import '../app_color_picker.dart';
 import '../app_hover.dart';
 import '../app_icon.dart';
 import '../app_icon_button.dart';
+import '../app_menu.dart';
 import '../app_popup.dart';
 import '../app_segmented.dart';
 import '../app_select.dart';
 import '../app_slider.dart';
+import '../app_switch.dart';
 import '../app_text.dart';
 import '../app_text_field.dart';
 import 'draw_model.dart';
@@ -54,43 +56,40 @@ String _nameOf(DrawTool t, L10n l) => switch (t) {
 /// Name of a tool without the explanation that follows it in the tooltip.
 String drawToolName(DrawTool t, L10n l) => _nameOf(t, l).split(RegExp(r'\s*[:：—]')).first;
 
-/// Drawing panel. The first part is the same for any tool: folding, tools, "undo", "clear" and the
-/// buttons of whoever showed it ([trailing]). The second is about the chosen tool: colours, always
-/// in the same place, and its settings after them. Folded, it is one button with the colour.
-class AppDrawToolbar extends StatelessWidget {
+/// Drawing panel: one row for any tool. Tools of one kind share a button, its second press offers the
+/// others; colour, thickness and the rest are under the dot, rare things are under "More".
+///
+/// [onScreen]: in the narrow window above the screen there is no room for anything to open, so the
+/// same things are in a second row.
+class AppDrawToolbar extends StatefulWidget {
   const AppDrawToolbar({
     super.key,
     required this.brush,
     required this.onBrush,
     required this.onUndo,
     required this.onClear,
-    required this.onImage,
-    required this.collapsed,
-    required this.onCollapsed,
+    required this.more,
+    this.onDone,
     this.background,
     this.onBackground,
-    this.trailing = const [],
     this.onScreen = false,
     this.mouse = false,
     this.onMouse,
     this.selected,
-    this.onPaste,
   });
 
   final DrawBrush brush;
   final ValueChanged<DrawBrush> onBrush;
   final VoidCallback onUndo;
   final VoidCallback onClear;
-  final VoidCallback onImage;
-  final bool collapsed;
-  final ValueChanged<bool> onCollapsed;
+
+  /// What is needed rarely: pictures, saving.
+  final List<AppMenuItem<VoidCallback>> more;
+  final VoidCallback? onDone;
 
   /// Board background; `null` when drawing over a stream.
   final DrawBackground? background;
   final ValueChanged<DrawBackground>? onBackground;
-  final List<Widget> trailing;
-
-  /// In the narrow panel above the screen: there is no room for pop-ups.
   final bool onScreen;
 
   /// On the screen: the ordinary mouse is on, no tool is.
@@ -100,157 +99,315 @@ class AppDrawToolbar extends StatelessWidget {
   /// On the screen: properties of the selected drawing.
   final AppDrawObjectControls? selected;
 
-  /// On the screen: a picture from the clipboard, the panel does not hear keys.
-  final VoidCallback? onPaste;
+  @override
+  State<AppDrawToolbar> createState() => _AppDrawToolbarState();
+}
 
-  /// Enough for the settings of any tool, so that choosing one does not change the size of the panel.
-  static const _settingsWidth = 720.0;
+/// What is open: on the screen the second row, elsewhere only the look is kept here, the rest are menus.
+enum _Part { none, look, tools, more }
 
-  void _pick(DrawTool x) {
-    if (onScreen) {
-      // Pressing the chosen tool again returns the ordinary mouse.
-      if (x == brush.tool && !mouse) return onMouse?.call(true);
-      onMouse?.call(false);
-    }
-    onBrush(brush.copyWith(tool: x));
+class _AppDrawToolbarState extends State<AppDrawToolbar> {
+  _Part _part = _Part.none;
+
+  void _show(_Part part) => setState(() => _part = _part == part ? _Part.none : part);
+
+  void _use(DrawTool tool) {
+    setState(() => _part = _Part.none);
+    widget.onMouse?.call(false);
+    widget.onBrush(widget.brush.copyWith(tool: tool));
   }
+
+  void _press(BuildContext button, DrawTool tool, List<DrawTool> kind) {
+    if (widget.mouse || widget.brush.tool != tool) return _use(tool);
+    if (kind.length == 1) return widget.onMouse?.call(true);
+    if (widget.onScreen) return _show(_Part.tools);
+    final l = L10n.of(context);
+    unawaited(
+      _menu(button, [
+        for (final t in kind) AppMenuItem(() => _use(t), drawToolName(t, l), icon: _iconOf(t), selected: t == tool),
+      ]),
+    );
+  }
+
+  Future<void> _menu(BuildContext button, List<AppMenuItem<VoidCallback>> items) async {
+    final box = button.findRenderObject()! as RenderBox;
+    final picked = await showAppMenuAbove(button, box.localToGlobal(Offset.zero) & box.size, items);
+    if (mounted) picked?.call();
+  }
+
+  Widget _tool(DrawTool tool, [List<DrawTool>? kind]) => Builder(
+    builder: (button) => Stack(
+      children: [
+        AppIconButton(
+          icon: _iconOf(tool),
+          tooltip: _nameOf(tool, L10n.of(context)),
+          active: tool == widget.brush.tool && !widget.mouse,
+          onPressed: () => _press(button, tool, kind ?? [tool]),
+        ),
+        if (kind != null) const Positioned(right: 4, bottom: 4, child: IgnorePointer(child: _MoreMark())),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final t = context.tokens;
-    if (collapsed && !onScreen) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          AppIconButton(icon: AppIcons.next, tooltip: l.drawExpand, onPressed: () => onCollapsed(false)),
-          AppIconButton(
-            icon: _iconOf(brush.tool),
-            tooltip: l.drawExpand,
-            active: true,
-            onPressed: () => onCollapsed(false),
-          ),
-          SizedBox(width: t.space.xs),
-          _Swatch(color: brush.color, size: 16),
-        ],
-      );
-    }
-    final tools = Wrap(
+    final brush = widget.brush;
+    final row = Wrap(
       spacing: 4,
       runSpacing: 4,
+      alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (onScreen)
-          AppIconButton(icon: AppIcons.mouse, tooltip: l.penMouse, active: mouse, onPressed: () => onMouse?.call(true))
-        else
-          AppIconButton(icon: AppIcons.prev, tooltip: l.drawCollapse, onPressed: () => onCollapsed(true)),
-        for (final x in DrawTool.values)
-          // A picture is chosen by a button, not drawn.
-          if (x != DrawTool.image)
-            AppIconButton(
-              icon: _iconOf(x),
-              tooltip: _nameOf(x, l),
-              active: x == brush.tool && !mouse,
-              onPressed: () => _pick(x),
-            ),
-        SizedBox(width: t.space.m),
-        if (background case final bg?) _BackgroundButton(value: bg, onChanged: onBackground!),
-        AppIconButton(icon: AppIcons.image, tooltip: l.drawImage, onPressed: onImage),
-        if (onPaste case final paste?) AppIconButton(icon: AppIcons.paste, tooltip: l.fieldPaste, onPressed: paste),
-        AppIconButton(icon: AppIcons.undo, tooltip: l.callDrawUndo, onPressed: onUndo),
-        AppIconButton(icon: AppIcons.delete, tooltip: l.callDrawClear, onPressed: onClear),
-        ...trailing,
+        if (widget.onScreen)
+          AppIconButton(
+            icon: AppIcons.mouse,
+            tooltip: l.penMouse,
+            active: widget.mouse,
+            onPressed: () => widget.onMouse?.call(true),
+          ),
+        _tool(DrawTool.move),
+        _tool(brush.line, DrawBrush.lines),
+        _tool(DrawTool.laser),
+        _tool(brush.shape, DrawBrush.shapes),
+        _tool(DrawTool.text),
+        _tool(DrawTool.eraser),
+        SizedBox(width: t.space.s),
+        _LookButton(brush: brush, open: _part == _Part.look, onPressed: () => _show(_Part.look)),
+        if (widget.background case final bg?) _BackgroundButton(value: bg, onChanged: widget.onBackground!),
+        SizedBox(width: t.space.s),
+        AppIconButton(icon: AppIcons.undo, tooltip: l.callDrawUndo, onPressed: widget.onUndo),
+        AppIconButton(icon: AppIcons.delete, tooltip: l.callDrawClear, onPressed: widget.onClear),
+        Builder(
+          builder: (button) => AppIconButton(
+            icon: AppIcons.more,
+            tooltip: l.chatMore,
+            active: _part == _Part.more,
+            onPressed: () => widget.onScreen ? _show(_Part.more) : unawaited(_menu(button, widget.more)),
+          ),
+        ),
+        if (widget.onDone case final done?)
+          AppButton(label: l.penDone, variant: AppButtonVariant.primary, onPressed: done),
       ],
     );
-    return LayoutBuilder(
-      builder: (context, box) => Wrap(
-        spacing: t.space.m,
-        runSpacing: t.space.xs,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          tools,
-          ConstrainedBox(
-            constraints: BoxConstraints(minWidth: min(_settingsWidth, box.maxWidth), minHeight: t.sizes.row),
-            child: Wrap(
-              spacing: t.space.s,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: mouse ? const [] : _settings(l),
-            ),
-          ),
-        ],
+    if (widget.onScreen) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: t.space.xs,
+        children: [row, _second(l, t)],
+      );
+    }
+    return Center(
+      heightFactor: 1,
+      child: AppPopup(
+        open: _part == _Part.look,
+        width: 320,
+        height: null,
+        onClose: () => setState(() => _part = _Part.none),
+        popup: (_) => SingleChildScrollView(
+          child: _Look(brush: brush, onBrush: widget.onBrush),
+        ),
+        child: Material(
+          color: t.colors.surface,
+          elevation: t.lift,
+          borderRadius: BorderRadius.circular(t.radii.l),
+          child: Padding(padding: EdgeInsets.all(t.space.xs), child: row),
+        ),
       ),
     );
   }
 
-  List<Widget> _settings(L10n l) {
-    final tool = brush.tool;
-    final laser = tool == DrawTool.laser;
-    final width = laser ? brush.laserWidth : brush.width;
-    return [
-      if (tool == DrawTool.move) ?selected,
-      if (tool != DrawTool.move && tool != DrawTool.eraser)
-        _Colors(
-          color: brush.color,
-          onColor: (c) => onBrush(brush.copyWith(color: c)),
-          custom: !onScreen,
-        ),
-      if (tool == DrawTool.text)
-        _TextControls(
-          style: brush.text,
-          color: brush.color,
-          onStyle: (s) => onBrush(brush.copyWith(text: s)),
-          popups: !onScreen,
-        )
-      else if (tool != DrawTool.move) ...[
-        _Slider(
-          label: l.drawWidth,
-          value: width,
-          min: 1,
-          max: laser ? 10 : 40,
-          text: '${width.round()}',
-          onChanged: (v) {
-            final w = v.roundToDouble();
-            onBrush(laser ? brush.copyWith(laserWidth: w) : brush.copyWith(width: w));
-          },
-        ),
-        if (laser)
-          _Slider(
-            label: l.drawTail,
-            value: brush.tail / 100,
-            min: 2,
-            max: 30,
-            text: l.drawTailSeconds((brush.tail / 1000).toStringAsFixed(1).replaceAll('.', l.decimalPoint)),
-            onChanged: (v) => onBrush(brush.copyWith(tail: v.round() * 100)),
-          )
-        else if (tool != DrawTool.eraser)
-          _Slider(
-            label: l.drawAlpha,
-            value: brush.alpha * 100,
-            min: 10,
-            max: 100,
-            text: '${(brush.alpha * 100).round()}%',
-            onChanged: (v) => onBrush(brush.copyWith(alpha: v.round() / 100)),
-          ),
-      ],
-      if (DrawBrush.canFade(tool)) ...[
-        AppIconButton(
-          icon: AppIcons.vanish,
-          tooltip: l.drawFade,
-          active: brush.fade > 0,
-          onPressed: () => onBrush(brush.withFade(brush.fade > 0 ? 0 : DrawBrush.fadeDefault)),
-        ),
-        if (brush.fade > 0)
-          _Slider(
-            value: brush.fade.toDouble(),
-            min: 1,
-            max: DrawBrush.fadeMax.toDouble(),
-            text: l.drawTailSeconds('${brush.fade}'),
-            onChanged: (v) => onBrush(brush.withFade(v.round())),
-          ),
-      ],
-    ];
+  Widget _second(L10n l, AppTokens t) {
+    final brush = widget.brush;
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: t.sizes.row),
+      child: Wrap(
+        spacing: t.space.s,
+        runSpacing: t.space.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (_part == _Part.more)
+            for (final i in widget.more) AppButton(label: i.label, icon: i.icon, onPressed: i.value)
+          else if (widget.mouse)
+            const SizedBox.shrink()
+          else if (_part == _Part.tools)
+            for (final x in brush.tool == brush.line ? DrawBrush.lines : DrawBrush.shapes)
+              AppButton(
+                label: drawToolName(x, l),
+                icon: _iconOf(x),
+                variant: x == brush.tool ? AppButtonVariant.primary : AppButtonVariant.secondary,
+                onPressed: () => _use(x),
+              )
+          else if (brush.tool == DrawTool.move)
+            ?widget.selected
+          else
+            ..._look(l, brush, widget.onBrush),
+        ],
+      ),
+    );
   }
+}
+
+/// A button with more under it: a corner in its corner.
+class _MoreMark extends StatelessWidget {
+  const _MoreMark();
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size.square(4), painter: _CornerPainter(context.tokens.colors.textMuted));
+}
+
+class _CornerPainter extends CustomPainter {
+  const _CornerPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()
+      ..moveTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close(),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_CornerPainter old) => old.color != color;
+}
+
+/// The colour and, by the size of the dot, the thickness of the next drawing.
+class _LookButton extends StatelessWidget {
+  const _LookButton({required this.brush, required this.open, required this.onPressed});
+
+  final DrawBrush brush;
+  final bool open;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Semantics(
+      button: true,
+      label: L10n.of(context).drawLook,
+      child: AppHover(
+        borderRadius: BorderRadius.circular(t.radii.m),
+        tooltip: L10n.of(context).drawLook,
+        onTap: onPressed,
+        child: Container(
+          width: t.sizes.row,
+          height: t.sizes.row,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: open ? t.colors.surfaceRaised : null,
+            borderRadius: BorderRadius.circular(t.radii.m),
+          ),
+          child: _Swatch(color: brush.color, size: _dot(brush)),
+        ),
+      ),
+    );
+  }
+
+  static double _dot(DrawBrush b) => b.tool == DrawTool.laser ? 8 + b.laserWidth : 8 + b.width * 0.35;
+}
+
+/// Everything about the look of the next drawing, one thing under another.
+class _Look extends StatelessWidget {
+  const _Look({required this.brush, required this.onBrush});
+
+  final DrawBrush brush;
+  final ValueChanged<DrawBrush> onBrush;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: context.tokens.space.m,
+    children: _look(L10n.of(context), brush, onBrush, tall: true),
+  );
+}
+
+/// Settings of the chosen tool; [tall]: in a column, where there is also room for lists.
+List<Widget> _look(L10n l, DrawBrush brush, ValueChanged<DrawBrush> onBrush, {bool tall = false}) {
+  final tool = brush.tool;
+  final laser = tool == DrawTool.laser;
+  final width = laser ? brush.laserWidth : brush.width;
+  final fade = brush.fade;
+  Widget seconds() => _Slider(
+    wide: tall,
+    value: fade.toDouble(),
+    min: 1,
+    max: DrawBrush.fadeMax.toDouble(),
+    text: l.drawTailSeconds('$fade'),
+    onChanged: (v) => onBrush(brush.withFade(v.round())),
+  );
+  void toggleFade() => onBrush(brush.withFade(fade > 0 ? 0 : DrawBrush.fadeDefault));
+  return [
+    if (tool != DrawTool.eraser)
+      _Colors(
+        color: brush.color,
+        onColor: (c) => onBrush(brush.copyWith(color: c)),
+        custom: tall,
+      ),
+    if (tool == DrawTool.text)
+      _TextControls(
+        style: brush.text,
+        color: brush.color,
+        onStyle: (s) => onBrush(brush.copyWith(text: s)),
+        popups: tall,
+      )
+    else ...[
+      _Slider(
+        label: l.drawWidth,
+        wide: tall,
+        value: width,
+        min: 1,
+        max: laser ? 10 : 40,
+        text: '${width.round()}',
+        onChanged: (v) {
+          final w = v.roundToDouble();
+          onBrush(laser ? brush.copyWith(laserWidth: w) : brush.copyWith(width: w));
+        },
+      ),
+      if (laser)
+        _Slider(
+          label: l.drawTail,
+          wide: tall,
+          value: brush.tail / 100,
+          min: 2,
+          max: 30,
+          text: l.drawTailSeconds((brush.tail / 1000).toStringAsFixed(1).replaceAll('.', l.decimalPoint)),
+          onChanged: (v) => onBrush(brush.copyWith(tail: v.round() * 100)),
+        )
+      else if (tool != DrawTool.eraser)
+        _Slider(
+          label: l.drawAlpha,
+          wide: tall,
+          value: brush.alpha * 100,
+          min: 10,
+          max: 100,
+          text: '${(brush.alpha * 100).round()}%',
+          onChanged: (v) => onBrush(brush.copyWith(alpha: v.round() / 100)),
+        ),
+    ],
+    if (DrawBrush.canFade(tool)) ...[
+      if (tall)
+        Row(
+          children: [
+            Expanded(child: AppText(l.drawFade)),
+            Semantics(
+              label: l.drawFade,
+              child: AppSwitch(value: fade > 0, onChanged: (_) => toggleFade()),
+            ),
+          ],
+        )
+      else
+        AppIconButton(icon: AppIcons.vanish, tooltip: l.drawFade, active: fade > 0, onPressed: toggleFade),
+      if (fade > 0) seconds(),
+    ],
+  ];
 }
 
 /// A colour circle; without `color`, a rainbow ("custom colour").
@@ -308,7 +465,7 @@ class _ColorsState extends State<_Colors> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final custom = !drawPalette.contains(widget.color);
-    return Wrap(
+    final row = Wrap(
       spacing: 4,
       runSpacing: 4,
       children: [
@@ -320,57 +477,29 @@ class _ColorsState extends State<_Colors> {
             onTap: () => widget.onColor(c),
           ),
         if (widget.custom)
-          _ColorPopup(
-            open: _open,
-            value: widget.color,
-            onChanged: widget.onColor,
-            onClose: () => setState(() => _open = false),
-            child: _Swatch(
-              color: custom ? widget.color : null,
-              selected: custom,
-              tooltip: l.drawColorCustom,
-              onTap: () => setState(() => _open = !_open),
-            ),
+          _Swatch(
+            color: custom ? widget.color : null,
+            selected: custom,
+            tooltip: l.drawColorCustom,
+            onTap: () => setState(() => _open = !_open),
           ),
       ],
     );
-  }
-}
-
-class _ColorPopup extends StatelessWidget {
-  const _ColorPopup({
-    required this.open,
-    required this.value,
-    required this.onChanged,
-    required this.onClose,
-    required this.child,
-  });
-
-  final bool open;
-  final int value;
-  final ValueChanged<int> onChanged;
-  final VoidCallback onClose;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L10n.of(context);
-    return AppPopup(
-      open: open,
-      below: true,
-      width: 320,
-      height: 330,
-      onClose: onClose,
-      popup: (_) => SingleChildScrollView(
-        child: AppColorPicker(
-          value: Color(value),
-          onChanged: (c) => onChanged(c.toARGB32()),
+    if (!_open) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.tokens.space.m,
+      children: [
+        row,
+        AppColorPicker(
+          value: Color(widget.color),
+          onChanged: (c) => widget.onColor(c.toARGB32()),
           hueLabel: l.colorHue,
           saturationLabel: l.colorSaturation,
           brightnessLabel: l.colorBrightness,
         ),
-      ),
-      child: child,
+      ],
     );
   }
 }
@@ -378,6 +507,7 @@ class _ColorPopup extends StatelessWidget {
 class _Slider extends StatelessWidget {
   const _Slider({
     this.label,
+    this.wide = false,
     required this.value,
     required this.min,
     required this.max,
@@ -386,6 +516,9 @@ class _Slider extends StatelessWidget {
   });
 
   final String? label;
+
+  /// As wide as the place, the labels one under another.
+  final bool wide;
   final double value;
   final double min;
   final double max;
@@ -393,20 +526,29 @@ class _Slider extends StatelessWidget {
   final ValueChanged<double> onChanged;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (label case final label?) ...[Flexible(child: AppText.caption(label, maxLines: 1)), const SizedBox(width: 8)],
-      SizedBox(
-        width: 150,
-        child: AppSliderLine(
-          slider: AppSlider(value: value, min: min, max: max, onChanged: onChanged),
-          text: text,
-          textWidth: 36,
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final line = AppSliderLine(
+      slider: AppSlider(value: value, min: min, max: max, onChanged: onChanged),
+      text: text,
+      textWidth: 40,
+    );
+    final name = label == null ? null : AppText.caption(label!, maxLines: 1);
+    if (wide) {
+      return Row(
+        children: [
+          if (name != null) ...[SizedBox(width: 112, child: name), const SizedBox(width: 8)],
+          Expanded(child: line),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (name != null) ...[Flexible(child: name), const SizedBox(width: 8)],
+        SizedBox(width: 150, child: line),
+      ],
+    );
+  }
 }
 
 /// Plate under the text.
@@ -517,7 +659,6 @@ class _BackgroundButtonState extends State<_BackgroundButton> {
     void color(int c) => widget.onChanged(DrawBackground(color: c, pattern: bg.pattern));
     return AppPopup(
       open: _open,
-      below: true,
       width: 340,
       height: 420,
       onClose: () => setState(() => _open = false),

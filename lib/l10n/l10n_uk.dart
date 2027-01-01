@@ -3324,6 +3324,25 @@ class L10nUk extends L10n {
       'Повільний інтернет у вас або в друзів. 720p, 30 кадрів.';
 
   @override
+  String get settingOwnPreview => 'Показувати мені мою трансляцію';
+
+  @override
+  String get settingOwnPreviewDescription =>
+      'Глядачі бачать її в будь-якому разі. Без неї комп’ютер менше навантажений.';
+
+  @override
+  String get ownPreviewHide => 'Сховати перегляд у мене';
+
+  @override
+  String get ownPreviewHidden => 'Перегляд сховано';
+
+  @override
+  String get ownPreviewHiddenNote => 'Глядачі бачать трансляцію як завжди';
+
+  @override
+  String get ownPreviewShow => 'Показати';
+
+  @override
   String get settingCardDecoding => 'Декодувати трансляції на відеокарті';
 
   @override
@@ -3547,7 +3566,7 @@ class L10nUk extends L10n {
   String get drawCurveHint => 'Зігніть мишею та клацніть';
 
   @override
-  String get drawImage => 'Картинка з комп\'ютера (або Ctrl+V з буфера)';
+  String get drawImage => 'Картинка з комп\'ютера';
 
   @override
   String get drawImageHint =>
@@ -3646,10 +3665,10 @@ class L10nUk extends L10n {
   String get drawPatternLines => 'Лінії';
 
   @override
-  String get drawCollapse => 'Згорнути панель';
+  String get drawLook => 'Колір і товщина';
 
   @override
-  String get drawExpand => 'Показати інструменти';
+  String get drawImagePaste => 'Зображення з буфера обміну';
 
   @override
   String get drawSave => 'Зберегти малюнок';

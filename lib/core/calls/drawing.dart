@@ -87,7 +87,6 @@ class DrawingState {
     this.boardClosed = false,
     this.drawingOn,
     this.brush = const DrawBrush(),
-    this.collapsed = false,
     this.myPerm = const DrawPerm(),
     this.perms = const {},
     this.placing,
@@ -111,9 +110,6 @@ class DrawingState {
   final String? drawingOn;
   final DrawBrush brush;
 
-  /// The toolbar is collapsed.
-  final bool collapsed;
-
   /// Who may draw on my screen and what others allowed on theirs.
   final DrawPerm myPerm;
   final Map<String, DrawPerm> perms;
@@ -125,7 +121,6 @@ class DrawingState {
     bool? boardClosed,
     String? Function()? drawingOn,
     DrawBrush? brush,
-    bool? collapsed,
     DrawPerm? myPerm,
     Map<String, DrawPerm>? perms,
     DrawImageDraft? Function()? placing,
@@ -135,7 +130,6 @@ class DrawingState {
     boardClosed: boardClosed ?? this.boardClosed,
     drawingOn: drawingOn != null ? drawingOn() : this.drawingOn,
     brush: brush ?? this.brush,
-    collapsed: collapsed ?? this.collapsed,
     myPerm: myPerm ?? this.myPerm,
     perms: perms ?? this.perms,
     placing: placing != null ? placing() : this.placing,
@@ -237,7 +231,7 @@ class DrawingController extends Notifier<DrawingState> {
       _greeted = false;
       _boards.keys.toList().forEach(_drop);
       _pending.clear();
-      state = DrawingState(brush: state.brush, myPerm: state.myPerm, collapsed: state.collapsed);
+      state = DrawingState(brush: state.brush, myPerm: state.myPerm);
       return;
     }
     if (!_greeted && next.phase == CallPhase.live) {
@@ -296,7 +290,6 @@ class DrawingController extends Notifier<DrawingState> {
   }
 
   void setTool(DrawTool t) => setBrush(state.brush.copyWith(tool: t));
-  void setCollapsed(bool v) => state = state.copyWith(collapsed: v);
 
   /// Whether the sharer allows me to draw (the common board is open to
   /// everyone).

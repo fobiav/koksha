@@ -10,6 +10,7 @@ import '../../../core/errors.dart';
 import '../../../core/messaging/avatars.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/platform.dart';
+import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../core/windows/windows.dart';
 import '../../../l10n/l10n.dart';
@@ -228,6 +229,9 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         if (m.muted) m.user,
     };
     final mini = ref.read(miniCallProvider.notifier);
+    final settings = ref.read(settingsProvider.notifier);
+    ref.watch(settingsProvider.select((all) => all[ownPreviewSetting.key]));
+    final preview = settings.valueOf(ownPreviewSetting);
     bool canPopOut(_Tile x) => _canPopOut(ref, x);
     void popOut(_Tile x) => _popOut(ref, l, call, x);
 
@@ -404,6 +408,9 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       final unwatched = x.screen && !p.watching;
       // Stream sound without the picture: an equalizer at the person's avatar.
       final ring = !x.screen && (p.local ? p.soundOnly : p.listening);
+      // Nothing is drawn of the own stream while I do not look at it; drawing on it needs it.
+      final mine = x.screen && p.local && isDesktop;
+      final hidden = mine && !preview && !(drawingHere && focus?.key == x.key);
       final soundTile = !x.screen && (p.soundOnly || p.listening);
       return AppVideoTile(
         name: x.screen ? l.callScreenOf(name) : name,
@@ -413,7 +420,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         edge: edge,
         top: top,
         // The own screen on a phone would show itself in itself.
-        video: unwatched || (x.screen && p.local && isAndroid)
+        video: unwatched || hidden || (x.screen && p.local && isAndroid)
             ? null
             : x.screen
             ? Stack(
@@ -471,6 +478,13 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                   watchStream(context, ref, p.identity, ScreenWatch.full);
                 },
               )
+            : hidden && !small
+            ? AppTileMessage(
+                icon: AppIcons.hideOnline,
+                title: l.ownPreviewHidden,
+                text: l.ownPreviewHiddenNote,
+                action: AppButton(label: l.ownPreviewShow, onPressed: () => settings.set(ownPreviewSetting, true)),
+              )
             : null,
         viewers: x.screen ? _viewers(context, ref, l, call, p.identity) : null,
         onTap: choose(x),
@@ -497,6 +511,12 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                         watchStream(context, ref, p.identity, p.listening ? ScreenWatch.off : ScreenWatch.sound),
                   ),
                 ],
+                if (mine && !hidden)
+                  AppTileTool(
+                    icon: AppIcons.hideOnline,
+                    tooltip: l.ownPreviewHide,
+                    onPressed: () => settings.set(ownPreviewSetting, false),
+                  ),
                 if (video(x)) ...tools(x, name),
               ],
         // Over a controlled screen the right button is for the other computer.
@@ -575,9 +595,12 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
               ),
             ],
           ),
-        if (drawingHere) CallDrawToolbar(board: drawTarget),
       ],
-      above: isAndroid && call.cameraOn ? const PhoneCameraBar() : null,
+      above: drawingHere
+          ? CallDrawToolbar(board: drawTarget)
+          : isAndroid && call.cameraOn
+          ? const PhoneCameraBar()
+          : null,
       buttons: [
         CallMicButton(call: call),
         AppRoundButton(
@@ -669,6 +692,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       if (!p.local) ...volumeItems(ref, l, p.user),
       for (final t in tools)
         if (t.onPressed != null) AppMenuItem(t, t.tooltip, icon: t.icon),
+      if (x.screen && p.local) AppMenuItem(_TileAction.perm, l.drawPerm, icon: AppIcons.group),
       if (!x.screen && canMute)
         AppMenuItem(
           _TileAction.mute,
@@ -694,6 +718,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         t.onPressed?.call();
       case _TileAction.person:
         await showPersonCard(context, ref, p.user);
+      case _TileAction.perm:
+        await showDrawPermDialog(context);
       case _TileAction.window:
         _popOut(ref, l, call, x);
       case _TileAction.mini:
@@ -751,7 +777,7 @@ AppTileViewers? _viewers(BuildContext context, WidgetRef ref, L10n l, ActiveCall
   );
 }
 
-enum _TileAction { person, listen, watch, window, mini, mute, unwatch }
+enum _TileAction { person, perm, listen, watch, window, mini, mute, unwatch }
 
 /// The call goes on without me: who is in it and "Join".
 class CallJoinView extends ConsumerWidget {

@@ -52,7 +52,7 @@ class AppStage extends StatelessWidget {
   /// The title is in use (search): it does not hide.
   final bool titleStays;
 
-  /// Rows above the tiles: requests, drawing tools. They never hide.
+  /// Rows above the tiles: requests. They never hide.
   final List<Widget> header;
 
   /// Short marks in the corner: "Recording". They never hide.
@@ -64,7 +64,7 @@ class AppStage extends StatelessWidget {
   /// ([AppStageGrid.corner]).
   final AppStageCorner? corner;
 
-  /// A row over the buttons, hides with them.
+  /// A row over the buttons (drawing tools, the lenses of a phone), hides with them.
   final Widget? above;
 
   /// With [over]: how much the strip of small tiles takes below the buttons.

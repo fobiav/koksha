@@ -15,6 +15,7 @@ use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows::core::{s, w};
 
 use super::helper::{Memory, Told};
+use super::small::small;
 use super::{Preview, Ready, Want};
 use crate::plugin::{self, Ref, method};
 use crate::trials::PortableString;
@@ -233,34 +234,7 @@ fn show(shared: &Shared, from: &Ready) {
     if when.elapsed() > LOOKED || asked.picture.is_some() {
         return;
     }
-    let step = from.width.div_ceil(width.max(1) as usize).max(1);
-    let (w, h) = (from.width / step, from.height / step);
-    let (light, colours) = from.bytes.split_at(from.row * from.height);
-    let mut rgba = Vec::with_capacity(w * h * 4);
-    for y in 0..h {
-        for x in 0..w {
-            let (x, y) = (x * step, y * step);
-            let c = y / 2 * from.row + x / 2;
-            let sum: u32 = (y..y + step)
-                .flat_map(|y| &light[y * from.row + x..][..step])
-                .map(|&v| u32::from(v))
-                .sum();
-            let l = 1.164 * (sum as f32 / (step * step) as f32 - 16.0);
-            let u = f32::from(colours[c]) - 128.0;
-            let v = f32::from(colours[c + from.width / 2]) - 128.0;
-            rgba.extend([
-                (l + 1.596 * v) as u8,
-                (l - 0.392 * u - 0.813 * v) as u8,
-                (l + 2.017 * u) as u8,
-                255,
-            ]);
-        }
-    }
-    asked.picture = Some(Preview {
-        width: w as u32,
-        height: h as u32,
-        rgba,
-    });
+    asked.picture = Some(small(from, width));
 }
 
 // --- WebRTC ---

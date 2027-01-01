@@ -47,7 +47,7 @@ final class StreamWindowTarget extends WindowTarget {
 }
 
 /// Size of the drawing panel: all tools fit in it.
-const penPanelSize = Size(900, 140);
+const penPanelSize = Size(900, 136);
 
 /// The panel of remote control: a question with its explanation has to fit.
 const controlPanelSize = Size(760, 148);

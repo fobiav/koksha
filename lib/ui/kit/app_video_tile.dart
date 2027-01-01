@@ -7,6 +7,7 @@ import 'app_icon.dart';
 import 'app_idle.dart';
 import 'app_menu_area.dart';
 import 'app_quality_bars.dart';
+import 'app_text.dart';
 import 'middle.dart';
 
 /// A button on a call tile (seen on hover).
@@ -124,6 +125,39 @@ class AppVideoTile extends StatefulWidget {
 
   @override
   State<AppVideoTile> createState() => _AppVideoTileState();
+}
+
+/// Why a tile has no picture, and what to do about it ([AppVideoTile.action]).
+class AppTileMessage extends StatelessWidget {
+  const AppTileMessage({super.key, required this.icon, required this.title, required this.text, required this.action});
+
+  final IconData icon;
+  final String title;
+  final String text;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    // A low tile: smaller, but whole.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Padding(
+        padding: EdgeInsets.all(t.space.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: t.space.s,
+          children: [
+            AppIcon(icon, tone: AppIconTone.muted, size: 24),
+            AppText(title, style: AppTextStyle.bodyStrong),
+            AppText.muted(text, align: TextAlign.center),
+            SizedBox(height: t.space.xs),
+            action,
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Names and buttons lie over a picture of any colour.

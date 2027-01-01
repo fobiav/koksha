@@ -3339,6 +3339,25 @@ class L10nDe extends L10n {
       'Langsames Internet bei dir oder deinen Freunden. 720p, 30 fps.';
 
   @override
+  String get settingOwnPreview => 'Meinen Stream auch mir zeigen';
+
+  @override
+  String get settingOwnPreviewDescription =>
+      'Zuschauer sehen ihn in jedem Fall. Ausgeschaltet arbeitet der Computer weniger.';
+
+  @override
+  String get ownPreviewHide => 'Vorschau bei mir ausblenden';
+
+  @override
+  String get ownPreviewHidden => 'Vorschau ausgeblendet';
+
+  @override
+  String get ownPreviewHiddenNote => 'Zuschauer sehen den Stream wie gewohnt';
+
+  @override
+  String get ownPreviewShow => 'Anzeigen';
+
+  @override
   String get settingCardDecoding => 'Streams auf der Grafikkarte dekodieren';
 
   @override
@@ -3569,8 +3588,7 @@ class L10nDe extends L10n {
   String get drawCurveHint => 'Mit der Maus biegen und klicken';
 
   @override
-  String get drawImage =>
-      'Bild vom Computer (oder Strg+V aus der Zwischenablage)';
+  String get drawImage => 'Bild vom Computer';
 
   @override
   String get drawImageHint =>
@@ -3670,10 +3688,10 @@ class L10nDe extends L10n {
   String get drawPatternLines => 'Linien';
 
   @override
-  String get drawCollapse => 'Leiste einklappen';
+  String get drawLook => 'Farbe und Stärke';
 
   @override
-  String get drawExpand => 'Werkzeuge anzeigen';
+  String get drawImagePaste => 'Bild aus der Zwischenablage';
 
   @override
   String get drawSave => 'Zeichnung speichern';
