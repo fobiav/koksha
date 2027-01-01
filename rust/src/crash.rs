@@ -50,6 +50,8 @@ mod windows_only {
     };
     use windows::core::PCWSTR;
 
+    use crate::update::local_time;
+
     /// Let the system go on with the crash as usual.
     const CONTINUE_SEARCH: i32 = 0;
 
@@ -92,7 +94,7 @@ mod windows_only {
         }
         // SAFETY: the system passes a valid record.
         let record = unsafe { info.as_ref().and_then(|i| i.ExceptionRecord.as_ref()) };
-        let mut text = String::from("Crash: ");
+        let mut text = format!("{}  Crash: ", local_time());
         if let Some(r) = record {
             let _ = write!(
                 text,
@@ -162,7 +164,7 @@ mod windows_only {
         let mut frames = [std::ptr::null_mut(); 40];
         let count = stack_of(thread, &mut frames);
         log(
-            String::from("Closing hangs, the app is ended"),
+            format!("{}  Closing hangs, the app is ended", local_time()),
             &frames[..count],
         );
     }

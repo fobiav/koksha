@@ -2,12 +2,30 @@
 
 use flutter_rust_bridge::frb;
 
+use crate::frb_generated::StreamSink;
+
 /// Called by the bridge once at app startup.
 #[frb(init)]
 pub fn init_app() {
     crate::crash::watch();
     flutter_rust_bridge::setup_default_user_utils();
     crate::trials::set();
+}
+
+/// A line of the core for the journal: the part of the app and what has happened.
+pub struct JournalLine {
+    pub topic: String,
+    pub text: String,
+}
+
+/// Everything the core has to say to the journal, from the start of the app.
+pub fn journal_lines(sink: StreamSink<JournalLine>) {
+    crate::journal::listen(move |line| {
+        let _ = sink.add(JournalLine {
+            topic: line.topic.to_owned(),
+            text: line.text,
+        });
+    });
 }
 
 /// How much memory the app takes and how much is left, for the journal; empty: unknown here.

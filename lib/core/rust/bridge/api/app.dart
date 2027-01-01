@@ -7,6 +7,10 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// Everything the core has to say to the journal, from the start of the app.
+Stream<JournalLine> journalLines() =>
+    RustLib.instance.api.crateApiAppJournalLines();
+
 /// How much memory the app takes and how much is left, for the journal; empty: unknown here.
 String memoryState() => RustLib.instance.api.crateApiAppMemoryState();
 
@@ -66,3 +70,22 @@ void windowTitleArea({
   key: key,
   area: area,
 );
+
+/// A line of the core for the journal: the part of the app and what has happened.
+class JournalLine {
+  final String topic;
+  final String text;
+
+  const JournalLine({required this.topic, required this.text});
+
+  @override
+  int get hashCode => topic.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JournalLine &&
+          runtimeType == other.runtimeType &&
+          topic == other.topic &&
+          text == other.text;
+}

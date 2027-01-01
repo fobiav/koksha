@@ -10,6 +10,7 @@ import 'app/system_services.dart';
 import 'core/desktop/desktop.dart';
 import 'core/log.dart';
 import 'core/platform.dart';
+import 'core/rust/bridge/api/app.dart' show journalLines;
 import 'core/rust/bridge/api/update.dart' show appVersion;
 import 'core/rust/bridge/frb_generated.dart';
 import 'core/settings/settings_file.dart';
@@ -29,6 +30,7 @@ Future<void> main(List<String> args) async {
     appLog.error('Start, the core', e, s);
     return runApp(StartFailedApp(error: e));
   }
+  journalLines().listen((line) => appLog.add(line.topic, line.text));
   appLog.add('Start', 'version ${appVersion()}');
   final settings = ThrottledSettingsBackend(await FileSettingsBackend.open());
   // With the --hidden switch (autostart) the window is not shown: on Windows
@@ -36,6 +38,7 @@ Future<void> main(List<String> args) async {
   // here.
   runApp(
     ProviderScope(
+      observers: const [JournalObserver()],
       overrides: [settingsBackendProvider.overrideWithValue(settings)],
       child: SystemServices(hidden: args.contains(hiddenArg), child: const KokshaApp()),
     ),

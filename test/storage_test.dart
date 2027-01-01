@@ -129,22 +129,96 @@ void main() {
     expect(find.text('hello'), findsNothing);
   });
 
-  test('log: records made before opening are not lost, a large one starts again', () async {
-    final dir = await Directory.systemTemp.createTemp('koksha-log');
-    addTearDown(() => dir.delete(recursive: true));
-    final log = AppLog()..add('Starting', 'one');
-    await log.open(dir.path);
-    log.add('Call', 'two');
-    await log.flush();
-    final text = await log.file!.readAsString();
-    expect(text, allOf(contains('Starting: one'), contains('Call: two')));
+  group('journal', () {
+    late Directory dir;
+    setUp(() async => dir = await Directory.systemTemp.createTemp('koksha-log'));
+    tearDown(() => dir.delete(recursive: true));
 
-    await log.file!.writeAsString('x' * (AppLog.maxBytes + 1));
-    final again = AppLog();
-    await again.open(dir.path);
-    again.add('Starting', 'again');
-    await again.flush();
-    expect((await again.file!.readAsString()).length, lessThan(100));
-    expect(File('${again.file!.path}.old').existsSync(), isTrue);
+    test('entries made before opening are not lost, a full file gives way to a new one', () async {
+      final log = AppLog(maxBytes: 300)..add('Starting', 'one');
+      await log.open(dir.path);
+      log.add('Call', 'two');
+      await log.flush();
+      expect(await log.file!.readAsString(), allOf(contains('Starting: one'), contains('Call: two')));
+
+      // Without a restart, and there are never more than two files.
+      for (var i = 0; i < 40; i++) {
+        log.add('Call', 'line $i');
+      }
+      await log.flush();
+      expect(await dir.list().length, 2);
+      expect(await log.file!.length(), lessThan(450));
+      expect(await log.recent(const Duration(minutes: 1)), contains('line 39'));
+    });
+
+    test('a file of a version that did not hide addresses is deleted', () async {
+      final old = File('${dir.path}/koksha.log')..writeAsStringSync('Connection: anna@example.org\n');
+      File('${old.path}.old').writeAsStringSync('the same\n');
+      final log = AppLog();
+      await log.open(dir.path);
+      log.add('Start', 'now');
+      await log.flush();
+      expect(old.readAsStringSync(), allOf(contains('Start: now'), isNot(contains('example'))));
+      expect(File('${old.path}.old').existsSync(), isFalse);
+
+      // The next start goes on with the same file.
+      final next = AppLog();
+      await next.open(dir.path);
+      next.add('Start', 'again');
+      await next.flush();
+      expect(old.readAsStringSync(), allOf(contains('Start: now'), contains('Start: again')));
+    });
+
+    test('only the asked time is given, with the lines that go on an entry', () async {
+      var now = DateTime(2027, 1, 1, 12);
+      final log = AppLog(now: () => now);
+      await log.open(dir.path);
+      log.add('Call', 'long ago\n  its details');
+      now = now.add(const Duration(minutes: 20));
+      log.add('Call', 'lately\n  its stack');
+      final text = await log.recent(const Duration(minutes: 5));
+      expect(
+        text,
+        allOf(contains('lately'), contains('its stack'), isNot(contains('ago')), isNot(contains('details'))),
+      );
+      expect(await log.recent(const Duration(hours: 1)), contains('long ago'));
+    });
+
+    test('the same entry many times takes two lines', () async {
+      final log = AppLog();
+      await log.open(dir.path);
+      for (var i = 0; i < 500; i++) {
+        log.add('Screen', 'too wide');
+      }
+      log.add('Call', 'next');
+      await log.flush();
+      final text = await log.file!.readAsString();
+      expect('too wide'.allMatches(text).length, 1);
+      expect(text, contains('the same 499 more times'));
+    });
+  });
+
+  test('the journal hides addresses and keeps what explains an error', () {
+    const hidden = {
+      'joined by anna@example.org': 'joined by *',
+      'room !r1f@chat.example.org:8443 left': 'room * left',
+      'https://chat.example.org/api/v0/rooms?x=1: timed out': 'https://* timed out',
+      'wss://10.0.0.7:3000/ws': 'wss://*',
+      'from 192.168.1.20:50012 to [2001:db8::1f]:443': 'from * to [*]:443',
+      'no answer of chat.example.org:443': 'no answer of *',
+      'сервер пример.рф молчит': 'сервер * молчит',
+      r'C:\Users\Анна Петрова\AppData\x.log': r'C:\Users\*\AppData\x.log',
+      '/home/anna/koksha.log': '/home/*/koksha.log',
+    };
+    hidden.forEach((text, safe) => expect(hidePrivate(text), safe));
+    for (final text in [
+      'version 0.1.32, Windows 10.0.26300',
+      'koksha_core.dll+0x1234',
+      '#1  _AppState.build (package:koksha/app/app.dart:12:3)',
+      'ready in 120 ms at 12:30:15, 1920×1080, 59.9 fps',
+      'api/v0/rooms/*/send/* failed in 10000 ms',
+    ]) {
+      expect(hidePrivate(text), text);
+    }
   });
 }

@@ -846,6 +846,9 @@ impl Client {
         let result = self
             .send_encrypted(&p.room_id, &p.txn_id, event_type::MESSAGE, &p.body)
             .await;
+        if let Err(e) = &result {
+            crate::journal::add("Message", format!("not sent: {e}"));
+        }
         let s = &self.inner.store;
         let done = match result {
             Ok(event_id) => {
