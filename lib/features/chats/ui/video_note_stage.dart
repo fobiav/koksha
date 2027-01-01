@@ -9,6 +9,7 @@ import '../../../core/calls/calls.dart';
 import '../../../core/log.dart';
 import '../../../core/media/sound_focus.dart';
 import '../../../core/media/video.dart';
+import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
@@ -139,6 +140,11 @@ class _VideoNoteStageState extends ConsumerState<VideoNoteStage> {
     await video.toggle();
   }
 
+  Future<void> _flip() async {
+    await _camera.flip();
+    if (mounted) setState(() {});
+  }
+
   void _again() => setState(() {
     _forget();
     _step = _Step.ready;
@@ -178,6 +184,7 @@ class _VideoNoteStageState extends ConsumerState<VideoNoteStage> {
                   else
                     CameraFeed(
                       preview: _camera,
+                      cover: true,
                       builder: (_, picture, {required failed}) => _record(picture, side, l, failed: failed),
                     ),
                   const SizedBox(height: 24),
@@ -207,11 +214,7 @@ class _VideoNoteStageState extends ConsumerState<VideoNoteStage> {
               padding: const EdgeInsets.all(24),
               child: Center(child: AppLine(failed ? l.cameraFailed : l.cameraOpening, textAlign: TextAlign.center)),
             )
-          : FittedBox(
-              fit: BoxFit.cover,
-              clipBehavior: Clip.hardEdge,
-              child: SizedBox(width: 1280, height: 720, child: picture),
-            ),
+          : SizedBox.square(dimension: side, child: picture),
       busy: _step == _Step.busy,
       progress: going ? _clock.elapsedMilliseconds / videoNoteLimit.inMilliseconds : null,
       below: AppPicturePill.text(
@@ -274,6 +277,13 @@ class _VideoNoteStageState extends ConsumerState<VideoNoteStage> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: switch (_step) {
+              // A phone has two sides, the lenses are chosen by the system.
+              _Step.ready when isAndroid => AppRoundButton(
+                size: 48,
+                icon: AppIcons.cameraFlip,
+                tooltip: l.cameraFlip,
+                onPressed: _flip,
+              ),
               _Step.ready => DevicesOf(
                 MediaKind.camera,
                 builder: (cameras) => AppSelect<String>(

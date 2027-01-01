@@ -81,9 +81,12 @@ Future<void> showCameraMenu(BuildContext context, WidgetRef ref, Rect button) as
 /// Keeps the chosen camera open while it is on the screen: another one chosen
 /// in the settings takes its place.
 class CameraFeed extends ConsumerStatefulWidget {
-  const CameraFeed({super.key, required this.preview, required this.builder});
+  const CameraFeed({super.key, required this.preview, this.cover = false, required this.builder});
 
   final CameraPreview preview;
+
+  /// See [CameraPreview.view].
+  final bool cover;
 
   /// Gets the picture, or `null` and why: the camera is still opening or it
   /// [failed].
@@ -143,7 +146,11 @@ class _CameraFeedState extends ConsumerState<CameraFeed> {
       if (!opening) _open();
     });
     final mirror = watchSetting(ref, cameraMirrorSetting);
-    return widget.builder(context, _ready ? _preview.view(mirror: mirror) : null, failed: _failed);
+    return widget.builder(
+      context,
+      _ready ? _preview.view(mirror: mirror, cover: widget.cover) : null,
+      failed: _failed,
+    );
   }
 }
 

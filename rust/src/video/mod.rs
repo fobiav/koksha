@@ -1,15 +1,23 @@
-//! Video inside the app: frames of a clip for viewing ([`Player`], Windows only so far, Media
-//! Foundation) and stickers prepared for showing at the size they are seen ([`sticker_view`],
+//! Video inside the app: frames of a clip for viewing ([`Player`]: Media Foundation on Windows, the
+//! codecs of the system on Android) and stickers prepared for showing at the size they are seen ([`sticker_view`],
 //! everywhere): Telegram video stickers become animated WebP, large pictures are scaled down.
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "android", test))]
 mod ahead;
+#[cfg(target_os = "android")]
+mod android;
 mod scale;
 mod webm;
 #[cfg(windows)]
 mod windows;
+#[cfg(any(target_os = "android", test))]
+mod yuv;
 
+#[cfg(target_os = "android")]
+use android::Reader;
 use rusty_vp9::{DecodedFrame, Error, Vp9Decoder};
+#[cfg(windows)]
+use windows::Reader;
 
 /// A sticker never has more frames (3 seconds, 60 frames a second).
 const FRAMES_MAX: usize = 180;
@@ -32,7 +40,8 @@ pub struct Info {
     pub duration_ms: i64,
 }
 
-/// Whether this system can show video inside the app.
+/// Whether this system can show any clip inside the app. Android reads only video messages: a large
+/// clip goes more smoothly in the player of the system.
 pub fn supported() -> bool {
     cfg!(windows)
 }
@@ -52,8 +61,15 @@ fn decode(d: &mut Vp9Decoder, data: &[u8]) -> Option<DecodedFrame> {
     }
 }
 
-/// YUV 4:2:0 (BT.601, limited range, as Telegram encodes) and the opacity stream (its luma, 0…255)
-/// into RGBA.
+/// A point of YUV (BT.601, limited range) into red, green and blue.
+fn rgb(l: u8, u: u8, v: u8) -> [u8; 3] {
+    let c = |n: i32| ((n + 128) >> 8).clamp(0, 255) as u8;
+    let l = 298 * (i32::from(l) - 16);
+    let (u, v) = (i32::from(u) - 128, i32::from(v) - 128);
+    [c(l + 409 * v), c(l - 100 * u - 208 * v), c(l + 516 * u)]
+}
+
+/// YUV 4:2:0 (as Telegram encodes) and the opacity stream (its luma, 0…255) into RGBA.
 fn rgba(color: &DecodedFrame, alpha: Option<&DecodedFrame>) -> Option<Vec<u8>> {
     let (w, h) = (color.width as usize, color.height as usize);
     let part = |p: &DecodedFrame, n: usize, y: usize, len: usize| {
@@ -61,7 +77,6 @@ fn rgba(color: &DecodedFrame, alpha: Option<&DecodedFrame>) -> Option<Vec<u8>> {
         p.planes[n].get(from..from + len).map(<[u8]>::to_vec)
     };
     let mut out = Vec::with_capacity(w * h * 4);
-    let c = |n: i32| ((n + 128) >> 8).clamp(0, 255) as u8;
     for y in 0..h {
         let ys = part(color, 0, y, w)?;
         let us = part(color, 1, y / 2, w.div_ceil(2))?;
@@ -78,9 +93,8 @@ fn rgba(color: &DecodedFrame, alpha: Option<&DecodedFrame>) -> Option<Vec<u8>> {
         };
         let halves = us.iter().zip(&vs).flat_map(|uv| [uv, uv]);
         for ((l, a), (u, v)) in ys.iter().zip(&opacity).zip(halves) {
-            let l = 298 * (i32::from(*l) - 16);
-            let (u, v) = (i32::from(*u) - 128, i32::from(*v) - 128);
-            out.extend_from_slice(&[c(l + 409 * v), c(l - 100 * u - 208 * v), c(l + 516 * u), *a]);
+            let [r, g, b] = rgb(*l, *u, *v);
+            out.extend_from_slice(&[r, g, b, *a]);
         }
     }
     Some(out)
@@ -269,22 +283,22 @@ pub fn sound(path: &str, to: &str) -> bool {
 
 /// An open clip. Frames are read in order and ahead, seeking is [`Player::seek`].
 pub struct Player {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "android"))]
     inner: ahead::Ahead,
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "android")))]
     never: std::convert::Infallible,
 }
 
 impl Player {
     /// Open a file; a picture larger than `max_width`×`max_height` is scaled down.
     pub fn open(path: &str, max_width: u32, max_height: u32) -> Option<Self> {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "android"))]
         {
             let path = path.to_owned();
-            ahead::Ahead::start(move || windows::Reader::open(&path, max_width, max_height))
+            ahead::Ahead::start(move || Reader::open(&path, max_width, max_height))
                 .map(|inner| Self { inner })
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "android")))]
         {
             let _ = (path, max_width, max_height);
             None
@@ -292,11 +306,11 @@ impl Player {
     }
 
     pub fn info(&self) -> Info {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "android"))]
         {
             self.inner.info()
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "android")))]
         {
             match self.never {}
         }
@@ -305,11 +319,11 @@ impl Player {
     /// The next frame not earlier than `from_ms` (skipped ones are not copied); `None` if the clip
     /// ended or was rewound.
     pub fn next(&self, from_ms: i64) -> Option<Frame> {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "android"))]
         {
             self.inner.next(from_ms)
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "android")))]
         {
             let _ = from_ms;
             match self.never {}
@@ -317,9 +331,9 @@ impl Player {
     }
 
     pub fn seek(&self, ms: i64) {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "android"))]
         self.inner.seek(ms);
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "android")))]
         {
             let _ = ms;
             match self.never {}

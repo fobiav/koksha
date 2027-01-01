@@ -76,6 +76,8 @@ class FlutterWindowBackend implements WindowBackend {
 }
 
 void _apply(wm.Window w, WindowOptions options) {
+  // As for the main window: the engine does not hold its own limits once the window has our frame.
+  w.minimumSize = options.minimum.toNative();
   if (options.passive) {
     w.isNonActivating = true;
     w.isVisibleInTaskbar = false;

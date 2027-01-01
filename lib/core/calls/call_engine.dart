@@ -179,7 +179,12 @@ abstract interface class CameraPreview {
   /// off.
   Future<void> start(String device);
 
-  Widget? view({required bool mirror});
+  /// The other side of a phone: front or back.
+  Future<void> flip();
+
+  /// [cover]: fills the place, what does not fit is cut. Only the front camera
+  /// of a phone is seen like in a [mirror].
+  Widget? view({required bool mirror, bool cover = false});
 
   /// The track of the picture, for a recording; `null`: the camera is off.
   String? get trackId;

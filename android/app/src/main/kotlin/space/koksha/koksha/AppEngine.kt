@@ -20,6 +20,7 @@ object AppEngine {
                         Connection.detach()
                         PhoneCall.detach(context.applicationContext)
                         PhoneScreen.detach(context.applicationContext)
+                        PhoneRecorder.detach()
                     }
                 },
             )
@@ -29,6 +30,7 @@ object AppEngine {
             PhoneScreen.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
             PhoneVoice.attach(created.dartExecutor.binaryMessenger)
             PhoneCamera.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
+            PhoneRecorder.attach(created.dartExecutor.binaryMessenger)
         }
 
     /** Run the app without a window, if it does not run yet. */

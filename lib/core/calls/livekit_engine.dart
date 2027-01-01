@@ -25,6 +25,7 @@ import 'direct/direct_streams.dart';
 import 'direct/rtc_peer.dart';
 import 'own_screen.dart';
 import 'phone_call.dart';
+import 'phone_camera.dart';
 import 'soft_start.dart';
 import 'source_size.dart';
 import 'stereo_voice.dart';
@@ -74,6 +75,7 @@ const _cameraParams = {
 
 class LiveKitCameraPreview implements CameraPreview {
   lk.LocalVideoTrack? _track;
+  bool _front = true;
   Future<void> _work = Future.value();
 
   /// The next one waits for the previous one, also for a failed one.
@@ -87,14 +89,25 @@ class LiveKitCameraPreview implements CameraPreview {
       lk.CameraCaptureOptions(deviceId: device.isEmpty ? null : device, params: lk.VideoParametersPresets.h720_169),
     );
     await _track!.start();
+    await _phone('state');
   });
 
   @override
-  Widget? view({required bool mirror}) => switch (_track) {
+  Future<void> flip() => _inTurn(() => _phone('flip'));
+
+  Future<void> _phone(String method) async {
+    final id = trackId;
+    if (!isAndroid || id == null) return;
+    _front = (await PhoneCamera.ask(method, id))?.front ?? _front;
+  }
+
+  @override
+  Widget? view({required bool mirror, bool cover = false}) => switch (_track) {
     null => null,
     final t => lk.VideoTrackRenderer(
       t,
-      mirrorMode: mirror ? lk.VideoViewMirrorMode.mirror : lk.VideoViewMirrorMode.off,
+      fit: cover ? lk.VideoViewFit.cover : lk.VideoViewFit.contain,
+      mirrorMode: mirror && _front ? lk.VideoViewMirrorMode.mirror : lk.VideoViewMirrorMode.off,
     ),
   };
 

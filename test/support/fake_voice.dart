@@ -10,12 +10,15 @@ class FakeVoiceRecorder implements VoiceRecorder {
 
   /// What a recording leaves behind.
   String? file;
-  bool allowed = true;
+  bool granted = true;
+
+  @override
+  Future<bool> allowed() async => granted;
 
   @override
   Future<bool> start({String? microphone}) async {
     log.add('start');
-    return allowed;
+    return granted;
   }
 
   @override

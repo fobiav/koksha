@@ -8,6 +8,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 abstract interface class VoiceRecorder {
+  /// Whether the microphone is allowed; a phone asks the person the first time.
+  Future<bool> allowed();
+
   /// Starts; `false`: the microphone is not allowed. [microphone] is the name of
   /// a device; without it, or if it is not connected, the usual one is used.
   Future<bool> start({String? microphone});
@@ -31,8 +34,11 @@ class PlatformVoiceRecorder implements VoiceRecorder {
   final _recorder = AudioRecorder();
 
   @override
+  Future<bool> allowed() => _recorder.hasPermission();
+
+  @override
   Future<bool> start({String? microphone}) async {
-    if (!await _recorder.hasPermission()) return false;
+    if (!await allowed()) return false;
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}${Platform.pathSeparator}$_prefix${DateTime.now().millisecondsSinceEpoch}.m4a';
     final device = microphone == null

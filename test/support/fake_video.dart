@@ -14,8 +14,11 @@ class FakeVideo implements VideoBackend {
   late FakeFrames last;
   final opened = <String>[];
 
+  /// Any clip, not only video messages.
   @override
-  bool get supported => true;
+  bool supported = true;
+  @override
+  bool get notes => true;
 
   @override
   Future<FrameSource?> frames(String path, Size limit) async {

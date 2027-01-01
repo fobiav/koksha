@@ -9,7 +9,7 @@ use super::{Frame, Info};
 /// How many frames to keep ready.
 const AHEAD: usize = 4;
 
-/// Who reads frames (Media Foundation; a fake in tests).
+/// Who reads frames (the system; a fake in tests).
 pub trait Source {
     fn info(&self) -> Info;
     /// The next frame not earlier than `from_ms`; `None` when the clip has ended.

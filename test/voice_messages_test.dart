@@ -107,7 +107,7 @@ void main() {
   });
 
   testWidgets('a microphone that is not there is told about', (tester) async {
-    await _chat(tester, recorder: FakeVoiceRecorder()..allowed = false);
+    await _chat(tester, recorder: FakeVoiceRecorder()..granted = false);
     await tester.tap(record);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
