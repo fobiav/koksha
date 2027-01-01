@@ -49,7 +49,7 @@ class AppWindowsHost extends ConsumerWidget {
                               final ChatWindowTarget t => ChatWindow(target: t),
                               final StreamWindowTarget t => StreamWindow(target: t),
                               PanelWindowTarget(:final kind) => PanelWindow(kind: kind),
-                              PopupWindowTarget() => const PopupCards(),
+                              PopupWindowTarget(:final viewers) => PopupCards(viewers: viewers),
                             },
                           ),
                         ),

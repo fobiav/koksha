@@ -654,11 +654,38 @@ class L10nPt extends L10n {
       'Quando o aplicativo está minimizado ou você está em outra janela';
 
   @override
-  String get settingNotificationPreview => 'Texto nas notificações';
+  String get settingNotifyHide => 'Ocultar nas notificações';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Desative para mostrar apenas “Nova mensagem”';
+  String get settingNotifyHideDescription =>
+      'O que está oculto vira pontos. Para ler, coloque o mouse sobre a notificação.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'O sistema mostra as notificações sem o que está oculto: “Nova mensagem” em vez do texto e Koksha em vez do nome.';
+
+  @override
+  String get notifyHideNothing => 'Nada';
+
+  @override
+  String get notifyHideText => 'Mensagem';
+
+  @override
+  String get notifyHideAll => 'Tudo';
+
+  @override
+  String get settingNotifyHideFromViewers => 'Ocultar dos espectadores';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'Você lê as notificações normalmente e os espectadores veem só pontos.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'Enquanto você compartilha a tela, as notificações dizem só “Nova mensagem”.';
+
+  @override
+  String get notificationPicture => 'Foto';
 
   @override
   String get settingCloseToTray => 'Fechar para a bandeja';
@@ -673,6 +700,13 @@ class L10nPt extends L10n {
   @override
   String get settingAutostartDescription =>
       'O aplicativo inicia oculto na bandeja';
+
+  @override
+  String get settingScreenAwake => 'Manter a tela ligada durante a chamada';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'O computador e o telefone não entram em repouso enquanto você está em uma chamada.';
 
   @override
   String get profileTitle => 'Perfil';
@@ -1039,7 +1073,15 @@ class L10nPt extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Tela: $name';
+    return 'Transmissão ($name)';
+  }
+
+  @override
+  String get callViewers => 'Assistindo';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent% · Redefinir';
   }
 
   @override

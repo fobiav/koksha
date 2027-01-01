@@ -660,11 +660,38 @@ class L10nDe extends L10n {
       'Wenn die App minimiert ist oder du in einem anderen Fenster bist';
 
   @override
-  String get settingNotificationPreview => 'Text in Benachrichtigungen';
+  String get settingNotifyHide => 'In Mitteilungen verbergen';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Ausschalten, um nur „Neue Nachricht“ anzuzeigen';
+  String get settingNotifyHideDescription =>
+      'Verborgenes wird zu Punkten. Zum Lesen die Maus auf die Mitteilung bewegen.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'Das System zeigt Mitteilungen ohne das Verborgene: „Neue Nachricht“ statt des Textes und Koksha statt des Namens.';
+
+  @override
+  String get notifyHideNothing => 'Nichts';
+
+  @override
+  String get notifyHideText => 'Nachricht';
+
+  @override
+  String get notifyHideAll => 'Alles';
+
+  @override
+  String get settingNotifyHideFromViewers => 'Vor Zuschauern verbergen';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'Du liest Mitteilungen wie gewohnt, Zuschauer sehen nur Punkte.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'Während du den Bildschirm teilst, steht in Mitteilungen nur „Neue Nachricht“.';
+
+  @override
+  String get notificationPicture => 'Foto';
 
   @override
   String get settingCloseToTray => 'In den Infobereich schließen';
@@ -679,6 +706,13 @@ class L10nDe extends L10n {
   @override
   String get settingAutostartDescription =>
       'Die App startet ausgeblendet im Infobereich';
+
+  @override
+  String get settingScreenAwake => 'Bildschirm im Anruf nicht ausschalten';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'Computer und Handy schlafen nicht ein, solange du im Anruf bist.';
 
   @override
   String get profileTitle => 'Profil';
@@ -1048,7 +1082,15 @@ class L10nDe extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Bildschirm: $name';
+    return 'Stream ($name)';
+  }
+
+  @override
+  String get callViewers => 'Zuschauer';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent % · Zurücksetzen';
   }
 
   @override

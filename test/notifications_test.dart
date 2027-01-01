@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/desktop/desktop.dart';
@@ -24,6 +25,12 @@ class FakeSounds implements SoundPlayer {
 
   @override
   void loop(AppSound sound, bool on) {}
+}
+
+class _Watched extends Notifier<WatchedNotices> {
+  @override
+  WatchedNotices build() => (screen: false, app: false);
+  void set(bool on) => state = (screen: on, app: on);
 }
 
 ClientUpdate msg(String room, {String? body = 'hello'}) =>
@@ -68,7 +75,7 @@ void main() {
   late FakeSounds sounds;
   late FakeWindows windows;
 
-  ProviderContainer container({bool Function()? focus}) {
+  ProviderContainer container({bool Function()? focus, List<Override> more = const []}) {
     final c = ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(client),
@@ -80,6 +87,7 @@ void main() {
         flashWindowProvider.overrideWithValue(() => flashes++),
         notificationAvatarProvider.overrideWithValue((address, name) async => '/tmp/$address.png'),
         onNotificationTapProvider.overrideWithValue(() => taps++),
+        ...more,
       ],
     );
     addTearDown(c.dispose);
@@ -175,15 +183,79 @@ void main() {
   test('without the text and with notifications off', () async {
     final c = container();
     c.read(appActiveProvider.notifier).set(false);
-    c.read(settingsProvider.notifier).set(notificationPreviewSetting, false);
+    c.read(settingsProvider.notifier).set(notifyHideSetting, NotifyHide.text);
     client.push(msg('!a'));
     await flush();
     expect(sys.shown.single.body, 'New message');
+    expect(sys.shown.single.title, 'Anna');
+
+    c.read(settingsProvider.notifier).set(notifyHideSetting, NotifyHide.all);
+    client.push(msg('!a'));
+    await flush();
+    expect(sys.shown.last.title, 'Koksha');
+    expect(sys.shown.last.image, isNull);
 
     c.read(settingsProvider.notifier).set(notificationsSetting, false);
     client.push(msg('!a'));
     await flush();
-    expect(sys.shown, hasLength(1));
+    expect(sys.shown, hasLength(2));
+  });
+
+  test('the former switch of the text is carried over', () {
+    expect(notifyHideSetting.decode('0'), NotifyHide.text);
+    expect(notifyHideSetting.decode('1'), NotifyHide.nothing);
+    expect(notifyHideSetting.decode(notifyHideSetting.encode(NotifyHide.all)), NotifyHide.all);
+  });
+
+  test('a picture without words is told about and shown', () async {
+    final c = container();
+    final picture = Attachment(
+      uri: 'u',
+      name: 'cat.png',
+      mime: 'image/png',
+      size: BigInt.from(10),
+      key: 'k',
+      sha256: 's',
+    );
+    client.push(
+      ClientUpdate(kind: UpdateKind.message, roomId: '!a', users: const ['@anna:x'], title: 'Anna', picture: picture),
+    );
+    await flush();
+    expect(c.read(noticesProvider).single.text, 'Photo');
+    expect(c.read(noticesProvider).single.picture, picture);
+  });
+
+  test('those who watch the screen see other cards, under the real ones', () async {
+    final watched = NotifierProvider<_Watched, WatchedNotices>(_Watched.new);
+    final c = container(
+      more: [
+        watchedNoticesProvider.overrideWith((ref) => ref.watch(watched)),
+        popupsKeptFromShareProvider.overrideWithValue(true),
+      ],
+    );
+    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    c.read(appActiveProvider.notifier).set(false);
+    client.push(msg('!a'));
+    await flush();
+    expect(windows.opened.single.options.hiddenFromShare, isTrue);
+
+    c.read(watched.notifier).set(true);
+    await flush();
+    final open = windows.opened.where((w) => !w.closed).toList();
+    expect([for (final w in open) w.options.hiddenFromShare], [false, true]);
+    expect(open.first.options.size, open.last.options.size);
+
+    c.read(watched.notifier).set(false);
+    await flush();
+    expect(windows.opened.where((w) => !w.closed).single.options.hiddenFromShare, isTrue);
+
+    // The system cannot be asked to hide a part: it is told nothing.
+    c.read(watched.notifier).set(true);
+    c.read(settingsProvider.notifier).set(popupsSetting, false);
+    client.push(msg('!b'));
+    await flush();
+    expect(sys.shown.single.title, 'Koksha');
+    expect(sys.shown.single.body, 'New message');
   });
 
   test('no sound, no cards, and no more than three cards', () async {

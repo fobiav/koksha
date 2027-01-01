@@ -656,11 +656,38 @@ class L10nFr extends L10n {
       'Quand l\'application est réduite ou que vous êtes dans une autre fenêtre';
 
   @override
-  String get settingNotificationPreview => 'Texte dans les notifications';
+  String get settingNotifyHide => 'Masquer dans les notifications';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Désactivez pour n\'afficher que « Nouveau message »';
+  String get settingNotifyHideDescription =>
+      'Ce qui est masqué devient des points. Pour lire, passez la souris sur la notification.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'Le système affiche les notifications sans ce qui est masqué : « Nouveau message » au lieu du texte et Koksha au lieu du nom.';
+
+  @override
+  String get notifyHideNothing => 'Rien';
+
+  @override
+  String get notifyHideText => 'Message';
+
+  @override
+  String get notifyHideAll => 'Tout';
+
+  @override
+  String get settingNotifyHideFromViewers => 'Masquer aux spectateurs';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'Vous lisez les notifications comme d’habitude, les spectateurs ne voient que des points.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'Pendant le partage d’écran, les notifications n’affichent que « Nouveau message ».';
+
+  @override
+  String get notificationPicture => 'Photo';
 
   @override
   String get settingCloseToTray => 'Fermer dans la zone de notification';
@@ -675,6 +702,13 @@ class L10nFr extends L10n {
   @override
   String get settingAutostartDescription =>
       'L\'application démarre masquée dans la zone de notification';
+
+  @override
+  String get settingScreenAwake => 'Garder l’écran allumé pendant un appel';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'L’ordinateur et le téléphone ne se mettent pas en veille pendant un appel.';
 
   @override
   String get profileTitle => 'Profil';
@@ -1042,7 +1076,15 @@ class L10nFr extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Écran : $name';
+    return 'Diffusion ($name)';
+  }
+
+  @override
+  String get callViewers => 'Spectateurs';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent % · Réinitialiser';
   }
 
   @override

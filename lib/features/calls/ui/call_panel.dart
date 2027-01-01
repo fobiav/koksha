@@ -26,6 +26,7 @@ import 'draw_layer.dart';
 import 'phone_camera_bar.dart';
 import 'remote_surface.dart';
 import 'stream_lag_panel.dart';
+import 'stream_view.dart';
 
 /// A call tile: a participant's camera, their stream or the common board.
 class _Tile {
@@ -89,6 +90,9 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
   _Layout _layout = _Layout.large;
 
+  /// A tile stays itself wherever it lies: its video does not start anew, and it flies there.
+  final _tileKeys = <String, GlobalKey>{};
+
   /// Runs right after a tile was made large: the second press of a double one must not put it back.
   Timer? _enlarged;
 
@@ -134,13 +138,18 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     final drawing = ref.watch(drawingProvider);
     final draw = ref.read(drawingProvider.notifier);
     final me = people.where((p) => p.local).firstOrNull;
-    final tiles = [
+    final present = [
       if (drawing.boardVisible && me != null) _Tile('board', me, board: true),
       for (final p in people)
         // The viewer turned the picture off: the equalizer at the avatar
         // remains.
         if (p.screenOn && !p.listening) _Tile('s:${p.identity}', p, screen: true),
       for (final p in people) _Tile('c:${p.identity}', p),
+    ];
+    ref.watch(tileOrderProvider);
+    final order = ref.read(tileOrderProvider.notifier);
+    final tiles = [
+      for (final key in order.apply([for (final x in present) x.key])) present.firstWhere((x) => x.key == key),
     ];
     // With a stream, camera or board one tile is large and the rest form a
     // strip below; with people only it is a grid. The large one: the chosen,
@@ -296,8 +305,24 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       ];
     }
 
+    final main = focus;
+    final grid = sideBySide
+        ? [
+            for (final x in tiles)
+              if (video(x)) x,
+          ]
+        : tiles;
+    // With a large tile the button is among the ones of that tile.
+    final miniCorner = main == null && mini.available;
+    // In a call above a chat, people without a camera under the stream only get
+    // in the way.
+    final strip = [
+      for (final x in tiles)
+        if (x.key != main?.key && (video(x) || !widget.compact)) x,
+    ];
+
     final flow = ref.watch(streamFlowProvider);
-    Widget tile(_Tile x) {
+    Widget look(_Tile x) {
       final small = focus != null && x.key != focus.key;
       final edge = over && !small;
       final top = edge && widget.title != null ? chatHeaderHeight : 0.0;
@@ -374,12 +399,20 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             ? Stack(
                 fit: StackFit.expand,
                 children: [
-                  ?engine?.screenOf(
-                    p.identity,
-                    over: StreamLayers(
-                      identity: p.identity,
-                      drawing: focus?.drawBoard == screenBoard(p.identity) && !controllingHere,
-                    ),
+                  StreamZoom(
+                    enabled: focus?.key == x.key && !controllingHere,
+                    drawing: drawingHere,
+                    strip: strip.isNotEmpty,
+                    edge: edge,
+                    child:
+                        engine?.screenOf(
+                          p.identity,
+                          over: StreamLayers(
+                            identity: p.identity,
+                            drawing: focus?.drawBoard == screenBoard(p.identity) && !controllingHere,
+                          ),
+                        ) ??
+                        const SizedBox.shrink(),
                   ),
                   if (ctlState.controlling == p.identity && focus?.key == x.key)
                     RemoteControlSurface(identity: p.identity, aspect: ctlState.aspect),
@@ -419,6 +452,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
                 },
               )
             : null,
+        viewers: x.screen ? _viewers(context, ref, l, call, p.identity) : null,
         onTap: choose(x),
         onDoubleTap: focus?.key == x.key && video(x) && !unwatched && !drawingHere && !controllingHere
             ? () => full(x)
@@ -452,6 +486,11 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       );
     }
 
+    Widget tile(_Tile x) => AppFlight(
+      key: _tileKeys.putIfAbsent(x.key, () => GlobalKey(debugLabel: x.key)),
+      child: look(x),
+    );
+
     Widget ask(IconData icon, AppIconTone tone, String text, List<Widget> actions) => Row(
       children: [
         AppIcon(icon, tone: tone, size: 16),
@@ -461,15 +500,6 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
       ],
     );
 
-    final main = focus;
-    // With a large tile the button is among the ones of that tile.
-    final miniCorner = main == null && mini.available;
-    // In a call above a chat, people without a camera under the stream only get
-    // in the way.
-    final strip = [
-      for (final x in tiles)
-        if (x.key != main?.key && (video(x) || !widget.compact)) x,
-    ];
     final size = views.isEmpty ? stageHeightProvider : stageScreenHeightProvider;
     final titleHeight = widget.title == null ? 0.0 : chatHeaderHeight;
     final height = min(ref.watch(size), widget.maxHeight - titleHeight);
@@ -551,20 +581,23 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           ? AppStageCorner(icon: AppIcons.miniWindow, tooltip: l.callMini, onPressed: () => mini.set(true))
           : null,
       buttonsBottom: strip.isEmpty || _stripHidden ? 0 : AppStageFocus.stripHeight,
-      child: main == null
-          ? AppStageGrid(
-              corner: miniCorner,
-              maxWidth: views.isEmpty ? 480 : double.infinity,
-              children: [for (final x in sideBySide ? views : tiles) tile(x)],
-            )
-          : AppStageFocus(
-              edge: over,
-              main: tile(main),
-              strip: [for (final x in strip) tile(x)],
-              stripHidden: _stripHidden,
-              stripTooltip: _stripHidden ? l.callStripShow : l.callStripHide,
-              onStrip: () => setState(() => _stripHidden = !_stripHidden),
-            ),
+      child: AppFlightArea(
+        child: main == null
+            ? AppStageGrid(
+                corner: miniCorner,
+                maxWidth: views.isEmpty ? 480 : double.infinity,
+                onMove: (from, to) => order.move([for (final x in grid) x.key], from, to),
+                children: [for (final x in grid) tile(x)],
+              )
+            : AppStageFocus(
+                edge: over,
+                main: tile(main),
+                strip: [for (final x in strip) tile(x)],
+                stripHidden: _stripHidden,
+                stripTooltip: _stripHidden ? l.callStripShow : l.callStripHide,
+                onStrip: () => setState(() => _stripHidden = !_stripHidden),
+              ),
+      ),
     );
     return Column(
       mainAxisSize: widget.compact ? MainAxisSize.min : MainAxisSize.max,
@@ -672,6 +705,23 @@ void _popOut(WidgetRef ref, L10n l, ActiveCall call, _Tile x, {bool mini = false
         x.screen ? l.callScreenOf(name) : name,
         mini: mini,
       );
+}
+
+/// Who watches the stream of [sharer]: all see it. Nobody: nothing to show.
+AppTileViewers? _viewers(BuildContext context, WidgetRef ref, L10n l, ActiveCall call, String sharer) {
+  final who = ref.watch(viewersOfProvider(sharer));
+  if (who.isEmpty) return null;
+  return AppTileViewers(
+    count: who.length,
+    tooltip: l.callViewers,
+    onMenu: (at) async {
+      final person = await showAppMenu<String>(context, at, [
+        for (final id in who)
+          AppMenuItem(id, call.participants.any((p) => p.local && p.identity == id) ? l.callYou : call.nameOf(id)),
+      ], header: AppText.muted(l.callViewers));
+      if (person != null && context.mounted) await showPersonCard(context, ref, person.split('|').first);
+    },
+  );
 }
 
 enum _TileAction { person, listen, watch, window, mini, mute, unwatch }

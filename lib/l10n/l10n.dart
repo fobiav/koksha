@@ -1250,17 +1250,65 @@ abstract class L10n {
   /// **'When the app is minimised or you are in another window'**
   String get settingNotificationsDescription;
 
-  /// No description provided for @settingNotificationPreview.
+  /// No description provided for @settingNotifyHide.
   ///
   /// In en, this message translates to:
-  /// **'Text in notifications'**
-  String get settingNotificationPreview;
+  /// **'Hide in notifications'**
+  String get settingNotifyHide;
 
-  /// No description provided for @settingNotificationPreviewDescription.
+  /// No description provided for @settingNotifyHideDescription.
   ///
   /// In en, this message translates to:
-  /// **'Turn off to show only “New message”'**
-  String get settingNotificationPreviewDescription;
+  /// **'Hidden things become dots. Put the mouse on a notification to read it.'**
+  String get settingNotifyHideDescription;
+
+  /// No description provided for @settingNotifyHideSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'The system shows notifications without the hidden things: “New message” instead of the text, Koksha instead of the name.'**
+  String get settingNotifyHideSystem;
+
+  /// No description provided for @notifyHideNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get notifyHideNothing;
+
+  /// No description provided for @notifyHideText.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get notifyHideText;
+
+  /// No description provided for @notifyHideAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get notifyHideAll;
+
+  /// No description provided for @settingNotifyHideFromViewers.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from stream viewers'**
+  String get settingNotifyHideFromViewers;
+
+  /// No description provided for @settingNotifyHideFromViewersDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'You read notifications as usual, and viewers see only dots.'**
+  String get settingNotifyHideFromViewersDescription;
+
+  /// No description provided for @settingNotifyHideFromViewersSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'While you share the screen, notifications say only “New message”.'**
+  String get settingNotifyHideFromViewersSystem;
+
+  /// No description provided for @notificationPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get notificationPicture;
 
   /// No description provided for @settingCloseToTray.
   ///
@@ -1285,6 +1333,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The app starts hidden in the tray'**
   String get settingAutostartDescription;
+
+  /// No description provided for @settingScreenAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the screen on during a call'**
+  String get settingScreenAwake;
+
+  /// No description provided for @settingScreenAwakeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer or the phone does not fall asleep while you are in a call.'**
+  String get settingScreenAwakeDescription;
 
   /// No description provided for @profileTitle.
   ///
@@ -1949,8 +2009,20 @@ abstract class L10n {
   /// No description provided for @callScreenOf.
   ///
   /// In en, this message translates to:
-  /// **'Screen: {name}'**
+  /// **'Stream ({name})'**
   String callScreenOf(String name);
+
+  /// No description provided for @callViewers.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get callViewers;
+
+  /// No description provided for @zoomReset.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · Reset'**
+  String zoomReset(int percent);
 
   /// No description provided for @navServers.
   ///

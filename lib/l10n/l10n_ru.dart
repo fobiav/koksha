@@ -652,11 +652,38 @@ class L10nRu extends L10n {
       'Когда программа свёрнута или вы в другом окне';
 
   @override
-  String get settingNotificationPreview => 'Текст в уведомлении';
+  String get settingNotifyHide => 'Скрывать в уведомлениях';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Выключите, чтобы показывать только «Новое сообщение»';
+  String get settingNotifyHideDescription =>
+      'Скрытое заменяют частицы. Чтобы прочитать, наведите мышь на уведомление.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'Система показывает уведомления без скрытого: «Новое сообщение» вместо текста и Koksha вместо имени.';
+
+  @override
+  String get notifyHideNothing => 'Ничего';
+
+  @override
+  String get notifyHideText => 'Сообщение';
+
+  @override
+  String get notifyHideAll => 'Всё';
+
+  @override
+  String get settingNotifyHideFromViewers => 'Скрывать от зрителей трансляции';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'Вы читаете уведомления как обычно, а зрители видят только частицы.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'Пока вы показываете экран, в уведомлениях только «Новое сообщение».';
+
+  @override
+  String get notificationPicture => 'Фото';
 
   @override
   String get settingCloseToTray => 'Закрывать в трей';
@@ -671,6 +698,13 @@ class L10nRu extends L10n {
   @override
   String get settingAutostartDescription =>
       'Программа стартует свёрнутой в трей';
+
+  @override
+  String get settingScreenAwake => 'Не гасить экран во время звонка';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'Компьютер и телефон не уснут, пока вы в звонке.';
 
   @override
   String get profileTitle => 'Профиль';
@@ -1036,7 +1070,15 @@ class L10nRu extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Экран: $name';
+    return 'Трансляция ($name)';
+  }
+
+  @override
+  String get callViewers => 'Смотрят';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent % · Сбросить';
   }
 
   @override

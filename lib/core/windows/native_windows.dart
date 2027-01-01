@@ -237,6 +237,12 @@ wm.Window? _main;
 /// The main window; asked for the first time while there are no others.
 wm.Window? mainWindow() => _main ??= wm.WindowManager.instance.getCurrent();
 
+/// Whether the window shared as [source] is the main one. `true` where it is not known.
+bool mayBeMainWindow(String source) {
+  final main = isWindows && nativeWindowsEnabled ? mainWindow() : null;
+  return main == null || '${_handle(main)}' == source;
+}
+
 /// The system window in which [context] is drawn.
 wm.Window? nativeWindowAt(BuildContext context) {
   final controller = nativeWindowsEnabled ? fw.WindowScope.maybeOf(context) : null;

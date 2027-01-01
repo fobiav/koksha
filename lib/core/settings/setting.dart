@@ -18,6 +18,7 @@ class SettingOption<T> {
 enum SettingsSection {
   appearance,
   notifications,
+  privacy,
   sounds,
   calls,
   camera,
@@ -30,6 +31,7 @@ enum SettingsSection {
   String label(L10n l) => switch (this) {
     SettingsSection.appearance => l.settingsSectionAppearance,
     SettingsSection.notifications => l.settingsSectionNotifications,
+    SettingsSection.privacy => l.privacyTitle,
     SettingsSection.sounds => l.settingsSectionSounds,
     SettingsSection.calls => l.settingsSectionCalls,
     SettingsSection.camera => l.settingCamera,

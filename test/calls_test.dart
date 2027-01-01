@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/calls/call_stats.dart';
 import 'package:koksha/core/calls/calls.dart';
@@ -218,7 +219,12 @@ void main() {
   String? card;
   setUp(() => card = null);
 
-  ProviderContainer container({ScreenOverlay? overlay, SystemNotifications? notifications, bool controlling = false}) {
+  ProviderContainer container({
+    ScreenOverlay? overlay,
+    SystemNotifications? notifications,
+    bool controlling = false,
+    List<Override> more = const [],
+  }) {
     final c = ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(client),
@@ -239,6 +245,7 @@ void main() {
         if (notifications != null) systemNotificationsProvider.overrideWithValue(notifications),
         screenOverlayProvider.overrideWithValue(overlay ?? FakeOverlay()),
         recordingsDirProvider.overrideWithValue(() async => Directory.systemTemp.createTempSync('rec')),
+        ...more,
       ],
     );
     addTearDown(c.dispose);
@@ -1117,7 +1124,7 @@ void main() {
   /// A call where Bob already is: the key is mine, the participants are Bob and
   /// me.
   Future<(ProviderContainer, Map<String, Object?> Function(Uint8List), Uint8List Function(Map<String, Object?>))>
-  recordingCall(RoomKind kind, Role role) async {
+  recordingCall(RoomKind kind, Role role, {List<Override> more = const []}) async {
     client.roomList = [roomOf(kind, role)];
     final alone = callOf([member(me, 'A', 10, self: true)]);
     client.onJoin = (_) =>
@@ -1126,7 +1133,7 @@ void main() {
       const EngineParticipant(identity: '$me|A', local: true),
       const EngineParticipant(identity: '$bob|B'),
     ];
-    final c = container();
+    final c = container(more: more);
     final notices = <RecNoticeKind>[];
     c.listen(recordingProvider, (_, next) {
       final n = next.notice;
@@ -1802,6 +1809,71 @@ void main() {
     expect(engine.leftDirect, isEmpty, reason: 'about others');
     await hear({});
     expect(engine.leftDirect, ['$bob|B']);
+  });
+
+  test('everyone knows who watches a stream, a newcomer too', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    c.listen(streamViewersProvider, (_, _) {});
+    const carol = 'carol@example.org|C';
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+      const EngineParticipant(identity: carol),
+    ];
+    engine.changesForTest();
+    await flush();
+    List<String> watch() => c.read(viewersOfProvider('$bob|B'));
+    List<Object?> told() => [
+      for (final (topic, m) in engine.sent)
+        if (topic == watchTopic) decode(m),
+    ];
+    expect(told(), [
+      {'t': 'hello', 'of': <String>[]},
+    ]);
+    engine.receive(
+      carol,
+      watchTopic,
+      seal({
+        't': 'state',
+        'of': ['$bob|B'],
+      }),
+    );
+    await flush();
+    expect(watch(), [carol]);
+    await c.read(activeCallProvider.notifier).watchScreen('$bob|B', ScreenWatch.full);
+    engine.sent.clear();
+    // She has come back and watches nothing now; she is told what I watch.
+    engine.receive(carol, watchTopic, seal({'t': 'hello', 'of': <String>[]}));
+    await flush();
+    expect(watch(), isNot(contains(carol)));
+    expect(told(), [
+      {
+        't': 'state',
+        'of': ['$bob|B'],
+      },
+    ]);
+    engine.receive(carol, watchTopic, seal({'of': '$bob|B', 'on': true}));
+    await flush();
+    expect(watch(), contains(carol));
+  });
+
+  test('the screen stays on during a call, if it is wished', () async {
+    final asked = <bool>[];
+    final (c, _, _) = await recordingCall(
+      RoomKind.dm,
+      Role.member,
+      more: [keepScreenOnProvider.overrideWithValue((on) async => asked.add(on))],
+    );
+    c.listen(screenAwakeProvider, (_, _) {});
+    expect(asked, [true]);
+    c.read(settingsProvider.notifier).set(screenAwakeSetting, false);
+    c.read(screenAwakeProvider);
+    expect(asked, [true, false]);
+    c.read(settingsProvider.notifier).set(screenAwakeSetting, true);
+    c.read(screenAwakeProvider);
+    await c.read(activeCallProvider.notifier).leave();
+    c.read(screenAwakeProvider);
+    expect(asked, [true, false, true, false]);
   });
 
   test('streams share the channel of the call server, direct viewers take nothing of it', () async {
@@ -2578,13 +2650,13 @@ void main() {
         tester.getTopLeft(find.ancestor(of: find.text(name), matching: find.byType(AppVideoTile))) +
         const Offset(60, 100);
     final all = sizes().length;
-    await tester.tapAt(picture('Screen: bob'));
+    await tester.tapAt(picture('Stream (bob)'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('above'), findsOneWidget);
     expect(sizes().toSet(), hasLength(1));
     expect(sizes().length, all);
     // A double click only makes it large.
-    final at = picture('Screen: bob');
+    final at = picture('Stream (bob)');
     await tester.tapAt(at);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tapAt(at);
@@ -2748,7 +2820,8 @@ void main() {
     await tester.pump();
     await settle();
     expect(client.calls, isNot(contains('read 2')));
-    expect(find.text('1'), findsOneWidget);
+    // The unread message and me as the only viewer of the stream.
+    expect(find.text('1'), findsNWidgets(2));
 
     // The chat on the side, as in a voice channel.
     await tester.tap(find.byTooltip('Show the chat'));
@@ -3021,7 +3094,7 @@ void main() {
     expect(find.text('Watch'), findsNothing);
 
     // Right button on Bob's stream: volume right in the menu.
-    await tester.tap(find.text('Screen: bob').first, buttons: 2);
+    await tester.tap(find.text('Stream (bob)').first, buttons: 2);
     await tester.pumpAndSettle();
     expect(find.text('Stream volume'), findsOneWidget);
     // A double click on the slider returns 100 %.
@@ -3036,7 +3109,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // "Sound only": video is not loaded, Bob's tile has an equalizer.
-    await tester.tap(find.text('Screen: bob').first, buttons: 2);
+    await tester.tap(find.text('Stream (bob)').first, buttons: 2);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sound only'));
     await tester.pumpAndSettle();

@@ -76,7 +76,17 @@ final class PanelWindowTarget extends WindowTarget {
 
 /// Notifications in the corner of the screen.
 final class PopupWindowTarget extends WindowTarget {
-  const PopupWindowTarget();
+  const PopupWindowTarget({this.viewers = false});
+
+  /// What those who watch my screen see in that place: the cards with everything hidden. It lies right
+  /// under the real window, which is not captured.
+  final bool viewers;
+
+  @override
+  bool operator ==(Object other) => other is PopupWindowTarget && other.viewers == viewers;
+
+  @override
+  int get hashCode => Object.hash('popup', viewers);
 }
 
 const popupWidth = 360.0;
@@ -274,14 +284,14 @@ class AppWindowsController extends Notifier<List<OpenWindow>> {
         onTop: true,
         hiddenFromShare: true,
       ),
-      PopupWindowTarget() => WindowOptions(
+      PopupWindowTarget(:final viewers) => WindowOptions(
         title: title,
         size: size,
         minimum: const Size(popupWidth, 60),
         frameless: true,
         place: WindowPlace.corner,
         onTop: true,
-        hiddenFromShare: true,
+        hiddenFromShare: !viewers,
         passive: true,
         clear: true,
       ),
@@ -294,8 +304,8 @@ class AppWindowsController extends Notifier<List<OpenWindow>> {
   }
 
   /// Notifications in the corner: opens their window or changes its size.
-  void openPopup(Size size) {
-    const target = PopupWindowTarget();
+  void openPopup(Size size, {bool viewers = false}) {
+    final target = PopupWindowTarget(viewers: viewers);
     final opened = state.where((o) => o.target == target).firstOrNull;
     opened == null ? _open(target, 'Koksha', size: size) : opened.window.fitCorner(size);
   }

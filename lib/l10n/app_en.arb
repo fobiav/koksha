@@ -364,12 +364,22 @@
   "settingsSectionDesktop": "App",
   "settingNotifications": "System notifications",
   "settingNotificationsDescription": "When the app is minimised or you are in another window",
-  "settingNotificationPreview": "Text in notifications",
-  "settingNotificationPreviewDescription": "Turn off to show only “New message”",
+  "settingNotifyHide": "Hide in notifications",
+  "settingNotifyHideDescription": "Hidden things become dots. Put the mouse on a notification to read it.",
+  "settingNotifyHideSystem": "The system shows notifications without the hidden things: “New message” instead of the text, Koksha instead of the name.",
+  "notifyHideNothing": "Nothing",
+  "notifyHideText": "Message",
+  "notifyHideAll": "Everything",
+  "settingNotifyHideFromViewers": "Hide from stream viewers",
+  "settingNotifyHideFromViewersDescription": "You read notifications as usual, and viewers see only dots.",
+  "settingNotifyHideFromViewersSystem": "While you share the screen, notifications say only “New message”.",
+  "notificationPicture": "Photo",
   "settingCloseToTray": "Close to tray",
   "settingCloseToTrayDescription": "The close button hides the window, the app stays in the tray",
   "settingAutostart": "Start with the system",
   "settingAutostartDescription": "The app starts hidden in the tray",
+  "settingScreenAwake": "Keep the screen on during a call",
+  "settingScreenAwakeDescription": "The computer or the phone does not fall asleep while you are in a call.",
   "profileTitle": "Profile",
   "profileSave": "Save",
   "profileDiscoverable": "Let people find me by name",
@@ -527,11 +537,20 @@
   "callScreenWillOpen": "The window will open when the stream starts.",
   "callScreenStart": "Share",
   "commonCancel": "Cancel",
-  "callScreenOf": "Screen: {name}",
+  "callScreenOf": "Stream ({name})",
+  "callViewers": "Watching",
+  "zoomReset": "{percent}% · Reset",
   "@callScreenOf": {
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "@zoomReset": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
       }
     }
   },

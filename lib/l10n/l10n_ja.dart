@@ -636,11 +636,37 @@ class L10nJa extends L10n {
   String get settingNotificationsDescription => 'アプリを最小化しているとき、または別のウィンドウにいるとき';
 
   @override
-  String get settingNotificationPreview => '通知に本文を表示';
+  String get settingNotifyHide => '通知で隠す内容';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'オフにすると「新しいメッセージ」とだけ表示します';
+  String get settingNotifyHideDescription => '隠した内容は点になります。通知にマウスを合わせると読めます。';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'システムの通知には隠した内容が表示されません。本文は「新しいメッセージ」、名前は Koksha になります。';
+
+  @override
+  String get notifyHideNothing => 'なし';
+
+  @override
+  String get notifyHideText => 'メッセージ';
+
+  @override
+  String get notifyHideAll => 'すべて';
+
+  @override
+  String get settingNotifyHideFromViewers => '配信の視聴者から隠す';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      '自分はいつもどおり読めますが、視聴者には点だけが見えます。';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      '画面の共有中、通知には「新しいメッセージ」とだけ表示されます。';
+
+  @override
+  String get notificationPicture => '写真';
 
   @override
   String get settingCloseToTray => '閉じるとトレイに格納';
@@ -653,6 +679,12 @@ class L10nJa extends L10n {
 
   @override
   String get settingAutostartDescription => 'アプリはトレイに隠れた状態で起動します';
+
+  @override
+  String get settingScreenAwake => '通話中は画面を消さない';
+
+  @override
+  String get settingScreenAwakeDescription => '通話中はパソコンやスマートフォンがスリープしません。';
 
   @override
   String get profileTitle => 'プロフィール';
@@ -1003,7 +1035,15 @@ class L10nJa extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return '画面：$name';
+    return '配信（$name）';
+  }
+
+  @override
+  String get callViewers => '視聴中';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent%・元に戻す';
   }
 
   @override

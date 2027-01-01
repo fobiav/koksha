@@ -134,9 +134,6 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
 
   FlowLimit? _limit;
 
-  /// Those who watch my stream, by their own words.
-  final _viewers = <String>{};
-
   /// What the server allows for one viewer, kbit/s.
   int? _channel;
   int _asked = 0;
@@ -151,7 +148,9 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
 
   @override
   Map<String, FlowTrouble> build() {
-    final sub = _call.callData.where((m) => m.topic == flowTopic || m.topic == watchTopic).listen(_onMessage);
+    final sub = _call.callData.where((m) => m.topic == flowTopic).listen(_onMessage);
+    // Counted from the start of the call, not from the first look.
+    ref.listen(streamViewersProvider, (_, _) {});
     ref.onDispose(() {
       sub.cancel();
       _timer?.cancel();
@@ -167,7 +166,6 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
       _wayAt.clear();
       _limit = null;
       _told = null;
-      _viewers.clear();
       _channel = null;
       _asked = 0;
       if (stateOrNull?.isNotEmpty ?? false) state = const {};
@@ -179,10 +177,6 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
   void _onMessage(CallDataMessage m) {
     final me = ref.read(activeCallProvider)?.participants.where((p) => p.local).firstOrNull?.identity;
     final j = m.json;
-    if (m.topic == watchTopic) {
-      if (j['of'] == me) j['on'] == true ? _viewers.add(m.identity) : _viewers.remove(m.identity);
-      return;
-    }
     switch (j['t']) {
       case 'tight' when j['to'] == me:
         final came = j['kbps'];
@@ -347,13 +341,10 @@ class StreamFlow extends Notifier<Map<String, FlowTrouble>> {
 
   Future<void> _shareChannel(int? full) async {
     final engine = _call.engine;
-    final present = {
-      for (final p in ref.read(activeCallProvider)?.participants ?? const <EngineParticipant>[])
-        if (!p.local) p.identity,
-    };
-    _viewers.removeWhere((id) => !present.contains(id));
+    final me = ref.read(activeCallProvider)?.participants.where((p) => p.local).firstOrNull?.identity;
+    final all = me == null ? const <String>[] : ref.read(viewersOfProvider(me));
     final direct = engine?.directViewers ?? const <String>{};
-    final viewers = full == null ? 0 : _viewers.where((id) => !direct.contains(id)).length;
+    final viewers = full == null ? 0 : all.where((id) => !direct.contains(id)).length;
     final wants = viewers * (full ?? 0);
     if (wants == _asked && (wants == 0 || _clock.elapsed - _askedAt < _channelNews) || _asking) return;
     _asked = wants;

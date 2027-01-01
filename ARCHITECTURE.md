@@ -92,6 +92,8 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - The voice from a chosen place (Windows): WebRTC has one channel for a microphone, so `rust/src/stereo.rs` makes a second track with two (`mic/place.rs` puts the voice on its place) and the usual one is silent meanwhile. `lib/core/calls/stereo_voice.dart` is the only file that uses the insides of the media libraries. **Nothing is fed into that track while the microphone is off**: the engine stops it before it turns the microphone off and starts it after. Check with `KOKSHA_SMOKE_EARS`.
 - Windows lowers other programs for "communications" devices; the app opens its sound in the usual role (`windows/runner/webrtc_audio.cpp`), so games and music stay as loud.
 - A call stands above the messages of its chat, or takes the whole place as in a voice channel (`call_chat.dart`). While the chat is covered, its new messages are not read and are told about.
+- The tiles of a call keep their widgets wherever they lie (`GlobalKey` in `call_panel.dart`), so a video never starts anew, and fly to a new place (`AppFlight`) when the arrangement changes; when only the size of the stage does, they follow at once. Where a dragged tile goes is counted from the places of the grid, which stand still. Who watches whose stream is `streamViewersProvider`; everything else about viewers asks it.
+- While a call goes on the screen stays on (`screen_awake.dart`): Windows is asked by the core, Linux and Android by their runners. On Android 12 and later the screen still turns off at the ear while the voice comes from the earpiece (`PhoneScreen.kt`).
 - Remote control (`rust/src/input/`) types and clicks with `SendInput`, as a mouse and a keyboard would. The input goes from core to core over a connection of its own (`line.rs`), past the interface; without a direct way, as messages of the call. The controller sees one cursor, the one of the other computer. The own one instead of it, how it looks, how the picture is sent meanwhile and the numbers of the delay are `lib/core/calls/control_tuning.dart`: only an extension with the right `control` turns these knobs, the app itself has no settings for them.
 
 ## The feel
@@ -124,7 +126,7 @@ Everything is in `rust/src/account/recovery.rs`. The password and the phrase nev
 ## The window
 
 - On Windows the frame is ours. `rust/src/frame` takes the system frame off, tells the system where the title bar and the edges are (so the system itself moves, resizes and maximises the window from the first pixel) and on Windows 10 draws the shadow. What the title bar looks like is `AppTitleBar` and `lib/app/window_frame.dart`; its parts report their places through `dragArea`. A window is never moved by our own code.
-- Whether the person is looking at the app is `appActiveProvider` (`lib/core/app_active.dart`). Windows tells the state only when it changes, so until then the window itself is asked. On Windows notifications are small windows of our own by default (`popupWindowProvider`); those of the system are a choice in the settings.
+- Whether the person is looking at the app is `appActiveProvider` (`lib/core/app_active.dart`). Windows tells the state only when it changes, so until then the window itself is asked. On Windows notifications are small windows of our own by default (`popupWindowProvider`); those of the system are a choice in the settings. What is hidden in them and from whom is decided in one place (`lib/core/notifications/veil.dart`): our own cards draw dust over the hidden part, the system is not told it at all. While the whole screen is shared, the window of the notifications is not captured, and right under it lies a second one for the viewers, all in dust.
 - A menu stays up to date while it is open: it is built from providers, not from a list made at the press.
 - A part with a menu of its own is an `AppMenuArea` (the right button, a long press). Areas may lie in one another: only the innermost one opens its menu.
 
@@ -146,6 +148,7 @@ What the components take care of, so screens do not have to:
 - Only what can be pressed is lit under the pointer, over its whole area; everything acts on release.
 - A hint is under its element (inside a message above it: the reaction hangs below); a gap between neighbours is at least 4.
 - Lines and pictures are on whole pixels at any system scale (`AppLine`).
+- What is hidden (a spoiler, a private notification) is dust (`AppDust`), never a blur: the hidden is not drawn under it.
 - On and off must be told apart at a glance in every theme: on is filled with `onAccentStrong`, off is empty and grey.
 
 So every new button is an `AppButton`: it takes colours from tokens and follows the theme and the theme editor by itself.

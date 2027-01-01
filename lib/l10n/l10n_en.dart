@@ -650,11 +650,38 @@ class L10nEn extends L10n {
       'When the app is minimised or you are in another window';
 
   @override
-  String get settingNotificationPreview => 'Text in notifications';
+  String get settingNotifyHide => 'Hide in notifications';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Turn off to show only “New message”';
+  String get settingNotifyHideDescription =>
+      'Hidden things become dots. Put the mouse on a notification to read it.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'The system shows notifications without the hidden things: “New message” instead of the text, Koksha instead of the name.';
+
+  @override
+  String get notifyHideNothing => 'Nothing';
+
+  @override
+  String get notifyHideText => 'Message';
+
+  @override
+  String get notifyHideAll => 'Everything';
+
+  @override
+  String get settingNotifyHideFromViewers => 'Hide from stream viewers';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'You read notifications as usual, and viewers see only dots.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'While you share the screen, notifications say only “New message”.';
+
+  @override
+  String get notificationPicture => 'Photo';
 
   @override
   String get settingCloseToTray => 'Close to tray';
@@ -668,6 +695,13 @@ class L10nEn extends L10n {
 
   @override
   String get settingAutostartDescription => 'The app starts hidden in the tray';
+
+  @override
+  String get settingScreenAwake => 'Keep the screen on during a call';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'The computer or the phone does not fall asleep while you are in a call.';
 
   @override
   String get profileTitle => 'Profile';
@@ -1034,7 +1068,15 @@ class L10nEn extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Screen: $name';
+    return 'Stream ($name)';
+  }
+
+  @override
+  String get callViewers => 'Watching';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent% · Reset';
   }
 
   @override

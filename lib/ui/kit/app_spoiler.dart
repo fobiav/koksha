@@ -1,13 +1,12 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_dust.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'middle.dart';
 
-/// A picture or video under a spoiler: heavily blurred until pressed.
+/// A picture or video under a spoiler: dots until pressed.
 class AppSpoiler extends StatefulWidget {
   const AppSpoiler({super.key, required this.hint, required this.child});
 
@@ -33,10 +32,12 @@ class _AppSpoilerState extends State<AppSpoiler> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            IgnorePointer(
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28, tileMode: TileMode.mirror),
-                child: widget.child,
+            // Takes the room of the picture, which is not drawn.
+            Visibility.maintain(visible: false, child: IgnorePointer(child: widget.child)),
+            Positioned.fill(
+              child: ColoredBox(
+                color: t.colors.surfaceRaised,
+                child: AppDust(color: t.colors.text),
               ),
             ),
             DecoratedBox(

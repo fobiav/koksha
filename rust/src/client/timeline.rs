@@ -218,6 +218,7 @@ impl Client {
         self.emit(ClientUpdate {
             kind,
             users: vec![ev.sender.clone()],
+            picture: body.and_then(open_picture),
             ..ClientUpdate::message(&ev.room_id, title, text)
         });
     }
@@ -512,11 +513,7 @@ impl Client {
                 from,
             })
         });
-        item.attachments = c
-            .get("attachments")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(parse_attachment).collect())
-            .unwrap_or_default();
+        item.attachments = attachments_of(&c).collect();
         item.spoiler = c.get("spoiler").and_then(Value::as_bool) == Some(true);
         item.p2p = super::p2p::p2p_file(&c);
         item.ttl = ttl_of(&c);
@@ -1032,6 +1029,22 @@ pub(super) fn message_text(body: &Value) -> Option<String> {
     })
 }
 
+fn attachments_of(content: &Value) -> impl Iterator<Item = Attachment> {
+    let list = content.get("attachments").and_then(Value::as_array);
+    list.into_iter().flatten().filter_map(parse_attachment)
+}
+
+/// The first picture of a message for its notification; not under a spoiler and not in a
+/// disappearing message.
+fn open_picture(body: &Value) -> Option<Attachment> {
+    let content = body.get("content")?;
+    let covered = content.get("spoiler").and_then(Value::as_bool) == Some(true);
+    if str_field(body, "type") != Some(event_type::MESSAGE) || covered || is_disappearing(body) {
+        return None;
+    }
+    attachments_of(content).find(|a| a.mime.starts_with("image/"))
+}
+
 /// Lifetime of a disappearing message from its content.
 pub(super) fn ttl_of(content: &Value) -> Option<u32> {
     content
@@ -1104,4 +1117,28 @@ pub(super) fn parse_attachment(v: &Value) -> Option<Attachment> {
         key: str_field(v, "key")?.to_owned(),
         sha256: str_field(v, "sha256")?.to_owned(),
     })
+}
+
+#[cfg(test)]
+mod picture_tests {
+    use super::open_picture;
+    use serde_json::{Value, json};
+
+    fn message(content: &Value) -> Value {
+        json!({ "type": "message", "content": content })
+    }
+
+    fn file(mime: &str) -> Value {
+        json!({ "uri": "u", "name": "n", "mime": mime, "size": 1, "key": "k", "sha256": mime })
+    }
+
+    #[test]
+    fn a_notification_shows_the_first_open_picture() {
+        let files = json!([file("text/plain"), file("image/png"), file("image/jpeg")]);
+        let found = open_picture(&message(&json!({ "attachments": files })));
+        assert_eq!(found.map(|a| a.mime).as_deref(), Some("image/png"));
+        let covered = json!({ "attachments": files, "spoiler": true });
+        assert!(open_picture(&message(&covered)).is_none());
+        assert!(open_picture(&message(&json!({ "body": "hi" }))).is_none());
+    }
 }

@@ -126,8 +126,10 @@ final phoneRingProvider = Provider<void>((ref) {
     system.hideRing().ignore();
   });
   Future<void> ring() async {
-    final image = await ref.read(notificationAvatarProvider)(call.startedBy, caller);
-    if (!over) await system.showRing(title: caller, payload: call.roomId, image: image);
+    final hidden = ref.read(systemNotifyHideProvider) == NotifyHide.all;
+    final image = hidden ? null : await ref.read(notificationAvatarProvider)(call.startedBy, caller);
+    final title = hidden ? ref.read(l10nProvider).appName : caller;
+    if (!over) await system.showRing(title: title, payload: call.roomId, image: image);
   }
 
   ring().ignore();

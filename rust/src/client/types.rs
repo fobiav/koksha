@@ -75,6 +75,8 @@ pub struct ClientUpdate {
     pub connection: Option<LinkState>,
     pub title: Option<String>,
     pub body: Option<String>,
+    /// The first picture of a new message, if it may be seen before it is opened.
+    pub picture: Option<Attachment>,
     pub call: Option<CallInfo>,
     pub call_id: Option<String>,
     pub call_key: Option<CallKey>,
@@ -89,6 +91,7 @@ impl ClientUpdate {
             connection: None,
             title: None,
             body: None,
+            picture: None,
             call: None,
             call_id: None,
             call_key: None,

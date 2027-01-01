@@ -226,6 +226,9 @@ class ClientUpdate {
   final LinkState? connection;
   final String? title;
   final String? body;
+
+  /// The first picture of a new message, if it may be seen before it is opened.
+  final Attachment? picture;
   final CallInfo? call;
   final String? callId;
   final CallKey? callKey;
@@ -237,6 +240,7 @@ class ClientUpdate {
     this.connection,
     this.title,
     this.body,
+    this.picture,
     this.call,
     this.callId,
     this.callKey,
@@ -250,6 +254,7 @@ class ClientUpdate {
       connection.hashCode ^
       title.hashCode ^
       body.hashCode ^
+      picture.hashCode ^
       call.hashCode ^
       callId.hashCode ^
       callKey.hashCode;
@@ -265,6 +270,7 @@ class ClientUpdate {
           connection == other.connection &&
           title == other.title &&
           body == other.body &&
+          picture == other.picture &&
           call == other.call &&
           callId == other.callId &&
           callKey == other.callKey;
