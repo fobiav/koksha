@@ -34,7 +34,7 @@ impl Machine {
     async fn fetch_backup(&self) -> CoreResult<(i64, Vec<Entry>)> {
         match self
             .api
-            .get::<KeyBackupBlob>(&["keys", "backup"], &[])
+            .get_large::<KeyBackupBlob>(&["keys", "backup"])
             .await
         {
             Ok(b) if b.algorithm == ALGORITHM => {

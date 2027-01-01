@@ -10,13 +10,13 @@ use koksha_proto::room::RoomsResponse;
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
-use tokio_tungstenite::{Connector, connect_async_tls_with_config};
+use tokio_tungstenite::{Connector, client_async_tls_with_config};
 
 use super::{Client, ClientUpdate, LinkState, UpdateKind};
 use crate::e2ee::ToDevice;
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
 use crate::journal;
-use crate::net::tls_config;
+use crate::net::{dial, tls_config};
 use crate::store::visible;
 
 const POS: &str = "stream.pos";
@@ -27,6 +27,8 @@ const PING_EVERY: Duration = Duration::from_secs(30);
 const PONG_WAIT: Duration = Duration::from_secs(10);
 const CONNECT_WAIT: Duration = Duration::from_secs(20);
 const BACKOFF_MAX: Duration = Duration::from_secs(30);
+/// An event that takes longer keeps the next ones waiting: worth a line in the journal.
+const SLOW_EVENT: Duration = Duration::from_secs(3);
 /// Close code "invalid token".
 const CLOSE_AUTH: u16 = 4000;
 
@@ -47,7 +49,7 @@ impl Client {
             if *stop.borrow() {
                 return;
             }
-            self.emit(ClientUpdate::connection(LinkState::Connecting));
+            self.set_link(LinkState::Connecting);
             if !prepared {
                 prepared = match self.prepare().await {
                     Ok(()) => true,
@@ -89,7 +91,7 @@ impl Client {
                     if !was_ready {
                         self.note_home_down();
                     }
-                    self.emit(ClientUpdate::connection(LinkState::Offline));
+                    self.set_link(LinkState::Offline);
                     journal::add(
                         "Connection",
                         format!("the next attempt in {} s", backoff.as_secs()),
@@ -106,6 +108,16 @@ impl Client {
                 }
             }
         }
+    }
+
+    fn set_link(&self, state: LinkState) {
+        *self.inner.link.lock().unwrap_or_else(|e| e.into_inner()) = state;
+        self.emit(ClientUpdate::connection(state));
+    }
+
+    /// State of the connection now.
+    pub fn link(&self) -> LinkState {
+        *self.inner.link.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Find out now whether the connection is alive, and connect if there is none: the phone woke up
@@ -141,16 +153,22 @@ impl Client {
                 .store
                 .seq_range(&room.room_id)?
                 .map(|(_, max)| max);
-            if let (Some(last), Some(max)) = (&room.last_event, local_max)
-                && last.seq > max
-            {
-                self.fill_gap(&room.room_id, max).await?;
-            }
-            // The last event was an edit or reaction: nothing to show in the list.
-            if let (Some(last), None) = (&room.last_event, local_max)
-                && !visible(&last.kind, room.kind.is_shared())
-            {
-                self.fetch_latest(&room.room_id).await?;
+            let caught_up = match (&room.last_event, local_max) {
+                (Some(last), Some(max)) if last.seq > max => {
+                    self.fill_gap(&room.room_id, max).await
+                }
+                // The last event was an edit or reaction: nothing to show in the list.
+                (Some(last), None) if !visible(&last.kind, room.kind.is_shared()) => {
+                    self.fetch_latest(&room.room_id).await
+                }
+                _ => Ok(()),
+            };
+            match caught_up {
+                Ok(()) => {}
+                // There is no connection: the other rooms would fail too.
+                Err(e) if e.kind == CoreErrorKind::Network => return Err(e),
+                // One broken room does not keep the person from all the others.
+                Err(e) => journal::add("Connection", format!("a room is not read: {e}")),
             }
         }
         self.emit(ClientUpdate::of(UpdateKind::Rooms));
@@ -166,12 +184,16 @@ impl Client {
             CoreError::new(CoreErrorKind::Network, e.to_string())
         };
         let connector = Connector::Rustls(Arc::new(tls_config()));
-        let connect = connect_async_tls_with_config(url.as_str(), None, false, Some(connector));
+        let connect = async {
+            let tcp = dial(&url).await?;
+            client_async_tls_with_config(url.as_str(), tcp, None, Some(connector))
+                .await
+                .map_err(net)
+        };
         let started = tokio::time::Instant::now();
         let (ws, _) = tokio::time::timeout(CONNECT_WAIT, connect)
             .await
-            .map_err(|_| CoreError::new(CoreErrorKind::Network, "no answer"))?
-            .map_err(net)?;
+            .map_err(|_| CoreError::new(CoreErrorKind::Network, "no answer"))??;
         let (mut sink, mut stream) = ws.split();
         self.start_catching_up();
         let since = self.inner.store.kv_i64(POS)?.unwrap_or(0);
@@ -230,7 +252,7 @@ impl Client {
                                     *self.inner.ws_tx.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
                                     self.note_home_up();
                                     self.caught_up().ok();
-                                    self.emit(ClientUpdate::connection(LinkState::Online));
+                                    self.set_link(LinkState::Online);
                                     self.flush_pending();
                                     if self.idle() || self.away() {
                                         let _ = tx.send(self.device());
@@ -248,9 +270,16 @@ impl Client {
                                 continue;
                             }
                             if let Ok(item) = serde_json::from_str::<StreamItem>(&t) {
+                                let taken = tokio::time::Instant::now();
                                 // An error in one event does not break the stream.
                                 if let Err(e) = self.handle(item.event).await {
                                     journal::add("Connection", format!("an event is not taken: {e}"));
+                                }
+                                if taken.elapsed() > SLOW_EVENT {
+                                    journal::add(
+                                        "Connection",
+                                        format!("an event took {} ms", taken.elapsed().as_millis()),
+                                    );
                                 }
                                 if let Some(pos) = item.pos {
                                     self.inner.store.kv_set_i64(POS, pos)?;

@@ -1471,6 +1471,69 @@ async fn a_dead_connection_is_noticed() {
     assert!(seen.len() > 1, "the old connection was dropped: {seen:?}");
 }
 
+/// The server cannot give one chat: the others work, and the person is online.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_broken_chat_does_not_keep_offline() {
+    use axum::response::IntoResponse;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let broken = Arc::new(AtomicBool::new(false));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("address"));
+    let mut config = Config::for_tests(std::env::temp_dir());
+    config.public_url = base.clone();
+    let state = AppState::new(config, Storage::in_memory().expect("storage")).expect("state");
+    let app = api::router(state).layer(axum::middleware::from_fn({
+        let broken = broken.clone();
+        move |request: axum::extract::Request, next: axum::middleware::Next| {
+            let fails = broken.load(Ordering::SeqCst) && request.uri().path().ends_with("/events");
+            async move {
+                if fails {
+                    return axum::http::StatusCode::INTERNAL_SERVER_ERROR.into_response();
+                }
+                next.run(request).await
+            }
+        }
+    }));
+    tokio::spawn(async move { axum::serve(listener, app).await });
+
+    let anna_s = register(&base, "anna").await;
+    let boris_s = register(&base, "boris").await;
+    let dir = std::env::temp_dir().join(format!("koksha-broken-chat-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let boris = Client::open(&boris_s, &dir).expect("boris");
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    befriend(&anna, &boris).await;
+    let dm = anna.open_dm(&boris_s.address).await.expect("dm");
+    write(&anna, &dm, "before", None);
+    sees(&boris, &dm, "before").await;
+    boris.stop();
+    drop(boris);
+
+    write(&anna, &dm, "after", None);
+    sees(&anna, &dm, "after").await;
+    eventually("sent", || async {
+        let page = anna.timeline(&dm, None).await.ok()?;
+        page.items
+            .iter()
+            .all(|i| i.state == SendState::Sent)
+            .then_some(())
+    })
+    .await;
+    broken.store(true, Ordering::SeqCst);
+    let boris = Client::open(&boris_s, &dir).expect("boris again");
+    go_online(&boris).await;
+    assert_eq!(boris.link(), LinkState::Online);
+    // What the page of the chat could not give comes with the stream.
+    sees(&boris, &dm, "after").await;
+    boris.stop();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// A phone comes back after a break: only what is still unread is told about, once per chat.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn missed_messages_are_told_once() {

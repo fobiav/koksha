@@ -236,7 +236,7 @@ pub fn tls_config() -> rustls::ClientConfig {
         .with_no_client_auth()
 }
 
-fn parse<T: DeserializeOwned>(url: &Url, body: &[u8]) -> CoreResult<T> {
+pub(super) fn parse<T: DeserializeOwned>(url: &Url, body: &[u8]) -> CoreResult<T> {
     serde_json::from_slice(body)
         .map_err(|e| CoreError::new(CoreErrorKind::NotKoksha, format!("{url}: {e}")))
 }
