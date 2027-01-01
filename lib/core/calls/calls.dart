@@ -27,7 +27,7 @@ import '../sound/sounds.dart';
 import 'call_cipher.dart';
 import 'call_engine.dart';
 import 'direct/direct_choice.dart';
-import 'direct/direct_streams.dart' show directTopic;
+import 'direct/direct_streams.dart' show directTopic, directVoiceTopic;
 import 'livekit_engine.dart';
 import 'microphone.dart';
 import 'self_audio.dart';
@@ -383,7 +383,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
   CallEngine? _engine;
   StreamSubscription<void>? _engineSub;
   StreamSubscription<EngineData>? _dataSub;
-  StreamSubscription<({String? to, Map<String, Object?> message})>? _directSub;
+  StreamSubscription<DirectMessage>? _directSub;
 
   /// Never closed: a change of the account builds only the state anew, this
   /// object and those who listen to it stay.
@@ -480,7 +480,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   void _applyDirect() {
     if (state == null) return;
-    _engine?.allowDirect(_directAllowed, stun: _stun);
+    _engine?.allowDirect(_directAllowed, stun: _stun, voices: _directAllowed && directVoicesOf(_room));
   }
 
   Future<void> _askStun() async {
@@ -620,7 +620,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _engineSub = engine.changes.listen((_) => _onEngine());
     _dataSub = engine.data.listen(_onData);
     _directSub = engine.directMessages.listen(
-      (m) => unawaited(sendCallData(directTopic, m.message, to: m.to).catchError((Object _) {})),
+      (m) => unawaited(sendCallData(m.topic, m.message, to: m.to).catchError((Object _) {})),
     );
     _applyDirect();
     if (_stun.isEmpty) unawaited(_askStun());
@@ -856,8 +856,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       try {
         final json = jsonDecode(utf8.decode(cipher.open(key, d.data)));
         if (json is Map<String, Object?>) {
-          if (d.topic == directTopic) {
-            _engine?.directMessage(d.identity, json);
+          if (d.topic == directTopic || d.topic == directVoiceTopic) {
+            _engine?.directMessage(d.identity, d.topic, json);
             return;
           }
           _callData.add(CallDataMessage(identity: d.identity, topic: d.topic, json: json));

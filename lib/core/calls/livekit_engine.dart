@@ -141,7 +141,8 @@ class LiveKitEngine implements CallEngine {
   @override
   Future<void> sendData(String topic, Uint8List data, {bool fast = false, String? to}) async {
     // What makes and ends the direct way itself goes by the server.
-    if (to != null && topic != directTopic && _direct.sendData(to, topic, data, fast: fast)) return;
+    final way = topic == directTopic || topic == directVoiceTopic;
+    if (to != null && !way && _direct.sendData(to, topic, data, fast: fast)) return;
     await _room?.localParticipant?.publishData(
       data,
       reliable: !fast,
@@ -499,25 +500,33 @@ class LiveKitEngine implements CallEngine {
 
   // --- streams past the server ---
 
-  late final _direct = DirectStreams(
+  late final _direct = _pastServer(directTopic, 'Stream');
+
+  /// Voices, off by default: see `directVoices`.
+  late final _directVoices = _pastServer(directVoiceTopic, 'Voice', voice: true);
+
+  DirectStreams _pastServer(String topic, String name, {bool voice = false}) => DirectStreams(
+    name: name,
     open: ({required stun, required onCandidate, required onLink, required onData}) =>
-        RtcPeer(stun: stun, onCandidate: onCandidate, onLink: onLink, onData: onData),
+        RtcPeer(stun: stun, onCandidate: onCandidate, onLink: onLink, onData: onData, voice: voice),
     send: (message, {to}) {
-      if (!_directOut.isClosed) _directOut.add((to: to, message: message));
+      if (!_directOut.isClosed) _directOut.add((topic: topic, to: to, message: message));
     },
     changed: () => unawaited(_onDirect()),
     onData: (from, topic, data) {
       if (!_data.isClosed) _data.add(EngineData(identity: from, topic: topic, data: data));
     },
   );
-  final _directOut = StreamController<({String? to, Map<String, Object?> message})>.broadcast();
+  final _directOut = StreamController<DirectMessage>.broadcast();
   bool _directAllowed = false;
+  bool _directVoicesAllowed = false;
 
   @override
-  Stream<({String? to, Map<String, Object?> message})> get directMessages => _directOut.stream;
+  Stream<DirectMessage> get directMessages => _directOut.stream;
 
   @override
-  void directMessage(String from, Map<String, Object?> message) => _direct.receive(from, message);
+  void directMessage(String from, String topic, Map<String, Object?> message) =>
+      (topic == directVoiceTopic ? _directVoices : _direct).receive(from, message);
 
   @override
   Set<String> get directViewers => _direct.viewers;
@@ -526,26 +535,36 @@ class LiveKitEngine implements CallEngine {
   void leaveDirect(String identity) => _direct.leave(identity);
 
   @override
-  void allowDirect(bool on, {required List<String> stun}) {
-    _direct.stun = stun;
-    if (_directAllowed == on) return;
+  void allowDirect(bool on, {required List<String> stun, bool voices = false}) {
+    _direct.stun = _directVoices.stun = stun;
+    if (_directAllowed == on && _directVoicesAllowed == voices) return;
     _directAllowed = on;
+    _directVoicesAllowed = voices;
+    _syncDirect();
     unawaited(_onDirect());
   }
 
-  /// Whether [_wanted] has to come from the call server: not while it comes directly or is about to.
+  /// Whether [_wanted] has to come from the call server: not while it comes directly. The picture of
+  /// a stream may also wait a moment for the direct way; a voice may not.
   bool _fromServer(lk.RemoteParticipant p, lk.TrackSource s) =>
-      _wanted(p, s) && !(_isScreen(s) && _direct.holds(p.identity));
+      _wanted(p, s) && !(_isScreen(s) ? _direct.holds(p.identity) : _isVoice(s) && _directVoices.up(p.identity));
+
+  /// The stereo voice is of an unknown kind, see [_voice].
+  static bool _isVoice(lk.TrackSource s) => s == lk.TrackSource.microphone || s == lk.TrackSource.unknown;
 
   /// Tells the direct connections who is here and whose streams I watch.
   void _syncDirect() {
     final people = _room?.remoteParticipants.values;
     if (people == null || _room?.connectionState != lk.ConnectionState.connected) return;
-    _direct.people({for (final p in people) p.identity});
+    final present = {for (final p in people) p.identity};
+    _direct.people(present);
+    _directVoices.people(present);
+    _shareVoice();
     for (final p in people) {
       final watched = _watching[p.identity] ?? ScreenWatch.off;
       final shares = p.trackPublications.values.any((x) => _isScreen(x.source));
       _direct.watch(p.identity, _directAllowed && shares && watched != ScreenWatch.off);
+      _directVoices.watch(p.identity, _directVoicesAllowed);
     }
   }
 
@@ -555,16 +574,35 @@ class LiveKitEngine implements CallEngine {
     for (final p in [...?_room?.remoteParticipants.values]) {
       if (_direct.up(p.identity)) {
         if (_direct.stream(p.identity)?.sound case final sound?) _beginSoftly(p, sound);
-        _applyVolume(p).ignore();
       }
-      for (final pub in [...p.trackPublications.values.where((x) => _isScreen(x.source))]) {
+      if (_direct.up(p.identity) || _directVoices.up(p.identity)) _applyVolume(p).ignore();
+      for (final pub in [...p.trackPublications.values]) {
+        final direct = _isScreen(pub.source) ? _direct : _directVoices;
         if (_fromServer(p, pub.source) && !pub.subscribed) await pub.subscribe();
-        if (_direct.up(p.identity) && pub.subscribed) await pub.unsubscribe();
+        if ((_isScreen(pub.source) || _isVoice(pub.source)) && direct.up(p.identity) && pub.subscribed) {
+          await pub.unsubscribe();
+        }
       }
     }
     _pauseUnseen();
     _changed();
   }
+
+  String? _sharedVoice;
+
+  /// The own voice for the other one in a direct chat. The microphone gets another track every time
+  /// it is turned on, and the stereo voice comes and goes.
+  void _shareVoice() {
+    final me = _closed || !_directVoicesAllowed ? null : _room?.localParticipant;
+    final track = me == null ? null : _voice(me)?.track?.mediaStreamTrack;
+    if (track?.id == _sharedVoice) return;
+    _sharedVoice = track?.id;
+    _directVoices.share(track == null ? null : DirectMedia.voice(track));
+  }
+
+  /// The track in which a voice is heard here.
+  lk.Track? _voiceTrack(lk.Participant p) =>
+      (_directVoices.up(p.identity) ? _directVoices.stream(p.identity)?.sound : null) ?? _voice(p)?.track;
 
   /// The own stream for those who watch it directly.
   void _shareDirect([ScreenShareOptions? options]) {
@@ -618,6 +656,7 @@ class LiveKitEngine implements CallEngine {
       if (pub.track case final track?) await set(track, screen: pub.source == lk.TrackSource.screenShareAudio);
     }
     if (_direct.stream(p.identity)?.sound case final direct?) await set(direct, screen: true);
+    if (_directVoices.stream(p.identity)?.sound case final direct?) await set(direct, screen: false);
   }
 
   /// The same for everyone, or for those who are [of]. All at once: people come and go while the
@@ -695,7 +734,7 @@ class LiveKitEngine implements CallEngine {
       final open = [
         for (final p in people)
           if (_voice(p) case final pub? when !pub.muted)
-            if (pub.track case final track?) (person: p, track: track),
+            if (_voiceTrack(p) case final track?) (person: p, track: track),
       ];
       final others = [
         for (final o in open)
@@ -760,11 +799,13 @@ class LiveKitEngine implements CallEngine {
       }
     }
     // After the server: the picture of the stream is there, when it goes both ways.
-    for (final peer in _direct.outgoing.values) {
-      await add(true, _entries(peer.stats()));
-    }
-    for (final id in room.remoteParticipants.keys.toList()) {
-      if (_direct.stream(id) case final peer? when _direct.up(id)) await add(false, _entries(peer.stats()));
+    for (final direct in [_directVoices, _direct]) {
+      for (final peer in direct.outgoing.values) {
+        await add(true, _entries(peer.stats()));
+      }
+      for (final id in room.remoteParticipants.keys.toList()) {
+        if (direct.stream(id) case final peer? when direct.up(id)) await add(false, _entries(peer.stats()));
+      }
     }
     // Alone in the call and silent: the connection itself is still there.
     // ignore: invalid_use_of_internal_member
@@ -1665,6 +1706,7 @@ class LiveKitEngine implements CallEngine {
     _speakerSoon?.cancel();
     await _speakerChanges?.cancel();
     _direct.close();
+    _directVoices.close();
     _softStart.stop();
     _meter = _watchdog = null;
     final unused = _microphone;

@@ -4,9 +4,18 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:koksha/core/calls/call_engine.dart';
+import 'package:koksha/core/calls/direct/direct_choice.dart';
 import 'package:koksha/core/calls/direct/direct_streams.dart';
 import 'package:koksha/core/calls/direct/sdp.dart';
+import 'package:koksha/core/messaging/messaging.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
+
+class _Track extends Fake implements rtc.MediaStreamTrack {
+  _Track(this.id);
+
+  @override
+  final String id;
+}
 
 class FakePeer implements DirectPeer {
   FakePeer(this.onLink, this.onData);
@@ -134,6 +143,55 @@ void main() {
     net.link('a', 'b', up: false);
     expect(a.sendData('b', 'ctl', data, fast: false), isFalse);
     net.close();
+  });
+
+  test('two voices go both ways, each over a connection of its own', () async {
+    final net = Net();
+    final a = net.add('a'), b = net.add('b');
+    for (final (one, other) in [(a, 'b'), (b, 'a')]) {
+      one
+        ..watch(other, true)
+        ..share(DirectMedia.voice(_Track('mic')));
+    }
+    await pumpEventQueue();
+    expect([net.peers['a']?.length, net.peers['b']?.length], [2, 2]);
+    for (final peer in [...net.peers['a']!, ...net.peers['b']!]) {
+      peer.onLink(true);
+    }
+    expect([a.up('b'), b.up('a')], [true, true]);
+    // The microphone was turned on again: it has another track.
+    a.share(DirectMedia.voice(_Track('mic 2')));
+    await pumpEventQueue();
+    expect(net.peers['a']!.expand((p) => p.log).where((l) => l.startsWith('change')), hasLength(1));
+    // Without a microphone the voice has nowhere to come from, the other one goes on.
+    a.share(null);
+    await pumpEventQueue();
+    expect([a.up('b'), b.up('a')], [true, false]);
+    net.close();
+  });
+
+  test('voices go directly only in direct chats, and not yet', () {
+    RoomItem room(RoomKind kind) => RoomItem(
+      roomId: '!r',
+      kind: kind,
+      title: '',
+      archived: false,
+      markedUnread: false,
+      muted: false,
+      peerDeleted: false,
+      pinned: false,
+      unused: false,
+      memberCount: 2,
+      unread: 0,
+      myRole: Role.member,
+      canInvite: false,
+      canCreateChannels: false,
+      proposals: 0,
+    );
+    expect(directVoicesOf(room(RoomKind.dm)), isFalse);
+    expect(directVoicesOf(room(RoomKind.dm), enabled: true), isTrue);
+    expect(directVoicesOf(room(RoomKind.group), enabled: true), isFalse);
+    expect(directVoicesOf(null, enabled: true), isFalse);
   });
 
   test('a stream goes directly and follows the changes of the sharer', () async {

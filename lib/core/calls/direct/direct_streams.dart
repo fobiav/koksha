@@ -1,7 +1,8 @@
-// Streams past the call server: the sharer sends the picture and the sound straight to every
+// Streams and voices past the call server: the sharer sends the picture and the sound straight to every
 // viewer (topic `direct`, spec 07 §7.8). Here is who connects to whom and when; the connection
 // itself is a [DirectPeer]. The stream stays on the call server as well: whoever has no direct
-// connection takes it from there.
+// connection takes it from there. Voices of direct chats have a [DirectStreams] of their own (topic
+// `direct_voice`), where each of the two is both a sharer and a viewer.
 
 import 'dart:async';
 import 'dart:math';
@@ -15,6 +16,9 @@ import '../call_engine.dart';
 
 /// Data channel topic.
 const directTopic = 'direct';
+
+/// The same for voices.
+const directVoiceTopic = 'direct_voice';
 
 /// So many viewers get the stream directly, the others from the server: every one of them costs the
 /// sharer as much of the upload as the stream itself.
@@ -35,6 +39,13 @@ const directNews = Duration(seconds: 5);
 /// What the sharer sends.
 class DirectMedia {
   const DirectMedia({this.video, this.sound, required this.options, this.scale = 1, this.controlled});
+
+  /// Only the sound of a microphone.
+  const DirectMedia.voice(rtc.MediaStreamTrack voice)
+    : this(
+        sound: voice,
+        options: const ScreenShareOptions(mode: ScreenMode.sound, direct: true),
+      );
 
   final rtc.MediaStreamTrack? video;
   final rtc.MediaStreamTrack? sound;
@@ -136,7 +147,16 @@ class _Link {
 }
 
 class DirectStreams {
-  DirectStreams({required this.open, required this.send, required this.changed, required this.onData});
+  DirectStreams({
+    this.name = 'Stream',
+    required this.open,
+    required this.send,
+    required this.changed,
+    required this.onData,
+  });
+
+  /// For the journal.
+  final String name;
 
   final DirectPeerFactory open;
 
@@ -293,7 +313,7 @@ class DirectStreams {
     final id = [for (var i = 0; i < 8; i++) _random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
     final link = _streams[who] = _connect(_streams, who, id);
     link.timer = Timer(directPatience, () {
-      appLog.add('Stream', 'no direct connection to the sharer, watching through the server');
+      appLog.add(name, 'no direct connection, it comes through the server');
       _rest(who, null);
       _drop(_streams, who, link, bye: true);
     });
@@ -357,16 +377,16 @@ class DirectStreams {
     if (up) {
       link.timer?.cancel();
       appLog.add(
-        'Stream',
-        '${viewer ? 'comes directly from the sharer' : 'goes directly to a viewer'}, '
-            '${link.waiting ? 'in ${link.clock.elapsedMilliseconds} ms' : 'again'}',
+        name,
+        '${viewer ? 'comes directly' : 'goes directly'}, '
+        '${link.waiting ? 'in ${link.clock.elapsedMilliseconds} ms' : 'again'}',
       );
       link.up = link.connected = true;
       link.waiting = false;
     } else {
       // Not connected yet: the timer decides.
       if (link.waiting) return;
-      appLog.add('Stream', 'the direct connection is lost');
+      appLog.add(name, 'the direct connection is lost');
       link.up = false;
       link.timer?.cancel();
       link.timer = Timer(directReturn, () {
@@ -394,7 +414,7 @@ class DirectStreams {
   Future<void> _try(Map<String, _Link> where, String who, _Link link, Future<void> Function() work) =>
       link.inTurn(work).catchError((Object e) {
         if (link.closed) return;
-        appLog.error('Stream (directly)', e);
+        appLog.error('$name (directly)', e);
         if (where == _streams) _rest(who, null);
         _drop(where, who, link, bye: true);
       });

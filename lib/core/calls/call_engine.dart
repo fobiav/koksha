@@ -127,6 +127,9 @@ class ScreenTuning {
   int get hashCode => Object.hash(kbps, fps, size, keepSize, even);
 }
 
+/// What a direct connection says to another participant or, without [to], to all.
+typedef DirectMessage = ({String topic, String? to, Map<String, Object?> message});
+
 /// How to compress the shared screen.
 enum ScreenCodec {
   /// H.264 on the video card when it has an encoder, otherwise the best of the rest.
@@ -382,13 +385,13 @@ abstract interface class CallEngine {
   Future<void> setScreenControlled(ScreenTuning? tuning);
 
   /// Whether I may watch streams directly, past the call server ([stun]: who tells the external
-  /// address, `host:port`).
-  void allowDirect(bool on, {required List<String> stun});
+  /// address, `host:port`). [voices]: voices go directly too.
+  void allowDirect(bool on, {required List<String> stun, bool voices = false});
 
-  /// A message for the direct connections (topic `direct`) from a participant and to one of them or
-  /// to all.
-  void directMessage(String from, Map<String, Object?> message);
-  Stream<({String? to, Map<String, Object?> message})> get directMessages;
+  /// A message for the direct connections (topics `direct` and `direct_voice`) from a participant and
+  /// to one of them or to all.
+  void directMessage(String from, String topic, Map<String, Object?> message);
+  Stream<DirectMessage> get directMessages;
 
   /// Who gets the own stream directly now.
   Set<String> get directViewers;
