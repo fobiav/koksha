@@ -10,10 +10,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Whether this system can show video inside the app.
 bool videoSupported() => RustLib.instance.api.crateApiVideoVideoSupported();
 
-/// The encoder of the video card for shared screens; `None`: the processor compresses them. The first
-/// call tries the encoder and may take a few seconds.
-Future<String?> videoCardEncoder() =>
-    RustLib.instance.api.crateApiVideoVideoCardEncoder();
+/// What the video card can encode for shared screens; the processor compresses the rest. The first
+/// call tries the encoders and may take a few seconds.
+Future<List<String>> videoCardEncoders() =>
+    RustLib.instance.api.crateApiVideoVideoCardEncoders();
 
 /// What the video card can decode for streams of other people; connects it on the first call, which
 /// takes up to a few seconds.
@@ -28,9 +28,9 @@ void setVideoCardDecoding({required bool allowed}) =>
 String videoDecoderState() =>
     RustLib.instance.api.crateApiVideoVideoDecoderState();
 
-/// How H.264 is compressed now, for the journal; empty: nothing to say.
-String videoEncoderState() =>
-    RustLib.instance.api.crateApiVideoVideoEncoderState();
+/// How this codec is compressed now, for the journal; empty: nothing to say.
+String videoEncoderState({required String codec}) =>
+    RustLib.instance.api.crateApiVideoVideoEncoderState(codec: codec);
 
 /// Writes the sound of a clip to its own file `to` (`.m4a`); `false` if there is none.
 Future<bool> videoSound({required String path, required String to}) =>

@@ -3378,7 +3378,7 @@ class L10nEs extends L10n {
 
   @override
   String get screenCodecAv1Note =>
-      'Aún más nítido, pero exige más al procesador.';
+      'Aún más nítido, pero solo con conexión directa; los demás reciben H.264 o VP9. Sin AV1 en la tarjeta gráfica, exige mucho al procesador.';
 
   @override
   String get screenCodecH264Note =>

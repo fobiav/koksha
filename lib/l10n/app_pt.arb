@@ -997,7 +997,7 @@
   "screenCodecAuto": "Automático",
   "screenCodecAutoNote": "A placa de vídeo codifica, se puder; senão, VP9.",
   "screenCodecVp9Note": "Nítido com a mesma banda, mas carrega o processador.",
-  "screenCodecAv1Note": "Ainda mais nítido, mas pesa mais no processador.",
+  "screenCodecAv1Note": "Ainda mais nítido, mas só com conexão direta; os demais recebem H.264 ou VP9. Sem AV1 na placa de vídeo, pesa muito no processador.",
   "screenCodecH264Note": "A placa de vídeo codifica, se puder. Imagem um pouco mais suave.",
   "screenCodecVp8Note": "O mais compatível, mas o menos nítido.",
   "screenVideoPause": "Desligar a imagem",

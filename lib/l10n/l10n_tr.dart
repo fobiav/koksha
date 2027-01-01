@@ -3365,7 +3365,8 @@ class L10nTr extends L10n {
       'Aynı veri hızında net, ama işlemciyi yorar.';
 
   @override
-  String get screenCodecAv1Note => 'Daha da net, ama işlemciyi daha çok yorar.';
+  String get screenCodecAv1Note =>
+      'Daha da net, ama yalnızca doğrudan bağlantıda; diğerleri H.264 veya VP9 alır. Ekran kartı AV1 kodlamıyorsa işlemciyi çok yorar.';
 
   @override
   String get screenCodecH264Note =>

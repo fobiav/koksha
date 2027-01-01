@@ -3266,7 +3266,8 @@ class L10nZh extends L10n {
   String get screenCodecVp9Note => '相同带宽下更清晰，但占用处理器。';
 
   @override
-  String get screenCodecAv1Note => '更清晰，但处理器负担更大。';
+  String get screenCodecAv1Note =>
+      '更清晰，但仅限直接连接的观众，其他人收到 H.264 或 VP9。如果显卡不支持 AV1 编码，处理器负担会很大。';
 
   @override
   String get screenCodecH264Note => '显卡支持时由显卡编码。画面略微柔和。';

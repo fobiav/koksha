@@ -150,7 +150,6 @@ class RtcPeer implements DirectPeer {
     if (_video == null) {
       await _openChannels(pc);
       final label = _label = await rtc.createLocalMediaStream('koksha-direct');
-      final svc = media.options.codec == ScreenCodec.vp9 || media.options.codec == ScreenCodec.av1;
       _video = await pc.addTransceiver(
         kind: rtc.RTCRtpMediaType.RTCRtpMediaTypeVideo,
         init: rtc.RTCRtpTransceiverInit(
@@ -162,7 +161,7 @@ class RtcPeer implements DirectPeer {
               maxBitrate: media.bitrate,
               maxFramerate: media.fps,
               scaleResolutionDownBy: media.scale,
-              scalabilityMode: svc ? 'L1T3' : null,
+              scalabilityMode: media.options.codec == ScreenCodec.vp9 ? 'L1T3' : null,
               priority: rtc.RTCPriorityType.high,
               networkPriority: rtc.RTCPriorityType.high,
             ),

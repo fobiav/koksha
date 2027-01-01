@@ -3366,7 +3366,8 @@ class L10nRu extends L10n {
       'Чётко при том же трафике, но нагружает процессор.';
 
   @override
-  String get screenCodecAv1Note => 'Ещё чётче, но нагружает процессор сильнее.';
+  String get screenCodecAv1Note =>
+      'Ещё чётче, но только при прямом соединении, остальные получают H.264 или VP9. Если видеокарта не кодирует AV1, сильно нагружает процессор.';
 
   @override
   String get screenCodecH264Note =>

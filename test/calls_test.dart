@@ -229,8 +229,8 @@ void main() {
   late FakeWindows windows;
 
   /// The encoder of the video card, if this computer has one.
-  String? card;
-  setUp(() => card = null);
+  List<String> card = [];
+  setUp(() => card = []);
 
   ProviderContainer container({
     ScreenOverlay? overlay,
@@ -247,7 +247,7 @@ void main() {
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
         soundPlayerProvider.overrideWithValue(sounds),
         callCipherProvider.overrideWithValue(FakeCipher()),
-        cardEncoderProvider.overrideWithValue(() async => card),
+        cardEncodersProvider.overrideWithValue(() async => card),
         microphoneProvider.overrideWithValue(microphone ?? (FakeMicrophone()..supported = false)),
         callRecorderProvider.overrideWithValue(recorder),
         remoteInputProvider.overrideWithValue(input),
@@ -868,12 +868,17 @@ void main() {
     expect(engine.sharing, isNull);
 
     // With a video card that encodes, "Auto" gives it the work; a chosen codec stays.
-    card = 'NVIDIA H.264 Encoder MFT';
+    card = ['H264', 'AV1'];
     await ctl.startScreenShare(window);
     expect(engine.shareOptions?.codec, ScreenCodec.h264);
     c.read(settingsProvider.notifier).set(screenCodecSetting, ScreenCodec.av1);
     await ctl.startScreenShare(window);
     expect(engine.shareOptions?.codec, ScreenCodec.av1);
+    expect(engine.shareOptions?.serverCodec, ScreenCodec.h264, reason: 'AV1 would go through the server open');
+    card = [];
+    await ctl.startScreenShare(window);
+    expect(engine.shareOptions?.codec, ScreenCodec.av1);
+    expect(engine.shareOptions?.serverCodec, ScreenCodec.vp9);
   });
 
   test('ringing until someone answers; volume and "Watch"', () async {

@@ -55,11 +55,10 @@ export 'stream_sounds.dart';
 export 'stream_viewers.dart';
 export 'tile_order.dart';
 
-/// The encoder of the video card (H.264), `null` when streams are compressed by
-/// the processor (replaced in tests).
-final cardEncoderProvider = Provider<Future<String?> Function()>(
+/// Names of what the video card encodes, the rest is compressed by the processor (replaced in tests).
+final cardEncodersProvider = Provider<Future<List<String>> Function()>(
   (ref) =>
-      () async => isWindows ? await bridge.videoCardEncoder() : null,
+      () async => isWindows ? await bridge.videoCardEncoders() : const [],
 );
 
 /// Lets the video card decode watched streams, or leaves them to the processor (replaced in tests).
@@ -678,7 +677,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     if (s.videoOut case final v?) {
       final card = [
         if (isWindows) bridge.screenCaptureState(),
-        if (isWindows && v.codec == 'H264') bridge.videoEncoderState(),
+        if (isWindows) bridge.videoEncoderState(codec: v.codec),
         if (isWindows) _soundState(),
       ].where((t) => t.isNotEmpty).map((t) => '; $t').join();
       appLog.add('Stream', 'sending $v, ${s.sendKbps} kbit/s of ${s.room ?? '?'} ($link)$card');
@@ -1098,21 +1097,24 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   Future<Set<ScreenCodec>> screenCodecs() async => await _engine?.screenCodecs() ?? ScreenCodec.values.toSet();
 
-  /// Trying the encoder of the card connects it to H.264, so this goes before the stream also when
-  /// the codec was chosen by hand.
-  Future<ScreenCodec> _screenCodec(CallEngine engine, ScreenCodec chosen) async {
-    if (chosen != ScreenCodec.auto && chosen != ScreenCodec.h264) return chosen;
-    // Asked for H.264 too: from then on the video card encodes it.
-    String? card;
+  /// The codecs of a stream: for the viewers who get it directly and for the call server. Trying the
+  /// encoders connects them to the library of calls, so this goes before the stream also when the
+  /// codec was chosen by hand.
+  Future<(ScreenCodec direct, ScreenCodec server)> _screenCodecs(CallEngine engine, ScreenCodec chosen) async {
+    var card = const <String>[];
     try {
-      card = await ref.read(cardEncoderProvider)();
+      card = await ref.read(cardEncodersProvider)();
     } catch (e) {
-      appLog.error('Encoder of the video card', e);
+      appLog.error('Encoders of the video card', e);
     }
-    if (chosen != ScreenCodec.auto) return chosen;
-    final codecs = await engine.screenCodecs();
-    if (card != null && codecs.contains(ScreenCodec.h264)) return ScreenCodec.h264;
-    return codecs.contains(ScreenCodec.vp9) ? ScreenCodec.vp9 : codecs.first;
+    if (chosen != ScreenCodec.auto && chosen.sealed) return (chosen, chosen);
+    final codecs = (await engine.screenCodecs()).where((c) => c.sealed).toSet();
+    final best = card.contains('H264') && codecs.contains(ScreenCodec.h264)
+        ? ScreenCodec.h264
+        : codecs.contains(ScreenCodec.vp9)
+        ? ScreenCodec.vp9
+        : codecs.first;
+    return (chosen == ScreenCodec.auto ? best : chosen, best);
   }
 
   /// Share a screen or window the way it was chosen last time (the picker
@@ -1122,19 +1124,22 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final e = _engine;
     if (e == null || state == null) return;
     final s = ref.read(settingsProvider.notifier);
+    final phone = isAndroid
+        ? ((await e.screenCodecs()).contains(ScreenCodec.h264) ? ScreenCodec.h264 : ScreenCodec.vp8)
+        : null;
+    // Phones have a chip for H.264, the others would heat the processor.
+    final (codec, serverCodec) = phone != null ? (phone, phone) : await _screenCodecs(e, s.valueOf(screenCodecSetting));
     final options = ScreenShareOptions(
       // Only Windows can capture system sound.
       mode: isWindows ? mode ?? s.valueOf(screenModeSetting) : ScreenMode.video,
       quality: isAndroid ? ScreenQuality.sharp : s.valueOf(screenQualitySetting),
-      // Phones have a chip for H.264, the others would heat the processor.
-      codec: isAndroid
-          ? ((await e.screenCodecs()).contains(ScreenCodec.h264) ? ScreenCodec.h264 : ScreenCodec.vp8)
-          : await _screenCodec(e, s.valueOf(screenCodecSetting)),
+      codec: codec,
+      serverCodec: serverCodec,
       direct: s.valueOf(directSettingOf(_room)),
     );
     final what =
         '${source.window ? 'window' : 'screen'}, ${options.mode.name}, ${options.quality.name}, ${options.codec.name}, '
-        '${options.direct ? 'directly' : 'through the server'}';
+        '${options.direct ? 'directly, ' : ''}${options.serverCodec.name} through the server';
     try {
       if (source.minimized) await e.openWindow(source);
       await e.startScreenShare(source, options);

@@ -8,9 +8,7 @@ use std::sync::mpsc::channel;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Memory::{PAGE_PROTECTION_FLAGS, PAGE_READWRITE, VirtualProtect};
-use windows::core::w;
+use crate::encoder::windows::{library, lock, replace};
 
 use super::card::{Card, Codec, Picture, supported};
 use super::{header, table};
@@ -21,10 +19,6 @@ const FAILURES: u32 = 3;
 const SMALL: u32 = 640 * 360;
 /// A driver may think for a while when it is asked for the first time.
 const ASK: Duration = Duration::from_secs(5);
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
-}
 
 /// What the card decodes here.
 static HARDWARE: OnceLock<Vec<Codec>> = OnceLock::new();
@@ -521,15 +515,7 @@ fn original() -> &'static Original {
 }
 
 fn connect() -> Result<(), String> {
-    // SAFETY: the library is loaded for good together with the plugin; its size stands in its own
-    // header.
-    let (base, image) = unsafe {
-        let library = GetModuleHandleW(w!("libwebrtc.dll")).map_err(|e| e.to_string())?;
-        let base = library.0.cast::<u8>();
-        let pe = base.add(base.add(0x3c).cast::<u32>().read_unaligned() as usize);
-        let size = pe.add(24 + 56).cast::<u32>().read_unaligned() as usize;
-        (base, std::slice::from_raw_parts(base, size))
-    };
+    let (base, image) = library()?;
     let tables = table::find_tables(image, base as usize).ok_or("the library is not known")?;
     let h264 = |slot| {
         base.wrapping_add(tables.h264 + slot)
@@ -572,11 +558,7 @@ fn connect() -> Result<(), String> {
             (vp9(table::VP9_SET_MEMORY), vp9_set_memory as *const c_void),
             (vp9(table::VP9_DESTROY), vp9_destroy as *const c_void),
         ] {
-            let mut before = PAGE_PROTECTION_FLAGS::default();
-            VirtualProtect(slot.cast(), 8, PAGE_READWRITE, &mut before)
-                .map_err(|e| e.to_string())?;
-            slot.write_volatile(ours);
-            let _ = VirtualProtect(slot.cast(), 8, before, &mut before);
+            replace(slot, ours)?;
         }
     }
     say("the card is ready".into());

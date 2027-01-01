@@ -6095,7 +6095,7 @@ abstract class L10n {
   /// No description provided for @screenCodecAv1Note.
   ///
   /// In en, this message translates to:
-  /// **'Even sharper, but much heavier on the processor.'**
+  /// **'Even sharper, but only for those you are connected to directly: the rest get H.264 or VP9. Without AV1 on the video card, heavy on the processor.'**
   String get screenCodecAv1Note;
 
   /// No description provided for @screenCodecH264Note.

@@ -997,7 +997,7 @@
   "screenCodecAuto": "自動",
   "screenCodecAutoNote": "対応していればグラフィックボードで処理、非対応ならVP9。",
   "screenCodecVp9Note": "同じ通信量で鮮明ですが、CPUに負担がかかります。",
-  "screenCodecAv1Note": "さらに鮮明ですが、CPUの負担も大きくなります。",
+  "screenCodecAv1Note": "さらに鮮明ですが、直接接続の相手だけに届き、ほかの人にはH.264またはVP9で届きます。グラフィックボードがAV1に対応していないと、CPUに大きな負担がかかります。",
   "screenCodecH264Note": "対応していればグラフィックボードで処理。映像は少しやわらかめ。",
   "screenCodecVp8Note": "互換性は最高ですが、鮮明さは最も低めです。",
   "screenVideoPause": "映像をオフ",

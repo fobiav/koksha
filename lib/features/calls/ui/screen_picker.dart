@@ -28,7 +28,7 @@ Future<void> pickAndShareScreen(BuildContext context, WidgetRef ref) async {
   final codec = store.valueOf(screenCodecSetting);
   if (codec != ScreenCodec.auto && !codecs.contains(codec)) store.set(screenCodecSetting, ScreenCodec.auto);
   // It is tried once and that takes a moment: by the time the source is chosen it is ready.
-  ref.read(cardEncoderProvider)().ignore();
+  ref.read(cardEncodersProvider)().ignore();
   final engine = ctl.engine;
   if (engine == null) return;
   final now = ref.read(activeCallProvider)?.sharedId;

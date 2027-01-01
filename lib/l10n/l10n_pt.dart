@@ -3374,7 +3374,7 @@ class L10nPt extends L10n {
 
   @override
   String get screenCodecAv1Note =>
-      'Ainda mais nítido, mas pesa mais no processador.';
+      'Ainda mais nítido, mas só com conexão direta; os demais recebem H.264 ou VP9. Sem AV1 na placa de vídeo, pesa muito no processador.';
 
   @override
   String get screenCodecH264Note =>

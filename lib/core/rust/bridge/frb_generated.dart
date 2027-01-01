@@ -95,7 +95,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -730194041;
+  int get rustContentHash => -425898831;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1641,11 +1641,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<String>> crateApiVideoVideoCardDecoders();
 
-  Future<String?> crateApiVideoVideoCardEncoder();
+  Future<List<String>> crateApiVideoVideoCardEncoders();
 
   String crateApiVideoVideoDecoderState();
 
-  String crateApiVideoVideoEncoderState();
+  String crateApiVideoVideoEncoderState({required String codec});
 
   Future<bool> crateApiVideoVideoSound({
     required String path,
@@ -14319,7 +14319,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "video_card_decoders", argNames: []);
 
   @override
-  Future<String?> crateApiVideoVideoCardEncoder() {
+  Future<List<String>> crateApiVideoVideoCardEncoders() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -14332,18 +14332,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
+          decodeSuccessData: sse_decode_list_String,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiVideoVideoCardEncoderConstMeta,
+        constMeta: kCrateApiVideoVideoCardEncodersConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiVideoVideoCardEncoderConstMeta =>
-      const TaskConstMeta(debugName: "video_card_encoder", argNames: []);
+  TaskConstMeta get kCrateApiVideoVideoCardEncodersConstMeta =>
+      const TaskConstMeta(debugName: "video_card_encoders", argNames: []);
 
   @override
   String crateApiVideoVideoDecoderState() {
@@ -14372,11 +14372,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "video_decoder_state", argNames: []);
 
   @override
-  String crateApiVideoVideoEncoderState() {
+  String crateApiVideoVideoEncoderState({required String codec}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(codec, serializer);
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -14388,14 +14389,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiVideoVideoEncoderStateConstMeta,
-        argValues: [],
+        argValues: [codec],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiVideoVideoEncoderStateConstMeta =>
-      const TaskConstMeta(debugName: "video_encoder_state", argNames: []);
+      const TaskConstMeta(
+        debugName: "video_encoder_state",
+        argNames: ["codec"],
+      );
 
   @override
   Future<bool> crateApiVideoVideoSound({

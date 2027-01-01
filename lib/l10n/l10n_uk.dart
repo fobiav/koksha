@@ -3369,7 +3369,7 @@ class L10nUk extends L10n {
 
   @override
   String get screenCodecAv1Note =>
-      'Ще чіткіше, але сильніше навантажує процесор.';
+      'Ще чіткіше, але тільки за прямого з\'єднання, решта отримує H.264 або VP9. Якщо відеокарта не кодує AV1, сильно навантажує процесор.';
 
   @override
   String get screenCodecH264Note =>
