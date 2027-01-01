@@ -697,6 +697,13 @@ class L10nTr extends L10n {
       'Uygulama bildirim alanında gizli olarak başlar';
 
   @override
+  String get settingScreenAwake => 'Arama sırasında ekranı açık tut';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'Aramadayken bilgisayar ve telefon uyku moduna geçmez.';
+
+  @override
   String get profileTitle => 'Profil';
 
   @override
@@ -1061,7 +1068,15 @@ class L10nTr extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Ekran: $name';
+    return 'Yayın ($name)';
+  }
+
+  @override
+  String get callViewers => 'İzleyenler';
+
+  @override
+  String zoomReset(int percent) {
+    return '%$percent · Sıfırla';
   }
 
   @override

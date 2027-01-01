@@ -26,6 +26,15 @@ class AppTileTool {
   final bool active;
 }
 
+/// How many watch a stream; a press ([onMenu]) tells who.
+class AppTileViewers {
+  const AppTileViewers({required this.count, required this.tooltip, required this.onMenu});
+
+  final int count;
+  final String tooltip;
+  final void Function(Offset at) onMenu;
+}
+
 /// A call participant tile: video (or avatar), name, "speaking", "microphone
 /// off", buttons at the top right.
 class AppVideoTile extends StatefulWidget {
@@ -43,6 +52,7 @@ class AppVideoTile extends StatefulWidget {
     this.onMenu,
     this.action,
     this.tools = const [],
+    this.viewers,
     this.small = false,
     this.edge = false,
     this.top = 0,
@@ -82,6 +92,9 @@ class AppVideoTile extends StatefulWidget {
   final Widget? action;
 
   final List<AppTileTool> tools;
+
+  /// In the top right corner, seen always.
+  final AppTileViewers? viewers;
 
   /// What to draw around the avatar (the equalizer of the stream sound).
   final Widget Function(Widget avatar)? around;
@@ -258,17 +271,24 @@ class _AppVideoTileState extends State<AppVideoTile> {
                 child: _fading(hover, Center(child: w.bottom)),
               ),
             ),
-          if (w.tools.isNotEmpty)
+          if (w.tools.isNotEmpty || w.viewers != null)
             Positioned(
-              right: 8,
-              top: 8 + w.top,
-              child: _fading(
-                hover,
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(t.radii.l)),
-                  child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [for (final x in w.tools) _tool(x)]),
-                ),
+              right: gap,
+              top: gap + w.top,
+              child: Row(
+                spacing: 4,
+                children: [
+                  if (w.tools.isNotEmpty)
+                    _fading(
+                      hover,
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(color: _shade, borderRadius: BorderRadius.circular(t.radii.l)),
+                        child: Row(spacing: 4, children: [for (final x in w.tools) _tool(x)]),
+                      ),
+                    ),
+                  if (w.viewers case final viewers?) _fading(shown || !w.edge, _viewers(viewers)),
+                ],
               ),
             ),
         ],
@@ -287,16 +307,37 @@ class _AppVideoTileState extends State<AppVideoTile> {
   Widget _fading(bool on, Widget child) =>
       AnimatedOpacity(duration: const Duration(milliseconds: 150), opacity: on ? 1 : 0, child: child);
 
+  Widget _viewers(AppTileViewers x) => Builder(
+    builder: (context) => AppInk(
+      color: _shade,
+      borderRadius: BorderRadius.circular(context.tokens.radii.m),
+      tooltip: x.tooltip,
+      onTap: () => x.onMenu(_under(context)),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: widget.small ? 4 : 8, vertical: widget.small ? 2 : 8),
+        child: Row(
+          spacing: 4,
+          children: [
+            Icon(AppIcons.viewers, size: context.tokens.sizes.iconS, color: _onStage),
+            AppLine('${x.count}', style: context.tokens.text.caption.copyWith(color: _onStage)),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  static Offset _under(BuildContext context) {
+    final box = context.findRenderObject()! as RenderBox;
+    return box.localToGlobal(Offset(0, box.size.height + 4));
+  }
+
   Widget _tool(AppTileTool x) => Builder(builder: (context) => _toolButton(context, x));
 
   Widget _toolButton(BuildContext context, AppTileTool x) => AppInk(
     borderRadius: BorderRadius.circular(context.tokens.radii.m),
     tooltip: x.tooltip,
     onTap: switch (x.onMenu) {
-      final menu? => () {
-        final box = context.findRenderObject()! as RenderBox;
-        menu(box.localToGlobal(Offset(0, box.size.height + 4)));
-      },
+      final menu? => () => menu(_under(context)),
       null => x.onPressed,
     },
     child: SizedBox.square(

@@ -16,13 +16,71 @@ pub fn set_in_call(on: bool) -> bool {
     }
 }
 
+/// `true`: the screen does not turn off and the computer does not fall asleep by themselves. `false`
+/// if the system did not take it (not Windows: there it is asked from the window, see
+/// `lib/core/screen_awake.dart`).
+pub fn keep_screen_on(on: bool) -> bool {
+    #[cfg(windows)]
+    return imp::keep_screen_on(on);
+    #[cfg(not(windows))]
+    {
+        let _ = on;
+        false
+    }
+}
+
 #[cfg(windows)]
 mod imp {
-    use windows::Win32::System::Threading::{
-        GetCurrentProcess, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-        PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
-        PROCESS_POWER_THROTTLING_STATE, ProcessPowerThrottling, SetProcessInformation,
+    use std::sync::{Mutex, PoisonError};
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::Power::{
+        POWER_REQUEST_TYPE, PowerClearRequest, PowerCreateRequest, PowerRequestDisplayRequired,
+        PowerRequestSystemRequired, PowerSetRequest,
     };
+    use windows::Win32::System::SystemServices::POWER_REQUEST_CONTEXT_VERSION;
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess, POWER_REQUEST_CONTEXT_SIMPLE_STRING,
+        PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION, PROCESS_POWER_THROTTLING_STATE,
+        ProcessPowerThrottling, REASON_CONTEXT, REASON_CONTEXT_0, SetProcessInformation,
+    };
+    use windows::core::PWSTR;
+
+    const WANTED: [POWER_REQUEST_TYPE; 2] =
+        [PowerRequestDisplayRequired, PowerRequestSystemRequired];
+
+    /// One request for the life of the app: unlike `SetThreadExecutionState` it does not depend on
+    /// the thread.
+    pub fn keep_screen_on(on: bool) -> bool {
+        static REQUEST: Mutex<Option<isize>> = Mutex::new(None);
+        let mut request = REQUEST.lock().unwrap_or_else(PoisonError::into_inner);
+        if request.is_none() && on {
+            // Seen in the list of `powercfg /requests`.
+            let mut why: Vec<u16> = "A call in Koksha\0".encode_utf16().collect();
+            let context = REASON_CONTEXT {
+                Version: POWER_REQUEST_CONTEXT_VERSION,
+                Flags: POWER_REQUEST_CONTEXT_SIMPLE_STRING,
+                Reason: REASON_CONTEXT_0 {
+                    SimpleReasonString: PWSTR(why.as_mut_ptr()),
+                },
+            };
+            // SAFETY: the structure and the string live until the call returns.
+            *request = unsafe { PowerCreateRequest(&raw const context) }
+                .ok()
+                .map(|h| h.0 as isize);
+        }
+        let Some(handle) = request.map(|h| HANDLE(h as *mut _)) else {
+            return !on;
+        };
+        // SAFETY: the handle is ours and is never closed.
+        WANTED.iter().all(|kind| unsafe {
+            if on {
+                PowerSetRequest(handle, *kind).is_ok()
+            } else {
+                PowerClearRequest(handle, *kind).is_ok()
+            }
+        })
+    }
 
     pub fn set(on: bool) -> bool {
         let both = PROCESS_POWER_THROTTLING_EXECUTION_SPEED

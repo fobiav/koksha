@@ -1,10 +1,12 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/themes.dart';
 import '../theme/tokens.dart';
 import 'app_drag_shield.dart';
+import 'app_flight.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_idle.dart';
@@ -242,10 +244,11 @@ class AppStageCorner extends StatelessWidget {
   }
 }
 
-/// 16:9 tiles of one size, the largest that fit.
-class AppStageGrid extends StatelessWidget {
-  const AppStageGrid({super.key, required this.children, this.maxWidth = 480, this.corner = false});
+/// 16:9 tiles of one size, the largest that fit. With [onMove] they are dragged to other places.
+class AppStageGrid extends StatefulWidget {
+  const AppStageGrid({super.key, required this.children, this.maxWidth = 480, this.corner = false, this.onMove});
 
+  /// With a key each, so that they are told apart when moved.
   final List<Widget> children;
 
   /// Of one tile: people without a picture need no more, streams take all.
@@ -254,21 +257,86 @@ class AppStageGrid extends StatelessWidget {
   /// There is a button in the corner of the stage: no tile lies under it.
   final bool corner;
 
+  /// A tile was dragged to the place of another one; called at once, while it is still held.
+  final void Function(int from, int to)? onMove;
+
   static const _gap = 8.0;
 
   /// In a narrower stage the button takes a row above the tiles, not the sides.
   static const _narrow = 480.0;
 
-  /// Width of the largest tiles that fit.
-  static double _fit(int n, Size box, double maxWidth) {
-    var best = 0.0;
+  /// Columns and width of the largest tiles that fit.
+  static (int, double) _fit(int n, Size box, double maxWidth) {
+    var (best, width) = (1, 0.0);
     for (var cols = 1; cols <= n; cols++) {
       final rows = (n / cols).ceil();
       final w = (box.width - _gap * (cols - 1)) / cols;
       final h = (box.height - _gap * (rows - 1)) / rows;
-      best = max(best, min(w, h * 16 / 9));
+      final fits = min(w, h * 16 / 9);
+      if (fits > width) (best, width) = (cols, fits);
     }
-    return best.clamp(0, maxWidth).floorToDouble();
+    width = width.clamp(0, maxWidth).floorToDouble();
+    // Small ones stand in as few rows as there is room for.
+    final most = ((box.width + _gap) / (width + _gap)).floor().clamp(best, max(best, n)).toInt();
+    return (most, width);
+  }
+
+  /// Places of [n] tiles in [room], a last row that is not full in the middle.
+  static (int, List<Rect>) _places(int n, Rect room, double maxWidth) {
+    final (cols, w) = _fit(n, room.size, maxWidth);
+    final h = w * 9 / 16, rows = (n / cols).ceil();
+    final top = room.center.dy - (rows * (h + _gap) - _gap) / 2;
+    return (
+      cols,
+      [
+        for (var i = 0; i < n; i++)
+          () {
+            final row = i ~/ cols, inRow = min(cols, n - row * cols);
+            final left = room.center.dx - (inRow * (w + _gap) - _gap) / 2;
+            return Rect.fromLTWH(left + (i % cols) * (w + _gap), top + row * (h + _gap), w, h);
+          }(),
+      ],
+    );
+  }
+
+  @override
+  State<AppStageGrid> createState() => _AppStageGridState();
+}
+
+class _AppStageGridState extends State<AppStageGrid> {
+  /// The tile being dragged, where it is held and where the mouse is.
+  Key? _held;
+  Offset _grip = Offset.zero, _mouse = Offset.zero;
+
+  List<Rect> _places = const [];
+
+  int? _at(Offset p) {
+    final i = _places.indexWhere((r) => r.contains(p));
+    return i < 0 ? null : i;
+  }
+
+  int _heldIndex() => widget.children.indexWhere((c) => c.key == _held);
+
+  void _start(DragStartDetails d) {
+    final i = _at(d.localPosition);
+    if (i == null || i >= widget.children.length) return;
+    setState(() {
+      _held = widget.children[i].key;
+      _grip = d.localPosition - _places[i].topLeft;
+      _mouse = d.localPosition;
+    });
+  }
+
+  void _drag(DragUpdateDetails d) {
+    if (_held == null) return;
+    setState(() => _mouse = d.localPosition);
+    // By the places, which stand still, not by the tiles, which are on their way.
+    final from = _heldIndex(), to = _at(d.localPosition);
+    if (from >= 0 && to != null && to != from) widget.onMove!(from, to);
+  }
+
+  void _drop() {
+    if (_held != null) setState(() => _held = null);
   }
 
   @override
@@ -279,25 +347,48 @@ class AppStageGrid extends StatelessWidget {
         // The place of the button is left free always, not only when a tile reaches it: otherwise the
         // tiles jump while the stage is resized.
         const button = AppStageCorner.size;
-        final free = switch (corner) {
+        final free = switch (widget.corner) {
           false => EdgeInsets.zero,
-          true when box.maxWidth < _narrow => const EdgeInsets.only(top: button),
+          true when box.maxWidth < AppStageGrid._narrow => const EdgeInsets.only(top: button),
           true => const EdgeInsets.symmetric(horizontal: button),
         };
-        final width = _fit(max(children.length, 1), free.deflateSize(box.biggest), maxWidth);
-        return Container(
-          alignment: Alignment.center,
-          padding: free,
-          child: Wrap(
-            spacing: _gap,
-            runSpacing: _gap,
-            alignment: WrapAlignment.center,
-            children: [for (final c in children) SizedBox(width: width, height: width * 9 / 16, child: c)],
+        final children = widget.children;
+        final (cols, places) = AppStageGrid._places(
+          children.length,
+          free.deflateRect(Offset.zero & box.biggest),
+          widget.maxWidth,
+        );
+        _places = places;
+        final held = _held == null ? -1 : _heldIndex();
+        final movable = widget.onMove != null && children.length > 1;
+        return GestureDetector(
+          dragStartBehavior: DragStartBehavior.down,
+          onPanStart: movable ? _start : null,
+          onPanUpdate: movable ? _drag : null,
+          onPanEnd: movable ? (_) => _drop() : null,
+          onPanCancel: movable ? _drop : null,
+          child: AppArrangement(
+            value: (cols, [for (final c in children) c.key].join()),
+            child: Stack(
+              children: [
+                // The order is the same whatever is held, the held one is above all.
+                for (final (i, c) in children.indexed)
+                  if (i != held) Positioned.fromRect(key: _placeKey(c), rect: places[i], child: c),
+                if (held >= 0)
+                  Positioned.fromRect(
+                    key: _placeKey(children[held]),
+                    rect: (_mouse - _grip) & places[held].size,
+                    child: AppArrangement(value: null, child: Opacity(opacity: 0.8, child: children[held])),
+                  ),
+              ],
+            ),
           ),
         );
       },
     ),
   );
+
+  static Key? _placeKey(Widget c) => c.key == null ? null : ValueKey(c.key);
 }
 
 /// One large tile and a strip of the rest under it. [edge]: without margins, the
@@ -328,47 +419,50 @@ class AppStageFocus extends StatelessWidget {
   final VoidCallback? onStrip;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.all(edge ? 0 : 8),
-    child: Column(
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) => Stack(
-              fit: StackFit.expand,
-              children: [
-                main,
-                if (strip.isNotEmpty && onStrip != null)
-                  Positioned(
-                    right: 8,
-                    // In a narrow stage the buttons of the call take the whole row: above them.
-                    bottom: edge && box.maxWidth < 760 ? 72 : 8,
-                    child: AppIdleFade(
-                      child: AppRoundButton(
-                        icon: stripHidden ? AppIcons.collapse : AppIcons.chevronDown,
-                        tooltip: stripTooltip,
-                        size: 28,
-                        onPressed: onStrip,
+  Widget build(BuildContext context) => AppArrangement(
+    value: main.key ?? 0,
+    child: Padding(
+      padding: EdgeInsets.all(edge ? 0 : 8),
+      child: Column(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  main,
+                  if (strip.isNotEmpty && onStrip != null)
+                    Positioned(
+                      right: 8,
+                      // In a narrow stage the buttons of the call take the whole row: above them.
+                      bottom: edge && box.maxWidth < 760 ? 72 : 8,
+                      child: AppIdleFade(
+                        child: AppRoundButton(
+                          icon: stripHidden ? AppIcons.collapse : AppIcons.chevronDown,
+                          tooltip: stripTooltip,
+                          size: 28,
+                          onPressed: onStrip,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (strip.isNotEmpty && !stripHidden)
-          Container(
-            height: edge ? stripHeight : stripHeight - 8,
-            padding: EdgeInsets.only(top: 8, bottom: edge ? 8 : 0),
-            child: Center(
-              child: AppScrollRow(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                gap: 8,
-                children: [for (final s in strip) SizedBox(width: 150, height: 92, child: s)],
+                ],
               ),
             ),
           ),
-      ],
+          if (strip.isNotEmpty && !stripHidden)
+            Container(
+              height: edge ? stripHeight : stripHeight - 8,
+              padding: EdgeInsets.only(top: 8, bottom: edge ? 8 : 0),
+              child: Center(
+                child: AppScrollRow(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  gap: 8,
+                  children: [for (final s in strip) SizedBox(width: 150, height: 92, child: s)],
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }

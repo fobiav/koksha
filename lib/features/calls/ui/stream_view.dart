@@ -12,6 +12,42 @@ import 'draw_layer.dart';
 import 'remote_surface.dart';
 import 'stream_lag_panel.dart';
 
+/// A stream that can be brought closer. Not while it is controlled: the wheel is for the other
+/// computer then.
+class StreamZoom extends StatelessWidget {
+  const StreamZoom({
+    super.key,
+    required this.enabled,
+    this.drawing = false,
+    this.edge = true,
+    this.strip = false,
+    required this.child,
+  });
+
+  final bool enabled;
+
+  /// The mouse draws and does not move the picture.
+  final bool drawing;
+
+  /// The buttons of the call lie over the picture.
+  final bool edge;
+
+  /// The button of the strip of tiles lies in the same corner.
+  final bool strip;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => AppZoom(
+      enabled: enabled,
+      drag: !drawing,
+      label: L10n.of(context).zoomReset,
+      inset: (edge && box.maxWidth < 760 ? 72 : 8) + (strip ? 36 : 0),
+      child: child,
+    ),
+  );
+}
+
 /// The picture of a stream or camera without buttons: video with participants'
 /// drawings on top. The same in a separate window and in full screen.
 class StreamPicture extends ConsumerWidget {
@@ -27,13 +63,20 @@ class StreamPicture extends ConsumerWidget {
     final call = ref.watch(activeCallProvider);
     final engine = ref.read(activeCallProvider.notifier).engine;
     final name = call?.nameOf(target.identity) ?? '';
+    final controlling = ref.watch(remoteControlProvider.select((s) => s.controlling == target.identity));
     return Stack(
       fit: StackFit.expand,
       children: [
         (target.screen
-                ? engine?.screenOf(
-                    target.identity,
-                    over: StreamLayers(identity: target.identity, drawing: drawing),
+                ? StreamZoom(
+                    enabled: !controlling,
+                    drawing: drawing,
+                    child:
+                        engine?.screenOf(
+                          target.identity,
+                          over: StreamLayers(identity: target.identity, drawing: drawing),
+                        ) ??
+                        const SizedBox.shrink(),
                   )
                 : engine?.videoOf(target.identity)) ??
             Center(

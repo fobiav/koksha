@@ -675,6 +675,12 @@ class L10nZh extends L10n {
   String get settingAutostartDescription => '应用启动后隐藏在托盘中';
 
   @override
+  String get settingScreenAwake => '通话时保持屏幕常亮';
+
+  @override
+  String get settingScreenAwakeDescription => '通话期间电脑和手机不会进入睡眠。';
+
+  @override
   String get profileTitle => '个人资料';
 
   @override
@@ -1020,7 +1026,15 @@ class L10nZh extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return '屏幕：$name';
+    return '直播（$name）';
+  }
+
+  @override
+  String get callViewers => '正在观看';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent% · 重置';
   }
 
   @override

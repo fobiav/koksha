@@ -701,6 +701,13 @@ class L10nUk extends L10n {
       'Програма стартує прихованою в треї';
 
   @override
+  String get settingScreenAwake => 'Не гасити екран під час дзвінка';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'Комп’ютер і телефон не заснуть, поки ви в дзвінку.';
+
+  @override
   String get profileTitle => 'Профіль';
 
   @override
@@ -1065,7 +1072,15 @@ class L10nUk extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Екран: $name';
+    return 'Трансляція ($name)';
+  }
+
+  @override
+  String get callViewers => 'Дивляться';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent % · Скинути';
   }
 
   @override

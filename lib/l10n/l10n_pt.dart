@@ -702,6 +702,13 @@ class L10nPt extends L10n {
       'O aplicativo inicia oculto na bandeja';
 
   @override
+  String get settingScreenAwake => 'Manter a tela ligada durante a chamada';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'O computador e o telefone não entram em repouso enquanto você está em uma chamada.';
+
+  @override
   String get profileTitle => 'Perfil';
 
   @override
@@ -1066,7 +1073,15 @@ class L10nPt extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Tela: $name';
+    return 'Transmissão ($name)';
+  }
+
+  @override
+  String get callViewers => 'Assistindo';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent% · Redefinir';
   }
 
   @override

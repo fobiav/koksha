@@ -625,6 +625,15 @@ final autostartSetting = ToggleSetting(
   visible: () => isDesktop,
 );
 
+/// The screen stays on while a call goes on.
+final screenAwakeSetting = ToggleSetting(
+  key: 'calls.screen_awake',
+  section: SettingsSection.desktop,
+  title: (l) => l.settingScreenAwake,
+  description: (l) => l.settingScreenAwakeDescription,
+  defaultValue: true,
+);
+
 /// Limit of the file cache on the device, GB (`0` means no limit).
 final cacheLimitSetting = ChoiceSetting<int>(
   key: 'storage.cache_limit_gb',
@@ -747,5 +756,6 @@ final List<Setting<Object>> appSettings = [
   ...hotkeySettings.values,
   closeToTraySetting,
   autostartSetting,
+  screenAwakeSetting,
   cacheLimitSetting,
 ];

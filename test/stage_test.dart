@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
@@ -47,6 +48,80 @@ void main() {
         expect(tile.overlaps(corner), isFalse, reason: '$size, $tiles: $tile and $corner');
       }
     }
+  });
+
+  testWidgets('a held tile takes the place under the mouse once, the others fly and stand still', (tester) async {
+    var order = ['a', 'b', 'c', 'd', 'e'];
+    final moves = <String>[];
+    final keys = {for (final k in order) k: GlobalKey()};
+    await show(
+      tester,
+      const Size(1100, 640),
+      StatefulBuilder(
+        builder: (context, setState) => AppFlightArea(
+          child: AppStageGrid(
+            maxWidth: double.infinity,
+            onMove: (from, to) => setState(() {
+              moves.add('$from>$to');
+              final next = [...order];
+              next.insert(to, next.removeAt(from));
+              order = next;
+            }),
+            children: [
+              for (final k in order)
+                AppFlight(
+                  key: keys[k],
+                  child: AppVideoTile(name: k, seed: k),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Rect at(String k) => tester.getRect(find.byKey(keys[k]!));
+    final (a, d) = (at('a'), at('d'));
+    final mouse = await tester.startGesture(a.center);
+    await mouse.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await mouse.moveTo(d.center);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await mouse.moveBy(Offset(i.isEven ? 1 : -1, 0));
+    }
+    expect(moves, hasLength(1));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(at('a').center, offsetMoreOrLessEquals(d.center, epsilon: 2));
+  });
+
+  testWidgets('the wheel brings a picture closer to the mouse, the button puts it back', (tester) async {
+    const mark = ValueKey('mark');
+    Widget zoom({bool enabled = true}) => AppZoom(
+      enabled: enabled,
+      label: (p) => '$p %',
+      child: const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(key: mark, width: 100, height: 100),
+      ),
+    );
+    await show(tester, const Size(800, 600), zoom());
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(const Offset(50, 50));
+    for (var i = 0; i < 30; i++) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -100)));
+    }
+    await tester.pump();
+    expect(find.text('500 %'), findsOneWidget);
+    expect(tester.getCenter(find.byKey(mark)), offsetMoreOrLessEquals(const Offset(50, 50), epsilon: 0.1));
+    expect(tester.getRect(find.byKey(mark)).width, closeTo(500, 0.1));
+
+    await show(tester, const Size(800, 600), zoom(enabled: false));
+    expect(tester.getRect(find.byKey(mark)).width, 100, reason: 'the wheel is for the other computer');
+    await show(tester, const Size(800, 600), zoom());
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, -100)));
+    await tester.pump();
+    await tester.tap(find.text('115 %'));
+    await tester.pump();
+    expect(tester.getRect(find.byKey(mark)).width, 100);
   });
 
   testWidgets('tiles change smoothly while the stage is resized', (tester) async {

@@ -88,6 +88,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(micMemoryProvider);
     ref.watch(voiceMemoryProvider);
     ref.watch(incomingRingProvider);
+    ref.watch(screenAwakeProvider);
     ref.watch(callServiceProvider);
     ref.watch(phoneConnectionProvider);
     ref.watch(phoneAwayProvider);
@@ -98,6 +99,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(hotkeysProvider);
     ref.watch(controlPanelProvider);
     ref.watch(streamSoundsProvider);
+    ref.listen(streamViewersProvider, (_, _) {});
     ref.watch(streamFlowProvider);
     ref.watch(lagProbeProvider);
     ref.watch(controlLagJournalProvider);

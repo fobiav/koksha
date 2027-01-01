@@ -1334,6 +1334,18 @@ abstract class L10n {
   /// **'The app starts hidden in the tray'**
   String get settingAutostartDescription;
 
+  /// No description provided for @settingScreenAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the screen on during a call'**
+  String get settingScreenAwake;
+
+  /// No description provided for @settingScreenAwakeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer or the phone does not fall asleep while you are in a call.'**
+  String get settingScreenAwakeDescription;
+
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
@@ -1997,8 +2009,20 @@ abstract class L10n {
   /// No description provided for @callScreenOf.
   ///
   /// In en, this message translates to:
-  /// **'Screen: {name}'**
+  /// **'Stream ({name})'**
   String callScreenOf(String name);
+
+  /// No description provided for @callViewers.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get callViewers;
+
+  /// No description provided for @zoomReset.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · Reset'**
+  String zoomReset(int percent);
 
   /// No description provided for @navServers.
   ///

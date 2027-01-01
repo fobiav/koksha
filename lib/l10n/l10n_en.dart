@@ -697,6 +697,13 @@ class L10nEn extends L10n {
   String get settingAutostartDescription => 'The app starts hidden in the tray';
 
   @override
+  String get settingScreenAwake => 'Keep the screen on during a call';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'The computer or the phone does not fall asleep while you are in a call.';
+
+  @override
   String get profileTitle => 'Profile';
 
   @override
@@ -1061,7 +1068,15 @@ class L10nEn extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Screen: $name';
+    return 'Stream ($name)';
+  }
+
+  @override
+  String get callViewers => 'Watching';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent% · Reset';
   }
 
   @override

@@ -90,6 +90,7 @@ abstract final class AppIcons {
   static const IconData note = LucideIcons.stickyNote;
   static const IconData sent = LucideIcons.check;
   static const IconData readByOthers = LucideIcons.checkCheck;
+  static const IconData viewers = LucideIcons.eye;
   static const IconData showOnline = LucideIcons.eye;
   static const IconData hideOnline = LucideIcons.eyeOff;
   static const IconData play = LucideIcons.play;

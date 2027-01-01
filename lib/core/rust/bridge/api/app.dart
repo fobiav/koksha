@@ -19,6 +19,10 @@ String memoryState() => RustLib.instance.api.crateApiAppMemoryState();
 bool setInCall({required bool enabled}) =>
     RustLib.instance.api.crateApiAppSetInCall(enabled: enabled);
 
+/// The screen does not turn off by itself. `false` if the system did not take it (not Windows).
+bool keepScreenOn({required bool enabled}) =>
+    RustLib.instance.api.crateApiAppKeepScreenOn(enabled: enabled);
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 bool setCaptureProtection({required bool on_}) =>

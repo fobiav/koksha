@@ -31,7 +31,7 @@ import 'direct/direct_streams.dart' show directTopic;
 import 'livekit_engine.dart';
 import 'microphone.dart';
 import 'self_audio.dart';
-import 'stream_sounds.dart';
+import 'stream_viewers.dart';
 import 'voice_place.dart';
 
 export '../rust/bridge/api/input.dart' show CursorShape;
@@ -45,12 +45,15 @@ export 'hotkeys.dart' show drawTargetsProvider, hotkeyRecordingProvider, hotkeys
 export 'mini_call.dart';
 export 'recording.dart';
 export 'remote_control.dart';
+export 'screen_awake.dart' show keepScreenOnProvider, screenAwakeProvider;
 export 'screen_overlay.dart'
     show ScreenPen, screenMouseProvider, screenPenProvider, screenSelectionProvider, screenTextProvider;
 export 'self_audio.dart';
 export 'stream_flow.dart';
 export 'stream_lag.dart';
 export 'stream_sounds.dart';
+export 'stream_viewers.dart';
+export 'tile_order.dart';
 
 /// The encoder of the video card (H.264), `null` when streams are compressed by
 /// the processor (replaced in tests).

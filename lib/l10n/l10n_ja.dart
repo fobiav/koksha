@@ -681,6 +681,12 @@ class L10nJa extends L10n {
   String get settingAutostartDescription => 'アプリはトレイに隠れた状態で起動します';
 
   @override
+  String get settingScreenAwake => '通話中は画面を消さない';
+
+  @override
+  String get settingScreenAwakeDescription => '通話中はパソコンやスマートフォンがスリープしません。';
+
+  @override
   String get profileTitle => 'プロフィール';
 
   @override
@@ -1029,7 +1035,15 @@ class L10nJa extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return '画面：$name';
+    return '配信（$name）';
+  }
+
+  @override
+  String get callViewers => '視聴中';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent%・元に戻す';
   }
 
   @override

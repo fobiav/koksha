@@ -1,7 +1,6 @@
 // Sounds of streams: someone in the call started or stopped sharing, someone
-// came to watch or left. The call server does not tell who watches whom, so
-// viewers say it themselves over the call data channel (topic `watch`, spec 07
-// §7.8); it is heard by the sharer and by those who watch the same stream.
+// came to watch or left (see `stream_viewers.dart`); it is heard by the sharer and by
+// those who watch the same stream.
 
 import 'dart:async';
 
@@ -9,9 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../sound/sound_themes.dart';
 import 'calls.dart';
-
-/// Data channel topic for viewers of streams.
-const watchTopic = 'watch';
 
 /// A changed stream may be gone for a moment: only a longer silence is its end.
 const streamGoneAfter = Duration(milliseconds: 1500);
@@ -57,6 +53,8 @@ final streamSoundsProvider = Provider<void>((ref) {
 
   final viewers = ctl.callData.where((m) => m.topic == watchTopic).listen((m) {
     final of = m.json['of'];
+    // A whole list is not news.
+    if (of is! String) return;
     final stream = ref.read(activeCallProvider)?.participants.where((p) => p.identity == of).firstOrNull;
     if (stream == null || !(stream.local || stream.watching || stream.listening)) return;
     ctl.sound(m.json['on'] == true ? AppSound.viewerJoin : AppSound.viewerLeave);

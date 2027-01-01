@@ -700,6 +700,13 @@ class L10nRu extends L10n {
       'Программа стартует свёрнутой в трей';
 
   @override
+  String get settingScreenAwake => 'Не гасить экран во время звонка';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'Компьютер и телефон не уснут, пока вы в звонке.';
+
+  @override
   String get profileTitle => 'Профиль';
 
   @override
@@ -1063,7 +1070,15 @@ class L10nRu extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Экран: $name';
+    return 'Трансляция ($name)';
+  }
+
+  @override
+  String get callViewers => 'Смотрят';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent % · Сбросить';
   }
 
   @override

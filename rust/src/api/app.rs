@@ -41,6 +41,12 @@ pub fn set_in_call(enabled: bool) -> bool {
     crate::power::set_in_call(enabled)
 }
 
+/// The screen does not turn off by itself. `false` if the system did not take it (not Windows).
+#[frb(sync)]
+pub fn keep_screen_on(enabled: bool) -> bool {
+    crate::power::keep_screen_on(enabled)
+}
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 #[frb(sync)]

@@ -704,6 +704,13 @@ class L10nFr extends L10n {
       'L\'application démarre masquée dans la zone de notification';
 
   @override
+  String get settingScreenAwake => 'Garder l’écran allumé pendant un appel';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'L’ordinateur et le téléphone ne se mettent pas en veille pendant un appel.';
+
+  @override
   String get profileTitle => 'Profil';
 
   @override
@@ -1069,7 +1076,15 @@ class L10nFr extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Écran : $name';
+    return 'Diffusion ($name)';
+  }
+
+  @override
+  String get callViewers => 'Spectateurs';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent % · Réinitialiser';
   }
 
   @override

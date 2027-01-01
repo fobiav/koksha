@@ -7,6 +7,9 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  FlMethodChannel* screen_channel;
+  // What keeps the screen on during a call; 0: nothing.
+  guint screen_cookie;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -14,6 +17,31 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// The link with `lib/core/calls/screen_awake.dart`.
+static void screen_call_cb(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  FlValue* on = fl_method_call_get_args(call);
+  if (strcmp(fl_method_call_get_name(call), "keepOn") != 0 ||
+      fl_value_get_type(on) != FL_VALUE_TYPE_BOOL) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  GtkApplication* app = GTK_APPLICATION(self);
+  if (self->screen_cookie != 0) {
+    gtk_application_uninhibit(app, self->screen_cookie);
+    self->screen_cookie = 0;
+  }
+  if (fl_value_get_bool(on)) {
+    GList* windows = gtk_application_get_windows(app);
+    self->screen_cookie = gtk_application_inhibit(
+        app, windows ? GTK_WINDOW(windows->data) : nullptr,
+        static_cast<GtkApplicationInhibitFlags>(GTK_APPLICATION_INHIBIT_IDLE |
+                                                GTK_APPLICATION_INHIBIT_SUSPEND),
+        "A call in Koksha");
+  }
+  fl_method_call_respond_success(call, nullptr, nullptr);
 }
 
 // Implements GApplication::activate.
@@ -64,6 +92,12 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->screen_channel =
+      fl_method_channel_new(fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+                            "koksha/screen", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->screen_channel, screen_call_cb, self, nullptr);
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -111,6 +145,7 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->screen_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

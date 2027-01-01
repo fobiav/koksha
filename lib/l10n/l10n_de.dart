@@ -708,6 +708,13 @@ class L10nDe extends L10n {
       'Die App startet ausgeblendet im Infobereich';
 
   @override
+  String get settingScreenAwake => 'Bildschirm im Anruf nicht ausschalten';
+
+  @override
+  String get settingScreenAwakeDescription =>
+      'Computer und Handy schlafen nicht ein, solange du im Anruf bist.';
+
+  @override
   String get profileTitle => 'Profil';
 
   @override
@@ -1075,7 +1082,15 @@ class L10nDe extends L10n {
 
   @override
   String callScreenOf(String name) {
-    return 'Bildschirm: $name';
+    return 'Stream ($name)';
+  }
+
+  @override
+  String get callViewers => 'Zuschauer';
+
+  @override
+  String zoomReset(int percent) {
+    return '$percent % · Zurücksetzen';
   }
 
   @override
