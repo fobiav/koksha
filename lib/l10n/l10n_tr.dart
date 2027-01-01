@@ -6761,4 +6761,13 @@ class L10nTr extends L10n {
 
   @override
   String get reportMenu => 'Sorun bildir';
+
+  @override
+  String get compactMode => 'Kompakt mod';
+
+  @override
+  String get compactExit => 'Uygulamayı genişlet';
+
+  @override
+  String get callOpen => 'Aramayı aç';
 }

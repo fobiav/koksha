@@ -5,6 +5,7 @@
 // ignore_for_file: implementation_imports, invalid_use_of_internal_member
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
@@ -113,6 +114,23 @@ void _apply(wm.Window w, WindowOptions options) {
   // Not with the first frame: while the main window is in the tray, no frames
   // are drawn until some window is seen.
   if (options.passive) w.showInactive();
+}
+
+/// [place] moved and made smaller as much as it takes to be all on its screen.
+Rect insideScreen(Rect place) {
+  final screens = na.DisplayManager.instance;
+  final area =
+      (screens.getAll().where((d) => (d.position.toOffset() & d.size.toSize()).contains(place.center)).firstOrNull ??
+              screens.getPrimary())
+          ?.workArea
+          .toRect();
+  if (area == null) return place;
+  final size = Size(math.min(place.width, area.width), math.min(place.height, area.height));
+  return Offset(
+        place.left.clamp(area.left, area.right - size.width),
+        place.top.clamp(area.top, area.bottom - size.height),
+      ) &
+      size;
 }
 
 void _toCorner(wm.Window w, Size size, {required double edge}) {

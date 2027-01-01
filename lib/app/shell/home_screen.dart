@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/messaging/messaging.dart';
 import '../../core/messaging/secret.dart';
 import '../../core/settings/settings_store.dart';
+import '../../features/calls/ui/call_strip.dart';
 import '../../features/calls/ui/floating_stream.dart';
 import '../../features/chats/state/chats_state.dart';
 import '../../features/chats/ui/chat_view.dart';
@@ -102,7 +103,12 @@ class HomeScreen extends ConsumerWidget {
                         ? ref.read(selectedSecretProvider.notifier).select(null)
                         : ref.read(selectedRoomProvider.notifier).select(null),
                   )
-                : open ?? const Sidebar(narrow: true);
+                : Column(
+                    children: [
+                      Expanded(child: open ?? const Sidebar(narrow: true)),
+                      const AppThemeSpot(AppThemePart.panel, child: CallStrip()),
+                    ],
+                  );
           }
           final strip = ref.watch(sidebarFoldProvider).strip;
           final stripWidth = AppStrip.widthOf(t);

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_audio_player.dart' show clockText;
 import 'app_button.dart';
 import 'app_frame.dart';
 import 'app_hover.dart';
@@ -121,6 +124,106 @@ class AppVoicePanel extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The call in one line under any screen of the compact window.
+class AppCallStrip extends StatelessWidget {
+  const AppCallStrip({
+    super.key,
+    required this.place,
+    required this.since,
+    required this.connected,
+    required this.onOpen,
+    required this.openTooltip,
+    required this.actions,
+    required this.leaveTooltip,
+    required this.onLeave,
+  });
+
+  final String place;
+  final DateTime since;
+  final bool connected;
+  final VoidCallback onOpen;
+  final String openTooltip;
+
+  /// Those that are [AppVoiceAction.on] are in red: something is turned off.
+  final List<AppVoiceAction> actions;
+  final String leaveTooltip;
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tone = connected ? t.colors.success : t.colors.warning;
+    return _Box(
+      child: Row(
+        spacing: t.space.xs,
+        children: [
+          Expanded(
+            child: AppInk(
+              borderRadius: BorderRadius.circular(t.radii.m),
+              tooltip: openTooltip,
+              onTap: onOpen,
+              child: SizedBox(
+                height: t.sizes.row,
+                child: Row(
+                  spacing: t.space.s,
+                  children: [
+                    SizedBox(width: t.space.xs),
+                    Icon(AppIcons.call, size: t.sizes.iconS, color: tone),
+                    Flexible(
+                      child: AppLine(
+                        place,
+                        style: t.text.label.copyWith(color: tone),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    _Since(since),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          for (final a in actions)
+            AppIconButton(icon: a.icon, tooltip: a.tooltip, danger: a.on, onPressed: a.onPressed),
+          AppIconButton(icon: AppIcons.callEnd, tooltip: leaveTooltip, danger: true, onPressed: onLeave),
+        ],
+      ),
+    );
+  }
+}
+
+/// How long it has been going on, every second.
+class _Since extends StatefulWidget {
+  const _Since(this.since);
+
+  final DateTime since;
+
+  @override
+  State<_Since> createState() => _SinceState();
+}
+
+class _SinceState extends State<_Since> {
+  late final _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final time = DateTime.now().difference(widget.since);
+    return AppLine(clockText(time.isNegative ? Duration.zero : time), style: context.tokens.text.caption);
   }
 }
 

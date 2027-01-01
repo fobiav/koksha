@@ -1994,5 +1994,8 @@
   "rackImported": "Predefinição «{name}» carregada",
   "rackImportBroken": "Isto não é uma predefinição de microfone do Koksha",
   "rackIsThere": "As definições estão na secção «Voz e microfone».",
-  "reportMenu": "Comunicar um erro"
+  "reportMenu": "Comunicar um erro",
+  "compactMode": "Modo compacto",
+  "compactExit": "Expandir o aplicativo",
+  "callOpen": "Abrir a chamada"
 }

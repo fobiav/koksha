@@ -6540,4 +6540,13 @@ class L10nZh extends L10n {
 
   @override
   String get reportMenu => '报告问题';
+
+  @override
+  String get compactMode => '紧凑模式';
+
+  @override
+  String get compactExit => '展开应用';
+
+  @override
+  String get callOpen => '打开通话';
 }

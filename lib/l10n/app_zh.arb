@@ -1994,5 +1994,8 @@
   "rackImported": "已加载预设“{name}”",
   "rackImportBroken": "这不是 Koksha 麦克风预设",
   "rackIsThere": "设置位于“语音和麦克风”部分。",
-  "reportMenu": "报告问题"
+  "reportMenu": "报告问题",
+  "compactMode": "紧凑模式",
+  "compactExit": "展开应用",
+  "callOpen": "打开通话"
 }

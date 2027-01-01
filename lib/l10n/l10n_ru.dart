@@ -6771,4 +6771,13 @@ class L10nRu extends L10n {
 
   @override
   String get reportMenu => 'Сообщить об ошибке';
+
+  @override
+  String get compactMode => 'Компактный режим';
+
+  @override
+  String get compactExit => 'Развернуть программу';
+
+  @override
+  String get callOpen => 'Открыть звонок';
 }

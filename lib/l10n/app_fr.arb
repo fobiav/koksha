@@ -1994,5 +1994,8 @@
   "rackImported": "Préréglage « {name} » chargé",
   "rackImportBroken": "Ce n'est pas un préréglage de micro de Koksha",
   "rackIsThere": "Les réglages se trouvent dans la section « Voix et micro ».",
-  "reportMenu": "Signaler un problème"
+  "reportMenu": "Signaler un problème",
+  "compactMode": "Mode compact",
+  "compactExit": "Agrandir l’application",
+  "callOpen": "Ouvrir l’appel"
 }

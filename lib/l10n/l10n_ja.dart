@@ -6595,4 +6595,13 @@ class L10nJa extends L10n {
 
   @override
   String get reportMenu => '問題を報告';
+
+  @override
+  String get compactMode => 'コンパクトモード';
+
+  @override
+  String get compactExit => 'アプリを広げる';
+
+  @override
+  String get callOpen => '通話を開く';
 }

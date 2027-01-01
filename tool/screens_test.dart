@@ -18,6 +18,8 @@ import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/shell/sidebar_fold.dart';
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/desktop/compact.dart';
+import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/media/sound_track.dart';
 import 'package:koksha/core/messaging/messaging.dart';
@@ -497,6 +499,63 @@ void main() {
       await shoot(tester, 'playermin');
     });
   }
+
+  testWidgets('the compact window', (tester) async {
+    // ignore: invalid_use_of_visible_for_testing_member
+    ActiveCallController.inCall = (_) => true;
+    final window = FakeShaper();
+    final container = await pumpWithClient(
+      tester,
+      _client(),
+      const AppShell(),
+      session: fakeSession,
+      engine: FakeEngine()
+        ..people = const [
+          EngineParticipant(identity: '$_me|A', local: true, micOn: true),
+          EngineParticipant(identity: 'Anna@example.org|A', micOn: true, speaking: true),
+          EngineParticipant(identity: 'Bob@example.org|A'),
+        ],
+      language: _language,
+      theme: _theme,
+      app: (screen) => AppRoot(
+        frame: _frame,
+        home: Material(type: MaterialType.transparency, child: screen),
+      ),
+      overrides: [
+        mainWindowFrameProvider.overrideWithValue(_frame),
+        windowShaperProvider.overrideWithValue(window),
+        settingsBackendProvider.overrideWithValue(
+          MemorySettingsBackend({'appearance.theme': _theme.name, 'appearance.language': _language}),
+        ),
+        extensionsCoreProvider.overrideWithValue(_extensions()),
+      ],
+    );
+    container.read(compactProvider.notifier).set(true);
+    tester.view.physicalSize = WindowShape.compact.size;
+    await tester.pumpAndSettle();
+    await shoot(tester, 'compact');
+    await tester.tap(find.byTooltip(_t('Menu')));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'compactmenu');
+    await tester.tap(find.byTooltip(_t('Close menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'compactchat');
+    await container.read(activeCallProvider.notifier).join('!g');
+    await tester.pumpAndSettle();
+    await shoot(tester, 'compactchatcall');
+    await tester.tap(find.byTooltip(_t('Open the call')));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'compactcall');
+    container.read(voiceChatProvider.notifier).show();
+    await tester.pumpAndSettle();
+    await shoot(tester, 'compactcallchat');
+    tester.view.physicalSize = WindowShape.compact.minimum;
+    await tester.tap(find.byTooltip(_t('Back')));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'compactmin');
+  });
 
   testWidgets('pictures', (tester) async {
     debugDisableShadows = false;

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/calls/calls.dart';
+import '../core/desktop/compact.dart';
 import '../core/extensions/extensions.dart';
 import '../core/platform.dart';
 import '../core/windows/windows.dart';
@@ -43,8 +44,15 @@ class WindowFrameHost extends ConsumerWidget {
     final l = L10n.of(context);
     final extensions = ref.watch(extensionsProvider);
     final marking = extensions.marking;
-    final switches = f != null && f.main ? extensionSwitches(ref, l, extensions.switches) : const <AppSwitchChipData>[];
-    final player = bar && f.main ? playbackData(ref, l, screen: inside) : null;
+    // The compact window has one screen and no room for anything else here.
+    final compact = f != null && f.main ? ref.watch(compactProvider) : null;
+    final small = compact?.on ?? false;
+    final mini = f != null && f.main && ref.watch(miniCallProvider);
+    final mode = ref.read(compactProvider.notifier);
+    final switches = f != null && f.main && !small
+        ? extensionSwitches(ref, l, extensions.switches)
+        : const <AppSwitchChipData>[];
+    final player = bar && f.main && !small ? playbackData(ref, l, screen: inside) : null;
     final content = Column(
       children: [
         if (bar)
@@ -59,7 +67,7 @@ class WindowFrameHost extends ConsumerWidget {
                 labels: (minimize: l.windowMinimize, maximize: l.windowMaximize, close: l.close),
                 maximized: f.maximized,
                 onMinimize: f.minimize,
-                onMaximize: f.toggleMaximize,
+                onMaximize: small || mini ? null : f.toggleMaximize,
                 onClose: f.close,
                 dragArea: f.dragArea,
                 maximizeArea: f.maximizeArea,
@@ -75,6 +83,22 @@ class WindowFrameHost extends ConsumerWidget {
                         // Other windows have the names of chats there.
                         caps: marking.toggle.caps && f.main,
                       ),
+                actions: [
+                  if (compact != null && small && !mini)
+                    AppTitleAction(
+                      icon: AppIcons.pin,
+                      label: compact.onTop ? l.windowOnTopOff : l.windowOnTop,
+                      active: compact.onTop,
+                      onPressed: () => mode.setOnTop(!compact.onTop),
+                    ),
+                  if (compact != null && mode.available && !mini)
+                    AppTitleAction(
+                      icon: small ? AppIcons.compactExit : AppIcons.compact,
+                      label: small ? l.compactExit : l.compactMode,
+                      active: true,
+                      onPressed: () => mode.set(!small),
+                    ),
+                ],
                 switches: switches,
                 player: player,
                 moreLabel: l.extSwitchMore,

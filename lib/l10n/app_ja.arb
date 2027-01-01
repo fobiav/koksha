@@ -1994,5 +1994,8 @@
   "rackImported": "プリセット「{name}」を読み込みました",
   "rackImportBroken": "Koksha のマイクプリセットではありません",
   "rackIsThere": "設定は「音声とマイク」にあります。",
-  "reportMenu": "問題を報告"
+  "reportMenu": "問題を報告",
+  "compactMode": "コンパクトモード",
+  "compactExit": "アプリを広げる",
+  "callOpen": "通話を開く"
 }

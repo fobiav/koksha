@@ -247,14 +247,16 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final voice = channel && room?.channel?.voice == true;
     final chatOpen = ref.watch(voiceChatProvider);
     final inCall = active != null && active.roomId == widget.roomId;
-    // On a phone a call takes the whole screen until the chat is opened.
-    final phoneCall = t.touch && inCall && !voice;
+    // On a phone and in the compact window a call takes the whole screen until the chat is opened.
+    final phoneCall = (t.touch || narrow) && inCall && !voice;
+    // The compact window shows either the call or the chat, and has the call in a line below.
+    final apart = narrow && !t.touch && chatOpen && (voice || inCall);
     // On a computer it can be expanded: the same stage as of a voice channel.
-    final canExpand = !solo && !t.touch && inCall && !voice;
+    final canExpand = !solo && !t.touch && !narrow && inCall && !voice;
     final expanded = canExpand && ref.watch(expandedCallProvider);
     final selecting = ref.watch(messageSelectionProvider(widget.roomId).select((s) => s.isNotEmpty));
     // A call above the messages: the bar goes under it, next to them.
-    final underCall = !solo && (voice || inCall || ongoing != null);
+    final underCall = !solo && !apart && (voice || inCall || ongoing != null);
     // Rebuilt after the first press: the messages are read then.
     final untouched = !solo && ref.watch(untouchedRoomProvider) == widget.roomId;
     final chat = Listener(
@@ -434,14 +436,16 @@ class _ChatViewState extends ConsumerState<ChatView> {
     );
 
     // In a call the title belongs to the stage: it hides over a stream.
-    final onStage = !solo && inCall;
+    final onStage = !solo && inCall && !apart;
     final view = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (room != null && selecting && !underCall) SelectionBar(room: room) else if (!onStage) header(),
         if (!solo) const PlaybackBar(),
         Expanded(
-          child: (voice || expanded || phoneCall && !chatOpen) && !solo
+          child: apart
+              ? AppChatBackground(child: chat)
+              : (voice || expanded || phoneCall && !chatOpen) && !solo
               ? _VoiceSplit(
                   stage: inCall
                       ? CallPanel(key: _callKey, call: active, compact: false, title: header, titleStays: searching)

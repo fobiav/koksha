@@ -137,6 +137,8 @@ class _SidebarState extends ConsumerState<Sidebar> {
     final requests = ref.watch(incomingCountProvider);
     final unread = ref.watch(roomsProvider.select((r) => r.fold(0, (n, x) => n + (x.muted ? 0 : x.unread))));
     final strip = AppStrip.of(context);
+    final calling = ref.watch(activeCallProvider.select((c) => c != null));
+    final compact = widget.narrow && !t.touch;
     final searching = !strip && (_query.text.trim().isNotEmpty || _days != null);
 
     return AppThemeSpot(
@@ -245,9 +247,10 @@ class _SidebarState extends ConsumerState<Sidebar> {
                     )
                   : const RoomList(),
             ),
-            const AppThemeSpot(AppThemePart.panel, child: _CallStatus()),
+            // A narrow window of a computer has the call in one line under everything.
+            if (!compact || !calling) const AppThemeSpot(AppThemePart.panel, child: _CallStatus()),
             // In a call the microphone and the sound are at hand in both tabs.
-            if (tab == AppSection.spaces && !searching || ref.watch(activeCallProvider.select((c) => c != null)))
+            if (!compact && (tab == AppSection.spaces && !searching || calling))
               const AppThemeSpot(AppThemePart.panel, child: _UserPanel()),
           ],
         ),

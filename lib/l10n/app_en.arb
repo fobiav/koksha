@@ -3844,5 +3844,8 @@
   },
   "rackImportBroken": "This is not a microphone preset of Koksha",
   "rackIsThere": "The settings are in the section “Voice and microphone”.",
-  "reportMenu": "Report a problem"
+  "reportMenu": "Report a problem",
+  "compactMode": "Compact mode",
+  "compactExit": "Expand the app",
+  "callOpen": "Open the call"
 }

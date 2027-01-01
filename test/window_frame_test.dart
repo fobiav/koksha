@@ -2,12 +2,22 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_root.dart';
+import 'package:koksha/app/app_shell.dart';
+import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/desktop/compact.dart';
+import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/extensions/extensions.dart';
+import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/windows/windows.dart';
+import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_client.dart';
+import 'support/fake_engine.dart';
 import 'support/fake_extensions.dart';
+import 'support/fake_windows.dart';
 
 class _Frame extends ChangeNotifier implements WindowFrame {
   final log = <String>[];
@@ -35,6 +45,24 @@ class _Frame extends ChangeNotifier implements WindowFrame {
   bool overMaximize() => over;
 }
 
+RoomItem _room(String id, String title) => RoomItem(
+  canInvite: true,
+  canCreateChannels: true,
+  proposals: 0,
+  roomId: id,
+  kind: RoomKind.dm,
+  title: title,
+  memberCount: 2,
+  unread: 0,
+  myRole: Role.member,
+  peerDeleted: false,
+  unused: false,
+  archived: false,
+  pinned: false,
+  muted: false,
+  markedUnread: false,
+);
+
 void main() {
   testWidgets('the switch of an extension: the name in capitals, the colour, pausing', (tester) async {
     final frame = _Frame();
@@ -46,7 +74,7 @@ void main() {
     final core = FakeExtensions([rage()]);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [extensionsCoreProvider.overrideWithValue(core)],
+        overrides: [extensionsCoreProvider.overrideWithValue(core), desktopShellProvider.overrideWithValue(null)],
         child: AppRoot(frame: frame, home: const SizedBox.expand()),
       ),
     );
@@ -97,7 +125,7 @@ void main() {
     ]);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [extensionsCoreProvider.overrideWithValue(core)],
+        overrides: [extensionsCoreProvider.overrideWithValue(core), desktopShellProvider.overrideWithValue(null)],
         child: AppRoot(frame: _Frame(), home: const SizedBox.expand()),
       ),
     );
@@ -120,6 +148,7 @@ void main() {
     late BuildContext inner;
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [desktopShellProvider.overrideWithValue(null)],
         child: AppRoot(
           frame: frame,
           home: Builder(
@@ -168,5 +197,91 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(fill(), isNull);
     await mouse.removePointer();
+  });
+
+  testWidgets('the compact mode: the bar, what is remembered', (tester) async {
+    final window = FakeShaper();
+    final saved = MemorySettingsBackend({'layout.window': '1400 900', 'layout.compact_window': '400 700'});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [windowShaperProvider.overrideWithValue(window), settingsBackendProvider.overrideWithValue(saved)],
+        child: AppRoot(frame: _Frame(), home: const SizedBox.expand()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(window.sizes, {WindowShape.full: const Size(1400, 900), WindowShape.compact: const Size(400, 700)});
+    expect(window.log, [(WindowShape.full, false)]);
+    expect(find.byIcon(AppIcons.pin), findsNothing);
+
+    await tester.tap(find.byIcon(AppIcons.compact));
+    await tester.pumpAndSettle();
+    expect(window.log.last, (WindowShape.compact, false));
+    expect(find.byIcon(AppIcons.windowMaximize), findsNothing);
+    await tester.tap(find.byIcon(AppIcons.pin));
+    await tester.pumpAndSettle();
+    expect(window.log.last, (WindowShape.compact, true));
+    expect((saved.values['layout.compact'], saved.values['layout.compact_on_top']), ('1', '1'));
+
+    // Made larger by the person; while it is maximized or hidden there is nothing to remember.
+    window.plain = (WindowShape.compact, const Size(420, 650));
+    tester.view.physicalSize = const Size(900, 700);
+    addTearDown(tester.view.reset);
+    await tester.pump(const Duration(seconds: 1));
+    expect(saved.values['layout.compact_window'], '420 650');
+    window.plain = null;
+    tester.view.physicalSize = const Size(950, 700);
+    await tester.pump(const Duration(seconds: 1));
+    expect(saved.values['layout.compact_window'], '420 650');
+
+    await tester.tap(find.byIcon(AppIcons.compactExit));
+    await tester.pumpAndSettle();
+    expect(window.log.last, (WindowShape.full, false), reason: 'only the compact one stays on top');
+  });
+
+  testWidgets('the compact mode in a call: either the call or a chat with the call in a line', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_room('!a', 'Anna'), _room('!b', 'Bob')]
+      ..onJoin = ((room) => JoinedCall(
+        call: CallInfo(roomId: room, callId: 'c', startedBy: '@me', startedAt: 1, members: const []),
+        url: '',
+        livekitRoom: '',
+        token: '',
+        identity: 'me|A',
+      ));
+    final c = await pumpWithClient(
+      tester,
+      client,
+      const AppShell(),
+      session: fakeSession,
+      engine: FakeEngine(),
+      overrides: [windowShaperProvider.overrideWithValue(FakeShaper())],
+    );
+    c.read(compactProvider.notifier).set(true);
+    tester.view.physicalSize = WindowShape.compact.size;
+    await tester.pumpAndSettle();
+    expect(find.byType(AppCallStrip), findsNothing);
+    await c.read(activeCallProvider.notifier).join('!a');
+    await tester.pumpAndSettle();
+    expect(find.byType(AppCallStrip), findsOneWidget, reason: 'under the list');
+    await tester.tap(find.text('Bob'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppCallStrip), findsOneWidget, reason: 'under another chat');
+
+    await tester.tap(find.byTooltip('Open the call'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppCallStrip), findsNothing);
+    expect(find.byType(CallPanel), findsOneWidget);
+    expect(c.read(chatCoveredProvider('!a')), isTrue);
+
+    await tester.tap(find.byIcon(AppIcons.chat));
+    await tester.pumpAndSettle();
+    expect(find.byType(CallPanel), findsNothing);
+    expect(find.byType(AppCallStrip), findsOneWidget);
+    expect(c.read(chatCoveredProvider('!a')), isFalse);
+
+    await tester.tap(find.descendant(of: find.byType(AppCallStrip), matching: find.byIcon(AppIcons.callEnd)));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppCallStrip), findsNothing);
+    expect(c.read(activeCallProvider), isNull);
   });
 }

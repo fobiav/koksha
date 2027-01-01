@@ -6793,4 +6793,13 @@ class L10nPt extends L10n {
 
   @override
   String get reportMenu => 'Comunicar um erro';
+
+  @override
+  String get compactMode => 'Modo compacto';
+
+  @override
+  String get compactExit => 'Expandir o aplicativo';
+
+  @override
+  String get callOpen => 'Abrir a chamada';
 }

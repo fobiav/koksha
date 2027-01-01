@@ -1994,5 +1994,8 @@
   "rackImported": "“{name}” ön ayarı yüklendi",
   "rackImportBroken": "Bu bir Koksha mikrofon ön ayarı değil",
   "rackIsThere": "Ayarlar “Ses ve mikrofon” bölümünde.",
-  "reportMenu": "Sorun bildir"
+  "reportMenu": "Sorun bildir",
+  "compactMode": "Kompakt mod",
+  "compactExit": "Uygulamayı genişlet",
+  "callOpen": "Aramayı aç"
 }
