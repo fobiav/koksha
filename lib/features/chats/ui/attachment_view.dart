@@ -8,12 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/clipboard.dart';
 import '../../../core/errors.dart';
 import '../../../core/format.dart';
+import '../../../core/media/sound_focus.dart';
 import '../../../core/media/video.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/open_file.dart';
 import '../../../core/platform.dart';
-import '../../../core/settings/settings_registry.dart';
-import '../../../core/settings/settings_store.dart';
 import '../../../core/speech.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../core/storage/file_cache.dart';
@@ -23,7 +22,10 @@ import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../state/chats_state.dart';
 import '../state/playback.dart';
+import 'playback_bar.dart';
 import 'saved_toast.dart';
+import 'video_note.dart';
+import 'voice_words.dart';
 
 Future<File> cachedAttachment(WidgetRef ref, Attachment a) => ref.read(attachmentFileProvider)(a);
 
@@ -225,7 +227,14 @@ class _AttachmentThumbState extends ConsumerState<AttachmentThumb> {
 /// video in place (where the system can), the rest as a row with "Open" and
 /// "Save".
 class AttachmentView extends ConsumerStatefulWidget {
-  const AttachmentView({super.key, required this.attachment, required this.roomId, required this.item, this.onMenu});
+  const AttachmentView({
+    super.key,
+    required this.attachment,
+    required this.roomId,
+    required this.item,
+    this.onMenu,
+    this.corner,
+  });
 
   final Attachment attachment;
   final String roomId;
@@ -235,6 +244,9 @@ class AttachmentView extends ConsumerStatefulWidget {
 
   /// The menu of the file.
   final void Function(Offset at)? onMenu;
+
+  /// The time of the message, for what has a place for it on the picture.
+  final Widget? corner;
 
   @override
   ConsumerState<AttachmentView> createState() => _AttachmentViewState();
@@ -285,20 +297,22 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
         ),
       );
     }
+    final sound = PlaybackItem(
+      roomId: widget.roomId,
+      eventId: widget.item.id,
+      attachment: a,
+      sender: widget.item.senderName,
+    );
     if (isAudio(a)) {
       return AppMenuArea(
         onMenu: widget.onMenu,
-        child: AudioAttachment(
-          item: PlaybackItem(
-            roomId: widget.roomId,
-            eventId: widget.item.id,
-            attachment: a,
-            sender: widget.item.senderName,
-          ),
-        ),
+        child: AudioAttachment(item: sound),
       );
     }
     final row = AppMenuArea(onMenu: widget.onMenu, child: _row(context, a, l));
+    if (showsVideoNote(ref, a)) {
+      return VideoNoteView(item: sound, corner: widget.corner, onMenu: widget.onMenu, fallback: row);
+    }
     if (!isVideo(a) || !ref.read(videoBackendProvider).supported) return row;
     return _covered(
       AppMenuArea(
@@ -386,6 +400,10 @@ class _VideoViewState extends ConsumerState<VideoView> {
   bool _loading = false;
   bool _broken = false;
   bool _started = false;
+  late final SoundFocus _focus = ref.read(soundFocusProvider);
+
+  /// The next clip starts with the volume chosen last.
+  static double _volume = 1;
 
   @override
   void initState() {
@@ -399,7 +417,10 @@ class _VideoViewState extends ConsumerState<VideoView> {
 
   @override
   void dispose() {
-    _video?.dispose();
+    if (_video case final video?) {
+      _focus.leave(video);
+      video.dispose();
+    }
     super.dispose();
   }
 
@@ -415,6 +436,7 @@ class _VideoViewState extends ConsumerState<VideoView> {
         ref.read(videoBackendProvider),
         file.path,
         limit: Size(min(1920, limit.width), min(1080, limit.height)),
+        volume: _volume,
       );
     } catch (_) {
       // No connection or file: the row with buttons remains.
@@ -434,9 +456,11 @@ class _VideoViewState extends ConsumerState<VideoView> {
       if (!widget.autoplay) setState(() {});
       await loading;
     }
-    if (!mounted || _video == null) return;
+    final video = _video;
+    if (!mounted || video == null) return;
     setState(() => _started = true);
-    await _video!.toggle();
+    if (!video.playing) _focus.take(video, () => video.pause().ignore());
+    await video.toggle();
   }
 
   void _expand() {
@@ -459,7 +483,7 @@ class _VideoViewState extends ConsumerState<VideoView> {
       started: _started,
       onToggle: _toggle,
       onSeek: (d) => v?.seek(d),
-      onVolume: (x) => v?.setVolume(x),
+      onVolume: (x) => v?.setVolume(_volume = x),
       onExpand: widget.onExpand == null ? null : _expand,
       playTooltip: l.audioPlay,
       pauseTooltip: l.audioPause,
@@ -497,21 +521,13 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
   /// What plays now, if it is this one.
   Playback? _watch() => ref.watch(playbackProvider.select((p) => p?.item == widget.item ? p : null));
 
-  Future<void> _act(Future<void> Function(PlaybackController player) what) async {
-    try {
-      await what(ref.read(playbackProvider.notifier));
-    } catch (e) {
-      if (mounted) showError(context, e);
-    }
-  }
-
-  void _toggle() => _act((p) => p.toggle(widget.item));
-  void _seek(Duration to) => _act((p) => p.seek(widget.item, to));
+  void _toggle() => actPlayback(context, () => ref.read(playbackProvider.notifier).toggle(widget.item));
+  void _seek(Duration to) => actPlayback(context, () => ref.read(playbackProvider.notifier).seek(widget.item, to));
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    if (widget.item.voice) return _voice(l);
+    if (widget.item.spoken) return _voice(l);
     final now = _watch();
     return AppAudioPlayer(
       title: _file.name,
@@ -534,17 +550,8 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
 
   /// A voice message: saved from its menu, its text is under the wave.
   Widget _voice(L10n l) {
-    final a = _file;
     final now = _watch();
-    final wave = ref.watch(voiceWaveProvider(a)).value;
-    final text = ref.watch(voiceTextProvider(a));
-    final model = ref.watch(speechProvider);
-    if (watchSetting(ref, showVoiceTextSetting)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(voiceTextProvider(a).notifier).showAtOnce();
-      });
-    }
-    final size = ref.read(speechCoreProvider).size;
+    final wave = ref.watch(voiceWaveProvider(_file)).value;
     return AppVoiceMessage(
       playing: now?.playing ?? false,
       busy: now?.opening ?? false,
@@ -555,31 +562,8 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
       pauseTooltip: l.audioPause,
       onToggle: _toggle,
       onSeek: _seek,
-      textLabel: text.shown ? l.voiceTextHide : l.voiceTextShow,
-      onText: text.busy ? null : () => _toggleText(a),
-      loading: switch (model.done) {
-        final done? when text.busy => (done / size, l.speechDownloading(formatSize(done, l), formatSize(size, l))),
-        _ => null,
-      },
-      reading: text.busy ? l.voiceTextReading : null,
-      text: !text.shown
-          ? null
-          : text.text!.isEmpty
-          ? l.voiceTextNone
-          : text.text,
+      words: voiceWords(context, ref, _file),
     );
-  }
-
-  Future<void> _toggleText(Attachment a) async {
-    try {
-      await ref.read(voiceTextProvider(a).notifier).toggle();
-    } on CoreError catch (e) {
-      if (!mounted) return;
-      if (e.kind != CoreErrorKind.network) return showError(context, e);
-      showAppToast(context, L10n.of(context).speechDownloadFailed, tone: AppStatusTone.danger);
-    } catch (e) {
-      if (mounted) showError(context, e);
-    }
   }
 
   Future<void> _save() async {

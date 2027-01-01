@@ -5363,6 +5363,41 @@ class L10nZh extends L10n {
   String get speechNote => '文字在您的设备上生成：录音不会发送到任何地方，对方也不会知道。支持俄语、乌克兰语和英语。';
 
   @override
+  String get videoNote => '视频消息';
+
+  @override
+  String get videoNoteRecord => '录制视频消息';
+
+  @override
+  String get videoNoteStart => '开始录制';
+
+  @override
+  String get videoNoteStop => '停止';
+
+  @override
+  String get videoNoteAgain => '重新录制';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return '最长 $time';
+  }
+
+  @override
+  String get videoNoteIdle => '尚未开始录制';
+
+  @override
+  String get videoNoteGoing => '正在录制';
+
+  @override
+  String get videoNoteCheck => '发送前请查看';
+
+  @override
+  String get videoNoteFailed => '无法录制视频。请检查摄像头和麦克风。';
+
+  @override
+  String get sharedVoice => '语音';
+
+  @override
   String get voiceMessage => '语音消息';
 
   @override

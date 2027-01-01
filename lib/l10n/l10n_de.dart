@@ -5569,6 +5569,42 @@ class L10nDe extends L10n {
       'Der Text entsteht auf Ihrem Gerät: Die Aufnahme wird nirgendwohin gesendet, und die andere Person sieht es nicht. Sprachen: Russisch, Ukrainisch und Englisch.';
 
   @override
+  String get videoNote => 'Videonachricht';
+
+  @override
+  String get videoNoteRecord => 'Videonachricht aufnehmen';
+
+  @override
+  String get videoNoteStart => 'Aufnahme starten';
+
+  @override
+  String get videoNoteStop => 'Stoppen';
+
+  @override
+  String get videoNoteAgain => 'Neu aufnehmen';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return 'bis $time';
+  }
+
+  @override
+  String get videoNoteIdle => 'Die Aufnahme läuft noch nicht';
+
+  @override
+  String get videoNoteGoing => 'Aufnahme läuft';
+
+  @override
+  String get videoNoteCheck => 'Vor dem Senden ansehen';
+
+  @override
+  String get videoNoteFailed =>
+      'Das Video konnte nicht aufgenommen werden. Prüfe Kamera und Mikrofon.';
+
+  @override
+  String get sharedVoice => 'Sprache';
+
+  @override
   String get voiceMessage => 'Sprachnachricht';
 
   @override

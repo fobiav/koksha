@@ -15,18 +15,20 @@ import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
 import '../../../core/log.dart';
+import '../../../core/media/sound_focus.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/p2p.dart';
 import '../../../core/messaging/prefs.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
+import '../../../core/video_recorder.dart';
 import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../../extensions/ui/chat_parts.dart';
 import '../state/chats_state.dart';
-import '../state/playback.dart';
+import '../state/video_notes.dart';
 import 'attach_dialog.dart';
 import 'formatting.dart';
 import 'send_options.dart';
@@ -313,7 +315,7 @@ class _ComposerState extends ConsumerState<Composer> {
     final recorder = ref.read(voiceRecorderProvider);
     _recorder = recorder;
     // It would be heard in the recording.
-    ref.read(playbackProvider.notifier).pause().ignore();
+    ref.read(soundFocusProvider).hush();
     setState(() {
       _voice = how;
       _voiceLevels = null;
@@ -366,10 +368,15 @@ class _ComposerState extends ConsumerState<Composer> {
   }
 
   Future<void> _sendVoice() async {
-    final c = ref.read(clientProvider);
     _endVoice();
+    await _sendRecorded(() async => _recorder?.stop());
+  }
+
+  /// A voice or a video message goes at once, without a window.
+  Future<void> _sendRecorded(Future<String?> Function() file) async {
+    final c = ref.read(clientProvider);
     try {
-      final path = await _recorder?.stop();
+      final path = await file();
       if (path == null || c == null || !mounted) return;
       setState(() => _uploading = true);
       await _upload(c, [path], '', const SendOptions(silent: false, spoiler: false));
@@ -381,6 +388,16 @@ class _ComposerState extends ConsumerState<Composer> {
       if (mounted) setState(() => _uploading = false);
     }
   }
+
+  Widget _phoneVoice(L10n l) => AppVoiceButton(
+    tooltip: l.voiceMessage,
+    recording: _voice != null,
+    onTap: () => showAppToast(context, l.voiceHold),
+    onStart: () => _startVoice(_Voice.held),
+    onSend: _sendVoice,
+    onCancel: _cancelVoice,
+    onLock: () => setState(() => _voice = _Voice.locked),
+  );
 
   /// Uploads files to the server and sends them as one message.
   Future<void> _upload(KokshaClient c, List<String> paths, String caption, SendOptions options) async {
@@ -413,6 +430,12 @@ class _ComposerState extends ConsumerState<Composer> {
       if (files.isEmpty) return;
       ref.read(droppedFilesProvider(_roomId).notifier).taken();
       if (ref.read(composerProvider(_roomId)).editing == null) _attachFiles(files);
+    });
+    ref.listen(videoNoteDraftProvider(_roomId), (_, draft) {
+      final path = draft.ready;
+      if (path == null) return;
+      ref.read(videoNoteDraftProvider(_roomId).notifier).close();
+      _sendRecorded(() async => path);
     });
     // What an extension has written; never over the text of the person.
     ref.listen(extensionsProvider.select((s) => s.draft), (_, draft) {
@@ -576,23 +599,29 @@ class _ComposerState extends ConsumerState<Composer> {
                       onMenu: _voice == null ? _sendMenu : null,
                     );
                   }
-                  if (!phone) {
-                    return AppIconButton(
-                      size: AppIconSize.tool,
-                      accent: true,
-                      icon: AppIcons.mic,
-                      tooltip: l.voiceRecord,
-                      onPressed: () => _startVoice(_Voice.locked),
-                    );
-                  }
-                  return AppVoiceButton(
-                    tooltip: l.voiceMessage,
-                    recording: _voice != null,
-                    onTap: () => showAppToast(context, l.voiceHold),
-                    onStart: () => _startVoice(_Voice.held),
-                    onSend: _sendVoice,
-                    onCancel: _cancelVoice,
-                    onLock: () => setState(() => _voice = _Voice.locked),
+                  final voice = phone
+                      ? _phoneVoice(l)
+                      : AppIconButton(
+                          size: AppIconSize.tool,
+                          accent: true,
+                          icon: AppIcons.mic,
+                          tooltip: l.voiceRecord,
+                          onPressed: () => _startVoice(_Voice.locked),
+                        );
+                  if (_voice != null || !ref.read(videoRecorderProvider).supported) return voice;
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      AppIconButton(
+                        size: AppIconSize.tool,
+                        accent: true,
+                        icon: AppIcons.videoNote,
+                        tooltip: l.videoNoteRecord,
+                        onPressed: ref.read(videoNoteDraftProvider(_roomId).notifier).open,
+                      ),
+                      voice,
+                    ],
                   );
                 },
               ),

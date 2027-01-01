@@ -36,6 +36,7 @@ import 'selection_bar.dart';
 import 'sticker_maker.dart';
 import 'sticker_view.dart';
 import 'texts.dart';
+import 'video_note.dart';
 import 'youtube_card.dart';
 
 /// Quick reactions in the message menu.
@@ -375,6 +376,8 @@ class MessageTile extends ConsumerWidget {
             ),
           ]
         : null;
+    // A video message needs no bubble: the time is on its picture.
+    final note = !closed && item.attachments.length == 1 && showsVideoNote(ref, item.attachments.single);
     final noted = ref.watch(extensionsProvider.select((s) => !s.asking && s.notes[item.id] != null));
     final body =
         content ??
@@ -433,6 +436,7 @@ class MessageTile extends ConsumerWidget {
                   attachment: a,
                   roomId: roomId,
                   item: item,
+                  corner: note && !flat ? _Meta(item: item, roomId: roomId, time: true, onPicture: true) : null,
                   onMenu: selecting || hold != null ? null : (at) => _menu(context, ref, at, file: a),
                 ),
               ),
@@ -488,7 +492,7 @@ class MessageTile extends ConsumerWidget {
     final reactable = _live && item.state == SendState.sent && item.kind == ItemKind.message;
     final meta = _Meta(item: item, roomId: roomId, time: !flat);
     final bubble = AppBubbleContent(
-      meta: meta,
+      meta: note && !flat ? const SizedBox.shrink() : meta,
       lastText: item.reactions.isEmpty && !noted && !closed && !bigEmoji ? parts : null,
       inline: item.reactions.isNotEmpty,
       children: body,
@@ -547,7 +551,9 @@ class MessageTile extends ConsumerWidget {
                   ],
                 ),
               )
-            : item.sticker != null || (bigEmoji && item.reply == null && item.forwarded == null)
+            : item.sticker != null ||
+                  (note && parts == null) ||
+                  (bigEmoji && item.reply == null && item.forwarded == null)
             ? bubble
             : AppBubble(mine: item.mine, first: first, last: last, child: bubble),
       ),
@@ -583,7 +589,7 @@ class _QuickReactions extends StatelessWidget {
 
 /// Time, ticks, "edited", the disappearing timer: in the corner of the message.
 class _Meta extends ConsumerWidget {
-  const _Meta({required this.item, required this.roomId, required this.time});
+  const _Meta({required this.item, required this.roomId, required this.time, this.onPicture = false});
 
   final TimelineItem item;
   final String roomId;
@@ -591,12 +597,19 @@ class _Meta extends ConsumerWidget {
   /// Show the time (in channels it is in the header of the bundle).
   final bool time;
 
+  /// Of the colour of what it is written on.
+  final bool onPicture;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final t = context.tokens;
     final pinned = ref.watch(pinsProvider(roomId).select((p) => p.value?.any((i) => i.id == item.id) ?? false));
-    final color = item.mine && time ? t.colors.bubbleMetaMine : t.colors.bubbleMeta;
+    final color = onPicture
+        ? DefaultTextStyle.of(context).style.color!
+        : item.mine && time
+        ? t.colors.bubbleMetaMine
+        : t.colors.bubbleMeta;
     final style = t.text.meta.copyWith(color: color);
     return IconTheme.merge(
       data: IconThemeData(color: color),
@@ -616,7 +629,7 @@ class _Meta extends ConsumerWidget {
               child: Icon(
                 item.read ? AppIcons.readByOthers : AppIcons.sent,
                 size: 16,
-                color: item.read ? t.colors.read : null,
+                color: item.read && !onPicture ? t.colors.read : null,
               ),
             ),
           if (item.state == SendState.failed) AppLine(l.msgFailed, style: style.copyWith(color: t.colors.danger)),

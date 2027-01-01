@@ -22,6 +22,7 @@ import '../../contacts/ui/person_card.dart';
 import '../../spaces/state/members_panel.dart';
 import '../state/chat_search.dart';
 import '../state/chats_state.dart';
+import '../state/video_notes.dart';
 import 'add_people.dart';
 import 'chat_feel.dart';
 import 'chat_search.dart';
@@ -34,6 +35,7 @@ import 'room_list.dart';
 import 'selection_bar.dart';
 import 'shared_media.dart';
 import 'texts.dart';
+import 'video_note_stage.dart';
 
 /// The open chat: header, timeline, message field.
 class ChatView extends ConsumerStatefulWidget {
@@ -471,7 +473,14 @@ class _ChatViewState extends ConsumerState<ChatView> {
         ),
       ],
     );
-    return _keys(view, selecting: selecting, searching: searching);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _keys(view, selecting: selecting, searching: searching),
+        if (ref.watch(videoNoteDraftProvider(widget.roomId).select((d) => d.open)))
+          VideoNoteStage(roomId: widget.roomId),
+      ],
+    );
   }
 
   /// Wherever the cursor is: the search opens here, Esc cancels message

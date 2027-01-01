@@ -106,22 +106,36 @@ class _CoreFrames implements FrameSource {
 
 final videoBackendProvider = Provider<VideoBackend>((ref) => const CoreVideoBackend());
 
-/// An open clip. One plays at a time: a new one stops the previous.
+/// An open clip.
 class VideoPlayback extends ChangeNotifier {
-  VideoPlayback._(this._backend, this._frames);
+  VideoPlayback._(this._backend, this._frames, this._volume);
 
   /// Open and show the first frame; `null` if the system cannot read it.
   static Future<VideoPlayback?> open(
     VideoBackend backend,
     String path, {
     ui.Size limit = const ui.Size(1280, 720),
+    double volume = 1,
   }) async {
     final frames = await backend.frames(path, limit);
     if (frames == null) return null;
-    final v = VideoPlayback._(backend, frames);
+    final v = VideoPlayback._(backend, frames, volume);
     await v._show(0, v._generation);
     unawaited(v._openSound(path));
     return v;
+  }
+
+  /// Only the first frame and the length, for what may never be played.
+  static Future<({ui.Image frame, Duration duration})?> look(VideoBackend backend, String path, ui.Size limit) async {
+    final frames = await backend.frames(path, limit);
+    if (frames == null) return null;
+    try {
+      final first = await frames.next(0);
+      if (first == null) return null;
+      return (frame: await _decode(first), duration: Duration(milliseconds: frames.durationMs));
+    } finally {
+      frames.close();
+    }
   }
 
   /// The picture does not wait for the sound: it joins when it is ready.
@@ -137,11 +151,10 @@ class VideoPlayback extends ChangeNotifier {
     _sound = sound;
     _positions = sound.positions.listen(_correct);
     if (_volume != 1) await sound.setVolume(_volume);
+    if (_speed != 1) await sound.setSpeed(_speed);
     if (position > Duration.zero) await sound.seek(position);
     if (_playing) await sound.play();
   }
-
-  static VideoPlayback? _active;
 
   /// A frame may be shown this much earlier: it makes it to the screen refresh.
   static const _earlyMs = 8;
@@ -162,17 +175,21 @@ class VideoPlayback extends ChangeNotifier {
   bool _playing = false;
   bool get playing => _playing;
 
-  /// The next clip starts with the volume chosen last.
-  static double _lastVolume = 1;
-
-  double _volume = _lastVolume;
+  double _volume;
   double get volume => _volume;
+
+  double _speed = 1;
+
+  final _ends = StreamController<void>.broadcast();
+
+  /// Played to the end.
+  Stream<void> get ends => _ends.stream;
 
   /// Time runs by the clock from [_from]; the sound corrects it.
   Duration _from = Duration.zero;
   final _clock = Stopwatch();
   Duration get position {
-    final p = _from + _clock.elapsed;
+    final p = _from + _clock.elapsed * _speed;
     return p > duration && duration > Duration.zero ? duration : p;
   }
 
@@ -200,8 +217,6 @@ class VideoPlayback extends ChangeNotifier {
 
   Future<void> play() async {
     if (_playing || _disposed) return;
-    if (!identical(_active, this)) await _active?.pause();
-    _active = this;
     if (_ended) await seek(Duration.zero);
     if (_disposed) return;
     _playing = true;
@@ -239,9 +254,18 @@ class VideoPlayback extends ChangeNotifier {
   }
 
   void setVolume(double v) {
-    _volume = _lastVolume = v;
+    _volume = v;
     _sound?.setVolume(v).ignore();
     notifyListeners();
+  }
+
+  /// One is the usual speed.
+  void setSpeed(double v) {
+    if (v == _speed) return;
+    _from = position;
+    _clock.reset();
+    _speed = v;
+    _sound?.setSpeed(v).ignore();
   }
 
   Future<void> _run(int gen) async {
@@ -251,6 +275,7 @@ class VideoPlayback extends ChangeNotifier {
       if (f == null) {
         _ended = true;
         await pause();
+        if (!_disposed) _ends.add(null);
         return;
       }
       final image = await _decode(f);
@@ -290,11 +315,49 @@ class VideoPlayback extends ChangeNotifier {
     _disposed = true;
     _generation++;
     _clock.stop();
-    if (identical(_active, this)) _active = null;
     _positions?.cancel();
     _sound?.close().ignore();
     _frames.close();
     _image?.dispose();
+    _image = null;
+    _ends.close().ignore();
     super.dispose();
+  }
+}
+
+/// A clip for who plays sounds: the same buttons, the picture comes along.
+class VideoTrack implements SoundTrack {
+  VideoTrack(this.video) {
+    video.addListener(_tell);
+  }
+
+  final VideoPlayback video;
+  final _positions = StreamController<Duration>.broadcast();
+
+  void _tell() => _positions.add(video.position);
+
+  @override
+  Stream<Duration> get positions => _positions.stream;
+  @override
+  Stream<Duration> get durations => Stream.value(video.duration);
+  @override
+  Stream<void> get ends => video.ends;
+  @override
+  Future<void> play() => video.play();
+  @override
+  Future<void> pause() => video.pause();
+  @override
+  Future<void> seek(Duration to) => video.seek(to);
+  @override
+  Future<void> setVolume(double v) async => video.setVolume(v);
+  @override
+  Future<void> setSpeed(double v) async => video.setSpeed(v);
+
+  @override
+  Future<void> close() async {
+    video
+      ..removeListener(_tell)
+      ..dispose();
+    await _positions.close();
   }
 }

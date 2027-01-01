@@ -388,5 +388,8 @@ class FakeCameraPreview implements CameraPreview {
   Widget? view({required bool mirror}) => Text('camera $device, mirror $mirror');
 
   @override
+  String? get trackId => device;
+
+  @override
   Future<void> stop() async => device = null;
 }

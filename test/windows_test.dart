@@ -6,10 +6,12 @@ import 'package:koksha/app/app_windows_host.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notifications.dart';
+import 'package:koksha/core/video_recorder.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
+import 'support/fake_video.dart';
 import 'support/fake_windows.dart';
 
 RoomItem _dm(String id, String name) => RoomItem(
@@ -47,7 +49,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final c = ProviderContainer(
-      overrides: [clientProvider.overrideWithValue(client), windowBackendProvider.overrideWithValue(windows)],
+      overrides: [
+        clientProvider.overrideWithValue(client),
+        windowBackendProvider.overrideWithValue(windows),
+        videoRecorderProvider.overrideWithValue(FakeVideoRecorder()..supported = false),
+      ],
     );
     addTearDown(c.dispose);
     await tester.pumpWidget(

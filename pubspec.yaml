@@ -70,6 +70,9 @@ flutter:
   shaders:
     - shaders/spots.frag
   fonts:
+    - family: KokshaIcons
+      fonts:
+        - asset: assets/fonts/KokshaIcons.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf

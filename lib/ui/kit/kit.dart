@@ -89,6 +89,7 @@ export 'app_spell.dart';
 export 'app_spinner.dart';
 export 'app_split_panel.dart';
 export 'app_spoiler.dart';
+export 'app_square_video.dart';
 export 'app_stage.dart';
 export 'app_stat_row.dart';
 export 'app_status.dart';

@@ -2,8 +2,10 @@
 
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
+import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../state/playback.dart';
 
 String roomTitle(RoomItem r, L10n l) => switch (r.kind) {
   RoomKind.saved => l.chatSaved,
@@ -143,7 +145,14 @@ String itemPreview(TimelineItem i, L10n l) {
   final text = i.spans.map((s) => s.spoiler ? '▒▒▒' : s.text).join().replaceAll(RegExp(r'\s+'), ' ').trim();
   if (text.isNotEmpty) return text;
   if (i.sticker != null) return l.msgSticker;
-  return i.attachments.firstOrNull?.name ?? i.p2P?.name ?? l.msgFile;
+  if (i.attachments.firstOrNull case final a?) {
+    return isVideoNote(a)
+        ? l.videoNote
+        : isVoiceName(a.name)
+        ? l.voiceMessage
+        : a.name;
+  }
+  return i.p2P?.name ?? l.msgFile;
 }
 
 /// Links from the message text.

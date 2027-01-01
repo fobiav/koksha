@@ -5531,6 +5531,42 @@ class L10nRu extends L10n {
       'Текст получается прямо на вашем устройстве: запись никуда не отправляется, и собеседник не видит, что вы её расшифровали. Языки: русский, украинский и английский.';
 
   @override
+  String get videoNote => 'Видеосообщение';
+
+  @override
+  String get videoNoteRecord => 'Записать видеосообщение';
+
+  @override
+  String get videoNoteStart => 'Начать запись';
+
+  @override
+  String get videoNoteStop => 'Остановить';
+
+  @override
+  String get videoNoteAgain => 'Записать заново';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return 'до $time';
+  }
+
+  @override
+  String get videoNoteIdle => 'Запись ещё не идёт';
+
+  @override
+  String get videoNoteGoing => 'Идёт запись';
+
+  @override
+  String get videoNoteCheck => 'Посмотрите перед отправкой';
+
+  @override
+  String get videoNoteFailed =>
+      'Не удалось записать видео. Проверьте камеру и микрофон.';
+
+  @override
+  String get sharedVoice => 'Голосовые';
+
+  @override
   String get voiceMessage => 'Голосовое сообщение';
 
   @override

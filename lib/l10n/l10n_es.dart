@@ -5558,6 +5558,42 @@ class L10nEs extends L10n {
       'El texto se crea en su dispositivo: la grabación no se envía a ninguna parte y la otra persona no lo ve. Idiomas: ruso, ucraniano e inglés.';
 
   @override
+  String get videoNote => 'Mensaje de vídeo';
+
+  @override
+  String get videoNoteRecord => 'Grabar un mensaje de vídeo';
+
+  @override
+  String get videoNoteStart => 'Empezar a grabar';
+
+  @override
+  String get videoNoteStop => 'Detener';
+
+  @override
+  String get videoNoteAgain => 'Grabar de nuevo';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return 'hasta $time';
+  }
+
+  @override
+  String get videoNoteIdle => 'Aún no se está grabando';
+
+  @override
+  String get videoNoteGoing => 'Grabando';
+
+  @override
+  String get videoNoteCheck => 'Míralo antes de enviarlo';
+
+  @override
+  String get videoNoteFailed =>
+      'No se pudo grabar el vídeo. Comprueba la cámara y el micrófono.';
+
+  @override
+  String get sharedVoice => 'Voz';
+
+  @override
   String get voiceMessage => 'Mensaje de voz';
 
   @override

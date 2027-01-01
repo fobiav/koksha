@@ -5526,6 +5526,42 @@ class L10nTr extends L10n {
       'Metin cihazınızda oluşturulur: kayıt hiçbir yere gönderilmez ve karşıdaki kişi bunu görmez. Diller: Rusça, Ukraynaca ve İngilizce.';
 
   @override
+  String get videoNote => 'Görüntülü mesaj';
+
+  @override
+  String get videoNoteRecord => 'Görüntülü mesaj kaydet';
+
+  @override
+  String get videoNoteStart => 'Kaydı başlat';
+
+  @override
+  String get videoNoteStop => 'Durdur';
+
+  @override
+  String get videoNoteAgain => 'Yeniden kaydet';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return 'en fazla $time';
+  }
+
+  @override
+  String get videoNoteIdle => 'Henüz kayıt yapılmıyor';
+
+  @override
+  String get videoNoteGoing => 'Kaydediliyor';
+
+  @override
+  String get videoNoteCheck => 'Göndermeden önce izleyin';
+
+  @override
+  String get videoNoteFailed =>
+      'Video kaydedilemedi. Kamerayı ve mikrofonu kontrol edin.';
+
+  @override
+  String get sharedVoice => 'Sesli';
+
+  @override
   String get voiceMessage => 'Sesli mesaj';
 
   @override

@@ -99,6 +99,9 @@ class LiveKitCameraPreview implements CameraPreview {
   };
 
   @override
+  String? get trackId => _track?.mediaStreamTrack.id;
+
+  @override
   Future<void> stop() => _inTurn(_close);
 
   Future<void> _close() async {

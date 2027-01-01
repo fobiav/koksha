@@ -3182,6 +3182,24 @@
   "speechLater": "Not downloaded. It comes by itself with the first text, {size}.",
   "@speechLater": {"placeholders": {"size": {"type": "String"}}},
   "speechNote": "The text is made on your device: the recording is not sent anywhere, and the other person does not see it. Languages: Russian, Ukrainian and English.",
+  "videoNote": "Video message",
+  "videoNoteRecord": "Record a video message",
+  "videoNoteStart": "Start recording",
+  "videoNoteStop": "Stop",
+  "videoNoteAgain": "Record again",
+  "videoNoteUpTo": "up to {time}",
+  "@videoNoteUpTo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "videoNoteIdle": "Nothing is being recorded yet",
+  "videoNoteGoing": "Recording",
+  "videoNoteCheck": "Watch it before sending",
+  "videoNoteFailed": "Could not record the video. Check the camera and the microphone.",
+  "sharedVoice": "Voice",
   "voiceMessage": "Voice message",
   "voiceHold": "Hold to record, release to send",
   "voiceSlide": "‹ Cancel    Up to lock",

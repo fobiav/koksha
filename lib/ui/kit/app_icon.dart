@@ -57,6 +57,9 @@ abstract final class AppIcons {
   static const IconData callEnd = LucideIcons.phoneOff;
   static const IconData mic = LucideIcons.mic;
   static const IconData micOff = LucideIcons.micOff;
+
+  /// Ours, as Lucide has none: `tool/icon_font.py`.
+  static const IconData videoNote = IconData(0xe000, fontFamily: 'KokshaIcons');
   static const IconData photo = LucideIcons.camera;
   static const IconData camera = LucideIcons.video;
   static const IconData cameraOff = LucideIcons.videoOff;
@@ -141,6 +144,7 @@ abstract final class AppIcons {
   static const IconData upload = LucideIcons.upload;
   static const IconData seedStop = LucideIcons.circleMinus;
   static const IconData miniWindow = LucideIcons.pictureInPicture2;
+  static const IconData jump = LucideIcons.arrowUpRight;
   static const IconData newWindow = LucideIcons.externalLink;
   static const IconData host = LucideIcons.hardDrive;
   static const IconData night = LucideIcons.moon;

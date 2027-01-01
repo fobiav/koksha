@@ -46,6 +46,21 @@ pub fn record_stream_start(
     record::start_stream(&path, &video, sound, mic_on)
 }
 
+/// Start recording a video message (`.mp4`): the camera (`id` of its track) cut to a square, and a
+/// microphone (empty: the usual one). Not in the background, as above.
+#[frb(sync)]
+pub fn record_message_start(
+    path: String,
+    video: String,
+    microphone: String,
+) -> Result<(), CoreError> {
+    record::start_message(&path, &video, &microphone)
+}
+
+pub fn record_message_stop() -> Result<bool, CoreError> {
+    record::stop(Kind::Message)
+}
+
 /// Whether to record the own microphone.
 #[frb(sync)]
 pub fn record_set_mic(enabled: bool) {

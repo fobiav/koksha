@@ -240,6 +240,81 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter old) => old.levels != levels || old.played != played || old.color != color;
 }
 
+/// The words of a voice or a video message: the button that shows and hides
+/// them, and what goes on until they are there.
+@immutable
+class AppVoiceWords {
+  const AppVoiceWords({required this.label, required this.onPressed, this.loading, this.reading, this.text});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// What the text needs is being downloaded: how much (0…1) and a caption.
+  final (double, String)? loading;
+
+  /// The text is on its way.
+  final String? reading;
+  final String? text;
+
+  bool get any => loading != null || reading != null || text != null;
+}
+
+/// The button of [AppVoiceWords].
+class AppVoiceWordsButton extends StatelessWidget {
+  const AppVoiceWordsButton(this.words, {super.key});
+
+  final AppVoiceWords words;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fg = DefaultTextStyle.of(context).style.color ?? t.colors.text;
+    return AppInk(
+      color: fg.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(t.radii.m),
+      tint: fg,
+      onTap: words.onPressed,
+      child: SizedBox(
+        height: t.sizes.small,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Center(
+            widthFactor: 1,
+            child: AppLine(words.label, style: t.text.label.copyWith(color: fg)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The text of [AppVoiceWords] or how it is coming.
+class AppVoiceWordsText extends StatelessWidget {
+  const AppVoiceWordsText(this.words, {super.key});
+
+  final AppVoiceWords words;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fg = DefaultTextStyle.of(context).style.color ?? t.colors.text;
+    final small = t.text.caption.copyWith(color: fg.withValues(alpha: 0.7));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (words.loading case (final done, final caption)?) ...[
+          AppLine(caption, style: small),
+          AppProgress(value: done),
+        ] else if (words.reading case final caption?)
+          AppLine(caption, style: small),
+        if (words.text case final said?) SelectableText(said),
+      ],
+    );
+  }
+}
+
 /// A voice message in a bubble: a button, the wave that is pressed to wind, the
 /// time and the text of it.
 class AppVoiceMessage extends StatelessWidget {
@@ -253,12 +328,8 @@ class AppVoiceMessage extends StatelessWidget {
     required this.onSeek,
     required this.playTooltip,
     required this.pauseTooltip,
-    required this.textLabel,
-    required this.onText,
+    required this.words,
     this.busy = false,
-    this.loading,
-    this.reading,
-    this.text,
   });
 
   final bool playing;
@@ -274,19 +345,10 @@ class AppVoiceMessage extends StatelessWidget {
   final String playTooltip;
   final String pauseTooltip;
 
-  /// The button that shows and hides the text.
-  final String textLabel;
-  final VoidCallback? onText;
+  final AppVoiceWords words;
 
   /// The file is still loading.
   final bool busy;
-
-  /// What the text needs is being downloaded: how much (0…1) and a caption.
-  final (double, String)? loading;
-
-  /// The text is on its way.
-  final String? reading;
-  final String? text;
 
   static const _unknown = [0.0];
 
@@ -342,18 +404,7 @@ class AppVoiceMessage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              AppInk(
-                color: fg.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(t.radii.m),
-                tint: fg,
-                onTap: onText,
-                child: Container(
-                  height: t.sizes.small,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  child: AppLine(textLabel, style: t.text.label.copyWith(color: fg)),
-                ),
-              ),
+              AppVoiceWordsButton(words),
             ],
           ),
           const SizedBox(height: 4),
@@ -361,16 +412,7 @@ class AppVoiceMessage extends StatelessWidget {
             playing || position > Duration.zero ? '${clockText(position)} / ${clockText(total)}' : clockText(total),
             style: small,
           ),
-          if (loading case (final done, final caption)?) ...[
-            const SizedBox(height: 8),
-            AppLine(caption, style: small),
-            const SizedBox(height: 4),
-            AppProgress(value: done),
-          ] else if (reading case final caption?) ...[
-            const SizedBox(height: 8),
-            AppLine(caption, style: small),
-          ],
-          if (text case final said?) ...[const SizedBox(height: 8), SelectableText(said)],
+          if (words.any) ...[const SizedBox(height: 8), AppVoiceWordsText(words)],
         ],
       ),
     );

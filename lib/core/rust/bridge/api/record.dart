@@ -34,6 +34,21 @@ void recordStreamStart({
   micOn: micOn,
 );
 
+/// Start recording a video message (`.mp4`): the camera (`id` of its track) cut to a square, and a
+/// microphone (empty: the usual one). Not in the background, as above.
+void recordMessageStart({
+  required String path,
+  required String video,
+  required String microphone,
+}) => RustLib.instance.api.crateApiRecordRecordMessageStart(
+  path: path,
+  video: video,
+  microphone: microphone,
+);
+
+Future<bool> recordMessageStop() =>
+    RustLib.instance.api.crateApiRecordRecordMessageStop();
+
 /// Whether to record the own microphone.
 void recordSetMic({required bool enabled}) =>
     RustLib.instance.api.crateApiRecordRecordSetMic(enabled: enabled);

@@ -142,7 +142,7 @@ impl Recorder {
                     lock(voice).mix_into(out, true);
                 }
             };
-            move || write_stream(&path, &rx, sound, &stop)
+            move || write_video(&path, &rx, sound, &stop, &STREAM)
         });
         Ok(Self {
             stop,
@@ -152,6 +152,31 @@ impl Recorder {
             taps,
             voices,
             _mic: mic_tap,
+        })
+    }
+
+    /// A camera and a microphone. The microphone is taken from the system even in a call: there it may
+    /// be off.
+    pub fn message(path: &str, video: &str, microphone: &str) -> Result<Self, String> {
+        let track = plugin::track(video).ok_or("camera not found")?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let mic = Shared::default();
+        let (tx, rx) = std::sync::mpsc::sync_channel::<Picture>(FRAMES_WAITING);
+        let taps = vec![Tap::video(track, tx)];
+        let sources = vec![listen(&mic, &stop, microphone)];
+        let writer = std::thread::spawn({
+            let (stop, path) = (stop.clone(), path.to_owned());
+            let sound = move |out: &mut [f32]| lock(&mic).mix_into(out, true);
+            move || write_video(&path, &rx, sound, &stop, &MESSAGE)
+        });
+        Ok(Self {
+            stop,
+            mic_on: Arc::default(),
+            sources,
+            writer: Some(writer),
+            taps,
+            voices: Voices::default(),
+            _mic: None,
         })
     }
 
@@ -295,7 +320,7 @@ impl SoundFile {
     }
 }
 
-// --- Stream ---
+// --- Video ---
 
 /// A BGRA frame, rows from top to bottom.
 struct Picture {
@@ -305,12 +330,30 @@ struct Picture {
     at: Instant,
 }
 
-/// Writes a stream until stopped. The file size comes from the first frame.
-fn write_stream(
+/// How a video is written.
+struct Shape {
+    /// The middle of the picture as a square of this size; `None`: as large as the first frame.
+    square: Option<usize>,
+    /// Bits a second of the picture and of the sound.
+    rates: (u32, u32),
+}
+
+const STREAM: Shape = Shape {
+    square: None,
+    rates: (8_000_000, 160_000),
+};
+const MESSAGE: Shape = Shape {
+    square: Some(400),
+    rates: (1_200_000, 96_000),
+};
+
+/// Writes until stopped.
+fn write_video(
     path: &str,
     frames: &std::sync::mpsc::Receiver<Picture>,
     sound: impl Fn(&mut [f32]),
     stop: &AtomicBool,
+    shape: &Shape,
 ) -> Result<(), String> {
     let _ = wasapi::initialize_mta();
     let first = loop {
@@ -323,16 +366,19 @@ fn write_stream(
         }
     };
     // H.264 needs even sizes.
-    let (width, height) = (first.width.max(2) & !1, first.height.max(2) & !1);
+    let (width, height) = match shape.square {
+        Some(side) => (side, side),
+        None => (first.width.max(2) & !1, first.height.max(2) & !1),
+    };
     let video = VideoSettingsBuilder::new(width as u32, height as u32)
         .sub_type(VideoSettingsSubType::H264)
-        .bitrate(8_000_000)
+        .bitrate(shape.rates.0)
         .frame_rate(30);
     let audio = AudioSettingsBuilder::new()
         .sample_rate(RATE)
         .channel_count(2)
         .bit_per_sample(16)
-        .bitrate(160_000);
+        .bitrate(shape.rates.1);
     let mut encoder =
         VideoEncoder::new(video, audio, ContainerSettingsBuilder::new(), path).map_err(text)?;
     let start = first.at;
@@ -341,8 +387,12 @@ fn write_stream(
     while !stop.load(Ordering::Relaxed) {
         if let Some(f) = next.take() {
             let at = f.at.saturating_duration_since(start).as_nanos() / 100;
+            let picture = match shape.square {
+                Some(side) => super::square::cut(&f.data, f.width, f.height, side),
+                None => fit(&f, width, height),
+            };
             encoder
-                .send_frame_buffer(&fit(&f, width, height), at as i64)
+                .send_frame_buffer(&picture, at as i64)
                 .map_err(text)?;
         }
         next = frames.recv_timeout(TICK).ok();
@@ -515,22 +565,30 @@ fn record_mic(
 ) -> Option<crate::mic::Tap> {
     let tap = crate::mic::tap(queue.clone());
     if tap.is_none() {
-        let (queue, stop) = (queue.clone(), stop.clone());
-        sources.push(std::thread::spawn(move || {
-            // There is no microphone: silence takes its place in the recording.
-            let _ = capture_mic(&queue, &stop);
-        }));
+        sources.push(listen(queue, stop, ""));
     }
     tap
 }
 
-/// The microphone of the system until stopped.
-fn capture_mic(queue: &Shared, stop: &AtomicBool) -> Result<(), wasapi::WasapiError> {
+/// A microphone of the system into `queue` until stopped; `id` is empty for the usual one.
+fn listen(queue: &Shared, stop: &Arc<AtomicBool>, id: &str) -> JoinHandle<()> {
+    let (queue, stop, id) = (queue.clone(), stop.clone(), id.to_owned());
+    std::thread::spawn(move || {
+        // There is no microphone: silence takes its place in the recording.
+        let _ = capture_mic(&queue, &stop, &id);
+    })
+}
+
+fn capture_mic(queue: &Shared, stop: &AtomicBool, id: &str) -> Result<(), wasapi::WasapiError> {
     let _ = wasapi::initialize_mta();
     let format = WaveFormat::new(32, 32, SampleType::Float, RATE as usize, 2, None);
-    let mut client = DeviceEnumerator::new()?
-        .get_default_device_for_role(Direction::Capture, Role::Communications)?
-        .get_iaudioclient()?;
+    let all = DeviceEnumerator::new()?;
+    let chosen = (!id.is_empty()).then(|| all.get_device(id).ok()).flatten();
+    let mut client = match chosen {
+        Some(device) => device,
+        None => all.get_default_device_for_role(Direction::Capture, Role::Communications)?,
+    }
+    .get_iaudioclient()?;
     // Communication mode: Windows can subtract from the microphone what the speakers play.
     let _ = client
         .set_properties(AudioClientProperties::new().set_category(StreamCategory::Communications));

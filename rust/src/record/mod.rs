@@ -1,8 +1,9 @@
 //! Call recording: a conversation is sound in M4A, a shared screen (someone's or the own one) is
-//! video with sound in MP4. Windows only so far (`windows.rs`); on other systems `supported()` is
+//! video with sound in MP4, a video message is a camera with the microphone in a square MP4. Windows
+//! only so far (`windows.rs`); on other systems `supported()` is
 //! `false` and the interface does not offer recording.
 //!
-//! A conversation and a stream can be recorded at the same time, one of each. Who may be recorded
+//! All of them can be recorded at the same time, one of each. Who may be recorded
 //! (the `no_rec` ban, consent of group members) is decided by the interface before the call.
 
 use std::sync::{Mutex, MutexGuard};
@@ -10,6 +11,8 @@ use std::sync::{Mutex, MutexGuard};
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
 
 pub(crate) mod mix;
+#[cfg(any(windows, test))]
+mod square;
 #[cfg(windows)]
 mod windows;
 
@@ -36,6 +39,9 @@ impl Recorder {
     ) -> Result<Self, String> {
         Err("recording is not supported on this system yet".into())
     }
+    fn message(_path: &str, _video: &str, _microphone: &str) -> Result<Self, String> {
+        Err("recording is not supported on this system yet".into())
+    }
     fn set_mic(&self, _on: bool) {}
     fn set_voices(&mut self, _ids: &[String]) {}
     fn stop(self) -> Result<(), String> {
@@ -60,17 +66,21 @@ pub enum StreamSound {
 pub enum Kind {
     Call,
     Stream,
+    /// A video message.
+    Message,
 }
 
 type Slot = Mutex<Option<Recorder>>;
 
 static CALL: Slot = Mutex::new(None);
 static STREAM: Slot = Mutex::new(None);
+static MESSAGE: Slot = Mutex::new(None);
 
 fn slot(kind: Kind) -> MutexGuard<'static, Option<Recorder>> {
     match kind {
         Kind::Call => &CALL,
         Kind::Stream => &STREAM,
+        Kind::Message => &MESSAGE,
     }
     .lock()
     .unwrap_or_else(|e| e.into_inner())
@@ -105,6 +115,12 @@ pub fn start_stream(path: &str, video: &str, sound: StreamSound, mic_on: bool) -
     start(Kind::Stream, || {
         Recorder::stream(path, video, sound, mic_on)
     })
+}
+
+/// Start recording a video message to `path` (`.mp4`): `video` is the `id` of the track of the camera,
+/// `microphone` is empty for the usual one. Call from the interface thread.
+pub fn start_message(path: &str, video: &str, microphone: &str) -> CoreResult<()> {
+    start(Kind::Message, || Recorder::message(path, video, microphone))
 }
 
 /// Whether to record the own microphone (if it is off in the call, it is not in the recording).

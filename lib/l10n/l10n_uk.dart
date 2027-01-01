@@ -5535,6 +5535,42 @@ class L10nUk extends L10n {
       'Текст створюється просто на вашому пристрої: запис нікуди не надсилається, і співрозмовник не бачить, що ви його розшифрували. Мови: російська, українська й англійська.';
 
   @override
+  String get videoNote => 'Відеоповідомлення';
+
+  @override
+  String get videoNoteRecord => 'Записати відеоповідомлення';
+
+  @override
+  String get videoNoteStart => 'Почати запис';
+
+  @override
+  String get videoNoteStop => 'Зупинити';
+
+  @override
+  String get videoNoteAgain => 'Записати знову';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return 'до $time';
+  }
+
+  @override
+  String get videoNoteIdle => 'Запис ще не йде';
+
+  @override
+  String get videoNoteGoing => 'Йде запис';
+
+  @override
+  String get videoNoteCheck => 'Перегляньте перед надсиланням';
+
+  @override
+  String get videoNoteFailed =>
+      'Не вдалося записати відео. Перевірте камеру та мікрофон.';
+
+  @override
+  String get sharedVoice => 'Голосові';
+
+  @override
   String get voiceMessage => 'Голосове повідомлення';
 
   @override
