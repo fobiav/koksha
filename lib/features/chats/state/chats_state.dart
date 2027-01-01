@@ -34,6 +34,10 @@ class RoomsController extends Notifier<List<RoomItem>> {
 
 final roomsProvider = NotifierProvider<RoomsController, List<RoomItem>>(RoomsController.new);
 
+/// A received disappearing message that has not been opened: its content is not
+/// shown.
+bool isClosed(TimelineItem i) => i.ttl != null && !i.mine && i.expiresAt == null && i.kind == ItemKind.message;
+
 /// Timeline: events in ascending order, whether there are earlier ones, whether
 /// loading is going on.
 class TimelineState {

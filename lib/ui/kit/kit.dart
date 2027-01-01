@@ -59,6 +59,7 @@ export 'app_pad.dart';
 export 'app_particles.dart';
 export 'app_pick_dialog.dart';
 export 'app_pin_bar.dart';
+export 'app_playback_bar.dart';
 export 'app_pointer.dart';
 export 'app_popup.dart';
 export 'app_press_area.dart';

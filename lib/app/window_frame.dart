@@ -7,6 +7,7 @@ import '../core/calls/calls.dart';
 import '../core/extensions/extensions.dart';
 import '../core/platform.dart';
 import '../core/windows/windows.dart';
+import '../features/chats/ui/playback_bar.dart';
 import '../features/extensions/ui/extension_switches.dart';
 import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
@@ -43,6 +44,7 @@ class WindowFrameHost extends ConsumerWidget {
     final extensions = ref.watch(extensionsProvider);
     final marking = extensions.marking;
     final switches = f != null && f.main ? extensionSwitches(ref, l, extensions.switches) : const <AppSwitchChipData>[];
+    final player = bar && f.main ? playbackData(ref, l, screen: inside) : null;
     final content = Column(
       children: [
         if (bar)
@@ -74,6 +76,7 @@ class WindowFrameHost extends ConsumerWidget {
                         caps: marking.toggle.caps && f.main,
                       ),
                 switches: switches,
+                player: player,
                 moreLabel: l.extSwitchMore,
                 onMore: (from, at) {
                   if (inside() case final place?) {

@@ -26,6 +26,7 @@ import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../../extensions/ui/chat_parts.dart';
 import '../state/chats_state.dart';
+import '../state/playback.dart';
 import 'attach_dialog.dart';
 import 'formatting.dart';
 import 'send_options.dart';
@@ -311,6 +312,8 @@ class _ComposerState extends ConsumerState<Composer> {
   Future<void> _startVoice(_Voice how) async {
     final recorder = ref.read(voiceRecorderProvider);
     _recorder = recorder;
+    // It would be heard in the recording.
+    ref.read(playbackProvider.notifier).pause().ignore();
     setState(() {
       _voice = how;
       _voiceLevels = null;

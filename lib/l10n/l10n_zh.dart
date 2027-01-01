@@ -1715,6 +1715,30 @@ class L10nZh extends L10n {
   String get audioPause => '暂停';
 
   @override
+  String get playbackPrevious => '上一条';
+
+  @override
+  String get playbackNext => '下一条';
+
+  @override
+  String get playbackSpeed => '速度';
+
+  @override
+  String get playbackVoice => '语音';
+
+  @override
+  String get playbackOpen => '转到消息';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => '发送文件';
 
   @override

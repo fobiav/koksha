@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../../core/clipboard.dart';
 import '../../../core/errors.dart';
@@ -20,22 +18,18 @@ import '../../../core/speech.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../core/storage/file_cache.dart';
 import '../../../core/storage/saved_files.dart';
-import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../state/chats_state.dart';
+import '../state/playback.dart';
 import 'saved_toast.dart';
-import 'texts.dart';
 
 Future<File> cachedAttachment(WidgetRef ref, Attachment a) => ref.read(attachmentFileProvider)(a);
 
 bool isImage(Attachment a) => a.mime.startsWith('image/');
 
 /// Call recordings used to be sent without the sound type.
-bool isAudio(Attachment a) =>
-    a.mime.startsWith('audio/') || (a.mime == 'application/octet-stream' && a.name.toLowerCase().endsWith('.m4a'));
-
 bool isVideo(Attachment a) => a.mime.startsWith('video/');
 
 /// Save an attachment to "Downloads".
@@ -86,17 +80,7 @@ class AttachmentSaveButton extends ConsumerWidget {
   }
 }
 
-/// The attachment as a file under its own name in a temporary folder: by the
-/// extension the system knows how to open and play it.
-Future<File> namedAttachment(WidgetRef ref, Attachment a) async {
-  final src = await cachedAttachment(ref, a);
-  final open = (await ref.read(fileCacheProvider.future)).openDir ?? (await getTemporaryDirectory()).path;
-  final dir = Directory('$open${Platform.pathSeparator}${a.sha256}');
-  await dir.create(recursive: true);
-  final dest = File('${dir.path}${Platform.pathSeparator}${safeFileName(a.name)}');
-  if (!dest.existsSync()) await src.copy(dest.path);
-  return dest;
-}
+Future<File> namedAttachment(WidgetRef ref, Attachment a) => ref.read(namedFileProvider)(a);
 
 /// Copy a picture to the clipboard.
 Future<void> copyAttachmentImage(BuildContext context, WidgetRef ref, Attachment a) async {
@@ -241,13 +225,13 @@ class _AttachmentThumbState extends ConsumerState<AttachmentThumb> {
 /// video in place (where the system can), the rest as a row with "Open" and
 /// "Save".
 class AttachmentView extends ConsumerStatefulWidget {
-  const AttachmentView({super.key, required this.attachment, required this.roomId, this.spoiler = false, this.onMenu});
+  const AttachmentView({super.key, required this.attachment, required this.roomId, required this.item, this.onMenu});
 
   final Attachment attachment;
   final String roomId;
 
-  /// A picture or video is blurred until pressed.
-  final bool spoiler;
+  /// The message it came with. Under a spoiler a picture or video is blurred until pressed.
+  final TimelineItem item;
 
   /// The menu of the file.
   final void Function(Offset at)? onMenu;
@@ -304,7 +288,14 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
     if (isAudio(a)) {
       return AppMenuArea(
         onMenu: widget.onMenu,
-        child: AudioAttachment(attachment: a),
+        child: AudioAttachment(
+          item: PlaybackItem(
+            roomId: widget.roomId,
+            eventId: widget.item.id,
+            attachment: a,
+            sender: widget.item.senderName,
+          ),
+        ),
       );
     }
     final row = AppMenuArea(onMenu: widget.onMenu, child: _row(context, a, l));
@@ -323,7 +314,7 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
   }
 
   Widget _covered(Widget child) =>
-      widget.spoiler ? AppSpoiler(hint: L10n.of(context).spoilerHint, child: child) : child;
+      widget.item.spoiler ? AppSpoiler(hint: L10n.of(context).spoilerHint, child: child) : child;
 
   Widget _row(BuildContext context, Attachment a, L10n l) {
     final size = formatSize(a.size.toInt(), l);
@@ -488,99 +479,54 @@ class _VideoViewState extends ConsumerState<VideoView> {
   }
 }
 
-/// A sound attachment: the file is decrypted on the first press of "Play". One
-/// attachment plays at a time: a new one stops the previous.
+/// A sound attachment; what plays is in [playbackProvider].
 class AudioAttachment extends ConsumerStatefulWidget {
-  const AudioAttachment({super.key, required this.attachment});
+  const AudioAttachment({super.key, required this.item});
 
-  final Attachment attachment;
+  final PlaybackItem item;
 
   @override
   ConsumerState<AudioAttachment> createState() => _AudioAttachmentState();
 }
 
-/// The player that is playing now (so a second one stops the first).
-_AudioAttachmentState? _playing;
-
 class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
-  AudioPlayer? _player;
-  final _subs = <StreamSubscription<Object?>>[];
-  bool _loading = false;
   bool _saving = false;
-  bool _isPlaying = false;
-  Duration _pos = Duration.zero;
-  Duration? _dur;
 
-  @override
-  void dispose() {
-    for (final s in _subs) {
-      s.cancel();
-    }
-    _player?.dispose();
-    if (identical(_playing, this)) _playing = null;
-    super.dispose();
-  }
+  Attachment get _file => widget.item.attachment;
 
-  Future<AudioPlayer?> _ensure() async {
-    if (_player != null) return _player;
-    setState(() => _loading = true);
+  /// What plays now, if it is this one.
+  Playback? _watch() => ref.watch(playbackProvider.select((p) => p?.item == widget.item ? p : null));
+
+  Future<void> _act(Future<void> Function(PlaybackController player) what) async {
     try {
-      // With the extension: the system tells the format by it.
-      final file = await namedAttachment(ref, widget.attachment);
-      final p = AudioPlayer();
-      _subs
-        ..add(p.onPositionChanged.listen((d) => mounted ? setState(() => _pos = d) : null))
-        ..add(p.onDurationChanged.listen((d) => mounted ? setState(() => _dur = d) : null))
-        ..add(
-          p.onPlayerStateChanged.listen((s) => mounted ? setState(() => _isPlaying = s == PlayerState.playing) : null),
-        )
-        ..add(p.onPlayerComplete.listen((_) => mounted ? setState(() => _pos = Duration.zero) : null));
-      // By default the file is let go at the end, and it could not be played
-      // again.
-      await p.setReleaseMode(ReleaseMode.stop);
-      await p.setSourceDeviceFile(file.path);
-      _player = p;
-      return p;
+      await what(ref.read(playbackProvider.notifier));
     } catch (e) {
       if (mounted) showError(context, e);
-      return null;
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _toggle() async {
-    final p = await _ensure();
-    if (p == null) return;
-    if (_isPlaying) {
-      await p.pause();
-    } else {
-      if (!identical(_playing, this)) await _playing?._player?.pause();
-      _playing = this;
-      await p.resume();
-    }
-  }
+  void _toggle() => _act((p) => p.toggle(widget.item));
+  void _seek(Duration to) => _act((p) => p.seek(widget.item, to));
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    if (isVoiceName(widget.attachment.name)) return _voice(l);
+    if (widget.item.voice) return _voice(l);
+    final now = _watch();
     return AppAudioPlayer(
-      title: widget.attachment.name,
-      playing: _isPlaying,
-      position: _pos,
-      duration: _dur,
-      busy: _loading,
+      title: _file.name,
+      playing: now?.playing ?? false,
+      position: now?.position ?? Duration.zero,
+      duration: now?.duration,
+      busy: now?.opening ?? false,
       playTooltip: l.audioPlay,
       pauseTooltip: l.audioPause,
       onToggle: _toggle,
-      onSeek: (d) => _player?.seek(d),
+      onSeek: _seek,
       trailing: SizedBox.square(
         dimension: context.tokens.sizes.row,
         child: Center(
-          child: _saving
-              ? const AppSpinner(size: 18)
-              : AttachmentSaveButton(attachment: widget.attachment, onSave: _save),
+          child: _saving ? const AppSpinner(size: 18) : AttachmentSaveButton(attachment: _file, onSave: _save),
         ),
       ),
     );
@@ -588,7 +534,8 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
 
   /// A voice message: saved from its menu, its text is under the wave.
   Widget _voice(L10n l) {
-    final a = widget.attachment;
+    final a = _file;
+    final now = _watch();
     final wave = ref.watch(voiceWaveProvider(a)).value;
     final text = ref.watch(voiceTextProvider(a));
     final model = ref.watch(speechProvider);
@@ -599,10 +546,10 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
     }
     final size = ref.read(speechCoreProvider).size;
     return AppVoiceMessage(
-      playing: _isPlaying,
-      busy: _loading,
-      position: _pos,
-      duration: _dur ?? (wave == null ? null : Duration(milliseconds: wave.millis)),
+      playing: now?.playing ?? false,
+      busy: now?.opening ?? false,
+      position: now?.position ?? Duration.zero,
+      duration: now?.duration ?? (wave == null ? null : Duration(milliseconds: wave.millis)),
       levels: wave?.levels,
       playTooltip: l.audioPlay,
       pauseTooltip: l.audioPause,
@@ -635,12 +582,9 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
     }
   }
 
-  /// A place in the wave, pressed before the message was played too.
-  Future<void> _seek(Duration to) async => (await _ensure())?.seek(to);
-
   Future<void> _save() async {
     setState(() => _saving = true);
-    await saveAttachment(context, ref, widget.attachment);
+    await saveAttachment(context, ref, _file);
     if (mounted) setState(() => _saving = false);
   }
 }

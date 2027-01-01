@@ -19,6 +19,7 @@ import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/shell/sidebar_fold.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/extensions/extensions.dart';
+import 'package:koksha/core/media/sound_track.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
@@ -33,6 +34,7 @@ import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_side_menu.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/app_video_tile.dart';
+import 'package:koksha/ui/kit/app_voice.dart';
 import 'package:koksha/ui/kit/kit.dart'
     show AppChatRow, AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
 import 'package:koksha/ui/theme/themes.dart';
@@ -42,7 +44,9 @@ import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
 import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
+import '../test/support/fake_sound.dart';
 import '../test/support/fake_voice.dart';
+import '../test/support/fake_windows.dart';
 import '../test/support/icon_audit.dart';
 
 final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens');
@@ -360,26 +364,7 @@ class _Microphone extends FakeMicrophone {
   List<double> response() => curve;
 }
 
-class _Frame extends ChangeNotifier implements WindowFrame {
-  @override
-  bool get main => true;
-  @override
-  bool get maximized => false;
-  @override
-  void minimize() {}
-  @override
-  void toggleMaximize() {}
-  @override
-  void close() {}
-  @override
-  Widget dragArea(Widget child) => child;
-  @override
-  Widget maximizeArea(Widget child) => child;
-  @override
-  bool overMaximize() => false;
-}
-
-final _frame = _Frame();
+final _frame = FakeFrame();
 
 FakeExtensions _extensions() =>
     FakeExtensions([
@@ -468,6 +453,50 @@ void main() {
   }
 
   tearDownAll(() => debugPrint('Icons:\n${_uneven.join('\n')}'));
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'what plays on a phone' : 'what plays in the title bar', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      final frame = phone ? null : _frame;
+      final container = await pumpWithClient(
+        tester,
+        _client(),
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+        app: (screen) => AppRoot(
+          frame: frame,
+          home: Material(type: MaterialType.transparency, child: screen),
+        ),
+        overrides: [
+          mainWindowFrameProvider.overrideWithValue(frame),
+          soundTrackProvider.overrideWithValue(FakeTracks().open),
+          attachmentFileProvider.overrideWithValue((a) async => File(a.name)),
+          namedFileProvider.overrideWithValue((a) async => File(a.name)),
+          extensionsCoreProvider.overrideWithValue(_extensions()),
+        ],
+      );
+      if (phone) tester.view.physicalSize = const Size(412, 850);
+      container.read(extensionsProvider.notifier).start('');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kate'));
+      await tester.pumpAndSettle();
+      final wave = tester.getRect(find.byType(AppVoiceMessage).first);
+      await tester.tapAt(Offset(wave.left + 150, wave.top + 20));
+      await tester.pumpAndSettle();
+      if (phone) return shoot(tester, 'phoneplayer');
+      await tester.tap(find.byTooltip(_t('Sound')));
+      await tester.pumpAndSettle();
+      await shoot(tester, 'player');
+      tester.view.physicalSize = const Size(800, 560);
+      await tester.pumpAndSettle();
+      await shoot(tester, 'playermin');
+    });
+  }
 
   testWidgets('pictures', (tester) async {
     debugDisableShadows = false;

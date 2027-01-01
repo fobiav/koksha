@@ -94,3 +94,23 @@ class FakeWindows implements WindowBackend {
     return w;
   }
 }
+
+/// A frame drawn by the app.
+class FakeFrame extends ChangeNotifier implements WindowFrame {
+  @override
+  bool get main => true;
+  @override
+  bool get maximized => false;
+  @override
+  void minimize() {}
+  @override
+  void toggleMaximize() {}
+  @override
+  void close() {}
+  @override
+  Widget dragArea(Widget child) => child;
+  @override
+  Widget maximizeArea(Widget child) => child;
+  @override
+  bool overMaximize() => false;
+}

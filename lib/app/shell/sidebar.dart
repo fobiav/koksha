@@ -21,6 +21,7 @@ import '../../features/chats/state/chats_state.dart';
 import '../../features/chats/state/global_search.dart';
 import '../../features/chats/ui/chat_search.dart';
 import '../../features/chats/ui/dialogs.dart';
+import '../../features/chats/ui/playback_bar.dart';
 import '../../features/chats/ui/room_list.dart';
 import '../../features/chats/ui/texts.dart';
 import '../../features/contacts/state/contacts_state.dart';
@@ -190,6 +191,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                 ),
               ),
             ),
+            if (widget.narrow || t.touch) const PlaybackBar(),
             const ExtensionPanels(),
             AppTabs<AppSection>(
               value: tab,

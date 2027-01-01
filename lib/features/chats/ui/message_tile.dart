@@ -432,7 +432,7 @@ class MessageTile extends ConsumerWidget {
                 child: AttachmentView(
                   attachment: a,
                   roomId: roomId,
-                  spoiler: item.spoiler,
+                  item: item,
                   onMenu: selecting || hold != null ? null : (at) => _menu(context, ref, at, file: a),
                 ),
               ),

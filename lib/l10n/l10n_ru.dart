@@ -1781,6 +1781,30 @@ class L10nRu extends L10n {
   String get audioPause => 'Пауза';
 
   @override
+  String get playbackPrevious => 'Предыдущее';
+
+  @override
+  String get playbackNext => 'Следующее';
+
+  @override
+  String get playbackSpeed => 'Скорость';
+
+  @override
+  String get playbackVoice => 'Голосовое';
+
+  @override
+  String get playbackOpen => 'К сообщению';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => 'Отправить файлы';
 
   @override

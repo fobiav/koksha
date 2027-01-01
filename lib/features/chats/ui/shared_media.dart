@@ -8,6 +8,7 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../state/chats_state.dart';
+import '../state/playback.dart';
 import 'attachment_view.dart';
 import 'texts.dart';
 

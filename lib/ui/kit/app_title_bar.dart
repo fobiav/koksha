@@ -7,6 +7,7 @@ import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_mark.dart';
+import 'app_playback_bar.dart';
 import 'app_switch_chip.dart';
 import 'middle.dart';
 
@@ -39,6 +40,7 @@ class AppTitleBar extends StatelessWidget {
     this.switches = const [],
     this.moreLabel = '',
     this.onMore,
+    this.player,
   });
 
   static const height = 34.0;
@@ -79,6 +81,9 @@ class AppTitleBar extends StatelessWidget {
   final void Function(int from, Offset at)? onMore;
   final String moreLabel;
 
+  /// What is playing: in the middle of the window, if there is room.
+  final AppPlaybackData? player;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -99,11 +104,12 @@ class AppTitleBar extends StatelessWidget {
             // The system moves the window by these and does not give the mouse to what is inside, so the
             // switch is beside them.
             Expanded(
-              child: switches.isEmpty
+              child: switches.isEmpty && player == null
                   ? dragArea(name)
                   : LayoutBuilder(
                       builder: (context, space) {
-                        final room = (space.maxWidth - _nameRoom) ~/ _switchRoom;
+                        final left = space.maxWidth - (player == null ? 0 : AppTitlePlayer.least + 2 * t.space.s);
+                        final room = math.max(0, left - _nameRoom) ~/ _switchRoom;
                         final all = switches.length <= math.min(switchesMax, room);
                         // One place is taken by "…".
                         final shown = all ? switches.length : (room - 1).clamp(0, switchesMax);
@@ -112,7 +118,7 @@ class AppTitleBar extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: math.max(0, space.maxWidth - taken)),
+                              constraints: BoxConstraints(maxWidth: math.max(0, left - taken)),
                               child: dragArea(name),
                             ),
                             for (final s in switches.take(shown))
@@ -139,7 +145,7 @@ class AppTitleBar extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            Expanded(child: dragArea(const SizedBox.expand())),
+                            Expanded(child: _rest(t, space.maxWidth)),
                           ],
                         );
                       },
@@ -158,6 +164,30 @@ class AppTitleBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Where there is nothing but the player. The bar without the buttons of the window is [bar] wide.
+  Widget _rest(AppTokens t, double bar) {
+    final drag = dragArea(const SizedBox.expand());
+    final data = player;
+    if (data == null) return drag;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = math.min(AppTitlePlayer.width, box.maxWidth - 2 * t.space.s);
+        if (width < AppTitlePlayer.least) return drag;
+        // In the middle of the window, unless something already stands there.
+        final middle = (bar + 3 * _CaptionButton.width - width) / 2 - (bar - box.maxWidth);
+        final start = middle.clamp(t.space.s, box.maxWidth - t.space.s - width).roundToDouble();
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: start, child: drag),
+            SizedBox(width: width, child: AppTitlePlayer(data)),
+            Expanded(child: dragArea(const SizedBox.expand())),
+          ],
+        );
+      },
     );
   }
 
@@ -220,6 +250,8 @@ class _CaptionButton extends StatefulWidget {
     this.stillOver,
   });
 
+  static const width = 46.0;
+
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
@@ -271,7 +303,7 @@ class _CaptionButtonState extends State<_CaptionButton> {
           behavior: HitTestBehavior.opaque,
           onTap: widget.onPressed,
           child: Container(
-            width: 46,
+            width: _CaptionButton.width,
             color: red ? c.danger : (_hover ? c.hover : null),
             child: Icon(widget.icon, size: 16, color: red ? c.onAccent : c.onTitleBar),
           ),

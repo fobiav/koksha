@@ -904,6 +904,20 @@
   "fileOpen": "Open",
   "audioPlay": "Play",
   "audioPause": "Pause",
+  "playbackPrevious": "Previous",
+  "playbackNext": "Next",
+  "playbackSpeed": "Speed",
+  "playbackVoice": "Voice",
+  "playbackOpen": "To the message",
+  "playbackTimes": "{times}×",
+  "@playbackTimes": {
+    "placeholders": {
+      "times": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "attachTitle": "Send files",
   "attachCaption": "Caption",
   "attachSend": "Send",
