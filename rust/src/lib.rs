@@ -6,6 +6,7 @@
 //! - [`api`]: functions and types available from Dart (a thin layer);
 //! - [`net`]: the whole network: HTTP, WebSocket, SSH, parsing server errors;
 //! - [`account`]: server discovery, sign-up, login, logout;
+//! - [`journal`]: lines of the core for the journal of the app;
 //! - [`crash`]: crashes of native code in the log;
 //! - [`crypto`]: keys from the password, signing keys, the copy of the identity key;
 //! - [`deploy`]: installation, update and backup of an own server over SSH;
@@ -38,6 +39,7 @@ pub mod ext;
 pub mod frame;
 pub mod host;
 pub mod input;
+mod journal;
 // Bridge code, created by `flutter_rust_bridge_codegen generate`; do not edit by hand.
 #[allow(clippy::all, clippy::unwrap_used, clippy::pedantic)]
 mod frb_generated;

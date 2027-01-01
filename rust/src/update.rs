@@ -334,7 +334,7 @@ fn renew_icons() {
 
 /// `2026-01-31T12:00:00.000`, like in the log of the app.
 #[cfg(windows)]
-fn local_time() -> String {
+pub(crate) fn local_time() -> String {
     // SAFETY: only returns the time.
     let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
     format!(
@@ -344,7 +344,7 @@ fn local_time() -> String {
 }
 
 #[cfg(not(windows))]
-fn local_time() -> String {
+pub(crate) fn local_time() -> String {
     let out = Command::new("date").arg("+%FT%T.%3N").output();
     out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
         .unwrap_or_default()

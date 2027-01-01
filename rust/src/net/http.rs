@@ -1,5 +1,5 @@
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use koksha_proto::ApiError;
 use reqwest::Method;
@@ -8,10 +8,13 @@ use serde::de::DeserializeOwned;
 use url::Url;
 
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
+use crate::journal;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 /// Files take longer than ordinary requests.
 const FILE_TIMEOUT: Duration = Duration::from_secs(600);
+/// An answer that takes longer is worth a line in the journal.
+const SLOW: Duration = Duration::from_secs(3);
 const USER_AGENT: &str = concat!("Koksha/", env!("CARGO_PKG_VERSION"));
 
 /// The HTTP client of the core. One for the whole app.
@@ -131,8 +134,35 @@ impl Http {
         file.flush().await.map_err(disk)
     }
 
-    /// Sending a request; a successful answer gives the body, an error gives [`CoreError`].
+    /// Sending a request; a successful answer gives the body, an error gives [`CoreError`]. Errors and
+    /// long waits are written to the journal.
     async fn send(
+        &self,
+        method: Method,
+        url: Url,
+        token: Option<&str>,
+        body: Body,
+    ) -> CoreResult<bytes::Bytes> {
+        let what = format!("{method} {}", place(&url));
+        // Files take as long as they take.
+        let file = matches!(body, Body::Bytes(_) | Body::Download);
+        let started = Instant::now();
+        let result = self.exchange(method, url, token, body).await;
+        let took = started.elapsed();
+        match &result {
+            Err(e) => journal::add(
+                "Request",
+                format!("{what} failed in {} ms: {e}", took.as_millis()),
+            ),
+            Ok(_) if took > SLOW && !file => {
+                journal::add("Request", format!("{what} took {} ms", took.as_millis()));
+            }
+            Ok(_) => {}
+        }
+        result
+    }
+
+    async fn exchange(
         &self,
         method: Method,
         url: Url,
@@ -211,6 +241,21 @@ fn parse<T: DeserializeOwned>(url: &Url, body: &[u8]) -> CoreResult<T> {
         .map_err(|e| CoreError::new(CoreErrorKind::NotKoksha, format!("{url}: {e}")))
 }
 
+/// Where a request goes, for the journal: names of the API stay, ids and addresses become `*`.
+fn place(url: &Url) -> String {
+    let known = |s: &str| {
+        s.chars()
+            .all(|c| c.is_ascii_lowercase() || "_-".contains(c))
+            || s == "v0"
+    };
+    url.path_segments()
+        .into_iter()
+        .flatten()
+        .map(|s| if known(s) { s } else { "*" })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 /// Turns what a person typed into a server address: `example.org` → `https://example.org/`, the
 /// path is dropped.
 pub fn normalize_server_url(input: &str) -> CoreResult<Url> {
@@ -240,6 +285,13 @@ pub fn normalize_server_url(input: &str) -> CoreResult<Url> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_journal_gets_no_ids() {
+        let u =
+            Url::parse("https://a.org/api/v0/rooms/!r1@a.org/send/x%2Fy?before=5").expect("url");
+        assert_eq!(place(&u), "api/v0/rooms/*/send/*");
+    }
 
     #[test]
     fn adds_scheme_and_drops_path() {

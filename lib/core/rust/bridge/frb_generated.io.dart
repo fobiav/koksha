@@ -134,6 +134,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<JournalLine> dco_decode_StreamSink_journal_line_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<Pointer> dco_decode_StreamSink_pointer_Sse(dynamic raw);
 
   @protected
@@ -488,6 +493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JoinedCall dco_decode_joined_call(dynamic raw);
+
+  @protected
+  JournalLine dco_decode_journal_line(dynamic raw);
 
   @protected
   KnownServerItem dco_decode_known_server_item(dynamic raw);
@@ -1202,6 +1210,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<JournalLine> sse_decode_StreamSink_journal_line_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<Pointer> sse_decode_StreamSink_pointer_Sse(
     SseDeserializer deserializer,
   );
@@ -1598,6 +1611,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   JoinedCall sse_decode_joined_call(SseDeserializer deserializer);
+
+  @protected
+  JournalLine sse_decode_journal_line(SseDeserializer deserializer);
 
   @protected
   KnownServerItem sse_decode_known_server_item(SseDeserializer deserializer);
@@ -2454,6 +2470,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_journal_line_Sse(
+    RustStreamSink<JournalLine> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_pointer_Sse(
     RustStreamSink<Pointer> self,
     SseSerializer serializer,
@@ -3003,6 +3025,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_joined_call(JoinedCall self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_journal_line(JournalLine self, SseSerializer serializer);
 
   @protected
   void sse_encode_known_server_item(

@@ -15,6 +15,7 @@ use tokio_tungstenite::{Connector, connect_async_tls_with_config};
 use super::{Client, ClientUpdate, LinkState, UpdateKind};
 use crate::e2ee::ToDevice;
 use crate::error::{CoreError, CoreErrorKind, CoreResult};
+use crate::journal;
 use crate::net::tls_config;
 use crate::store::visible;
 
@@ -54,7 +55,10 @@ impl Client {
                         self.emit(ClientUpdate::of(UpdateKind::LoggedOut));
                         return;
                     }
-                    Err(_) => false,
+                    Err(e) => {
+                        journal::add("Connection", format!("the start is not finished: {e}"));
+                        false
+                    }
                 };
             }
             // It is too early to connect without keys on the server: messages for this device would
@@ -63,7 +67,10 @@ impl Client {
                 match self.connect_once(&mut stop).await {
                     Ok(r) => r,
                     Err(e) if unauthorized(&e) => (Ended::LoggedOut, false),
-                    Err(_) => (Ended::Lost, false),
+                    Err(e) => {
+                        journal::add("Connection", format!("broken: {e}"));
+                        (Ended::Lost, false)
+                    }
                 }
             } else {
                 (Ended::Lost, false)
@@ -83,9 +90,16 @@ impl Client {
                         self.note_home_down();
                     }
                     self.emit(ClientUpdate::connection(LinkState::Offline));
+                    journal::add(
+                        "Connection",
+                        format!("the next attempt in {} s", backoff.as_secs()),
+                    );
                     tokio::select! {
                         _ = tokio::time::sleep(backoff) => {}
-                        _ = self.inner.nudge.notified() => backoff = Duration::from_secs(1),
+                        _ = self.inner.nudge.notified() => {
+                            journal::add("Connection", "asked to connect now");
+                            backoff = Duration::from_secs(1);
+                        }
                         _ = stop.changed() => return,
                     }
                     backoff = (backoff * 2).min(BACKOFF_MAX);
@@ -153,6 +167,7 @@ impl Client {
         };
         let connector = Connector::Rustls(Arc::new(tls_config()));
         let connect = connect_async_tls_with_config(url.as_str(), None, false, Some(connector));
+        let started = tokio::time::Instant::now();
         let (ws, _) = tokio::time::timeout(CONNECT_WAIT, connect)
             .await
             .map_err(|_| CoreError::new(CoreErrorKind::Network, "no answer"))?
@@ -181,6 +196,7 @@ impl Client {
                     return Ok((Ended::Stopped, ready));
                 }
                 () = async { tokio::time::sleep_until(silent.unwrap_or_else(tokio::time::Instant::now)).await }, if silent.is_some() => {
+                    journal::add("Connection", "the server does not answer a ping");
                     return Ok((Ended::Lost, ready));
                 }
                 () = async {
@@ -196,13 +212,20 @@ impl Client {
                     sink.send(Message::text(json(&out))).await.map_err(net)?;
                 }
                 msg = stream.next() => {
-                    let Some(msg) = msg else { return Ok((Ended::Lost, ready)) };
+                    let Some(msg) = msg else {
+                        journal::add("Connection", "the stream has ended");
+                        return Ok((Ended::Lost, ready));
+                    };
                     asked = None;
                     match msg.map_err(net)? {
                         Message::Text(t) => {
                             if let Ok(ctl) = serde_json::from_str::<ServerControl>(&t) {
                                 if let ServerControl::Ready { pos } = ctl {
                                     ready = true;
+                                    journal::add(
+                                        "Connection",
+                                        format!("ready in {} ms", started.elapsed().as_millis()),
+                                    );
                                     self.inner.store.kv_set_i64(POS, pos)?;
                                     *self.inner.ws_tx.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
                                     self.note_home_up();
@@ -226,13 +249,22 @@ impl Client {
                             }
                             if let Ok(item) = serde_json::from_str::<StreamItem>(&t) {
                                 // An error in one event does not break the stream.
-                                let _ = self.handle(item.event).await;
+                                if let Err(e) = self.handle(item.event).await {
+                                    journal::add("Connection", format!("an event is not taken: {e}"));
+                                }
                                 if let Some(pos) = item.pos {
                                     self.inner.store.kv_set_i64(POS, pos)?;
                                 }
                             }
                         }
                         Message::Close(frame) => {
+                            journal::add(
+                                "Connection",
+                                match &frame {
+                                    Some(f) => format!("closed by the server: {} {}", f.code, f.reason),
+                                    None => "closed by the server".to_owned(),
+                                },
+                            );
                             let auth = frame.is_some_and(|f| f.code == CloseCode::from(CLOSE_AUTH));
                             return Ok((if auth { Ended::LoggedOut } else { Ended::Lost }, ready));
                         }

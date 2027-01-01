@@ -49,6 +49,22 @@ void main() {
     }
   });
 
+  testWidgets('tiles change smoothly while the stage is resized', (tester) async {
+    for (final width in [420.0, 640.0, 1100.0]) {
+      Rect? before;
+      for (var height = 200.0; height <= 330; height++) {
+        await show(tester, Size(width, height), stage(tiles: 2));
+        final tile = tester.getRect(find.byType(AppVideoTile).first);
+        if (before != null) {
+          expect((tile.left - before.left).abs(), lessThan(4), reason: '$width×$height');
+          expect((tile.top - before.top).abs(), lessThan(4), reason: '$width×$height');
+          expect((tile.width - before.width).abs(), lessThan(4), reason: '$width×$height');
+        }
+        before = tile;
+      }
+    }
+  });
+
   testWidgets('while a small window is resized the avatar keeps its size but for a few steps', (tester) async {
     final sizes = <double>[];
     for (var height = 220.0; height >= 100; height--) {

@@ -251,22 +251,24 @@ class AppStageGrid extends StatelessWidget {
   /// Of one tile: people without a picture need no more, streams take all.
   final double maxWidth;
 
-  /// There is a button in the corner of the stage: a tile that would lie under it goes lower.
+  /// There is a button in the corner of the stage: no tile lies under it.
   final bool corner;
 
   static const _gap = 8.0;
 
-  /// The largest tiles that fit and how many are in a row.
-  static (double, int) _fit(int n, Size box, double maxWidth) {
-    var best = (0.0, 1);
+  /// In a narrower stage the button takes a row above the tiles, not the sides.
+  static const _narrow = 480.0;
+
+  /// Width of the largest tiles that fit.
+  static double _fit(int n, Size box, double maxWidth) {
+    var best = 0.0;
     for (var cols = 1; cols <= n; cols++) {
       final rows = (n / cols).ceil();
       final w = (box.width - _gap * (cols - 1)) / cols;
       final h = (box.height - _gap * (rows - 1)) / rows;
-      final width = min(w, h * 16 / 9);
-      if (width > best.$1) best = (width, cols);
+      best = max(best, min(w, h * 16 / 9));
     }
-    return (best.$1.clamp(0, maxWidth).floorToDouble(), best.$2);
+    return best.clamp(0, maxWidth).floorToDouble();
   }
 
   @override
@@ -274,22 +276,18 @@ class AppStageGrid extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     child: LayoutBuilder(
       builder: (context, box) {
-        final n = max(children.length, 1);
-        var (width, cols) = _fit(n, box.biggest, maxWidth);
-        var top = 0.0;
-        if (corner) {
-          final rows = (n / cols).ceil();
-          final beside = (box.maxWidth - width * cols - _gap * (cols - 1)) / 2;
-          final above = (box.maxHeight - width * 9 / 16 * rows - _gap * (rows - 1)) / 2;
-          const taken = AppStageCorner.size;
-          if (beside < taken && above < taken) {
-            top = taken;
-            (width, _) = _fit(n, Size(box.maxWidth, box.maxHeight - top), maxWidth);
-          }
-        }
+        // The place of the button is left free always, not only when a tile reaches it: otherwise the
+        // tiles jump while the stage is resized.
+        const button = AppStageCorner.size;
+        final free = switch (corner) {
+          false => EdgeInsets.zero,
+          true when box.maxWidth < _narrow => const EdgeInsets.only(top: button),
+          true => const EdgeInsets.symmetric(horizontal: button),
+        };
+        final width = _fit(max(children.length, 1), free.deflateSize(box.biggest), maxWidth);
         return Container(
           alignment: Alignment.center,
-          padding: EdgeInsets.only(top: top),
+          padding: free,
           child: Wrap(
             spacing: _gap,
             runSpacing: _gap,
