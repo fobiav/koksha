@@ -71,7 +71,7 @@ Future<void> showPersonMenu(
 
   final contacts = ref.read(contactsProvider).value;
   final isContact = contacts?.contacts.any((p) => p.address == address) ?? false;
-  final isBlocked = contacts?.blocked.any((p) => p.address == address) ?? false;
+  final isBlocked = isPersonBlocked(ref, address);
   final asked = contacts?.outgoing.any((r) => r.person.address == address) ?? false;
   final privacy = ref.read(privacyProvider);
   final shown = privacy?.showOnlineAllow.contains(address.toLowerCase()) ?? false;
@@ -112,9 +112,7 @@ Future<void> showPersonMenu(
     ],
     const AppMenuItem.divider(),
     if (isContact) AppMenuItem(_Do.remove, l.contactsRemove, icon: AppIcons.delete, danger: true),
-    isBlocked
-        ? AppMenuItem(_Do.unblock, l.contactsUnblock, icon: AppIcons.block)
-        : AppMenuItem(_Do.block, l.contactsBlock, icon: AppIcons.block, danger: true),
+    blockMenuItem(isBlocked ? _Do.unblock : _Do.block, l, blocked: isBlocked),
   ]);
   if (action == null || !context.mounted) return;
 
@@ -166,13 +164,30 @@ Future<void> showPersonMenu(
       }
     case _Do.remove:
       await runContactAction(context, ref, (c) => c.removeContact(address: address));
-    case _Do.block:
-      if (await _confirm(context, l.contactsBlock, l.contactsBlockAsk(name), l.contactsBlock) && context.mounted) {
-        await runContactAction(context, ref, (c) => c.setBlocked(address: address, blocked: true));
-      }
-    case _Do.unblock:
-      await runContactAction(context, ref, (c) => c.setBlocked(address: address, blocked: false));
+    case _Do.block || _Do.unblock:
+      await switchPersonBlock(context, ref, address: address, name: name, blocked: isBlocked);
   }
+}
+
+bool isPersonBlocked(WidgetRef ref, String address) =>
+    ref.read(contactsProvider).value?.blocked.any((p) => p.address == address) ?? false;
+
+/// "Block" or "Unblock" in the menu of a person or of the chat with them ([switchPersonBlock]).
+AppMenuItem<T> blockMenuItem<T>(T action, L10n l, {required bool blocked}) => blocked
+    ? AppMenuItem(action, l.contactsUnblock, icon: AppIcons.block)
+    : AppMenuItem(action, l.contactsBlock, icon: AppIcons.block, danger: true);
+
+/// Blocks the person after a question, or unblocks them at once.
+Future<void> switchPersonBlock(
+  BuildContext context,
+  WidgetRef ref, {
+  required String address,
+  required String name,
+  required bool blocked,
+}) async {
+  final l = L10n.of(context);
+  if (!blocked && !await _confirm(context, l.contactsBlock, l.contactsBlockAsk(name), l.contactsBlock)) return;
+  if (context.mounted) await runContactAction(context, ref, (c) => c.setBlocked(address: address, blocked: !blocked));
 }
 
 /// Call a person in a direct chat (it may not exist yet).

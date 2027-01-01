@@ -20,6 +20,14 @@ mod track;
 #[cfg(windows)]
 pub(crate) use capture::{Capture, Of};
 
+/// The speaker the system plays to unless told otherwise (Windows).
+pub fn default_speaker() -> Option<String> {
+    #[cfg(windows)]
+    return capture::default_speaker();
+    #[cfg(not(windows))]
+    None
+}
+
 /// Starts the sound of the shared source and returns the id of its track. `window` is its id in the
 /// list of sources, `None`: a whole screen. Call from the interface thread.
 pub fn open(window: Option<&str>) -> Result<String, String> {

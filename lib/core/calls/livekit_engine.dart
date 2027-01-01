@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../log.dart';
 import '../platform.dart';
+import '../rust/bridge/api/app.dart' show defaultSpeaker;
 import '../rust/bridge/api/input.dart' as bridge;
 import '../rust/bridge/api/voices.dart' as voices;
 import '../settings/setting.dart' show MediaKind;
@@ -196,6 +197,7 @@ class LiveKitEngine implements CallEngine {
   }) async {
     await _start();
     _micCapture = _micOptions(mic);
+    _speaker = devices.speaker;
     if (devices != const CallDevices()) {
       // A disconnected device is skipped, the default one is used.
       final list = await lk.Hardware.instance.enumerateDevices();
@@ -327,6 +329,7 @@ class LiveKitEngine implements CallEngine {
     if (_closed) return connecting.then((_) => room.disconnect()).ignore();
     await _subscribeAll();
     _startMeter();
+    if (isDesktop) unawaited(_watchSpeakers());
     _watchdog = Timer.periodic(_healPeriod, (_) => unawaited(_heal()));
     // A phone picks devices up only in a running call.
     if (!isDesktop && devices != const CallDevices()) await setDevices(devices);
@@ -374,14 +377,59 @@ class LiveKitEngine implements CallEngine {
     appLog.add('Call', 'encryption of an $whose ${e.publication.source.name} track: ${e.state.name}');
   }
 
+  /// The chosen speaker, empty for the one of the system.
+  String _speaker = '';
+  StreamSubscription<List<lk.MediaDevice>>? _speakerChanges;
+  Timer? _speakerSoon;
+
+  /// The speakers go away and come back with a monitor or a headset. The media library stays
+  /// silent then, until told again where to play.
+  Future<void> _watchSpeakers() async {
+    Set<String> ids(List<lk.MediaDevice> all) => {
+      for (final d in all)
+        if (d.kind == 'audiooutput') d.deviceId,
+    };
+    var before = ids(await lk.Hardware.instance.enumerateDevices());
+    if (_closed) return;
+    _speakerChanges = lk.Hardware.instance.onDeviceChange.stream.listen((_) {
+      // Several changes come together, and a new speaker is not ready at once.
+      _speakerSoon?.cancel();
+      _speakerSoon = Timer(const Duration(seconds: 1), () async {
+        final all = await lk.Hardware.instance.enumerateDevices();
+        final now = ids(all);
+        if (_closed || setEquals(now, before)) return;
+        before = now;
+        try {
+          await _playTo(all);
+          appLog.add('Call', 'the speakers have changed, playing again');
+        } catch (e) {
+          appLog.add('Call', 'the speakers have changed, but the sound did not move: $e');
+        }
+      });
+    });
+  }
+
+  /// The chosen speaker; while it is away, the one of the system.
+  Future<void> _playTo(List<lk.MediaDevice> all) async {
+    final speakers = all.where((d) => d.kind == 'audiooutput');
+    lk.MediaDevice? find(String? id) => speakers.where((d) => d.deviceId == id).firstOrNull;
+    final d = find(_speaker) ?? find(await defaultSpeaker()) ?? speakers.firstOrNull;
+    if (d != null) await _room?.setAudioOutputDevice(d);
+  }
+
   @override
   Future<void> setDevices(CallDevices devices) async {
     final room = _room;
+    _speaker = devices.speaker;
     if (room == null) return;
     final list = await lk.Hardware.instance.enumerateDevices();
     lk.MediaDevice? find(String id) => id.isEmpty ? null : list.where((d) => d.deviceId == id).firstOrNull;
     if (find(devices.microphone) case final d?) await room.setAudioInputDevice(d);
-    if (find(devices.speaker) case final d?) await room.setAudioOutputDevice(d);
+    if (isDesktop) {
+      await _playTo(list);
+    } else if (find(devices.speaker) case final d?) {
+      await room.setAudioOutputDevice(d);
+    }
     if (find(devices.camera) case final d?) await room.setVideoInputDevice(d);
   }
 
@@ -1596,6 +1644,8 @@ class LiveKitEngine implements CallEngine {
     _meter?.cancel();
     if (_listened.isNotEmpty) voices.voicesWatch(tracks: _listened = const []);
     _watchdog?.cancel();
+    _speakerSoon?.cancel();
+    await _speakerChanges?.cancel();
     _direct.close();
     _softStart.stop();
     _meter = _watchdog = null;

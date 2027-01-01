@@ -71,6 +71,10 @@ void windowTitleArea({
   area: area,
 );
 
+/// The speaker the system plays to unless told otherwise; `None`: unknown here (not Windows).
+Future<String?> defaultSpeaker() =>
+    RustLib.instance.api.crateApiAppDefaultSpeaker();
+
 /// A line of the core for the journal: the part of the app and what has happened.
 class JournalLine {
   final String topic;

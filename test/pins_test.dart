@@ -8,14 +8,15 @@ import 'support/fake_client.dart';
 
 const _room = '!d@example.org';
 
-FakeClient _client({int unread = 0, int count = 3}) => FakeClient()
+FakeClient _client({int unread = 0, int count = 3, String? peer}) => FakeClient()
   ..roomList = [
     RoomItem(
       canInvite: true,
       canCreateChannels: true,
       proposals: 0,
       roomId: _room,
-      kind: RoomKind.group,
+      kind: peer == null ? RoomKind.group : RoomKind.dm,
+      peer: peer,
       title: 'Friends',
       memberCount: 3,
       unread: unread,
@@ -88,5 +89,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quietly'), findsNothing);
     expect(client.calls, contains(r'read $3'));
+  });
+
+  testWidgets('a person is blocked from the menu of their chat', (tester) async {
+    final client = _client(peer: 'anna@example.org');
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Friends'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(client.calls, isNot(contains('block anna@example.org true')), reason: 'a question first');
+    await tester.tap(find.text('Block').last);
+    await tester.pumpAndSettle();
+    expect(client.calls, contains('block anna@example.org true'));
   });
 }
