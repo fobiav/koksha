@@ -842,18 +842,11 @@ class L10nEn extends L10n {
       'Removes background noise: fans, keyboard, street';
 
   @override
-  String get settingMicClicks => 'Remove mouse and keyboard clicks';
-
-  @override
-  String get settingMicClicksDescription =>
-      'Recognizes a voice and mutes everything else. Between words nothing is heard, during speech clicks get quieter. The voice may sound a little less natural.';
-
-  @override
   String get settingMicDenoise => 'Remove recorded noise';
 
   @override
   String get settingMicDenoiseDescription =>
-      'Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Works instead of the usual noise suppression.';
+      'Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Needs no neural network and hardly loads the computer.';
 
   @override
   String get micNoiseRecord => 'Record noise';
@@ -3216,10 +3209,6 @@ class L10nEn extends L10n {
   String get micListenStop => 'Stop';
 
   @override
-  String get micListenNote =>
-      'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. Noise suppression does not apply to what you hear here.';
-
-  @override
   String get screenModeTitle => 'What to share';
 
   @override
@@ -5141,10 +5130,6 @@ class L10nEn extends L10n {
   String get pickTimeWrong => 'For example, 18:30';
 
   @override
-  String get settingAutoGainMemory =>
-      'Keeps the voice at one volume and remembers the right gain for every microphone';
-
-  @override
   String get settingHighPassSlope => 'Steepness of the cut';
 
   @override
@@ -5481,16 +5466,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get rackTitle => 'Presets and calibration';
-
-  @override
-  String get rackOn => 'Process the voice';
-
-  @override
-  String get rackOnNote =>
-      'Modules one after another, as in sound editors: equalizer, gate, compressor, limiter. While this is off, your voice stays as it is.';
-
-  @override
   String get rackModuleOn => 'Turn on';
 
   @override
@@ -5501,9 +5476,6 @@ class L10nEn extends L10n {
 
   @override
   String get rackPresetChanged => 'Changed by hand';
-
-  @override
-  String get rackPresetNone => 'No processing';
 
   @override
   String get rackPresetClean => 'Clean start';
@@ -6032,21 +6004,7 @@ class L10nEn extends L10n {
   String get fileGone => 'The file is not there any more';
 
   @override
-  String get voiceVersion => 'Version of the processing';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote =>
-      'The new processing: removes noise much better and evens out the volume by itself.';
-
-  @override
-  String get voiceLegacyNote =>
-      'The voice is processed as in Koksha 0.1.30, with your former settings.';
 
   @override
   String get voiceLevel => 'Voice processing';
@@ -6139,31 +6097,7 @@ class L10nEn extends L10n {
       'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. You hear yourself already processed, so a little later.';
 
   @override
-  String get voiceMoved =>
-      'They have moved to the extension “Advanced microphone settings”. While it is off, what was set before goes on working.';
-
-  @override
-  String get voiceMovedOn =>
-      'Noise suppression, automatic gain, the equalizer, the gate and the rest:';
-
-  @override
-  String get voiceFormer => 'Former settings';
-
-  @override
   String get voiceFormerOpen => 'Open';
-
-  @override
-  String get voiceForBoth => 'For New and Legacy';
-
-  @override
-  String get voiceForLegacy => 'Only for Legacy';
-
-  @override
-  String get voiceLegacyIdle =>
-      'The New processing is on now, so these settings change nothing.';
-
-  @override
-  String get voiceLegacyOn => 'Turn on Legacy';
 
   @override
   String get voiceExtOff =>
@@ -6469,4 +6403,71 @@ class L10nEn extends L10n {
   @override
   String get extShowSwitchHint =>
       'It pauses the extension and turns it on again.';
+
+  @override
+  String get rackOrder => 'Order of the processing';
+
+  @override
+  String get rackOrderReset => 'Restore the order';
+
+  @override
+  String get rackOrderNote =>
+      'Modules with dots on the left can be dragged. The repair of overload is always the first, the limiter is always the last.';
+
+  @override
+  String get rackMove => 'Drag to change the order';
+
+  @override
+  String get rackOwn =>
+      'Only your own tuning works. Turn 🎚️ at the top off, and the usual processing comes back. Your tuning is kept.';
+
+  @override
+  String get rackCleaning => 'Cleaning and volume';
+
+  @override
+  String get rackCleaningNote => 'Noise, clicks and the volume of the voice.';
+
+  @override
+  String get rackNetwork => 'Neural network';
+
+  @override
+  String get rackWayFresh => 'New';
+
+  @override
+  String get rackWayFormer => 'Former';
+
+  @override
+  String get rackClean => 'Strength';
+
+  @override
+  String get rackEven => 'Evenness';
+
+  @override
+  String get rackTwoNoises =>
+      'Two noise removals are on: the neural network and the one by a sample. The voice may sound dull.';
+
+  @override
+  String get rackClicksNeedNetwork =>
+      'The new way needs the neural network. Without it only the former one works.';
+
+  @override
+  String get rackExport => 'Save to a file';
+
+  @override
+  String get rackImport => 'Load from a file';
+
+  @override
+  String rackImported(String name) {
+    return 'Preset “$name” loaded';
+  }
+
+  @override
+  String get rackImportBroken => 'This is not a microphone preset of Koksha';
+
+  @override
+  String get rackIsThere =>
+      'The settings are in the section “Voice and microphone”.';
+
+  @override
+  String get reportMenu => 'Report a problem';
 }

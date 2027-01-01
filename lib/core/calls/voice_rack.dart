@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show EqPoint;
@@ -13,7 +14,6 @@ import '../messaging/messaging.dart' show dataDirProvider;
 import '../settings/setting.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
-import 'mic_calibration.dart';
 import 'microphone.dart';
 
 /// A recording of the voice (a file on this computer, it goes nowhere) and the
@@ -80,22 +80,44 @@ class VoiceSamples extends Notifier<Map<String, VoiceSample>> {
 
 final voiceSamplesProvider = NotifierProvider<VoiceSamples, Map<String, VoiceSample>>(VoiceSamples.new);
 
-/// A module of the rack in the order the sound goes through them: its switch and
-/// its numbers.
+/// A module of the rack: its switch and its numbers.
 class RackModule {
   const RackModule(this.on, this.values);
 
-  final ToggleSetting on;
+  /// `null`: the block with the cleaning, where every part has its own.
+  final ToggleSetting? on;
   final List<Setting<Object>> values;
 }
 
-final List<RackModule> rackModules = [
-  RackModule(micDenoiseSetting, [micDenoiseAmountSetting]),
-  RackModule(micLowCutSetting, [micLowCutHzSetting, micLowCutSlopeSetting]),
-  RackModule(micEqSetting, [micEqPointsSetting]),
-  RackModule(micGateSetting, [micThresholdSetting, micGateReduceSetting, micGateHoldSetting, micGateReleaseSetting]),
-  RackModule(micDeessSetting, [micDeessHzSetting, micDeessReduceSetting]),
-  RackModule(micCompressorSetting, [
+/// Always the first and always the last.
+final rackFirst = RackModule(micDeclipSetting, const []);
+final rackLast = RackModule(micLimiterSetting, [micLimiterLevelSetting, micLimiterReleaseSetting]);
+
+/// Those that can be moved (the block itself is moved by moving the others around it).
+final Map<MicModule, RackModule> rackModules = {
+  MicModule.noise: RackModule(micDenoiseSetting, [micDenoiseAmountSetting]),
+  MicModule.eq: RackModule(micEqSetting, [micEqPointsSetting]),
+  MicModule.voice: RackModule(null, [
+    micNoiseWaySetting,
+    micClicksWaySetting,
+    micGainWaySetting,
+    micVolumeSetting,
+    micGainSetting,
+    micCleanSetting,
+    micEvenSetting,
+    micSilenceSetting,
+    micLowCutSetting,
+    micLowCutHzSetting,
+    micLowCutSlopeSetting,
+  ]),
+  MicModule.gate: RackModule(micGateSetting, [
+    micThresholdSetting,
+    micGateReduceSetting,
+    micGateHoldSetting,
+    micGateReleaseSetting,
+  ]),
+  MicModule.deesser: RackModule(micDeessSetting, [micDeessHzSetting, micDeessReduceSetting]),
+  MicModule.compressor: RackModule(micCompressorSetting, [
     micCompressorThresholdSetting,
     micCompressorRatioSetting,
     micCompressorAttackSetting,
@@ -103,12 +125,14 @@ final List<RackModule> rackModules = [
     micCompressorKneeSetting,
     micCompressorMakeupSetting,
   ]),
-  RackModule(micLimiterSetting, [micLimiterLevelSetting, micLimiterReleaseSetting]),
-];
+};
+
+final List<RackModule> _all = [rackFirst, ...rackModules.values, rackLast];
 
 /// Everything a preset decides.
 final List<Setting<Object>> _tuned = [
-  for (final m in rackModules) ...[m.on, ...m.values],
+  micOrderSetting,
+  for (final m in _all) ...[?m.on, ...m.values],
 ];
 
 typedef RackValues = Map<Setting<Object>, Object>;
@@ -117,7 +141,7 @@ T _valueIn<T extends Object>(RackValues values, Setting<T> s) => (values[s] ?? s
 
 /// Presets that come with the app.
 enum FactoryPreset {
-  /// Nothing but the low cut and the limiter: a clean start for own tuning.
+  /// Nothing but the limiter: a clean start for own tuning.
   clean,
 
   /// The voice as it is, slightly evened out.
@@ -129,7 +153,7 @@ enum FactoryPreset {
   /// Dense and warm, like a radio host.
   studio,
 
-  /// A loud room.
+  /// A loud room: everything that is not a voice is taken out.
   noisy,
 }
 
@@ -148,19 +172,9 @@ List<EqPoint> _withTone(List<EqPoint> tone, List<EqPoint> extra) {
   return out;
 }
 
-/// The usual volume of a voice after the automatic gain, dB (`AUTO_TARGET` in the
-/// core).
-const _usualVoice = -23.5;
-
-/// The values of a ready-made preset for a microphone: its own voice and noise
-/// matter. [level] is the volume at which the voice comes to the compressor.
-RackValues factoryValues(
-  FactoryPreset preset, {
-  double level = _usualVoice,
-  MicVoice? voice,
-  VoiceSample? sample,
-  bool noise = false,
-}) {
+/// The values of a ready-made preset. [volume] is the one the voice is brought to, it stays as the
+/// person has it; [sample] is of this microphone.
+RackValues factoryValues(FactoryPreset preset, {required double volume, VoiceSample? sample}) {
   final tone = sample?.tone ?? const <EqPoint>[];
   RackValues compress(
     double above,
@@ -170,7 +184,7 @@ RackValues factoryValues(
     double makeup = 0,
   }) => {
     micCompressorSetting: true,
-    micCompressorThresholdSetting: (level + above).roundToDouble().clamp(
+    micCompressorThresholdSetting: (volume + above).roundToDouble().clamp(
       micCompressorThresholdSetting.min,
       micCompressorThresholdSetting.max,
     ),
@@ -188,8 +202,22 @@ RackValues factoryValues(
   RackValues deess(double reduce) => {micDeessSetting: true, micDeessReduceSetting: reduce};
 
   final own = switch (preset) {
-    FactoryPreset.clean => limit(-1),
-    FactoryPreset.natural => {...lowCut(80), ...compress(4, 2, attack: 10, release: 150, makeup: 1), ...limit(-2)},
+    FactoryPreset.clean => {
+      micNoiseWaySetting: MicWay.off,
+      micClicksWaySetting: MicWay.off,
+      micGainWaySetting: MicWay.off,
+      micEvenSetting: 0.0,
+      micLowCutSetting: false,
+      micDeclipSetting: false,
+      ...limit(-1),
+    },
+    FactoryPreset.natural => {
+      micCleanSetting: 12.0,
+      micEvenSetting: 20.0,
+      ...lowCut(80),
+      ...compress(4, 2, attack: 10, release: 150, makeup: 1),
+      ...limit(-2),
+    },
     FactoryPreset.even => {
       ...lowCut(100),
       if (tone.isNotEmpty) ...{micEqSetting: true, micEqPointsSetting: tone},
@@ -206,27 +234,83 @@ RackValues factoryValues(
       ...limit(-2),
     },
     FactoryPreset.noisy => {
+      micCleanSetting: 40.0,
+      micSilenceSetting: 100.0,
       ...lowCut(120, 24),
-      micDenoiseSetting: noise,
-      // Quieter than the whisper is not a voice; without a measurement the
-      // threshold would be a guess.
-      if (voice?.whisper case final whisper?) ...{
-        micGateSetting: true,
-        micThresholdSetting: (whisper - 4).roundToDouble().clamp(micThresholdSetting.min, micThresholdSetting.max),
-        micGateReduceSetting: 30.0,
-      },
       ...compress(2, 2.5, attack: 8, release: 200, makeup: 2),
       ...limit(-3),
     },
   };
-  return {for (final s in _tuned) s: own[s] ?? s.defaultValue};
+  return {for (final s in _tuned) s: own[s] ?? (identical(s, micVolumeSetting) ? volume : s.defaultValue)};
 }
+
+/// What the modules did before they were joined with the neural cleaning: they worked alone, with the
+/// gain by the measured voice after the gate. [raw] are the stored settings.
+RackValues _formerRack(Map<String, String> raw) => {
+  micOrderSetting: const [
+    MicModule.noise,
+    MicModule.eq,
+    MicModule.gate,
+    MicModule.voice,
+    MicModule.deesser,
+    MicModule.compressor,
+  ],
+  micDeclipSetting: false,
+  micNoiseWaySetting: MicWay.off,
+  micClicksWaySetting: raw['calls.mic_clicks'] == '1' ? MicWay.former : MicWay.off,
+  micGainWaySetting: raw['calls.mic_auto_gain'] == '0' ? MicWay.off : MicWay.former,
+  micVolumeSetting: -24.0,
+  micEvenSetting: 0.0,
+};
+
+/// The first time the rack works: it begins with what the person hears already, so that nothing
+/// changes by itself. Lives as long as the app runs.
+final rackStartProvider = Provider<void>((ref) {
+  const key = 'calls.mic_rack_started';
+  if (!ref.watch(micTunedProvider)) return;
+  final backend = ref.read(settingsBackendProvider);
+  final raw = backend.load();
+  if (raw[key] == '1') return;
+  // Providers are not changed while they are built.
+  unawaited(
+    Future(() {
+      if (!ref.mounted) return;
+      final store = ref.read(settingsProvider.notifier);
+      void load(RackValues values) => values.forEach(store.set);
+      final modules = [for (final m in _all) ?m.on]..remove(micDeclipSetting);
+      final silent = {for (final m in modules) m: false};
+      final worked = raw['calls.voice_rack'] == '1';
+      if (raw['calls.voice_version'] == 'legacy') {
+        load({..._formerRack(raw), if (!worked) ...silent});
+      } else {
+        // Tuned once, but not heard lately: kept as a preset.
+        if (worked && modules.any(store.valueOf)) {
+          ref.read(ownPresetsProvider.notifier).put('Legacy', {...rackNow(store.valueOf), ..._formerRack(raw)});
+        }
+        final now = levelCleaning(store.valueOf);
+        load({
+          ...silent,
+          micDeclipSetting: now.declip,
+          micNoiseWaySetting: now.noise > 0 ? MicWay.fresh : MicWay.off,
+          if (now.noise > 0) micCleanSetting: now.noise,
+          micClicksWaySetting: now.clicks ? MicWay.fresh : MicWay.off,
+          micGainWaySetting: now.gain ? MicWay.fresh : MicWay.off,
+          micVolumeSetting: now.target,
+          micEvenSetting: now.even * 100,
+          micSilenceSetting: now.silence * 100,
+        });
+      }
+      unawaited(backend.save(key, '1'));
+    }),
+  );
+});
 
 /// Equal to the ear: what is turned off may be set to anything.
 String _heard(RackValues v) => [
-  for (final m in rackModules)
-    if (_valueIn(v, m.on))
-      for (final s in [m.on, ...m.values]) '${s.key}=${s.encode(v[s] ?? s.defaultValue)}',
+  micOrderSetting.encode(_valueIn(v, micOrderSetting)),
+  for (final m in _all)
+    if (m.on == null || _valueIn(v, m.on!))
+      for (final s in [?m.on, ...m.values]) '${s.key}=${s.encode(v[s] ?? s.defaultValue)}',
 ].join(';');
 
 /// Which preset is chosen: a ready-made or an own one.
@@ -262,30 +346,81 @@ class OwnPresets extends Notifier<Map<String, RackValues>> {
 
   @override
   Map<String, RackValues> build() {
+    final stored = ref.watch(settingsBackendProvider).load();
     try {
-      final raw = jsonDecode(ref.watch(settingsBackendProvider).load()[key] ?? '{}') as Map<String, dynamic>;
+      final raw = jsonDecode(stored[key] ?? '{}') as Map<String, dynamic>;
       return {
         for (final MapEntry(key: name, value: v) in raw.entries)
-          name: {for (final s in _tuned) s: s.decode((v as Map)[s.key] as String? ?? '') ?? s.defaultValue},
+          name: _decode(v as Map<String, dynamic>, former: _formerRack(stored)),
       };
     } catch (_) {
       return const {};
     }
   }
 
+  /// [former]: for a preset saved before there was an order.
+  static RackValues _decode(Map<String, dynamic> raw, {RackValues former = const {}}) {
+    final old = !raw.containsKey(micOrderSetting.key);
+    Object? given(Setting<Object> s) => switch (raw[s.key]) {
+      final String v => s.decode(v),
+      _ => null,
+    };
+    return {for (final s in _tuned) s: given(s) ?? (old ? former[s] : null) ?? s.defaultValue};
+  }
+
+  static Map<String, String> _encode(RackValues v) => {
+    for (final MapEntry(key: s, :value) in v.entries) s.key: s.encode(value),
+  };
+
   void _save(Map<String, RackValues> presets) {
     state = presets;
-    final raw = {
-      for (final MapEntry(key: name, value: v) in presets.entries)
-        name: {for (final MapEntry(key: s, :value) in v.entries) s.key: s.encode(value)},
-    };
+    final raw = {for (final MapEntry(key: name, value: v) in presets.entries) name: _encode(v)};
     unawaited(ref.read(settingsBackendProvider).save(key, jsonEncode(raw)));
   }
 
   /// Keep the rack as it is now; the same name is replaced.
-  void keep(String name) => _save({...state, name: rackNow(ref.read(settingsProvider.notifier).valueOf)});
+  void keep(String name) => put(name, rackNow(ref.read(settingsProvider.notifier).valueOf));
+
+  void put(String name, RackValues values) => _save({...state, name: values});
 
   void remove(String name) => _save({...state}..remove(name));
+
+  static const _kind = 'koksha-microphone-preset';
+
+  /// How long a name may be.
+  static const maxName = 40;
+
+  /// The rack as it is now, for a file: only the numbers, nothing recorded and no names of devices.
+  String export(String name) => const JsonEncoder.withIndent('  ').convert({
+    'kind': _kind,
+    'version': 1,
+    'name': name,
+    'settings': _encode(rackNow(ref.read(settingsProvider.notifier).valueOf)),
+  });
+
+  /// Adds the preset from a file and gives its name; `null`: it is something else. Every number is
+  /// brought within its limits.
+  String? load(String file) {
+    final Object? raw;
+    try {
+      raw = jsonDecode(file);
+    } on FormatException {
+      return null;
+    }
+    if (raw case {'kind': _kind, 'settings': final Map<String, dynamic> settings}) {
+      final given = switch (raw['name']) {
+        final String n when n.trim().isNotEmpty => n.trim().characters.take(maxName).toString(),
+        _ => 'Koksha',
+      };
+      var name = given;
+      for (var i = 2; state.containsKey(name); i++) {
+        name = '$given $i';
+      }
+      put(name, _decode(settings));
+      return name;
+    }
+    return null;
+  }
 }
 
 final ownPresetsProvider = NotifierProvider<OwnPresets, Map<String, RackValues>>(OwnPresets.new);
@@ -307,13 +442,9 @@ class RackState {
 final rackProvider = Provider<RackState>((ref) {
   final device = readSetting(ref, microphoneSetting);
   final sample = ref.watch(voiceSamplesProvider)[device];
-  final voice = ref.watch(micVoicesProvider)[device];
-  final noise = ref.watch(noiseSamplesProvider).containsKey(device);
-  final gain = readSetting(ref, micGainSetting);
-  final level = readSetting(ref, autoGainSetting) ? _usualVoice : (voice?.normal ?? _usualVoice) + gain;
+  final volume = readSetting(ref, micVolumeSetting);
   final presets = <RackPreset, RackValues>{
-    for (final p in FactoryPreset.values)
-      ReadyPreset(p): factoryValues(p, level: level, voice: voice, sample: sample, noise: noise),
+    for (final p in FactoryPreset.values) ReadyPreset(p): factoryValues(p, volume: volume, sample: sample),
     for (final MapEntry(key: name, :value) in ref.watch(ownPresetsProvider).entries) OwnPreset(name): value,
   };
   final now = _heard(rackNow(<T extends Object>(s) => readSetting(ref, s)));
@@ -329,40 +460,8 @@ final rackProvider = Provider<RackState>((ref) {
   );
 });
 
-/// The rack with these values; it is turned on.
-void loadRack(WidgetRef ref, RackValues values) {
-  final store = ref.read(settingsProvider.notifier);
-  values.forEach(store.set);
-  store.set(voiceRackSetting, true);
-}
-
-/// Turn the rack on or off. The first time it starts with a preset: an empty rack
-/// would not change anything.
-void switchRack(WidgetRef ref, {required bool on}) {
-  final store = ref.read(settingsProvider.notifier);
-  final modules = rackModules.any((m) => m.on != micLowCutSetting && store.valueOf(m.on));
-  if (on && !modules) {
-    loadRack(ref, ref.read(rackProvider).presets[const ReadyPreset(FactoryPreset.natural)]!);
-  }
-  store.set(voiceRackSetting, on);
-}
-
-/// Whether a module works now. The low cut does not depend on the rack.
-bool moduleOn(T Function<T extends Object>(Setting<T>) read, RackModule module) =>
-    read(module.on) && (module.on == micLowCutSetting || read(voiceRackSetting));
-
-/// Turn one module on or off. While the rack is off its modules are off, so the first one turned on
-/// turns the rack on and works alone.
-void switchModule(WidgetRef ref, RackModule module) {
-  final store = ref.read(settingsProvider.notifier);
-  if (module.on == micLowCutSetting || store.valueOf(voiceRackSetting)) {
-    return store.set(module.on, !store.valueOf(module.on));
-  }
-  for (final m in rackModules) {
-    if (m.on != micLowCutSetting) store.set(m.on, m == module);
-  }
-  store.set(voiceRackSetting, true);
-}
+/// The rack with these values.
+void loadRack(WidgetRef ref, RackValues values) => values.forEach(ref.read(settingsProvider.notifier).set);
 
 /// Two versions of the rack to compare: A and B. The one that is not heard waits
 /// here while the app runs.

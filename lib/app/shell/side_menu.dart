@@ -18,6 +18,7 @@ import '../../features/contacts/ui/invite_friend.dart';
 import '../../features/contacts/ui/person_avatar.dart';
 import '../../features/contacts/ui/status_menu.dart';
 import '../../features/extensions/ui/extension_switches.dart';
+import '../../features/reports/ui/report_dialog.dart';
 import '../../features/settings/ui/profile_panel.dart';
 import '../../features/spaces/ui/space_dialogs.dart';
 import '../../l10n/l10n.dart';
@@ -197,11 +198,27 @@ class _SideMenu extends ConsumerWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(16, t.space.m, 16, t.space.m),
-          child: GestureDetector(
-            // The component showcase is for development and has no menu item.
-            onLongPress: () => Navigator.of(context).pop(open(AppSection.showcase)),
-            child: AppText.caption(l.appName),
+          padding: EdgeInsets.fromLTRB(t.space.l, t.space.s, t.space.s, t.space.s),
+          child: Row(
+            children: [
+              GestureDetector(
+                // The component showcase is for development and has no menu item.
+                onLongPress: () => Navigator.of(context).pop(open(AppSection.showcase)),
+                child: AppText.caption(l.appName),
+              ),
+              SizedBox(width: t.space.s),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AppButton(
+                    label: l.reportMenu,
+                    icon: AppIcons.bug,
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => Navigator.of(context).pop(() => showReportDialog(host)),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],

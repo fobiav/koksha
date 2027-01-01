@@ -1,71 +1,238 @@
-//! Microphone processing on top of WebRTC: noise removal by a sample, low cut, equalizer,
-//! sensitivity threshold, gain, automatic gain, compressor, de-esser and limiter. Pure sample
-//! processing without the system (tested on any platform).
+//! The modules for those who tune the microphone themselves: cut tops, low cut, noise removal by a
+//! sample, clicks, equalizer, gate, gain, automatic gain, compressor, de-esser and limiter. Pure
+//! sample processing without the system (tested on any platform).
 //!
 //! Every module is a plugin of a channel strip: it can be off, has its own numbers in the usual units
-//! and shows in [`Meters`] what it is doing.
+//! and shows in [`Meters`] what it is doing. The neural cleaning stands between two [`Chain`]s, see
+//! [`super::whole`].
 
 use std::collections::VecDeque;
 
+use koksha_voice::declip::Declip;
+use koksha_voice::voice::Settings as Voice;
+
 use super::clicks::Clicks;
 use super::deess::{DeEss, DeEsser};
-use super::filter::{Band, Filters, LowCut};
-use super::noise::{Noise, Remover};
+use super::filter::{Band, Filters, LowCut, response};
+use super::noise::{self, Noise, Remover};
 
 /// How many equalizer points there may be.
 pub const EQ_MAX: usize = 8;
 
+/// What the person puts in the order they like.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Module {
+    Noise,
+    Eq,
+    /// The neural cleaning, clicks and the volume: one block.
+    Voice,
+    Gate,
+    DeEss,
+    Compressor,
+}
+
+/// The sample of the noise is of the untouched sound, so it is the first.
+pub const ORDER: [Module; 6] = [
+    Module::Noise,
+    Module::Eq,
+    Module::Voice,
+    Module::Gate,
+    Module::DeEss,
+    Module::Compressor,
+];
+
 /// What to do with the microphone sound.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MicSettings {
+    pub order: [Module; 6],
+    /// The neural cleaning and what comes with it; `None`: the sound does not go through it.
+    pub voice: Option<Voice>,
+    /// Draw the tops of the wave that the microphone has cut off, before everything else. `voice`
+    /// can do it by itself.
+    pub declip: bool,
+    /// Cut low frequencies, before everything that can be moved.
+    pub low_cut: Option<LowCut>,
     /// Remove the recorded noise.
     pub noise: Option<Noise>,
-    /// Remove clicks of the mouse and the keyboard.
+    /// Remove clicks of the mouse and the keyboard without the network.
     pub clicks: bool,
-    pub gate: Option<Gate>,
-    /// Gain, dB.
-    pub gain_db: f32,
-    /// Cut low frequencies.
-    pub low_cut: Option<LowCut>,
     /// Equalizer points.
     pub eq: [Option<Band>; EQ_MAX],
-    /// Keep the voice at one volume; the gain found is remembered.
+    pub gate: Option<Gate>,
+    /// Gain, dB; on top of the automatic one.
+    pub gain_db: f32,
+    /// Keep the voice at one volume by the measured voices; the gain found is remembered.
     pub auto_gain: bool,
     /// What the automatic gain knows about the voice.
-    pub voice: VoiceRange,
+    pub range: VoiceRange,
     pub compressor: Option<Compressor>,
     pub deess: Option<DeEss>,
     pub limiter: Option<Limiter>,
 }
 
 impl MicSettings {
-    /// Which modules work; the low cut of another slope is another module.
-    fn modules(&self) -> (Option<u32>, [bool; 8 + EQ_MAX]) {
-        let mut on = [false; 8 + EQ_MAX];
-        on[..8].copy_from_slice(&[
-            self.noise.is_some(),
-            self.clicks,
-            self.gate.is_some(),
-            self.auto_gain,
-            self.compressor.is_some(),
-            self.deess.is_some(),
-            self.limiter.is_some(),
-            self.limited(),
-        ]);
-        for (to, band) in on[8..].iter_mut().zip(&self.eq) {
-            *to = band.is_some();
-        }
-        (self.low_cut.map(|c| c.slope), on)
-    }
+    /// The sound as it is.
+    pub const NOTHING: Self = Self {
+        order: ORDER,
+        voice: None,
+        declip: false,
+        low_cut: None,
+        noise: None,
+        clicks: false,
+        eq: [None; EQ_MAX],
+        gate: None,
+        gain_db: 0.0,
+        auto_gain: false,
+        range: VoiceRange {
+            quiet_db: None,
+            normal_db: None,
+            loud_db: None,
+        },
+        compressor: None,
+        deess: None,
+        limiter: None,
+    };
 
     /// Whether the limiter works: gain and raised frequencies must not crackle even when it is
     /// turned off.
     fn limited(&self) -> bool {
         self.limiter.is_some()
+            || self.declip
             || self.gain_db > 0.0
             || self.auto_gain
             || self.compressor.is_some_and(|c| c.makeup_db > 0.0)
             || self.eq.iter().flatten().any(|b| b.gain_db > 0.0)
+    }
+
+    fn has(&self, step: Step) -> bool {
+        match step {
+            Step::Declip => self.declip,
+            Step::LowCut => self.low_cut.is_some(),
+            Step::Noise => self.noise.is_some(),
+            Step::Eq => self.eq.iter().any(Option::is_some),
+            Step::Clicks => self.clicks,
+            Step::Auto => self.auto_gain,
+            Step::Gain => self.gain_db != 0.0,
+            Step::Gate => self.gate.is_some(),
+            Step::DeEss => self.deess.is_some(),
+            Step::Compressor => self.compressor.is_some(),
+            Step::Limiter => self.limited(),
+        }
+    }
+}
+
+impl Default for MicSettings {
+    fn default() -> Self {
+        Self::NOTHING
+    }
+}
+
+/// One thing done to the sound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Declip,
+    LowCut,
+    Noise,
+    Clicks,
+    Eq,
+    Gate,
+    Auto,
+    Gain,
+    DeEss,
+    Compressor,
+    Limiter,
+}
+
+/// What is done on one side of the neural cleaning.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    steps: Vec<Step>,
+    settings: MicSettings,
+    /// The gate comes before the automatic gain, which then knows where silence begins.
+    gate_first: bool,
+}
+
+impl Part {
+    /// Before the cleaning and after it.
+    pub fn both(settings: &MicSettings) -> [Self; 2] {
+        let at = |m: Module| settings.order.iter().position(|o| *o == m).unwrap_or(0);
+        let middle = at(Module::Voice);
+        let mut settings = *settings;
+        if let Some(noise) = &mut settings.noise {
+            // The sample was taken from the untouched sound, here it has been through the filters.
+            let eq = if at(Module::Eq) < at(Module::Noise) {
+                settings.eq
+            } else {
+                [None; EQ_MAX]
+            };
+            if settings.low_cut.is_some() || eq.iter().any(Option::is_some) {
+                let change = response(settings.low_cut, &eq, &noise::frequencies());
+                for (s, db) in noise.sample.iter_mut().zip(change) {
+                    *s += db;
+                }
+            }
+        }
+        let steps = |modules: &[Module]| {
+            modules
+                .iter()
+                .filter_map(|m| match m {
+                    Module::Noise => Some(Step::Noise),
+                    Module::Eq => Some(Step::Eq),
+                    Module::Voice => None,
+                    Module::Gate => Some(Step::Gate),
+                    Module::DeEss => Some(Step::DeEss),
+                    Module::Compressor => Some(Step::Compressor),
+                })
+                .collect::<Vec<_>>()
+        };
+        let part = |all: Vec<Step>| Self {
+            steps: all.into_iter().filter(|s| settings.has(*s)).collect(),
+            settings,
+            gate_first: at(Module::Gate) < middle,
+        };
+        [
+            part(
+                [Step::Declip, Step::LowCut]
+                    .into_iter()
+                    .chain(steps(&settings.order[..middle]))
+                    .chain([Step::Clicks])
+                    .collect(),
+            ),
+            part(
+                [Step::Auto, Step::Gain]
+                    .into_iter()
+                    .chain(steps(&settings.order[middle..]))
+                    .chain([Step::Limiter])
+                    .collect(),
+            ),
+        ]
+    }
+
+    pub fn gates(&self) -> bool {
+        self.steps.contains(&Step::Gate)
+    }
+
+    /// Which modules work; the low cut of another slope is another module.
+    fn modules(&self) -> (&[Step], Option<u32>, [bool; EQ_MAX]) {
+        (
+            &self.steps,
+            self.settings.low_cut.map(|c| c.slope),
+            self.settings.eq.map(|b| b.is_some()),
+        )
+    }
+
+    /// How much later the sound comes out, seconds.
+    pub fn delay(&self, rate: u32) -> f32 {
+        self.steps
+            .iter()
+            .map(|s| match s {
+                Step::Declip => Declip::new(rate).delay() as f32 / rate as f32,
+                Step::Noise => Remover::delay(rate as f32),
+                Step::Clicks => Clicks::DELAY,
+                Step::Limiter => LOOKAHEAD,
+                _ => 0.0,
+            })
+            .sum()
     }
 }
 
@@ -140,6 +307,20 @@ impl Meters {
         limiter: 0.0,
     };
 
+    /// What two chains do one after another.
+    pub fn then(&self, next: &Self) -> Self {
+        Self {
+            input: self.input,
+            output: next.output,
+            gate: self.gate + next.gate,
+            auto_gain: self.auto_gain + next.auto_gain,
+            deess: self.deess + next.deess,
+            compressor_input: self.compressor_input.max(next.compressor_input),
+            compressor: self.compressor + next.compressor,
+            limiter: self.limiter + next.limiter,
+        }
+    }
+
     /// The strongest of both: chunks are shorter than the time between two looks.
     pub fn join(&mut self, new: &Self) {
         self.input = self.input.max(new.input);
@@ -172,16 +353,6 @@ pub struct VoiceRange {
 }
 
 impl VoiceRange {
-    /// The same voices after a gain.
-    fn louder(self, db: f32) -> Self {
-        let add = |v: Option<f32>| v.map(|v| v + db);
-        Self {
-            quiet_db: add(self.quiet_db),
-            normal_db: add(self.normal_db),
-            loud_db: add(self.loud_db),
-        }
-    }
-
     /// The measured voice nearest to this volume. A person stays with the `current` one until
     /// another is clearly nearer.
     fn nearest(self, db: f32, current: Option<f32>) -> Option<f32> {
@@ -214,7 +385,7 @@ pub fn voice_level(pieces: &[f32]) -> Option<f32> {
 
 /// Automatic gain: the target volume and the limits, dB. A loud microphone may need to go down more
 /// than a quiet one up.
-const AUTO_TARGET: f32 = -23.5;
+pub const AUTO_TARGET: f32 = -23.5;
 const AUTO_RANGE: (f32, f32) = (-36.0, 18.0);
 /// The most for a measured whisper.
 const AUTO_WHISPER: f32 = 26.0;
@@ -280,7 +451,7 @@ fn average_db(samples: &[f32]) -> f32 {
 pub struct Chain {
     line: Line,
     /// Nothing before the first sound.
-    settings: Option<MicSettings>,
+    part: Option<Part>,
     old: Option<Box<Old>>,
 }
 
@@ -288,7 +459,7 @@ pub struct Chain {
 #[derive(Debug, Clone)]
 struct Old {
     line: Line,
-    settings: MicSettings,
+    part: Part,
     sound: Vec<f32>,
     /// Samples until the new sound is ready, and then until the old one is gone.
     wait: usize,
@@ -306,15 +477,9 @@ impl Chain {
     pub fn new(rate: u32, auto_db: f32) -> Self {
         Self {
             line: Line::new(rate, auto_db),
-            settings: None,
+            part: None,
             old: None,
         }
-    }
-
-    /// Whether it is made for a sound of this rate.
-    #[cfg(any(windows, test))]
-    pub fn fits(&self, rate: u32) -> bool {
-        self.line.rate == rate as f32
     }
 
     /// The automatic gain found, dB.
@@ -323,7 +488,6 @@ impl Chain {
     }
 
     /// The gain is known already; what has been heard no longer counts.
-    #[cfg(any(windows, test))]
     pub fn set_auto_db(&mut self, db: f32) {
         self.line.auto_db = db.clamp(AUTO_RANGE.0, AUTO_WHISPER);
         self.line.speech_db = None;
@@ -335,35 +499,36 @@ impl Chain {
         &self.line.meters
     }
 
-    /// The loudest sample of the last chunk after the filters: what the threshold compares with.
+    /// The loudest sample of the last chunk where the gate compares it with its threshold, without a
+    /// gate at the end.
     pub fn peak(&self) -> f32 {
         self.line.peak
     }
 
-    /// Average volume of the last chunk after the filters, dB.
+    /// Average volume of the last chunk at the same place, dB.
     pub fn level_db(&self) -> f32 {
         self.line.level_db
     }
 
-    /// Process samples in place; `full` is the full-scale value (1.0 or 32768.0).
-    pub fn process(&mut self, samples: &mut [f32], full: f32, settings: MicSettings) {
-        let now = match self.settings {
+    /// Process samples in place, full scale is 1.
+    pub fn process(&mut self, samples: &mut [f32], wanted: &Part) {
+        match &self.part {
             // One change at a time: the newest settings wait for a moment.
-            Some(now) if self.old.is_some() || now == settings => now,
+            Some(now) if self.old.is_some() || now == wanted => {}
             Some(now) => {
-                self.old = Some(Box::new(self.leave(now, &settings)));
-                settings
+                self.old = Some(Box::new(self.leave(now.clone(), wanted)));
+                self.part = Some(wanted.clone());
             }
-            None => settings,
-        };
-        self.settings = Some(now);
+            None => self.part = Some(wanted.clone()),
+        }
+        let Some(now) = &self.part else { return };
         let Some(old) = &mut self.old else {
-            return self.line.process(samples, full, now);
+            return self.line.process(samples, now);
         };
         old.sound.clear();
         old.sound.extend_from_slice(samples);
-        old.line.process(&mut old.sound, full, old.settings);
-        self.line.process(samples, full, now);
+        old.line.process(&mut old.sound, &old.part);
+        self.line.process(samples, now);
         for (s, before) in samples.iter_mut().zip(&old.sound) {
             if old.wait > 0 {
                 old.wait -= 1;
@@ -378,11 +543,11 @@ impl Chain {
         }
     }
 
-    fn leave(&self, settings: MicSettings, new: &MicSettings) -> Old {
+    fn leave(&self, part: Part, new: &Part) -> Old {
         let rate = self.line.rate;
-        let wait = if new.modules() != settings.modules() {
-            Self::delay(rate as u32, new) + Self::WARM_UP
-        } else if new.limited() {
+        let wait = if new.modules() != part.modules() {
+            new.delay(rate as u32) + Self::WARM_UP
+        } else if new.steps.contains(&Step::Limiter) {
             // The limiter holds the sound: the change comes out of it later.
             LOOKAHEAD
         } else {
@@ -391,27 +556,12 @@ impl Chain {
         let fade = (rate * Self::FADE).max(1.0);
         Old {
             line: self.line.clone(),
-            settings,
+            part,
             sound: Vec::new(),
             wait: (rate * wait) as usize,
             left: fade as usize,
             fade,
         }
-    }
-
-    /// How much later the sound comes out with these settings, seconds.
-    pub fn delay(rate: u32, settings: &MicSettings) -> f32 {
-        let mut out = 0.0;
-        if settings.noise.is_some() {
-            out += Remover::delay(rate as f32);
-        }
-        if settings.clicks {
-            out += Clicks::DELAY;
-        }
-        if settings.limited() {
-            out += LOOKAHEAD;
-        }
-        out
     }
 }
 
@@ -419,10 +569,12 @@ impl Chain {
 #[derive(Debug, Clone)]
 struct Line {
     rate: f32,
+    declip: Declip,
+    low_cut: Filters,
     noise: Remover,
     clicks: Clicks,
-    filters: Filters,
-    /// The loudest sample after the filters, before the threshold.
+    eq: Filters,
+    /// See [`Chain::peak`].
     peak: f32,
     /// Average volume of the last chunk at the same place, dB.
     level_db: f32,
@@ -465,9 +617,11 @@ impl Line {
         let auto_db = auto_db.clamp(AUTO_RANGE.0, AUTO_WHISPER);
         Self {
             rate: rate as f32,
+            declip: Declip::new(rate),
+            low_cut: Filters::new(rate as f32),
             noise: Remover::new(rate as f32),
             clicks: Clicks::new(),
-            filters: Filters::new(rate as f32),
+            eq: Filters::new(rate as f32),
             peak: 0.0,
             level_db: -120.0,
             envelope: 0.0,
@@ -499,69 +653,96 @@ impl Line {
         1.0 - (-1.0 / (self.rate * seconds)).exp()
     }
 
-    /// Process samples in place; `full` is the full-scale value (1.0 or 32768.0).
-    fn process(&mut self, samples: &mut [f32], full: f32, settings: MicSettings) {
-        for s in samples.iter_mut() {
-            *s /= full;
-        }
+    fn process(&mut self, samples: &mut [f32], part: &Part) {
+        let settings = &part.settings;
+        let on = |step: Step| part.steps.contains(&step);
         self.meters = Meters {
             input: to_db(peak_of(samples)),
             ..Meters::SILENCE
         };
-        // First: the sample is of the untouched sound.
-        self.noise.process(samples, settings.noise);
-        self.clicks.process(samples, self.rate, settings.clicks);
-        // Before the threshold: noise that is cut out must not open it.
-        self.filters.set(settings.low_cut, &settings.eq);
-        self.filters.process(samples);
-        self.peak = peak_of(samples);
-        self.level_db = average_db(samples);
-        self.gate(samples, settings.gate);
-        if settings.gate.is_some() {
-            self.meters.gate = to_db(self.open);
+        // A module that is off forgets what it has heard.
+        if !on(Step::Noise) {
+            self.noise.process(samples, None);
         }
-        let gain = from_db(settings.gain_db);
-        for s in samples.iter_mut() {
-            *s *= gain;
+        if !on(Step::Clicks) {
+            self.clicks.process(samples, self.rate, false);
         }
-        if settings.auto_gain {
-            // The voice was measured before the gain.
-            let gate = settings.gate.map(|g| g.threshold_db + settings.gain_db);
-            self.auto(samples, gate, settings.voice.louder(settings.gain_db));
-            self.meters.auto_gain = to_db(self.auto_now);
+        if !on(Step::DeEss) {
+            self.deess.process(samples, None);
         }
-        // Before the compressor: it must not answer to the hiss.
-        self.meters.deess = self.deess.process(samples, settings.deess);
-        self.makeup_db = settings.compressor.map_or(0.0, |c| c.makeup_db);
-        if let Some(c) = settings.compressor {
-            self.meters.compressor_input = to_db(peak_of(samples));
-            self.meters.compressor = self.compress(samples, c);
+        if !on(Step::Limiter) {
+            self.limiter.reset();
         }
-        let (ceiling, release) = match settings.limiter {
-            Some(l) => (Some(from_db(l.ceiling_db.min(0.0))), l.release.max(0.005)),
-            None => (settings.limited().then_some(CEILING), RELEASE),
+        self.makeup_db = match settings.compressor {
+            Some(c) if on(Step::Compressor) => c.makeup_db,
+            _ => 0.0,
         };
-        self.meters.limiter = self.limit(samples, ceiling, release);
-        self.meters.output = to_db(peak_of(samples));
-        for s in samples.iter_mut() {
-            *s *= full;
+        for step in &part.steps {
+            match step {
+                Step::Declip => samples.iter_mut().for_each(|s| *s = self.declip.next(*s)),
+                Step::LowCut => {
+                    self.low_cut.set(settings.low_cut, &[None; EQ_MAX]);
+                    self.low_cut.process(samples);
+                }
+                Step::Noise => self.noise.process(samples, settings.noise),
+                Step::Clicks => self.clicks.process(samples, self.rate, true),
+                Step::Eq => {
+                    self.eq.set(None, &settings.eq);
+                    self.eq.process(samples);
+                }
+                Step::Gate => {
+                    self.measure(samples);
+                    if let Some(gate) = settings.gate {
+                        self.gate(samples, gate);
+                    }
+                    self.meters.gate = to_db(self.open);
+                }
+                Step::Auto => {
+                    let gate = settings.gate.filter(|_| part.gate_first);
+                    self.auto(samples, gate.map(|g| g.threshold_db), settings.range);
+                    self.meters.auto_gain = to_db(self.auto_now);
+                }
+                Step::Gain => {
+                    let gain = from_db(settings.gain_db);
+                    samples.iter_mut().for_each(|s| *s *= gain);
+                }
+                Step::DeEss => self.meters.deess = self.deess.process(samples, settings.deess),
+                Step::Compressor => {
+                    if let Some(c) = settings.compressor {
+                        self.meters.compressor_input = to_db(peak_of(samples));
+                        self.meters.compressor = self.compress(samples, c);
+                    }
+                }
+                Step::Limiter => {
+                    let (ceiling, release) = settings.limiter.map_or((CEILING, RELEASE), |l| {
+                        (from_db(l.ceiling_db.min(0.0)), l.release.max(0.005))
+                    });
+                    self.meters.limiter = self.limit(samples, ceiling, release);
+                }
+            }
         }
+        if !on(Step::Gate) {
+            self.measure(samples);
+        }
+        self.meters.output = to_db(peak_of(samples));
     }
 
-    fn gate(&mut self, samples: &mut [f32], gate: Option<Gate>) {
+    fn measure(&mut self, samples: &[f32]) {
+        self.peak = peak_of(samples);
+        self.level_db = average_db(samples);
+    }
+
+    fn gate(&mut self, samples: &mut [f32], gate: Gate) {
         let (env_up, env_down) = (self.step(0.004), self.step(0.06));
-        let release = gate.map_or(0.12, |g| g.release.max(0.005));
-        let (attack, release) = (self.step(0.003), self.step(release));
-        let threshold = gate.map(|g| from_db(g.threshold_db));
-        let hold = self.rate * gate.map_or(0.0, |g| g.hold.max(0.0));
-        let closed = gate.map_or(0.0, |g| {
-            // As good as silence: to the very end.
-            if g.reduce_db >= Gate::SILENT {
-                0.0
-            } else {
-                from_db(-g.reduce_db.max(0.0))
-            }
-        });
+        let (attack, release) = (self.step(0.003), self.step(gate.release.max(0.005)));
+        let threshold = from_db(gate.threshold_db);
+        let hold = self.rate * gate.hold.max(0.0);
+        // As good as silence: to the very end.
+        let closed = if gate.reduce_db >= Gate::SILENT {
+            0.0
+        } else {
+            from_db(-gate.reduce_db.max(0.0))
+        };
         for s in samples {
             let level = s.abs();
             let k = if level > self.envelope {
@@ -570,19 +751,14 @@ impl Line {
                 env_down
             };
             self.envelope += k * (level - self.envelope);
-            let target = match threshold {
-                Some(t) if self.envelope <= t => {
-                    if self.hold > 0.0 {
-                        self.hold -= 1.0;
-                        1.0
-                    } else {
-                        closed
-                    }
-                }
-                _ => {
-                    self.hold = hold;
-                    1.0
-                }
+            let target = if self.envelope > threshold {
+                self.hold = hold;
+                1.0
+            } else if self.hold > 0.0 {
+                self.hold -= 1.0;
+                1.0
+            } else {
+                closed
             };
             let k = if target > self.open { attack } else { release };
             self.open += k * (target - self.open);
@@ -744,11 +920,7 @@ impl Line {
     }
 
     /// Returns the strongest attenuation, dB (0 or less).
-    fn limit(&mut self, samples: &mut [f32], ceiling: Option<f32>, release: f32) -> f32 {
-        let Some(ceiling) = ceiling else {
-            self.limiter.reset();
-            return 0.0;
-        };
+    fn limit(&mut self, samples: &mut [f32], ceiling: f32, release: f32) -> f32 {
         let recover = self.step(release);
         let mut lowest = 1.0f32;
         for s in samples {
@@ -822,6 +994,7 @@ impl Lookahead {
 
 #[cfg(test)]
 mod tests {
+    use super::super::whole::Whole as Chain;
     use super::*;
 
     const RATE: u32 = 48_000;
@@ -858,7 +1031,7 @@ mod tests {
     fn default_settings_leave_sound_alone() {
         let source = tone(0.5, 0.2, 440.0);
         let mut out = source.clone();
-        Chain::new(RATE, 0.0).process(&mut out, 1.0, MicSettings::default());
+        Chain::new(RATE, 0.0).process(&mut out, 1.0, &MicSettings::default());
         assert!(source.iter().zip(&out).all(|(a, b)| (a - b).abs() < 1e-4));
     }
 
@@ -904,7 +1077,7 @@ mod tests {
         let mut sound = tone(0.3, turns.len() as f32 * 0.2, 440.0);
         let mut chain = Chain::new(RATE, 0.0);
         for (i, part) in sound.chunks_mut(480).enumerate() {
-            chain.process(part, 1.0, turns[(i / 20).min(turns.len() - 1)]);
+            chain.process(part, 1.0, &turns[(i / 20).min(turns.len() - 1)]);
         }
         let heard = &sound[4_800..];
         // The tone alone moves by 0.0173 per sample, 3 dB louder by 0.0244.
@@ -924,13 +1097,13 @@ mod tests {
         let mut sound = tone(0.1, 2.0, 440.0);
         let (first, second) = sound.split_at_mut(48_000);
         for part in first.chunks_mut(480) {
-            chain.process(part, 1.0, settings);
+            chain.process(part, 1.0, &settings);
         }
         chain.set_auto_db(chain.auto_db());
         assert!(chain.fits(RATE));
         let start = second.len() / 2;
         for part in second.chunks_mut(480) {
-            chain.process(part, 1.0, settings);
+            chain.process(part, 1.0, &settings);
         }
         assert!(peak(&second[..480]) > 0.8 * peak(&second[start..start + 480]));
     }
@@ -943,14 +1116,14 @@ mod tests {
         };
         let mut chain = Chain::new(RATE, 0.0);
         let mut quiet = tone(0.003, 1.5, 440.0);
-        chain.process(&mut quiet, 1.0, settings);
+        chain.process(&mut quiet, 1.0, &settings);
         assert!(peak(&quiet[quiet.len() - 4_800..]) < 1e-4);
         let mut voice = tone(0.3, 0.2, 440.0);
-        chain.process(&mut voice, 1.0, settings);
+        chain.process(&mut voice, 1.0, &settings);
         assert!(peak(&voice[4_800..]) > 0.28);
         // A short pause in speech does not close the threshold.
         let mut pause = tone(0.003, 0.2, 440.0);
-        chain.process(&mut pause, 1.0, settings);
+        chain.process(&mut pause, 1.0, &settings);
         assert!(peak(&pause[pause.len() - 480..]) > 0.0028);
     }
 
@@ -962,7 +1135,7 @@ mod tests {
                 gain_db,
                 ..MicSettings::default()
             };
-            Chain::new(RATE, 0.0).process(&mut s, 1.0, settings);
+            Chain::new(RATE, 0.0).process(&mut s, 1.0, &settings);
             peak(&s)
         };
         assert!((run(0.1, 6.0) - 0.1995).abs() < 0.002);
@@ -979,8 +1152,8 @@ mod tests {
         };
         let mut unit = tone(0.2, 0.1, 300.0);
         let mut scaled: Vec<f32> = unit.iter().map(|s| s * 32_768.0).collect();
-        Chain::new(RATE, 0.0).process(&mut unit, 1.0, settings);
-        Chain::new(RATE, 0.0).process(&mut scaled, 32_768.0, settings);
+        Chain::new(RATE, 0.0).process(&mut unit, 1.0, &settings);
+        Chain::new(RATE, 0.0).process(&mut scaled, 32_768.0, &settings);
         assert!(
             unit.iter()
                 .zip(&scaled)
@@ -997,7 +1170,7 @@ mod tests {
         let run = |settings: MicSettings| {
             let mut chain = Chain::new(RATE, 0.0);
             let mut hum = tone(0.05, 1.5, 200.0);
-            chain.process(&mut hum, 1.0, settings);
+            chain.process(&mut hum, 1.0, &settings);
             peak(&hum[hum.len() - 4_800..])
         };
         assert!(run(settings) > 0.045);
@@ -1022,7 +1195,7 @@ mod tests {
                 // Words with pauses, like speech.
                 let word = i % 50 < 40;
                 let mut s = tone(if word { level } else { 0.0 }, 0.01, 400.0);
-                chain.process(&mut s, 1.0, settings);
+                chain.process(&mut s, 1.0, &settings);
                 if i % 50 == 39 {
                     out = peak(&s);
                 }
@@ -1038,7 +1211,7 @@ mod tests {
         let mut s = tone(0.02, 0.2, 400.0);
         let mut chain = Chain::new(RATE, found);
         for part in s.chunks_mut(480) {
-            chain.process(part, 1.0, settings);
+            chain.process(part, 1.0, &settings);
         }
         assert!((to_db(peak(&s[7_200..])) - quiet).abs() < 1.5);
         // Silence does not wind the gain up.
@@ -1058,7 +1231,7 @@ mod tests {
             for i in 0..3_000 {
                 let click = i % 50 < 2;
                 let mut s = tone(if click { 0.1 } else { 0.008 }, 0.01, 400.0);
-                chain.process(&mut s, 1.0, settings);
+                chain.process(&mut s, 1.0, &settings);
                 if !click {
                     out = peak(&s);
                 }
@@ -1074,13 +1247,13 @@ mod tests {
         let run = |level: f32, voice: VoiceRange| {
             let settings = MicSettings {
                 auto_gain: true,
-                voice,
+                range: voice,
                 ..MicSettings::default()
             };
             let mut chain = Chain::new(RATE, 0.0);
             for i in 0..1_000 {
                 let mut s = tone(if i % 50 < 40 { level } else { 0.0 }, 0.01, 400.0);
-                chain.process(&mut s, 1.0, settings);
+                chain.process(&mut s, 1.0, &settings);
             }
             chain.auto_db()
         };
@@ -1116,7 +1289,7 @@ mod tests {
     fn compressor_narrows_and_limiter_stops() {
         let run = |level: f32, settings: MicSettings| {
             let mut s = tone(level, 0.5, 400.0);
-            Chain::new(RATE, 0.0).process(&mut s, 1.0, settings);
+            Chain::new(RATE, 0.0).process(&mut s, 1.0, &settings);
             to_db(peak(&s[s.len() / 2..]))
         };
         let comp = MicSettings {
@@ -1150,9 +1323,9 @@ mod tests {
                 ..MicSettings::default()
             };
             let mut chain = Chain::new(RATE, 0.0);
-            chain.process(&mut tone(1.0, 0.1, 400.0), 1.0, settings);
+            chain.process(&mut tone(1.0, 0.1, 400.0), 1.0, &settings);
             let mut quiet = tone(0.05, 0.1, 400.0);
-            chain.process(&mut quiet, 1.0, settings);
+            chain.process(&mut quiet, 1.0, &settings);
             peak(&quiet[quiet.len() - 480..])
         };
         assert!(run(0.02) > 0.049);
@@ -1186,7 +1359,7 @@ mod tests {
         };
         for hz in [100.0, 200.0, 1_000.0] {
             let mut s = tone(0.8, 1.0, hz);
-            Chain::new(RATE, 0.0).process(&mut s, 1.0, settings);
+            Chain::new(RATE, 0.0).process(&mut s, 1.0, &settings);
             assert!(peak(&s) <= from_db(-3.0) + 1e-4);
             let d = distortion(&s[24_000..], hz);
             assert!(d < -38.0, "{hz} Hz: {d} dB");
@@ -1199,7 +1372,7 @@ mod tests {
             let peak_db = voice_db + 3.0;
             let settings = MicSettings {
                 auto_gain: true,
-                voice: VoiceRange {
+                range: VoiceRange {
                     quiet_db: Some(voice_db - 12.0),
                     normal_db: Some(voice_db),
                     loud_db: Some((voice_db + 12.0).min(-3.0)),
@@ -1211,7 +1384,7 @@ mod tests {
             for i in 0..1_000 {
                 let level = if i % 50 < 40 { from_db(peak_db) } else { 0.0 };
                 let mut s = tone(level, 0.01, 400.0);
-                chain.process(&mut s, 1.0, settings);
+                chain.process(&mut s, 1.0, &settings);
                 if i % 50 == 30 {
                     out.push(to_db(peak(&s)));
                 }
@@ -1238,7 +1411,7 @@ mod tests {
             for i in 0..50 {
                 let on = i % 25 < 20;
                 let mut s = tone(from_db(level + 3.0) * f32::from(on), 0.01, 400.0);
-                chain.process(&mut s, 1.0, settings);
+                chain.process(&mut s, 1.0, &settings);
                 if i == 40 && n >= 4 {
                     out.push(to_db(peak(&s)));
                 }
@@ -1251,7 +1424,7 @@ mod tests {
     fn a_measured_whisper_and_shout_come_out_at_the_usual_volume_at_once() {
         let settings = MicSettings {
             auto_gain: true,
-            voice: VoiceRange {
+            range: VoiceRange {
                 quiet_db: Some(-48.0),
                 normal_db: Some(-35.0),
                 loud_db: Some(-20.0),
@@ -1301,20 +1474,20 @@ mod tests {
         };
         let mut chain = Chain::new(RATE, 0.0);
         let full = -COMPRESSOR.change(0.0);
-        chain.process(&mut tone(1.0, 0.05, 400.0), 1.0, settings);
+        chain.process(&mut tone(1.0, 0.05, 400.0), 1.0, &settings);
         // One time constant is 63 % of the way.
         assert!(
-            (chain.line.comp_db / full - 0.63).abs() < 0.08,
+            (chain.after.line.comp_db / full - 0.63).abs() < 0.08,
             "{}",
-            chain.line.comp_db
+            chain.after.line.comp_db
         );
-        chain.process(&mut tone(1.0, 0.5, 400.0), 1.0, settings);
+        chain.process(&mut tone(1.0, 0.5, 400.0), 1.0, &settings);
         let mut silence = vec![0.0; 19_200];
-        chain.process(&mut silence, 1.0, settings);
+        chain.process(&mut silence, 1.0, &settings);
         assert!(
-            (chain.line.comp_db / full - 0.37).abs() < 0.08,
+            (chain.after.line.comp_db / full - 0.37).abs() < 0.08,
             "{}",
-            chain.line.comp_db
+            chain.after.line.comp_db
         );
     }
 
@@ -1330,15 +1503,15 @@ mod tests {
             }),
             ..MicSettings::default()
         };
-        chain.process(&mut tone(1.0, 0.5, 400.0), 1.0, settings);
+        chain.process(&mut tone(1.0, 0.5, 400.0), 1.0, &settings);
         let mut s = tone(1.0, 0.01, 400.0);
-        chain.process(&mut s, 1.0, settings);
-        let m = *chain.meters();
+        chain.process(&mut s, 1.0, &settings);
+        let m = chain.meters();
         assert!(m.input.abs() < 0.1 && m.gate.abs() < 0.1, "{m:?}");
         assert!((m.compressor + 18.0).abs() < 1.0, "{m:?}");
         assert!((m.limiter + 5.0).abs() < 1.0, "{m:?}");
         assert!((m.output + 20.0).abs() < 0.2, "{m:?}");
-        chain.process(&mut vec![0.0; 96_000], 1.0, settings);
+        chain.process(&mut vec![0.0; 96_000], 1.0, &settings);
         assert!(chain.meters().gate < -60.0);
     }
 
@@ -1352,7 +1525,7 @@ mod tests {
             ..MicSettings::default()
         };
         let mut s = tone(0.003, 2.0, 440.0);
-        Chain::new(RATE, 0.0).process(&mut s, 1.0, settings);
+        Chain::new(RATE, 0.0).process(&mut s, 1.0, &settings);
         assert!((to_db(peak(&s[91_200..]) / 0.003) + 12.0).abs() < 0.5);
     }
 
@@ -1365,7 +1538,7 @@ mod tests {
         let mut chain = Chain::new(RATE, 0.0);
         for i in 0..100 {
             let mut s = tone(if i % 50 < 40 { 0.9 } else { 0.0 }, 0.01, 400.0);
-            chain.process(&mut s, 1.0, settings);
+            chain.process(&mut s, 1.0, &settings);
         }
         assert!(
             chain.auto_db() < AUTO_TARGET + 3.0 + 3.0,
@@ -1387,10 +1560,10 @@ mod tests {
             };
             let mut s = vec![0.0; 9_600];
             s.extend(tone(0.5, 0.1, 400.0));
-            Chain::new(RATE, 0.0).process(&mut s, 1.0, settings);
+            Chain::new(RATE, 0.0).process(&mut s, 1.0, &settings);
             let begins = s.iter().position(|v| v.abs() > 0.05).unwrap_or(0) as f32;
             let waited = (begins - 9_600.0) / RATE as f32;
-            let said = Chain::delay(RATE, &settings);
+            let said = super::super::delay(&settings);
             assert!((waited - said).abs() < 0.002, "{waited} s, not {said}");
         }
     }

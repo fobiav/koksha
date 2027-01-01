@@ -198,6 +198,23 @@ class EqualizerSetting extends Setting<List<EqPoint>> {
   }
 }
 
+/// The order of things that can be moved: every one of them once.
+class OrderSetting<T extends Enum> extends Setting<List<T>> {
+  const OrderSetting({required super.key, required super.section, required super.title, required super.defaultValue});
+
+  @override
+  String encode(List<T> value) => [for (final v in value) v.name].join(',');
+
+  @override
+  List<T>? decode(String raw) {
+    final names = raw.split(',');
+    final out = [for (final n in names) ...defaultValue.where((v) => v.name == n)];
+    return names.length == out.length && out.length == defaultValue.length && out.toSet().length == out.length
+        ? out
+        : null;
+  }
+}
+
 /// What one app sound is: as in the theme, from another one, an own file.
 class SoundSetting extends Setting<SoundChoice> {
   SoundSetting(this.sound, {required super.title})

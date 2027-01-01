@@ -1,4 +1,4 @@
-//! The new processing of the voice (crate `koksha_voice`): its settings, its networks, what is
+//! The neural cleaning of the voice (crate `koksha_voice`): its networks, what is
 //! remembered about the microphone, and what happens on a computer that is too slow for it.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -8,8 +8,6 @@ use std::time::Instant;
 use koksha_voice::chain::{Chain, Nets};
 pub use koksha_voice::voice::Settings;
 
-/// `None`: the voice is processed the old way ([`super::dsp`]).
-static SETTINGS: Mutex<Option<Settings>> = Mutex::new(None);
 /// What is known about the chosen microphone, and how many times it has been given from outside.
 static MEMORY: Mutex<(u32, Vec<f32>)> = Mutex::new((0, Vec::new()));
 /// The networks have turned out to be too much for this computer.
@@ -40,17 +38,9 @@ pub fn state() -> State {
     }
 }
 
-pub fn set(new: Option<Settings>) {
-    let mut now = lock(&SETTINGS);
-    if *now != new {
-        // The person has changed something: worth another try.
-        SLOW.store(false, Ordering::Relaxed);
-    }
-    *now = new;
-}
-
-pub fn settings() -> Option<Settings> {
-    *lock(&SETTINGS)
+/// The person has changed something: worth another try.
+pub fn try_again() {
+    SLOW.store(false, Ordering::Relaxed);
 }
 
 /// The sound stays as it is.
@@ -117,12 +107,13 @@ impl Live {
         }
     }
 
-    pub fn fits(&self, rate: u32) -> bool {
-        self.rate == rate
+    /// How much later the sound comes out, seconds.
+    pub fn delay(rate: u32, settings: Settings) -> f32 {
+        Chain::new(rate, settings, None).delay()
     }
 
-    /// `full`: full scale of the samples.
-    pub fn process(&mut self, samples: &mut [f32], full: f32, wanted: Settings) {
+    /// Full scale of the samples is 1.
+    pub fn process(&mut self, samples: &mut [f32], wanted: Settings) {
         if samples.is_empty() {
             return;
         }
@@ -139,12 +130,10 @@ impl Live {
         self.settings = settings;
 
         let started = Instant::now();
-        samples.iter_mut().for_each(|s| *s /= full);
         match &mut self.nets {
             Some(nets) => self.chain.process(samples, nets.as_mut()),
             None => self.chain.process(samples, &mut NoNets),
         }
-        samples.iter_mut().for_each(|s| *s *= full);
         self.weigh(started.elapsed().as_secs_f32(), samples.len());
 
         self.pieces += 1;
@@ -288,7 +277,7 @@ mod tests {
 
     fn piece(i: usize) -> Vec<f32> {
         (0..480)
-            .map(|j| ((i * 480 + j) as f32 * 0.03).sin() * 3_000.0)
+            .map(|j| ((i * 480 + j) as f32 * 0.03).sin() * 0.1)
             .collect()
     }
 
@@ -296,47 +285,45 @@ mod tests {
     #[test]
     fn a_stream_lives_through_everything() {
         let usual = Settings::usual();
-        // Without networks the rest works, at the scale of WebRTC.
+        // Without networks the rest works.
         let mut live = Live::new(48_000, usual);
         assert!(!live.settings.noise && live.settings.gain);
         for i in 0..100 {
             let mut sound = piece(i);
-            live.process(&mut sound, 32_768.0, usual);
-            assert!(sound.iter().all(|s| s.is_finite() && s.abs() < 32_768.0));
-            assert!(i < 10 || sound.iter().any(|s| s.abs() > 100.0));
+            live.process(&mut sound, usual);
+            assert!(sound.iter().all(|s| s.is_finite() && s.abs() < 1.0));
+            assert!(i < 10 || sound.iter().any(|s| s.abs() > 0.003));
         }
 
         // They have come: noise is removed from now on.
         live.nets = Some(Box::new(Heavy(false)));
-        live.process(&mut piece(0), 32_768.0, usual);
+        live.process(&mut piece(0), usual);
         assert!(live.settings.noise);
 
         // Another microphone: the chain starts with what is known about it.
         let mut known = live.chain.memory();
         known[0] = 12.0;
         set_memory(known.clone());
-        live.process(&mut piece(0), 32_768.0, usual);
+        live.process(&mut piece(0), usual);
         assert!((live.chain.memory()[0] - 12.0).abs() < 1.0);
         assert_eq!(memory(), known);
         set_memory(vec![1.0, 2.0]);
-        live.process(&mut piece(0), 32_768.0, usual);
+        live.process(&mut piece(0), usual);
 
         // Too much for the computer: the noise stays, the voice goes on.
         assert_eq!(state(), State::Fine);
         live.nets = Some(Box::new(Heavy(true)));
         let mut i = 0;
         while live.settings.noise && i < 600 {
-            live.process(&mut piece(i), 32_768.0, usual);
+            live.process(&mut piece(i), usual);
             i += 1;
         }
         assert!(i > 50, "a short delay is not a reason: {i}");
         assert_eq!(state(), State::Slow);
         assert!(!live.settings.noise);
         // Something was changed: another try.
-        set(Some(Settings::most()));
+        try_again();
         assert_eq!(state(), State::Fine);
-        assert_eq!(settings(), Some(Settings::most()));
-        set(None);
     }
 
     #[test]

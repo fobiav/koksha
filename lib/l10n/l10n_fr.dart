@@ -850,18 +850,11 @@ class L10nFr extends L10n {
       'Élimine le bruit de fond : ventilateurs, clavier, rue';
 
   @override
-  String get settingMicClicks => 'Supprimer les clics de souris et de clavier';
-
-  @override
-  String get settingMicClicksDescription =>
-      'Reconnaît la voix et coupe tout le reste. Entre les mots, on n’entend rien ; pendant la parole, les clics sont atténués. La voix peut paraître un peu moins naturelle.';
-
-  @override
   String get settingMicDenoise => 'Supprimer le bruit enregistré';
 
   @override
   String get settingMicDenoiseDescription =>
-      'Enregistrez une fois le bruit constant de la pièce (ventilateur, bourdonnement) et il sera retiré de la voix. Remplace la réduction de bruit habituelle.';
+      'Enregistrez une fois le bruit constant de la pièce (ventilateur, ronflement) et il sera retiré de la voix. N\'utilise pas le réseau de neurones et charge à peine l\'ordinateur.';
 
   @override
   String get micNoiseRecord => 'Enregistrer le bruit';
@@ -3239,10 +3232,6 @@ class L10nFr extends L10n {
   String get micListenStop => 'Arrêter';
 
   @override
-  String get micListenNote =>
-      'Mieux avec un casque. « M\'entendre » coupe votre micro pour les autres, « Retour micro » le laisse ouvert. La suppression du bruit n\'agit pas sur ce que vous entendez ici.';
-
-  @override
   String get screenModeTitle => 'Que partager';
 
   @override
@@ -5187,10 +5176,6 @@ class L10nFr extends L10n {
   String get pickTimeWrong => 'Par exemple 18:30';
 
   @override
-  String get settingAutoGainMemory =>
-      'Garde la voix au même volume et retient le bon gain pour chaque micro';
-
-  @override
   String get settingHighPassSlope => 'Pente de la coupure';
 
   @override
@@ -5528,16 +5513,6 @@ class L10nFr extends L10n {
   }
 
   @override
-  String get rackTitle => 'Préréglages et calibrage';
-
-  @override
-  String get rackOn => 'Traiter la voix';
-
-  @override
-  String get rackOnNote =>
-      'Des modules l’un après l’autre, comme dans les logiciels audio : égaliseur, gate, compresseur, limiteur. Désactivé, la voix reste telle quelle.';
-
-  @override
   String get rackModuleOn => 'Activer';
 
   @override
@@ -5548,9 +5523,6 @@ class L10nFr extends L10n {
 
   @override
   String get rackPresetChanged => 'Modifié à la main';
-
-  @override
-  String get rackPresetNone => 'Sans traitement';
 
   @override
   String get rackPresetClean => 'Départ vierge';
@@ -6083,21 +6055,7 @@ class L10nFr extends L10n {
   String get fileGone => 'Le fichier n’est plus là';
 
   @override
-  String get voiceVersion => 'Version du traitement';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote =>
-      'Le nouveau traitement : supprime bien mieux le bruit et égalise lui-même le volume.';
-
-  @override
-  String get voiceLegacyNote =>
-      'La voix est traitée comme dans Koksha 0.1.30, avec vos anciens réglages.';
 
   @override
   String get voiceLevel => 'Traitement de la voix';
@@ -6190,31 +6148,7 @@ class L10nFr extends L10n {
       'Mieux avec un casque. « M\'entendre » coupe votre micro pour les autres, « Retour micro » le laisse ouvert. Vous vous entendez déjà avec le traitement, donc avec un léger retard.';
 
   @override
-  String get voiceMoved =>
-      'Ils sont passés dans l’extension « Réglages avancés du micro ». Tant qu’elle est désactivée, les réglages précédents restent en vigueur.';
-
-  @override
-  String get voiceMovedOn =>
-      'Suppression du bruit, gain automatique, égaliseur, gate et le reste :';
-
-  @override
-  String get voiceFormer => 'Anciens réglages';
-
-  @override
   String get voiceFormerOpen => 'Ouvrir';
-
-  @override
-  String get voiceForBoth => 'Pour New et Legacy';
-
-  @override
-  String get voiceForLegacy => 'Seulement pour Legacy';
-
-  @override
-  String get voiceLegacyIdle =>
-      'Le traitement New est activé, ces réglages ne changent donc rien.';
-
-  @override
-  String get voiceLegacyOn => 'Activer Legacy';
 
   @override
   String get voiceExtOff =>
@@ -6522,4 +6456,72 @@ class L10nFr extends L10n {
 
   @override
   String get extShowSwitchHint => 'Il met l\'extension en pause et la relance.';
+
+  @override
+  String get rackOrder => 'Ordre du traitement';
+
+  @override
+  String get rackOrderReset => 'Rétablir l\'ordre';
+
+  @override
+  String get rackOrderNote =>
+      'Les modules avec des points à gauche peuvent être déplacés. La réparation de la saturation est toujours la première, le limiteur toujours le dernier.';
+
+  @override
+  String get rackMove => 'Faites glisser pour changer l\'ordre';
+
+  @override
+  String get rackOwn =>
+      'Seul votre réglage fonctionne. Désactivez 🎚️ en haut et le traitement habituel revient. Votre réglage est conservé.';
+
+  @override
+  String get rackCleaning => 'Nettoyage et volume';
+
+  @override
+  String get rackCleaningNote => 'Bruit, clics et volume de la voix.';
+
+  @override
+  String get rackNetwork => 'Réseau de neurones';
+
+  @override
+  String get rackWayFresh => 'Nouveau';
+
+  @override
+  String get rackWayFormer => 'Ancien';
+
+  @override
+  String get rackClean => 'Intensité';
+
+  @override
+  String get rackEven => 'Régularité';
+
+  @override
+  String get rackTwoNoises =>
+      'Deux réducteurs de bruit sont actifs : le réseau de neurones et celui par échantillon. La voix peut sembler étouffée.';
+
+  @override
+  String get rackClicksNeedNetwork =>
+      'La nouvelle méthode a besoin du réseau de neurones. Sans lui, seule l’ancienne fonctionne.';
+
+  @override
+  String get rackExport => 'Enregistrer dans un fichier';
+
+  @override
+  String get rackImport => 'Charger depuis un fichier';
+
+  @override
+  String rackImported(String name) {
+    return 'Préréglage « $name » chargé';
+  }
+
+  @override
+  String get rackImportBroken =>
+      'Ce n\'est pas un préréglage de micro de Koksha';
+
+  @override
+  String get rackIsThere =>
+      'Les réglages se trouvent dans la section « Voix et micro ».';
+
+  @override
+  String get reportMenu => 'Signaler un problème';
 }

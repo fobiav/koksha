@@ -1616,18 +1616,6 @@ abstract class L10n {
   /// **'Removes background noise: fans, keyboard, street'**
   String get settingNoiseSuppressionDescription;
 
-  /// No description provided for @settingMicClicks.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove mouse and keyboard clicks'**
-  String get settingMicClicks;
-
-  /// No description provided for @settingMicClicksDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Recognizes a voice and mutes everything else. Between words nothing is heard, during speech clicks get quieter. The voice may sound a little less natural.'**
-  String get settingMicClicksDescription;
-
   /// No description provided for @settingMicDenoise.
   ///
   /// In en, this message translates to:
@@ -1637,7 +1625,7 @@ abstract class L10n {
   /// No description provided for @settingMicDenoiseDescription.
   ///
   /// In en, this message translates to:
-  /// **'Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Works instead of the usual noise suppression.'**
+  /// **'Record the constant noise of your room (a fan, hum) once, and it is cut out of the voice. Needs no neural network and hardly loads the computer.'**
   String get settingMicDenoiseDescription;
 
   /// No description provided for @micNoiseRecord.
@@ -5834,12 +5822,6 @@ abstract class L10n {
   /// **'Stop'**
   String get micListenStop;
 
-  /// No description provided for @micListenNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. Noise suppression does not apply to what you hear here.'**
-  String get micListenNote;
-
   /// No description provided for @screenModeTitle.
   ///
   /// In en, this message translates to:
@@ -9237,12 +9219,6 @@ abstract class L10n {
   /// **'For example, 18:30'**
   String get pickTimeWrong;
 
-  /// No description provided for @settingAutoGainMemory.
-  ///
-  /// In en, this message translates to:
-  /// **'Keeps the voice at one volume and remembers the right gain for every microphone'**
-  String get settingAutoGainMemory;
-
   /// No description provided for @settingHighPassSlope.
   ///
   /// In en, this message translates to:
@@ -9843,24 +9819,6 @@ abstract class L10n {
   /// **'Install the latest version over this one: your account and chats stay. If that does not help, the log tells why: {file}'**
   String startFailedText(String file);
 
-  /// No description provided for @rackTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Presets and calibration'**
-  String get rackTitle;
-
-  /// No description provided for @rackOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Process the voice'**
-  String get rackOn;
-
-  /// No description provided for @rackOnNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Modules one after another, as in sound editors: equalizer, gate, compressor, limiter. While this is off, your voice stays as it is.'**
-  String get rackOnNote;
-
   /// No description provided for @rackModuleOn.
   ///
   /// In en, this message translates to:
@@ -9884,12 +9842,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Changed by hand'**
   String get rackPresetChanged;
-
-  /// No description provided for @rackPresetNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No processing'**
-  String get rackPresetNone;
 
   /// No description provided for @rackPresetClean.
   ///
@@ -10803,35 +10755,11 @@ abstract class L10n {
   /// **'The file is not there any more'**
   String get fileGone;
 
-  /// No description provided for @voiceVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'Version of the processing'**
-  String get voiceVersion;
-
-  /// No description provided for @voiceNew.
-  ///
-  /// In en, this message translates to:
-  /// **'New'**
-  String get voiceNew;
-
   /// No description provided for @voiceLegacy.
   ///
   /// In en, this message translates to:
   /// **'Legacy'**
   String get voiceLegacy;
-
-  /// No description provided for @voiceNewNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The new processing: removes noise much better and evens out the volume by itself.'**
-  String get voiceNewNote;
-
-  /// No description provided for @voiceLegacyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The voice is processed as in Koksha 0.1.30, with your former settings.'**
-  String get voiceLegacyNote;
 
   /// No description provided for @voiceLevel.
   ///
@@ -10995,53 +10923,11 @@ abstract class L10n {
   /// **'Better with headphones. “Hear myself” turns your microphone off for others in the call, “Monitoring” leaves it on. You hear yourself already processed, so a little later.'**
   String get voiceListenNote;
 
-  /// No description provided for @voiceMoved.
-  ///
-  /// In en, this message translates to:
-  /// **'They have moved to the extension “Advanced microphone settings”. While it is off, what was set before goes on working.'**
-  String get voiceMoved;
-
-  /// No description provided for @voiceMovedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Noise suppression, automatic gain, the equalizer, the gate and the rest:'**
-  String get voiceMovedOn;
-
-  /// No description provided for @voiceFormer.
-  ///
-  /// In en, this message translates to:
-  /// **'Former settings'**
-  String get voiceFormer;
-
   /// No description provided for @voiceFormerOpen.
   ///
   /// In en, this message translates to:
   /// **'Open'**
   String get voiceFormerOpen;
-
-  /// No description provided for @voiceForBoth.
-  ///
-  /// In en, this message translates to:
-  /// **'For New and Legacy'**
-  String get voiceForBoth;
-
-  /// No description provided for @voiceForLegacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Only for Legacy'**
-  String get voiceForLegacy;
-
-  /// No description provided for @voiceLegacyIdle.
-  ///
-  /// In en, this message translates to:
-  /// **'The New processing is on now, so these settings change nothing.'**
-  String get voiceLegacyIdle;
-
-  /// No description provided for @voiceLegacyOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on Legacy'**
-  String get voiceLegacyOn;
 
   /// No description provided for @voiceExtOff.
   ///
@@ -11570,6 +11456,126 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'It pauses the extension and turns it on again.'**
   String get extShowSwitchHint;
+
+  /// No description provided for @rackOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order of the processing'**
+  String get rackOrder;
+
+  /// No description provided for @rackOrderReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the order'**
+  String get rackOrderReset;
+
+  /// No description provided for @rackOrderNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules with dots on the left can be dragged. The repair of overload is always the first, the limiter is always the last.'**
+  String get rackOrderNote;
+
+  /// No description provided for @rackMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to change the order'**
+  String get rackMove;
+
+  /// No description provided for @rackOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your own tuning works. Turn 🎚️ at the top off, and the usual processing comes back. Your tuning is kept.'**
+  String get rackOwn;
+
+  /// No description provided for @rackCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning and volume'**
+  String get rackCleaning;
+
+  /// No description provided for @rackCleaningNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise, clicks and the volume of the voice.'**
+  String get rackCleaningNote;
+
+  /// No description provided for @rackNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Neural network'**
+  String get rackNetwork;
+
+  /// No description provided for @rackWayFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get rackWayFresh;
+
+  /// No description provided for @rackWayFormer.
+  ///
+  /// In en, this message translates to:
+  /// **'Former'**
+  String get rackWayFormer;
+
+  /// No description provided for @rackClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get rackClean;
+
+  /// No description provided for @rackEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Evenness'**
+  String get rackEven;
+
+  /// No description provided for @rackTwoNoises.
+  ///
+  /// In en, this message translates to:
+  /// **'Two noise removals are on: the neural network and the one by a sample. The voice may sound dull.'**
+  String get rackTwoNoises;
+
+  /// No description provided for @rackClicksNeedNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'The new way needs the neural network. Without it only the former one works.'**
+  String get rackClicksNeedNetwork;
+
+  /// No description provided for @rackExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to a file'**
+  String get rackExport;
+
+  /// No description provided for @rackImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Load from a file'**
+  String get rackImport;
+
+  /// No description provided for @rackImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset “{name}” loaded'**
+  String rackImported(String name);
+
+  /// No description provided for @rackImportBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a microphone preset of Koksha'**
+  String get rackImportBroken;
+
+  /// No description provided for @rackIsThere.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings are in the section “Voice and microphone”.'**
+  String get rackIsThere;
+
+  /// No description provided for @reportMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportMenu;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

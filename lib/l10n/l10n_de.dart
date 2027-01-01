@@ -854,18 +854,11 @@ class L10nDe extends L10n {
       'Entfernt Hintergrundgeräusche: Lüfter, Tastatur, Straße';
 
   @override
-  String get settingMicClicks => 'Maus- und Tastaturklicks entfernen';
-
-  @override
-  String get settingMicClicksDescription =>
-      'Erkennt die Stimme und dämpft alles andere. Zwischen Wörtern ist nichts zu hören, beim Sprechen werden Klicks leiser. Die Stimme kann etwas weniger natürlich klingen.';
-
-  @override
   String get settingMicDenoise => 'Aufgenommenes Rauschen entfernen';
 
   @override
   String get settingMicDenoiseDescription =>
-      'Nimm das gleichmäßige Geräusch deines Raums (Lüfter, Brummen) einmal auf, dann wird es aus der Stimme entfernt. Ersetzt die übliche Rauschunterdrückung.';
+      'Nehmen Sie das ständige Geräusch des Raums (Lüfter, Brummen) einmal auf, und es wird aus der Stimme herausgerechnet. Braucht kein neuronales Netz und belastet den Computer kaum.';
 
   @override
   String get micNoiseRecord => 'Rauschen aufnehmen';
@@ -3236,10 +3229,6 @@ class L10nDe extends L10n {
   String get micListenStop => 'Stopp';
 
   @override
-  String get micListenNote =>
-      'Besser mit Kopfhörern. „Mich selbst hören“ schaltet dein Mikrofon für andere im Anruf aus, „Mithören“ lässt es an. Die Rauschunterdrückung wirkt nicht auf das, was du hier hörst.';
-
-  @override
   String get screenModeTitle => 'Was teilen';
 
   @override
@@ -5179,10 +5168,6 @@ class L10nDe extends L10n {
   String get pickTimeWrong => 'Zum Beispiel 18:30';
 
   @override
-  String get settingAutoGainMemory =>
-      'Hält die Stimme gleich laut und merkt sich die passende Verstärkung für jedes Mikrofon';
-
-  @override
   String get settingHighPassSlope => 'Steilheit';
 
   @override
@@ -5520,16 +5505,6 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get rackTitle => 'Presets und Kalibrierung';
-
-  @override
-  String get rackOn => 'Stimme bearbeiten';
-
-  @override
-  String get rackOnNote =>
-      'Module hintereinander wie in Audioprogrammen: Equalizer, Gate, Kompressor, Limiter. Solange das aus ist, bleibt die Stimme, wie sie ist.';
-
-  @override
   String get rackModuleOn => 'Einschalten';
 
   @override
@@ -5540,9 +5515,6 @@ class L10nDe extends L10n {
 
   @override
   String get rackPresetChanged => 'Von Hand geändert';
-
-  @override
-  String get rackPresetNone => 'Keine Bearbeitung';
 
   @override
   String get rackPresetClean => 'Leerer Anfang';
@@ -6072,21 +6044,7 @@ class L10nDe extends L10n {
   String get fileGone => 'Die Datei ist nicht mehr dort';
 
   @override
-  String get voiceVersion => 'Version der Verarbeitung';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote =>
-      'Die neue Verarbeitung: entfernt Geräusche viel stärker und gleicht die Lautstärke selbst aus.';
-
-  @override
-  String get voiceLegacyNote =>
-      'Die Stimme wird wie in Koksha 0.1.30 verarbeitet, mit den bisherigen Einstellungen.';
 
   @override
   String get voiceLevel => 'Stimmverarbeitung';
@@ -6181,31 +6139,7 @@ class L10nDe extends L10n {
       'Besser mit Kopfhörern. „Mich selbst hören“ schaltet dein Mikrofon für andere im Anruf aus, „Mithören“ lässt es an. Du hörst dich schon verarbeitet, daher etwas später.';
 
   @override
-  String get voiceMoved =>
-      'Sie sind in die Erweiterung „Erweiterte Mikrofoneinstellungen“ umgezogen. Solange sie aus ist, gilt weiter, was vorher eingestellt war.';
-
-  @override
-  String get voiceMovedOn =>
-      'Rauschunterdrückung, automatische Verstärkung, Equalizer, Gate und der Rest:';
-
-  @override
-  String get voiceFormer => 'Bisherige Einstellungen';
-
-  @override
   String get voiceFormerOpen => 'Öffnen';
-
-  @override
-  String get voiceForBoth => 'Für New und Legacy';
-
-  @override
-  String get voiceForLegacy => 'Nur für Legacy';
-
-  @override
-  String get voiceLegacyIdle =>
-      'Jetzt ist die Verarbeitung New an, daher ändern diese Einstellungen nichts.';
-
-  @override
-  String get voiceLegacyOn => 'Legacy einschalten';
 
   @override
   String get voiceExtOff =>
@@ -6512,4 +6446,72 @@ class L10nDe extends L10n {
   @override
   String get extShowSwitchHint =>
       'Er pausiert die Erweiterung und setzt sie wieder fort.';
+
+  @override
+  String get rackOrder => 'Reihenfolge der Bearbeitung';
+
+  @override
+  String get rackOrderReset => 'Reihenfolge wiederherstellen';
+
+  @override
+  String get rackOrderNote =>
+      'Module mit Punkten links lassen sich ziehen. Die Reparatur der Übersteuerung ist immer zuerst, der Limiter immer zuletzt.';
+
+  @override
+  String get rackMove => 'Ziehen, um die Reihenfolge zu ändern';
+
+  @override
+  String get rackOwn =>
+      'Nur Ihre eigene Einstellung wirkt. Schalten Sie 🎚️ oben aus, und die übliche Bearbeitung kehrt zurück. Ihre Einstellung bleibt erhalten.';
+
+  @override
+  String get rackCleaning => 'Reinigung und Lautstärke';
+
+  @override
+  String get rackCleaningNote =>
+      'Rauschen, Klicks und die Lautstärke der Stimme.';
+
+  @override
+  String get rackNetwork => 'Neuronales Netz';
+
+  @override
+  String get rackWayFresh => 'Neu';
+
+  @override
+  String get rackWayFormer => 'Früher';
+
+  @override
+  String get rackClean => 'Stärke';
+
+  @override
+  String get rackEven => 'Gleichmäßigkeit';
+
+  @override
+  String get rackTwoNoises =>
+      'Zwei Rauschunterdrückungen sind an: das neuronale Netz und die nach Probe. Die Stimme kann dumpf klingen.';
+
+  @override
+  String get rackClicksNeedNetwork =>
+      'Neue Klicks entfernt das neuronale Netz. Ohne es wirkt nur der frühere Weg.';
+
+  @override
+  String get rackExport => 'In eine Datei speichern';
+
+  @override
+  String get rackImport => 'Aus einer Datei laden';
+
+  @override
+  String rackImported(String name) {
+    return 'Preset „$name“ geladen';
+  }
+
+  @override
+  String get rackImportBroken => 'Das ist kein Mikrofon-Preset von Koksha';
+
+  @override
+  String get rackIsThere =>
+      'Die Einstellungen sind im Bereich „Sprache und Mikrofon“.';
+
+  @override
+  String get reportMenu => 'Fehler melden';
 }

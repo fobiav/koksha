@@ -586,6 +586,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MicBand> dco_decode_list_mic_band(dynamic raw);
 
   @protected
+  List<MicModule> dco_decode_list_mic_module(dynamic raw);
+
+  @protected
   List<MinimizedWindow> dco_decode_list_minimized_window(dynamic raw);
 
   @protected
@@ -722,6 +725,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicMeters dco_decode_mic_meters(dynamic raw);
+
+  @protected
+  MicModule dco_decode_mic_module(dynamic raw);
 
   @protected
   MicNoise dco_decode_mic_noise(dynamic raw);
@@ -1765,6 +1771,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MicBand> sse_decode_list_mic_band(SseDeserializer deserializer);
 
   @protected
+  List<MicModule> sse_decode_list_mic_module(SseDeserializer deserializer);
+
+  @protected
   List<MinimizedWindow> sse_decode_list_minimized_window(
     SseDeserializer deserializer,
   );
@@ -1935,6 +1944,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MicMeters sse_decode_mic_meters(SseDeserializer deserializer);
+
+  @protected
+  MicModule sse_decode_mic_module(SseDeserializer deserializer);
 
   @protected
   MicNoise sse_decode_mic_noise(SseDeserializer deserializer);
@@ -3259,6 +3271,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_mic_band(List<MicBand> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_mic_module(
+    List<MicModule> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_minimized_window(
     List<MinimizedWindow> self,
     SseSerializer serializer,
@@ -3488,6 +3506,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mic_meters(MicMeters self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mic_module(MicModule self, SseSerializer serializer);
 
   @protected
   void sse_encode_mic_noise(MicNoise self, SseSerializer serializer);

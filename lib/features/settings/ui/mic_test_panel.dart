@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/mic_calibration.dart';
 import '../../../core/calls/microphone.dart';
-import '../../../core/settings/settings_registry.dart';
-import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 
@@ -28,7 +26,7 @@ class MicTestPanel extends ConsumerWidget {
           const AppGap.s(),
           const MicListenButtons(),
           const SizedBox(height: 8),
-          AppText.caption(ref.watch(newVoiceOnProvider) ? l.voiceListenNote : l.micListenNote),
+          AppText.caption(l.voiceListenNote),
         ],
       ),
     );
@@ -44,10 +42,8 @@ class MicLevelBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The new processing has no gate to tune.
-    final gate =
-        !ref.watch(newVoiceOnProvider) && watchSetting(ref, voiceRackSetting) && watchSetting(ref, micGateSetting);
-    final mark = gate ? _share(watchSetting(ref, micThresholdSetting)) : null;
+    final gate = ref.watch(currentMicEffectsProvider.select((e) => e.gate?.threshold));
+    final mark = gate == null ? null : _share(gate);
     return ValueListenableBuilder(
       valueListenable: ref.watch(micTestProvider).level,
       builder: (_, level, _) => AppLevelMeter(level: _share(level), mark: mark),

@@ -1,9 +1,7 @@
-//! Microphone: own processing (filters, threshold, gain, compressor…) on top of WebRTC and the "Hear myself"
-//! test with a level meter. Processing is in [`dsp`], system sound in `windows.rs` (Windows only so
-//! far).
-//!
-//! The new processing is in [`fresh`]; what is described above is the old one, for those who tune the
-//! sound themselves.
+//! Microphone: own processing on top of WebRTC and the "Hear myself" test with a level meter. The
+//! usual processing is the neural cleaning of [`fresh`]; those who tune the sound themselves put the
+//! modules of [`dsp`] around it, [`whole`] joins them. System sound is in `windows.rs` (Windows only
+//! so far).
 //!
 //! There is one set of settings per app: the call and the test take them from [`set`].
 
@@ -30,6 +28,8 @@ mod sample;
 mod spectrum;
 #[cfg(windows)]
 mod volume;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod whole;
 #[cfg(windows)]
 mod windows;
 
@@ -42,28 +42,14 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 
 pub use deess::DeEss;
-pub use dsp::{Compressor, EQ_MAX, Gate, Limiter, Meters, MicSettings, VoiceRange};
+pub use dsp::{
+    AUTO_TARGET, Compressor, EQ_MAX, Gate, Limiter, Meters, MicSettings, Module, ORDER, VoiceRange,
+};
 pub use filter::{Band, LowCut};
 pub use noise::{NOISE_POINTS, Noise};
 pub use spectrum::Spectrum;
 
-static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings {
-    noise: None,
-    clicks: false,
-    gate: None,
-    gain_db: 0.0,
-    low_cut: None,
-    eq: [None; EQ_MAX],
-    auto_gain: false,
-    voice: VoiceRange {
-        quiet_db: None,
-        normal_db: None,
-        loud_db: None,
-    },
-    compressor: None,
-    deess: None,
-    limiter: None,
-});
+static SETTINGS: Mutex<MicSettings> = Mutex::new(MicSettings::NOTHING);
 
 /// The automatic gain found for the call microphone, dB (`f32` as bits).
 static AUTO_DB: AtomicU32 = AtomicU32::new(0);
@@ -82,7 +68,7 @@ pub fn set_auto_gain_db(db: f32) {
 
 /// The automatic gain for a voice measured by [`measure_voice`], dB.
 pub fn gain_for(voice_db: f32) -> f32 {
-    dsp::gain_for(voice_db + settings().gain_db)
+    dsp::gain_for(voice_db)
 }
 
 /// Hold the system microphone volume during a call: only a person can move it in the sound
@@ -105,17 +91,21 @@ fn settings() -> MutexGuard<'static, MicSettings> {
 
 /// How much later the voice comes out with these settings, seconds.
 pub fn delay(settings: &MicSettings) -> f32 {
-    dsp::Chain::delay(sample::RATE, settings)
+    whole::Whole::delay(sample::RATE, settings)
 }
 
-/// Whether this system supports the threshold, gain and microphone test.
+/// Whether the app processes the microphone itself on this system and can test it.
 pub fn supported() -> bool {
     cfg!(windows)
 }
 
-/// Change the threshold and gain; takes effect at once.
+/// Takes effect at once.
 pub fn set(new: MicSettings) {
-    *settings() = new;
+    let mut now = settings();
+    if now.voice != new.voice {
+        fresh::try_again();
+    }
+    *now = new;
 }
 
 /// Make sure that WebRTC can open the sound cards of this computer and load what the processing needs.
@@ -125,7 +115,7 @@ pub fn prepare() {
     {
         format::prepare();
         windows::rest();
-        if fresh::settings().is_some_and(|s| s.noise) {
+        if settings().voice.is_some_and(|v| v.noise) {
             fresh::nets::load();
         }
     }

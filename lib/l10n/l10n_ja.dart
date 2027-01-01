@@ -825,18 +825,11 @@ class L10nJa extends L10n {
   String get settingNoiseSuppressionDescription => 'ファン、キーボード、街の音などの雑音を取り除きます';
 
   @override
-  String get settingMicClicks => 'マウスとキーボードのクリック音を消す';
-
-  @override
-  String get settingMicClicksDescription =>
-      '声を認識し、それ以外を消音します。言葉の合間は何も聞こえず、話している間はクリック音が小さくなります。声が少し不自然に聞こえることがあります。';
-
-  @override
   String get settingMicDenoise => '録音したノイズを除去';
 
   @override
   String get settingMicDenoiseDescription =>
-      '部屋の一定のノイズ(ファンやハム音)を一度録音すると、声から取り除かれます。通常のノイズ抑制の代わりに働きます。';
+      '部屋の定常ノイズ（ファン、ハム音）を一度録音すると、声から取り除かれます。ニューラルネットを使わず、負荷もほとんどありません。';
 
   @override
   String get micNoiseRecord => 'ノイズを録音';
@@ -3152,10 +3145,6 @@ class L10nJa extends L10n {
   String get micListenStop => '停止';
 
   @override
-  String get micListenNote =>
-      'ヘッドホンの使用をおすすめします。「自分の声を聞く」は通話相手に対してマイクをオフにし、「モニタリング」はオンのままにします。ここで聞こえる音にはノイズ除去は働きません。';
-
-  @override
   String get screenModeTitle => '共有するもの';
 
   @override
@@ -5026,9 +5015,6 @@ class L10nJa extends L10n {
   String get pickTimeWrong => '例：18:30';
 
   @override
-  String get settingAutoGainMemory => '声を一定の大きさに保ち、マイクごとに適切な増幅量を記憶します';
-
-  @override
   String get settingHighPassSlope => 'カットの急さ';
 
   @override
@@ -5355,16 +5341,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get rackTitle => 'プリセットと調整';
-
-  @override
-  String get rackOn => '声を加工する';
-
-  @override
-  String get rackOnNote =>
-      '音声編集ソフトのようにモジュールが順に働きます：イコライザー、ゲート、コンプレッサー、リミッター。オフの間、声はそのままです。';
-
-  @override
   String get rackModuleOn => 'オンにする';
 
   @override
@@ -5375,9 +5351,6 @@ class L10nJa extends L10n {
 
   @override
   String get rackPresetChanged => '手動で変更済み';
-
-  @override
-  String get rackPresetNone => '加工なし';
 
   @override
   String get rackPresetClean => 'まっさらな状態';
@@ -5886,19 +5859,7 @@ class L10nJa extends L10n {
   String get fileGone => 'ファイルはもうそこにありません';
 
   @override
-  String get voiceVersion => '処理のバージョン';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote => '新しい処理：雑音をはるかに強く取り除き、音量も自動でそろえます。';
-
-  @override
-  String get voiceLegacyNote => '声は Koksha 0.1.30 と同じ方法、以前の設定で処理されます。';
 
   @override
   String get voiceLevel => '声の処理';
@@ -5984,28 +5945,7 @@ class L10nJa extends L10n {
       'ヘッドホンの使用をおすすめします。「自分の声を聞く」は通話相手に対してマイクをオフにし、「モニタリング」はオンのままにします。処理後の自分の声が聞こえるため、少し遅れます。';
 
   @override
-  String get voiceMoved => '拡張機能「マイクの詳細設定」に移りました。オフの間も、以前の設定がそのまま働きます。';
-
-  @override
-  String get voiceMovedOn => '雑音抑制、自動ゲイン、イコライザー、ゲートなど：';
-
-  @override
-  String get voiceFormer => '以前の設定';
-
-  @override
   String get voiceFormerOpen => '開く';
-
-  @override
-  String get voiceForBoth => 'New と Legacy 共通';
-
-  @override
-  String get voiceForLegacy => 'Legacy のみ';
-
-  @override
-  String get voiceLegacyIdle => '今は New の処理がオンなので、この設定は何も変えません。';
-
-  @override
-  String get voiceLegacyOn => 'Legacy をオンにする';
 
   @override
   String get voiceExtOff => '拡張機能をオンにすると、ここに設定が表示されます。';
@@ -6299,4 +6239,67 @@ class L10nJa extends L10n {
 
   @override
   String get extShowSwitchHint => '拡張機能を一時停止し、再開します。';
+
+  @override
+  String get rackOrder => '処理の順番';
+
+  @override
+  String get rackOrderReset => '順番を元に戻す';
+
+  @override
+  String get rackOrderNote =>
+      '左に点のあるモジュールはドラッグで動かせます。音割れの修復は常に最初、リミッターは常に最後です。';
+
+  @override
+  String get rackMove => 'ドラッグして順番を変更';
+
+  @override
+  String get rackOwn => '自分の設定だけが働いています。上の 🎚️ をオフにすると通常の処理に戻ります。設定は保存されます。';
+
+  @override
+  String get rackCleaning => 'ノイズ除去と音量';
+
+  @override
+  String get rackCleaningNote => 'ノイズ、クリック音、声の音量。';
+
+  @override
+  String get rackNetwork => 'ニューラルネット';
+
+  @override
+  String get rackWayFresh => '新しい方式';
+
+  @override
+  String get rackWayFormer => '以前の方式';
+
+  @override
+  String get rackClean => '除去の強さ';
+
+  @override
+  String get rackEven => '均一さ';
+
+  @override
+  String get rackTwoNoises => 'ニューラルネットとサンプルの二つのノイズ除去が同時にオンです。声がこもることがあります。';
+
+  @override
+  String get rackClicksNeedNetwork => '新しい方式にはニューラルネットが必要です。ない場合は以前の方式だけが働きます。';
+
+  @override
+  String get rackExport => 'ファイルに保存';
+
+  @override
+  String get rackImport => 'ファイルから読み込む';
+
+  @override
+  String rackImported(String name) {
+    return 'プリセット「$name」を読み込みました';
+  }
+
+  @override
+  String get rackImportBroken => 'Koksha のマイクプリセットではありません';
+
+  @override
+  String get rackIsThere => '設定は「音声とマイク」にあります。';
+
+  @override
+  String get reportMenu => '問題を報告';
 }

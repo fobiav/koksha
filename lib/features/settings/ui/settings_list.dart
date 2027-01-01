@@ -10,7 +10,6 @@ import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/themes.dart';
 import 'hotkey_row.dart';
 import 'sound_settings.dart';
-import 'voice_rack.dart';
 
 /// Settings of a section visible on this platform.
 List<Setting<Object>> visibleSettings(SettingsSection section) => [
@@ -55,7 +54,6 @@ class SettingsList extends ConsumerWidget {
   static Widget _row(WidgetRef ref, L10n l, Setting<Object> s, {required bool enabled}) {
     final store = ref.read(settingsProvider.notifier);
     return switch (s) {
-      ToggleSetting() when identical(s, voiceRackSetting) => const VoiceRack(),
       ToggleSetting() => AppCheckbox(
         value: store.valueOf(s),
         label: s.title(l),
@@ -65,7 +63,7 @@ class SettingsList extends ConsumerWidget {
       DeviceSetting() => _DeviceSelect(s),
       RangeSetting() => _RangeRow(s, enabled: enabled),
       // Only in the voice rack.
-      EqualizerSetting() => const SizedBox.shrink(),
+      EqualizerSetting() || OrderSetting() => const SizedBox.shrink(),
       SoundSetting() => SoundRow(s),
       HotkeySetting() => HotkeyRow(s),
       ChoiceSetting() when identical(s, soundThemeSetting) => const SoundThemeRow(),

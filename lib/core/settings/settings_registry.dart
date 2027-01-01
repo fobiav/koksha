@@ -158,48 +158,25 @@ final callVolumeSetting = RangeSetting(
   format: (l, v) => l.callVolumePercent(v.round()),
 );
 
-/// Microphone gain, dB.
-final micGainSetting = RangeSetting(
-  key: 'calls.mic_gain',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicGain,
-  defaultValue: 0,
-  min: -12,
-  max: 18,
-  format: _change,
-  visible: () => isWindows,
-  advanced: true,
-);
-
-/// Automatic microphone gain: on Windows the app's own, with memory for every
-/// microphone.
+/// Automatic microphone gain of the system. On Windows the app processes the voice itself.
 final autoGainSetting = ToggleSetting(
   // Another name on purpose: everyone starts with the new, gentler one.
   key: 'calls.mic_auto_gain',
   section: SettingsSection.calls,
   title: (l) => l.settingAutoGain,
-  description: (l) => isWindows ? l.settingAutoGainMemory : l.settingAutoGainDescription,
+  description: (l) => l.settingAutoGainDescription,
   defaultValue: true,
+  visible: () => !isWindows,
 );
 
-/// Microphone noise suppression. A computer microphone sounds best untouched, a
-/// phone is used in noisy places.
+/// Microphone noise suppression of the system.
 final noiseSuppressionSetting = ToggleSetting(
   key: 'calls.noise_suppression',
   section: SettingsSection.calls,
   title: (l) => l.settingNoiseSuppression,
   description: (l) => l.settingNoiseSuppressionDescription,
-  defaultValue: !isWindows,
-);
-
-/// Remove clicks of the mouse and the keyboard (a neural network in the core).
-final micClicksSetting = ToggleSetting(
-  key: 'calls.mic_clicks',
-  section: SettingsSection.calls,
-  title: (l) => l.settingMicClicks,
-  description: (l) => l.settingMicClicksDescription,
-  defaultValue: false,
-  visible: () => isWindows,
+  defaultValue: true,
+  visible: () => !isWindows,
 );
 
 /// Echo cancellation (when the sound comes from speakers, not headphones).
@@ -211,8 +188,7 @@ final echoCancellationSetting = ToggleSetting(
   defaultValue: true,
 );
 
-/// Low cut of the system (rumble, desk knocks); on Windows the voice rack has its
-/// own.
+/// Low cut of the system (rumble, desk knocks).
 final highPassSetting = ToggleSetting(
   key: 'calls.high_pass',
   section: SettingsSection.calls,
@@ -222,20 +198,25 @@ final highPassSetting = ToggleSetting(
   visible: () => !isWindows,
 );
 
-// The voice rack: modules one after another, like plugins in a sound editor. While it is off, none
-// of them works. They have their own page (`VoiceRack`), so only the main switch is in the list.
+// The voice rack: modules one after another, like plugins in a sound editor. It works in place of the
+// usual processing while the extension `microphoneExtension` does, and has its own page (`VoiceRack`).
 
 String _db(L10n l, double v) => l.decibels(v.round().toString());
 String _change(L10n l, double v) => l.decibels('${v > 0 ? '+' : ''}${v.round()}');
 String _hz(L10n l, double v) => l.hertz(v.round().toString());
 String _ms(L10n l, double v) => l.milliseconds(v.round().toString());
 
-ToggleSetting _module(String key, String Function(L10n l) title, String Function(L10n l) description) => ToggleSetting(
+ToggleSetting _module(
+  String key,
+  String Function(L10n l) title,
+  String Function(L10n l) description, {
+  bool on = false,
+}) => ToggleSetting(
   key: 'calls.$key',
   section: SettingsSection.calls,
   title: title,
   description: description,
-  defaultValue: false,
+  defaultValue: on,
 );
 
 RangeSetting _knob(
@@ -259,15 +240,47 @@ RangeSetting _knob(
   ratio: ratio,
 );
 
-final voiceRackSetting = ToggleSetting(
-  key: 'calls.voice_rack',
+/// What can be moved in the rack; [voice] is the block with the cleaning and the volume.
+enum MicModule { noise, eq, voice, gate, deesser, compressor }
+
+final micOrderSetting = OrderSetting<MicModule>(
+  key: 'calls.mic_order',
   section: SettingsSection.calls,
-  title: (l) => l.rackOn,
-  description: (l) => l.rackOnNote,
-  defaultValue: false,
-  visible: () => isWindows,
-  advanced: true,
+  title: (l) => l.rackOrder,
+  // The sample of the noise is of the untouched sound, so it is the first.
+  defaultValue: MicModule.values,
 );
+
+/// Draw the cut tops of the wave, always the first.
+final micDeclipSetting = _module('mic_declip', (l) => l.voiceDeclip, (l) => l.voiceDeclipNote, on: true);
+
+/// Which of the two processings does a thing.
+enum MicWay { off, fresh, former }
+
+ChoiceSetting<MicWay> _way(String key, String Function(L10n l) title, {String Function(L10n l)? only}) => ChoiceSetting(
+  key: 'calls.$key',
+  section: SettingsSection.calls,
+  title: title,
+  defaultValue: MicWay.fresh,
+  options: [
+    SettingOption(MicWay.fresh, only ?? (l) => l.rackWayFresh),
+    if (only == null) SettingOption(MicWay.former, (l) => l.rackWayFormer),
+    SettingOption(MicWay.off, (l) => l.rackModuleIsOff),
+  ],
+);
+
+final micNoiseWaySetting = _way('mic_noise_way', (l) => l.voiceNoise, only: (l) => l.rackNetwork);
+final micClicksWaySetting = _way('mic_clicks_way', (l) => l.voiceClicks);
+final micGainWaySetting = _way('mic_gain_way', (l) => l.voiceGain);
+
+String _percent(L10n l, double v) => '${v.round()}%';
+final micVolumeSetting = _knob('mic_volume', (l) => l.voiceVolume, -25, -30, -18, _db);
+
+/// Instead of the automatic volume.
+final micGainSetting = _knob('mic_gain', (l) => l.settingMicGain, 0, -12, 18, _change);
+final micCleanSetting = _knob('mic_clean', (l) => l.rackClean, 18, 1, 40, _db);
+final micEvenSetting = _knob('mic_even', (l) => l.rackEven, 30, 0, 100, _percent);
+final micSilenceSetting = _knob('mic_silence', (l) => l.voiceSilence, 0, 0, 100, _percent);
 
 /// Remove the noise recorded as a sample (see `NoiseSamples`).
 final micDenoiseSetting = _module(
@@ -292,14 +305,12 @@ final micGateHoldSetting = _knob('mic_gate_hold', (l) => l.rackHold, 250, 10, 10
 final micGateReleaseSetting = _knob('mic_gate_release', (l) => l.rackRelease, 120, 20, 1000, _ms, step: 5, ratio: true);
 
 /// Low cut and how sharply it works, dB per octave.
-/// Low cut: the only module that is also among the basic settings and works without the rack.
 final micLowCutSetting = ToggleSetting(
   key: 'calls.mic_low_cut',
   section: SettingsSection.calls,
   title: (l) => l.settingHighPass,
   description: (l) => l.settingHighPassDescription,
   defaultValue: true,
-  visible: () => isWindows,
 );
 final micLowCutHzSetting = _knob('high_pass_hz', (l) => l.rackFrequency, 100, 40, 300, _hz, ratio: true);
 final micLowCutSlopeSetting = ChoiceSetting<int>(
@@ -381,28 +392,7 @@ final micLimiterReleaseSetting = _knob(
   ratio: true,
 );
 
-/// Which processing of the voice works (Windows).
-enum VoiceVersion {
-  /// Noise is removed by a neural network, the volume is evened out by itself.
-  fresh,
-
-  /// Everything above: for those who tune the sound themselves.
-  legacy,
-}
-
-final voiceVersionSetting = ChoiceSetting<VoiceVersion>(
-  key: 'calls.voice_version',
-  section: SettingsSection.calls,
-  title: (l) => l.voiceVersion,
-  defaultValue: VoiceVersion.fresh,
-  visible: () => isWindows,
-  options: [
-    SettingOption(VoiceVersion.fresh, (l) => l.voiceNew),
-    SettingOption(VoiceVersion.legacy, (l) => l.voiceLegacy),
-  ],
-);
-
-/// How much the new processing does.
+/// How much is done to the voice (Windows).
 enum VoiceLevel { none, usual, most }
 
 final voiceLevelSetting = ChoiceSetting<VoiceLevel>(
@@ -712,12 +702,8 @@ final List<Setting<Object>> appSettings = [
   callVolumeSetting,
   autoGainSetting,
   noiseSuppressionSetting,
-  micClicksSetting,
   echoCancellationSetting,
   highPassSetting,
-  micLowCutSetting,
-  micGainSetting,
-  voiceRackSetting,
   cameraSetting,
   cameraQualitySetting,
   cameraMirrorSetting,

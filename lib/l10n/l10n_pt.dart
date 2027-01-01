@@ -847,18 +847,11 @@ class L10nPt extends L10n {
       'Remove ruído de fundo: ventiladores, teclado, rua';
 
   @override
-  String get settingMicClicks => 'Remover cliques do mouse e do teclado';
-
-  @override
-  String get settingMicClicksDescription =>
-      'Reconhece a voz e silencia o resto. Entre as palavras nada é ouvido; durante a fala os cliques ficam mais baixos. A voz pode soar um pouco menos natural.';
-
-  @override
   String get settingMicDenoise => 'Remover o ruído gravado';
 
   @override
   String get settingMicDenoiseDescription =>
-      'Grave uma vez o ruído constante do ambiente (ventilador, zumbido) e ele será retirado da voz. Funciona no lugar da supressão de ruído comum.';
+      'Grave uma vez o ruído constante da divisão (ventoinha, zumbido) e ele é retirado da voz. Não usa a rede neural e quase não carrega o computador.';
 
   @override
   String get micNoiseRecord => 'Gravar ruído';
@@ -3223,10 +3216,6 @@ class L10nPt extends L10n {
   String get micListenStop => 'Parar';
 
   @override
-  String get micListenNote =>
-      'Melhor com fones. “Ouvir a mim mesmo” desliga seu microfone para os outros na chamada, “Monitoramento” o deixa ligado. A supressão de ruído não vale para o que você ouve aqui.';
-
-  @override
   String get screenModeTitle => 'O que compartilhar';
 
   @override
@@ -5159,10 +5148,6 @@ class L10nPt extends L10n {
   String get pickTimeWrong => 'Por exemplo, 18:30';
 
   @override
-  String get settingAutoGainMemory =>
-      'Mantém a voz no mesmo volume e lembra o ganho certo para cada microfone';
-
-  @override
   String get settingHighPassSlope => 'Inclinação do corte';
 
   @override
@@ -5500,16 +5485,6 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get rackTitle => 'Predefinições e calibração';
-
-  @override
-  String get rackOn => 'Processar a voz';
-
-  @override
-  String get rackOnNote =>
-      'Módulos um após o outro, como nos editores de som: equalizador, gate, compressor, limitador. Desativado, a voz fica como é.';
-
-  @override
   String get rackModuleOn => 'Ativar';
 
   @override
@@ -5520,9 +5495,6 @@ class L10nPt extends L10n {
 
   @override
   String get rackPresetChanged => 'Alterado à mão';
-
-  @override
-  String get rackPresetNone => 'Sem processamento';
 
   @override
   String get rackPresetClean => 'Começo limpo';
@@ -6053,21 +6025,7 @@ class L10nPt extends L10n {
   String get fileGone => 'O arquivo não está mais lá';
 
   @override
-  String get voiceVersion => 'Versão do processamento';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote =>
-      'O novo processamento: remove muito melhor o ruído e nivela o volume sozinho.';
-
-  @override
-  String get voiceLegacyNote =>
-      'A voz é processada como no Koksha 0.1.30, com as definições anteriores.';
 
   @override
   String get voiceLevel => 'Processamento da voz';
@@ -6160,31 +6118,7 @@ class L10nPt extends L10n {
       'Melhor com fones. “Ouvir a mim mesmo” desliga seu microfone para os outros na chamada, “Monitoramento” o deixa ligado. Você se ouve já com o processamento, por isso com um pequeno atraso.';
 
   @override
-  String get voiceMoved =>
-      'Elas passaram para a extensão “Definições avançadas do microfone”. Enquanto ela estiver desligada, continua valendo o que estava definido.';
-
-  @override
-  String get voiceMovedOn =>
-      'Supressão de ruído, ganho automático, equalizador, gate e o resto:';
-
-  @override
-  String get voiceFormer => 'Definições anteriores';
-
-  @override
   String get voiceFormerOpen => 'Abrir';
-
-  @override
-  String get voiceForBoth => 'Para New e Legacy';
-
-  @override
-  String get voiceForLegacy => 'Só para Legacy';
-
-  @override
-  String get voiceLegacyIdle =>
-      'Agora está ligado o processamento New, por isso estas definições não mudam nada.';
-
-  @override
-  String get voiceLegacyOn => 'Ligar Legacy';
 
   @override
   String get voiceExtOff => 'Ligue a extensão e as definições aparecerão aqui.';
@@ -6489,4 +6423,71 @@ class L10nPt extends L10n {
 
   @override
   String get extShowSwitchHint => 'Ele pausa a extensão e a retoma.';
+
+  @override
+  String get rackOrder => 'Ordem do processamento';
+
+  @override
+  String get rackOrderReset => 'Repor a ordem';
+
+  @override
+  String get rackOrderNote =>
+      'Os módulos com pontos à esquerda podem ser arrastados. A reparação da sobrecarga é sempre a primeira e o limitador é sempre o último.';
+
+  @override
+  String get rackMove => 'Arraste para mudar a ordem';
+
+  @override
+  String get rackOwn =>
+      'Só funciona a sua configuração. Desligue 🎚️ no topo e o processamento normal volta. A sua configuração fica guardada.';
+
+  @override
+  String get rackCleaning => 'Limpeza e volume';
+
+  @override
+  String get rackCleaningNote => 'Ruído, cliques e o volume da voz.';
+
+  @override
+  String get rackNetwork => 'Rede neural';
+
+  @override
+  String get rackWayFresh => 'Novo';
+
+  @override
+  String get rackWayFormer => 'Anterior';
+
+  @override
+  String get rackClean => 'Intensidade';
+
+  @override
+  String get rackEven => 'Uniformidade';
+
+  @override
+  String get rackTwoNoises =>
+      'Estão ligadas duas reduções de ruído: a rede neural e a por amostra. A voz pode soar abafada.';
+
+  @override
+  String get rackClicksNeedNetwork =>
+      'A forma nova precisa da rede neural. Sem ela só funciona a anterior.';
+
+  @override
+  String get rackExport => 'Guardar num ficheiro';
+
+  @override
+  String get rackImport => 'Carregar de um ficheiro';
+
+  @override
+  String rackImported(String name) {
+    return 'Predefinição «$name» carregada';
+  }
+
+  @override
+  String get rackImportBroken =>
+      'Isto não é uma predefinição de microfone do Koksha';
+
+  @override
+  String get rackIsThere => 'As definições estão na secção «Voz e microfone».';
+
+  @override
+  String get reportMenu => 'Comunicar um erro';
 }

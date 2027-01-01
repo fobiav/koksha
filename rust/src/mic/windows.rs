@@ -13,10 +13,11 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use super::dsp::{Chain, Meters, voice_level};
-use super::fresh::{self, Live};
+use super::dsp::{Meters, voice_level};
+use super::fresh;
 use super::noise::{Learner, NOISE_POINTS};
 use super::spectrum::{Analyzer, Spectrum};
+use super::whole::Whole;
 use super::{AUTO_DB, TestOptions, auto_gain_db, gain_for, sample, settings};
 use crate::plugin;
 use crate::record::mix::Queue;
@@ -65,41 +66,23 @@ static TABLE: ProcessingTable = ProcessingTable {
 /// The object for WebRTC: lives as long as the app runs and has no data.
 static PROCESSING: Processing = Processing { table: &TABLE };
 
-static CHAIN: Mutex<Option<Chain>> = Mutex::new(None);
-/// The new processing of the call.
-static LIVE: Mutex<Option<Live>> = Mutex::new(None);
-
-/// `true`: the sound has been processed the new way or must stay as it is.
-fn process_new(live: &mut Option<Live>, samples: &mut [f32], full: f32, rate: u32) -> bool {
-    let wanted = fresh::settings();
-    match wanted {
-        Some(s) if !fresh::untouched(&s) => {
-            if !live.as_ref().is_some_and(|l| l.fits(rate)) {
-                // First the old one gives its networks back.
-                *live = None;
-                *live = Some(Live::new(rate, s));
-            }
-            if let Some(live) = live {
-                live.process(samples, full, s);
-            }
-        }
-        _ => *live = None,
-    }
-    wanted.is_some()
-}
+/// The processing of the call.
+static CALL: Mutex<Option<Whole>> = Mutex::new(None);
 
 /// The call is over: what the processing has taken is given back.
 pub fn rest() {
-    *lock(&LIVE) = None;
+    *lock(&CALL) = None;
     fresh::nets::free();
 }
 
 /// WebRTC starts anew whenever its own settings change; the sound goes on, so the state stays.
 fn renew(rate: i32) {
     let rate = rate.unsigned_abs();
-    let mut chain = lock(&CHAIN);
-    if !chain.as_ref().is_some_and(|c| c.fits(rate)) {
-        *chain = Some(Chain::new(rate, auto_gain_db()));
+    let mut call = lock(&CALL);
+    if !call.as_ref().is_some_and(|c| c.fits(rate)) {
+        // First the old one gives its networks back.
+        *call = None;
+        *call = Some(Whole::new(rate, auto_gain_db()));
     }
 }
 
@@ -129,12 +112,14 @@ unsafe extern "system" fn on_process(
     // until we return.
     let samples = unsafe { std::slice::from_raw_parts_mut(buffer, frames) };
     let rate = samples.len() as u32 * 100;
-    if !process_new(&mut lock(&LIVE), samples, WEBRTC_FULL, rate) {
+    {
         let now = *settings();
-        let mut guard = lock(&CHAIN);
-        let chain = guard.get_or_insert_with(|| Chain::new(rate, auto_gain_db()));
-        chain.process(samples, WEBRTC_FULL, now);
-        AUTO_DB.store(chain.auto_db().to_bits(), Ordering::Relaxed);
+        let mut call = lock(&CALL);
+        let call = call.get_or_insert_with(|| Whole::new(rate, auto_gain_db()));
+        call.process(samples, WEBRTC_FULL, &now);
+        if now.auto_gain {
+            AUTO_DB.store(call.auto_db().to_bits(), Ordering::Relaxed);
+        }
     }
     let loudest = samples.iter().fold(0.0f32, |m, s| m.max(s.abs())) / WEBRTC_FULL;
     // Positive `f32` compare like their bits.
@@ -199,8 +184,8 @@ unsafe extern "system" fn on_destroy(this: *mut Processing, _: u32) -> *mut Proc
 
 /// The gain for this microphone is known already.
 pub fn set_auto_gain_db(db: f32) {
-    if let Some(chain) = lock(&CHAIN).as_mut() {
-        chain.set_auto_db(db);
+    if let Some(call) = lock(&CALL).as_mut() {
+        call.set_auto_db(db);
     }
 }
 
@@ -218,8 +203,7 @@ pub fn attach() -> bool {
         );
     }
     // Another call: nothing of the last one stays.
-    *lock(&CHAIN) = None;
-    *lock(&LIVE) = None;
+    *lock(&CALL) = None;
     ATTACHED.store(true, Ordering::Relaxed);
     true
 }
@@ -265,7 +249,7 @@ pub fn test_stop() {
     }
     LISTEN.store(false, Ordering::Relaxed);
     PEAK.store(0, Ordering::Relaxed);
-    if lock(&LIVE).is_none() {
+    if lock(&CALL).is_none() {
         fresh::nets::free();
     }
     *lock(&METERS) = None;
@@ -315,11 +299,11 @@ pub fn test_meters() -> Meters {
 }
 
 /// Show what the chain did with the last chunk.
-fn show(chain: &Chain) {
+fn show(chain: &Whole) {
     PEAK.fetch_max(chain.peak().to_bits(), Ordering::Relaxed);
     lock(&METERS)
-        .get_or_insert(*chain.meters())
-        .join(chain.meters());
+        .get_or_insert(chain.meters())
+        .join(&chain.meters());
 }
 
 pub fn test_spectrum() -> Spectrum {
@@ -378,9 +362,7 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
         .ok();
     input.start_stream()?;
 
-    let mut chain = Chain::new(RATE, auto_gain_db());
-    let mut live = None;
-    let mut heard = Vec::<f32>::new();
+    let mut chain = Whole::new(RATE, auto_gain_db());
     let mut bytes = VecDeque::<u8>::new();
     let mut samples = Vec::<f32>::new();
     let mut queue = VecDeque::<u8>::new();
@@ -395,7 +377,7 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
             let b: Vec<u8> = bytes.drain(..4).collect();
             samples.push(f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
         }
-        let now = *settings();
+        let mut now = *settings();
         // The meter and the equalizer show the sample while it is playing.
         let shown = !PLAYING.load(Ordering::Relaxed);
         if shown {
@@ -407,20 +389,12 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
         if let Some(l) = lock(&LEARNER).as_mut() {
             l.push(&samples);
         }
-        // The new processing works only for the ears: the meters, the calibration and the modules
-        // belong to the old one, and it costs nothing.
+        // The networks cost much: they work only for the ears and for a gate that comes after them.
         let listen = LISTEN.load(Ordering::Relaxed);
-        heard.clone_from(&samples);
-        let new = if listen {
-            process_new(&mut live, &mut heard, 1.0, RATE)
-        } else {
-            live = None;
-            false
-        };
-        chain.process(&mut samples, 1.0, now);
-        if !new {
-            heard.clone_from(&samples);
+        if !shown || !(listen || now.gate.is_some()) {
+            now.voice = None;
         }
+        chain.process(&mut samples, 1.0, &now);
         if let Some((pieces, _)) = lock(&VOICE).as_mut()
             && !samples.is_empty()
         {
@@ -446,7 +420,7 @@ fn run_test(options: &TestOptions, stop: &AtomicBool) -> Result<(), wasapi::Wasa
         }
         if listen {
             queue.extend(
-                heard
+                samples
                     .iter()
                     .flat_map(|s| [*s, *s])
                     .flat_map(f32::to_le_bytes),
@@ -519,9 +493,9 @@ fn run_sample(sound: &[f32], speaker: &str, stop: &AtomicBool) -> Result<(), was
     let mut queue = VecDeque::<u8>::new();
     while !stop.load(Ordering::Relaxed) {
         // As at the start of a call: the gain is the one for the usual voice.
-        let voice = settings().voice;
-        let start = voice.normal_db.map_or_else(auto_gain_db, gain_for);
-        let mut chain = Chain::new(sample::RATE, start);
+        let range = settings().range;
+        let start = range.normal_db.map_or_else(auto_gain_db, gain_for);
+        let mut chain = Whole::new(sample::RATE, start);
         for (i, piece) in sound.chunks(PIECE).enumerate() {
             if stop.load(Ordering::Relaxed) {
                 break;
@@ -529,7 +503,7 @@ fn run_sample(sound: &[f32], speaker: &str, stop: &AtomicBool) -> Result<(), was
             let now = *settings();
             let mut piece = piece.to_vec();
             lock(&ANALYZER).before.push(&piece);
-            chain.process(&mut piece, 1.0, now);
+            chain.process(&mut piece, 1.0, &now);
             lock(&ANALYZER).after.push(&piece);
             show(&chain);
             PLAYED.store((i * PIECE) as u32, Ordering::Relaxed);

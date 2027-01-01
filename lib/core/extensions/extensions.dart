@@ -34,7 +34,7 @@ export '../rust/bridge/api/extensions.dart'
         ExtensionSwitch,
         PublicExtension;
 
-/// The page of this official extension is drawn by the app itself (`MicAdvancedPanel`): it shows the
+/// The settings of this official extension are drawn by the app itself (`VoiceRack`): they show the
 /// live sound, which extensions are never given.
 const microphoneExtension = 'official/microphone';
 
