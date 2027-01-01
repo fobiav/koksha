@@ -6312,11 +6312,11 @@ class L10nEn extends L10n {
 
   @override
   String get voiceBroken =>
-      'Noise removal has not started, the rest works. Reinstall the app.';
+      'The neural noise suppression has not started, so the usual one works. Reinstall the app.';
 
   @override
   String get voiceSlow =>
-      'The computer cannot keep up with noise removal, so it is off now. The rest works.';
+      'The computer cannot keep up now, so the usual noise suppression works. The neural one comes back by itself.';
 
   @override
   String get voiceSectionVolume => 'Volume';

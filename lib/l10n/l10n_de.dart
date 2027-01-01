@@ -6354,11 +6354,11 @@ class L10nDe extends L10n {
 
   @override
   String get voiceBroken =>
-      'Die Rauschunterdrückung ist nicht gestartet, der Rest funktioniert. Installiere die App neu.';
+      'Die neuronale Rauschunterdrückung ist nicht gestartet, daher arbeitet die normale. Installiere die App neu.';
 
   @override
   String get voiceSlow =>
-      'Der Computer kommt mit der Rauschunterdrückung nicht mit, daher ist sie jetzt aus. Der Rest funktioniert.';
+      'Der Computer kommt gerade nicht mit, daher arbeitet die normale Rauschunterdrückung. Die neuronale kommt von selbst zurück.';
 
   @override
   String get voiceSectionVolume => 'Lautstärke';

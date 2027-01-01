@@ -6103,10 +6103,10 @@ class L10nZh extends L10n {
   String get voiceExtOff => '启用扩展后，这里会显示它的设置。';
 
   @override
-  String get voiceBroken => '降噪未能启动，其余功能正常。请重新安装应用。';
+  String get voiceBroken => '神经网络降噪没有启动，因此现在使用普通降噪。请重新安装应用。';
 
   @override
-  String get voiceSlow => '电脑跟不上降噪处理，现已关闭降噪，其余功能正常。';
+  String get voiceSlow => '电脑暂时跟不上，因此现在使用普通降噪。神经网络降噪会自动恢复。';
 
   @override
   String get voiceSectionVolume => '音量';

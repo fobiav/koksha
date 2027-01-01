@@ -1,17 +1,20 @@
 //! The neural cleaning of the voice (crate `koksha_voice`): its networks, what is
 //! remembered about the microphone, and what happens on a computer that is too slow for it.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use koksha_voice::chain::{Chain, Nets};
+use koksha_voice::spectrum::NUMBERS;
 pub use koksha_voice::voice::Settings;
 
 /// What is known about the chosen microphone, and how many times it has been given from outside.
 static MEMORY: Mutex<(u32, Vec<f32>)> = Mutex::new((0, Vec::new()));
 /// The networks have turned out to be too much for this computer.
 static SLOW: AtomicBool = AtomicBool::new(false);
+/// How many times in a row: every time the networks wait longer before they are tried again.
+static FALLS: AtomicU32 = AtomicU32::new(0);
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -24,7 +27,8 @@ pub enum State {
     Fine,
     /// Could not be started, and why: everything else works without them.
     Broken(String),
-    /// Too much for this computer, so the noise is not removed.
+    /// Too much for this computer now. Meanwhile noise is left to WebRTC (the interface asks it), and
+    /// the networks come back by themselves once there is time for them ([`return_later`]).
     Slow,
 }
 
@@ -38,9 +42,52 @@ pub fn state() -> State {
     }
 }
 
-/// The person has changed something: worth another try.
+/// The person has changed something or the call is over: worth another try at once.
 pub fn try_again() {
     SLOW.store(false, Ordering::Relaxed);
+    FALLS.store(0, Ordering::Relaxed);
+}
+
+/// The networks wait aside until the computer has time for them, then go to the next stream. They are
+/// measured here on a sound nobody hears: a try in the call would be a voice in shreds.
+fn return_later(mut nets: Box<dyn Nets + Send>) {
+    let falls = FALLS.fetch_add(1, Ordering::Relaxed);
+    let pause = Duration::from_secs(10 << falls.min(4));
+    std::thread::spawn(move || {
+        loop {
+            let started = Instant::now();
+            while started.elapsed() < pause {
+                std::thread::sleep(Duration::from_millis(200));
+                if !SLOW.load(Ordering::Relaxed) {
+                    // Somebody did not wait: others are loaded when they are needed.
+                    return;
+                }
+            }
+            if load_of(nets.as_mut()) < LOAD_BACK {
+                nets::give_back(nets);
+                SLOW.store(false, Ordering::Relaxed);
+                return;
+            }
+        }
+    });
+}
+
+/// So little is needed for the networks to come back. Much less than what turns them off, so that they
+/// do not come and go.
+const LOAD_BACK: f32 = 0.5;
+
+/// Which part of the time of a sound the networks need now.
+fn load_of(nets: &mut dyn Nets) -> f32 {
+    const PIECES: u32 = 60;
+    let mut state = vec![0.0; koksha_voice::clean::STATE];
+    let started = Instant::now();
+    for i in 0..PIECES {
+        let mut spec = std::array::from_fn::<f32, NUMBERS, _>(|j| {
+            ((i as usize * NUMBERS + j) as f32 * 0.7).sin() * 0.01
+        });
+        nets.clean(&mut spec, &mut state);
+    }
+    started.elapsed().as_secs_f32() / (PIECES as f32 * 0.01)
 }
 
 /// The sound stays as it is.
@@ -117,7 +164,8 @@ impl Live {
         if samples.is_empty() {
             return;
         }
-        if wanted.noise && self.nets.is_none() {
+        let slow = SLOW.load(Ordering::Relaxed);
+        if wanted.noise && self.nets.is_none() && !slow {
             self.nets = nets::take();
         }
         let settings = Self::possible(wanted, self.nets.is_some());
@@ -151,7 +199,11 @@ impl Live {
         self.load += (spent / time - self.load) * (time / Self::LOAD_TIME).min(1.0);
         if self.load > Self::LOAD_MOST && self.settings.noise {
             self.load = 0.0;
-            SLOW.store(true, Ordering::Relaxed);
+            if !SLOW.swap(true, Ordering::Relaxed)
+                && let Some(nets) = self.nets.take()
+            {
+                return_later(nets);
+            }
         }
     }
 }
@@ -337,10 +389,16 @@ mod tests {
         }
         assert!(i > 50, "a short delay is not a reason: {i}");
         assert_eq!(state(), State::Slow);
-        assert!(!live.settings.noise);
+        assert!(!live.settings.noise && live.nets.is_none());
         // Something was changed: another try.
         try_again();
         assert_eq!(state(), State::Fine);
+    }
+
+    #[test]
+    fn networks_come_back_only_when_there_is_time() {
+        assert!(load_of(&mut Heavy(true)) > LOAD_BACK);
+        assert!(load_of(&mut Heavy(false)) < LOAD_BACK);
     }
 
     #[test]

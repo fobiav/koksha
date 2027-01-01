@@ -6341,11 +6341,11 @@ class L10nEs extends L10n {
 
   @override
   String get voiceBroken =>
-      'La supresión de ruido no se ha iniciado; lo demás funciona. Reinstala la aplicación.';
+      'La reducción de ruido neuronal no se ha iniciado, así que funciona la normal. Reinstala la aplicación.';
 
   @override
   String get voiceSlow =>
-      'El ordenador no da abasto con la supresión de ruido, así que ahora está apagada. Lo demás funciona.';
+      'El ordenador no da abasto ahora, así que funciona la reducción de ruido normal. La neuronal volverá sola.';
 
   @override
   String get voiceSectionVolume => 'Volumen';

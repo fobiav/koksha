@@ -6363,11 +6363,11 @@ class L10nFr extends L10n {
 
   @override
   String get voiceBroken =>
-      'La suppression du bruit n’a pas démarré, le reste fonctionne. Réinstallez l’application.';
+      'La réduction de bruit neuronale n’a pas démarré, la normale est donc utilisée. Réinstallez l’application.';
 
   @override
   String get voiceSlow =>
-      'L’ordinateur ne suit pas la suppression du bruit, elle est donc désactivée. Le reste fonctionne.';
+      'L’ordinateur ne suit pas pour le moment : la réduction de bruit normale est utilisée. La neuronale reviendra d’elle-même.';
 
   @override
   String get voiceSectionVolume => 'Volume';

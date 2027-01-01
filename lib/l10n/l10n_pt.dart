@@ -6332,11 +6332,11 @@ class L10nPt extends L10n {
 
   @override
   String get voiceBroken =>
-      'A supressão de ruído não iniciou; o resto funciona. Reinstale o aplicativo.';
+      'A redução de ruído neural não iniciou, então funciona a normal. Reinstale o aplicativo.';
 
   @override
   String get voiceSlow =>
-      'O computador não acompanha a supressão de ruído, por isso ela está desligada. O resto funciona.';
+      'O computador não dá conta agora, então funciona a redução de ruído normal. A neural volta sozinha.';
 
   @override
   String get voiceSectionVolume => 'Volume';

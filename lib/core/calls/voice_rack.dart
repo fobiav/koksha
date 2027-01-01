@@ -256,7 +256,7 @@ RackValues _formerRack(Map<String, String> raw) => {
     MicModule.compressor,
   ],
   micDeclipSetting: false,
-  micNoiseWaySetting: MicWay.off,
+  micNoiseWaySetting: raw['calls.noise_suppression'] == '1' ? MicWay.former : MicWay.off,
   micClicksWaySetting: raw['calls.mic_clicks'] == '1' ? MicWay.former : MicWay.off,
   micGainWaySetting: raw['calls.mic_auto_gain'] == '0' ? MicWay.off : MicWay.former,
   micVolumeSetting: -24.0,

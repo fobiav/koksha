@@ -286,19 +286,20 @@ final micDeclipSetting = _module('mic_declip', (l) => l.voiceDeclip, (l) => l.vo
 /// Which of the two processings does a thing.
 enum MicWay { off, fresh, former }
 
-ChoiceSetting<MicWay> _way(String key, String Function(L10n l) title, {String Function(L10n l)? only}) => ChoiceSetting(
-  key: 'calls.$key',
-  section: SettingsSection.calls,
-  title: title,
-  defaultValue: MicWay.fresh,
-  options: [
-    SettingOption(MicWay.fresh, only ?? (l) => l.rackWayFresh),
-    if (only == null) SettingOption(MicWay.former, (l) => l.rackWayFormer),
-    SettingOption(MicWay.off, (l) => l.rackModuleIsOff),
-  ],
-);
+ChoiceSetting<MicWay> _way(String key, String Function(L10n l) title, {String Function(L10n l)? fresh}) =>
+    ChoiceSetting(
+      key: 'calls.$key',
+      section: SettingsSection.calls,
+      title: title,
+      defaultValue: MicWay.fresh,
+      options: [
+        SettingOption(MicWay.fresh, fresh ?? (l) => l.rackWayFresh),
+        SettingOption(MicWay.former, (l) => l.rackWayFormer),
+        SettingOption(MicWay.off, (l) => l.rackModuleIsOff),
+      ],
+    );
 
-final micNoiseWaySetting = _way('mic_noise_way', (l) => l.voiceNoise, only: (l) => l.rackNetwork);
+final micNoiseWaySetting = _way('mic_noise_way', (l) => l.voiceNoise, fresh: (l) => l.rackNetwork);
 final micClicksWaySetting = _way('mic_clicks_way', (l) => l.voiceClicks);
 final micGainWaySetting = _way('mic_gain_way', (l) => l.voiceGain);
 

@@ -6154,10 +6154,11 @@ class L10nJa extends L10n {
   String get voiceExtOff => '拡張機能をオンにすると、ここに設定が表示されます。';
 
   @override
-  String get voiceBroken => '雑音の除去を開始できませんでした。ほかは動いています。アプリを再インストールしてください。';
+  String get voiceBroken =>
+      'ニューラルの雑音抑制が起動しなかったため、標準のものが働いています。アプリを再インストールしてください。';
 
   @override
-  String get voiceSlow => 'パソコンの処理が追いつかないため、雑音の除去は今オフです。ほかは動いています。';
+  String get voiceSlow => '今はパソコンの処理が追いつかないため、標準の雑音抑制が働いています。ニューラルは自動で戻ります。';
 
   @override
   String get voiceSectionVolume => '音量';

@@ -11280,13 +11280,13 @@ abstract class L10n {
   /// No description provided for @voiceBroken.
   ///
   /// In en, this message translates to:
-  /// **'Noise removal has not started, the rest works. Reinstall the app.'**
+  /// **'The neural noise suppression has not started, so the usual one works. Reinstall the app.'**
   String get voiceBroken;
 
   /// No description provided for @voiceSlow.
   ///
   /// In en, this message translates to:
-  /// **'The computer cannot keep up with noise removal, so it is off now. The rest works.'**
+  /// **'The computer cannot keep up now, so the usual noise suppression works. The neural one comes back by itself.'**
   String get voiceSlow;
 
   /// No description provided for @voiceSectionVolume.

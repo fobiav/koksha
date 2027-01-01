@@ -6303,11 +6303,11 @@ class L10nTr extends L10n {
 
   @override
   String get voiceBroken =>
-      'Gürültü giderme başlamadı, gerisi çalışıyor. Uygulamayı yeniden yükle.';
+      'Sinir ağı başlamadı, bu yüzden normal gürültü engelleme çalışıyor. Uygulamayı yeniden yükle.';
 
   @override
   String get voiceSlow =>
-      'Bilgisayar gürültü gidermeye yetişemiyor, bu yüzden şimdi kapalı. Gerisi çalışıyor.';
+      'Bilgisayar şu anda yetişemiyor, bu yüzden normal gürültü engelleme çalışıyor. Sinir ağı kendiliğinden geri döner.';
 
   @override
   String get voiceSectionVolume => 'Ses düzeyi';
