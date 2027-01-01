@@ -2054,11 +2054,12 @@ void main() {
     final ctl = c.read(activeCallProvider.notifier);
     await ctl.startScreenShare(const ScreenSource(id: '1', name: 'Screen', window: false));
     expect(engine.shareOptions?.direct, isTrue);
-    engine.direct.add((to: '$bob|B', message: {'t': 'ask', 's': '1'}));
+    engine.direct.add((topic: 'direct', to: '$bob|B', message: {'t': 'ask', 's': '1'}));
     engine.receive('$bob|B', 'direct', seal({'t': 'way', 'on': true}));
     await flush();
     expect(decode(engine.sent.last.$2), {'t': 'ask', 's': '1'});
     expect(engine.directHeard.single.$2, {'t': 'way', 'on': true});
+    expect(engine.directVoicesAllowed, isFalse, reason: 'prepared, not used yet');
     c.read(settingsProvider.notifier).set(directStreamsSetting, false);
     expect(engine.directAllowed, isFalse);
   });

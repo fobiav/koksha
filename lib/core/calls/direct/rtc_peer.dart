@@ -12,10 +12,22 @@ import 'direct_streams.dart';
 import 'sdp.dart';
 
 /// Of the sound of a stream.
-const _soundBitrate = 128000;
+const _streamBitrate = 128000;
+
+/// Of a voice: as much as it needs to be clear, also in stereo.
+const _voiceBitrate = 64000;
 
 class RtcPeer implements DirectPeer {
-  RtcPeer({required this.stun, required this.onCandidate, required this.onLink, required this.onData});
+  RtcPeer({
+    required this.stun,
+    required this.onCandidate,
+    required this.onLink,
+    required this.onData,
+    this.voice = false,
+  });
+
+  /// Carries the voice of a person and nothing else.
+  final bool voice;
 
   final List<String> stun;
   final void Function(Map<String, Object?> candidate) onCandidate;
@@ -138,6 +150,8 @@ class RtcPeer implements DirectPeer {
 
   // --- the sharer ---
 
+  int get _bitrate => voice ? _voiceBitrate : _streamBitrate;
+
   rtc.RTCRtpTransceiver? _video;
   rtc.RTCRtpTransceiver? _sound;
   rtc.MediaStream? _label;
@@ -147,38 +161,40 @@ class RtcPeer implements DirectPeer {
   @override
   Future<String> offer(DirectMedia media) async {
     final pc = await _connection();
-    if (_video == null) {
-      await _openChannels(pc);
+    if (_sound == null) {
+      if (!voice) await _openChannels(pc);
       final label = _label = await rtc.createLocalMediaStream('koksha-direct');
-      _video = await pc.addTransceiver(
-        kind: rtc.RTCRtpMediaType.RTCRtpMediaTypeVideo,
-        init: rtc.RTCRtpTransceiverInit(
-          direction: rtc.TransceiverDirection.SendOnly,
-          streams: [label],
-          sendEncodings: [
-            rtc.RTCRtpEncoding(
-              active: _shown,
-              maxBitrate: media.bitrate,
-              maxFramerate: media.fps,
-              scaleResolutionDownBy: media.scale,
-              scalabilityMode: media.options.codec == ScreenCodec.vp9 ? 'L1T3' : null,
-              priority: rtc.RTCPriorityType.high,
-              networkPriority: rtc.RTCPriorityType.high,
-            ),
-          ],
-        ),
-      );
+      if (!voice) {
+        _video = await pc.addTransceiver(
+          kind: rtc.RTCRtpMediaType.RTCRtpMediaTypeVideo,
+          init: rtc.RTCRtpTransceiverInit(
+            direction: rtc.TransceiverDirection.SendOnly,
+            streams: [label],
+            sendEncodings: [
+              rtc.RTCRtpEncoding(
+                active: _shown,
+                maxBitrate: media.bitrate,
+                maxFramerate: media.fps,
+                scaleResolutionDownBy: media.scale,
+                scalabilityMode: media.options.codec == ScreenCodec.vp9 ? 'L1T3' : null,
+                priority: rtc.RTCPriorityType.high,
+                networkPriority: rtc.RTCPriorityType.high,
+              ),
+            ],
+          ),
+        );
+      }
       _sound = await pc.addTransceiver(
         kind: rtc.RTCRtpMediaType.RTCRtpMediaTypeAudio,
         init: rtc.RTCRtpTransceiverInit(
           direction: rtc.TransceiverDirection.SendOnly,
           streams: [label],
-          sendEncodings: [rtc.RTCRtpEncoding(maxBitrate: _soundBitrate, priority: rtc.RTCPriorityType.high)],
+          sendEncodings: [rtc.RTCRtpEncoding(maxBitrate: _bitrate, priority: rtc.RTCPriorityType.high)],
         ),
       );
     }
     await _apply(media);
-    await _prefer(_video!, media.options.codec);
+    if (_video case final video?) await _prefer(video, media.options.codec);
     final offer = await pc.createOffer({});
     await pc.setLocalDescription(offer);
     return offer.sdp!;
@@ -208,7 +224,7 @@ class RtcPeer implements DirectPeer {
 
   @override
   Future<void> change(DirectMedia media) async {
-    if (_video != null) await _apply(media);
+    if (_sound != null) await _apply(media);
   }
 
   Future<void> _apply(DirectMedia media) async {
@@ -268,7 +284,12 @@ class RtcPeer implements DirectPeer {
     if (e.track.kind == 'video') {
       video ??= lk.RemoteVideoTrack(lk.TrackSource.screenShareVideo, stream, e.track, receiver: e.receiver);
     } else {
-      sound ??= lk.RemoteAudioTrack(lk.TrackSource.screenShareAudio, stream, e.track, receiver: e.receiver);
+      sound ??= lk.RemoteAudioTrack(
+        voice ? lk.TrackSource.microphone : lk.TrackSource.screenShareAudio,
+        stream,
+        e.track,
+        receiver: e.receiver,
+      );
     }
   }
 
@@ -277,7 +298,7 @@ class RtcPeer implements DirectPeer {
     final pc = await _connection();
     await _remote(pc, offer, 'offer');
     final answer = await pc.createAnswer({});
-    final sdp = withStereo(answer.sdp!, _soundBitrate);
+    final sdp = withStereo(answer.sdp!, _bitrate);
     await pc.setLocalDescription(rtc.RTCSessionDescription(sdp, 'answer'));
     return sdp;
   }

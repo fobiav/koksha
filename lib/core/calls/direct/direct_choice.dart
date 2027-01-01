@@ -6,6 +6,13 @@ import '../../messaging/messaging.dart';
 import '../../settings/setting.dart';
 import '../../settings/settings_registry.dart';
 
+/// Voices of direct chats go past the call server too (spec 07 §7.8). Prepared and switched off: a
+/// build for a trial turns it on with `--dart-define=KOKSHA_DIRECT_VOICES=true`.
+const directVoices = bool.fromEnvironment('KOKSHA_DIRECT_VOICES');
+
+/// Whether voices of this room may go directly.
+bool directVoicesOf(RoomItem? room, {bool enabled = directVoices}) => enabled && room?.kind == RoomKind.dm;
+
 /// Groups of so many people are small.
 const directSmallGroup = 5;
 
