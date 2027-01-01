@@ -1,6 +1,7 @@
-//! Looks for the method table of the OpenH264 encoder in the loaded library: nothing of it is given
-//! out by name. The methods write their own names to the journal, so there are strings to start from:
-//! string, the function that takes its address, the table where this function stands.
+//! Looks for the tables of the encoders in the loaded library: nothing of it is given out by name.
+//! The methods of OpenH264 write their own names to the journal, so there are strings to start from:
+//! string, the function that takes its address, the table where this function stands. The table of
+//! libaom begins with the name of the encoder.
 
 use std::ops::Range;
 
@@ -139,6 +140,109 @@ pub fn find_table(image: &[u8], base: usize) -> Option<usize> {
     None
 }
 
+/// The library `image`, which lies at the address `base`.
+pub struct Library<'a> {
+    pub image: &'a [u8],
+    pub base: usize,
+}
+
+impl Library<'_> {
+    pub fn u32(&self, at: usize) -> Option<usize> {
+        u32_at(self.image, at)
+    }
+
+    /// Where the pointer at this place leads, as a place in the image.
+    pub fn follow(&self, at: usize) -> Option<usize> {
+        let b = self.image.get(at..at.checked_add(8)?)?;
+        (u64::from_le_bytes(b.try_into().ok()?) as usize).checked_sub(self.base)
+    }
+
+    /// Places in read-only data that point at the string that begins with `text` (`whole`: to its
+    /// end).
+    pub fn pointers(&self, text: &[u8]) -> Vec<usize> {
+        let Some(data) = section(self.image, b".rdata") else {
+            return Vec::new();
+        };
+        let Some(string) = find(self.image, &data, text) else {
+            return Vec::new();
+        };
+        let address = (self.base + string).to_le_bytes();
+        let mut from = data;
+        let mut found = Vec::new();
+        while let Some(at) = find(self.image, &from, &address) {
+            if at % 8 == 0 {
+                found.push(at);
+            }
+            from.start = at + 1;
+        }
+        found
+    }
+
+    pub fn text_at(&self, at: usize, text: &[u8]) -> bool {
+        self.follow(at)
+            .and_then(|s| self.image.get(s..s + text.len()))
+            == Some(text)
+    }
+
+    pub fn code_at(&self, at: usize) -> bool {
+        section(self.image, b".text")
+            .is_some_and(|text| self.follow(at).is_some_and(|f| text.contains(&f)))
+    }
+}
+
+/// `aom_codec_iface` of libaom: functions by their place, in bytes.
+pub const AOM_INIT: usize = 0x10;
+pub const AOM_DESTROY: usize = 0x18;
+pub const AOM_ENCODE: usize = 0x60;
+pub const AOM_GET_FRAME: usize = 0x68;
+pub const AOM_SET_CONFIG: usize = 0x70;
+
+/// Places in the image.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Aom {
+    /// The table of the encoder.
+    pub functions: usize,
+    /// The function that tells the quantizer of the last frame.
+    pub quantizer: usize,
+}
+
+/// The encoder of AV1. The structures of another version could differ, so it is left alone.
+pub fn find_aom(image: &[u8], base: usize) -> Option<Aom> {
+    /// `AOM_CODEC_INTERNAL_ABI_VERSION`.
+    const ABI: usize = 7;
+    /// The list of other functions: pairs of a number and a function, the last one is empty.
+    const LIST: usize = 0x20;
+    /// `AOME_GET_LAST_QUANTIZER`.
+    const QUANTIZER: usize = 19;
+    let library = Library { image, base };
+    library
+        .pointers(b"AOMedia Project AV1 Encoder 3.14.")
+        .into_iter()
+        .filter(|&at| {
+            library.u32(at + 8) == Some(ABI)
+                && [
+                    AOM_INIT,
+                    AOM_DESTROY,
+                    AOM_ENCODE,
+                    AOM_GET_FRAME,
+                    AOM_SET_CONFIG,
+                ]
+                .iter()
+                .all(|slot| library.code_at(at + slot))
+        })
+        .find_map(|functions| {
+            let list = library.follow(functions + LIST)?;
+            let quantizer = (0..)
+                .map(|i| list + 16 * i)
+                .take_while(|&at| library.code_at(at + 8))
+                .find(|&at| library.u32(at) == Some(QUANTIZER))?;
+            Some(Aom {
+                functions,
+                quantizer: quantizer + 8,
+            })
+        })
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -203,6 +307,50 @@ pub(crate) mod tests {
         assert_eq!(find_table(&[], BASE), None);
     }
 
+    fn aom() -> Vec<u8> {
+        let mut image = sections(&[(".text", TEXT), (".rdata", RDATA)]);
+        let to = |place: usize| (BASE + place).to_le_bytes();
+        put(&mut image, RDATA, b"AOMedia Project AV1 Encoder 3.14.1\0");
+        let table = RDATA + 0x100;
+        put(&mut image, table, &to(RDATA));
+        put(&mut image, table + 8, &7u32.to_le_bytes());
+        for slot in [
+            AOM_INIT,
+            AOM_DESTROY,
+            AOM_ENCODE,
+            AOM_GET_FRAME,
+            AOM_SET_CONFIG,
+        ] {
+            put(&mut image, table + slot, &to(TEXT + slot));
+        }
+        put(&mut image, table + 0x20, &to(RDATA + 0x200));
+        for (i, number) in [232u32, 7, 19].into_iter().enumerate() {
+            put(&mut image, RDATA + 0x200 + 16 * i, &number.to_le_bytes());
+            put(&mut image, RDATA + 0x208 + 16 * i, &to(TEXT + 0x200 + i));
+        }
+        image
+    }
+
+    #[test]
+    fn the_encoder_of_av1_is_found_by_its_name() {
+        let expected = Aom {
+            functions: RDATA + 0x100,
+            quantizer: RDATA + 0x228,
+        };
+        assert_eq!(find_aom(&aom(), BASE), Some(expected));
+    }
+
+    #[test]
+    fn another_encoder_of_av1_is_left_alone() {
+        let mut other = aom();
+        put(&mut other, RDATA + 0x108, &8u32.to_le_bytes());
+        assert_eq!(find_aom(&other, BASE), None);
+        let mut short = aom();
+        put(&mut short, RDATA + 0x228, &0u64.to_le_bytes());
+        assert_eq!(find_aom(&short, BASE), None);
+        assert_eq!(find_aom(&[], BASE), None);
+    }
+
     /// The library from `KOKSHA_WEBRTC_DLL`, with pointers for the address `base`.
     pub fn real_library(base: usize) -> Vec<u8> {
         let path = std::env::var_os("KOKSHA_WEBRTC_DLL").expect("KOKSHA_WEBRTC_DLL");
@@ -226,11 +374,11 @@ pub(crate) mod tests {
     /// after every update of `flutter_webrtc`.
     #[test]
     #[ignore = "needs the library of the plugin for Windows"]
-    fn the_table_is_found_in_the_real_library() {
+    fn the_tables_are_found_in_the_real_library() {
         let image = real_library(BASE);
         let started = std::time::Instant::now();
-        let table = find_table(&image, BASE);
-        println!("{table:x?} in {:?}", started.elapsed());
-        assert!(table.is_some());
+        let (table, aom) = (find_table(&image, BASE), find_aom(&image, BASE));
+        println!("{table:x?}, {aom:x?} in {:?}", started.elapsed());
+        assert!(table.is_some() && aom.is_some());
     }
 }

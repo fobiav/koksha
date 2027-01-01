@@ -455,7 +455,7 @@ Future<void> _participant(String user, int port) async {
       'lag': '${lag ?? ''}',
       'allLag': lag != null && lag!.whole && lag!.steps.length == LagStep.values.length,
       'line': remote.lineTrip('a@x|D') != null,
-      'card': stats?.videoIn == null ? videoEncoderState() : videoDecoderState(),
+      'card': stats?.videoIn == null ? videoEncoderState(codec: stats?.videoOut?.codec ?? '') : videoDecoderState(),
     });
   });
   await for (final m in socket.told) {

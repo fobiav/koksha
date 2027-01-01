@@ -132,13 +132,16 @@ enum ScreenCodec {
   /// H.264 on the video card when it has an encoder, otherwise the best of the rest.
   auto(''),
   vp9('VP9'),
-  av1('AV1'),
+  av1('AV1', sealed: false),
   h264('H.264'),
   vp8('VP8');
 
-  const ScreenCodec(this.label);
+  const ScreenCodec(this.label, {this.sealed = true});
 
   final String label;
+
+  /// LiveKit can encrypt its frames. The others never go through the call server: it would see them.
+  final bool sealed;
 }
 
 class ScreenShareOptions {
@@ -146,14 +149,18 @@ class ScreenShareOptions {
     this.mode = ScreenMode.both,
     this.quality = ScreenQuality.smooth,
     this.codec = ScreenCodec.auto,
+    ScreenCodec? serverCodec,
     this.direct = false,
-  });
+  }) : serverCodec = serverCodec ?? codec;
 
   final ScreenMode mode;
   final ScreenQuality quality;
 
   /// The engine gets a real one, never [ScreenCodec.auto].
   final ScreenCodec codec;
+
+  /// What the call server gets, always a [ScreenCodec.sealed] one.
+  final ScreenCodec serverCodec;
 
   /// To every viewer straight, past the call server, where a connection is possible.
   final bool direct;

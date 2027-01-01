@@ -3293,7 +3293,8 @@ class L10nJa extends L10n {
   String get screenCodecVp9Note => '同じ通信量で鮮明ですが、CPUに負担がかかります。';
 
   @override
-  String get screenCodecAv1Note => 'さらに鮮明ですが、CPUの負担も大きくなります。';
+  String get screenCodecAv1Note =>
+      'さらに鮮明ですが、直接接続の相手だけに届き、ほかの人にはH.264またはVP9で届きます。グラフィックボードがAV1に対応していないと、CPUに大きな負担がかかります。';
 
   @override
   String get screenCodecH264Note => '対応していればグラフィックボードで処理。映像は少しやわらかめ。';

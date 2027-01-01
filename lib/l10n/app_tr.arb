@@ -997,7 +997,7 @@
   "screenCodecAuto": "Otomatik",
   "screenCodecAutoNote": "Yapabiliyorsa ekran kartı kodlar, yoksa VP9.",
   "screenCodecVp9Note": "Aynı veri hızında net, ama işlemciyi yorar.",
-  "screenCodecAv1Note": "Daha da net, ama işlemciyi daha çok yorar.",
+  "screenCodecAv1Note": "Daha da net, ama yalnızca doğrudan bağlantıda; diğerleri H.264 veya VP9 alır. Ekran kartı AV1 kodlamıyorsa işlemciyi çok yorar.",
   "screenCodecH264Note": "Yapabiliyorsa ekran kartı kodlar. Görüntü biraz daha yumuşak.",
   "screenCodecVp8Note": "En uyumlusu, ama en az net olanı.",
   "screenVideoPause": "Görüntüyü kapat",

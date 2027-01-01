@@ -1259,16 +1259,18 @@ class LiveKitEngine implements CallEngine {
   ) async {
     final q = options.quality;
     _markScreen(video.mediaStreamTrack);
-    final svc = options.codec == ScreenCodec.vp9 || options.codec == ScreenCodec.av1;
+    final codec = options.serverCodec;
+    // LiveKit would send such a stream open without a word.
+    if (!codec.sealed) throw StateError('${codec.name} cannot be encrypted');
     await _publish(
       me.publishVideoTrack(
         video,
         publishOptions: lk.VideoPublishOptions(
           name: 'screen',
-          videoCodec: options.codec.name,
+          videoCodec: codec.name,
           // No resolution layers: viewers always get full quality.
           simulcast: false,
-          scalabilityMode: svc ? 'L1T3' : null,
+          scalabilityMode: codec == ScreenCodec.vp9 ? 'L1T3' : null,
           backupVideoCodec: const lk.BackupVideoCodec(enabled: false),
           screenShareEncoding: lk.VideoEncoding(
             maxFramerate: q.fps,

@@ -2,7 +2,7 @@
 //! table is checked against what this version of the library has at the same places: another version
 //! is left alone.
 
-use crate::encoder::table::{find, section, u32_at};
+use crate::encoder::table::{Library, find, section};
 
 /// `FFCodec` of FFmpeg: functions by their place, in bytes.
 pub const H264_DECODE: usize = 0x88;
@@ -22,55 +22,7 @@ pub struct Tables {
     pub vp9: usize,
 }
 
-/// The library `image`, which lies at the address `base`.
-struct Library<'a> {
-    image: &'a [u8],
-    base: usize,
-}
-
 impl Library<'_> {
-    fn u32(&self, at: usize) -> Option<usize> {
-        u32_at(self.image, at)
-    }
-
-    /// Where the pointer at this place leads, as a place in the image.
-    fn follow(&self, at: usize) -> Option<usize> {
-        let b = self.image.get(at..at.checked_add(8)?)?;
-        (u64::from_le_bytes(b.try_into().ok()?) as usize).checked_sub(self.base)
-    }
-
-    /// Places in read-only data that point at the string that begins with `text` (`whole`: to its
-    /// end).
-    fn pointers(&self, text: &[u8]) -> Vec<usize> {
-        let Some(data) = section(self.image, b".rdata") else {
-            return Vec::new();
-        };
-        let Some(string) = find(self.image, &data, text) else {
-            return Vec::new();
-        };
-        let address = (self.base + string).to_le_bytes();
-        let mut from = data;
-        let mut found = Vec::new();
-        while let Some(at) = find(self.image, &from, &address) {
-            if at % 8 == 0 {
-                found.push(at);
-            }
-            from.start = at + 1;
-        }
-        found
-    }
-
-    fn text_at(&self, at: usize, text: &[u8]) -> bool {
-        self.follow(at)
-            .and_then(|s| self.image.get(s..s + text.len()))
-            == Some(text)
-    }
-
-    fn code_at(&self, at: usize) -> bool {
-        section(self.image, b".text")
-            .is_some_and(|text| self.follow(at).is_some_and(|f| text.contains(&f)))
-    }
-
     fn h264(&self) -> Option<usize> {
         /// `AV_CODEC_ID_H264`.
         const ID: usize = 27;
