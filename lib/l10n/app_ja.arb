@@ -493,6 +493,7 @@
   "hostDirectOff": "直接アクセスなし：ルーターが 443 番ポートを開いていないため、すべて中継を通ります。",
   "errorNotRelay": "このサーバーは中継として動いていません",
   "presenceOnline": "オンライン",
+  "presenceOnlinePhone": "スマホからオンライン",
   "presenceIdle": "離席中",
   "presenceBusy": "取り込み中",
   "presenceDnd": "通知オフ",

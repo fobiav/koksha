@@ -1667,6 +1667,9 @@ class L10nFr extends L10n {
   String get presenceOnline => 'en ligne';
 
   @override
+  String get presenceOnlinePhone => 'en ligne sur mobile';
+
+  @override
   String get presenceIdle => 'en veille';
 
   @override

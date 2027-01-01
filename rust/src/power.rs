@@ -29,6 +29,14 @@ pub fn keep_screen_on(on: bool) -> bool {
     }
 }
 
+/// How long nobody has touched the mouse or the keyboard, in any program, ms. `None`: unknown here.
+pub fn untouched_ms() -> Option<u32> {
+    #[cfg(windows)]
+    return imp::untouched_ms();
+    #[cfg(not(windows))]
+    None
+}
+
 #[cfg(windows)]
 mod imp {
     use std::sync::{Mutex, PoisonError};
@@ -37,6 +45,7 @@ mod imp {
         POWER_REQUEST_TYPE, PowerClearRequest, PowerCreateRequest, PowerRequestDisplayRequired,
         PowerRequestSystemRequired, PowerSetRequest,
     };
+    use windows::Win32::System::SystemInformation::GetTickCount;
     use windows::Win32::System::SystemServices::POWER_REQUEST_CONTEXT_VERSION;
     use windows::Win32::System::Threading::{
         GetCurrentProcess, POWER_REQUEST_CONTEXT_SIMPLE_STRING,
@@ -44,6 +53,7 @@ mod imp {
         PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION, PROCESS_POWER_THROTTLING_STATE,
         ProcessPowerThrottling, REASON_CONTEXT, REASON_CONTEXT_0, SetProcessInformation,
     };
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
     use windows::core::PWSTR;
 
     const WANTED: [POWER_REQUEST_TYPE; 2] =
@@ -80,6 +90,19 @@ mod imp {
                 PowerClearRequest(handle, *kind).is_ok()
             }
         })
+    }
+
+    pub fn untouched_ms() -> Option<u32> {
+        let mut last = LASTINPUTINFO {
+            cbSize: size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        // SAFETY: only asks the system.
+        unsafe {
+            GetLastInputInfo(&raw mut last)
+                .as_bool()
+                .then(|| GetTickCount().wrapping_sub(last.dwTime))
+        }
     }
 
     pub fn set(on: bool) -> bool {

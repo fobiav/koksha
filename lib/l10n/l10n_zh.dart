@@ -1591,6 +1591,9 @@ class L10nZh extends L10n {
   String get presenceOnline => '在线';
 
   @override
+  String get presenceOnlinePhone => '手机在线';
+
+  @override
   String get presenceIdle => '离开';
 
   @override

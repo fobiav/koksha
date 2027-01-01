@@ -493,6 +493,7 @@
   "hostDirectOff": "无法直接访问：路由器没有开放 443 端口，全部经由中继。",
   "errorNotRelay": "此服务器不提供中继",
   "presenceOnline": "在线",
+  "presenceOnlinePhone": "手机在线",
   "presenceIdle": "离开",
   "presenceBusy": "忙碌",
   "presenceDnd": "请勿打扰",

@@ -13,8 +13,6 @@ use windows::Win32::Media::Audio::{
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
 };
-use windows::Win32::System::SystemInformation::GetTickCount;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 use windows::core::Result;
 
@@ -124,17 +122,11 @@ fn run(stop: &AtomicBool) -> Result<()> {
 
 /// The sound settings window is open and the person has just touched the mouse or keys.
 fn adjusted_by_person() -> bool {
+    if crate::power::untouched_ms().is_none_or(|ms| ms > 2_000) {
+        return false;
+    }
     // SAFETY: only asks the system.
     unsafe {
-        let mut last = LASTINPUTINFO {
-            cbSize: size_of::<LASTINPUTINFO>() as u32,
-            dwTime: 0,
-        };
-        if !GetLastInputInfo(&mut last).as_bool()
-            || GetTickCount().wrapping_sub(last.dwTime) > 2_000
-        {
-            return false;
-        }
         let (_, exe) = crate::programs::of_window(GetForegroundWindow());
         SETTINGS_APPS.contains(&exe.as_str())
     }

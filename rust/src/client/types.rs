@@ -673,6 +673,8 @@ pub struct PresenceInfo {
     pub status: Option<UserStatus>,
     /// Only when offline and the time is not hidden, ms.
     pub last_seen: Option<i64>,
+    /// Online only from a phone.
+    pub phone: bool,
 }
 
 /// To whom to show "online" and the last visit.

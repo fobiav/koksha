@@ -858,16 +858,24 @@ class PresenceInfo {
   /// Only when offline and the time is not hidden, ms.
   final PlatformInt64? lastSeen;
 
+  /// Online only from a phone.
+  final bool phone;
+
   const PresenceInfo({
     required this.user,
     required this.activity,
     this.status,
     this.lastSeen,
+    required this.phone,
   });
 
   @override
   int get hashCode =>
-      user.hashCode ^ activity.hashCode ^ status.hashCode ^ lastSeen.hashCode;
+      user.hashCode ^
+      activity.hashCode ^
+      status.hashCode ^
+      lastSeen.hashCode ^
+      phone.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -877,7 +885,8 @@ class PresenceInfo {
           user == other.user &&
           activity == other.activity &&
           status == other.status &&
-          lastSeen == other.lastSeen;
+          lastSeen == other.lastSeen &&
+          phone == other.phone;
 }
 
 /// Own visibility settings (open fields of `prefs`).

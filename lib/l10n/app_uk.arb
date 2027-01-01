@@ -493,6 +493,7 @@
   "hostDirectOff": "Прямого доступу немає: роутер не відкрив порт 443, усе йде через релей.",
   "errorNotRelay": "Цей сервер не працює як релей",
   "presenceOnline": "у мережі",
+  "presenceOnlinePhone": "у мережі з телефона",
   "presenceIdle": "спить",
   "presenceBusy": "зайнято",
   "presenceDnd": "не турбувати",

@@ -201,6 +201,7 @@ impl Client {
             token: self.inner.api.token().to_owned(),
             since,
             away: self.away(),
+            phone: cfg!(target_os = "android"),
         };
         sink.send(Message::text(json(&auth))).await.map_err(net)?;
 

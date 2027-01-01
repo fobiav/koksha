@@ -493,6 +493,7 @@
   "hostDirectOff": "Kein direkter Zugang: Der Router hat Port 443 nicht geöffnet, alles läuft über das Relay.",
   "errorNotRelay": "Dieser Server arbeitet nicht als Relay",
   "presenceOnline": "online",
+  "presenceOnlinePhone": "online am Handy",
   "presenceIdle": "schläft",
   "presenceBusy": "beschäftigt",
   "presenceDnd": "nicht stören",

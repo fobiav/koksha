@@ -23,6 +23,10 @@ bool setInCall({required bool enabled}) =>
 bool keepScreenOn({required bool enabled}) =>
     RustLib.instance.api.crateApiAppKeepScreenOn(enabled: enabled);
 
+/// How long nobody has touched the mouse or the keyboard, in any program, ms. `None`: unknown here
+/// (not Windows).
+int? untouchedMs() => RustLib.instance.api.crateApiAppUntouchedMs();
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 bool setCaptureProtection({required bool on_}) =>

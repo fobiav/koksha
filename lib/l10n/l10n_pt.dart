@@ -1658,6 +1658,9 @@ class L10nPt extends L10n {
   String get presenceOnline => 'online';
 
   @override
+  String get presenceOnlinePhone => 'online no telemóvel';
+
+  @override
   String get presenceIdle => 'dormindo';
 
   @override

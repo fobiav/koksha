@@ -47,6 +47,13 @@ pub fn keep_screen_on(enabled: bool) -> bool {
     crate::power::keep_screen_on(enabled)
 }
 
+/// How long nobody has touched the mouse or the keyboard, in any program, ms. `None`: unknown here
+/// (not Windows).
+#[frb(sync)]
+pub fn untouched_ms() -> Option<u32> {
+    crate::power::untouched_ms()
+}
+
 /// Protect the app windows from screenshots and screen recording (while a secret chat is open).
 /// `false` if the system cannot do it (not Windows).
 #[frb(sync)]
