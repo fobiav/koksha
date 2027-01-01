@@ -5444,6 +5444,61 @@ class L10nTr extends L10n {
   String get callChannel => 'Süren arama';
 
   @override
+  String get voiceRecord => 'Sesli mesaj kaydet';
+
+  @override
+  String get voiceNoMicrophone =>
+      'Mikrofon çalışmıyor. Bağlı olduğunu ve uygulamaların kullanmasına izin verildiğini kontrol edin.';
+
+  @override
+  String get voiceTextShow => 'Metne çevir';
+
+  @override
+  String get voiceTextHide => 'Gizle';
+
+  @override
+  String get voiceTextReading => 'Metne çevriliyor…';
+
+  @override
+  String get voiceTextNone => 'Konuşma algılanmadı';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'Konuşma tanıma indiriliyor, $done / $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'Konuşma tanıma indirilemedi. İnterneti kontrol edip yeniden deneyin.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Sesli mesajlar';
+
+  @override
+  String get settingShowVoiceText => 'Metni hemen göster';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'Bir sohbeti açtığınızda sesli mesajlar metne çevrilir.';
+
+  @override
+  String get speechTitle => 'Konuşma tanıma';
+
+  @override
+  String speechHere(String size) {
+    return 'İndirildi, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'İndirilmedi. İlk metinle birlikte kendisi iner, $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'Metin cihazınızda oluşturulur: kayıt hiçbir yere gönderilmez ve karşıdaki kişi bunu görmez. Diller: Rusça, Ukraynaca ve İngilizce.';
+
+  @override
   String get voiceMessage => 'Sesli mesaj';
 
   @override

@@ -23,6 +23,7 @@ import 'profile_panel.dart';
 import 'settings_list.dart';
 import 'stickers_panel.dart';
 import 'storage_panel.dart';
+import 'voice_messages_panel.dart';
 import 'voice_page.dart';
 
 /// The settings window: sections on the left, a page on the right. Pages with
@@ -68,7 +69,13 @@ class SettingsScreen extends ConsumerWidget {
     /// The section and what is below its settings.
     Widget part(SettingsSection s) => switch (s) {
       SettingsSection.appearance => const AppearancePanel(),
-      SettingsSection.desktop => const _Below(SettingsSection.desktop, UpdatePanel()),
+      SettingsSection.desktop => const _Below(
+        SettingsSection.desktop,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [VoiceMessagesPanel(), AppGap.l(), UpdatePanel()],
+        ),
+      ),
       SettingsSection.storage => const _Below(SettingsSection.storage, StoragePanel()),
       SettingsSection.connection => const ConnectionPanel(),
       _ => SettingsList(s),
@@ -104,7 +111,10 @@ class SettingsScreen extends ConsumerWidget {
       initial: switch (initial) {
         null => null,
         SettingsSection.appearance || SettingsSection.sounds => 'personal',
-        SettingsSection.desktop || SettingsSection.storage || SettingsSection.connection => 'app',
+        SettingsSection.desktop ||
+        SettingsSection.voiceMessages ||
+        SettingsSection.storage ||
+        SettingsSection.connection => 'app',
         SettingsSection.camera || SettingsSection.stream => 'video',
         final s => s.name,
       },

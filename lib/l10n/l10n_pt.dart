@@ -5467,6 +5467,61 @@ class L10nPt extends L10n {
   String get callChannel => 'Chamada em andamento';
 
   @override
+  String get voiceRecord => 'Gravar mensagem de voz';
+
+  @override
+  String get voiceNoMicrophone =>
+      'O microfone não funciona. Verifique se está ligado e se as aplicações podem usá-lo.';
+
+  @override
+  String get voiceTextShow => 'Em texto';
+
+  @override
+  String get voiceTextHide => 'Ocultar';
+
+  @override
+  String get voiceTextReading => 'A converter em texto…';
+
+  @override
+  String get voiceTextNone => 'Nenhuma fala reconhecida';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'A transferir o reconhecimento de voz, $done de $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'Não foi possível transferir o reconhecimento de voz. Verifique a Internet e tente de novo.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Mensagens de voz';
+
+  @override
+  String get settingShowVoiceText => 'Mostrar logo o texto';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'As mensagens de voz passam a texto quando abre uma conversa.';
+
+  @override
+  String get speechTitle => 'Reconhecimento de voz';
+
+  @override
+  String speechHere(String size) {
+    return 'Transferido, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'Ainda não transferido. Chega com o primeiro texto, $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'O texto é criado no seu dispositivo: a gravação não é enviada para lado nenhum e a outra pessoa não vê. Idiomas: russo, ucraniano e inglês.';
+
+  @override
   String get voiceMessage => 'Mensagem de voz';
 
   @override

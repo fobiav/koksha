@@ -16,6 +16,7 @@
 //! - [`mic`]: threshold, gain and microphone test;
 //! - [`overlay`]: participants' drawings over the shared screen;
 //! - [`p2p`]: direct file transfer between devices (WebRTC);
+//! - [`speech`]: the wave and the text of voice messages;
 //! - [`spell`]: spelling with the system dictionary;
 //! - [`web`]: a web page inside a window (YouTube clips);
 //! - [`update`]: a newer version of the app is found, downloaded and installed;
@@ -61,6 +62,7 @@ mod pulse;
 pub mod record;
 mod screen;
 mod sound;
+pub mod speech;
 pub mod spell;
 #[cfg(windows)]
 mod stereo;

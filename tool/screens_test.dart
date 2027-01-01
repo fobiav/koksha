@@ -23,7 +23,9 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_store.dart';
+import 'package:koksha/core/storage/file_cache.dart';
 import 'package:koksha/core/update/update.dart';
+import 'package:koksha/core/voice_recorder.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/features/security/state/security_state.dart';
@@ -40,6 +42,7 @@ import '../test/support/fake_client.dart';
 import '../test/support/fake_engine.dart';
 import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
+import '../test/support/fake_voice.dart';
 import '../test/support/icon_audit.dart';
 
 final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens');
@@ -168,6 +171,7 @@ TimelineItem _msg(
   ReplyPreview? reply,
   List<ReactionGroup> reactions = const [],
   List<MarkupSpan>? spans,
+  String? voice,
 }) => TimelineItem(
   spoiler: false,
   id: id,
@@ -180,7 +184,17 @@ TimelineItem _msg(
   text: text,
   spans: spans ?? [plainSpan(text)],
   reply: reply,
-  attachments: const [],
+  attachments: [
+    if (voice != null)
+      Attachment(
+        uri: voice,
+        name: 'voice_$voice.m4a',
+        mime: 'audio/mp4',
+        size: BigInt.from(80000),
+        key: '',
+        sha256: voice,
+      ),
+  ],
   edited: false,
   reactions: reactions,
   state: SendState.sent,
@@ -188,6 +202,11 @@ TimelineItem _msg(
   silent: false,
   youtube: const [],
 );
+
+class _Recorder extends FakeVoiceRecorder {
+  @override
+  Stream<double> levels() => Stream.fromIterable([for (var i = 0; i < 300; i++) (sin(i / 3) * sin(i / 11)).abs()]);
+}
 
 FakeClient _client() {
   final channels = [
@@ -259,6 +278,7 @@ FakeClient _client() {
       SpaceItem(space: _room('!srv2', RoomKind.space, 'Game club', members: 5), channels: const [], unread: 0),
     ]
     ..timelines = {
+      '!k': [_msg('1', 'Kate', '', voice: 'a'), _msg('2', 'Sergey', '', mine: true, voice: 'b')],
       '!a': [
         _msg('1', 'Anna', 'Hi! Have you seen the new build?'),
         _msg('2', 'Sergey', 'Yes, just installed it', mine: true),
@@ -485,6 +505,9 @@ void main() {
             ),
       overrides: [
         updaterProvider.overrideWithValue(const _Updater()),
+        voiceRecorderProvider.overrideWithValue(_Recorder()),
+        dataDirProvider.overrideWith((_) async => ''),
+        attachmentFileProvider.overrideWithValue((a) async => File(a.name)),
         accountBackupProvider.overrideWithValue(null),
         extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
@@ -519,6 +542,13 @@ void main() {
 
     await tap(find.text('Anna'));
     await shoot(tester, 'chat');
+    // Voice messages: with a text and without, and one being recorded.
+    await tap(find.text('Kate'));
+    await tap(find.text(_t('To text')).first);
+    await tap(find.byTooltip(_t('Record a voice message')));
+    await shoot(tester, 'voicemsg');
+    await tap(find.byTooltip(_t('Cancel')));
+    await tap(find.text('Anna'));
     await tap(find.byTooltip(_t('More')));
     await tap(find.text(_t('Profile')));
     await shoot(tester, 'person');
@@ -707,6 +737,8 @@ void main() {
     await shoot(tester, 'extension');
     await tap(find.text(_t('Profile')).first);
     await shoot(tester, 'settings');
+    await tap(find.text(_t('App')).first);
+    await shoot(tester, 'settingsapp');
     await tap(find.byTooltip(_t('Close')));
     await tap(find.byTooltip(_t('Menu')));
     await tap(find.text(_t('Contacts')));

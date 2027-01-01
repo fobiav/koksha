@@ -5449,6 +5449,61 @@ class L10nEn extends L10n {
   String get callChannel => 'Current call';
 
   @override
+  String get voiceRecord => 'Record a voice message';
+
+  @override
+  String get voiceNoMicrophone =>
+      'The microphone does not work. Check that it is connected and that apps may use it.';
+
+  @override
+  String get voiceTextShow => 'To text';
+
+  @override
+  String get voiceTextHide => 'Hide';
+
+  @override
+  String get voiceTextReading => 'Listening to the message…';
+
+  @override
+  String get voiceTextNone => 'No speech was heard';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'Downloading speech recognition, $done of $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'Speech recognition was not downloaded. Check the internet and try again.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Voice messages';
+
+  @override
+  String get settingShowVoiceText => 'Show the text at once';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'Voice messages become text when you open a chat.';
+
+  @override
+  String get speechTitle => 'Speech recognition';
+
+  @override
+  String speechHere(String size) {
+    return 'Downloaded, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'Not downloaded. It comes by itself with the first text, $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'The text is made on your device: the recording is not sent anywhere, and the other person does not see it. Languages: Russian, Ukrainian and English.';
+
+  @override
   String get voiceMessage => 'Voice message';
 
   @override

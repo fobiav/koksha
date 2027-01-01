@@ -5325,6 +5325,59 @@ class L10nJa extends L10n {
   String get callChannel => '通話中';
 
   @override
+  String get voiceRecord => 'ボイスメッセージを録音';
+
+  @override
+  String get voiceNoMicrophone => 'マイクが使えません。接続されているか、アプリに使用が許可されているか確認してください。';
+
+  @override
+  String get voiceTextShow => '文字にする';
+
+  @override
+  String get voiceTextHide => '隠す';
+
+  @override
+  String get voiceTextReading => '文字にしています…';
+
+  @override
+  String get voiceTextNone => '音声を認識できませんでした';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return '音声認識をダウンロード中 $done / $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      '音声認識をダウンロードできませんでした。インターネットを確認してもう一度お試しください。';
+
+  @override
+  String get settingsSectionVoiceMessages => 'ボイスメッセージ';
+
+  @override
+  String get settingShowVoiceText => 'すぐに文字を表示';
+
+  @override
+  String get settingShowVoiceTextDescription => 'チャットを開くとボイスメッセージが文字になります。';
+
+  @override
+  String get speechTitle => '音声認識';
+
+  @override
+  String speechHere(String size) {
+    return 'ダウンロード済み、$size。';
+  }
+
+  @override
+  String speechLater(String size) {
+    return '未ダウンロード。最初に文字にするときに自動で入ります、$size。';
+  }
+
+  @override
+  String get speechNote =>
+      '文字はこの端末で作られます。録音はどこにも送られず、相手にも分かりません。対応言語：ロシア語、ウクライナ語、英語。';
+
+  @override
   String get voiceMessage => '音声メッセージ';
 
   @override

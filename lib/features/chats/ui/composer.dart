@@ -9,13 +9,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/calls/calls.dart' show mediaDevicesProvider;
 import '../../../core/clipboard.dart';
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
+import '../../../core/log.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/p2p.dart';
 import '../../../core/messaging/prefs.dart';
+import '../../../core/settings/settings_registry.dart';
+import '../../../core/settings/settings_store.dart';
 import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
@@ -32,7 +36,8 @@ enum _Panel { emoji, stickers }
 
 enum _From { camera, media, file }
 
-/// A voice message is being recorded: while the button is held or by itself.
+/// A voice message is being recorded: while the button is held or by itself (on
+/// a computer always so).
 enum _Voice { held, locked }
 
 /// Message field: text, files, reply and edit. Floats above the chat
@@ -301,31 +306,65 @@ class _ComposerState extends ConsumerState<Composer> {
 
   _Voice? _voice;
   VoiceRecorder? _recorder;
+  Stream<double>? _voiceLevels;
 
-  Future<void> _startVoice() async {
+  Future<void> _startVoice(_Voice how) async {
     final recorder = ref.read(voiceRecorderProvider);
     _recorder = recorder;
-    setState(() => _voice = _Voice.held);
+    setState(() {
+      _voice = how;
+      _voiceLevels = null;
+    });
     try {
-      final allowed = await recorder.start();
+      final allowed = await recorder.start(microphone: await _microphoneName());
+      if (allowed && mounted) setState(() => _voiceLevels = recorder.levels());
       // Released while the system was asking for the microphone.
       if (allowed && _voice == null) return await recorder.cancel();
       if (allowed || !mounted) return;
-      showAppToast(context, L10n.of(context).voiceDenied);
+      final l = L10n.of(context);
+      showAppToast(context, _phone ? l.voiceDenied : l.voiceNoMicrophone);
     } catch (e) {
-      if (mounted) showError(context, e);
+      appLog.add('Voice message', '$e');
+      if (mounted) showAppToast(context, L10n.of(context).voiceNoMicrophone, tone: AppStatusTone.danger);
     }
     if (mounted) setState(() => _voice = null);
   }
 
+  /// The microphone chosen for calls.
+  Future<String?> _microphoneName() async {
+    final id = ref.read(settingsProvider.notifier).valueOf(microphoneSetting);
+    if (_phone || id.isEmpty) return null;
+    final all = await ref.read(mediaDevicesProvider.future);
+    return all.where((d) => d.id == id).firstOrNull?.name;
+  }
+
+  /// A recording on a computer: the keys work as with a text.
+  KeyEventResult _onVoiceKey(FocusNode _, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    switch (e.logicalKey) {
+      case LogicalKeyboardKey.escape:
+        _cancelVoice();
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
+        _sendVoice();
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   Future<void> _cancelVoice() async {
-    setState(() => _voice = null);
+    _endVoice();
     await _recorder?.cancel();
+  }
+
+  void _endVoice() {
+    setState(() => _voice = null);
+    if (!_phone) _takeFocus();
   }
 
   Future<void> _sendVoice() async {
     final c = ref.read(clientProvider);
-    setState(() => _voice = null);
+    _endVoice();
     try {
       final path = await _recorder?.stop();
       if (path == null || c == null || !mounted) return;
@@ -469,7 +508,15 @@ class _ComposerState extends ConsumerState<Composer> {
                   onPressed: _cancelVoice,
                 ),
               if (_voice case final voice?)
-                Expanded(child: AppVoiceStrip(hint: voice == _Voice.held ? l.voiceSlide : l.voiceMessage))
+                Expanded(
+                  child: Focus(
+                    autofocus: !phone,
+                    onKeyEvent: phone ? null : _onVoiceKey,
+                    child: voice == _Voice.held
+                        ? AppVoiceStrip.hint(l.voiceSlide)
+                        : AppVoiceStrip(levels: _voiceLevels),
+                  ),
+                )
               else
                 Expanded(
                   child: CallbackShortcuts(
@@ -513,26 +560,38 @@ class _ComposerState extends ConsumerState<Composer> {
               ListenableBuilder(
                 key: const ValueKey('send'),
                 listenable: _text,
-                // As in Telegram, on a phone the button comes with the text,
-                // without it voice messages are recorded.
-                builder: (_, _) => phone && _text.text.trim().isEmpty && mode.editing == null && _voice != _Voice.locked
-                    ? AppVoiceButton(
-                        tooltip: l.voiceMessage,
-                        recording: _voice != null,
-                        onTap: () => showAppToast(context, l.voiceHold),
-                        onStart: _startVoice,
-                        onSend: _sendVoice,
-                        onCancel: _cancelVoice,
-                        onLock: () => setState(() => _voice = _Voice.locked),
-                      )
-                    : AppIconButton(
-                        size: AppIconSize.tool,
-                        accent: true,
-                        icon: AppIcons.send,
-                        tooltip: l.composerSend,
-                        onPressed: _voice == null ? _send : _sendVoice,
-                        onMenu: _voice == null ? _sendMenu : null,
-                      ),
+                // The button comes with the text, without it voice messages are
+                // recorded.
+                builder: (_, _) {
+                  if (_text.text.trim().isNotEmpty || mode.editing != null || _voice == _Voice.locked) {
+                    return AppIconButton(
+                      size: AppIconSize.tool,
+                      accent: true,
+                      icon: AppIcons.send,
+                      tooltip: l.composerSend,
+                      onPressed: _voice == null ? _send : _sendVoice,
+                      onMenu: _voice == null ? _sendMenu : null,
+                    );
+                  }
+                  if (!phone) {
+                    return AppIconButton(
+                      size: AppIconSize.tool,
+                      accent: true,
+                      icon: AppIcons.mic,
+                      tooltip: l.voiceRecord,
+                      onPressed: () => _startVoice(_Voice.locked),
+                    );
+                  }
+                  return AppVoiceButton(
+                    tooltip: l.voiceMessage,
+                    recording: _voice != null,
+                    onTap: () => showAppToast(context, l.voiceHold),
+                    onStart: () => _startVoice(_Voice.held),
+                    onSend: _sendVoice,
+                    onCancel: _cancelVoice,
+                    onLock: () => setState(() => _voice = _Voice.locked),
+                  );
+                },
               ),
             ],
           ),

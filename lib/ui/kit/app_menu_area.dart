@@ -50,6 +50,8 @@ class _AppMenuAreaState extends State<AppMenuArea> {
   Widget build(BuildContext context) {
     final menu = widget.onMenu, hold = widget.onHold;
     return Listener(
+      // The gaps between the parts of the child belong to the area too.
+      behavior: HitTestBehavior.translucent,
       onPointerDown: menu == null ? null : _down,
       onPointerUp: _up,
       onPointerCancel: (_) => _from = null,

@@ -12,6 +12,7 @@ import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
+import 'support/fake_voice.dart';
 
 const _room = RoomItem(
   canInvite: true,
@@ -31,25 +32,6 @@ const _room = RoomItem(
   muted: false,
   markedUnread: false,
 );
-
-class _Recorder implements VoiceRecorder {
-  final log = <String>[];
-
-  @override
-  Future<bool> start() async {
-    log.add('start');
-    return true;
-  }
-
-  @override
-  Future<String?> stop() async {
-    log.add('stop');
-    return null;
-  }
-
-  @override
-  Future<void> cancel() async => log.add('cancel');
-}
 
 /// The phone layout: larger, with gestures instead of a mouse.
 Future<ProviderContainer> _phone(WidgetTester tester, FakeClient client, {VoiceRecorder? recorder}) async {
@@ -123,7 +105,7 @@ void main() {
   });
 
   testWidgets('phone: a voice message is recorded while the button is held', (tester) async {
-    final recorder = _Recorder();
+    final recorder = FakeVoiceRecorder();
     await _phone(tester, FakeClient()..roomList = [_room], recorder: recorder);
     final button = tester.getCenter(find.byType(AppVoiceButton));
     Future<void> hold(Offset pull) async {

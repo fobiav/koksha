@@ -5487,6 +5487,61 @@ class L10nDe extends L10n {
   String get callChannel => 'Laufender Anruf';
 
   @override
+  String get voiceRecord => 'Sprachnachricht aufnehmen';
+
+  @override
+  String get voiceNoMicrophone =>
+      'Das Mikrofon funktioniert nicht. Prüfen Sie, ob es angeschlossen ist und Apps es verwenden dürfen.';
+
+  @override
+  String get voiceTextShow => 'Als Text';
+
+  @override
+  String get voiceTextHide => 'Ausblenden';
+
+  @override
+  String get voiceTextReading => 'Wird in Text umgewandelt…';
+
+  @override
+  String get voiceTextNone => 'Keine Sprache erkannt';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'Spracherkennung wird geladen, $done von $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'Die Spracherkennung wurde nicht geladen. Prüfen Sie das Internet und versuchen Sie es erneut.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Sprachnachrichten';
+
+  @override
+  String get settingShowVoiceText => 'Text sofort anzeigen';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'Sprachnachrichten werden zu Text, wenn Sie einen Chat öffnen.';
+
+  @override
+  String get speechTitle => 'Spracherkennung';
+
+  @override
+  String speechHere(String size) {
+    return 'Geladen, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'Nicht geladen. Kommt von selbst mit dem ersten Text, $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'Der Text entsteht auf Ihrem Gerät: Die Aufnahme wird nirgendwohin gesendet, und die andere Person sieht es nicht. Sprachen: Russisch, Ukrainisch und Englisch.';
+
+  @override
   String get voiceMessage => 'Sprachnachricht';
 
   @override

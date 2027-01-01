@@ -5476,6 +5476,61 @@ class L10nEs extends L10n {
   String get callChannel => 'Llamada en curso';
 
   @override
+  String get voiceRecord => 'Grabar un mensaje de voz';
+
+  @override
+  String get voiceNoMicrophone =>
+      'El micrófono no funciona. Compruebe que está conectado y que las aplicaciones pueden usarlo.';
+
+  @override
+  String get voiceTextShow => 'A texto';
+
+  @override
+  String get voiceTextHide => 'Ocultar';
+
+  @override
+  String get voiceTextReading => 'Convirtiendo a texto…';
+
+  @override
+  String get voiceTextNone => 'No se ha reconocido el habla';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'Descargando el reconocimiento de voz, $done de $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'No se pudo descargar el reconocimiento de voz. Compruebe Internet e inténtelo de nuevo.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Mensajes de voz';
+
+  @override
+  String get settingShowVoiceText => 'Mostrar el texto enseguida';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'Los mensajes de voz se convierten en texto al abrir un chat.';
+
+  @override
+  String get speechTitle => 'Reconocimiento de voz';
+
+  @override
+  String speechHere(String size) {
+    return 'Descargado, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'Sin descargar. Se descargará con el primer texto, $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'El texto se crea en su dispositivo: la grabación no se envía a ninguna parte y la otra persona no lo ve. Idiomas: ruso, ucraniano e inglés.';
+
+  @override
   String get voiceMessage => 'Mensaje de voz';
 
   @override

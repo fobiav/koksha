@@ -58,6 +58,7 @@ Dependencies go only down. A feature does not import another feature; what they 
 | `rust/src/store/` | the local account database lives (SQLite with migrations); secrets are sealed with the device key |
 | `rust/src/e2ee/` | messages are encrypted: vodozemac (Olm between devices, Megolm in rooms), devices are checked against the profile, room keys are backed up |
 | `rust/src/client/` | messaging of an account works: the event stream (WebSocket with reconnection), rooms, the timeline, the send queue, contacts, files, calls |
+| `rust/src/speech/` | a voice message becomes text and a wave, all on the device: `sound.rs` reads the recording, `model.rs` downloads the model when the person first asks for a text (pinned addresses, sizes and SHA-256), the engine is `rust/tinyasr`, unchanged sources of TinyASR (the published crate is older than its models). Nothing of the recording or the text leaves the device; Dart sees it through `lib/core/speech.dart` |
 | `rust/src/error.rs` | the core error type is described |
 
 ## Messaging
@@ -69,6 +70,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - What was written before a newcomer (`client/history.rs`, spec 05 §5.3.2) opens only by a signed permission of the one who invited them: over Olm in a group, in the link of a server. With it the device asks the members for the keys; closed messages are not in the timeline, `TimelinePage.closed` tells that some are on their way.
 - A window that is not in front is looked after by `shown_check.dart`: a second after a change of the open chat it makes sure that the change has been read and drawn, and writes to the log what was not.
 - The local database is `<data folder>/accounts/<address hash>/<device>.db`. Its encryption key is derived from the device key, which is kept in the protected storage of the system. Logging out deletes the database.
+- A voice message is recorded by `voice_recorder.dart`, on a phone while the button is held, on a computer from a press to Send (`composer.dart`). Its text is made when the person asks or, with `showVoiceTextSetting`, when the message is seen; it is kept only in memory.
 
 ## Calls
 

@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1112480640;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1094154229;
 
 // Section: executor
 
@@ -15682,6 +15682,183 @@ fn wire__crate__api__input__source_size_impl(
         },
     )
 }
+fn wire__crate__api__speech__speech_download_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "speech_download",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::speech::SpeechDownload,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>({
+                            crate::api::speech::speech_download(api_dir, api_sink).await;
+                        })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__speech__speech_ready_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "speech_ready",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::speech::speech_ready(api_dir))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__speech__speech_remove_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "speech_remove",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::error::CoreError>(
+                    (move || async move {
+                        let output_ok = crate::api::speech::speech_remove(api_dir).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__speech__speech_size_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "speech_size",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::speech::speech_size())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__speech__speech_text_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "speech_text",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_dir = <String>::sse_decode(&mut deserializer);
+            let api_language = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::error::CoreError>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::speech::speech_text(api_path, api_dir, api_language)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__spell__spell_check_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -16220,6 +16397,43 @@ fn wire__crate__api__video__video_supported_impl(
         },
     )
 }
+fn wire__crate__api__speech__voice_wave_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "voice_wave",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_bars = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::error::CoreError>(
+                    (move || async move {
+                        let output_ok = crate::api::speech::voice_wave(api_path, api_bars).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__voices__voices_levels_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -16557,6 +16771,16 @@ impl SseDecode
 
 impl SseDecode
     for StreamSink<crate::api::overlay::Pointer, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::speech::SpeechDownload, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17886,6 +18110,18 @@ impl SseDecode for Vec<f32> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<f32>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<f64>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -20317,6 +20553,20 @@ impl SseDecode for crate::client::types::SpaceItem {
     }
 }
 
+impl SseDecode for crate::api::speech::SpeechDownload {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_done = <u32>::sse_decode(deserializer);
+        let mut var_ready = <bool>::sse_decode(deserializer);
+        let mut var_error = <Option<crate::error::CoreError>>::sse_decode(deserializer);
+        return crate::api::speech::SpeechDownload {
+            done: var_done,
+            ready: var_ready,
+            error: var_error,
+        };
+    }
+}
+
 impl SseDecode for crate::api::spell::SpellError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -20695,6 +20945,18 @@ impl SseDecode for crate::api::voices::VoiceLevels {
         return crate::api::voices::VoiceLevels {
             own: var_own,
             others: var_others,
+        };
+    }
+}
+
+impl SseDecode for crate::api::speech::VoiceWave {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_levels = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_millis = <u32>::sse_decode(deserializer);
+        return crate::api::speech::VoiceWave {
+            levels: var_levels,
+            millis: var_millis,
         };
     }
 }
@@ -21444,17 +21706,21 @@ fn pde_ffi_dispatcher_primary_impl(
         340 => wire__crate__api__account__set_hide_common_impl(port, ptr, rust_vec_len, data_len),
         342 => wire__crate__api__account__set_name_color_impl(port, ptr, rust_vec_len, data_len),
         343 => wire__crate__api__account__set_names_impl(port, ptr, rust_vec_len, data_len),
-        347 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
-        348 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
-        349 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
-        350 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
-        353 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
-        354 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        355 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        357 => wire__crate__api__video__video_card_decoders_impl(port, ptr, rust_vec_len, data_len),
-        358 => wire__crate__api__video__video_card_encoder_impl(port, ptr, rust_vec_len, data_len),
-        361 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
-        365 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
+        347 => wire__crate__api__speech__speech_download_impl(port, ptr, rust_vec_len, data_len),
+        349 => wire__crate__api__speech__speech_remove_impl(port, ptr, rust_vec_len, data_len),
+        351 => wire__crate__api__speech__speech_text_impl(port, ptr, rust_vec_len, data_len),
+        352 => wire__crate__api__spell__spell_check_impl(port, ptr, rust_vec_len, data_len),
+        353 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
+        354 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
+        355 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
+        358 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
+        359 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        360 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        362 => wire__crate__api__video__video_card_decoders_impl(port, ptr, rust_vec_len, data_len),
+        363 => wire__crate__api__video__video_card_encoder_impl(port, ptr, rust_vec_len, data_len),
+        366 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
+        368 => wire__crate__api__speech__voice_wave_impl(port, ptr, rust_vec_len, data_len),
+        371 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -21662,15 +21928,17 @@ fn pde_ffi_dispatcher_sync_impl(
         344 => wire__crate__api__video__set_video_card_decoding_impl(ptr, rust_vec_len, data_len),
         345 => wire__crate__api__app__set_window_icon_impl(ptr, rust_vec_len, data_len),
         346 => wire__crate__api__input__source_size_impl(ptr, rust_vec_len, data_len),
-        351 => wire__crate__api__synth__synth_fire_impl(ptr, rust_vec_len, data_len),
-        352 => wire__crate__api__synth__synth_play_impl(ptr, rust_vec_len, data_len),
-        356 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
-        359 => wire__crate__api__video__video_decoder_state_impl(ptr, rust_vec_len, data_len),
-        360 => wire__crate__api__video__video_encoder_state_impl(ptr, rust_vec_len, data_len),
-        362 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
-        363 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
-        364 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
-        366 => wire__crate__api__app__window_title_area_impl(ptr, rust_vec_len, data_len),
+        348 => wire__crate__api__speech__speech_ready_impl(ptr, rust_vec_len, data_len),
+        350 => wire__crate__api__speech__speech_size_impl(ptr, rust_vec_len, data_len),
+        356 => wire__crate__api__synth__synth_fire_impl(ptr, rust_vec_len, data_len),
+        357 => wire__crate__api__synth__synth_play_impl(ptr, rust_vec_len, data_len),
+        361 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
+        364 => wire__crate__api__video__video_decoder_state_impl(ptr, rust_vec_len, data_len),
+        365 => wire__crate__api__video__video_encoder_state_impl(ptr, rust_vec_len, data_len),
+        367 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
+        369 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
+        370 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
+        372 => wire__crate__api__app__window_title_area_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -24885,6 +25153,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::client::types::SpaceItem>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::speech::SpeechDownload {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.done.into_into_dart().into_dart(),
+            self.ready.into_into_dart().into_dart(),
+            self.error.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::speech::SpeechDownload
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::speech::SpeechDownload>
+    for crate::api::speech::SpeechDownload
+{
+    fn into_into_dart(self) -> crate::api::speech::SpeechDownload {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::spell::SpellError {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -25305,6 +25595,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::voices::VoiceLevels>
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::speech::VoiceWave {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.levels.into_into_dart().into_dart(),
+            self.millis.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::speech::VoiceWave {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::speech::VoiceWave>
+    for crate::api::speech::VoiceWave
+{
+    fn into_into_dart(self) -> crate::api::speech::VoiceWave {
+        self
+    }
+}
 
 impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -25413,6 +25721,15 @@ impl SseEncode
 
 impl SseEncode
     for StreamSink<crate::api::overlay::Pointer, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::speech::SpeechDownload, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -26407,6 +26724,16 @@ impl SseEncode for Vec<f32> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <f32>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <f64>::sse_encode(item, serializer);
         }
     }
 }
@@ -28293,6 +28620,15 @@ impl SseEncode for crate::client::types::SpaceItem {
     }
 }
 
+impl SseEncode for crate::api::speech::SpeechDownload {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.done, serializer);
+        <bool>::sse_encode(self.ready, serializer);
+        <Option<crate::error::CoreError>>::sse_encode(self.error, serializer);
+    }
+}
+
 impl SseEncode for crate::api::spell::SpellError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -28594,6 +28930,14 @@ impl SseEncode for crate::api::voices::VoiceLevels {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<f64>>::sse_encode(self.own, serializer);
         <Vec<Option<f64>>>::sse_encode(self.others, serializer);
+    }
+}
+
+impl SseEncode for crate::api::speech::VoiceWave {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<f64>>::sse_encode(self.levels, serializer);
+        <u32>::sse_encode(self.millis, serializer);
     }
 }
 

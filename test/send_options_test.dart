@@ -42,6 +42,7 @@ Future<void> _openChat(WidgetTester tester, FakeClient client) async {
 
 Future<void> _sendMenu(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(AppTextField).last, text);
+  await tester.pump();
   final send = find.byWidgetPredicate((w) => w is AppIconButton && w.icon == AppIcons.send);
   await tester.tap(send, buttons: kSecondaryButton);
   await tester.pumpAndSettle();

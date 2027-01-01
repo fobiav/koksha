@@ -5449,6 +5449,61 @@ class L10nRu extends L10n {
   String get callChannel => 'Текущий звонок';
 
   @override
+  String get voiceRecord => 'Записать голосовое сообщение';
+
+  @override
+  String get voiceNoMicrophone =>
+      'Микрофон не работает. Проверьте, что он подключён и что система разрешает программам его использовать.';
+
+  @override
+  String get voiceTextShow => 'В текст';
+
+  @override
+  String get voiceTextHide => 'Скрыть';
+
+  @override
+  String get voiceTextReading => 'Расшифровываю…';
+
+  @override
+  String get voiceTextNone => 'Речь не распознана';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'Скачиваю распознавание речи, $done из $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'Не удалось скачать распознавание речи. Проверьте интернет и попробуйте ещё раз.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Голосовые сообщения';
+
+  @override
+  String get settingShowVoiceText => 'Сразу показывать текст';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'Голосовые сообщения расшифровываются, когда вы открываете чат.';
+
+  @override
+  String get speechTitle => 'Распознавание речи';
+
+  @override
+  String speechHere(String size) {
+    return 'Скачано, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'Ещё не скачано. Скачается само при первом «В текст», $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'Текст получается прямо на вашем устройстве: запись никуда не отправляется, и собеседник не видит, что вы её расшифровали. Языки: русский, украинский и английский.';
+
+  @override
   String get voiceMessage => 'Голосовое сообщение';
 
   @override
