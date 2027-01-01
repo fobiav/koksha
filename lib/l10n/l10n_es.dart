@@ -6803,4 +6803,13 @@ class L10nEs extends L10n {
 
   @override
   String get reportMenu => 'Informar de un error';
+
+  @override
+  String get compactMode => 'Modo compacto';
+
+  @override
+  String get compactExit => 'Ampliar la aplicación';
+
+  @override
+  String get callOpen => 'Abrir la llamada';
 }

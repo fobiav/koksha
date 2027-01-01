@@ -6774,4 +6774,13 @@ class L10nUk extends L10n {
 
   @override
   String get reportMenu => 'Повідомити про помилку';
+
+  @override
+  String get compactMode => 'Компактний режим';
+
+  @override
+  String get compactExit => 'Розгорнути програму';
+
+  @override
+  String get callOpen => 'Відкрити дзвінок';
 }

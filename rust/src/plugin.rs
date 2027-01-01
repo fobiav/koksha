@@ -269,6 +269,83 @@ pub fn mark_as_screen(id: &str, hurry: bool) -> bool {
     }
 }
 
+// --- Pictures of a shared window ---
+
+/// A minimized window, and one that goes to the full screen or back, has no picture for a moment, and
+/// the capture gives a black one of 1x1 instead. Viewers would see the stream break, and the encoder
+/// would start anew twice, so the last real picture stands in for it. `false`: this is not a track of
+/// the plugin's own capture. Call from the interface thread; the plugin lets go by itself when the
+/// track is closed.
+pub fn keep_last_picture(id: &str) -> bool {
+    type Add = unsafe extern "system" fn(*mut c_void, *const CppString, *const Keeper) -> bool;
+    /// `AddVideoProcessor`; adding the same one again changes nothing.
+    const ADD_VIDEO_PROCESSOR: usize = 2;
+    let Some(base) = instance() else {
+        return false;
+    };
+    // Of the window shared before.
+    last_picture().take();
+    let name = CppString::borrowed(id);
+    // SAFETY: the number comes from `flutter_webrtc_base.h`; the string is only read during the call,
+    // the keeper lives for good.
+    unsafe { method::<Add>(base, ADD_VIDEO_PROCESSOR)(base, &name, &KEEPER) }
+}
+
+/// `RTCVideoProcessor`: only a table of methods.
+#[repr(C)]
+struct Keeper {
+    table: &'static KeeperTable,
+}
+
+#[repr(C)]
+struct KeeperTable {
+    process:
+        unsafe extern "system" fn(*mut Keeper, *mut *mut c_void, *mut *mut c_void) -> *mut c_void,
+    destroy: unsafe extern "system" fn(*mut Keeper, u32) -> *mut Keeper,
+}
+
+static KEEPER: Keeper = Keeper {
+    table: &KeeperTable {
+        process,
+        destroy: keep,
+    },
+};
+
+/// The capture writes into the same picture again and again, but makes a new one when the size
+/// changes, so this one is whole when it is needed.
+static LAST_PICTURE: Mutex<Option<Ref>> = Mutex::new(None);
+
+fn last_picture() -> MutexGuard<'static, Option<Ref>> {
+    LAST_PICTURE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+unsafe extern "system" fn process(
+    _: *mut Keeper,
+    out: *mut *mut c_void,
+    frame: *mut *mut c_void,
+) -> *mut c_void {
+    type Size = unsafe extern "system" fn(*mut c_void) -> i32;
+    // `RTCVideoFrame`.
+    const WIDTH: usize = 4;
+    const HEIGHT: usize = 5;
+    /// Smaller is not a window.
+    const SMALLEST: i32 = 16;
+    // SAFETY: by Visual C++ rules the frame is passed as a pointer to a reference that we release,
+    // `Ref` does that; the result is a counted reference, null means no picture at all.
+    unsafe {
+        let given = Ref::from_raw(*frame);
+        let mut last = last_picture();
+        if let Some(given) = given {
+            let f = given.as_ptr();
+            if method::<Size>(f, WIDTH)(f).min(method::<Size>(f, HEIGHT)(f)) >= SMALLEST {
+                *last = Some(given);
+            }
+        }
+        *out = last.as_ref().map_or(ptr::null_mut(), Ref::share);
+    }
+    out.cast()
+}
+
 // --- Sound of a track ---
 
 /// Gets 10 ms of sound: samples, rate, channels.

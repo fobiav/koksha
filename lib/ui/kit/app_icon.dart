@@ -177,6 +177,8 @@ abstract final class AppIcons {
   static const IconData recent = LucideIcons.history;
   static const IconData drop = LucideIcons.fileDown;
   static const IconData miniWindowExit = LucideIcons.maximize2;
+  static const IconData compact = LucideIcons.minimize2;
+  static const IconData compactExit = LucideIcons.maximize2;
 }
 
 /// Colour role of an icon.

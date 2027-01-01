@@ -6817,4 +6817,13 @@ class L10nDe extends L10n {
 
   @override
   String get reportMenu => 'Fehler melden';
+
+  @override
+  String get compactMode => 'Kompaktmodus';
+
+  @override
+  String get compactExit => 'App vergrößern';
+
+  @override
+  String get callOpen => 'Anruf öffnen';
 }

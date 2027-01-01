@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/accounts/accounts.dart';
 import '../../core/accounts/profile.dart';
+import '../../core/desktop/compact.dart';
 import '../../core/extensions/extensions.dart';
 import '../../core/messaging/messaging.dart';
 import '../../core/messaging/presence.dart';
@@ -65,6 +66,7 @@ class _SideMenu extends ConsumerWidget {
     final status = privacy?.status ?? UserStatus.online;
     final requests = ref.watch(incomingCountProvider);
     final switches = ref.watch(extensionsProvider).switches;
+    final compact = ref.watch(compactProvider).on;
     final night = watchSetting(ref, themeSetting) != AppThemeId.light;
 
     Widget item(IconData icon, String label, void Function() run, {Widget? trailing}) =>
@@ -148,8 +150,8 @@ class _SideMenu extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
-              // On a computer they are in the title bar.
-              if (isAndroid && switches.isNotEmpty) ...[
+              // On a computer they are in the title bar, if it has room.
+              if ((isAndroid || compact) && switches.isNotEmpty) ...[
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: t.space.l, vertical: t.space.xs),
                   child: AppText.section(l.extTitle),
@@ -193,6 +195,12 @@ class _SideMenu extends ConsumerWidget {
                 trailing: AppSwitch(value: night, onChanged: (v) => _night(ref, v)),
                 onTap: () => _night(ref, !night),
               ),
+              if (ref.watch(windowShaperProvider) != null)
+                item(
+                  compact ? AppIcons.compactExit : AppIcons.compact,
+                  compact ? l.compactExit : l.compactMode,
+                  () => hostRef.read(compactProvider.notifier).set(!compact),
+                ),
               if (me != null) item(AppIcons.logout, l.accountsLogout, () => _confirmLogout(host, hostRef, me.address)),
             ],
           ),

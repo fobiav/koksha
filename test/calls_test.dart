@@ -2795,8 +2795,10 @@ void main() {
         const Offset(60, 100);
     final all = sizes().length;
     await tester.tapAt(picture('Stream (bob)'));
-    await tester.pump(const Duration(seconds: 1));
+    // At once, without waiting for the second press of a double one.
+    await tester.pump();
     expect(find.text('above'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
     expect(sizes().toSet(), hasLength(1));
     expect(sizes().length, all);
     // A double click only makes it large.
@@ -2806,6 +2808,16 @@ void main() {
     await tester.tapAt(at);
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('over'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    // On a large one it opens the whole screen.
+    final large = picture('Stream (bob)');
+    await tester.tapAt(large);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(large);
+    await tester.pump();
+    expect(c.read(fullscreenStreamProvider), const StreamWindowTarget('$bob|B', screen: true));
+    expect(find.text('over'), findsOneWidget);
+    c.read(fullscreenStreamProvider.notifier).set(null);
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byTooltip('Shrink into the grid'));
     await tester.pump(const Duration(seconds: 1));

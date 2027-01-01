@@ -6773,4 +6773,13 @@ class L10nEn extends L10n {
 
   @override
   String get reportMenu => 'Report a problem';
+
+  @override
+  String get compactMode => 'Compact mode';
+
+  @override
+  String get compactExit => 'Expand the app';
+
+  @override
+  String get callOpen => 'Open the call';
 }

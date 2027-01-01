@@ -6827,4 +6827,13 @@ class L10nFr extends L10n {
 
   @override
   String get reportMenu => 'Signaler un problème';
+
+  @override
+  String get compactMode => 'Mode compact';
+
+  @override
+  String get compactExit => 'Agrandir l’application';
+
+  @override
+  String get callOpen => 'Ouvrir l’appel';
 }

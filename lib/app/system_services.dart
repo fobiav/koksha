@@ -8,6 +8,7 @@ import '../core/calls/calls.dart';
 import '../core/calls/microphone.dart';
 import '../core/calls/screen_overlay.dart';
 import '../core/calls/voice_rack.dart';
+import '../core/desktop/compact.dart';
 import '../core/desktop/desktop.dart';
 import '../core/extensions/extensions.dart';
 import '../core/messaging/messaging.dart' show dataDirProvider;
@@ -75,6 +76,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
   Widget build(BuildContext context) {
     ref.watch(lifeJournalProvider);
     ref.watch(desktopShellProvider);
+    ref.watch(compactProvider);
     ref.watch(messageNotificationsProvider);
     ref.watch(popupWindowProvider);
     ref.watch(shownCheckProvider);

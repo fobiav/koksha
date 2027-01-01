@@ -1994,5 +1994,8 @@
   "rackImported": "Preset „{name}“ geladen",
   "rackImportBroken": "Das ist kein Mikrofon-Preset von Koksha",
   "rackIsThere": "Die Einstellungen sind im Bereich „Sprache und Mikrofon“.",
-  "reportMenu": "Fehler melden"
+  "reportMenu": "Fehler melden",
+  "compactMode": "Kompaktmodus",
+  "compactExit": "App vergrößern",
+  "callOpen": "Anruf öffnen"
 }

@@ -34,7 +34,8 @@ void openWindow({required String id}) =>
     RustLib.instance.api.crateApiInputOpenWindow(id: id);
 
 /// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
-/// not be told. `hurry`: somebody controls it, so every frame is sent at once.
+/// not be told. `hurry`: somebody controls it, so every frame is sent at once. While a shared window is
+/// minimized, its last picture is sent.
 bool markAsScreen({required String trackId, required bool hurry}) => RustLib
     .instance
     .api

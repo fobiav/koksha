@@ -1,6 +1,7 @@
 import 'dart:ui' show FlutterView, Scene;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/windows/windows.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -113,4 +114,21 @@ class FakeFrame extends ChangeNotifier implements WindowFrame {
   Widget maximizeArea(Widget child) => child;
   @override
   bool overMaximize() => false;
+}
+
+/// The shape of the main window without a window.
+class FakeShaper implements WindowShaper {
+  final sizes = <WindowShape, Size>{};
+  final log = <(WindowShape, bool)>[];
+  @override
+  (WindowShape, Size)? plain;
+
+  @override
+  void remember(WindowShape shape, Size size) => sizes[shape] = size;
+
+  @override
+  void reshape(WindowShape next, {bool onTop = false}) {
+    log.add((next, onTop));
+    plain = (next, sizes[next] ?? next.size);
+  }
 }

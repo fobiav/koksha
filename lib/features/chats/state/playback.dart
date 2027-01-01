@@ -8,6 +8,7 @@ import 'dart:ui' show Size;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/desktop/compact.dart';
 import '../../../core/log.dart';
 import '../../../core/media/sound_focus.dart';
 import '../../../core/media/sound_track.dart';
@@ -262,4 +263,6 @@ final playbackProvider = NotifierProvider<PlaybackController, Playback?>(Playbac
 
 /// The bar of playback is in the title of the window, which the app draws
 /// itself; otherwise it is under the header of a chat.
-final playbackInTitleProvider = Provider<bool>((ref) => ref.watch(mainWindowFrameProvider) != null);
+final playbackInTitleProvider = Provider<bool>(
+  (ref) => ref.watch(mainWindowFrameProvider) != null && !ref.watch(compactProvider).on,
+);

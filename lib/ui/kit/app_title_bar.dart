@@ -9,6 +9,7 @@ import 'app_icon.dart';
 import 'app_mark.dart';
 import 'app_playback_bar.dart';
 import 'app_switch_chip.dart';
+import 'app_tooltip.dart';
 import 'middle.dart';
 
 /// How the mark and the name of the app look while something changes them.
@@ -19,6 +20,16 @@ class AppTitleLook {
   final bool on;
   final Color? color;
   final bool caps;
+}
+
+/// One more button of the bar, before those of the window.
+class AppTitleAction {
+  const AppTitleAction({required this.icon, required this.label, required this.onPressed, this.active = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool active;
 }
 
 /// Own window title bar in theme colours: icon, title and the "minimise",
@@ -41,6 +52,7 @@ class AppTitleBar extends StatelessWidget {
     this.moreLabel = '',
     this.onMore,
     this.player,
+    this.actions = const [],
   });
 
   static const height = 34.0;
@@ -60,7 +72,9 @@ class AppTitleBar extends StatelessWidget {
   final ({String minimize, String maximize, String close}) labels;
   final bool maximized;
   final VoidCallback onMinimize;
-  final VoidCallback onMaximize;
+
+  /// `null`: the window is never large, there is no such button.
+  final VoidCallback? onMaximize;
   final VoidCallback onClose;
 
   /// The place by which the window is dragged.
@@ -83,6 +97,8 @@ class AppTitleBar extends StatelessWidget {
 
   /// What is playing: in the middle of the window, if there is room.
   final AppPlaybackData? player;
+
+  final List<AppTitleAction> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -151,21 +167,29 @@ class AppTitleBar extends StatelessWidget {
                       },
                     ),
             ),
-            _CaptionButton(icon: AppIcons.windowMinimize, label: labels.minimize, onPressed: onMinimize),
-            maximizeArea(
-              _CaptionButton(
-                icon: maximized ? AppIcons.windowRestore : AppIcons.windowMaximize,
-                label: labels.maximize,
-                onPressed: onMaximize,
-                stillOver: overMaximize,
+            for (final a in actions)
+              AppTooltip(
+                message: a.label,
+                child: _CaptionButton(icon: a.icon, label: a.label, onPressed: a.onPressed, active: a.active),
               ),
-            ),
+            _CaptionButton(icon: AppIcons.windowMinimize, label: labels.minimize, onPressed: onMinimize),
+            if (onMaximize case final onMaximize?)
+              maximizeArea(
+                _CaptionButton(
+                  icon: maximized ? AppIcons.windowRestore : AppIcons.windowMaximize,
+                  label: labels.maximize,
+                  onPressed: onMaximize,
+                  stillOver: overMaximize,
+                ),
+              ),
             _CaptionButton(icon: AppIcons.close, label: labels.close, onPressed: onClose, danger: true),
           ],
         ),
       ),
     );
   }
+
+  int get _buttons => actions.length + (onMaximize == null ? 2 : 3);
 
   /// Where there is nothing but the player. The bar without the buttons of the window is [bar] wide.
   Widget _rest(AppTokens t, double bar) {
@@ -177,7 +201,7 @@ class AppTitleBar extends StatelessWidget {
         final width = math.min(AppTitlePlayer.width, box.maxWidth - 2 * t.space.s);
         if (width < AppTitlePlayer.least) return drag;
         // In the middle of the window, unless something already stands there.
-        final middle = (bar + 3 * _CaptionButton.width - width) / 2 - (bar - box.maxWidth);
+        final middle = (bar + _buttons * _CaptionButton.width - width) / 2 - (bar - box.maxWidth);
         final start = middle.clamp(t.space.s, box.maxWidth - t.space.s - width).roundToDouble();
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,6 +271,7 @@ class _CaptionButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.danger = false,
+    this.active = false,
     this.stillOver,
   });
 
@@ -256,6 +281,7 @@ class _CaptionButton extends StatefulWidget {
   final String label;
   final VoidCallback onPressed;
   final bool danger;
+  final bool active;
   final bool Function()? stillOver;
 
   @override
@@ -305,7 +331,15 @@ class _CaptionButtonState extends State<_CaptionButton> {
           child: Container(
             width: _CaptionButton.width,
             color: red ? c.danger : (_hover ? c.hover : null),
-            child: Icon(widget.icon, size: 16, color: red ? c.onAccent : c.onTitleBar),
+            child: Icon(
+              widget.icon,
+              size: 16,
+              color: red
+                  ? c.onAccent
+                  : widget.active
+                  ? c.accent
+                  : c.onTitleBar,
+            ),
           ),
         ),
       ),

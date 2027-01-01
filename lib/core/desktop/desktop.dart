@@ -19,15 +19,46 @@ import '../rust/bridge/api/app.dart' as core show setWindowIcon;
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
 import '../update/update.dart';
-import '../windows/native_windows.dart' show mainWindow;
+import '../windows/native_windows.dart' show insideScreen, mainWindow;
 import '../windows/windows.dart';
 import 'close_button.dart';
 
 /// Command line switch: start without a window (used by autostart).
 const hiddenArg = '--hidden';
 
+/// What the main window is now.
+enum WindowShape {
+  full(Size(1280, 720), minimum: mainWindowMinimum),
+
+  /// One screen at a time; wider it would be the full one.
+  compact(Size(360, 600), minimum: Size(320, 440), maximum: Size(600, 4000)),
+
+  /// Only the call.
+  mini(Size(360, 240), minimum: Size(240, 160));
+
+  const WindowShape(this.size, {required this.minimum, this.maximum = Size.zero});
+
+  /// Until the person makes another.
+  final Size size;
+  final Size minimum;
+
+  /// Nothing: as large as one likes.
+  final Size maximum;
+}
+
+/// Who changes the shape of the main window.
+abstract interface class WindowShaper {
+  /// The size to take in a shape that the window has not had yet.
+  void remember(WindowShape shape, Size size);
+
+  void reshape(WindowShape next, {bool onTop});
+
+  /// The shape and the size the person gave the window; `null` while it is hidden or maximized.
+  (WindowShape, Size)? get plain;
+}
+
 /// The app window and tray.
-class DesktopShell {
+class DesktopShell implements WindowShaper {
   DesktopShell({required this.closeToTray, required this.texts, this.onUpdate});
 
   /// The close button hides the window instead of quitting.
@@ -50,7 +81,7 @@ class DesktopShell {
   void start() {
     final l = texts();
     _window = mainWindow();
-    _window?.minimumSize = mainWindowMinimum.toNative();
+    _limit();
     if (_window case final w?) onCloseButton(w, keep: () => !_quitting && closeToTray(), hide: w.hide);
 
     final icon = tray.TrayIcon.create();
@@ -140,43 +171,94 @@ class DesktopShell {
   static tray.Image? _trayAsset() =>
       tray.ImageAsset.fromAsset(Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray_64.png');
 
-  /// Window size in the small mode.
-  static const miniSize = Size(360, 240);
+  WindowShape _shape = WindowShape.full;
 
-  Rect? _beforeMini;
+  /// The shape the small window returns to, and whether that one stays on top.
+  (WindowShape, bool)? _underMini;
 
-  bool get isMini => _beforeMini != null;
+  /// Where the window was in the other shapes, and how large it has to be when it comes there.
+  final _places = <WindowShape, Rect>{};
+  final _sizes = <WindowShape, Size>{};
+  bool _wasMaximized = false;
+
+  @override
+  void remember(WindowShape shape, Size size) => _sizes[shape] = size;
+
+  @override
+  (WindowShape, Size)? get plain {
+    final w = _window;
+    if (w == null || !w.isVisible || w.isMinimized || w.isMaximized || w.isFullScreen) return null;
+    return (_shape, w.bounds.toRect().size);
+  }
+
+  @override
+  void reshape(WindowShape next, {bool onTop = false}) {
+    final w = _window;
+    if (w == null) return;
+    // Changed under the small window: it takes effect when that one goes.
+    if (_underMini != null && next != WindowShape.mini) {
+      _underMini = (next, onTop);
+      return;
+    }
+    final from = _shape;
+    final maximized = w.isMaximized;
+    if (next != from) {
+      if (maximized) w.unmaximize();
+      if (from == WindowShape.full) _wasMaximized = maximized;
+      _places[from] = w.bounds.toRect();
+      _shape = next;
+    }
+    _limit();
+    final now = w.bounds.toRect();
+    // The small one is always in the corner of the window it was made of.
+    final place = next == from || next == WindowShape.mini ? null : _places[next];
+    // Only the first time in its own shape: later the person has made another size.
+    final size = _sizes.remove(next) ?? (next == from ? now.size : next.size);
+    if (place != null || size != now.size) {
+      // The bottom right corner stays where it was.
+      w.bounds =
+          (place ??
+                  insideScreen(
+                    Rect.fromLTWH(now.right - size.width, now.bottom - size.height, size.width, size.height),
+                  ))
+              .toNative();
+    }
+    w.isAlwaysOnTop = onTop;
+    if (next == WindowShape.full && next != from && _wasMaximized) w.maximize();
+  }
+
+  /// How small and how large the window can be made.
+  void _limit({bool none = false}) {
+    final w = _window;
+    if (w == null) return;
+    w.minimumSize = _shape.minimum.toNative();
+    w.maximumSize = (none ? Size.zero : _shape.maximum).toNative();
+    w.isMaximizable = _shape == WindowShape.full;
+  }
 
   /// A small always-on-top window (a call while working in another program) or
   /// back to the previous size and place.
   void setMini(bool on) {
     final w = _window;
-    if (w == null || on == isMini) return;
+    if (w == null || on == (_underMini != null)) return;
     if (on) {
-      if (w.isMaximized) w.unmaximize();
-      final before = w.bounds.toRect();
-      _beforeMini = before;
-      w.minimumSize = const Size(240, 160).toNative();
-      // At the bottom right corner of the previous window.
-      w.bounds = Rect.fromLTWH(
-        before.right - miniSize.width,
-        before.bottom - miniSize.height,
-        miniSize.width,
-        miniSize.height,
-      ).toNative();
-      w.isAlwaysOnTop = true;
+      final under = (_shape, w.isAlwaysOnTop);
+      reshape(WindowShape.mini, onTop: true);
+      _underMini = under;
     } else {
-      w.isAlwaysOnTop = false;
-      w.minimumSize = mainWindowMinimum.toNative();
-      if (_beforeMini case final b?) w.bounds = b.toNative();
-      _beforeMini = null;
+      final (shape, onTop) = _underMini!;
+      _underMini = null;
+      reshape(shape, onTop: onTop);
     }
   }
 
   /// The main window in full screen (a stream) or back.
   void setFullScreen(bool on) {
     final w = _window;
-    if (w != null && w.isFullScreen != on) w.isFullScreen = on;
+    if (w == null || w.isFullScreen == on) return;
+    if (on) _limit(none: true);
+    w.isFullScreen = on;
+    if (!on) _limit();
   }
 
   /// Quit completely (the "Quit" item in the tray).

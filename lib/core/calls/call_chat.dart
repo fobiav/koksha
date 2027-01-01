@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../desktop/compact.dart';
 import '../messaging/messaging.dart';
 import '../platform.dart';
 import 'calls.dart';
@@ -44,5 +45,5 @@ final chatCoveredProvider = Provider.family<bool, String>((ref, roomId) {
   if (ref.watch(voiceChatProvider)) return false;
   if (ref.watch(clientProvider)?.room(roomId: roomId)?.channel?.voice ?? false) return true;
   return ref.watch(activeCallProvider.select((c) => c?.roomId == roomId)) &&
-      (isAndroid || ref.watch(expandedCallProvider));
+      (isAndroid || ref.watch(compactProvider).on || ref.watch(expandedCallProvider));
 });

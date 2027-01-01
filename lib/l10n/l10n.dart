@@ -12086,6 +12086,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Report a problem'**
   String get reportMenu;
+
+  /// No description provided for @compactMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact mode'**
+  String get compactMode;
+
+  /// No description provided for @compactExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand the app'**
+  String get compactExit;
+
+  /// No description provided for @callOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the call'**
+  String get callOpen;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

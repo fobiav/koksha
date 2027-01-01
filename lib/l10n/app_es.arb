@@ -1994,5 +1994,8 @@
   "rackImported": "Preajuste «{name}» cargado",
   "rackImportBroken": "Esto no es un preajuste de micrófono de Koksha",
   "rackIsThere": "Los ajustes están en la sección «Voz y micrófono».",
-  "reportMenu": "Informar de un error"
+  "reportMenu": "Informar de un error",
+  "compactMode": "Modo compacto",
+  "compactExit": "Ampliar la aplicación",
+  "callOpen": "Abrir la llamada"
 }
