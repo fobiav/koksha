@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/calls/calls.dart';
 import '../../../ui/kit/kit.dart';
 import 'draw_layer.dart';
+import 'system_windows.dart';
 
 /// A transparent layer over someone's stream that I control: mouse and keyboard
 /// go to the sharer. Coordinates are fractions of the stream picture (fitted
@@ -205,67 +206,85 @@ class _RemoteControlSurfaceState extends ConsumerState<RemoteControlSurface> {
       final size = box.biggest;
       final tuning = ref.watch(controlTuningProvider);
       final cursor = _cursor(ref.watch(remoteCursorsProvider.select((c) => c[widget.identity])), tuning);
-      return Focus(
-        focusNode: _focus,
-        onFocusChange: (on) => on ? null : _releaseKeys(),
-        onKeyEvent: (node, e) {
-          final hid = e.physicalKey.usbHidUsage;
-          if (e is KeyUpEvent) {
-            _keys.remove(hid);
-            _ctl.key(hid, false);
-          } else {
-            _keys.add(hid);
-            _ctl.key(hid, true);
-          }
-          return KeyEventResult.handled;
-        },
-        child: MouseRegion(
-          onHover: (e) => _move(e.localPosition, size),
-          onExit: (_) => _at.value = null,
-          child: Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (e) {
-              _focus.requestFocus();
-              if (_move(e.localPosition, size)) _buttonsChanged(e.buttons == 0 ? kPrimaryButton : e.buttons);
-            },
-            onPointerMove: (e) {
-              _move(e.localPosition, size);
-              _buttonsChanged(e.buttons);
-            },
-            onPointerUp: (e) => _buttonsChanged(e.buttons),
-            onPointerCancel: (_) => _buttonsChanged(0),
-            onPointerSignal: (e) {
-              if (e is PointerScrollEvent && e.scrollDelta.dy != 0) _turn(e.scrollDelta.dy);
-            },
-            // Only over the picture: beside it the cursor is as usual.
-            child: Stack(
-              children: [
-                const SizedBox.expand(),
-                Positioned.fromRect(
-                  rect: fitContain(size, widget.aspect),
-                  child: MouseRegion(
-                    cursor: _still ? SystemMouseCursors.none : cursor,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (_press case (final n, final at) when tuning.presses)
-                          AppPressMark(key: ValueKey(n), x: at.dx, y: at.dy, color: tuning.color),
-                        if (_look(tuning.shape) case final look? when !_still)
-                          ValueListenableBuilder(
-                            valueListenable: _at,
-                            builder: (_, at, _) => at == null
-                                ? const SizedBox.shrink()
-                                : AppPointer(x: at.dx, y: at.dy, look: look, scale: tuning.scale, color: tuning.color),
-                          ),
-                      ],
+      return _noted(
+        Focus(
+          focusNode: _focus,
+          onFocusChange: (on) => on ? null : _releaseKeys(),
+          onKeyEvent: (node, e) {
+            final hid = e.physicalKey.usbHidUsage;
+            if (e is KeyUpEvent) {
+              _keys.remove(hid);
+              _ctl.key(hid, false);
+            } else {
+              _keys.add(hid);
+              _ctl.key(hid, true);
+            }
+            return KeyEventResult.handled;
+          },
+          child: MouseRegion(
+            onHover: (e) => _move(e.localPosition, size),
+            onExit: (_) => _at.value = null,
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (e) {
+                _focus.requestFocus();
+                if (_move(e.localPosition, size)) _buttonsChanged(e.buttons == 0 ? kPrimaryButton : e.buttons);
+              },
+              onPointerMove: (e) {
+                _move(e.localPosition, size);
+                _buttonsChanged(e.buttons);
+              },
+              onPointerUp: (e) => _buttonsChanged(e.buttons),
+              onPointerCancel: (_) => _buttonsChanged(0),
+              onPointerSignal: (e) {
+                if (e is PointerScrollEvent && e.scrollDelta.dy != 0) _turn(e.scrollDelta.dy);
+              },
+              // Only over the picture: beside it the cursor is as usual.
+              child: Stack(
+                children: [
+                  const SizedBox.expand(),
+                  Positioned.fromRect(
+                    rect: fitContain(size, widget.aspect),
+                    child: MouseRegion(
+                      cursor: _still ? SystemMouseCursors.none : cursor,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (_press case (final n, final at) when tuning.presses)
+                            AppPressMark(key: ValueKey(n), x: at.dx, y: at.dy, color: tuning.color),
+                          if (_look(tuning.shape) case final look? when !_still)
+                            ValueListenableBuilder(
+                              valueListenable: _at,
+                              builder: (_, at, _) => at == null
+                                  ? const SizedBox.shrink()
+                                  : AppPointer(
+                                      x: at.dx,
+                                      y: at.dy,
+                                      look: look,
+                                      scale: tuning.scale,
+                                      color: tuning.color,
+                                    ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       );
     },
+  );
+
+  /// Presses on the note are not for the other computer.
+  Widget _noted(Widget surface) => Stack(
+    fit: StackFit.expand,
+    children: [
+      surface,
+      // Above the buttons of the call.
+      const Align(alignment: Alignment(0, 0.5), child: ClosedWindowNote()),
+    ],
   );
 }

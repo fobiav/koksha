@@ -2117,8 +2117,60 @@
   "penStop": "Stop drawing on the screen",
   "penDone": "Done",
   "callControlPanel": "Screen control",
-  "controlMouse": "mouse",
-  "controlKeyboard": "keyboard",
+  "controlMouse": "Mouse",
+  "controlKeyboard": "Keyboard",
+  "controlSystem": "System windows",
+  "controlSystemNote": "The command line, PowerShell, the registry editor, the task manager and shortcuts with the Win key stay closed. They can be opened separately.",
+  "controlSystemAsk": "{name} asks to open: {what}",
+  "@controlSystemAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "controlSystemWarning": "Anything on your computer can be changed or deleted through system windows. Allow it only if you trust this person and see what is going on.",
+  "controlSystemOne": "Only this window",
+  "controlSystemAll": "All until control ends",
+  "controlSystemIsClosed": "System windows are closed.",
+  "controlSystemIsOpen": "System windows are open until control ends.",
+  "controlSystemOneOpen": "One window is open: {what}.",
+  "@controlSystemOneOpen": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "controlClosed": "Closed for control: {what}",
+  "@controlClosed": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "controlClosedAsk": "Ask for access",
+  "controlClosedWaiting": "Waiting for an answer…",
+  "controlClosedRefused": "Access was not given: {what}",
+  "@controlClosedRefused": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "systemCommandLine": "Command line",
+  "systemPowerShell": "PowerShell",
+  "systemTerminal": "Terminal",
+  "systemRegistry": "Registry editor",
+  "systemTaskManager": "Task manager",
+  "systemManagement": "Computer management",
+  "systemRun": "Run",
+  "systemWinKey": "shortcuts with the Win key",
   "controlEmergency": "Emergency stop: Esc twice or Ctrl+Alt+Esc",
   "settingsSectionConnection": "Connection",
   "qualityExcellent": "excellent",
@@ -2315,7 +2367,26 @@
   "videoExpand": "Full screen",
   "stickerMake": "Make a sticker",
   "stickerCopy": "Copy sticker to my pack",
-  "msgReaders": "Who has read it",
+  "msgReaders": "Read by",
+  "msgRead": "Read",
+  "msgReadAt": "Read {when}",
+  "@msgReadAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "msgNotRead": "Not read yet",
+  "msgReactions": "Reactions",
+  "whenToday": "today at {time}",
+  "@whenToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "readersNone": "Nobody has read it yet",
   "msgOpenHidden": "Press to open · disappears in {ttl}",
   "@msgOpenHidden": {

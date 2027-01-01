@@ -74,6 +74,14 @@ String formatWhen(int ms, L10n l, {DateTime? now}) {
   return l.scheduleWhen(formatDate(d, l, now: n), formatTime(ms));
 }
 
+/// When something happened, in a sentence: "today at 17:24", otherwise "21 Dec at 09:00".
+String formatHappened(int ms, L10n l, {DateTime? now}) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final n = now ?? DateTime.now();
+  final today = d.year == n.year && d.month == n.month && d.day == n.day;
+  return today ? l.whenToday(formatTime(ms)) : formatWhen(ms, l, now: n);
+}
+
 /// Birthday `MM-DD` for display: "17 April".
 String formatBirthday(String mmdd, L10n l) {
   final m = int.tryParse(mmdd.substring(0, 2)) ?? 1;

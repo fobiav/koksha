@@ -3682,6 +3682,79 @@ class L10nZh extends L10n {
   String get controlKeyboard => '键盘';
 
   @override
+  String get controlSystem => '系统窗口';
+
+  @override
+  String get controlSystemNote =>
+      '命令提示符、PowerShell、注册表编辑器、任务管理器以及 Win 组合键保持关闭，可以单独开放。';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name 请求打开：$what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      '通过系统窗口可以更改或删除您电脑上的任何内容。只有在信任对方并能看到操作时才允许。';
+
+  @override
+  String get controlSystemOne => '仅此窗口';
+
+  @override
+  String get controlSystemAll => '全部，直到控制结束';
+
+  @override
+  String get controlSystemIsClosed => '系统窗口已关闭。';
+
+  @override
+  String get controlSystemIsOpen => '系统窗口已开放，直到控制结束。';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return '已开放一个窗口：$what。';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return '不可控制：$what';
+  }
+
+  @override
+  String get controlClosedAsk => '请求权限';
+
+  @override
+  String get controlClosedWaiting => '等待回应…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return '未获权限：$what';
+  }
+
+  @override
+  String get systemCommandLine => '命令提示符';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => '终端';
+
+  @override
+  String get systemRegistry => '注册表编辑器';
+
+  @override
+  String get systemTaskManager => '任务管理器';
+
+  @override
+  String get systemManagement => '计算机管理';
+
+  @override
+  String get systemRun => '运行';
+
+  @override
+  String get systemWinKey => 'Win 组合键';
+
+  @override
   String get controlEmergency => '紧急停止：按两次 Esc 或 Ctrl+Alt+Esc';
 
   @override
@@ -3988,7 +4061,23 @@ class L10nZh extends L10n {
   String get stickerCopy => '将贴纸复制到我的贴纸包';
 
   @override
-  String get msgReaders => '谁已读';
+  String get msgReaders => '已读的人';
+
+  @override
+  String msgReadAt(String when) {
+    return '$when已读';
+  }
+
+  @override
+  String get msgNotRead => '尚未读';
+
+  @override
+  String get msgReactions => '回应';
+
+  @override
+  String whenToday(String time) {
+    return '今天 $time';
+  }
 
   @override
   String get readersNone => '还没有人读过';

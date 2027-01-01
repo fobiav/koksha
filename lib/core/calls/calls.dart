@@ -34,7 +34,7 @@ import 'self_audio.dart';
 import 'stream_viewers.dart';
 import 'voice_place.dart';
 
-export '../rust/bridge/api/input.dart' show CursorShape;
+export '../rust/bridge/api/input.dart' show ClosedWindow, CursorShape, SystemWindow;
 export 'call_chat.dart';
 export 'call_cipher.dart' show CallCipher, callCipherProvider;
 export 'call_engine.dart';

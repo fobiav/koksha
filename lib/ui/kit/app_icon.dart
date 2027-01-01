@@ -42,6 +42,7 @@ abstract final class AppIcons {
   static const IconData back = LucideIcons.chevronLeft;
   static const IconData lock = LucideIcons.lock;
   static const IconData trust = LucideIcons.shieldCheck;
+  static const IconData systemWindows = LucideIcons.shieldAlert;
   static const IconData favorite = LucideIcons.star;
   static const IconData retry = LucideIcons.refreshCw;
   static const IconData clock = LucideIcons.clock;

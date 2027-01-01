@@ -311,6 +311,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> proposeMember({required String roomId, required String user});
 
+  /// Who reacted to the message, with what and when, the newest first.
+  Future<List<ReactorItem>> reactors({required String eventId});
+
   /// Who read the message and when.
   Future<List<ReaderItem>> readers({
     required String roomId,

@@ -8,7 +8,7 @@ use koksha_proto::room::{
     MemberRightRequest, ProposalsResponse, ReadersResponse, Role, SetRoleRequest,
 };
 
-use super::{Client, ClientUpdate, ProposalItem, ReaderItem, ServerLoad, UpdateKind};
+use super::{Client, ClientUpdate, ProposalItem, ReactorItem, ReaderItem, ServerLoad, UpdateKind};
 use crate::error::CoreResult;
 use crate::net::Method;
 
@@ -164,6 +164,22 @@ impl Client {
                 name: self.display_name(&x.user),
                 address: x.user,
                 at: x.at,
+            })
+            .collect())
+    }
+
+    /// Who reacted to the message, with what and when, the newest first.
+    pub fn reactors(&self, event_id: &str) -> CoreResult<Vec<ReactorItem>> {
+        Ok(self
+            .inner
+            .store
+            .reactors(event_id)?
+            .into_iter()
+            .map(|(address, key, at)| ReactorItem {
+                name: self.display_name(&address),
+                address,
+                key,
+                at,
             })
             .collect())
     }

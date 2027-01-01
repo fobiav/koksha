@@ -3788,10 +3788,84 @@ class L10nEn extends L10n {
   String get callControlPanel => 'Screen control';
 
   @override
-  String get controlMouse => 'mouse';
+  String get controlMouse => 'Mouse';
 
   @override
-  String get controlKeyboard => 'keyboard';
+  String get controlKeyboard => 'Keyboard';
+
+  @override
+  String get controlSystem => 'System windows';
+
+  @override
+  String get controlSystemNote =>
+      'The command line, PowerShell, the registry editor, the task manager and shortcuts with the Win key stay closed. They can be opened separately.';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name asks to open: $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'Anything on your computer can be changed or deleted through system windows. Allow it only if you trust this person and see what is going on.';
+
+  @override
+  String get controlSystemOne => 'Only this window';
+
+  @override
+  String get controlSystemAll => 'All until control ends';
+
+  @override
+  String get controlSystemIsClosed => 'System windows are closed.';
+
+  @override
+  String get controlSystemIsOpen =>
+      'System windows are open until control ends.';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return 'One window is open: $what.';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return 'Closed for control: $what';
+  }
+
+  @override
+  String get controlClosedAsk => 'Ask for access';
+
+  @override
+  String get controlClosedWaiting => 'Waiting for an answer…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return 'Access was not given: $what';
+  }
+
+  @override
+  String get systemCommandLine => 'Command line';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'Terminal';
+
+  @override
+  String get systemRegistry => 'Registry editor';
+
+  @override
+  String get systemTaskManager => 'Task manager';
+
+  @override
+  String get systemManagement => 'Computer management';
+
+  @override
+  String get systemRun => 'Run';
+
+  @override
+  String get systemWinKey => 'shortcuts with the Win key';
 
   @override
   String get controlEmergency => 'Emergency stop: Esc twice or Ctrl+Alt+Esc';
@@ -4105,7 +4179,23 @@ class L10nEn extends L10n {
   String get stickerCopy => 'Copy sticker to my pack';
 
   @override
-  String get msgReaders => 'Who has read it';
+  String get msgReaders => 'Read by';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Read $when';
+  }
+
+  @override
+  String get msgNotRead => 'Not read yet';
+
+  @override
+  String get msgReactions => 'Reactions';
+
+  @override
+  String whenToday(String time) {
+    return 'today at $time';
+  }
 
   @override
   String get readersNone => 'Nobody has read it yet';

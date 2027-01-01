@@ -3823,6 +3823,80 @@ class L10nDe extends L10n {
   String get controlKeyboard => 'Tastatur';
 
   @override
+  String get controlSystem => 'Systemfenster';
+
+  @override
+  String get controlSystemNote =>
+      'Eingabeaufforderung, PowerShell, Registrierungs-Editor, Task-Manager und Tastenkombinationen mit Win bleiben gesperrt. Sie lassen sich einzeln freigeben.';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name bittet um Zugriff: $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'Über Systemfenster lässt sich alles auf deinem Computer ändern oder löschen. Erlaube es nur, wenn du dieser Person vertraust und siehst, was passiert.';
+
+  @override
+  String get controlSystemOne => 'Nur dieses Fenster';
+
+  @override
+  String get controlSystemAll => 'Alles bis zum Ende';
+
+  @override
+  String get controlSystemIsClosed => 'Systemfenster sind gesperrt.';
+
+  @override
+  String get controlSystemIsOpen =>
+      'Systemfenster sind bis zum Ende der Steuerung frei.';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return 'Ein Fenster ist frei: $what.';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return 'Für die Steuerung gesperrt: $what';
+  }
+
+  @override
+  String get controlClosedAsk => 'Um Zugriff bitten';
+
+  @override
+  String get controlClosedWaiting => 'Warten auf Antwort…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return 'Zugriff nicht erlaubt: $what';
+  }
+
+  @override
+  String get systemCommandLine => 'Eingabeaufforderung';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'Terminal';
+
+  @override
+  String get systemRegistry => 'Registrierungs-Editor';
+
+  @override
+  String get systemTaskManager => 'Task-Manager';
+
+  @override
+  String get systemManagement => 'Computerverwaltung';
+
+  @override
+  String get systemRun => 'Ausführen';
+
+  @override
+  String get systemWinKey => 'Tastenkombinationen mit Win';
+
+  @override
   String get controlEmergency => 'Notstopp: zweimal Esc oder Strg+Alt+Esc';
 
   @override
@@ -4134,7 +4208,23 @@ class L10nDe extends L10n {
   String get stickerCopy => 'Sticker in mein Paket kopieren';
 
   @override
-  String get msgReaders => 'Wer es gelesen hat';
+  String get msgReaders => 'Gelesen von';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Gelesen $when';
+  }
+
+  @override
+  String get msgNotRead => 'Noch nicht gelesen';
+
+  @override
+  String get msgReactions => 'Reaktionen';
+
+  @override
+  String whenToday(String time) {
+    return 'heute um $time';
+  }
 
   @override
   String get readersNone => 'Noch hat es niemand gelesen';

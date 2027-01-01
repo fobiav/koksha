@@ -3709,6 +3709,79 @@ class L10nJa extends L10n {
   String get controlKeyboard => 'キーボード';
 
   @override
+  String get controlSystem => 'システムのウィンドウ';
+
+  @override
+  String get controlSystemNote =>
+      'コマンドプロンプト、PowerShell、レジストリエディター、タスクマネージャー、Winキーの組み合わせは閉じたままです。別に許可できます。';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$nameが許可を求めています: $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'システムのウィンドウからは、パソコンの何でも変更・削除できます。相手を信頼し、何をしているか見える場合だけ許可してください。';
+
+  @override
+  String get controlSystemOne => 'このウィンドウだけ';
+
+  @override
+  String get controlSystemAll => '操作が終わるまですべて';
+
+  @override
+  String get controlSystemIsClosed => 'システムのウィンドウは閉じています。';
+
+  @override
+  String get controlSystemIsOpen => 'システムのウィンドウは操作が終わるまで使えます。';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return '使えるウィンドウは1つ: $what';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return '操作できません: $what';
+  }
+
+  @override
+  String get controlClosedAsk => '許可を求める';
+
+  @override
+  String get controlClosedWaiting => '返事を待っています…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return '許可されませんでした: $what';
+  }
+
+  @override
+  String get systemCommandLine => 'コマンドプロンプト';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'ターミナル';
+
+  @override
+  String get systemRegistry => 'レジストリエディター';
+
+  @override
+  String get systemTaskManager => 'タスクマネージャー';
+
+  @override
+  String get systemManagement => 'コンピューターの管理';
+
+  @override
+  String get systemRun => 'ファイル名を指定して実行';
+
+  @override
+  String get systemWinKey => 'Winキーの組み合わせ';
+
+  @override
   String get controlEmergency => '緊急停止：Esc を2回、または Ctrl+Alt+Esc';
 
   @override
@@ -4016,6 +4089,22 @@ class L10nJa extends L10n {
 
   @override
   String get msgReaders => '既読の人';
+
+  @override
+  String msgReadAt(String when) {
+    return '$whenに既読';
+  }
+
+  @override
+  String get msgNotRead => 'まだ読まれていません';
+
+  @override
+  String get msgReactions => 'リアクション';
+
+  @override
+  String whenToday(String time) {
+    return '今日 $time';
+  }
 
   @override
   String get readersNone => 'まだ誰も読んでいません';

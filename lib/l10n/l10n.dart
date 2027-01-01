@@ -6887,14 +6887,140 @@ abstract class L10n {
   /// No description provided for @controlMouse.
   ///
   /// In en, this message translates to:
-  /// **'mouse'**
+  /// **'Mouse'**
   String get controlMouse;
 
   /// No description provided for @controlKeyboard.
   ///
   /// In en, this message translates to:
-  /// **'keyboard'**
+  /// **'Keyboard'**
   String get controlKeyboard;
+
+  /// No description provided for @controlSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System windows'**
+  String get controlSystem;
+
+  /// No description provided for @controlSystemNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The command line, PowerShell, the registry editor, the task manager and shortcuts with the Win key stay closed. They can be opened separately.'**
+  String get controlSystemNote;
+
+  /// No description provided for @controlSystemAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks to open: {what}'**
+  String controlSystemAsk(String name, String what);
+
+  /// No description provided for @controlSystemWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything on your computer can be changed or deleted through system windows. Allow it only if you trust this person and see what is going on.'**
+  String get controlSystemWarning;
+
+  /// No description provided for @controlSystemOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this window'**
+  String get controlSystemOne;
+
+  /// No description provided for @controlSystemAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All until control ends'**
+  String get controlSystemAll;
+
+  /// No description provided for @controlSystemIsClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'System windows are closed.'**
+  String get controlSystemIsClosed;
+
+  /// No description provided for @controlSystemIsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'System windows are open until control ends.'**
+  String get controlSystemIsOpen;
+
+  /// No description provided for @controlSystemOneOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'One window is open: {what}.'**
+  String controlSystemOneOpen(String what);
+
+  /// No description provided for @controlClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed for control: {what}'**
+  String controlClosed(String what);
+
+  /// No description provided for @controlClosedAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for access'**
+  String get controlClosedAsk;
+
+  /// No description provided for @controlClosedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer…'**
+  String get controlClosedWaiting;
+
+  /// No description provided for @controlClosedRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Access was not given: {what}'**
+  String controlClosedRefused(String what);
+
+  /// No description provided for @systemCommandLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Command line'**
+  String get systemCommandLine;
+
+  /// No description provided for @systemPowerShell.
+  ///
+  /// In en, this message translates to:
+  /// **'PowerShell'**
+  String get systemPowerShell;
+
+  /// No description provided for @systemTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get systemTerminal;
+
+  /// No description provided for @systemRegistry.
+  ///
+  /// In en, this message translates to:
+  /// **'Registry editor'**
+  String get systemRegistry;
+
+  /// No description provided for @systemTaskManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Task manager'**
+  String get systemTaskManager;
+
+  /// No description provided for @systemManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer management'**
+  String get systemManagement;
+
+  /// No description provided for @systemRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get systemRun;
+
+  /// No description provided for @systemWinKey.
+  ///
+  /// In en, this message translates to:
+  /// **'shortcuts with the Win key'**
+  String get systemWinKey;
 
   /// No description provided for @controlEmergency.
   ///
@@ -7463,8 +7589,32 @@ abstract class L10n {
   /// No description provided for @msgReaders.
   ///
   /// In en, this message translates to:
-  /// **'Who has read it'**
+  /// **'Read by'**
   String get msgReaders;
+
+  /// No description provided for @msgReadAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {when}'**
+  String msgReadAt(String when);
+
+  /// No description provided for @msgNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read yet'**
+  String get msgNotRead;
+
+  /// No description provided for @msgReactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions'**
+  String get msgReactions;
+
+  /// No description provided for @whenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today at {time}'**
+  String whenToday(String time);
 
   /// No description provided for @readersNone.
   ///

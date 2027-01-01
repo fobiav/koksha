@@ -46,6 +46,14 @@ void inputPermit({required bool mouse, required bool keyboard}) => RustLib
     .api
     .crateApiInputInputPermit(mouse: mouse, keyboard: keyboard);
 
+/// Windows of the system for the controller: none, this one, or all of them until [`input_end`];
+/// whatever is pressed is released.
+void inputOpenSystem({required bool all, ClosedWindow? one}) =>
+    RustLib.instance.api.crateApiInputInputOpenSystem(all: all, one: one);
+
+/// The closed window of the system that has not taken the controller's input since the last question.
+ClosedWindow? inputClosed() => RustLib.instance.api.crateApiInputInputClosed();
+
 /// Begins a direct line for the input to the computer I control: past the interface of both, from
 /// core to core. The description goes to the other side.
 Future<String> controlLineOffer({required List<String> stun}) =>
@@ -119,6 +127,30 @@ void inputKey({required int hid, required bool down}) =>
 /// Which keys (USB HID codes) are held now, in any program: hotkeys above other programs.
 List<bool> keysDown({required List<int> hids}) =>
     RustLib.instance.api.crateApiInputKeysDown(hids: hids);
+
+class ClosedWindow {
+  final SystemWindow kind;
+  final PlatformInt64 handle;
+  final int process;
+
+  const ClosedWindow({
+    required this.kind,
+    required this.handle,
+    required this.process,
+  });
+
+  @override
+  int get hashCode => kind.hashCode ^ handle.hashCode ^ process.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClosedWindow &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          handle == other.handle &&
+          process == other.process;
+}
 
 /// How the input goes over the line.
 class ControlTrip {
@@ -225,4 +257,15 @@ class MinimizedWindow {
           runtimeType == other.runtimeType &&
           id == other.id &&
           title == other.title;
+}
+
+enum SystemWindow {
+  commandLine,
+  powerShell,
+  terminal,
+  registry,
+  taskManager,
+  management,
+  run,
+  winKey,
 }

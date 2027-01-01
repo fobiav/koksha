@@ -3785,10 +3785,84 @@ class L10nTr extends L10n {
   String get callControlPanel => 'Ekran denetimi';
 
   @override
-  String get controlMouse => 'fare';
+  String get controlMouse => 'Fare';
 
   @override
-  String get controlKeyboard => 'klavye';
+  String get controlKeyboard => 'Klavye';
+
+  @override
+  String get controlSystem => 'Sistem pencereleri';
+
+  @override
+  String get controlSystemNote =>
+      'Komut istemi, PowerShell, kayıt defteri düzenleyicisi, görev yöneticisi ve Win tuşlu kısayollar kapalı kalır. Ayrıca açılabilirler.';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name açmak istiyor: $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'Sistem pencerelerinden bilgisayarınızdaki her şey değiştirilebilir veya silinebilir. Yalnızca bu kişiye güveniyorsanız ve olanları görüyorsanız izin verin.';
+
+  @override
+  String get controlSystemOne => 'Yalnızca bu pencere';
+
+  @override
+  String get controlSystemAll => 'Denetim bitene dek hepsi';
+
+  @override
+  String get controlSystemIsClosed => 'Sistem pencereleri kapalı.';
+
+  @override
+  String get controlSystemIsOpen =>
+      'Sistem pencereleri denetim bitene dek açık.';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return 'Bir pencere açık: $what.';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return 'Denetime kapalı: $what';
+  }
+
+  @override
+  String get controlClosedAsk => 'Erişim iste';
+
+  @override
+  String get controlClosedWaiting => 'Yanıt bekleniyor…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return 'Erişim verilmedi: $what';
+  }
+
+  @override
+  String get systemCommandLine => 'Komut istemi';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'Terminal';
+
+  @override
+  String get systemRegistry => 'Kayıt defteri düzenleyicisi';
+
+  @override
+  String get systemTaskManager => 'Görev yöneticisi';
+
+  @override
+  String get systemManagement => 'Bilgisayar yönetimi';
+
+  @override
+  String get systemRun => 'Çalıştır';
+
+  @override
+  String get systemWinKey => 'Win tuşlu kısayollar';
 
   @override
   String get controlEmergency =>
@@ -4103,7 +4177,23 @@ class L10nTr extends L10n {
   String get stickerCopy => 'Çıkartmayı paketime kopyala';
 
   @override
-  String get msgReaders => 'Kimler okudu';
+  String get msgReaders => 'Okuyanlar';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Okundu: $when';
+  }
+
+  @override
+  String get msgNotRead => 'Henüz okunmadı';
+
+  @override
+  String get msgReactions => 'Tepkiler';
+
+  @override
+  String whenToday(String time) {
+    return 'bugün $time';
+  }
 
   @override
   String get readersNone => 'Henüz kimse okumadı';

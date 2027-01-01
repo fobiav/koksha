@@ -266,9 +266,66 @@ void main() {
     await _open(tester, client, 'Friends');
     await tester.tap(find.text('hi all', findRichText: true), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Who has read it'));
+    // How many, and beside the item under the mouse, who.
+    expect(find.text('Read by'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Reactions'), findsNothing);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Read by')));
     await tester.pumpAndSettle();
     expect(find.text('Boris'), findsOneWidget);
+    await mouse.removePointer();
+    // A press gives the same in a dialog: a finger has no hover.
+    await tester.tap(find.text('Read by'));
+    await tester.pumpAndSettle();
+    expect(find.text('Boris'), findsOneWidget);
+  });
+
+  testWidgets('the menu of an own message: when it was read, who reacted and when', (tester) async {
+    final now = DateTime.now();
+    final at = DateTime(now.year, now.month, now.day, 0, 5).millisecondsSinceEpoch;
+    final client = _client()
+      ..timelines = {
+        _dm: [
+          message(
+            r'$1',
+            'me@example.org',
+            'see you at seven',
+            mine: true,
+            read: true,
+            reactions: const [
+              ReactionGroup(
+                key: '🔥',
+                count: 1,
+                mine: false,
+                users: [ReactionUser(address: _peer, name: 'Anna')],
+              ),
+            ],
+          ),
+          message(r'$2', 'me@example.org', 'and bring a cable', mine: true),
+        ],
+      }
+      ..readersOf = {
+        r'$1': [ReaderItem(address: _peer, name: 'Anna', at: at)],
+      }
+      ..reactorsOf = {
+        r'$1': [ReactorItem(address: _peer, name: 'Anna', key: '🔥', at: at)],
+      };
+    await _open(tester, client, 'Anna');
+    await tester.tap(find.text('see you at seven', findRichText: true), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Read today at 00:05'), findsOneWidget);
+    await tester.tap(find.text('Reactions'));
+    await tester.pumpAndSettle();
+    expect(find.text('today at 00:05'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('and bring a cable', findRichText: true), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Not read yet'), findsOneWidget);
+    expect(find.text('Reactions'), findsNothing);
   });
 
   testWidgets('YouTube plays in place and closes', (tester) async {

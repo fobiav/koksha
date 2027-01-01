@@ -27,6 +27,7 @@ import 'phone_camera_bar.dart';
 import 'remote_surface.dart';
 import 'stream_lag_panel.dart';
 import 'stream_view.dart';
+import 'system_windows.dart';
 
 /// A call tile: a participant's camera, their stream or the common board.
 class _Tile {
@@ -523,6 +524,13 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
           ask(AppIcons.remoteControl, AppIconTone.warning, l.callControlledBy(call.nameOf(by)), [
             AppButton(label: l.callControlRevoke, variant: AppButtonVariant.danger, onPressed: remote.revoke),
           ]),
+        if (ctlState.systemAsk case final asked? when ctlState.controlledBy != null)
+          ask(
+            AppIcons.systemWindows,
+            AppIconTone.warning,
+            l.controlSystemAsk(call.nameOf(ctlState.controlledBy!), systemWindowName(asked.kind, l)),
+            [Flexible(child: AppButtons(end: true, children: systemAskButtons(l, remote, asked)))],
+          ),
         for (final who in ctlState.requests)
           ask(AppIcons.remoteControl, AppIconTone.warning, l.callControlAsk(call.nameOf(who)), [
             AppButton(label: l.callControlDeny, variant: AppButtonVariant.ghost, onPressed: () => remote.deny(who)),

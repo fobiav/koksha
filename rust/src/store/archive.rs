@@ -191,6 +191,18 @@ mod tests {
         assert_eq!(rows[1].sender, "boris@a.test");
         assert_eq!(rows[1].body.as_ref(), Some(&body));
         assert_eq!(rows[1].reactions.len(), 1);
+        // The reaction came without its event: the time is not known.
+        assert_eq!(
+            new.reactors("er12").expect("reactors"),
+            [("anna@b.test".to_owned(), "👍".to_owned(), None)]
+        );
+        // One with its event has the time of it; the newest is the first.
+        new.add_reaction("er11", "r1", "er12", "boris@a.test", "🔥")
+            .expect("reaction");
+        let all = new.reactors("er12").expect("reactors");
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].0, "boris@a.test");
+        assert!(all[0].2.is_some());
 
         // The room list of the new server does not remove the archive...
         new.replace_rooms(&[]).expect("replace");

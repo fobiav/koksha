@@ -53,6 +53,8 @@ pub mod p2p;
 #[cfg(windows)]
 mod plugin;
 mod power;
+#[cfg(windows)]
+mod programs;
 pub mod protect;
 #[cfg(target_os = "linux")]
 mod pulse;

@@ -3789,10 +3789,84 @@ class L10nRu extends L10n {
   String get callControlPanel => 'Управление экраном';
 
   @override
-  String get controlMouse => 'мышь';
+  String get controlMouse => 'Мышь';
 
   @override
-  String get controlKeyboard => 'клавиатура';
+  String get controlKeyboard => 'Клавиатура';
+
+  @override
+  String get controlSystem => 'Системные окна';
+
+  @override
+  String get controlSystemNote =>
+      'Командная строка, PowerShell, редактор реестра, диспетчер задач и сочетания с клавишей Win останутся закрыты. Их можно открыть отдельно.';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name просит открыть: $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'Через системные окна можно менять и удалять что угодно на вашем компьютере. Разрешайте, только если доверяете этому человеку и видите, что происходит.';
+
+  @override
+  String get controlSystemOne => 'Только это окно';
+
+  @override
+  String get controlSystemAll => 'Всё до конца управления';
+
+  @override
+  String get controlSystemIsClosed => 'Системные окна закрыты.';
+
+  @override
+  String get controlSystemIsOpen =>
+      'Системные окна открыты до конца управления.';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return 'Открыто одно окно: $what.';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return 'Закрыто для управления: $what';
+  }
+
+  @override
+  String get controlClosedAsk => 'Попросить доступ';
+
+  @override
+  String get controlClosedWaiting => 'Ждём ответа…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return 'Доступ не дали: $what';
+  }
+
+  @override
+  String get systemCommandLine => 'Командная строка';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'Терминал';
+
+  @override
+  String get systemRegistry => 'Редактор реестра';
+
+  @override
+  String get systemTaskManager => 'Диспетчер задач';
+
+  @override
+  String get systemManagement => 'Управление компьютером';
+
+  @override
+  String get systemRun => '«Выполнить»';
+
+  @override
+  String get systemWinKey => 'сочетания с клавишей Win';
 
   @override
   String get controlEmergency =>
@@ -4107,7 +4181,23 @@ class L10nRu extends L10n {
   String get stickerCopy => 'Взять стикер себе';
 
   @override
-  String get msgReaders => 'Кто прочитал';
+  String get msgReaders => 'Прочитали';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Прочитано $when';
+  }
+
+  @override
+  String get msgNotRead => 'Ещё не прочитано';
+
+  @override
+  String get msgReactions => 'Реакции';
+
+  @override
+  String whenToday(String time) {
+    return 'сегодня в $time';
+  }
 
   @override
   String get readersNone => 'Пока никто не прочитал';

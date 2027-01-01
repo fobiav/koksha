@@ -22,6 +22,8 @@ class AppMenuItem<T> {
     this.danger = false,
     this.selected = false,
     this.more = const [],
+    this.aside,
+    this.beside,
   }) : divider = false,
        child = null;
 
@@ -35,6 +37,8 @@ class AppMenuItem<T> {
       danger = false,
       selected = false,
       more = const [],
+      aside = null,
+      beside = null,
       divider = false;
 
   /// A line between groups of items.
@@ -47,6 +51,8 @@ class AppMenuItem<T> {
       danger = false,
       selected = false,
       more = const [],
+      aside = null,
+      beside = null,
       divider = true,
       child = null;
 
@@ -67,6 +73,12 @@ class AppMenuItem<T> {
   /// Finer choices: beside the item while the mouse is on it, or the next page of a sheet. A press on
   /// the item itself is still its own [value].
   final List<AppMenuItem<T>> more;
+
+  /// At the end of the row, in the quiet colour (a number).
+  final Widget? aside;
+
+  /// Something to read beside the item, in place of [more]: who has read a message.
+  final Widget? beside;
   final bool divider;
   final Widget? child;
 }
@@ -462,7 +474,7 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
   Widget build(BuildContext context) {
     final i = widget.item;
     final row = _row(context);
-    if (i.more.isEmpty) return row;
+    if (i.more.isEmpty && i.beside == null) return row;
     return MouseRegion(
       onEnter: (e) => _Beside.overRow(this, e.position),
       onHover: (e) => _Beside.overRow(this, e.position),
@@ -481,10 +493,13 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
               shape: _menuShape(context.tokens),
               child: Padding(
                 padding: _menuPadding(context.tokens),
-                child: SizedBox(
-                  width: 180,
-                  child: _MenuItems<T>(items: i.more, onPicked: widget.onPicked),
-                ),
+                child: switch (i.beside) {
+                  final beside? => SizedBox(width: 248, child: beside),
+                  null => SizedBox(
+                    width: 180,
+                    child: _MenuItems<T>(items: i.more, onPicked: widget.onPicked),
+                  ),
+                },
               ),
             ),
           ),
@@ -545,7 +560,14 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
                 ],
               ),
             ),
-            if (i.more.isNotEmpty) ...[
+            if (i.aside case final aside?) ...[
+              gap,
+              DefaultTextStyle.merge(
+                style: t.text.muted.copyWith(color: i.selected ? fg : c.textMuted),
+                child: aside,
+              ),
+            ],
+            if (i.more.isNotEmpty || i.beside != null) ...[
               gap,
               Icon(AppIcons.next, size: t.sizes.iconS, color: i.selected ? fg : c.textMuted),
             ],
