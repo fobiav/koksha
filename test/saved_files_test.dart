@@ -7,6 +7,7 @@ import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/storage/saved_files.dart';
 import 'package:koksha/features/chats/ui/attachment_view.dart';
+import 'package:koksha/ui/kit/kit.dart';
 
 import 'support/fake_client.dart';
 
@@ -76,6 +77,16 @@ void main() {
     expect(find.descendant(of: row, matching: find.byTooltip('Save')), findsNothing);
     expect(find.descendant(of: row, matching: find.byTooltip('Show in folder')), findsOneWidget);
     expect(find.textContaining('saved'), findsOneWidget);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.byTooltip('Show in folder')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final hint = tester.getRect(find.text('Show in folder'));
+    expect(hint.overlaps(tester.getRect(find.byType(AppReactionButton))), isFalse, reason: 'both are seen');
+    await mouse.removePointer();
+    await tester.pumpAndSettle();
     await menu();
     expect(find.text('Show in folder'), findsOneWidget);
     await tester.tapAt(const Offset(5, 5));

@@ -142,7 +142,7 @@ Everywhere, the components included, sizes come from one scale (`AppTokens`), an
 What the components take care of, so screens do not have to:
 
 - Only what can be pressed is lit under the pointer, over its whole area; everything acts on release.
-- A hint is under its element; a gap between neighbours is at least 4.
+- A hint is under its element (inside a message above it: the reaction hangs below); a gap between neighbours is at least 4.
 - Lines and pictures are on whole pixels at any system scale (`AppLine`).
 - On and off must be told apart at a glance in every theme: on is filled with `onAccentStrong`, off is empty and grey.
 
