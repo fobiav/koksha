@@ -52,6 +52,12 @@ const ctlCursorLifetime = Duration(seconds: 3);
 /// A line that did not open or broke is tried again after this.
 const ctlLineRetry = Duration(seconds: 10);
 
+/// The controller is told about the same closed window no more often than this.
+const ctlClosedRepeat = Duration(seconds: 1);
+
+/// A note about a closed window disappears when nobody has pressed into it for so long.
+const ctlClosedLifetime = Duration(seconds: 5);
+
 /// Mouse buttons in messages: 0 left, 1 right, 2 middle.
 enum CtlButton { left, right, middle }
 
@@ -89,6 +95,12 @@ abstract interface class RemoteInput {
 
   /// What may be used from now on; whatever is pressed is released.
   void permit({required bool mouse, required bool keyboard});
+
+  /// Windows of the system take the input: none, this one, or all of them until the input ends.
+  void openSystem({bool all = false, ClosedWindow? one});
+
+  /// The closed window of the system that has not taken the input since the last question.
+  ClosedWindow? closed();
 
   /// Hides the cursor of the whole system until the input ends; while the owner moves the mouse, it
   /// is there.
@@ -136,6 +148,12 @@ class RustRemoteInput implements RemoteInput {
 
   @override
   void permit({required bool mouse, required bool keyboard}) => bridge.inputPermit(mouse: mouse, keyboard: keyboard);
+
+  @override
+  void openSystem({bool all = false, ClosedWindow? one}) => bridge.inputOpenSystem(all: all, one: one);
+
+  @override
+  ClosedWindow? closed() => bridge.inputClosed();
 
   @override
   void hideCursor(bool on) => bridge.inputHideCursor(on_: on);
@@ -231,6 +249,14 @@ class CtlNotice {
   final String identity;
 }
 
+/// What the sharer has opened of the windows of the system.
+enum SystemAccess { none, one, all }
+
+/// A window of the other computer that does not take my input, and whether I have asked for it.
+enum ClosedStage { closed, asked, refused }
+
+typedef ClosedNote = ({SystemWindow what, ClosedStage stage});
+
 class RemoteControlState {
   const RemoteControlState({
     this.requests = const [],
@@ -241,6 +267,10 @@ class RemoteControlState {
     this.notice,
     this.mouse = true,
     this.keyboard = true,
+    this.system = SystemAccess.none,
+    this.opened,
+    this.systemAsk,
+    this.closed,
   });
 
   /// Who asks to control my stream (`address|device`).
@@ -263,6 +293,16 @@ class RemoteControlState {
   final bool mouse;
   final bool keyboard;
 
+  /// What the controller may use of the windows of the system, and which one it is.
+  final SystemAccess system;
+  final SystemWindow? opened;
+
+  /// What the controller asks to open.
+  final ClosedWindow? systemAsk;
+
+  /// What has just not taken my input on the computer I control.
+  final ClosedNote? closed;
+
   RemoteControlState copyWith({
     List<String>? requests,
     String? Function()? controlledBy,
@@ -272,6 +312,10 @@ class RemoteControlState {
     CtlNotice? notice,
     bool? mouse,
     bool? keyboard,
+    SystemAccess? system,
+    SystemWindow? Function()? opened,
+    ClosedWindow? Function()? systemAsk,
+    ClosedNote? Function()? closed,
   }) => RemoteControlState(
     requests: requests ?? this.requests,
     controlledBy: controlledBy != null ? controlledBy() : this.controlledBy,
@@ -281,6 +325,10 @@ class RemoteControlState {
     notice: notice ?? this.notice,
     mouse: mouse ?? this.mouse,
     keyboard: keyboard ?? this.keyboard,
+    system: system ?? this.system,
+    opened: opened != null ? opened() : this.opened,
+    systemAsk: systemAsk != null ? systemAsk() : this.systemAsk,
+    closed: closed != null ? closed() : this.closed,
   );
 }
 
@@ -291,6 +339,11 @@ class RemoteControlController extends Notifier<RemoteControlState> {
   Timer? _stopKey;
   Timer? _cursorTimer;
   Timer? _journalTimer;
+  Timer? _closedTimer;
+
+  /// The last closed window the controller has pressed into, and when they were told about it.
+  ClosedWindow? _refused;
+  final _closedTold = Stopwatch();
   (double, double)? _nextMove;
   int _seq = 0;
 
@@ -337,6 +390,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
       _stopKey?.cancel();
       _cursorTimer?.cancel();
       _journalTimer?.cancel();
+      _closedTimer?.cancel();
       _closeLine();
       _input?.end();
     });
@@ -350,6 +404,8 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     // However control ends, the line ends with it.
     listenSelf((before, now) {
       if (before?.controlling == now.controlling) return;
+      _closedTimer?.cancel();
+      if (now.closed != null) state = now.copyWith(closed: () => null);
       now.controlling == null ? _closeLine() : _openLine(now.controlling!);
     });
     return const RemoteControlState();
@@ -400,10 +456,12 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _input = input..permit(mouse: state.mouse, keyboard: state.keyboard);
     _mouseDone = -1;
     // In one step: the panel on the screen stays the same window.
+    _openSystem(SystemAccess.none);
     state = state.copyWith(requests: requests, controlledBy: () => identity);
     _stopKey?.cancel();
     _stopKey = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (input.stopPressed()) _endControlled(notify: true);
+      if (input.stopPressed()) return _endControlled(notify: true);
+      if (input.closed() case final window?) _tellClosed(identity, window);
     });
     _journalTimer?.cancel();
     _journalTimer = Timer.periodic(ctlJournalStep, (_) => _writeJournal());
@@ -507,6 +565,7 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _input?.end();
     _input = null;
     _joinCursor();
+    _openSystem(SystemAccess.none);
     state = state.copyWith(controlledBy: () => null);
     _applyScreen();
     if (notify) unawaited(_send({'t': 'stop', 'to': by}));
@@ -524,7 +583,59 @@ class RemoteControlController extends Notifier<RemoteControlState> {
     _input?.permit(mouse: state.mouse, keyboard: state.keyboard);
   }
 
+  /// Windows of the system for the controller until the end of control. What they have asked for is
+  /// answered with it.
+  void allowSystem(SystemAccess access) {
+    final by = state.controlledBy, asked = state.systemAsk;
+    if (by == null || access == SystemAccess.one && asked == null) return;
+    _openSystem(access, one: asked);
+    if (asked != null) {
+      unawaited(_send({'t': 'opened', 'to': by, 'what': asked.kind.name, 'on': access != SystemAccess.none}));
+    }
+  }
+
+  /// The answer "no" leaves what was opened before as it is.
+  void denySystem() {
+    final by = state.controlledBy, asked = state.systemAsk;
+    if (by == null || asked == null) return;
+    state = state.copyWith(systemAsk: () => null);
+    unawaited(_send({'t': 'opened', 'to': by, 'what': asked.kind.name, 'on': false}));
+  }
+
+  void _openSystem(SystemAccess access, {ClosedWindow? one}) {
+    final window = access == SystemAccess.one ? one : null;
+    _input?.openSystem(all: access == SystemAccess.all, one: window);
+    _refused = null;
+    _closedTold.stop();
+    state = state.copyWith(system: access, opened: () => window?.kind, systemAsk: () => null);
+  }
+
+  void _tellClosed(String by, ClosedWindow window) {
+    final same = _refused?.kind == window.kind;
+    _refused = window;
+    if (same && _closedTold.isRunning && _closedTold.elapsed < ctlClosedRepeat) return;
+    _closedTold
+      ..reset()
+      ..start();
+    unawaited(_send({'t': 'closed', 'to': by, 'what': window.kind.name}));
+  }
+
   // --- I am controlling ---
+
+  /// Asks the sharer to open the window that has not taken my input.
+  Future<void> askSystem() async {
+    final to = state.controlling, note = state.closed;
+    if (to == null || note == null || note.stage != ClosedStage.closed) return;
+    _closedTimer?.cancel();
+    state = state.copyWith(closed: () => (what: note.what, stage: ClosedStage.asked));
+    await _send({'t': 'open', 'to': to, 'what': note.what.name});
+  }
+
+  void _showClosed(SystemWindow what, ClosedStage stage) {
+    state = state.copyWith(closed: () => (what: what, stage: stage));
+    _closedTimer?.cancel();
+    _closedTimer = Timer(ctlClosedLifetime, () => state = state.copyWith(closed: () => null));
+  }
 
   /// The other side said that it takes a line.
   final _lines = <String>{};
@@ -710,6 +821,29 @@ class RemoteControlController extends Notifier<RemoteControlState> {
         _wishes[from] = now;
         if (now.screen != before?.screen) _applyScreen();
         if (now.cursor != before?.cursor) unawaited(_applyCursor());
+      case 'closed' when toMe && state.controlling == from:
+        final what = SystemWindow.values.asNameMap()[j['what']], now = state.closed;
+        // An answer is waited for, or has just come.
+        if (what == null || now?.stage == ClosedStage.asked) return;
+        if (now?.stage == ClosedStage.refused && now?.what == what) return;
+        _showClosed(what, ClosedStage.closed);
+      case 'open' when toMe && state.controlledBy == from && state.systemAsk == null:
+        // Exactly the window that was refused: meanwhile they may press into another one.
+        final window = _refused;
+        if (window == null || window.kind.name != j['what']) {
+          unawaited(_send({'t': 'opened', 'to': from, 'what': j['what'], 'on': false}));
+        } else {
+          state = state.copyWith(systemAsk: () => window);
+        }
+      case 'opened' when toMe && state.controlling == from:
+        final now = state.closed;
+        if (now == null || now.what.name != j['what']) return;
+        if (j['on'] == true) {
+          _closedTimer?.cancel();
+          state = state.copyWith(closed: () => null);
+        } else {
+          _showClosed(now.what, ClosedStage.refused);
+        }
       case 'deny' when toMe && state.pending == from:
         _askTimer?.cancel();
         state = state.copyWith(pending: () => null);

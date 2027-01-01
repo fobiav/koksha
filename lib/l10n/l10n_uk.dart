@@ -3791,10 +3791,84 @@ class L10nUk extends L10n {
   String get callControlPanel => 'Керування екраном';
 
   @override
-  String get controlMouse => 'миша';
+  String get controlMouse => 'Миша';
 
   @override
-  String get controlKeyboard => 'клавіатура';
+  String get controlKeyboard => 'Клавіатура';
+
+  @override
+  String get controlSystem => 'Системні вікна';
+
+  @override
+  String get controlSystemNote =>
+      'Командний рядок, PowerShell, редактор реєстру, диспетчер завдань і сполучення з клавішею Win залишаться закритими. Їх можна відкрити окремо.';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name просить відкрити: $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'Через системні вікна можна змінити чи видалити будь-що на вашому комп\'ютері. Дозволяйте, лише якщо довіряєте цій людині й бачите, що відбувається.';
+
+  @override
+  String get controlSystemOne => 'Лише це вікно';
+
+  @override
+  String get controlSystemAll => 'Усе до кінця керування';
+
+  @override
+  String get controlSystemIsClosed => 'Системні вікна закриті.';
+
+  @override
+  String get controlSystemIsOpen =>
+      'Системні вікна відкриті до кінця керування.';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return 'Відкрито одне вікно: $what.';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return 'Закрито для керування: $what';
+  }
+
+  @override
+  String get controlClosedAsk => 'Попросити доступ';
+
+  @override
+  String get controlClosedWaiting => 'Чекаємо на відповідь…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return 'Доступ не надано: $what';
+  }
+
+  @override
+  String get systemCommandLine => 'Командний рядок';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'Термінал';
+
+  @override
+  String get systemRegistry => 'Редактор реєстру';
+
+  @override
+  String get systemTaskManager => 'Диспетчер завдань';
+
+  @override
+  String get systemManagement => 'Керування комп\'ютером';
+
+  @override
+  String get systemRun => '«Виконати»';
+
+  @override
+  String get systemWinKey => 'сполучення з клавішею Win';
 
   @override
   String get controlEmergency => 'Екстрена зупинка: двічі Esc або Ctrl+Alt+Esc';

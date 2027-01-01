@@ -24,15 +24,19 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CURSOR_SHOWING, CURSORINFO, GA_ROOT, GetAncestor, GetCursorInfo, GetCursorPos,
-    GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId, HCURSOR,
-    IDC_APPSTARTING, IDC_CROSS, IDC_HAND, IDC_HELP, IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW,
-    IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, IsWindow, LoadCursorW, SM_CXVIRTUALSCREEN,
-    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SetCursorPos, WindowFromPoint,
+    CURSOR_SHOWING, CURSORINFO, FindWindowExW, GA_ROOT, GetAncestor, GetClassNameW, GetCursorInfo,
+    GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId,
+    HCURSOR, IDC_APPSTARTING, IDC_CROSS, IDC_HAND, IDC_HELP, IDC_IBEAM, IDC_NO, IDC_SIZEALL,
+    IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, IsWindow, LoadCursorW,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SetCursorPos,
+    WindowFromPoint,
 };
-use windows::core::PCWSTR;
+use windows::core::{PCWSTR, w};
 
-use super::{Button, Cursor, CursorShape, Shared, Target, Work, owner};
+use super::system::{self, Open, Pass, WinKey};
+use super::{
+    Button, ClosedWindow, Cursor, CursorShape, Shared, SystemWindow, Target, Work, lock, owner,
+};
 
 /// Where the source is on the desktop. It rarely moves, and it is needed many times a second.
 struct Area {
@@ -70,6 +74,7 @@ pub struct Injector {
     /// Only what was pressed through us is released.
     buttons: BTreeSet<Button>,
     keys: BTreeSet<u16>,
+    win: WinKey,
 }
 
 /// Looks at the cursor for the controller and the viewers.
@@ -286,6 +291,72 @@ fn mouse(flags: MOUSE_EVENT_FLAGS, data: i32) -> INPUT {
     }
 }
 
+/// What a window is if it is one of those that are closed for the controller.
+fn closed_window(hwnd: HWND) -> Option<ClosedWindow> {
+    if hwnd.0.is_null() {
+        return None;
+    }
+    // SAFETY: only asks the system about a window; the buffer is ours.
+    let (root, class, combo) = unsafe {
+        let root = GetAncestor(hwnd, GA_ROOT);
+        let root = if root.0.is_null() { hwnd } else { root };
+        let mut name = [0u16; 256];
+        let len = GetClassNameW(root, &mut name).max(0) as usize;
+        let combo = FindWindowExW(Some(root), None, w!("ComboBox"), None).is_ok();
+        (root, String::from_utf16_lossy(&name[..len]), combo)
+    };
+    let (process, program) = crate::programs::of_window(root);
+    Some(ClosedWindow {
+        kind: system::kind(&program, &class, combo)?,
+        handle: root.0 as i64,
+        process,
+    })
+}
+
+/// Whether the controller's input may go to a window.
+fn open(hwnd: HWND, shared: &Shared) -> bool {
+    closed_window(hwnd).is_none_or(|w| lock(&shared.gate).pass(w))
+}
+
+fn under_cursor_open(shared: &Shared) -> bool {
+    // SAFETY: only asks the system about the window under the point.
+    cursor().is_none_or(|(x, y)| open(unsafe { WindowFromPoint(POINT { x, y }) }, shared))
+}
+
+fn send_button(button: Button, down: bool) {
+    let flags = match (button, down) {
+        (Button::Left, true) => MOUSEEVENTF_LEFTDOWN,
+        (Button::Left, false) => MOUSEEVENTF_LEFTUP,
+        (Button::Right, true) => MOUSEEVENTF_RIGHTDOWN,
+        (Button::Right, false) => MOUSEEVENTF_RIGHTUP,
+        (Button::Middle, true) => MOUSEEVENTF_MIDDLEDOWN,
+        (Button::Middle, false) => MOUSEEVENTF_MIDDLEUP,
+    };
+    send(&[mouse(flags, 0)]);
+}
+
+fn send_key(scan: u16, down: bool) {
+    let mut flags = KEYEVENTF_SCANCODE;
+    if scan & 0xFF00 == 0xE000 {
+        flags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    if !down {
+        flags |= KEYEVENTF_KEYUP;
+    }
+    send(&[INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(0),
+                wScan: scan & 0xFF,
+                dwFlags: flags | KEYBD_EVENT_FLAGS(0),
+                time: 0,
+                dwExtraInfo: owner::MARK,
+            },
+        },
+    }]);
+}
+
 impl Eye {
     pub fn new(target: Target) -> Self {
         Self(Area {
@@ -325,6 +396,7 @@ impl Injector {
             blocked: false,
             buttons: BTreeSet::new(),
             keys: BTreeSet::new(),
+            win: WinKey::default(),
         }
     }
 
@@ -341,10 +413,10 @@ impl Injector {
                 Work::Button(b, down) => {
                     let known = down && self.buttons.insert(b) || !down && self.buttons.remove(&b);
                     if known {
-                        self.button(b, down);
+                        self.button(b, down, shared);
                     }
                 }
-                Work::Wheel(notches) => self.wheel(notches),
+                Work::Wheel(notches) => self.wheel(notches, shared),
                 // Repeated presses while holding pass through.
                 Work::Key(k, down) => {
                     let known = if down {
@@ -354,7 +426,7 @@ impl Injector {
                         self.keys.remove(&k)
                     };
                     if known {
-                        self.key(k, down);
+                        self.key(k, down, shared);
                     }
                 }
                 Work::Release => self.release(),
@@ -369,11 +441,12 @@ impl Injector {
 
     fn release(&mut self) {
         for b in std::mem::take(&mut self.buttons) {
-            self.button(b, false);
+            send_button(b, false);
         }
         for k in std::mem::take(&mut self.keys) {
-            self.key(k, false);
+            send_key(k, false);
         }
+        self.win = WinKey::default();
     }
 
     /// Cursor to a point (fractions 0…1 of the target).
@@ -396,54 +469,50 @@ impl Injector {
     }
 
     /// Foreign input is not accepted while the person at the computer uses the mouse.
-    fn button(&mut self, button: Button, down: bool) {
+    fn button(&mut self, button: Button, down: bool, shared: &Shared) {
         // A release always passes, otherwise the button gets stuck.
-        if down && (owner::at_mouse() || self.over_own()) {
+        if down && (owner::at_mouse() || self.over_own() || !under_cursor_open(shared)) {
             return;
         }
-        let flags = match (button, down) {
-            (Button::Left, true) => MOUSEEVENTF_LEFTDOWN,
-            (Button::Left, false) => MOUSEEVENTF_LEFTUP,
-            (Button::Right, true) => MOUSEEVENTF_RIGHTDOWN,
-            (Button::Right, false) => MOUSEEVENTF_RIGHTUP,
-            (Button::Middle, true) => MOUSEEVENTF_MIDDLEDOWN,
-            (Button::Middle, false) => MOUSEEVENTF_MIDDLEUP,
-        };
-        send(&[mouse(flags, 0)]);
+        send_button(button, down);
     }
 
     /// Wheel: `notches` clicks, up is positive.
-    fn wheel(&mut self, notches: i32) {
-        if owner::at_mouse() || self.over_own() {
+    fn wheel(&mut self, notches: i32, shared: &Shared) {
+        if owner::at_mouse() || self.over_own() || !under_cursor_open(shared) {
             return;
         }
         send(&[mouse(MOUSEEVENTF_WHEEL, notches.clamp(-20, 20) * 120)]);
     }
 
     /// A key by its scan code (high byte `0xE0` marks an extended one).
-    fn key(&mut self, scan: u16, down: bool) {
-        if down && (owner::at_mouse() || own_window_active()) {
+    fn key(&mut self, scan: u16, down: bool, shared: &Shared) {
+        let all = lock(&shared.gate).open == Open::All;
+        let pass = self.win.key(scan, down, all);
+        // A release always passes, like that of a button.
+        if (down || pass == Pass::Tap) && (owner::at_mouse() || own_window_active()) {
             return;
         }
-        let mut flags = KEYEVENTF_SCANCODE;
-        if scan & 0xFF00 == 0xE000 {
-            flags |= KEYEVENTF_EXTENDEDKEY;
+        match pass {
+            Pass::Wait => {}
+            Pass::Refuse => {
+                lock(&shared.gate).pass(ClosedWindow {
+                    kind: SystemWindow::WinKey,
+                    handle: 0,
+                    process: 0,
+                });
+            }
+            Pass::Tap => {
+                send_key(scan, true);
+                send_key(scan, false);
+            }
+            Pass::Send => {
+                // SAFETY: only asks the system about the active window.
+                if !down || open(unsafe { GetForegroundWindow() }, shared) {
+                    send_key(scan, down);
+                }
+            }
         }
-        if !down {
-            flags |= KEYEVENTF_KEYUP;
-        }
-        send(&[INPUT {
-            r#type: INPUT_KEYBOARD,
-            Anonymous: INPUT_0 {
-                ki: KEYBDINPUT {
-                    wVk: VIRTUAL_KEY(0),
-                    wScan: scan & 0xFF,
-                    dwFlags: flags | KEYBD_EVENT_FLAGS(0),
-                    time: 0,
-                    dwExtraInfo: owner::MARK,
-                },
-            },
-        }]);
     }
 }
 

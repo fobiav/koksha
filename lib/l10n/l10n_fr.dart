@@ -3825,10 +3825,84 @@ class L10nFr extends L10n {
   String get callControlPanel => 'Contrôle de l\'écran';
 
   @override
-  String get controlMouse => 'souris';
+  String get controlMouse => 'Souris';
 
   @override
-  String get controlKeyboard => 'clavier';
+  String get controlKeyboard => 'Clavier';
+
+  @override
+  String get controlSystem => 'Fenêtres système';
+
+  @override
+  String get controlSystemNote =>
+      'L\'invite de commandes, PowerShell, l\'éditeur du registre, le gestionnaire des tâches et les raccourcis avec la touche Win restent fermés. On peut les ouvrir à part.';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name demande à ouvrir : $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'Les fenêtres système permettent de modifier ou supprimer n\'importe quoi sur votre ordinateur. N\'acceptez que si vous faites confiance à cette personne et voyez ce qui se passe.';
+
+  @override
+  String get controlSystemOne => 'Seulement cette fenêtre';
+
+  @override
+  String get controlSystemAll => 'Tout jusqu\'à la fin';
+
+  @override
+  String get controlSystemIsClosed => 'Les fenêtres système sont fermées.';
+
+  @override
+  String get controlSystemIsOpen =>
+      'Les fenêtres système sont ouvertes jusqu\'à la fin du contrôle.';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return 'Une fenêtre est ouverte : $what.';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return 'Fermé au contrôle : $what';
+  }
+
+  @override
+  String get controlClosedAsk => 'Demander l\'accès';
+
+  @override
+  String get controlClosedWaiting => 'En attente de réponse…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return 'Accès refusé : $what';
+  }
+
+  @override
+  String get systemCommandLine => 'Invite de commandes';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'Terminal';
+
+  @override
+  String get systemRegistry => 'Éditeur du registre';
+
+  @override
+  String get systemTaskManager => 'Gestionnaire des tâches';
+
+  @override
+  String get systemManagement => 'Gestion de l\'ordinateur';
+
+  @override
+  String get systemRun => 'Exécuter';
+
+  @override
+  String get systemWinKey => 'raccourcis avec la touche Win';
 
   @override
   String get controlEmergency =>

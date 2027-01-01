@@ -109,6 +109,19 @@ class FakeInput implements RemoteInput {
     this.keyboard = keyboard;
   }
 
+  (bool, ClosedWindow?) system = (false, null);
+  ClosedWindow? refused;
+
+  @override
+  void openSystem({bool all = false, ClosedWindow? one}) => system = (all, one);
+
+  @override
+  ClosedWindow? closed() {
+    final window = refused;
+    refused = null;
+    return window;
+  }
+
   final log = <String>[];
   ScreenSource? source;
 
@@ -1497,6 +1510,87 @@ void main() {
     expect(input.log.last, 'end');
     expect(engine.screenControlled, isNull);
     expect(decode(engine.sent.last.$2), {'t': 'stop', 'to': '$bob|B'});
+  });
+
+  test('remote control: windows of the system are opened by the sharer only', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    await c
+        .read(activeCallProvider.notifier)
+        .startScreenShare(const ScreenSource(id: '0', name: 'Screen', window: false));
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true, screenOn: true),
+      const EngineParticipant(identity: '$bob|B'),
+    ];
+    engine.changesForTest();
+    await flush();
+    final remote = c.read(remoteControlProvider.notifier);
+    RemoteControlState now() => c.read(remoteControlProvider);
+    Future<void> polled() => Future<void>.delayed(const Duration(milliseconds: 150));
+    await remote.allow('$bob|B');
+
+    const shell = ClosedWindow(kind: SystemWindow.powerShell, handle: 7, process: 1);
+    const registry = ClosedWindow(kind: SystemWindow.registry, handle: 8, process: 2);
+    input.refused = shell;
+    await polled();
+    expect(decode(engine.sent.last.$2), {'t': 'closed', 'to': '$bob|B', 'what': 'powerShell'});
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'open', 'to': '$me|A', 'what': 'powerShell'}));
+    await flush();
+    expect(now().systemAsk, shell);
+    // They press into another window while I am thinking: the answer is about what was asked.
+    input.refused = registry;
+    await polled();
+    remote.allowSystem(SystemAccess.one);
+    await flush();
+    expect(input.system, (false, shell));
+    expect((now().system, now().opened, now().systemAsk), (SystemAccess.one, SystemWindow.powerShell, null));
+    expect(decode(engine.sent.last.$2), {'t': 'opened', 'to': '$bob|B', 'what': 'powerShell', 'on': true});
+
+    // What has not been refused is not asked for.
+    engine.receive('$bob|B', ctlTopic, seal({'t': 'open', 'to': '$me|A', 'what': 'terminal'}));
+    await flush();
+    expect(now().systemAsk, isNull);
+
+    remote.allowSystem(SystemAccess.all);
+    expect(input.system, (true, null));
+    // The next one begins with everything closed.
+    await remote.revoke();
+    expect(now().system, SystemAccess.none);
+    await remote.allow('$bob|B');
+    expect(input.system, (false, null));
+  });
+
+  test('remote control: I ask for a closed window and hear the answer', () async {
+    final (c, decode, seal) = await recordingCall(RoomKind.dm, Role.member);
+    engine.people = [
+      const EngineParticipant(identity: '$me|A', local: true),
+      const EngineParticipant(identity: '$bob|B', screenOn: true),
+    ];
+    engine.changesForTest();
+    await flush();
+    c.listen(remoteControlProvider, (_, _) {});
+    final remote = c.read(remoteControlProvider.notifier);
+    ClosedNote? note() => c.read(remoteControlProvider).closed;
+    Future<void> bobSays(Map<String, Object?> m) {
+      engine.receive('$bob|B', ctlTopic, seal({...m, 'to': '$me|A'}));
+      return flush();
+    }
+
+    await remote.ask('$bob|B');
+    await bobSays({'t': 'grant', 'w': 1920, 'h': 1080});
+    await bobSays({'t': 'closed', 'what': 'registry'});
+    expect(note(), (what: SystemWindow.registry, stage: ClosedStage.closed));
+    await remote.askSystem();
+    expect(decode(engine.sent.last.$2), {'t': 'open', 'to': '$bob|B', 'what': 'registry'});
+    expect(note()?.stage, ClosedStage.asked);
+    await bobSays({'t': 'opened', 'what': 'registry', 'on': false});
+    expect(note()?.stage, ClosedStage.refused);
+    await bobSays({'t': 'closed', 'what': 'winKey'});
+    await remote.askSystem();
+    await bobSays({'t': 'opened', 'what': 'winKey', 'on': true});
+    expect(note(), isNull);
+    await bobSays({'t': 'closed', 'what': 'winKey'});
+    await remote.release();
+    expect(note(), isNull);
   });
 
   test('remote control: the cursor goes apart from the picture, late movements are skipped', () async {

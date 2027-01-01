@@ -49,6 +49,9 @@ final class StreamWindowTarget extends WindowTarget {
 /// Size of the drawing panel: all tools fit in it.
 const penPanelSize = Size(900, 140);
 
+/// The panel of remote control: a question with its explanation has to fit.
+const controlPanelSize = Size(760, 148);
+
 /// The smallest sizes at which everything fits in the window.
 const mainWindowMinimum = Size(800, 560);
 const _chatWindowMinimum = Size(420, 480);
@@ -277,7 +280,7 @@ class AppWindowsController extends Notifier<List<OpenWindow>> {
       ),
       PanelWindowTarget(:final kind) => WindowOptions(
         title: title,
-        size: kind == PanelKind.pen ? penPanelSize : const Size(620, 92),
+        size: kind == PanelKind.pen ? penPanelSize : controlPanelSize,
         minimum: const Size(320, 60),
         frameless: true,
         place: WindowPlace.top,

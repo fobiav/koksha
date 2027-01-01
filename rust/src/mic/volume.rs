@@ -6,7 +6,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{
     DEVICE_STATE_ACTIVE, IMMDeviceEnumerator, MMDeviceEnumerator, eCapture,
@@ -15,12 +14,9 @@ use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
 };
 use windows::Win32::System::SystemInformation::GetTickCount;
-use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
-};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
-use windows::core::{PWSTR, Result};
+use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::core::Result;
 
 const TICK: Duration = Duration::from_millis(200);
 /// Every this many checks look for new microphones (5 s).
@@ -128,7 +124,7 @@ fn run(stop: &AtomicBool) -> Result<()> {
 
 /// The sound settings window is open and the person has just touched the mouse or keys.
 fn adjusted_by_person() -> bool {
-    // SAFETY: only asks the system; the path buffer is ours.
+    // SAFETY: only asks the system.
     unsafe {
         let mut last = LASTINPUTINFO {
             cbSize: size_of::<LASTINPUTINFO>() as u32,
@@ -139,25 +135,7 @@ fn adjusted_by_person() -> bool {
         {
             return false;
         }
-        let mut pid = 0;
-        GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid));
-        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
-            return false;
-        };
-        let mut path = [0u16; 1024];
-        let mut len = path.len() as u32;
-        let got = QueryFullProcessImageNameW(
-            process,
-            PROCESS_NAME_WIN32,
-            PWSTR(path.as_mut_ptr()),
-            &mut len,
-        );
-        let _ = CloseHandle(process);
-        if got.is_err() {
-            return false;
-        }
-        let path = String::from_utf16_lossy(&path[..len as usize]).to_lowercase();
-        let exe = path.rsplit('\\').next().unwrap_or_default();
-        SETTINGS_APPS.contains(&exe)
+        let (_, exe) = crate::programs::of_window(GetForegroundWindow());
+        SETTINGS_APPS.contains(&exe.as_str())
     }
 }

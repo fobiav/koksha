@@ -4,8 +4,8 @@
 //! Coordinates come as fractions (0…1) of the shared source, keys as USB HID codes (like
 //! `PhysicalKeyboardKey.usbHidUsage` in Flutter) and are turned into scan codes, so the two people
 //! may have different layouts. Protection: input never reaches windows of this app; if the person
-//! at the computer moves the mouse, the input goes silent for a second; when control ends, all
-//! pressed buttons and keys are released. Windows only so far (`windows.rs`).
+//! at the computer moves the mouse, the input goes silent for a second; windows of the system take
+//! it only when that person has opened them ([`system`]); when control ends, all pressed buttons and keys are released. Windows only so far (`windows.rs`).
 //!
 //! The input is sent to the system by a thread of its own: neither the drawing of the interface nor
 //! a slow system makes the controller wait. It comes past the interface too, if it can ([`line`]).
@@ -21,11 +21,14 @@ mod hidden;
 mod line;
 #[cfg(windows)]
 mod owner;
+mod system;
 #[cfg(windows)]
 pub(crate) mod windows;
 
 pub use line::Trip;
 use line::{Receiver, Sender};
+pub use system::{ClosedWindow, SystemWindow};
+use system::{Gate, Open};
 
 use crate::error::CoreResult;
 
@@ -155,6 +158,8 @@ struct Shared {
     /// What the owner has forbidden.
     no_mouse: AtomicBool,
     no_keys: AtomicBool,
+    /// Windows of the system.
+    gate: Mutex<Gate>,
     /// The longest work since the last question, microseconds.
     slowest: AtomicU32,
     /// From the coming of a work to its end, usual for the last ones, microseconds.
@@ -308,6 +313,24 @@ pub fn permit(mouse: bool, keyboard: bool) {
         s.shared.no_keys.store(!keyboard, Ordering::Relaxed);
         s.shared.add(Work::Release);
     }
+}
+
+/// Windows of the system for the controller: none, this one, or all of them until [`end`]. Whatever
+/// is pressed is released.
+pub fn open_system(all: bool, one: Option<ClosedWindow>) {
+    if let Some(s) = lock(&STATE).as_ref() {
+        lock(&s.shared.gate).open = match one {
+            _ if all => Open::All,
+            Some(one) => Open::One(one),
+            None => Open::Nothing,
+        };
+        s.shared.add(Work::Release);
+    }
+}
+
+/// The closed window that has not taken the controller's input since the last question.
+pub fn closed() -> Option<ClosedWindow> {
+    lock(&lock(&STATE).as_ref()?.shared.gate).take()
 }
 
 /// The two ends of the line: of what I control and of who controls me.

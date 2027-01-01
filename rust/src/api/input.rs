@@ -7,7 +7,7 @@ use crate::error::CoreError;
 use crate::input::{self, Button};
 use crate::minimized;
 
-pub use crate::input::CursorShape;
+pub use crate::input::{ClosedWindow, CursorShape, SystemWindow};
 pub use crate::minimized::MinimizedWindow;
 
 /// Size of the shared source in pixels.
@@ -70,6 +70,38 @@ pub fn mark_as_screen(track_id: String, hurry: bool) -> bool {
 #[frb(sync)]
 pub fn input_permit(mouse: bool, keyboard: bool) {
     input::permit(mouse, keyboard);
+}
+
+#[frb(mirror(SystemWindow))]
+pub enum _SystemWindow {
+    CommandLine,
+    PowerShell,
+    Terminal,
+    Registry,
+    TaskManager,
+    Management,
+    Run,
+    WinKey,
+}
+
+#[frb(mirror(ClosedWindow), non_opaque)]
+pub struct _ClosedWindow {
+    pub kind: SystemWindow,
+    pub handle: i64,
+    pub process: u32,
+}
+
+/// Windows of the system for the controller: none, this one, or all of them until [`input_end`];
+/// whatever is pressed is released.
+#[frb(sync)]
+pub fn input_open_system(all: bool, one: Option<ClosedWindow>) {
+    input::open_system(all, one);
+}
+
+/// The closed window of the system that has not taken the controller's input since the last question.
+#[frb(sync)]
+pub fn input_closed() -> Option<ClosedWindow> {
+    input::closed()
 }
 
 /// Begins a direct line for the input to the computer I control: past the interface of both, from

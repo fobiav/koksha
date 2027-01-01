@@ -209,6 +209,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClipboardImage dco_decode_box_autoadd_clipboard_image(dynamic raw);
 
   @protected
+  ClosedWindow dco_decode_box_autoadd_closed_window(dynamic raw);
+
+  @protected
   ControlTrip dco_decode_box_autoadd_control_trip(dynamic raw);
 
   @protected
@@ -399,6 +402,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClipboardImage dco_decode_clipboard_image(dynamic raw);
+
+  @protected
+  ClosedWindow dco_decode_closed_window(dynamic raw);
 
   @protected
   CommonRoom dco_decode_common_room(dynamic raw);
@@ -811,6 +817,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClipboardImage? dco_decode_opt_box_autoadd_clipboard_image(dynamic raw);
 
   @protected
+  ClosedWindow? dco_decode_opt_box_autoadd_closed_window(dynamic raw);
+
+  @protected
   ControlTrip? dco_decode_opt_box_autoadd_control_trip(dynamic raw);
 
   @protected
@@ -1149,6 +1158,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SynthWave dco_decode_synth_wave(dynamic raw);
 
   @protected
+  SystemWindow dco_decode_system_window(dynamic raw);
+
+  @protected
   TimelineItem dco_decode_timeline_item(dynamic raw);
 
   @protected
@@ -1340,6 +1352,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClipboardImage sse_decode_box_autoadd_clipboard_image(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ClosedWindow sse_decode_box_autoadd_closed_window(
     SseDeserializer deserializer,
   );
 
@@ -1566,6 +1583,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClipboardImage sse_decode_clipboard_image(SseDeserializer deserializer);
+
+  @protected
+  ClosedWindow sse_decode_closed_window(SseDeserializer deserializer);
 
   @protected
   CommonRoom sse_decode_common_room(SseDeserializer deserializer);
@@ -2048,6 +2068,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ClosedWindow? sse_decode_opt_box_autoadd_closed_window(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ControlTrip? sse_decode_opt_box_autoadd_control_trip(
     SseDeserializer deserializer,
   );
@@ -2450,6 +2475,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SynthWave sse_decode_synth_wave(SseDeserializer deserializer);
 
   @protected
+  SystemWindow sse_decode_system_window(SseDeserializer deserializer);
+
+  @protected
   TimelineItem sse_decode_timeline_item(SseDeserializer deserializer);
 
   @protected
@@ -2679,6 +2707,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_clipboard_image(
     ClipboardImage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_closed_window(
+    ClosedWindow self,
     SseSerializer serializer,
   );
 
@@ -3017,6 +3051,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ClipboardImage self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_closed_window(ClosedWindow self, SseSerializer serializer);
 
   @protected
   void sse_encode_common_room(CommonRoom self, SseSerializer serializer);
@@ -3639,6 +3676,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_closed_window(
+    ClosedWindow? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_control_trip(
     ControlTrip? self,
     SseSerializer serializer,
@@ -4141,6 +4184,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_synth_wave(SynthWave self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_system_window(SystemWindow self, SseSerializer serializer);
 
   @protected
   void sse_encode_timeline_item(TimelineItem self, SseSerializer serializer);

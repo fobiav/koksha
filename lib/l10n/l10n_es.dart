@@ -3806,10 +3806,85 @@ class L10nEs extends L10n {
   String get callControlPanel => 'Control de la pantalla';
 
   @override
-  String get controlMouse => 'ratón';
+  String get controlMouse => 'Ratón';
 
   @override
-  String get controlKeyboard => 'teclado';
+  String get controlKeyboard => 'Teclado';
+
+  @override
+  String get controlSystem => 'Ventanas del sistema';
+
+  @override
+  String get controlSystemNote =>
+      'El símbolo del sistema, PowerShell, el editor del registro, el administrador de tareas y los atajos con la tecla Win quedan cerrados. Se pueden abrir por separado.';
+
+  @override
+  String controlSystemAsk(String name, String what) {
+    return '$name pide abrir: $what';
+  }
+
+  @override
+  String get controlSystemWarning =>
+      'Desde las ventanas del sistema se puede cambiar o borrar cualquier cosa de tu ordenador. Permítelo solo si confías en esta persona y ves lo que ocurre.';
+
+  @override
+  String get controlSystemOne => 'Solo esta ventana';
+
+  @override
+  String get controlSystemAll => 'Todo hasta el final';
+
+  @override
+  String get controlSystemIsClosed =>
+      'Las ventanas del sistema están cerradas.';
+
+  @override
+  String get controlSystemIsOpen =>
+      'Las ventanas del sistema están abiertas hasta que acabe el control.';
+
+  @override
+  String controlSystemOneOpen(String what) {
+    return 'Hay una ventana abierta: $what.';
+  }
+
+  @override
+  String controlClosed(String what) {
+    return 'Cerrado para el control: $what';
+  }
+
+  @override
+  String get controlClosedAsk => 'Pedir acceso';
+
+  @override
+  String get controlClosedWaiting => 'Esperando respuesta…';
+
+  @override
+  String controlClosedRefused(String what) {
+    return 'No se dio acceso: $what';
+  }
+
+  @override
+  String get systemCommandLine => 'Símbolo del sistema';
+
+  @override
+  String get systemPowerShell => 'PowerShell';
+
+  @override
+  String get systemTerminal => 'Terminal';
+
+  @override
+  String get systemRegistry => 'Editor del registro';
+
+  @override
+  String get systemTaskManager => 'Administrador de tareas';
+
+  @override
+  String get systemManagement => 'Administración de equipos';
+
+  @override
+  String get systemRun => 'Ejecutar';
+
+  @override
+  String get systemWinKey => 'atajos con la tecla Win';
 
   @override
   String get controlEmergency =>
