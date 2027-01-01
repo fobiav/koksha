@@ -140,8 +140,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AudioAttachment), findsNWidgets(2));
     expect(find.byTooltip('Save'), findsOneWidget);
-    for (final player in [find.text('song.mp3'), find.text('Voice message')]) {
-      await tester.tapAt(tester.getTopLeft(player) + const Offset(4, 4), buttons: kSecondaryButton);
+    final voice = tester.getTopLeft(find.byType(AppVoiceMessage));
+    for (final at in [
+      tester.getTopLeft(find.text('song.mp3')) + const Offset(4, 4),
+      // The button, and the gap between it and the wave.
+      voice + const Offset(20, 20),
+      voice + const Offset(46, 20),
+    ]) {
+      await tester.tapAt(at, buttons: kSecondaryButton);
       await tester.pumpAndSettle();
       expect(find.text('Save to Downloads'), findsOneWidget);
       await tester.tapAt(const Offset(5, 5));

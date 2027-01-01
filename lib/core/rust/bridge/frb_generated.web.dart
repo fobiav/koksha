@@ -19,6 +19,7 @@ import 'api/mic.dart';
 import 'api/overlay.dart';
 import 'api/record.dart';
 import 'api/server.dart';
+import 'api/speech.dart';
 import 'api/spell.dart';
 import 'api/synth.dart';
 import 'api/update.dart';
@@ -142,6 +143,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<Pointer> dco_decode_StreamSink_pointer_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<SpeechDownload> dco_decode_StreamSink_speech_download_Sse(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<UpdateDownload> dco_decode_StreamSink_update_download_Sse(
@@ -611,6 +617,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
 
   @protected
   Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
@@ -1131,6 +1140,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpaceItem dco_decode_space_item(dynamic raw);
 
   @protected
+  SpeechDownload dco_decode_speech_download(dynamic raw);
+
+  @protected
   SpellError dco_decode_spell_error(dynamic raw);
 
   @protected
@@ -1198,6 +1210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VoiceLevels dco_decode_voice_levels(dynamic raw);
+
+  @protected
+  VoiceWave dco_decode_voice_wave(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -1283,6 +1298,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<Pointer> sse_decode_StreamSink_pointer_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<SpeechDownload> sse_decode_StreamSink_speech_download_Sse(
     SseDeserializer deserializer,
   );
 
@@ -1822,6 +1842,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
 
   @protected
   Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
@@ -2448,6 +2471,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpaceItem sse_decode_space_item(SseDeserializer deserializer);
 
   @protected
+  SpeechDownload sse_decode_speech_download(SseDeserializer deserializer);
+
+  @protected
   SpellError sse_decode_spell_error(SseDeserializer deserializer);
 
   @protected
@@ -2515,6 +2541,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VoiceLevels sse_decode_voice_levels(SseDeserializer deserializer);
+
+  @protected
+  VoiceWave sse_decode_voice_wave(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -2618,6 +2647,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_pointer_Sse(
     RustStreamSink<Pointer> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_speech_download_Sse(
+    RustStreamSink<SpeechDownload> self,
     SseSerializer serializer,
   );
 
@@ -3355,6 +3390,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_f_32_strict(
     Float32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(
+    Float64List self,
     SseSerializer serializer,
   );
 
@@ -4156,6 +4197,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_space_item(SpaceItem self, SseSerializer serializer);
 
   @protected
+  void sse_encode_speech_download(
+    SpeechDownload self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_spell_error(SpellError self, SseSerializer serializer);
 
   @protected
@@ -4229,6 +4276,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_voice_levels(VoiceLevels self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voice_wave(VoiceWave self, SseSerializer serializer);
 }
 
 // Section: wire_class

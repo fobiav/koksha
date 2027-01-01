@@ -5495,6 +5495,61 @@ class L10nFr extends L10n {
   String get callChannel => 'Appel en cours';
 
   @override
+  String get voiceRecord => 'Enregistrer un message vocal';
+
+  @override
+  String get voiceNoMicrophone =>
+      'Le micro ne fonctionne pas. Vérifiez qu’il est branché et que les applications peuvent l’utiliser.';
+
+  @override
+  String get voiceTextShow => 'En texte';
+
+  @override
+  String get voiceTextHide => 'Masquer';
+
+  @override
+  String get voiceTextReading => 'Conversion en texte…';
+
+  @override
+  String get voiceTextNone => 'Aucune parole reconnue';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'Téléchargement de la reconnaissance vocale, $done sur $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'La reconnaissance vocale n’a pas été téléchargée. Vérifiez Internet et réessayez.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Messages vocaux';
+
+  @override
+  String get settingShowVoiceText => 'Afficher le texte tout de suite';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'Les messages vocaux deviennent du texte à l’ouverture d’une discussion.';
+
+  @override
+  String get speechTitle => 'Reconnaissance vocale';
+
+  @override
+  String speechHere(String size) {
+    return 'Téléchargée, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'Pas encore téléchargée. Elle viendra avec le premier texte, $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'Le texte est créé sur votre appareil : l’enregistrement n’est envoyé nulle part et l’autre personne ne le voit pas. Langues : russe, ukrainien et anglais.';
+
+  @override
   String get voiceMessage => 'Message vocal';
 
   @override

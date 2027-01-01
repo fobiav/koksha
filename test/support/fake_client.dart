@@ -21,6 +21,7 @@ import 'package:koksha/core/messaging/outage.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/rust/bridge/client/admin.dart';
 import 'package:koksha/core/sound/sounds.dart';
+import 'package:koksha/core/speech.dart';
 import 'package:koksha/features/security/state/security_state.dart';
 import 'package:koksha/l10n/l10n.dart';
 import 'package:koksha/ui/kit/kit.dart' show DrawBoard;
@@ -29,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_engine.dart';
 import 'fake_microphone.dart';
+import 'fake_voice.dart';
 
 /// The smallest PNG picture.
 const onePixelPng = [
@@ -827,6 +829,7 @@ Future<ProviderContainer> pumpWithClient(
   Session? session,
   CallEngine? engine,
   FakeMicrophone? microphone,
+  FakeSpeech? speech,
   List<Override> overrides = const [],
   String language = 'en',
   AppThemeId theme = AppThemeId.dark,
@@ -839,6 +842,7 @@ Future<ProviderContainer> pumpWithClient(
     overrides: [
       clientProvider.overrideWithValue(client),
       desktopShellProvider.overrideWithValue(null),
+      speechCoreProvider.overrideWithValue(speech ?? FakeSpeech()),
       ...overrides,
       if (engine != null) ...[
         callEngineFactoryProvider.overrideWithValue(() => engine),

@@ -648,6 +648,15 @@ final cacheLimitSetting = ChoiceSetting<int>(
   ],
 );
 
+/// Voice messages come with their text at once.
+final showVoiceTextSetting = ToggleSetting(
+  key: 'voice.show_text',
+  section: SettingsSection.voiceMessages,
+  title: (l) => l.settingShowVoiceText,
+  description: (l) => l.settingShowVoiceTextDescription,
+  defaultValue: false,
+);
+
 /// The theme of all app sounds.
 final soundThemeSetting = ChoiceSetting<SoundTheme>(
   key: 'sounds.theme',
@@ -755,4 +764,5 @@ final List<Setting<Object>> appSettings = [
   autostartSetting,
   screenAwakeSetting,
   cacheLimitSetting,
+  showVoiceTextSetting,
 ];

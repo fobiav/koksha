@@ -9777,6 +9777,96 @@ abstract class L10n {
   /// **'Current call'**
   String get callChannel;
 
+  /// No description provided for @voiceRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a voice message'**
+  String get voiceRecord;
+
+  /// No description provided for @voiceNoMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone does not work. Check that it is connected and that apps may use it.'**
+  String get voiceNoMicrophone;
+
+  /// No description provided for @voiceTextShow.
+  ///
+  /// In en, this message translates to:
+  /// **'To text'**
+  String get voiceTextShow;
+
+  /// No description provided for @voiceTextHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get voiceTextHide;
+
+  /// No description provided for @voiceTextReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to the message…'**
+  String get voiceTextReading;
+
+  /// No description provided for @voiceTextNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech was heard'**
+  String get voiceTextNone;
+
+  /// No description provided for @speechDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading speech recognition, {done} of {size}'**
+  String speechDownloading(String done, String size);
+
+  /// No description provided for @speechDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech recognition was not downloaded. Check the internet and try again.'**
+  String get speechDownloadFailed;
+
+  /// No description provided for @settingsSectionVoiceMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice messages'**
+  String get settingsSectionVoiceMessages;
+
+  /// No description provided for @settingShowVoiceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the text at once'**
+  String get settingShowVoiceText;
+
+  /// No description provided for @settingShowVoiceTextDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice messages become text when you open a chat.'**
+  String get settingShowVoiceTextDescription;
+
+  /// No description provided for @speechTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech recognition'**
+  String get speechTitle;
+
+  /// No description provided for @speechHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded, {size}.'**
+  String speechHere(String size);
+
+  /// No description provided for @speechLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded. It comes by itself with the first text, {size}.'**
+  String speechLater(String size);
+
+  /// No description provided for @speechNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The text is made on your device: the recording is not sent anywhere, and the other person does not see it. Languages: Russian, Ukrainian and English.'**
+  String get speechNote;
+
   /// No description provided for @voiceMessage.
   ///
   /// In en, this message translates to:

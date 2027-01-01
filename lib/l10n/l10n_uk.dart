@@ -5453,6 +5453,61 @@ class L10nUk extends L10n {
   String get callChannel => 'Поточний дзвінок';
 
   @override
+  String get voiceRecord => 'Записати голосове повідомлення';
+
+  @override
+  String get voiceNoMicrophone =>
+      'Мікрофон не працює. Перевірте, що він підключений і що система дозволяє програмам ним користуватися.';
+
+  @override
+  String get voiceTextShow => 'У текст';
+
+  @override
+  String get voiceTextHide => 'Сховати';
+
+  @override
+  String get voiceTextReading => 'Розшифровую…';
+
+  @override
+  String get voiceTextNone => 'Мовлення не розпізнано';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return 'Завантажую розпізнавання мовлення, $done із $size';
+  }
+
+  @override
+  String get speechDownloadFailed =>
+      'Не вдалося завантажити розпізнавання мовлення. Перевірте інтернет і спробуйте ще раз.';
+
+  @override
+  String get settingsSectionVoiceMessages => 'Голосові повідомлення';
+
+  @override
+  String get settingShowVoiceText => 'Одразу показувати текст';
+
+  @override
+  String get settingShowVoiceTextDescription =>
+      'Голосові повідомлення розшифровуються, коли ви відкриваєте чат.';
+
+  @override
+  String get speechTitle => 'Розпізнавання мовлення';
+
+  @override
+  String speechHere(String size) {
+    return 'Завантажено, $size.';
+  }
+
+  @override
+  String speechLater(String size) {
+    return 'Ще не завантажено. Завантажиться само при першому «У текст», $size.';
+  }
+
+  @override
+  String get speechNote =>
+      'Текст створюється просто на вашому пристрої: запис нікуди не надсилається, і співрозмовник не бачить, що ви його розшифрували. Мови: російська, українська й англійська.';
+
+  @override
   String get voiceMessage => 'Голосове повідомлення';
 
   @override

@@ -14,6 +14,9 @@ import '../../../core/media/video.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/open_file.dart';
 import '../../../core/platform.dart';
+import '../../../core/settings/settings_registry.dart';
+import '../../../core/settings/settings_store.dart';
+import '../../../core/speech.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../core/storage/file_cache.dart';
 import '../../../core/storage/saved_files.dart';
@@ -25,11 +28,7 @@ import '../state/chats_state.dart';
 import 'saved_toast.dart';
 import 'texts.dart';
 
-/// Decrypted files lie in the app cache under a name equal to the SHA-256 of
-/// the ciphertext.
-Future<File> cachedAttachment(WidgetRef ref, Attachment a) => ref
-    .read(cachedFilesProvider)
-    .get(a.sha256, (dest) => ref.read(clientProvider)!.downloadFile(attachment: a, dest: dest));
+Future<File> cachedAttachment(WidgetRef ref, Attachment a) => ref.read(attachmentFileProvider)(a);
 
 bool isImage(Attachment a) => a.mime.startsWith('image/');
 
@@ -565,8 +564,9 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    if (isVoiceName(widget.attachment.name)) return _voice(l);
     return AppAudioPlayer(
-      title: isVoiceName(widget.attachment.name) ? l.voiceMessage : widget.attachment.name,
+      title: widget.attachment.name,
       playing: _isPlaying,
       position: _pos,
       duration: _dur,
@@ -575,19 +575,68 @@ class _AudioAttachmentState extends ConsumerState<AudioAttachment> {
       pauseTooltip: l.audioPause,
       onToggle: _toggle,
       onSeek: (d) => _player?.seek(d),
-      // A voice message is saved from its menu.
-      trailing: isVoiceName(widget.attachment.name)
-          ? null
-          : SizedBox.square(
-              dimension: context.tokens.sizes.row,
-              child: Center(
-                child: _saving
-                    ? const AppSpinner(size: 18)
-                    : AttachmentSaveButton(attachment: widget.attachment, onSave: _save),
-              ),
-            ),
+      trailing: SizedBox.square(
+        dimension: context.tokens.sizes.row,
+        child: Center(
+          child: _saving
+              ? const AppSpinner(size: 18)
+              : AttachmentSaveButton(attachment: widget.attachment, onSave: _save),
+        ),
+      ),
     );
   }
+
+  /// A voice message: saved from its menu, its text is under the wave.
+  Widget _voice(L10n l) {
+    final a = widget.attachment;
+    final wave = ref.watch(voiceWaveProvider(a)).value;
+    final text = ref.watch(voiceTextProvider(a));
+    final model = ref.watch(speechProvider);
+    if (watchSetting(ref, showVoiceTextSetting)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(voiceTextProvider(a).notifier).showAtOnce();
+      });
+    }
+    final size = ref.read(speechCoreProvider).size;
+    return AppVoiceMessage(
+      playing: _isPlaying,
+      busy: _loading,
+      position: _pos,
+      duration: _dur ?? (wave == null ? null : Duration(milliseconds: wave.millis)),
+      levels: wave?.levels,
+      playTooltip: l.audioPlay,
+      pauseTooltip: l.audioPause,
+      onToggle: _toggle,
+      onSeek: _seek,
+      textLabel: text.shown ? l.voiceTextHide : l.voiceTextShow,
+      onText: text.busy ? null : () => _toggleText(a),
+      loading: switch (model.done) {
+        final done? when text.busy => (done / size, l.speechDownloading(formatSize(done, l), formatSize(size, l))),
+        _ => null,
+      },
+      reading: text.busy ? l.voiceTextReading : null,
+      text: !text.shown
+          ? null
+          : text.text!.isEmpty
+          ? l.voiceTextNone
+          : text.text,
+    );
+  }
+
+  Future<void> _toggleText(Attachment a) async {
+    try {
+      await ref.read(voiceTextProvider(a).notifier).toggle();
+    } on CoreError catch (e) {
+      if (!mounted) return;
+      if (e.kind != CoreErrorKind.network) return showError(context, e);
+      showAppToast(context, L10n.of(context).speechDownloadFailed, tone: AppStatusTone.danger);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  /// A place in the wave, pressed before the message was played too.
+  Future<void> _seek(Duration to) async => (await _ensure())?.seek(to);
 
   Future<void> _save() async {
     setState(() => _saving = true);

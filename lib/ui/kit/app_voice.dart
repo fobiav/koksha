@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_audio_player.dart' show clockText;
+import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_progress.dart';
 import 'middle.dart';
 
 /// Records a voice message while it is held: released, it sends; pulled to the
@@ -104,10 +107,13 @@ class _AppVoiceButtonState extends State<AppVoiceButton> {
 }
 
 /// In place of the message field while a voice message is recorded: how long it
-/// is and what to do.
+/// is and how loud, or what to do.
 class AppVoiceStrip extends StatefulWidget {
-  const AppVoiceStrip({super.key, this.hint});
+  const AppVoiceStrip({super.key, required this.levels}) : hint = null;
+  const AppVoiceStrip.hint(String this.hint, {super.key}) : levels = null;
 
+  /// How loud it is now (0…1); `null`: the microphone is still opening.
+  final Stream<double>? levels;
   final String? hint;
 
   @override
@@ -117,42 +123,254 @@ class AppVoiceStrip extends StatefulWidget {
 class _AppVoiceStripState extends State<AppVoiceStrip> {
   final _since = Stopwatch()..start();
   Timer? _tick;
+  StreamSubscription<double>? _listening;
+  List<double> _levels = const [];
+
+  /// As many as are seen in the widest field.
+  static const _kept = 400;
+
+  void _listen() {
+    _listening?.cancel();
+    _listening = widget.levels?.listen((v) {
+      final all = [..._levels, v];
+      setState(() => _levels = all.length > _kept ? all.sublist(1) : all);
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _tick = Timer.periodic(const Duration(milliseconds: 250), (_) => setState(() {}));
+    _listen();
+  }
+
+  @override
+  void didUpdateWidget(AppVoiceStrip old) {
+    super.didUpdateWidget(old);
+    if (old.levels != widget.levels) _listen();
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    _listening?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final s = _since.elapsed.inSeconds;
     final on = _since.elapsedMilliseconds ~/ 500 % 2 == 0;
     return SizedBox(
-      height: 44,
+      height: t.sizes.tool,
       child: Row(
         children: [
           const SizedBox(width: 12),
-          // scale: a lamp, not an icon
-          Icon(Icons.circle, size: 12, color: t.colors.danger.withValues(alpha: on ? 1 : 0.3)),
-          const SizedBox(width: 8),
-          AppLine('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}', style: t.text.body),
-          Expanded(
-            child: AppLine(
-              widget.hint ?? '',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.text.muted,
+          SizedBox.square(
+            dimension: 12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: t.colors.danger.withValues(alpha: on ? 1 : 0.3),
+              ),
             ),
           ),
+          const SizedBox(width: 8),
+          AppLine(clockText(_since.elapsed), style: t.text.body),
+          const SizedBox(width: 12),
+          Expanded(
+            child: switch (widget.hint) {
+              final hint? => AppLine(
+                hint,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.text.muted,
+              ),
+              null => CustomPaint(
+                size: const Size(double.infinity, _waveHeight),
+                painter: _WavePainter.live(_levels, t.colors.accent),
+              ),
+            },
+          ),
+          const SizedBox(width: 12),
+        ],
+      ),
+    );
+  }
+}
+
+const _waveHeight = 28.0;
+
+/// Bars as tall as the sound is loud.
+class _WavePainter extends CustomPainter {
+  /// A whole message across the width, [played] (0…1) of it is bright.
+  const _WavePainter(this.levels, this.played, this.color) : live = false;
+
+  /// What is being recorded: the newest at the right edge, the rest moves left.
+  const _WavePainter.live(this.levels, this.color) : live = true, played = 1;
+
+  final List<double> levels;
+  final double played;
+  final Color color;
+  final bool live;
+
+  static const _bar = 3.0, _step = 5.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final places = ((size.width + _step - _bar) / _step).floor();
+    final bright = Paint()..color = color;
+    final pale = Paint()..color = color.withValues(alpha: 0.35);
+    for (var i = 0; i < places; i++) {
+      final at = live ? levels.length - places + i : i * levels.length ~/ places;
+      if (at < 0 || at >= levels.length) continue;
+      final h = _bar + (size.height - _bar) * levels[at].clamp(0.0, 1.0);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(i * _step, (size.height - h) / 2, _bar, h),
+          const Radius.circular(_bar / 2), // scale: round ends of a bar
+        ),
+        (i + 0.5) / places <= played ? bright : pale,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.levels != levels || old.played != played || old.color != color;
+}
+
+/// A voice message in a bubble: a button, the wave that is pressed to wind, the
+/// time and the text of it.
+class AppVoiceMessage extends StatelessWidget {
+  const AppVoiceMessage({
+    super.key,
+    required this.playing,
+    required this.position,
+    required this.duration,
+    required this.levels,
+    required this.onToggle,
+    required this.onSeek,
+    required this.playTooltip,
+    required this.pauseTooltip,
+    required this.textLabel,
+    required this.onText,
+    this.busy = false,
+    this.loading,
+    this.reading,
+    this.text,
+  });
+
+  final bool playing;
+  final Duration position;
+
+  /// `null`: not known yet, it cannot be wound.
+  final Duration? duration;
+
+  /// How loud it is from the beginning to the end (0…1); `null`: not known.
+  final List<double>? levels;
+  final VoidCallback onToggle;
+  final ValueChanged<Duration> onSeek;
+  final String playTooltip;
+  final String pauseTooltip;
+
+  /// The button that shows and hides the text.
+  final String textLabel;
+  final VoidCallback? onText;
+
+  /// The file is still loading.
+  final bool busy;
+
+  /// What the text needs is being downloaded: how much (0…1) and a caption.
+  final (double, String)? loading;
+
+  /// The text is on its way.
+  final String? reading;
+  final String? text;
+
+  static const _unknown = [0.0];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    final fg = DefaultTextStyle.of(context).style.color ?? c.text;
+    final total = duration ?? Duration.zero;
+    final played = total == Duration.zero ? 0.0 : position.inMilliseconds / total.inMilliseconds;
+    final small = t.text.caption.copyWith(color: fg.withValues(alpha: 0.7));
+    void wind(Offset at, double width) => onSeek(total * (at.dx / width).clamp(0.0, 1.0));
+    final levels = this.levels ?? List.filled(48, _unknown.first);
+    return SizedBox(
+      width: t.touch ? 300 : 360,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              AppInk(
+                color: c.accent,
+                circle: true,
+                tooltip: playing ? pauseTooltip : playTooltip,
+                tint: c.onAccent,
+                onTap: busy ? null : onToggle,
+                child: SizedBox.square(
+                  dimension: t.sizes.tool,
+                  child: busy
+                      ? Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
+                        )
+                      : Icon(playing ? AppIcons.pause : AppIcons.play, size: t.sizes.iconM, color: c.onAccent),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, box) => MouseRegion(
+                    cursor: duration == null ? MouseCursor.defer : SystemMouseCursors.click,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: duration == null ? null : (d) => wind(d.localPosition, box.maxWidth),
+                      onHorizontalDragUpdate: duration == null ? null : (d) => wind(d.localPosition, box.maxWidth),
+                      child: CustomPaint(
+                        size: Size(box.maxWidth, _waveHeight),
+                        painter: _WavePainter(levels, played, fg),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              AppInk(
+                color: fg.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(t.radii.m),
+                tint: fg,
+                onTap: onText,
+                child: Container(
+                  height: t.sizes.small,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  child: AppLine(textLabel, style: t.text.label.copyWith(color: fg)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          AppLine(
+            playing || position > Duration.zero ? '${clockText(position)} / ${clockText(total)}' : clockText(total),
+            style: small,
+          ),
+          if (loading case (final done, final caption)?) ...[
+            const SizedBox(height: 8),
+            AppLine(caption, style: small),
+            const SizedBox(height: 4),
+            AppProgress(value: done),
+          ] else if (reading case final caption?) ...[
+            const SizedBox(height: 8),
+            AppLine(caption, style: small),
+          ],
+          if (text case final said?) ...[const SizedBox(height: 8), SelectableText(said)],
         ],
       ),
     );

@@ -11,7 +11,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `broken`, `compressor`, `order`, `settings`, `voice`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`
 
-/// Whether the app processes the microphone itself on this system and can test it.
+/// Whether the app processes the microphone itself on this system.
 bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
 
 /// Where others hear my voice from: `pan` from -1 (the left ear) to 1 (the right one), `distance`

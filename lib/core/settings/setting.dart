@@ -26,6 +26,7 @@ enum SettingsSection {
   hotkeys,
   desktop,
   storage,
+  voiceMessages,
   connection;
 
   String label(L10n l) => switch (this) {
@@ -39,6 +40,7 @@ enum SettingsSection {
     SettingsSection.hotkeys => l.settingsSectionHotkeys,
     SettingsSection.desktop => l.settingsSectionDesktop,
     SettingsSection.storage => l.settingsSectionStorage,
+    SettingsSection.voiceMessages => l.settingsSectionVoiceMessages,
     SettingsSection.connection => l.settingsSectionConnection,
   };
 }

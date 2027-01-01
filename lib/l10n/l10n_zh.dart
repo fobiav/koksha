@@ -5285,6 +5285,57 @@ class L10nZh extends L10n {
   String get callChannel => '当前通话';
 
   @override
+  String get voiceRecord => '录制语音消息';
+
+  @override
+  String get voiceNoMicrophone => '麦克风无法使用。请检查它是否已连接，以及是否允许应用使用。';
+
+  @override
+  String get voiceTextShow => '转文字';
+
+  @override
+  String get voiceTextHide => '隐藏';
+
+  @override
+  String get voiceTextReading => '正在转为文字…';
+
+  @override
+  String get voiceTextNone => '未识别到语音';
+
+  @override
+  String speechDownloading(String done, String size) {
+    return '正在下载语音识别，$done / $size';
+  }
+
+  @override
+  String get speechDownloadFailed => '语音识别下载失败。请检查网络后重试。';
+
+  @override
+  String get settingsSectionVoiceMessages => '语音消息';
+
+  @override
+  String get settingShowVoiceText => '立即显示文字';
+
+  @override
+  String get settingShowVoiceTextDescription => '打开聊天时，语音消息会转为文字。';
+
+  @override
+  String get speechTitle => '语音识别';
+
+  @override
+  String speechHere(String size) {
+    return '已下载，$size。';
+  }
+
+  @override
+  String speechLater(String size) {
+    return '尚未下载。首次转文字时自动下载，$size。';
+  }
+
+  @override
+  String get speechNote => '文字在您的设备上生成：录音不会发送到任何地方，对方也不会知道。支持俄语、乌克兰语和英语。';
+
+  @override
   String get voiceMessage => '语音消息';
 
   @override

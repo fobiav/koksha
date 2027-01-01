@@ -7,6 +7,7 @@ publish = false
 
 [workspace]
 members = ["voice"]
+exclude = ["tinyasr"]
 
 [lib]
 crate-type = ["cdylib", "staticlib", "lib"]
@@ -52,6 +53,10 @@ webp-animation = "0.10"
 nnnoiseless = { version = "0.5.2", default-features = false }
 # The cleaning of the voice; its networks run on Windows, Linux and Android.
 koksha-voice = { path = "voice" }
+# The text of voice messages (`src/speech`): recognition, sound files, unpacking the model.
+tinyasr = { path = "tinyasr" }
+symphonia = { version = "0.5", default-features = false, features = ["aac", "isomp4"] }
+flate2 = "1"
 # Unpacking an update of the app (Windows), an archive of reports.
 zip = { version = "8", default-features = false, features = ["deflate"] }
 # Extensions run inside a WebAssembly interpreter (`src/ext`).
@@ -68,7 +73,6 @@ libc = "0.2"
 # The networks of the voice; unpacking an update of the app.
 [target.'cfg(target_os = "linux")'.dependencies]
 koksha-voice = { path = "voice", features = ["native"] }
-flate2 = "1"
 tar = { version = "0.4", default-features = false }
 
 # The networks of the voice; the sound of a call comes from Java (`src/mic/call/phone.rs`).
@@ -103,6 +107,12 @@ dbg_macro = "deny"
 
 # Argon2 without optimisations is very slow, so it is built with them even in debug builds.
 [profile.dev.package.argon2]
+opt-level = 3
+
+# Recognition without optimisations takes minutes.
+[profile.dev.package.tinyasr]
+opt-level = 3
+[profile.dev.package.symphonia-codec-aac]
 opt-level = 3
 
 # The engine of extensions has a time limit: without optimisation it would meet it at once.

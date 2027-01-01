@@ -56,4 +56,4 @@ How the code is organized: [ARCHITECTURE.md](ARCHITECTURE.md). Releases are buil
 
 ## License
 
-[AGPL-3.0](LICENSE). Fonts in `assets/fonts` are under the SIL Open Font License 1.1, the voice is processed with DPDFNet (Apache 2.0), Opus (BSD) and ONNX Runtime (MIT), see [rust/voice](rust/voice/README.md); emoji names in `assets/emoji` come from emojibase (MIT) and Unicode CLDR.
+[AGPL-3.0](LICENSE). Fonts in `assets/fonts` are under the SIL Open Font License 1.1, the voice is processed with DPDFNet (Apache 2.0), Opus (BSD) and ONNX Runtime (MIT), see [rust/voice](rust/voice/README.md); voice messages become text with [TinyASR](https://github.com/dkaraush/tinyasr) (Apache 2.0, in `rust/tinyasr`) and are read with Symphonia (MPL 2.0); emoji names in `assets/emoji` come from emojibase (MIT) and Unicode CLDR.

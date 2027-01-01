@@ -179,3 +179,12 @@ final class CachedFiles {
 }
 
 final cachedFilesProvider = Provider<CachedFiles>(CachedFiles.new);
+
+/// The decrypted attachment: from the cache, where it lies under the SHA-256 of
+/// the ciphertext, or downloaded.
+final attachmentFileProvider = Provider<Future<File> Function(Attachment)>(
+  (ref) =>
+      (a) => ref
+          .read(cachedFilesProvider)
+          .get(a.sha256, (dest) => ref.read(clientProvider)!.downloadFile(attachment: a, dest: dest)),
+);

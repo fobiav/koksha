@@ -1,0 +1,24 @@
+# TinyASR (github.com/dkaraush/tinyasr, Apache 2.0) at commit 82df8aaa266baacd80f54f80459028dd24e55b31,
+# the sources are unchanged. The version on crates.io is older and does not read the models we use;
+# the repository itself holds more than a gigabyte of models.
+[package]
+name = "tinyasr"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Speech recognition"
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[features]
+default = ["std"]
+std = []
+c-api = []
+
+[lints.rust]
+warnings = "allow"
+[lints.clippy]
+all = { level = "allow", priority = -1 }
