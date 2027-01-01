@@ -61,6 +61,7 @@ class MicEffects {
   const MicEffects({
     this.order = MicModule.values,
     this.voice,
+    this.usualNoise = false,
     this.declip = false,
     this.noise,
     this.clicks = false,
@@ -82,6 +83,9 @@ class MicEffects {
 
   /// The neural cleaning and what comes with it.
   final VoiceCleaning? voice;
+
+  /// Noise is left to WebRTC: it takes next to nothing of the processor.
+  final bool usualNoise;
 
   /// Draw the cut tops of the wave, before everything else ([VoiceCleaning.declip] does the same).
   final bool declip;
@@ -159,7 +163,7 @@ enum VoiceState {
   /// Has not started; everything else works.
   broken,
 
-  /// Too much for this computer, so it is off.
+  /// Too much for this computer now: WebRTC removes the noise until there is time for it again.
   slow,
 }
 
@@ -503,6 +507,7 @@ MicEffects rackEffects(
       gain: gain == MicWay.fresh,
       target: read(micVolumeSetting),
     ),
+    usualNoise: read(micNoiseWaySetting) == MicWay.former,
     declip: read(micDeclipSetting),
     noise: noise != null && read(micDenoiseSetting) ? (sample: noise, reduce: read(micDenoiseAmountSetting)) : null,
     clicks: clicks == MicWay.former,
@@ -528,6 +533,21 @@ MicEffects rackEffects(
         : null,
   );
 }
+
+/// The volume the older automatic gain has always brought the voice to, dB.
+const legacyVolume = -24.0;
+
+/// The processing from before the neural network. [read] gives the value of a setting, [voice] is
+/// what was measured with this microphone.
+MicEffects legacyEffects(T Function<T extends Object>(Setting<T>) read, {required MicVoice? voice}) => MicEffects(
+  usualNoise: read(legacyNoiseSetting),
+  clicks: read(legacyClicksSetting),
+  lowCut: read(micLowCutSetting) ? (hz: read(micLowCutHzSetting), slope: read(micLowCutSlopeSetting)) : null,
+  autoGainTo: read(legacyGainSetting) ? legacyVolume : null,
+  whisper: voice?.whisper,
+  normal: voice?.normal,
+  shout: voice?.shout,
+);
 
 /// What the chosen level asks for. [read] gives the value of a setting.
 VoiceCleaning levelCleaning(T Function<T extends Object>(Setting<T>) read) {
@@ -572,10 +592,15 @@ VoiceCleaning phoneCleaning(T Function<T extends Object>(Setting<T>) read) {
 /// What is done to the chosen microphone now.
 final currentMicEffectsProvider = Provider<MicEffects>((ref) {
   T read<T extends Object>(Setting<T> s) => readSetting(ref, s);
-  if (isAndroid) return MicEffects(voice: phoneCleaning(read));
-  if (!ref.watch(micTunedProvider)) return MicEffects(voice: levelCleaning(read));
+  if (isAndroid) {
+    return MicEffects(voice: phoneCleaning(read), usualNoise: read<PhoneNoise>(phoneNoiseSetting) == PhoneNoise.usual);
+  }
+  final tuned = ref.watch(micTunedProvider);
+  if (!tuned && read(voiceVersionSetting) == VoiceVersion.fresh) return MicEffects(voice: levelCleaning(read));
   final device = read(microphoneSetting);
-  return rackEffects(read, noise: ref.watch(noiseSamplesProvider)[device], voice: ref.watch(micVoicesProvider)[device]);
+  final voice = ref.watch(micVoicesProvider)[device];
+  if (!tuned) return legacyEffects(read, voice: voice);
+  return rackEffects(read, noise: ref.watch(noiseSamplesProvider)[device], voice: voice);
 });
 
 /// Keeps the processing in the core equal to the settings; lives as long as the

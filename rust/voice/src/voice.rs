@@ -66,6 +66,10 @@ const VOICE_LEAST: f32 = -64.0;
 const KNOCK: f32 = 24.0;
 /// Such a sound is this much quieter than the voice after the network, dB.
 const KNOCK_BELOW: f32 = 14.0;
+/// While the others sound, what is this much quieter than the voice, dB, is what the echo canceller has
+/// left of them. It is made quieter by the second, dB, this many pieces after the last own word.
+const ECHO: (f32, f32) = (16.0, 24.0);
+const ECHO_AFTER: u32 = 25;
 /// What is remembered about a microphone: the gain, the noise and the top frequency.
 pub const MEMORY: usize = 1 + BINS + 1;
 const CEILING: f32 = 0.891;
@@ -166,6 +170,10 @@ pub struct Voice {
     rate: u32,
     late_by: usize,
     settings: Settings,
+    /// The others sound now, maybe from speakers near the microphone.
+    others: bool,
+    /// Pieces since the last own word.
+    quiet: u32,
     declip: Declip,
     whole: Vec<f32>,
     to_net: Resampler,
@@ -222,6 +230,8 @@ impl Voice {
             rate,
             late_by: late,
             settings: Settings::default(),
+            others: false,
+            quiet: ECHO_AFTER,
             declip: Declip::new(rate),
             whole: Vec::new(),
             to_net: Resampler::new(rate, RATE),
@@ -269,6 +279,11 @@ impl Voice {
 
     pub fn set(&mut self, settings: Settings) {
         self.settings = settings;
+    }
+
+    /// Whether the others sound now or did a moment ago.
+    pub fn others(&mut self, sound: bool) {
+        self.others = sound;
     }
 
     /// How much later the sound comes out, seconds.
@@ -463,7 +478,15 @@ impl Voice {
             && self.speech.noise_db.is_none_or(|n| heard > n + 15.0);
         let kept = if missed { heard } else { kept };
         self.speech
-            .hear(kept, heard, known, self.pitch.lasts, usual);
+            .hear(kept, heard, known, self.pitch.lasts, usual, self.others);
+        // An own word is heard in the sound that waits too, before the network gives it.
+        let own = |db: f32| usual.is_none_or(|u| db > u - ECHO.0);
+        self.quiet = if own(kept) || self.late.iter().any(|l| own(l.heard)) {
+            0
+        } else {
+            self.quiet.saturating_add(1)
+        };
+        let echo = self.others && s.gain && self.quiet > ECHO_AFTER;
         // Without the gain the voice stays as loud as it is.
         let aim = if s.gain {
             s.target_db
@@ -523,7 +546,7 @@ impl Voice {
         let as_loud = usual.map_or(heard > noise + 25.0, |u| {
             heard > u - 16.0 && u > noise + 25.0
         });
-        let lost = self.pitch.lasts >= 4 && as_loud && left < heard - 8.0;
+        let lost = !echo && self.pitch.lasts >= 4 && as_loud && left < heard - 8.0;
         self.rescued += u32::from(lost);
         // A headset that cleans the sound itself is silent between words. What lasts there is a voice: the
         // network takes a long "s" after the silence for a noise.
@@ -538,6 +561,11 @@ impl Voice {
             from_db(-(knock * 2.0).min(below).clamp(0.0, KNOCK))
         } else {
             1.0
+        };
+        let (hush, dry_most) = if echo {
+            (hush.min(from_db(-ECHO.1)), from_db(-ECHO.1))
+        } else {
+            (hush, 1.0)
         };
 
         let gain = from_db(if s.gain { self.level.now_db() } else { 0.0 } - word - rough);
@@ -558,7 +586,8 @@ impl Voice {
             0.8
         } else {
             from_db(-depth.max(0.0) - knock)
-        };
+        }
+        .min(dry_most);
         let g0 = self.gain;
         for i in 0..HOP {
             let t = (i + 1) as f32 / HOP as f32;
@@ -734,7 +763,16 @@ impl Speech {
 
     /// Volumes of a piece in the microphone, dB: after the suppressor and before it.
     /// `known`: the suppressor says it is a voice.
-    fn hear(&mut self, kept: f32, heard: f32, known: bool, cords: u32, usual: Option<f32>) {
+    /// `others`: they sound now, so a quiet voice may be theirs.
+    fn hear(
+        &mut self,
+        kept: f32,
+        heard: f32,
+        known: bool,
+        cords: u32,
+        usual: Option<f32>,
+        others: bool,
+    ) {
         // What is left in noise is quieter than the noise; a voice under it is still a voice.
         let left = self.noise_db.map_or(-80.0, |n| n - 8.0).max(-80.0);
         let above = |by: f32| usual.is_none_or(|u| kept > u - by);
@@ -762,7 +800,7 @@ impl Speech {
         // the second one if the usual voice is not heard any more.
         if speech && above(16.0) {
             self.far = 0;
-        } else if speech {
+        } else if speech && !others {
             self.far += 1;
         }
         self.loud = speech && (above(16.0) || self.far > Self::FAR);
@@ -951,6 +989,50 @@ mod tests {
             .chunks_mut(480)
             .for_each(|p| v.process(p, &mut |p| *p));
         assert_eq!(v.report().gain_db, 12.0);
+    }
+
+    /// What the echo canceller has left of the others is neither raised nor taken for the own voice.
+    #[test]
+    fn the_others_from_the_speakers_are_not_raised() {
+        // Syllables of a voice, `level` is the loudest.
+        let talk = |seconds: usize, level: f32| -> Vec<f32> {
+            (0..seconds * 48_000)
+                .map(|i| {
+                    let t = i as f32 / 48_000.0;
+                    let tone: f32 = (1..12)
+                        .map(|h| (2.0 * PI * 140.0 * h as f32 * t).sin() / h as f32)
+                        .sum();
+                    tone * (t * 2.0 * PI * 2.0).sin().max(0.0) * level
+                })
+                .collect()
+        };
+        let run = |others: bool| {
+            let mut v = Voice::new(48_000, 0.0, 0);
+            let say = |v: &mut Voice, sound: Vec<f32>| {
+                let mut sound = sound;
+                sound
+                    .chunks_mut(480)
+                    .for_each(|p| v.process(p, &mut |p| *p));
+                level_db(&sound[sound.len() / 2..])
+            };
+            let own = say(&mut v, talk(12, 0.1));
+            let gain = v.report().gain_db;
+            v.others(others);
+            let echo = say(&mut v, talk(30, 0.1 * from_db(-22.0)));
+            let after = v.report().gain_db;
+            let again = say(&mut v, talk(4, 0.1));
+            (own, echo, after - gain, again)
+        };
+        let (own, echo, raised, again) = run(true);
+        assert!(raised.abs() < 0.5, "{raised}");
+        assert!(echo < own - 40.0, "{own} {echo}");
+        assert!(
+            (again - own).abs() < 2.0,
+            "the own voice stays: {own} {again}"
+        );
+        // Without the others it is the person who has moved away.
+        let (_, _, raised, _) = run(false);
+        assert!(raised > 6.0, "{raised}");
     }
 
     #[test]

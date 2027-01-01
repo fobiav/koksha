@@ -6240,6 +6240,38 @@ class L10nEs extends L10n {
   String get fileGone => 'El archivo ya no está ahí';
 
   @override
+  String get voiceVersion => 'Versión del procesamiento';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'El nuevo procesamiento: elimina mucho mejor el ruido e iguala el volumen por sí solo.';
+
+  @override
+  String get settingMicClicks => 'Eliminar clics del ratón y del teclado';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Reconoce la voz y silencia todo lo demás. Entre palabras no se oye nada; al hablar, los clics suenan más bajo. La voz puede sonar un poco menos natural.';
+
+  @override
+  String get settingAutoGain => 'Ganancia automática';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Mantiene la voz a un mismo volumen y recuerda la ganancia adecuada para cada micrófono';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Elimina el ruido de fondo: ventiladores, teclado, calle';
+
+  @override
+  String get voiceLegacyNote =>
+      'El procesamiento anterior, sin red neuronal. Apenas carga el ordenador: una reserva por si New no va bien.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override
@@ -6341,11 +6373,11 @@ class L10nEs extends L10n {
 
   @override
   String get voiceBroken =>
-      'La supresión de ruido no se ha iniciado; lo demás funciona. Reinstala la aplicación.';
+      'La reducción de ruido neuronal no se ha iniciado, así que funciona la normal. Reinstala la aplicación.';
 
   @override
   String get voiceSlow =>
-      'El ordenador no da abasto con la supresión de ruido, así que ahora está apagada. Lo demás funciona.';
+      'El ordenador no da abasto ahora, así que funciona la reducción de ruido normal. La neuronal volverá sola.';
 
   @override
   String get voiceSectionVolume => 'Volumen';

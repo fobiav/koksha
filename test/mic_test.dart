@@ -215,6 +215,9 @@ void main() {
     await c.pump();
     expect((now().voice!.clicks, now().voice!.gain), (false, false), reason: 'never both');
     expect((now().clicks, now().autoGainTo, now().gainDb), (true, -20, 0));
+    store.set(micNoiseWaySetting, MicWay.former);
+    await c.pump();
+    expect((now().voice!.noise, now().usualNoise), (0, true), reason: 'noise is left to WebRTC');
 
     store
       ..set(micNoiseWaySetting, MicWay.off)
@@ -223,7 +226,38 @@ void main() {
       ..set(micGainWaySetting, MicWay.off);
     await c.pump();
     expect((now().voice!.noise, now().voice!.clicks, now().voice!.silence), (0, false, 0), reason: 'no network');
+    expect(now().usualNoise, isFalse);
     expect((now().autoGainTo, now().gainDb), (null, 6));
+  });
+
+  test('Legacy works without the network, with the settings it had', () async {
+    final settings = MemorySettingsBackend({'calls.voice_version': 'legacy', 'calls.noise_suppression': '1'});
+    final c = await _core(mic, settings: settings, tuned: false);
+    final e = mic.effects!;
+    expect((e.voice, e.usualNoise, e.clicks, e.autoGainTo), (null, true, false, legacyVolume));
+    expect((e.lowCut?.hz, e.gate, e.compressor), (100, null, null));
+    final store = c.read(settingsProvider.notifier)
+      ..set(legacyNoiseSetting, false)
+      ..set(legacyGainSetting, false)
+      ..set(legacyClicksSetting, true)
+      ..set(micLowCutSetting, false);
+    await c.pump();
+    expect((mic.effects!.usualNoise, mic.effects!.clicks), (false, true));
+    expect((mic.effects!.autoGainTo, mic.effects!.lowCut), (null, null));
+    store.set(voiceVersionSetting, VoiceVersion.fresh);
+    await c.pump();
+    expect((mic.voice.noise, mic.effects!.usualNoise), (18, false));
+  });
+
+  testWidgets('Legacy is chosen on the page and shows its own settings', (tester) async {
+    final c = await _settings(tester, mic, tuned: false);
+    final former = find.text('Remove mouse and keyboard clicks', skipOffstage: false);
+    expect(former, findsNothing);
+    await _press(tester, find.text('Legacy'));
+    expect(c.read(settingsProvider.notifier).valueOf(voiceVersionSetting), VoiceVersion.legacy);
+    expect(former, findsOneWidget);
+    expect(find.text('Standard', skipOffstage: false), findsNothing);
+    expect(c.read(currentMicEffectsProvider).voice, isNull);
   });
 
   test('the rack begins with what was heard before it', () async {
@@ -239,17 +273,19 @@ void main() {
       'calls.voice_rack': '1',
       'calls.mic_compressor': '1',
       'calls.mic_clicks': '1',
+      'calls.noise_suppression': '1',
       'calls.voice_presets': '{"Mine":{"calls.mic_gate":"1","calls.mic_threshold":"-41.0"}}',
     };
     settings = MemorySettingsBackend(old);
     final c = await _core(mic, settings: settings);
     var e = mic.effects!;
     expect((e.voice!.noise, e.voice!.gain, e.voice!.even, e.declip), (0, false, 0, false));
+    expect(e.usualNoise, isTrue);
     expect((e.clicks, e.autoGainTo, e.compressor != null), (true, -24, true));
     expect(e.order.indexOf(MicModule.gate), lessThan(e.order.indexOf(MicModule.voice)));
     final mine = c.read(ownPresetsProvider)['Mine']!;
     expect((mine[micGateSetting], mine[micThresholdSetting]), (true, -41));
-    expect((mine[micNoiseWaySetting], mine[micGainWaySetting]), (MicWay.off, MicWay.former));
+    expect((mine[micNoiseWaySetting], mine[micGainWaySetting]), (MicWay.former, MicWay.former));
     c.read(settingsProvider.notifier).set(micClicksWaySetting, MicWay.off);
     await c.pump();
     await _core(mic, settings: settings);

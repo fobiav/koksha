@@ -286,19 +286,20 @@ final micDeclipSetting = _module('mic_declip', (l) => l.voiceDeclip, (l) => l.vo
 /// Which of the two processings does a thing.
 enum MicWay { off, fresh, former }
 
-ChoiceSetting<MicWay> _way(String key, String Function(L10n l) title, {String Function(L10n l)? only}) => ChoiceSetting(
-  key: 'calls.$key',
-  section: SettingsSection.calls,
-  title: title,
-  defaultValue: MicWay.fresh,
-  options: [
-    SettingOption(MicWay.fresh, only ?? (l) => l.rackWayFresh),
-    if (only == null) SettingOption(MicWay.former, (l) => l.rackWayFormer),
-    SettingOption(MicWay.off, (l) => l.rackModuleIsOff),
-  ],
-);
+ChoiceSetting<MicWay> _way(String key, String Function(L10n l) title, {String Function(L10n l)? fresh}) =>
+    ChoiceSetting(
+      key: 'calls.$key',
+      section: SettingsSection.calls,
+      title: title,
+      defaultValue: MicWay.fresh,
+      options: [
+        SettingOption(MicWay.fresh, fresh ?? (l) => l.rackWayFresh),
+        SettingOption(MicWay.former, (l) => l.rackWayFormer),
+        SettingOption(MicWay.off, (l) => l.rackModuleIsOff),
+      ],
+    );
 
-final micNoiseWaySetting = _way('mic_noise_way', (l) => l.voiceNoise, only: (l) => l.rackNetwork);
+final micNoiseWaySetting = _way('mic_noise_way', (l) => l.voiceNoise, fresh: (l) => l.rackNetwork);
 final micClicksWaySetting = _way('mic_clicks_way', (l) => l.voiceClicks);
 final micGainWaySetting = _way('mic_gain_way', (l) => l.voiceGain);
 
@@ -419,6 +420,52 @@ final micLimiterReleaseSetting = _knob(
   _ms,
   step: 5,
   ratio: true,
+);
+
+/// What processes the voice on a computer while the own rack does not.
+enum VoiceVersion {
+  fresh,
+
+  /// The one from before the neural network: takes next to nothing of the processor, a reserve for
+  /// when the new one does not suit.
+  legacy,
+}
+
+final voiceVersionSetting = ChoiceSetting<VoiceVersion>(
+  key: 'calls.voice_version',
+  section: SettingsSection.calls,
+  title: (l) => l.voiceVersion,
+  defaultValue: VoiceVersion.fresh,
+  visible: () => testsVoice,
+  options: [
+    SettingOption(VoiceVersion.fresh, (l) => l.voiceNew),
+    SettingOption(VoiceVersion.legacy, (l) => l.voiceLegacy),
+  ],
+);
+
+/// The parts of Legacy; the low cut is [micLowCutSetting].
+final legacyGainSetting = ToggleSetting(
+  key: 'calls.mic_auto_gain',
+  section: SettingsSection.calls,
+  title: (l) => l.settingAutoGain,
+  description: (l) => l.settingAutoGainMemory,
+  defaultValue: true,
+);
+
+/// The noise suppression of WebRTC. A phone has a choice under this key ([phoneNoiseSetting]).
+final legacyNoiseSetting = ToggleSetting(
+  key: 'calls.noise_suppression',
+  section: SettingsSection.calls,
+  title: (l) => l.settingNoiseSuppression,
+  description: (l) => l.settingNoiseSuppressionDescription,
+  defaultValue: false,
+);
+final legacyClicksSetting = ToggleSetting(
+  key: 'calls.mic_clicks',
+  section: SettingsSection.calls,
+  title: (l) => l.settingMicClicks,
+  description: (l) => l.settingMicClicksDescription,
+  defaultValue: false,
 );
 
 /// How much is done to the voice.

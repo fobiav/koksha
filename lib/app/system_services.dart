@@ -84,6 +84,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(secretProtectionProvider);
     ref.watch(screenDrawingsProvider);
     ref.watch(micEffectsProvider);
+    ref.watch(micProcessingProvider);
     ref.watch(rackStartProvider);
     ref.watch(micMemoryProvider);
     ref.watch(voiceMemoryProvider);

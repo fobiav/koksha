@@ -6262,6 +6262,38 @@ class L10nFr extends L10n {
   String get fileGone => 'Le fichier n’est plus là';
 
   @override
+  String get voiceVersion => 'Version du traitement';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'Le nouveau traitement : supprime bien mieux le bruit et égalise lui-même le volume.';
+
+  @override
+  String get settingMicClicks => 'Supprimer les clics de souris et de clavier';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Reconnaît la voix et coupe tout le reste. Entre les mots, on n’entend rien ; pendant la parole, les clics sont atténués. La voix peut paraître un peu moins naturelle.';
+
+  @override
+  String get settingAutoGain => 'Gain automatique';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Garde la voix au même volume et retient le bon gain pour chaque micro';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Élimine le bruit de fond : ventilateurs, clavier, rue';
+
+  @override
+  String get voiceLegacyNote =>
+      'L’ancien traitement, sans réseau neuronal. Il ne charge presque pas l’ordinateur : une solution de secours si New ne convient pas.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override
@@ -6363,11 +6395,11 @@ class L10nFr extends L10n {
 
   @override
   String get voiceBroken =>
-      'La suppression du bruit n’a pas démarré, le reste fonctionne. Réinstallez l’application.';
+      'La réduction de bruit neuronale n’a pas démarré, la normale est donc utilisée. Réinstallez l’application.';
 
   @override
   String get voiceSlow =>
-      'L’ordinateur ne suit pas la suppression du bruit, elle est donc désactivée. Le reste fonctionne.';
+      'L’ordinateur ne suit pas pour le moment : la réduction de bruit normale est utilisée. La neuronale reviendra d’elle-même.';
 
   @override
   String get voiceSectionVolume => 'Volume';

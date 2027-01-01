@@ -22,6 +22,7 @@ static CALL: Mutex<Option<Whole>> = Mutex::new(None);
 /// The call is over: what the processing has taken is given back.
 pub fn rest() {
     *lock(&CALL) = None;
+    fresh::try_again();
     fresh::nets::free();
 }
 

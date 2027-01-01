@@ -256,10 +256,10 @@ RackValues _formerRack(Map<String, String> raw) => {
     MicModule.compressor,
   ],
   micDeclipSetting: false,
-  micNoiseWaySetting: MicWay.off,
-  micClicksWaySetting: raw['calls.mic_clicks'] == '1' ? MicWay.former : MicWay.off,
-  micGainWaySetting: raw['calls.mic_auto_gain'] == '0' ? MicWay.off : MicWay.former,
-  micVolumeSetting: -24.0,
+  micNoiseWaySetting: raw[legacyNoiseSetting.key] == '1' ? MicWay.former : MicWay.off,
+  micClicksWaySetting: raw[legacyClicksSetting.key] == '1' ? MicWay.former : MicWay.off,
+  micGainWaySetting: raw[legacyGainSetting.key] == '0' ? MicWay.off : MicWay.former,
+  micVolumeSetting: legacyVolume,
   micEvenSetting: 0.0,
 };
 
@@ -280,7 +280,7 @@ final rackStartProvider = Provider<void>((ref) {
       final modules = [for (final m in _all) ?m.on]..remove(micDeclipSetting);
       final silent = {for (final m in modules) m: false};
       final worked = raw['calls.voice_rack'] == '1';
-      if (raw['calls.voice_version'] == 'legacy') {
+      if (store.valueOf(voiceVersionSetting) == VoiceVersion.legacy) {
         load({..._formerRack(raw), if (!worked) ...silent});
       } else {
         // Tuned once, but not heard lately: kept as a preset.

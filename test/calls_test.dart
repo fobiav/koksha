@@ -265,6 +265,7 @@ void main() {
     addTearDown(c.dispose);
     c.listen(activeCallProvider, (_, _) {});
     c.listen(incomingCallProvider, (_, _) {});
+    c.listen(micProcessingProvider, (_, _) {});
     return c;
   }
 
@@ -800,6 +801,27 @@ void main() {
     client.push(callUpdate(left));
     await flush();
     expect(other.read(incomingCallProvider), isNull);
+  });
+
+  test('a busy computer gets the usual noise suppression until the network comes back', () async {
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final mic = FakeMicrophone();
+    final c = container(microphone: mic);
+    await c.read(activeCallProvider.notifier).join('!r');
+    await flush();
+    expect(engine.mic?.noiseSuppression, isFalse);
+    for (final state in [VoiceState.slow, VoiceState.fine]) {
+      mic.state = state;
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(engine.mic?.noiseSuppression, state == VoiceState.slow);
+    }
+    await c.read(activeCallProvider.notifier).leave();
   });
 
   test('microphone processing from settings, sharing a window with sound', () async {

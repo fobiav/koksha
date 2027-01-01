@@ -6012,6 +6012,34 @@ class L10nZh extends L10n {
   String get fileGone => '文件已不在该位置';
 
   @override
+  String get voiceVersion => '处理版本';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote => '新的处理方式：降噪效果强得多，并自动平衡音量。';
+
+  @override
+  String get settingMicClicks => '消除鼠标和键盘的点击声';
+
+  @override
+  String get settingMicClicksDescription =>
+      '识别人声并静音其他声音。说话间隙完全听不到点击声，说话时点击声会变小。声音可能略显不自然。';
+
+  @override
+  String get settingAutoGain => '自动增益';
+
+  @override
+  String get settingAutoGainMemory => '让声音保持同一音量，并为每个麦克风记住合适的增益';
+
+  @override
+  String get settingNoiseSuppressionDescription => '去除背景噪音：风扇、键盘、街道';
+
+  @override
+  String get voiceLegacyNote => '以前的处理方式，不使用神经网络。几乎不占用电脑资源：在 New 不合适时作为备用。';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override
@@ -6103,10 +6131,10 @@ class L10nZh extends L10n {
   String get voiceExtOff => '启用扩展后，这里会显示它的设置。';
 
   @override
-  String get voiceBroken => '降噪未能启动，其余功能正常。请重新安装应用。';
+  String get voiceBroken => '神经网络降噪没有启动，因此现在使用普通降噪。请重新安装应用。';
 
   @override
-  String get voiceSlow => '电脑跟不上降噪处理，现已关闭降噪，其余功能正常。';
+  String get voiceSlow => '电脑暂时跟不上，因此现在使用普通降噪。神经网络降噪会自动恢复。';
 
   @override
   String get voiceSectionVolume => '音量';

@@ -58,6 +58,11 @@ impl Chain {
         }
     }
 
+    /// Whether the others sound now or did a moment ago: with speakers they are heard in the microphone.
+    pub fn others(&mut self, sound: bool) {
+        self.voice.others(sound);
+    }
+
     /// Any number of samples of one channel, in place; full scale is 1.
     pub fn process(&mut self, samples: &mut [f32], nets: &mut dyn Nets) {
         for _ in 0..self.voice.push(samples) {

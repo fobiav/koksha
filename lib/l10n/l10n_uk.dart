@@ -6214,6 +6214,38 @@ class L10nUk extends L10n {
   String get fileGone => 'Файлу там більше немає';
 
   @override
+  String get voiceVersion => 'Версія обробки';
+
+  @override
+  String get voiceNew => 'New';
+
+  @override
+  String get voiceNewNote =>
+      'Нова обробка: прибирає шум набагато сильніше й сама вирівнює гучність.';
+
+  @override
+  String get settingMicClicks => 'Прибирати клацання миші та клавіатури';
+
+  @override
+  String get settingMicClicksDescription =>
+      'Розпізнає голос і глушить усе інше. Між словами клацань зовсім не чути, під час мовлення вони стають тихішими. Голос може звучати трохи менш природно.';
+
+  @override
+  String get settingAutoGain => 'Автопідсилення';
+
+  @override
+  String get settingAutoGainMemory =>
+      'Тримає голос на одній гучності й запам\'ятовує потрібне підсилення для кожного мікрофона';
+
+  @override
+  String get settingNoiseSuppressionDescription =>
+      'Прибирає фоновий шум: вентилятори, клавіатуру, вулицю';
+
+  @override
+  String get voiceLegacyNote =>
+      'Попередня обробка, без нейромережі. Майже не навантажує комп\'ютер: запасний варіант, якщо New не підходить.';
+
+  @override
   String get voiceLegacy => 'Legacy';
 
   @override
@@ -6314,11 +6346,11 @@ class L10nUk extends L10n {
 
   @override
   String get voiceBroken =>
-      'Шумодав не запустився, решта працює. Перевстановіть програму.';
+      'Нейромережа не запустилася, тому працює звичайне шумозаглушення. Перевстановіть програму.';
 
   @override
   String get voiceSlow =>
-      'Комп’ютер не встигає за шумодавом, тому зараз він вимкнений. Решта працює.';
+      'Комп’ютер зараз не встигає, тому працює звичайне шумозаглушення. Нейромережа повернеться сама.';
 
   @override
   String get voiceSectionVolume => 'Гучність';

@@ -428,10 +428,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     ref.watch(clientProvider);
     listenUpdates(ref, (u) => u.roomId == state?.roomId, _onUpdate);
     ref.listen(knownCallsProvider, (_, calls) => _yield(calls.values));
-    // Microphone processing was changed in settings during a call: apply at
-    // once.
+    // Devices and the volume were changed during a call: apply at once.
     ref.listen(settingsProvider, (_, _) {
-      _applyProcessing();
       final devices = _callDevices();
       if (devices != _devices) {
         _devices = devices;
@@ -495,13 +493,10 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _applyDirect();
   }
 
-  MicProcessing? _mic;
+  MicProcessing _mic = const MicProcessing();
 
   /// Holds the system microphone volume while the call is on.
   Microphone? _held;
-
-  /// On a phone: how its noise removal is doing.
-  ProviderSubscription<Object?>? _voiceState;
   CallDevices? _devices;
 
   void _applyMaster() {
@@ -518,27 +513,11 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     );
   }
 
-  void _applyProcessing() {
-    final mic = _micProcessing();
+  /// What the media library does to the microphone, at once in a call too; told by [micProcessingProvider].
+  void setMicProcessing(MicProcessing mic) {
     if (mic == _mic) return;
     _mic = mic;
     unawaited(_engine?.setMicProcessing(mic).catchError((Object _) {}));
-  }
-
-  MicProcessing _micProcessing() {
-    final s = ref.read(settingsProvider.notifier);
-    return MicProcessing(
-      // The app cleans the voice itself and needs the untouched sound. A phone may leave noise to
-      // the media library, also when the network cannot work on it.
-      noiseSuppression:
-          isAndroid &&
-          switch (s.valueOf(phoneNoiseSetting)) {
-            PhoneNoise.off => false,
-            PhoneNoise.usual => true,
-            PhoneNoise.network => ref.read(microphoneProvider).voiceState() != VoiceState.fine,
-          },
-      echoCancellation: s.valueOf(echoCancellationSetting),
-    );
   }
 
   KokshaClient? get _client => ref.read(clientProvider);
@@ -627,7 +606,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     final engine = ref.read(callEngineFactoryProvider)();
     final mic = ref.read(microphoneProvider);
     final self = ref.read(selfAudioProvider);
-    final processing = _mic = _micProcessing();
+    final processing = _mic;
     final devices = _devices = _callDevices();
     final prepared = () async {
       if (mic.supported) await mic.prepare();
@@ -839,7 +818,6 @@ class ActiveCallController extends Notifier<ActiveCall?> {
       // Windows and headset programs like to move the microphone volume.
       mic.holdVolume(true);
       _held = mic;
-      if (isAndroid) _voiceState = ref.listen(voiceStateProvider, (_, _) => _applyProcessing());
       try {
         if (!await mic.attach()) appLog.add('Call', 'the voice goes as the microphone gives it');
       } catch (e) {
@@ -1218,8 +1196,6 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _setRinging(false);
     _held?.holdVolume(false);
     _held = null;
-    _voiceState?.close();
-    _voiceState = null;
     _fullSpeed(false);
     _ping?.cancel();
     _alone?.cancel();
@@ -1432,3 +1408,20 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 }
 
 final activeCallProvider = NotifierProvider<ActiveCallController, ActiveCall?>(ActiveCallController.new);
+
+/// Keeps what the media library does to the microphone right; lives as long as the app runs. The
+/// network needs the untouched sound; while it cannot work, noise is left to WebRTC.
+final micProcessingProvider = Provider<void>((ref) {
+  final effects = ref.watch(currentMicEffectsProvider);
+  final supported = ref.watch(microphoneProvider).supported;
+  final network = supported && (effects.voice?.noise ?? 0) > 0;
+  final fails =
+      network &&
+      ref.watch(activeCallProvider.select((c) => c != null)) &&
+      ref.watch(voiceStateProvider.select((s) => (s.value ?? VoiceState.fine) != VoiceState.fine));
+  final processing = MicProcessing(
+    noiseSuppression: supported && effects.usualNoise || fails,
+    echoCancellation: readSetting(ref, echoCancellationSetting),
+  );
+  ref.read(activeCallProvider.notifier).setMicProcessing(processing);
+});
