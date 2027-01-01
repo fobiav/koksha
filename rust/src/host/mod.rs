@@ -173,6 +173,9 @@ fn config(s: &HostSettings, port: u16, url: &str) -> CoreResult<Config> {
 
 /// Start a server (if already running, return its information).
 pub async fn start(mut s: HostSettings) -> CoreResult<HostInfo> {
+    /// One at a time: a free port stays free until the server takes it.
+    static STARTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _one = STARTING.lock().await;
     if let Some((_, info)) = running().get(&s.data_dir) {
         return Ok(info.clone());
     }
@@ -212,21 +215,7 @@ pub async fn start(mut s: HostSettings) -> CoreResult<HostInfo> {
         invite: s.invite,
     };
     let restart = started.state.restart.clone();
-    let twice = {
-        let mut hosts = running();
-        match hosts.get(&s.data_dir) {
-            // Started twice at the same time: the second one stops.
-            Some((_, first)) => Some((started, first.clone())),
-            None => {
-                hosts.insert(s.data_dir.clone(), (started, info.clone()));
-                None
-            }
-        }
-    };
-    if let Some((second, first)) = twice {
-        runtime().spawn(second.stop());
-        return Ok(first);
-    }
+    running().insert(s.data_dir.clone(), (started, info.clone()));
     runtime().spawn(restart_on_request(s.data_dir, restart, config_again));
     Ok(info)
 }

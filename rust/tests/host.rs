@@ -1,7 +1,7 @@
 //! The server on this computer: starting, sign-up by an invite code, stopping.
 
-use koksha_core::account::{self, RegisterInput};
 use futures_util::{SinkExt, StreamExt};
+use koksha_core::account::{self, RegisterInput};
 use koksha_core::error::CoreErrorKind;
 use koksha_core::host::{self, HostSettings};
 use tokio_tungstenite::tungstenite::Message;
