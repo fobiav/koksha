@@ -20,6 +20,24 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// When the others were last heard in the call.
+static OTHERS: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// The sound of the others on its way to the speakers, 10 ms; `full` is the full scale.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+pub fn others(samples: &[f32], full: f32) {
+    /// Quieter than this nothing comes back from the speakers.
+    const HEARD: f32 = 0.003;
+    if samples.iter().any(|s| s.abs() > HEARD * full) {
+        *lock(&OTHERS) = Some(Instant::now());
+    }
+}
+
+/// The sound needs time to come out, to cross the room and to come back.
+fn others_sound() -> bool {
+    lock(&OTHERS).is_some_and(|at| at.elapsed() < Duration::from_millis(500))
+}
+
 /// How the networks are doing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum State {
@@ -176,6 +194,7 @@ impl Live {
             self.chain.set(settings);
         }
         self.settings = settings;
+        self.chain.others(others_sound());
 
         let started = Instant::now();
         match &mut self.nets {

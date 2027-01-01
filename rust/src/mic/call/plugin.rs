@@ -1,10 +1,11 @@
-//! Windows and Linux: `RTCAudioProcessing::SetCapturePostProcessing`. The `flutter_webrtc` plugin does
+//! Windows and Linux: `RTCAudioProcessing::SetCapturePostProcessing`, and `SetRenderPreProcessing` to
+//! know when the others sound. The `flutter_webrtc` plugin does
 //! not expose it to Dart, so the object is taken from the plugin itself.
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicI32, Ordering};
 
-use super::{CALL, lock, process, renew};
+use super::{CALL, fresh, lock, process, renew};
 
 /// `RTCAudioProcessing::CustomProcessing`: a table of virtual methods. Visual C++ has one destructor
 /// in it, other compilers two; nobody calls them.
@@ -35,6 +36,19 @@ static TABLE: ProcessingTable = ProcessingTable {
 
 /// The object for WebRTC: lives as long as the app runs and has no data.
 static PROCESSING: Processing = Processing { table: &TABLE };
+
+static PLAYED_TABLE: ProcessingTable = ProcessingTable {
+    initialize: on_played_start,
+    process: on_played,
+    reset: on_played_reset,
+    release: on_release,
+    destroy: [on_destroy; 2],
+};
+
+/// The same for what is played: it is only listened to.
+static PLAYED: Processing = Processing {
+    table: &PLAYED_TABLE,
+};
 
 /// Channels of the processed sound. There are two when something in the call is sent in stereo and
 /// the echo canceller is off.
@@ -77,6 +91,26 @@ unsafe extern "system" fn on_process(
     }
 }
 
+unsafe extern "system" fn on_played_start(_: *mut Processing, _rate: i32, _channels: i32) {}
+
+unsafe extern "system" fn on_played_reset(_: *mut Processing, _rate: i32) {}
+
+unsafe extern "system" fn on_played(
+    _: *mut Processing,
+    _bands: i32,
+    frames: i32,
+    _size: i32,
+    buffer: *mut f32,
+) {
+    let frames = usize::try_from(frames).unwrap_or(0);
+    if buffer.is_null() || frames == 0 {
+        return;
+    }
+    // SAFETY: as in `on_process`, here the samples are only read.
+    let samples = unsafe { std::slice::from_raw_parts(buffer, frames) };
+    fresh::others(samples, super::WEBRTC_FULL);
+}
+
 unsafe extern "system" fn on_reset(_: *mut Processing, rate: i32) {
     renew(&mut lock(&CALL), rate.unsigned_abs());
 }
@@ -92,6 +126,8 @@ pub fn open() -> bool {
 
     /// After the two methods of the counter and the destructor of `RTCAudioProcessing`.
     const SLOT: usize = if cfg!(windows) { 3 } else { 4 };
+    /// `SetRenderPreProcessing` is right after it.
+    const PLAYED_SLOT: usize = SLOT + 1;
 
     let Some(processing) = crate::trials::sound_processing() else {
         return false;
@@ -101,6 +137,7 @@ pub fn open() -> bool {
     unsafe {
         let table = *processing.cast::<*const SetPostProcessing>();
         (*table.add(SLOT))(processing, (&raw const PROCESSING).cast_mut());
+        (*table.add(PLAYED_SLOT))(processing, (&raw const PLAYED).cast_mut());
     }
     true
 }
