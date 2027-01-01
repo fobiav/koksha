@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -97,9 +98,15 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
   /// Runs right after a tile was made large: the second press of a double one must not put it back.
   Timer? _enlarged;
 
+  /// A large tile was just put back: its key and the time for the second press of a double one,
+  /// which is for the full screen. The first press does not wait for it.
+  String? _shrunk;
+  Timer? _shrinking;
+
   @override
   void dispose() {
     _enlarged?.cancel();
+    _shrinking?.cancel();
     super.dispose();
   }
 
@@ -115,9 +122,14 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     });
   }
 
-  void _toGrid() {
+  void _shrink(String key) {
     if (_enlarged?.isActive ?? false) return;
-    setState(() => _layout = _Layout.grid);
+    _shrinking?.cancel();
+    _shrinking = Timer(kDoubleTapTimeout, () => setState(() => _shrunk = null));
+    setState(() {
+      _shrunk = key;
+      _layout = _Layout.grid;
+    });
   }
 
   @override
@@ -221,15 +233,22 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
 
     void full(_Tile x) =>
         ref.read(fullscreenStreamProvider.notifier).set(StreamWindowTarget(x.participant.identity, screen: x.screen));
-    // A press makes a picture large, one more puts it back among the others. On a phone a press on the
-    // large one shows the buttons, and one of them does this.
-    VoidCallback? choose(_Tile x) => !video(x)
+    // A press makes a picture large, one more puts it back among the others, a double one opens it on
+    // the whole screen, wherever the tiles have flown by then. On a phone a press on the large one
+    // shows the buttons, and one of them does this.
+    final shrunk = tiles.where((x) => x.key == _shrunk).firstOrNull;
+    VoidCallback? choose(_Tile x) => shrunk != null
+        ? () {
+            _enlarge(shrunk.key);
+            full(shrunk);
+          }
+        : !video(x)
         ? null
         : x.key != focus?.key
         ? () => _enlarge(x.key)
         : isAndroid || drawingHere || controllingHere
         ? null
-        : _toGrid;
+        : () => _shrink(x.key);
 
     AppTileTool drawTool() => AppTileTool(
       icon: AppIcons.draw,
@@ -455,7 +474,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             : null,
         viewers: x.screen ? _viewers(context, ref, l, call, p.identity) : null,
         onTap: choose(x),
-        onDoubleTap: focus?.key == x.key && video(x) && !unwatched && !drawingHere && !controllingHere
+        onDoubleTap: isAndroid && focus?.key == x.key && video(x) && !unwatched && !drawingHere && !controllingHere
             ? () => full(x)
             : null,
         tools: small || unwatched

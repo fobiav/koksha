@@ -620,6 +620,13 @@ class LiveKitEngine implements CallEngine {
     if (_direct.stream(p.identity)?.sound case final direct?) await set(direct, screen: true);
   }
 
+  /// The same for everyone, or for those who are [of]. All at once: people come and go while the
+  /// plugin answers.
+  Future<void> _applyVolumes([bool Function(String user)? of]) => Future.wait([
+    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[])
+      if (of == null || of(p.identity.split('|').first)) _applyVolume(p),
+  ]);
+
   bool _deafened = false;
   double _master = 1;
   Set<String> _silenced = const {};
@@ -628,9 +635,7 @@ class LiveKitEngine implements CallEngine {
   Future<void> setSilenced(Set<String> users) async {
     final changed = users.difference(_silenced).union(_silenced.difference(users));
     _silenced = users;
-    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
-      if (changed.contains(p.identity.split('|').first)) await _applyVolume(p);
-    }
+    await _applyVolumes(changed.contains);
   }
 
   // --- who is speaking ---
@@ -793,26 +798,21 @@ class LiveKitEngine implements CallEngine {
   Future<void> setDeafened(bool on) async {
     if (on == _deafened) return;
     _deafened = on;
-    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
-      await _applyVolume(p);
-    }
+    appLog.add('Call', on ? 'all sound is off' : 'all sound is on');
+    await _applyVolumes();
   }
 
   @override
   Future<void> setMasterVolume(double volume) async {
     if (volume == _master) return;
     _master = volume;
-    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
-      await _applyVolume(p);
-    }
+    await _applyVolumes();
   }
 
   @override
   Future<void> setVolume(String user, double volume, {bool screen = false}) async {
     _volumes[(user, screen)] = volume;
-    for (final p in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
-      if (p.identity.split('|').first == user) await _applyVolume(p);
-    }
+    await _applyVolumes((u) => u == user);
   }
 
   @override

@@ -54,11 +54,15 @@ pub fn open_window(id: String) {
 }
 
 /// The encoder treats this video track as a screen, not as a camera (Windows); `false` if it could
-/// not be told. `hurry`: somebody controls it, so every frame is sent at once.
+/// not be told. `hurry`: somebody controls it, so every frame is sent at once. While a shared window is
+/// minimized, its last picture is sent.
 #[frb(sync)]
 pub fn mark_as_screen(track_id: String, hurry: bool) -> bool {
     #[cfg(windows)]
-    return crate::plugin::mark_as_screen(&track_id, hurry);
+    {
+        crate::plugin::keep_last_picture(&track_id);
+        crate::plugin::mark_as_screen(&track_id, hurry)
+    }
     #[cfg(not(windows))]
     {
         let _ = (track_id, hurry);
