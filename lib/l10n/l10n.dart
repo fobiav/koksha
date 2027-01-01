@@ -1979,25 +1979,19 @@ abstract class L10n {
   /// No description provided for @serversTitle.
   ///
   /// In en, this message translates to:
-  /// **'Koksha hosting'**
+  /// **'Own server'**
   String get serversTitle;
 
   /// No description provided for @serversIntro.
   ///
   /// In en, this message translates to:
-  /// **'Install Koksha on your VPS or run it on this computer. Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.'**
+  /// **'Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.'**
   String get serversIntro;
-
-  /// No description provided for @serversEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'You have no servers yet.'**
-  String get serversEmpty;
 
   /// No description provided for @serversInstall.
   ///
   /// In en, this message translates to:
-  /// **'Set up a server'**
+  /// **'Install on your server'**
   String get serversInstall;
 
   /// No description provided for @serversRegister.
@@ -2195,7 +2189,7 @@ abstract class L10n {
   /// No description provided for @serversHideHint.
   ///
   /// In en, this message translates to:
-  /// **'The installation continues, you can follow it in “Koksha hosting”.'**
+  /// **'The installation continues, you can follow it in “Own server”.'**
   String get serversHideHint;
 
   /// No description provided for @serversConfirmKeyTitle.
@@ -2885,19 +2879,19 @@ abstract class L10n {
   /// No description provided for @hostTitle.
   ///
   /// In en, this message translates to:
-  /// **'Server on this computer'**
+  /// **'On this computer'**
   String get hostTitle;
 
   /// No description provided for @hostIntro.
   ///
   /// In en, this message translates to:
-  /// **'The server runs right inside the app while it is open. Friends connect over the internet with an invite link, no public IP or VPS needed.'**
+  /// **'A server works while the app is open. There can be several.'**
   String get hostIntro;
 
   /// No description provided for @hostCreate.
   ///
   /// In en, this message translates to:
-  /// **'Create a server'**
+  /// **'Run locally'**
   String get hostCreate;
 
   /// No description provided for @hostCreateHelp.
@@ -2924,12 +2918,6 @@ abstract class L10n {
   /// **'Server address'**
   String get hostDomainField;
 
-  /// No description provided for @hostDomainHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Latin letters with a dot: home.lan'**
-  String get hostDomainHelp;
-
   /// No description provided for @hostPort.
   ///
   /// In en, this message translates to:
@@ -2939,7 +2927,7 @@ abstract class L10n {
   /// No description provided for @hostCreateSubmit.
   ///
   /// In en, this message translates to:
-  /// **'Create and start'**
+  /// **'Run'**
   String get hostCreateSubmit;
 
   /// No description provided for @hostBadDomain.
@@ -2978,30 +2966,6 @@ abstract class L10n {
   /// **'Stop'**
   String get hostStop;
 
-  /// No description provided for @hostInviteHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign up on it first, then invite friends with one-time links: menu → Invite a friend.'**
-  String get hostInviteHint;
-
-  /// No description provided for @hostLine.
-  ///
-  /// In en, this message translates to:
-  /// **'{domain} · {url}'**
-  String hostLine(String domain, String url);
-
-  /// No description provided for @hostDomain.
-  ///
-  /// In en, this message translates to:
-  /// **'{domain}'**
-  String hostDomain(String domain);
-
-  /// No description provided for @hostLocalOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Available only in your network, without connection to other servers.'**
-  String get hostLocalOnly;
-
   /// No description provided for @hostAccessRelay.
   ///
   /// In en, this message translates to:
@@ -3031,12 +2995,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Address of a public server with the relay turned on'**
   String get hostRelayFieldHelp;
-
-  /// No description provided for @hostViaRelay.
-  ///
-  /// In en, this message translates to:
-  /// **'Reachable from the internet through {relay} while the app is open.'**
-  String hostViaRelay(String relay);
 
   /// No description provided for @hostDirectOn.
   ///
@@ -11498,6 +11456,72 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'It will disappear for you, also from the chat with this person.'**
   String get reportDeleteText;
+
+  /// No description provided for @serversOnVps.
+  ///
+  /// In en, this message translates to:
+  /// **'On a VPS'**
+  String get serversOnVps;
+
+  /// No description provided for @hostFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not start'**
+  String get hostFailed;
+
+  /// No description provided for @hostLineRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'{domain}, over the internet'**
+  String hostLineRelay(String domain);
+
+  /// No description provided for @hostLineLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'{domain}, my network only'**
+  String hostLineLocal(String domain);
+
+  /// No description provided for @hostPortTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is taken by another program. Koksha can take a free one.'**
+  String hostPortTaken(String port);
+
+  /// No description provided for @hostTakeFreePort.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a free port'**
+  String get hostTakeFreePort;
+
+  /// No description provided for @hostPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a free one'**
+  String get hostPortHint;
+
+  /// No description provided for @errorPortTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is taken by another program. Enter another one or leave the field empty.'**
+  String errorPortTaken(String port);
+
+  /// No description provided for @hostDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get hostDelete;
+
+  /// No description provided for @hostDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the server?'**
+  String get hostDeleteTitle;
+
+  /// No description provided for @hostDeleteText.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” and everything on it (accounts, messages and files) will be deleted from this computer. This cannot be undone.'**
+  String hostDeleteText(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

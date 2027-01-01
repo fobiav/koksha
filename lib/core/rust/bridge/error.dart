@@ -89,8 +89,11 @@ enum CoreErrorKind {
   /// Server installation stopped with an error, its text is in `message`.
   install,
 
-  /// The server on this computer did not start (port in use, wrong settings).
+  /// The server on this computer did not start (wrong settings, a damaged database).
   host,
+
+  /// Another program or the system holds the port, its number is in `message`.
+  portTaken,
 
   /// The given server does not work as a relay.
   notRelay,

@@ -1020,17 +1020,14 @@ class L10nJa extends L10n {
   String get authOwnServer => '自分のサーバーを立てる';
 
   @override
-  String get serversTitle => 'Kokshaをホストする';
+  String get serversTitle => '自分のサーバー';
 
   @override
   String get serversIntro =>
-      'KokshaをVPSにインストールするか、このパソコンで動かせます。自分のサーバーは Debian または Ubuntu の VPS で動きます。アドレス、ユーザー名、パスワードまたは SSH 鍵が必要です。パスワードと鍵は保存されず、更新やバックアップの前に毎回入力します。';
+      '自分のサーバーは Debian または Ubuntu の VPS で動きます。アドレス、ユーザー名、パスワードまたは SSH 鍵が必要です。パスワードと鍵は保存されず、更新やバックアップの前に毎回入力します。';
 
   @override
-  String get serversEmpty => 'まだサーバーがありません。';
-
-  @override
-  String get serversInstall => 'サーバーを立てる';
+  String get serversInstall => '自分のサーバーにインストール';
 
   @override
   String get serversRegister => 'ここに登録';
@@ -1129,7 +1126,7 @@ class L10nJa extends L10n {
   String get serversHide => '隠す';
 
   @override
-  String get serversHideHint => 'インストールは続いています。「Kokshaをホストする」で進み具合を確認できます。';
+  String get serversHideHint => 'インストールは続いています。「自分のサーバー」で進み具合を確認できます。';
 
   @override
   String get serversConfirmKeyTitle => 'サーバーの鍵を確認してください';
@@ -1507,14 +1504,13 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get hostTitle => 'このコンピューターのサーバー';
+  String get hostTitle => 'このパソコン';
 
   @override
-  String get hostIntro =>
-      'アプリを開いている間、サーバーがアプリの中で動きます。友だちは招待リンクでインターネット経由で接続でき、グローバル IP も VPS も不要です。';
+  String get hostIntro => 'サーバーはアプリを開いている間だけ動きます。複数つくれます。';
 
   @override
-  String get hostCreate => 'サーバーを作成';
+  String get hostCreate => 'ローカルで起動';
 
   @override
   String get hostCreateHelp =>
@@ -1530,13 +1526,10 @@ class L10nJa extends L10n {
   String get hostDomainField => 'サーバーのアドレス';
 
   @override
-  String get hostDomainHelp => 'ピリオドを含む英字：home.lan';
-
-  @override
   String get hostPort => 'ポート';
 
   @override
-  String get hostCreateSubmit => '作成して起動';
+  String get hostCreateSubmit => '起動';
 
   @override
   String get hostBadDomain => 'アドレスは英字と数字にピリオドを含む形です。例：home.lan';
@@ -1557,23 +1550,6 @@ class L10nJa extends L10n {
   String get hostStop => '停止';
 
   @override
-  String get hostInviteHint =>
-      'まず自分で登録し、その後は1回限りのリンクで友だちを招待してください：メニュー →「友だちを招待」。';
-
-  @override
-  String hostLine(String domain, String url) {
-    return '$domain · $url';
-  }
-
-  @override
-  String hostDomain(String domain) {
-    return '$domain';
-  }
-
-  @override
-  String get hostLocalOnly => '自分のネットワーク内だけで使え、他のサーバーとはつながりません。';
-
-  @override
   String get hostAccessRelay => 'インターネット経由';
 
   @override
@@ -1588,11 +1564,6 @@ class L10nJa extends L10n {
 
   @override
   String get hostRelayFieldHelp => '中継が有効な公開サーバーのアドレス';
-
-  @override
-  String hostViaRelay(String relay) {
-    return 'アプリを開いている間、$relay 経由でインターネットから使えます。';
-  }
 
   @override
   String hostDirectOn(String url) {
@@ -6257,4 +6228,47 @@ class L10nJa extends L10n {
 
   @override
   String get reportDeleteText => 'あなたの側からだけ消えます。この人とのチャットからも消えます。';
+
+  @override
+  String get serversOnVps => 'VPS 上';
+
+  @override
+  String get hostFailed => '起動していません';
+
+  @override
+  String hostLineRelay(String domain) {
+    return '$domain、インターネット経由';
+  }
+
+  @override
+  String hostLineLocal(String domain) {
+    return '$domain、自分のネットワークのみ';
+  }
+
+  @override
+  String hostPortTaken(String port) {
+    return 'ポート $port は別のプログラムが使っています。空いているポートを使えます。';
+  }
+
+  @override
+  String get hostTakeFreePort => '空いているポートを使う';
+
+  @override
+  String get hostPortHint => '空いているものを自動で選ぶ';
+
+  @override
+  String errorPortTaken(String port) {
+    return 'ポート $port は別のプログラムが使っています。別の番号を入力するか、空欄にしてください。';
+  }
+
+  @override
+  String get hostDelete => '削除';
+
+  @override
+  String get hostDeleteTitle => 'サーバーを削除しますか？';
+
+  @override
+  String hostDeleteText(String name) {
+    return '「$name」とその中身（アカウント、メッセージ、ファイル）がこのパソコンから削除されます。元に戻せません。';
+  }
 }

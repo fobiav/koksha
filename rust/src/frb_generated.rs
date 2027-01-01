@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1616952919;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -57193580;
 
 // Section: executor
 
@@ -11748,16 +11748,17 @@ fn wire__crate__api__app__flash_window_impl(
         },
     )
 }
-fn wire__crate__api__host__host_default_port_impl(
+fn wire__crate__api__host__host_delete_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "host_default_port",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+            debug_name: "host_delete",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
             let message = unsafe {
@@ -11769,11 +11770,17 @@ fn wire__crate__api__host__host_default_port_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_data_dir = <String>::sse_decode(&mut deserializer);
             deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::host::host_default_port())?;
-                std::result::Result::Ok(output_ok)
-            })())
+            move |context| async move {
+                transform_result_sse::<_, crate::error::CoreError>(
+                    (move || async move {
+                        let output_ok = crate::api::host::host_delete(api_data_dir).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
         },
     )
 }
@@ -11901,9 +11908,10 @@ fn wire__crate__api__host__host_status_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_data_dir = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::host::host_status())?;
+                let output_ok = Ok::<_, ()>(crate::api::host::host_status(api_data_dir))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -11931,12 +11939,13 @@ fn wire__crate__api__host__host_stop_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_data_dir = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, ()>(
                     (move || async move {
                         let output_ok = Ok::<_, ()>({
-                            crate::api::host::host_stop().await;
+                            crate::api::host::host_stop(api_data_dir).await;
                         })?;
                         std::result::Result::Ok(output_ok)
                     })()
@@ -16654,10 +16663,11 @@ impl SseDecode for crate::error::CoreErrorKind {
             12 => crate::error::CoreErrorKind::HostKeyChanged,
             13 => crate::error::CoreErrorKind::Install,
             14 => crate::error::CoreErrorKind::Host,
-            15 => crate::error::CoreErrorKind::NotRelay,
-            16 => crate::error::CoreErrorKind::Record,
-            17 => crate::error::CoreErrorKind::P2p,
-            18 => crate::error::CoreErrorKind::Extension,
+            15 => crate::error::CoreErrorKind::PortTaken,
+            16 => crate::error::CoreErrorKind::NotRelay,
+            17 => crate::error::CoreErrorKind::Record,
+            18 => crate::error::CoreErrorKind::P2p,
+            19 => crate::error::CoreErrorKind::Extension,
             _ => unreachable!("Invalid variant for CoreErrorKind: {}", inner),
         };
     }
@@ -17017,6 +17027,7 @@ impl SseDecode for crate::host::HostInfo {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_lanUrl = <String>::sse_decode(deserializer);
+        let mut var_port = <u16>::sse_decode(deserializer);
         let mut var_relayed = <bool>::sse_decode(deserializer);
         let mut var_direct = <Option<String>>::sse_decode(deserializer);
         let mut var_domain = <String>::sse_decode(deserializer);
@@ -17025,6 +17036,7 @@ impl SseDecode for crate::host::HostInfo {
         return crate::host::HostInfo {
             url: var_url,
             lan_url: var_lanUrl,
+            port: var_port,
             relayed: var_relayed,
             direct: var_direct,
             domain: var_domain,
@@ -17040,7 +17052,7 @@ impl SseDecode for crate::host::HostSettings {
         let mut var_dataDir = <String>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_domain = <String>::sse_decode(deserializer);
-        let mut var_port = <u16>::sse_decode(deserializer);
+        let mut var_port = <Option<u16>>::sse_decode(deserializer);
         let mut var_invite = <String>::sse_decode(deserializer);
         let mut var_relay = <Option<String>>::sse_decode(deserializer);
         return crate::host::HostSettings {
@@ -18868,6 +18880,17 @@ impl SseDecode for Option<crate::client::types::TimelineItem> {
             return Some(<crate::client::types::TimelineItem>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u16> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u16>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -21010,6 +21033,7 @@ fn pde_ffi_dispatcher_primary_impl(
         226 => {
             wire__crate__api__extensions__extensions_updates_impl(port, ptr, rust_vec_len, data_len)
         }
+        228 => wire__crate__api__host__host_delete_impl(port, ptr, rust_vec_len, data_len),
         230 => wire__crate__api__host__host_relay_domain_impl(port, ptr, rust_vec_len, data_len),
         231 => wire__crate__api__host__host_start_impl(port, ptr, rust_vec_len, data_len),
         233 => wire__crate__api__host__host_stop_impl(port, ptr, rust_vec_len, data_len),
@@ -21186,7 +21210,6 @@ fn pde_ffi_dispatcher_sync_impl(
         }
         225 => wire__crate__api__extensions__extensions_started_impl(ptr, rust_vec_len, data_len),
         227 => wire__crate__api__app__flash_window_impl(ptr, rust_vec_len, data_len),
-        228 => wire__crate__api__host__host_default_port_impl(ptr, rust_vec_len, data_len),
         229 => wire__crate__api__host__host_new_invite_impl(ptr, rust_vec_len, data_len),
         232 => wire__crate__api__host__host_status_impl(ptr, rust_vec_len, data_len),
         235 => wire__crate__api__input__input_begin_impl(ptr, rust_vec_len, data_len),
@@ -21711,10 +21734,11 @@ impl flutter_rust_bridge::IntoDart for crate::error::CoreErrorKind {
             Self::HostKeyChanged => 12.into_dart(),
             Self::Install => 13.into_dart(),
             Self::Host => 14.into_dart(),
-            Self::NotRelay => 15.into_dart(),
-            Self::Record => 16.into_dart(),
-            Self::P2p => 17.into_dart(),
-            Self::Extension => 18.into_dart(),
+            Self::PortTaken => 15.into_dart(),
+            Self::NotRelay => 16.into_dart(),
+            Self::Record => 17.into_dart(),
+            Self::P2p => 18.into_dart(),
+            Self::Extension => 19.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -22183,6 +22207,7 @@ impl flutter_rust_bridge::IntoDart for crate::host::HostInfo {
         [
             self.url.into_into_dart().into_dart(),
             self.lan_url.into_into_dart().into_dart(),
+            self.port.into_into_dart().into_dart(),
             self.relayed.into_into_dart().into_dart(),
             self.direct.into_into_dart().into_dart(),
             self.domain.into_into_dart().into_dart(),
@@ -25115,10 +25140,11 @@ impl SseEncode for crate::error::CoreErrorKind {
                 crate::error::CoreErrorKind::HostKeyChanged => 12,
                 crate::error::CoreErrorKind::Install => 13,
                 crate::error::CoreErrorKind::Host => 14,
-                crate::error::CoreErrorKind::NotRelay => 15,
-                crate::error::CoreErrorKind::Record => 16,
-                crate::error::CoreErrorKind::P2p => 17,
-                crate::error::CoreErrorKind::Extension => 18,
+                crate::error::CoreErrorKind::PortTaken => 15,
+                crate::error::CoreErrorKind::NotRelay => 16,
+                crate::error::CoreErrorKind::Record => 17,
+                crate::error::CoreErrorKind::P2p => 18,
+                crate::error::CoreErrorKind::Extension => 19,
                 _ => {
                     unimplemented!("");
                 }
@@ -25414,6 +25440,7 @@ impl SseEncode for crate::host::HostInfo {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.url, serializer);
         <String>::sse_encode(self.lan_url, serializer);
+        <u16>::sse_encode(self.port, serializer);
         <bool>::sse_encode(self.relayed, serializer);
         <Option<String>>::sse_encode(self.direct, serializer);
         <String>::sse_encode(self.domain, serializer);
@@ -25428,7 +25455,7 @@ impl SseEncode for crate::host::HostSettings {
         <String>::sse_encode(self.data_dir, serializer);
         <String>::sse_encode(self.name, serializer);
         <String>::sse_encode(self.domain, serializer);
-        <u16>::sse_encode(self.port, serializer);
+        <Option<u16>>::sse_encode(self.port, serializer);
         <String>::sse_encode(self.invite, serializer);
         <Option<String>>::sse_encode(self.relay, serializer);
     }
@@ -26844,6 +26871,16 @@ impl SseEncode for Option<crate::client::types::TimelineItem> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::client::types::TimelineItem>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u16> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u16>::sse_encode(value, serializer);
         }
     }
 }

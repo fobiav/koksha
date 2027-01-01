@@ -50,8 +50,10 @@ pub enum CoreErrorKind {
     HostKeyChanged,
     /// Server installation stopped with an error, its text is in `message`.
     Install,
-    /// The server on this computer did not start (port in use, wrong settings).
+    /// The server on this computer did not start (wrong settings, a damaged database).
     Host,
+    /// Another program or the system holds the port, its number is in `message`.
+    PortTaken,
     /// The given server does not work as a relay.
     NotRelay,
     /// Call recording did not start or was not finished.

@@ -94,7 +94,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1616952919;
+  int get rustContentHash => -57193580;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1201,7 +1201,7 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiAppFlashWindow();
 
-  int crateApiHostHostDefaultPort();
+  Future<void> crateApiHostHostDelete({required String dataDir});
 
   String crateApiHostHostNewInvite();
 
@@ -1212,9 +1212,9 @@ abstract class RustLibApi extends BaseApi {
 
   Future<HostInfo> crateApiHostHostStart({required HostSettings settings});
 
-  HostInfo? crateApiHostHostStatus();
+  HostInfo? crateApiHostHostStatus({required String dataDir});
 
-  Future<void> crateApiHostHostStop();
+  Future<void> crateApiHostHostStop({required String dataDir});
 
   Future<void> crateApiAppInitApp();
 
@@ -9829,30 +9829,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "flash_window", argNames: []);
 
   @override
-  int crateApiHostHostDefaultPort() {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
+  Future<void> crateApiHostHostDelete({required String dataDir}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(
+          sse_encode_String(dataDir, serializer);
+          pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
             funcId: 228,
-          )!;
+            port: port_,
+          );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_u_16,
-          decodeErrorData: null,
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_core_error,
         ),
-        constMeta: kCrateApiHostHostDefaultPortConstMeta,
-        argValues: [],
+        constMeta: kCrateApiHostHostDeleteConstMeta,
+        argValues: [dataDir],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiHostHostDefaultPortConstMeta =>
-      const TaskConstMeta(debugName: "host_default_port", argNames: []);
+  TaskConstMeta get kCrateApiHostHostDeleteConstMeta =>
+      const TaskConstMeta(debugName: "host_delete", argNames: ["dataDir"]);
 
   @override
   String crateApiHostHostNewInvite() {
@@ -9944,11 +9946,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "host_start", argNames: ["settings"]);
 
   @override
-  HostInfo? crateApiHostHostStatus() {
+  HostInfo? crateApiHostHostStatus({required String dataDir}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dataDir, serializer);
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -9960,21 +9963,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiHostHostStatusConstMeta,
-        argValues: [],
+        argValues: [dataDir],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiHostHostStatusConstMeta =>
-      const TaskConstMeta(debugName: "host_status", argNames: []);
+      const TaskConstMeta(debugName: "host_status", argNames: ["dataDir"]);
 
   @override
-  Future<void> crateApiHostHostStop() {
+  Future<void> crateApiHostHostStop({required String dataDir}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dataDir, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -9987,14 +9991,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiHostHostStopConstMeta,
-        argValues: [],
+        argValues: [dataDir],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiHostHostStopConstMeta =>
-      const TaskConstMeta(debugName: "host_stop", argNames: []);
+      const TaskConstMeta(debugName: "host_stop", argNames: ["dataDir"]);
 
   @override
   Future<void> crateApiAppInitApp() {
@@ -14395,6 +14399,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_box_autoadd_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -14823,16 +14833,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HostInfo dco_decode_host_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return HostInfo(
       url: dco_decode_String(arr[0]),
       lanUrl: dco_decode_String(arr[1]),
-      relayed: dco_decode_bool(arr[2]),
-      direct: dco_decode_opt_String(arr[3]),
-      domain: dco_decode_String(arr[4]),
-      invite: dco_decode_String(arr[5]),
-      inviteLink: dco_decode_String(arr[6]),
+      port: dco_decode_u_16(arr[2]),
+      relayed: dco_decode_bool(arr[3]),
+      direct: dco_decode_opt_String(arr[4]),
+      domain: dco_decode_String(arr[5]),
+      invite: dco_decode_String(arr[6]),
+      inviteLink: dco_decode_String(arr[7]),
     );
   }
 
@@ -14846,7 +14857,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       dataDir: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       domain: dco_decode_String(arr[2]),
-      port: dco_decode_u_16(arr[3]),
+      port: dco_decode_opt_box_autoadd_u_16(arr[3]),
       invite: dco_decode_String(arr[4]),
       relay: dco_decode_opt_String(arr[5]),
     );
@@ -15967,6 +15978,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TimelineItem? dco_decode_opt_box_autoadd_timeline_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_timeline_item(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_16(raw);
   }
 
   @protected
@@ -17690,6 +17707,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_16(deserializer));
+  }
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_32(deserializer));
@@ -18152,6 +18175,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_url = sse_decode_String(deserializer);
     var var_lanUrl = sse_decode_String(deserializer);
+    var var_port = sse_decode_u_16(deserializer);
     var var_relayed = sse_decode_bool(deserializer);
     var var_direct = sse_decode_opt_String(deserializer);
     var var_domain = sse_decode_String(deserializer);
@@ -18160,6 +18184,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return HostInfo(
       url: var_url,
       lanUrl: var_lanUrl,
+      port: var_port,
       relayed: var_relayed,
       direct: var_direct,
       domain: var_domain,
@@ -18174,7 +18199,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_dataDir = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
     var var_domain = sse_decode_String(deserializer);
-    var var_port = sse_decode_u_16(deserializer);
+    var var_port = sse_decode_opt_box_autoadd_u_16(deserializer);
     var var_invite = sse_decode_String(deserializer);
     var var_relay = sse_decode_opt_String(deserializer);
     return HostSettings(
@@ -19941,6 +19966,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_timeline_item(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_16(deserializer));
     } else {
       return null;
     }
@@ -21974,6 +22010,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_16(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self, serializer);
@@ -22330,6 +22372,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.url, serializer);
     sse_encode_String(self.lanUrl, serializer);
+    sse_encode_u_16(self.port, serializer);
     sse_encode_bool(self.relayed, serializer);
     sse_encode_opt_String(self.direct, serializer);
     sse_encode_String(self.domain, serializer);
@@ -22343,7 +22386,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.dataDir, serializer);
     sse_encode_String(self.name, serializer);
     sse_encode_String(self.domain, serializer);
-    sse_encode_u_16(self.port, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.port, serializer);
     sse_encode_String(self.invite, serializer);
     sse_encode_opt_String(self.relay, serializer);
   }
@@ -23922,6 +23965,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_timeline_item(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_16(self, serializer);
     }
   }
 

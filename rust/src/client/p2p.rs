@@ -27,9 +27,13 @@ use crate::p2p::wire::{Device, Frame, FrameKind, Request, Signal, frames};
 const ASK_ALL_MEMBERS: usize = 16;
 /// Sharers in one list.
 const PEERS_MAX: usize = 32;
-/// Connections per download.
-const CONNECTIONS_MAX: usize = 8;
-/// Simultaneous uploads from this device.
+/// Whom a download takes from at once.
+const SHARERS_MAX: usize = 8;
+/// Connections to one device. After a lost packet a connection halves its speed and grows again
+/// slowly, so on a long route one connection never fills it: 12 MB/s, 50 ms and one packet of a
+/// thousand lost give 1.4 MB/s with one connection and 10.8 with eight.
+const LINES_MAX: usize = 8;
+/// Devices this one gives files to at once.
 const UPLOADS_MAX: usize = 16;
 /// Unanswered piece requests per connection.
 const REQUESTS_MAX: usize = 4;
@@ -61,30 +65,69 @@ pub(super) struct Transfers {
     seeders: HashMap<String, Vec<Device>>,
     /// Offers waiting for an answer: `(who, device, session)`.
     answers: HashMap<(String, String, String), oneshot::Sender<String>>,
-    /// Whom we are giving to now: `(file, who, device)`.
-    uploads: HashMap<(String, String, String), Speed>,
+    /// Whom we are giving to now.
+    uploads: HashMap<Taker, Giving>,
     /// How the last connection of a file went.
     notes: HashMap<String, String>,
 }
 
-/// Bytes exchanged a moment ago; `None` until the connection opens.
+/// `(file, device)`.
+type Taker = (String, Device);
+
+/// Giving a file to a device.
+struct Giving {
+    /// Sessions of its connections.
+    lines: HashSet<String>,
+    speed: Speed,
+    total: Total,
+}
+
+/// How much has gone through since the first connection opened.
 #[derive(Default)]
-struct Speed(Option<VecDeque<(Instant, u64)>>);
+struct Total {
+    since: Option<Instant>,
+    bytes: u64,
+    /// The most connections at once.
+    lines: usize,
+}
+
+impl Total {
+    fn opened(&mut self, lines: usize) {
+        self.since.get_or_insert_with(Instant::now);
+        self.lines = self.lines.max(lines);
+    }
+
+    /// A line for the journal; `None`: nothing has gone.
+    fn note(&self, what: &str) -> Option<String> {
+        let seconds = self.since?.elapsed().as_secs_f64().max(0.1);
+        #[allow(clippy::cast_precision_loss)]
+        let mb = self.bytes as f64 / 1e6;
+        (self.bytes > 0).then(|| {
+            format!(
+                "{what}: {mb:.1} MB in {seconds:.1} s, {:.1} MB/s, {} connections",
+                mb / seconds,
+                self.lines
+            )
+        })
+    }
+}
+
+/// Bytes exchanged a moment ago.
+#[derive(Default)]
+struct Speed(VecDeque<(Instant, u64)>);
 
 impl Speed {
     fn add(&mut self, bytes: usize) {
         let now = Instant::now();
-        let last = self.0.get_or_insert_default();
-        last.push_back((now, bytes as u64));
-        while last.front().is_some_and(|(at, _)| now - *at > SPEED_OVER) {
-            last.pop_front();
+        self.0.push_back((now, bytes as u64));
+        while self.0.front().is_some_and(|(at, _)| now - *at > SPEED_OVER) {
+            self.0.pop_front();
         }
     }
 
     fn per_second(&self) -> u64 {
-        let Some(last) = &self.0 else { return 0 };
         let now = Instant::now();
-        let recent = || last.iter().filter(|(at, _)| now - *at <= SPEED_OVER);
+        let recent = || self.0.iter().filter(|(at, _)| now - *at <= SPEED_OVER);
         let Some((since, _)) = recent().next() else {
             return 0;
         };
@@ -130,29 +173,47 @@ struct JobState {
     todo: VecDeque<u32>,
     left: u32,
     part: Option<Part>,
-    /// Connections that are open.
-    open: u32,
+    /// Open connections to each sharer.
+    open: HashMap<Device, usize>,
+    /// Sharers whose first connection has opened: more are asked for.
+    widen: Vec<Device>,
     /// The last one did not open.
     unreachable: bool,
     speed: Speed,
+    total: Total,
 }
 
 /// An open connection of a download.
-struct Opened<'a>(&'a Job);
+struct Opened<'a> {
+    job: &'a Job,
+    from: &'a Device,
+}
 
 impl<'a> Opened<'a> {
-    fn new(job: &'a Job) -> Self {
+    fn new(job: &'a Job, from: &'a Device) -> Self {
         let mut s = job.state();
-        s.open += 1;
+        let lines = s.open.entry(from.clone()).or_default();
+        *lines += 1;
+        if *lines == 1 {
+            s.widen.push(from.clone());
+        }
         s.unreachable = false;
+        let lines = s.open.values().sum();
+        s.total.opened(lines);
         drop(s);
-        Self(job)
+        Self { job, from }
     }
 }
 
 impl Drop for Opened<'_> {
     fn drop(&mut self) {
-        self.0.state().open -= 1;
+        let mut s = self.job.state();
+        if let Some(lines) = s.open.get_mut(self.from) {
+            *lines -= 1;
+            if *lines == 0 {
+                s.open.remove(self.from);
+            }
+        }
     }
 }
 
@@ -183,16 +244,56 @@ impl Drop for Taken<'_> {
     }
 }
 
-/// The upload has ended: its place is freed even if the task breaks.
+/// A connection of an upload has ended: its place is freed even if the task breaks.
 struct Upload {
     client: Client,
-    key: (String, String, String),
+    taker: Taker,
+    sess: String,
+}
+
+impl Upload {
+    /// `None`: there are enough connections to this device or devices.
+    fn start(client: &Client, taker: Taker, sess: String) -> Option<Self> {
+        let mut t = client.transfers();
+        if !t.uploads.contains_key(&taker) && t.uploads.len() >= UPLOADS_MAX {
+            return None;
+        }
+        let giving = t.uploads.entry(taker.clone()).or_insert_with(|| Giving {
+            lines: HashSet::new(),
+            speed: Speed::default(),
+            total: Total::default(),
+        });
+        let free = giving.lines.len() < LINES_MAX && giving.lines.insert(sess.clone());
+        drop(t);
+        free.then(|| Self {
+            client: client.clone(),
+            taker,
+            sess,
+        })
+    }
+
+    fn update(&self, f: impl FnOnce(&mut Giving)) {
+        if let Some(g) = self.client.transfers().uploads.get_mut(&self.taker) {
+            f(g);
+        }
+    }
 }
 
 impl Drop for Upload {
     fn drop(&mut self) {
-        self.client.transfers().uploads.remove(&self.key);
-        self.client.emit_p2p(&self.key.0);
+        let mut t = self.client.transfers();
+        if let Some(g) = t.uploads.get_mut(&self.taker) {
+            g.lines.remove(&self.sess);
+            if g.lines.is_empty() {
+                let note = g.total.note("gave");
+                t.uploads.remove(&self.taker);
+                if let Some(note) = note {
+                    t.notes.insert(self.taker.0.clone(), note);
+                }
+            }
+        }
+        drop(t);
+        self.client.emit_p2p(&self.taker.0);
     }
 }
 
@@ -308,8 +409,8 @@ impl Client {
         let uploads: Vec<_> = t
             .uploads
             .iter()
-            .filter(|((f, ..), s)| f == file && s.0.is_some())
-            .map(|(_, s)| s.per_second())
+            .filter(|((f, _), g)| f == file && g.total.since.is_some())
+            .map(|(_, g)| g.speed.per_second())
             .collect();
         let mut out = P2pTransfer {
             state: P2pState::Absent,
@@ -548,17 +649,9 @@ impl Client {
             }
             return Ok(());
         }
-        let key = (file.clone(), to.0.clone(), to.1.clone());
-        {
-            let mut t = self.transfers();
-            if t.uploads.len() >= UPLOADS_MAX || t.uploads.contains_key(&key) {
-                return Ok(());
-            }
-            t.uploads.insert(key.clone(), Speed::default());
-        }
-        let _upload = Upload {
-            client: self.clone(),
-            key: key.clone(),
+        let taker = (file.clone(), to.clone());
+        let Some(upload) = Upload::start(self, taker, sess.clone()) else {
+            return Ok(());
         };
         let offer = rtc::Offer::new(&self.stun().await, true).await?;
         let (tx, answer) = oneshot::channel();
@@ -589,20 +682,24 @@ impl Client {
         let mine = rtc::addresses(&offer.sdp);
         let mut ch = offer.accept(&sdp)?;
         let stage = ch.opened().await;
-        self.note_p2p(&f.meta.id, how("giving", stage, &mine, &sdp));
+        let mut tell = false;
+        upload.update(|g| {
+            tell = g.total.since.is_none();
+            if stage == Stage::Open {
+                g.total.opened(g.lines.len());
+            }
+        });
+        if tell {
+            self.note_p2p(&f.meta.id, how("giving", stage, &mine, &sdp));
+        }
         if stage != Stage::Open {
             return Ok(());
         }
-        self.serve(ch, &f, &key).await
+        self.serve(ch, &f, &upload).await
     }
 
     /// Answers requests while the connection is alive and sharing has not stopped.
-    async fn serve(
-        &self,
-        mut ch: Channel,
-        f: &LocalFile,
-        key: &(String, String, String),
-    ) -> CoreResult<()> {
+    async fn serve(&self, mut ch: Channel, f: &LocalFile, upload: &Upload) -> CoreResult<()> {
         let mut stop = self.inner.stop.subscribe();
         let mut told = Instant::now();
         loop {
@@ -637,9 +734,10 @@ impl Client {
                     return Ok(());
                 }
             }
-            if let Some(speed) = self.transfers().uploads.get_mut(key) {
-                speed.add(data.len());
-            }
+            upload.update(|g| {
+                g.speed.add(data.len());
+                g.total.bytes += data.len() as u64;
+            });
             if told.elapsed() >= PROGRESS_EVERY {
                 told = Instant::now();
                 self.emit_p2p(id);
@@ -667,10 +765,12 @@ impl Client {
             self.inner.crypto.device_id().to_owned(),
         );
         let mut known = HashSet::from([owner]);
-        let mut connected: HashSet<Device> = HashSet::new();
-        let mut conns: JoinSet<(Device, CoreResult<()>)> = JoinSet::new();
-        // One session for the whole download: an offer without it is not accepted.
+        let mut connected: HashSet<(Device, String)> = HashSet::new();
+        let mut conns: JoinSet<((Device, String), CoreResult<()>)> = JoinSet::new();
+        // First connections have one session for the whole download, each of the further ones its
+        // own: an offer without it is not accepted.
         let sess = random_id();
+        let mut further: HashMap<String, Device> = HashMap::new();
         let mut ask_at = Instant::now();
         let mut report_at = Instant::now();
         loop {
@@ -699,20 +799,36 @@ impl Client {
                 () = sleep_until(report_at) => {
                     report_at = Instant::now() + PROGRESS_EVERY;
                     self.report(job, !connected.is_empty());
+                    for d in self.widened(job) {
+                        further.retain(|_, of| *of != d);
+                        let more: Vec<String> = (1..LINES_MAX).map(|_| random_id()).collect();
+                        further.extend(more.iter().map(|s| (s.clone(), d.clone())));
+                        let (me, file) = (self.clone(), meta.id.clone());
+                        super::runtime().spawn(async move {
+                            for sess in more {
+                                let want = Signal::Want { file: file.clone(), sess };
+                                me.signal(&d, &want).await.ok();
+                            }
+                        });
+                    }
                 }
                 Some((from, signal)) = signals.recv() => {
                     if !members.contains(&from.0) {
                         continue;
                     }
                     let peers = match signal {
-                        Signal::Offer { sess: s, sdp, peers, .. } if s == sess => {
+                        Signal::Offer { sess: s, sdp, peers, .. }
+                            if s == sess || further.get(&s) == Some(&from) =>
+                        {
                             known.insert(from.clone());
-                            if connected.len() < CONNECTIONS_MAX && connected.insert(from.clone()) {
-                                let (c, job, stun, sess) =
-                                    (self.clone(), job.clone(), stun.clone(), s);
+                            let first = s == sess;
+                            let sharers = connected.iter().filter(|(_, s)| *s == sess).count();
+                            let line = (from, s);
+                            if (!first || sharers < SHARERS_MAX) && connected.insert(line.clone()) {
+                                let (c, job, stun) = (self.clone(), job.clone(), stun.clone());
                                 conns.spawn(async move {
-                                    let r = c.fetch_from(&job, &from, &sess, &sdp, &stun).await;
-                                    (from, r)
+                                    let r = c.fetch_from(&job, &line, first, &sdp, &stun).await;
+                                    (line, r)
                                 });
                             }
                             peers
@@ -728,8 +844,8 @@ impl Client {
                     }
                 }
                 Some(r) = conns.join_next() => {
-                    let (from, r) = r.map_err(failed)?;
-                    connected.remove(&from);
+                    let (line, r) = r.map_err(failed)?;
+                    connected.remove(&line);
                     // The disk cannot be written: other sharers will not help.
                     if let Err(e) = r && e.kind == CoreErrorKind::Io {
                         return Err(e);
@@ -741,6 +857,9 @@ impl Client {
             }
         }
         drop(conns);
+        if let Some(note) = job.state().total.note("downloaded") {
+            self.transfers().notes.insert(meta.id.clone(), note);
+        }
         let part = job.state().part.take().ok_or_else(|| failed("no file"))?;
         let j = job.clone();
         let path = blocking(move || part.finish(&j.dir, &j.meta)).await?;
@@ -758,6 +877,17 @@ impl Client {
         Ok(true)
     }
 
+    /// Sharers to ask for more connections: one is enough for the rest of a small file.
+    fn widened(&self, job: &Job) -> Vec<Device> {
+        let mut s = job.state();
+        if !job.ready.initialized() {
+            return Vec::new();
+        }
+        let few = s.left as usize <= REQUESTS_MAX;
+        let all = std::mem::take(&mut s.widen);
+        if few { Vec::new() } else { all }
+    }
+
     fn report(&self, job: &Job, connecting: bool) {
         let left = job.ready.initialized().then(|| job.state().left);
         let done = left.map_or(0, |left| {
@@ -767,7 +897,8 @@ impl Client {
         });
         let (peers, speed, unreachable) = {
             let s = job.state();
-            (s.open, s.speed.per_second(), s.unreachable)
+            let sharers = u32::try_from(s.open.len()).unwrap_or(u32::MAX);
+            (sharers, s.speed.per_second(), s.unreachable)
         };
         let link = match (unreachable, connecting) {
             (true, _) => Link::Unreachable,
@@ -814,8 +945,8 @@ impl Client {
     async fn fetch_from(
         &self,
         job: &Job,
-        from: &Device,
-        sess: &str,
+        (from, sess): &(Device, String),
+        first: bool,
         sdp: &str,
         stun: &[String],
     ) -> CoreResult<()> {
@@ -826,20 +957,22 @@ impl Client {
             from,
             &Signal::Answer {
                 file: job.meta.id.clone(),
-                sess: sess.to_owned(),
+                sess: sess.clone(),
                 sdp,
             },
         )
         .await?;
         let stage = ch.opened().await;
-        self.note_p2p(&job.meta.id, how("downloading", stage, &mine, theirs));
+        if first {
+            self.note_p2p(&job.meta.id, how("downloading", stage, &mine, theirs));
+        }
         if stage != Stage::Open {
             let mut s = job.state();
-            s.unreachable = s.open == 0;
+            s.unreachable = s.open.is_empty();
             drop(s);
             return Err(failed("the devices cannot connect"));
         }
-        let _open = Opened::new(job);
+        let _open = Opened::new(job, from);
         fetch(job, ch).await
     }
 }
@@ -947,7 +1080,11 @@ async fn fetch(job: &Job, mut ch: Channel) -> CoreResult<()> {
             .filter(|b| f.offset as usize == b.len() && b.len() + f.data.len() <= full)
             .ok_or_else(|| failed("invalid piece"))?;
         buf.extend_from_slice(f.data);
-        job.state().speed.add(f.data.len());
+        {
+            let mut s = job.state();
+            s.speed.add(f.data.len());
+            s.total.bytes += f.data.len() as u64;
+        }
         if buf.len() < full {
             continue;
         }

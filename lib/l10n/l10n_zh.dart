@@ -1013,17 +1013,14 @@ class L10nZh extends L10n {
   String get authOwnServer => '搭建自己的服务器';
 
   @override
-  String get serversTitle => '托管 Koksha';
+  String get serversTitle => '自己的服务器';
 
   @override
   String get serversIntro =>
-      '将 Koksha 安装到您的 VPS，或在这台电脑上运行。你自己的服务器可以运行在任何 Debian 或 Ubuntu 的 VPS 上。需要它的地址、用户名以及密码或 SSH 密钥。密码和密钥从不保存：更新或备份前应用会再次询问。';
+      '你自己的服务器可以运行在任何 Debian 或 Ubuntu 的 VPS 上。需要它的地址、用户名以及密码或 SSH 密钥。密码和密钥从不保存：更新或备份前应用会再次询问。';
 
   @override
-  String get serversEmpty => '你还没有服务器。';
-
-  @override
-  String get serversInstall => '搭建服务器';
+  String get serversInstall => '安装到自己的服务器';
 
   @override
   String get serversRegister => '在其上注册';
@@ -1122,7 +1119,7 @@ class L10nZh extends L10n {
   String get serversHide => '隐藏';
 
   @override
-  String get serversHideHint => '安装仍在继续，可在“托管 Koksha”中查看进度。';
+  String get serversHideHint => '安装仍在继续，可在“自己的服务器”中查看进度。';
 
   @override
   String get serversConfirmKeyTitle => '请核对服务器密钥';
@@ -1494,13 +1491,13 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get hostTitle => '本机上的服务器';
+  String get hostTitle => '在这台电脑上';
 
   @override
-  String get hostIntro => '只要应用开着，服务器就在应用内运行。朋友通过邀请链接经互联网连接，无需公网 IP 和 VPS。';
+  String get hostIntro => '服务器在应用打开期间运行，可以有多个。';
 
   @override
-  String get hostCreate => '创建服务器';
+  String get hostCreate => '在本机运行';
 
   @override
   String get hostCreateHelp => '服务器地址只能选择一次：用户的地址取决于它（名字@地址）。';
@@ -1515,13 +1512,10 @@ class L10nZh extends L10n {
   String get hostDomainField => '服务器地址';
 
   @override
-  String get hostDomainHelp => '带点的拉丁字母：home.lan';
-
-  @override
   String get hostPort => '端口';
 
   @override
-  String get hostCreateSubmit => '创建并启动';
+  String get hostCreateSubmit => '运行';
 
   @override
   String get hostBadDomain => '地址由拉丁字母和数字组成并带有点，例如 home.lan';
@@ -1542,22 +1536,6 @@ class L10nZh extends L10n {
   String get hostStop => '停止';
 
   @override
-  String get hostInviteHint => '请先自己注册，然后用一次性链接邀请好友：菜单 →“邀请朋友”。';
-
-  @override
-  String hostLine(String domain, String url) {
-    return '$domain · $url';
-  }
-
-  @override
-  String hostDomain(String domain) {
-    return '$domain';
-  }
-
-  @override
-  String get hostLocalOnly => '仅在你的网络内可用，不与其他服务器连接。';
-
-  @override
   String get hostAccessRelay => '通过互联网';
 
   @override
@@ -1572,11 +1550,6 @@ class L10nZh extends L10n {
 
   @override
   String get hostRelayFieldHelp => '已启用中继的公共服务器地址';
-
-  @override
-  String hostViaRelay(String relay) {
-    return '只要应用开着，就可通过 $relay 从互联网访问。';
-  }
 
   @override
   String hostDirectOn(String url) {
@@ -6206,4 +6179,47 @@ class L10nZh extends L10n {
 
   @override
   String get reportDeleteText => '仅在您这里消失，包括与此人的聊天中。';
+
+  @override
+  String get serversOnVps => '在 VPS 上';
+
+  @override
+  String get hostFailed => '未能启动';
+
+  @override
+  String hostLineRelay(String domain) {
+    return '$domain，经互联网';
+  }
+
+  @override
+  String hostLineLocal(String domain) {
+    return '$domain，仅限我的网络';
+  }
+
+  @override
+  String hostPortTaken(String port) {
+    return '端口 $port 已被其他程序占用。Koksha 可以改用空闲端口。';
+  }
+
+  @override
+  String get hostTakeFreePort => '使用空闲端口';
+
+  @override
+  String get hostPortHint => '自动选择空闲端口';
+
+  @override
+  String errorPortTaken(String port) {
+    return '端口 $port 已被其他程序占用。请输入其他端口或留空。';
+  }
+
+  @override
+  String get hostDelete => '删除';
+
+  @override
+  String get hostDeleteTitle => '删除服务器？';
+
+  @override
+  String hostDeleteText(String name) {
+    return '“$name”及其全部内容（账号、消息和文件）将从这台电脑上删除，且无法恢复。';
+  }
 }

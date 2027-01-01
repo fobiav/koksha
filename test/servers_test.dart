@@ -189,7 +189,7 @@ void main() {
     final c = _container(deploy);
     await _pump(tester, c);
 
-    await tester.tap(find.text('Set up a server'));
+    await tester.tap(find.text('Install on your server'));
     await tester.pumpAndSettle();
     await tester.enterText(_field('VPS address'), '1.2.3.4');
     await tester.enterText(_field('Password'), 'pw');
@@ -222,7 +222,7 @@ void main() {
     final deploy = FakeDeploy();
     final c = _container(deploy);
     await _pump(tester, c);
-    await tester.tap(find.text('Set up a server'));
+    await tester.tap(find.text('Install on your server'));
     await tester.pumpAndSettle();
     await tester.enterText(_field('VPS address'), 'vps.example.org');
     await tester.enterText(_field('Password'), 'pw');
