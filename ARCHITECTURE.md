@@ -71,6 +71,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - A window that is not in front is looked after by `shown_check.dart`: a second after a change of the open chat it makes sure that the change has been read and drawn, and writes to the log what was not.
 - The local database is `<data folder>/accounts/<address hash>/<device>.db`. Its encryption key is derived from the device key, which is kept in the protected storage of the system. Logging out deletes the database.
 - A voice message is recorded by `voice_recorder.dart`, on a phone while the button is held, on a computer from a press to Send (`composer.dart`). Its text is made when the person asks or, with `showVoiceTextSetting`, when the message is seen; it is kept only in memory.
+- What is listened to in chats is in one place, `playbackProvider` (`lib/features/chats/state/playback.dart`): one thing at a time, the next of the same kind after it, in any chat. Messages and the player in the title bar (`AppTitlePlayer`; a bar under the header where the window has no title bar of the app) only show it and press its buttons. Files are played by `SoundTrack` (`core/media/sound_track.dart`), the sound of a video too.
 
 ## Calls
 

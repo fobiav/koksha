@@ -98,6 +98,8 @@ abstract final class AppIcons {
   static const IconData pause = LucideIcons.pause;
   static const IconData prev = LucideIcons.chevronLeft;
   static const IconData next = LucideIcons.chevronRight;
+  static const IconData trackPrevious = LucideIcons.skipBack;
+  static const IconData trackNext = LucideIcons.skipForward;
   static const IconData openExternal = LucideIcons.externalLink;
   static const IconData video = LucideIcons.film;
   static const IconData spaces = LucideIcons.server;

@@ -159,10 +159,6 @@ bool canEdit(TimelineItem i) =>
 bool canDeleteForAll(RoomItem? room, TimelineItem i) =>
     i.kind != ItemKind.redacted && (i.mine || ((room?.kind.shared ?? false) && room!.myRole != Role.member));
 
-/// A received disappearing message that has not been opened: its content is not
-/// shown.
-bool isClosed(TimelineItem i) => i.ttl != null && !i.mine && i.expiresAt == null && i.kind == ItemKind.message;
-
 // The check does not know Unicode properties.
 // ignore: valid_regexps
 final _pictographs = RegExp(r'\p{Extended_Pictographic}', unicode: true);

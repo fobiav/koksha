@@ -1785,6 +1785,30 @@ class L10nUk extends L10n {
   String get audioPause => 'Пауза';
 
   @override
+  String get playbackPrevious => 'Попереднє';
+
+  @override
+  String get playbackNext => 'Наступне';
+
+  @override
+  String get playbackSpeed => 'Швидкість';
+
+  @override
+  String get playbackVoice => 'Голосове';
+
+  @override
+  String get playbackOpen => 'До повідомлення';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => 'Надіслати файли';
 
   @override

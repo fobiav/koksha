@@ -1733,6 +1733,30 @@ class L10nJa extends L10n {
   String get audioPause => '一時停止';
 
   @override
+  String get playbackPrevious => '前へ';
+
+  @override
+  String get playbackNext => '次へ';
+
+  @override
+  String get playbackSpeed => '速度';
+
+  @override
+  String get playbackVoice => '音声';
+
+  @override
+  String get playbackOpen => 'メッセージへ';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => 'ファイルを送信';
 
   @override

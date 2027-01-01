@@ -3296,6 +3296,42 @@ abstract class L10n {
   /// **'Pause'**
   String get audioPause;
 
+  /// No description provided for @playbackPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get playbackPrevious;
+
+  /// No description provided for @playbackNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get playbackNext;
+
+  /// No description provided for @playbackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get playbackSpeed;
+
+  /// No description provided for @playbackVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get playbackVoice;
+
+  /// No description provided for @playbackOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'To the message'**
+  String get playbackOpen;
+
+  /// No description provided for @playbackTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{times}×'**
+  String playbackTimes(double times);
+
   /// No description provided for @attachTitle.
   ///
   /// In en, this message translates to:

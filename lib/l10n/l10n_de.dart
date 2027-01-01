@@ -1796,6 +1796,30 @@ class L10nDe extends L10n {
   String get audioPause => 'Pause';
 
   @override
+  String get playbackPrevious => 'Zurück';
+
+  @override
+  String get playbackNext => 'Weiter';
+
+  @override
+  String get playbackSpeed => 'Geschwindigkeit';
+
+  @override
+  String get playbackVoice => 'Sprache';
+
+  @override
+  String get playbackOpen => 'Zur Nachricht';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => 'Dateien senden';
 
   @override

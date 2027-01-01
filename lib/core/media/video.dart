@@ -6,7 +6,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../log.dart';
 import '../platform.dart';
 import '../rust/bridge/api/video.dart' as bridge;
+import 'sound_track.dart';
+
+export 'sound_track.dart' show SoundTrack;
 
 /// A frame: BGRA and its time, ms.
 typedef RawFrame = ({int width, int height, int ts, Uint8List bgra});
@@ -28,16 +30,6 @@ abstract interface class FrameSource {
   Future<RawFrame?> next(int fromMs);
   Future<void> seek(int ms);
   void close();
-}
-
-/// Sound of the clip.
-abstract interface class SoundTrack {
-  Stream<Duration> get positions;
-  Future<void> play();
-  Future<void> pause();
-  Future<void> seek(Duration to);
-  Future<void> setVolume(double v);
-  Future<void> close();
 }
 
 abstract interface class VideoBackend {
@@ -71,14 +63,10 @@ class CoreVideoBackend implements VideoBackend {
     // still, waiting for somebody to take the picture.
     final sound = File('$path.sound.m4a');
     if (!sound.existsSync() && !await bridge.videoSound(path: path, to: sound.path)) return null;
-    final p = AudioPlayer();
     try {
-      await p.setReleaseMode(ReleaseMode.stop);
-      await p.setSourceDeviceFile(sound.path);
-      return _PlayerSound(p);
+      return await openSoundTrack(sound.path);
     } catch (e) {
       appLog.error('video: sound did not open', e);
-      await p.dispose();
       return null;
     }
   }
@@ -114,25 +102,6 @@ class _CoreFrames implements FrameSource {
 
   @override
   void close() => _r.dispose();
-}
-
-class _PlayerSound implements SoundTrack {
-  _PlayerSound(this._p);
-
-  final AudioPlayer _p;
-
-  @override
-  Stream<Duration> get positions => _p.onPositionChanged;
-  @override
-  Future<void> play() => _p.resume();
-  @override
-  Future<void> pause() => _p.pause();
-  @override
-  Future<void> seek(Duration to) => _p.seek(to);
-  @override
-  Future<void> setVolume(double v) => _p.setVolume(v);
-  @override
-  Future<void> close() => _p.dispose();
 }
 
 final videoBackendProvider = Provider<VideoBackend>((ref) => const CoreVideoBackend());

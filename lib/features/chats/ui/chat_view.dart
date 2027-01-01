@@ -29,6 +29,7 @@ import 'composer.dart';
 import 'dialogs.dart';
 import 'message_tile.dart';
 import 'pins.dart';
+import 'playback_bar.dart';
 import 'room_list.dart';
 import 'selection_bar.dart';
 import 'shared_media.dart';
@@ -436,6 +437,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (room != null && selecting && !underCall) SelectionBar(room: room) else if (!onStage) header(),
+        if (!solo) const PlaybackBar(),
         Expanded(
           child: (voice || expanded || phoneCall && !chatOpen) && !solo
               ? _VoiceSplit(

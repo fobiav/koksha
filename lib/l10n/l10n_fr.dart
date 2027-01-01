@@ -1794,6 +1794,30 @@ class L10nFr extends L10n {
   String get audioPause => 'Pause';
 
   @override
+  String get playbackPrevious => 'Précédent';
+
+  @override
+  String get playbackNext => 'Suivant';
+
+  @override
+  String get playbackSpeed => 'Vitesse';
+
+  @override
+  String get playbackVoice => 'Vocal';
+
+  @override
+  String get playbackOpen => 'Aller au message';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => 'Envoyer des fichiers';
 
   @override

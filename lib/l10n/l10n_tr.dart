@@ -1779,6 +1779,30 @@ class L10nTr extends L10n {
   String get audioPause => 'Duraklat';
 
   @override
+  String get playbackPrevious => 'Önceki';
+
+  @override
+  String get playbackNext => 'Sonraki';
+
+  @override
+  String get playbackSpeed => 'Hız';
+
+  @override
+  String get playbackVoice => 'Sesli';
+
+  @override
+  String get playbackOpen => 'Mesaja git';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => 'Dosya gönder';
 
   @override

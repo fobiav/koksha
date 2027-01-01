@@ -1789,6 +1789,30 @@ class L10nEs extends L10n {
   String get audioPause => 'Pausa';
 
   @override
+  String get playbackPrevious => 'Anterior';
+
+  @override
+  String get playbackNext => 'Siguiente';
+
+  @override
+  String get playbackSpeed => 'Velocidad';
+
+  @override
+  String get playbackVoice => 'Voz';
+
+  @override
+  String get playbackOpen => 'Ir al mensaje';
+
+  @override
+  String playbackTimes(double times) {
+    final intl.NumberFormat timesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$timesString×';
+  }
+
+  @override
   String get attachTitle => 'Enviar archivos';
 
   @override

@@ -188,3 +188,17 @@ final attachmentFileProvider = Provider<Future<File> Function(Attachment)>(
           .read(cachedFilesProvider)
           .get(a.sha256, (dest) => ref.read(clientProvider)!.downloadFile(attachment: a, dest: dest)),
 );
+
+/// The same file under its own name in a temporary folder: by the extension the
+/// system knows how to open and play it.
+final namedFileProvider = Provider<Future<File> Function(Attachment)>(
+  (ref) => (a) async {
+    final src = await ref.read(attachmentFileProvider)(a);
+    final open = (await ref.read(fileCacheProvider.future)).openDir ?? (await getTemporaryDirectory()).path;
+    final dir = Directory('$open${Platform.pathSeparator}${a.sha256}');
+    await dir.create(recursive: true);
+    final dest = File('${dir.path}${Platform.pathSeparator}${safeFileName(a.name)}');
+    if (!dest.existsSync()) await src.copy(dest.path);
+    return dest;
+  },
+);

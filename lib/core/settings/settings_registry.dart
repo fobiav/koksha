@@ -658,6 +658,27 @@ final showVoiceTextSetting = ToggleSetting(
 );
 
 /// The theme of all app sounds.
+/// How voice messages and sound files of chats are played: chosen on the player,
+/// not on the settings screen.
+final playbackVolumeSetting = RangeSetting(
+  key: 'playback.volume',
+  section: SettingsSection.voiceMessages,
+  title: (l) => l.videoSound,
+  defaultValue: 100,
+  min: 0,
+  max: 100,
+  format: (l, v) => l.callVolumePercent(v.round()),
+);
+final playbackSpeedSetting = ChoiceSetting<double>(
+  key: 'playback.speed',
+  section: SettingsSection.voiceMessages,
+  title: (l) => l.playbackSpeed,
+  defaultValue: 1,
+  options: [
+    for (final v in const [1.0, 1.5, 2.0]) SettingOption(v, (l) => l.playbackTimes(v)),
+  ],
+);
+
 final soundThemeSetting = ChoiceSetting<SoundTheme>(
   key: 'sounds.theme',
   section: SettingsSection.sounds,
