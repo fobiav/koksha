@@ -1078,6 +1078,93 @@ class ReplyPreview {
           earlier == other.earlier;
 }
 
+/// A report about an error or a suggestion (spec 03 §3.2.1).
+class Report {
+  final ReportKind kind;
+  final String text;
+
+  /// Of the app.
+  final String version;
+  final String system;
+
+  /// The time the journal covers.
+  final int? minutes;
+
+  const Report({
+    required this.kind,
+    required this.text,
+    required this.version,
+    required this.system,
+    this.minutes,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      text.hashCode ^
+      version.hashCode ^
+      system.hashCode ^
+      minutes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Report &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          text == other.text &&
+          version == other.version &&
+          system == other.system &&
+          minutes == other.minutes;
+}
+
+/// A report somebody has sent to me.
+class ReportItem {
+  /// Event id.
+  final String id;
+  final String sender;
+  final String senderName;
+  final PlatformInt64 ts;
+  final Report report;
+  final Attachment? journal;
+  final bool solved;
+
+  const ReportItem({
+    required this.id,
+    required this.sender,
+    required this.senderName,
+    required this.ts,
+    required this.report,
+    this.journal,
+    required this.solved,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      sender.hashCode ^
+      senderName.hashCode ^
+      ts.hashCode ^
+      report.hashCode ^
+      journal.hashCode ^
+      solved.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReportItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          sender == other.sender &&
+          senderName == other.senderName &&
+          ts == other.ts &&
+          report == other.report &&
+          journal == other.journal &&
+          solved == other.solved;
+}
+
+enum ReportKind { bug, idea }
+
 /// A contact request.
 class RequestItem {
   final String id;

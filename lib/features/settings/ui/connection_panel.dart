@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/navigation.dart';
 import '../../../core/calls/calls.dart';
 import '../../../core/log.dart';
 import '../../../core/messaging/connection.dart';
@@ -9,6 +10,8 @@ import '../../../core/platform.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../reports/state/reports_state.dart';
+import '../../reports/ui/report_dialog.dart';
 
 /// Connection quality in words.
 String linkQualityLabel(LinkQuality q, L10n l) => switch (q) {
@@ -77,8 +80,24 @@ class ConnectionPanel extends ConsumerWidget {
           tone: link == LinkState.online ? AppStatusTone.success : AppStatusTone.warning,
         ),
         if (address != null) AppStatRow(l.statServer, address),
-        if (isDesktop && appLog.file != null) ...[
-          const AppGap.l(),
+        const AppGap.l(),
+        AppText.section(l.helpTitle),
+        AppSettingRow(
+          title: l.reportTitle,
+          description: l.reportRowHint,
+          control: AppButton(label: l.reportOpen, icon: AppIcons.bug, onPressed: () => showReportDialog(context)),
+        ),
+        if (ref.watch(reportsAreMineProvider))
+          AppSettingRow(
+            title: l.reportsReceived,
+            description: l.reportsReceivedHint,
+            control: AppButton(
+              label: l.reportsOpen,
+              variant: AppButtonVariant.secondary,
+              onPressed: () => ref.read(navigationProvider.notifier).open(AppSection.reports),
+            ),
+          ),
+        if (isDesktop && appLog.file != null)
           AppSettingRow(
             title: l.logTitle,
             description: l.logHint,
@@ -88,7 +107,6 @@ class ConnectionPanel extends ConsumerWidget {
               onPressed: () => revealFile(appLog.file!.path),
             ),
           ),
-        ],
       ],
     );
   }

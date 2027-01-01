@@ -49,6 +49,9 @@ pub(super) struct ChatPrefs {
     /// device remembers all it has ever learned (`dismissed` in the local database).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dismissed: Vec<String>,
+    /// Reports marked as solved (spec 03 §3.2.1), the latest at the end.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reports_solved: Vec<String>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }

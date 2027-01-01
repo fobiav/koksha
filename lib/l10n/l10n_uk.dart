@@ -4564,7 +4564,7 @@ class L10nUk extends L10n {
 
   @override
   String get logHint =>
-      'Стане в пригоді, якщо щось не працює: запуск, з\'єднання, дзвінки, помилки. Текстів повідомлень у ньому немає, і він нікуди не надсилається.';
+      'Запуск, зв’язок, дзвінки, помилки. Тексту повідомлень у ньому немає, адреси приховано. Надсилається лише разом із вашим зверненням.';
 
   @override
   String get logOpen => 'Показати журнал';
@@ -6272,4 +6272,159 @@ class L10nUk extends L10n {
 
   @override
   String get passwordChanged => 'Пароль змінено';
+
+  @override
+  String get helpTitle => 'Допомога';
+
+  @override
+  String get reportTitle => 'Повідомити про помилку чи ідею';
+
+  @override
+  String get reportRowHint => 'Можна додати журнал за останні хвилини.';
+
+  @override
+  String get reportOpen => 'Повідомити';
+
+  @override
+  String get reportBug => 'Помилка';
+
+  @override
+  String get reportIdea => 'Пропозиція';
+
+  @override
+  String get reportWhen => 'Коли сталося';
+
+  @override
+  String get reportFiveMinutes => 'За 5 хвилин';
+
+  @override
+  String get reportHalfHour => 'За 30 хвилин';
+
+  @override
+  String get reportHour => 'За годину';
+
+  @override
+  String get reportWhatBug => 'Що сталося';
+
+  @override
+  String get reportWhatIdea => 'Що покращити';
+
+  @override
+  String get reportHintBug => 'Що ви робили й що пішло не так';
+
+  @override
+  String get reportHintIdea => 'Чого бракує або що незручно';
+
+  @override
+  String get reportShow => 'Що буде надіслано';
+
+  @override
+  String get reportHide => 'Сховати журнал';
+
+  @override
+  String get reportNoteBug =>
+      'Буде надіслано опис, версії програми й системи та журнал. Тексту повідомлень і паролів у журналі немає, адреси замінено на *.';
+
+  @override
+  String get reportNoteIdea =>
+      'Буде надіслано лише опис і версії програми й системи. Журнал не додається.';
+
+  @override
+  String get reportNobody =>
+      'На цьому сервері звернення ніхто не отримує. Його можна зберегти у файл і передати самостійно.';
+
+  @override
+  String get reportSave => 'Зберегти у файл';
+
+  @override
+  String get reportSend => 'Надіслати';
+
+  @override
+  String get reportSent => 'Надіслано, дякуємо';
+
+  @override
+  String get reportSentHint =>
+      'Якщо знадобляться подробиці, вам напишуть в особисті повідомлення.';
+
+  @override
+  String get reportAgain => 'Написати ще';
+
+  @override
+  String get reportsTitle => 'Звернення';
+
+  @override
+  String get reportsReceived => 'Отримані звернення';
+
+  @override
+  String get reportsReceivedHint =>
+      'Цей рядок бачите лише ви: звернення з цього сервера надходять вам.';
+
+  @override
+  String get reportsOpen => 'Відкрити';
+
+  @override
+  String get reportsAll => 'Усі';
+
+  @override
+  String get reportsBugs => 'Помилки';
+
+  @override
+  String get reportsIdeas => 'Пропозиції';
+
+  @override
+  String get reportsEmpty => 'Поки нічого немає';
+
+  @override
+  String get reportsPick => 'Вибрати';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'Вибрати всі ($n)';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return 'Вибрано: $n';
+  }
+
+  @override
+  String get reportsExportAll => 'Вивантажити всі';
+
+  @override
+  String reportsExportPicked(int n) {
+    return 'Вивантажити вибрані ($n)';
+  }
+
+  @override
+  String get reportExport => 'Вивантажити';
+
+  @override
+  String get reportWrite => 'Написати';
+
+  @override
+  String get reportJournal => 'Журнал';
+
+  @override
+  String reportJournalFor(int n) {
+    return 'Журнал за $n хв';
+  }
+
+  @override
+  String get reportSolve => 'Позначити вирішеним';
+
+  @override
+  String get reportReopen => 'Не вирішено';
+
+  @override
+  String get reportSolved => 'вирішено';
+
+  @override
+  String get reportDelete => 'Видалити';
+
+  @override
+  String get reportDeleteTitle => 'Видалити звернення?';
+
+  @override
+  String get reportDeleteText =>
+      'Воно зникне лише у вас, зокрема з листування з цією людиною.';
 }

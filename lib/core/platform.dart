@@ -27,4 +27,11 @@ bool get isWindows => _windowsOverride ?? (!kIsWeb && Platform.isWindows);
 @visibleForTesting
 set debugWindowsOverride(bool? v) => _windowsOverride = v;
 
+/// The system and its version, for reports about errors: "Windows 11 Pro 10.0 (Build 22631)".
+String get systemVersion {
+  final version = Platform.operatingSystemVersion.replaceAll('"', '');
+  final name = Platform.operatingSystem;
+  return version.toLowerCase().startsWith(name) ? version : '$name $version';
+}
+
 bool get isLinux => !kIsWeb && Platform.isLinux;

@@ -2653,7 +2653,7 @@
   },
   "roomStorage": "My files in this chat",
   "logTitle": "App log",
-  "logHint": "Useful when something does not work: start-up, connection, calls, errors. It has no message text and is not sent anywhere.",
+  "logHint": "Start, connection, calls, errors. It has no message texts, addresses are hidden. It is sent only with your report.",
   "logOpen": "Show log",
   "storageAge": "{age, select, week{Older than a week} month{Older than a month} quarter{Older than three months} year{Older than a year} other{All time}}",
   "@storageAge": {
@@ -3563,5 +3563,80 @@
   "passwordAgain": "New password again",
   "passwordDiffers": "The new passwords do not match.",
   "passwordChangeNote": "The recovery phrase keeps working. You will need to log in again on the other devices.",
-  "passwordChanged": "Password changed"
+  "passwordChanged": "Password changed",
+  "helpTitle": "Help",
+  "reportTitle": "Report an error or an idea",
+  "reportRowHint": "You can attach the journal of the last minutes.",
+  "reportOpen": "Report",
+  "reportBug": "Error",
+  "reportIdea": "Suggestion",
+  "reportWhen": "When it happened",
+  "reportFiveMinutes": "Last 5 minutes",
+  "reportHalfHour": "Last 30 minutes",
+  "reportHour": "Last hour",
+  "reportWhatBug": "What happened",
+  "reportWhatIdea": "What to improve",
+  "reportHintBug": "What you were doing and what went wrong",
+  "reportHintIdea": "What is missing or inconvenient",
+  "reportShow": "Show what will be sent",
+  "reportHide": "Hide the journal",
+  "reportNoteBug": "The description, the versions of the app and the system and the journal will be sent. The journal has no message texts or passwords, addresses are replaced with *.",
+  "reportNoteIdea": "Only the description and the versions of the app and the system will be sent, without the journal.",
+  "reportNobody": "On this server nobody receives reports. You can save one to a file and hand it over yourself.",
+  "reportSave": "Save to a file",
+  "reportSend": "Send",
+  "reportSent": "Sent, thank you",
+  "reportSentHint": "If details are needed, you will get a direct message.",
+  "reportAgain": "Another one",
+  "reportsTitle": "Reports",
+  "reportsReceived": "Received reports",
+  "reportsReceivedHint": "Only you see this line: reports of this server come to you.",
+  "reportsOpen": "Open",
+  "reportsAll": "All",
+  "reportsBugs": "Errors",
+  "reportsIdeas": "Suggestions",
+  "reportsEmpty": "Nothing here yet",
+  "reportsPick": "Select",
+  "reportsPickAll": "Select all ({n})",
+  "@reportsPickAll": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsPicked": "Selected: {n}",
+  "@reportsPicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsExportAll": "Export all",
+  "reportsExportPicked": "Export selected ({n})",
+  "@reportsExportPicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reportExport": "Export",
+  "reportWrite": "Write",
+  "reportJournal": "Journal",
+  "reportJournalFor": "Journal of {n} min",
+  "@reportJournalFor": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reportSolve": "Mark as solved",
+  "reportReopen": "Not solved",
+  "reportSolved": "solved",
+  "reportDelete": "Delete",
+  "reportDeleteTitle": "Delete the report?",
+  "reportDeleteText": "It will disappear for you, also from the chat with this person."
 }

@@ -18,10 +18,11 @@ pub use crate::client::types::{
     ContactsView, FoundMessage, FoundPage, InviteRight, ItemKind, JoinedCall, LastMessage,
     LinkState, MemberItem, MessageQuery, MessageSearchPage, OneTimeInviteLink, P2pFile, P2pState,
     P2pTransfer, Person, PersonalInviteLink, PresenceActivity, PresenceInfo, PrivacySettings,
-    ProposalItem, ReactionGroup, ReactionUser, ReaderItem, ReplyPreview, RequestItem, RoomItem,
-    ScheduledItem, SecretChatItem, SecretMessage, SecretState, SendOptions, SendState, ServerFile,
-    ServerFileKind, ServerFiles, ServerLoad, ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker,
-    StickerInfo, StickerPack, StickerPackRef, TimelineItem, TimelinePage, UpdateKind, UserStatus,
+    ProposalItem, ReactionGroup, ReactionUser, ReaderItem, ReplyPreview, Report, ReportItem,
+    ReportKind, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage, SecretState,
+    SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles, ServerLoad, ShowOnlineTo,
+    SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack, StickerPackRef, TimelineItem,
+    TimelinePage, UpdateKind, UserStatus,
 };
 use crate::client::{self as core, Client, PersonNote, runtime};
 use crate::error::{CoreError, CoreErrorKind};
@@ -52,6 +53,12 @@ pub enum _Role {
 }
 
 type R<T> = Result<T, CoreError>;
+
+/// An own report as a text file, for where nobody gets them.
+#[frb(sync)]
+pub fn report_file(report: Report, journal: Option<String>) -> String {
+    core::reports::report_file(&report, None, journal.as_deref())
+}
 
 /// Runs work in the core's runtime.
 pub(super) async fn on_core<T: Send + 'static>(
@@ -311,6 +318,39 @@ impl KokshaClient {
     ) -> R<FoundPage> {
         let c = self.0.clone();
         on_core(async move { c.search_everywhere(&query, before) }).await
+    }
+
+    /// Who gets reports about errors and suggestions; `None`: nobody.
+    pub async fn reports_to(&self) -> R<Option<String>> {
+        let c = self.0.clone();
+        on_core(async move { c.reports_to().await }).await
+    }
+
+    pub async fn send_report(&self, report: Report, journal: Option<String>) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.send_report(&report, journal).await }).await
+    }
+
+    /// Reports I have got, the newest first.
+    pub async fn reports(&self) -> R<Vec<ReportItem>> {
+        let c = self.0.clone();
+        on_core(async move { c.reports() }).await
+    }
+
+    pub async fn set_report_solved(&self, id: String, on: bool) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.set_report_solved(&id, on).await }).await
+    }
+
+    pub async fn report_journal(&self, item: ReportItem) -> R<Option<String>> {
+        let c = self.0.clone();
+        on_core(async move { c.report_journal(&item).await }).await
+    }
+
+    /// One report as a text file, several as an archive.
+    pub async fn export_reports(&self, items: Vec<ReportItem>, dest: String) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.export_reports(items, &PathBuf::from(dest)).await }).await
     }
 
     /// Puts a message in the queue; returns `txn_id`.

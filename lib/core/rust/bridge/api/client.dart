@@ -16,6 +16,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `call_data_key`, `core`, `on_core`
 
+/// An own report as a text file, for where nobody gets them.
+String reportFile({required Report report, String? journal}) => RustLib
+    .instance
+    .api
+    .crateApiClientReportFile(report: report, journal: journal);
+
 Uint8List sealCallData({required List<int> key, required List<int> plain}) =>
     RustLib.instance.api.crateApiClientSealCallData(key: key, plain: plain);
 
@@ -194,6 +200,12 @@ abstract class KokshaClient implements RustOpaqueInterface {
     required List<String> addPaths,
   });
 
+  /// One report as a text file, several as an archive.
+  Future<void> exportReports({
+    required List<ReportItem> items,
+    required String dest,
+  });
+
   /// The largest file for an ordinary upload, bytes; 0 if unknown.
   Future<BigInt> fileMax();
 
@@ -319,6 +331,14 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// Rename a group, a server with channels or a channel.
   Future<void> renameGroup({required String roomId, required String name});
 
+  Future<String?> reportJournal({required ReportItem item});
+
+  /// Reports I have got, the newest first.
+  Future<List<ReportItem>> reports();
+
+  /// Who gets reports about errors and suggestions; `None`: nobody.
+  Future<String?> reportsTo();
+
   /// `true`: the request was accepted at once.
   Future<bool> requestContact({
     required String address,
@@ -414,6 +434,8 @@ abstract class KokshaClient implements RustOpaqueInterface {
     required String caption,
   });
 
+  Future<void> sendReport({required Report report, String? journal});
+
   Future<void> sendScheduledNow({required String id, required String roomId});
 
   /// Invite a person to a server: a direct message with the link.
@@ -502,6 +524,8 @@ abstract class KokshaClient implements RustOpaqueInterface {
   Future<void> setPinned({required String roomId, required bool pinned});
 
   Future<void> setPrivacy({required PrivacySettings settings});
+
+  Future<void> setReportSolved({required String id, required bool on_});
 
   Future<void> setRole({
     required String roomId,

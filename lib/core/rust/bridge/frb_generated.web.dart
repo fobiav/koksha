@@ -317,6 +317,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReplyPreview dco_decode_box_autoadd_reply_preview(dynamic raw);
 
   @protected
+  Report dco_decode_box_autoadd_report(dynamic raw);
+
+  @protected
+  ReportItem dco_decode_box_autoadd_report_item(dynamic raw);
+
+  @protected
   RestoreSecret dco_decode_box_autoadd_restore_secret(dynamic raw);
 
   @protected
@@ -620,6 +626,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
+
+  @protected
+  List<ReportItem> dco_decode_list_report_item(dynamic raw);
 
   @protected
   List<RequestItem> dco_decode_list_request_item(dynamic raw);
@@ -980,6 +989,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview dco_decode_reply_preview(dynamic raw);
+
+  @protected
+  Report dco_decode_report(dynamic raw);
+
+  @protected
+  ReportItem dco_decode_report_item(dynamic raw);
+
+  @protected
+  ReportKind dco_decode_report_kind(dynamic raw);
 
   @protected
   RequestItem dco_decode_request_item(dynamic raw);
@@ -1423,6 +1441,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Report sse_decode_box_autoadd_report(SseDeserializer deserializer);
+
+  @protected
+  ReportItem sse_decode_box_autoadd_report_item(SseDeserializer deserializer);
+
+  @protected
   RestoreSecret sse_decode_box_autoadd_restore_secret(
     SseDeserializer deserializer,
   );
@@ -1778,6 +1802,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> sse_decode_list_record_string_string(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<ReportItem> sse_decode_list_report_item(SseDeserializer deserializer);
 
   @protected
   List<RequestItem> sse_decode_list_request_item(SseDeserializer deserializer);
@@ -2224,6 +2251,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReplyPreview sse_decode_reply_preview(SseDeserializer deserializer);
+
+  @protected
+  Report sse_decode_report(SseDeserializer deserializer);
+
+  @protected
+  ReportItem sse_decode_report_item(SseDeserializer deserializer);
+
+  @protected
+  ReportKind sse_decode_report_kind(SseDeserializer deserializer);
 
   @protected
   RequestItem sse_decode_request_item(SseDeserializer deserializer);
@@ -2788,6 +2824,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_report(Report self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_report_item(
+    ReportItem self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_restore_secret(
     RestoreSecret self,
     SseSerializer serializer,
@@ -3255,6 +3300,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_record_string_string(
     List<(String, String)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_report_item(
+    List<ReportItem> self,
     SseSerializer serializer,
   );
 
@@ -3829,6 +3880,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_reply_preview(ReplyPreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_report(Report self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_report_item(ReportItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_report_kind(ReportKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_request_item(RequestItem self, SseSerializer serializer);

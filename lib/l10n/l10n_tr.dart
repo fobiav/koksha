@@ -4560,7 +4560,7 @@ class L10nTr extends L10n {
 
   @override
   String get logHint =>
-      'Bir şey çalışmadığında işe yarar: başlatma, bağlantı, aramalar, hatalar. İçinde mesaj metni yoktur ve hiçbir yere gönderilmez.';
+      'Başlatma, bağlantı, aramalar, hatalar. Mesaj metni yoktur, adresler gizlidir. Yalnızca senin bildiriminle gönderilir.';
 
   @override
   String get logOpen => 'Günlüğü göster';
@@ -6262,4 +6262,158 @@ class L10nTr extends L10n {
 
   @override
   String get passwordChanged => 'Parola değiştirildi';
+
+  @override
+  String get helpTitle => 'Yardım';
+
+  @override
+  String get reportTitle => 'Hata veya fikir bildir';
+
+  @override
+  String get reportRowHint => 'Son dakikaların günlüğü eklenebilir.';
+
+  @override
+  String get reportOpen => 'Bildir';
+
+  @override
+  String get reportBug => 'Hata';
+
+  @override
+  String get reportIdea => 'Öneri';
+
+  @override
+  String get reportWhen => 'Ne zaman oldu';
+
+  @override
+  String get reportFiveMinutes => 'Son 5 dakika';
+
+  @override
+  String get reportHalfHour => 'Son 30 dakika';
+
+  @override
+  String get reportHour => 'Son 1 saat';
+
+  @override
+  String get reportWhatBug => 'Ne oldu';
+
+  @override
+  String get reportWhatIdea => 'Ne geliştirilsin';
+
+  @override
+  String get reportHintBug => 'Ne yapıyordun ve ne ters gitti';
+
+  @override
+  String get reportHintIdea => 'Ne eksik ya da kullanışsız';
+
+  @override
+  String get reportShow => 'Ne gönderileceğini göster';
+
+  @override
+  String get reportHide => 'Günlüğü gizle';
+
+  @override
+  String get reportNoteBug =>
+      'Açıklama, uygulama ve sistem sürümü ile günlük gönderilir. Günlükte mesaj metni ve parola yoktur, adresler * ile değiştirilir.';
+
+  @override
+  String get reportNoteIdea =>
+      'Yalnızca açıklama ile uygulama ve sistem sürümü gönderilir, günlük eklenmez.';
+
+  @override
+  String get reportNobody =>
+      'Bu sunucuda bildirimleri kimse almıyor. Dosyaya kaydedip kendin iletebilirsin.';
+
+  @override
+  String get reportSave => 'Dosyaya kaydet';
+
+  @override
+  String get reportSend => 'Gönder';
+
+  @override
+  String get reportSent => 'Gönderildi, teşekkürler';
+
+  @override
+  String get reportSentHint => 'Ayrıntı gerekirse sana özel mesaj yazılacak.';
+
+  @override
+  String get reportAgain => 'Bir tane daha';
+
+  @override
+  String get reportsTitle => 'Bildirimler';
+
+  @override
+  String get reportsReceived => 'Gelen bildirimler';
+
+  @override
+  String get reportsReceivedHint =>
+      'Bu satırı yalnızca sen görürsün: bu sunucunun bildirimleri sana gelir.';
+
+  @override
+  String get reportsOpen => 'Aç';
+
+  @override
+  String get reportsAll => 'Tümü';
+
+  @override
+  String get reportsBugs => 'Hatalar';
+
+  @override
+  String get reportsIdeas => 'Öneriler';
+
+  @override
+  String get reportsEmpty => 'Henüz bir şey yok';
+
+  @override
+  String get reportsPick => 'Seç';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'Tümünü seç ($n)';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return 'Seçilen: $n';
+  }
+
+  @override
+  String get reportsExportAll => 'Tümünü dışa aktar';
+
+  @override
+  String reportsExportPicked(int n) {
+    return 'Seçilenleri dışa aktar ($n)';
+  }
+
+  @override
+  String get reportExport => 'Dışa aktar';
+
+  @override
+  String get reportWrite => 'Yaz';
+
+  @override
+  String get reportJournal => 'Günlük';
+
+  @override
+  String reportJournalFor(int n) {
+    return '$n dakikalık günlük';
+  }
+
+  @override
+  String get reportSolve => 'Çözüldü olarak işaretle';
+
+  @override
+  String get reportReopen => 'Çözülmedi';
+
+  @override
+  String get reportSolved => 'çözüldü';
+
+  @override
+  String get reportDelete => 'Sil';
+
+  @override
+  String get reportDeleteTitle => 'Bildirim silinsin mi?';
+
+  @override
+  String get reportDeleteText =>
+      'Yalnızca sende kaybolur, bu kişiyle olan sohbetten de.';
 }

@@ -263,6 +263,46 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   Future<void> dismissMessages({required List<String> eventIds}) async => calls.add('dismiss ${eventIds.join(' ')}');
 
+  // --- reports ---
+  String? reportsAddress;
+  List<ReportItem> reportList = [];
+
+  @override
+  Future<String?> reportsTo() async => reportsAddress;
+
+  @override
+  Future<void> sendReport({required Report report, String? journal}) async =>
+      calls.add('report ${report.kind.name} ${report.text} ${report.minutes} $journal');
+
+  @override
+  Future<List<ReportItem>> reports() async => reportList;
+
+  @override
+  Future<String?> reportJournal({required ReportItem item}) async => item.journal == null ? null : '12:41 Call: lost';
+
+  @override
+  Future<void> setReportSolved({required String id, required bool on_}) async {
+    calls.add('solved $id $on_');
+    reportList = [
+      for (final r in reportList)
+        r.id != id
+            ? r
+            : ReportItem(
+                id: r.id,
+                sender: r.sender,
+                senderName: r.senderName,
+                ts: r.ts,
+                report: r.report,
+                journal: r.journal,
+                solved: on_,
+              ),
+    ];
+  }
+
+  @override
+  Future<void> exportReports({required List<ReportItem> items, required String dest}) async =>
+      calls.add('export ${items.map((r) => r.id).join(' ')} ${dest.split('.').last}');
+
   // --- "online" and privacy ---
   Map<String, PresenceInfo> presence = {};
   PrivacySettings privacySettings = const PrivacySettings(

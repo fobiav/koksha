@@ -23,6 +23,7 @@ mod pins;
 pub mod prefs;
 mod presence;
 mod profiles;
+pub mod reports;
 mod room_keys;
 mod rooms;
 mod scheduled;

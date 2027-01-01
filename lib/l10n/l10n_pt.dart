@@ -4578,7 +4578,7 @@ class L10nPt extends L10n {
 
   @override
   String get logHint =>
-      'Útil quando algo não funciona: inicialização, conexão, chamadas, erros. Não contém textos de mensagens e não é enviado a lugar nenhum.';
+      'Início, conexão, chamadas, erros. Sem textos de mensagens, os endereços ficam ocultos. Só é enviado com o seu relato.';
 
   @override
   String get logOpen => 'Mostrar registro';
@@ -6291,4 +6291,160 @@ class L10nPt extends L10n {
 
   @override
   String get passwordChanged => 'Senha trocada';
+
+  @override
+  String get helpTitle => 'Ajuda';
+
+  @override
+  String get reportTitle => 'Relatar um erro ou uma ideia';
+
+  @override
+  String get reportRowHint =>
+      'Você pode anexar o registro dos últimos minutos.';
+
+  @override
+  String get reportOpen => 'Relatar';
+
+  @override
+  String get reportBug => 'Erro';
+
+  @override
+  String get reportIdea => 'Sugestão';
+
+  @override
+  String get reportWhen => 'Quando aconteceu';
+
+  @override
+  String get reportFiveMinutes => '5 minutos';
+
+  @override
+  String get reportHalfHour => '30 minutos';
+
+  @override
+  String get reportHour => '1 hora';
+
+  @override
+  String get reportWhatBug => 'O que aconteceu';
+
+  @override
+  String get reportWhatIdea => 'O que melhorar';
+
+  @override
+  String get reportHintBug => 'O que você fazia e o que deu errado';
+
+  @override
+  String get reportHintIdea => 'O que falta ou incomoda';
+
+  @override
+  String get reportShow => 'Ver o que será enviado';
+
+  @override
+  String get reportHide => 'Ocultar o registro';
+
+  @override
+  String get reportNoteBug =>
+      'Serão enviados a descrição, as versões do app e do sistema e o registro. Nele não há textos de mensagens nem senhas, os endereços são trocados por *.';
+
+  @override
+  String get reportNoteIdea =>
+      'Serão enviadas só a descrição e as versões do app e do sistema, sem o registro.';
+
+  @override
+  String get reportNobody =>
+      'Neste servidor ninguém recebe relatos. Você pode salvar em um arquivo e entregar por conta própria.';
+
+  @override
+  String get reportSave => 'Salvar em arquivo';
+
+  @override
+  String get reportSend => 'Enviar';
+
+  @override
+  String get reportSent => 'Enviado, obrigado';
+
+  @override
+  String get reportSentHint =>
+      'Se forem necessários detalhes, você receberá uma mensagem direta.';
+
+  @override
+  String get reportAgain => 'Mais um';
+
+  @override
+  String get reportsTitle => 'Relatos';
+
+  @override
+  String get reportsReceived => 'Relatos recebidos';
+
+  @override
+  String get reportsReceivedHint =>
+      'Só você vê esta linha: os relatos deste servidor chegam a você.';
+
+  @override
+  String get reportsOpen => 'Abrir';
+
+  @override
+  String get reportsAll => 'Todos';
+
+  @override
+  String get reportsBugs => 'Erros';
+
+  @override
+  String get reportsIdeas => 'Sugestões';
+
+  @override
+  String get reportsEmpty => 'Nada por enquanto';
+
+  @override
+  String get reportsPick => 'Selecionar';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'Selecionar todos ($n)';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return 'Selecionados: $n';
+  }
+
+  @override
+  String get reportsExportAll => 'Exportar todos';
+
+  @override
+  String reportsExportPicked(int n) {
+    return 'Exportar selecionados ($n)';
+  }
+
+  @override
+  String get reportExport => 'Exportar';
+
+  @override
+  String get reportWrite => 'Escrever';
+
+  @override
+  String get reportJournal => 'Registro';
+
+  @override
+  String reportJournalFor(int n) {
+    return 'Registro de $n min';
+  }
+
+  @override
+  String get reportSolve => 'Marcar como resolvido';
+
+  @override
+  String get reportReopen => 'Não resolvido';
+
+  @override
+  String get reportSolved => 'resolvido';
+
+  @override
+  String get reportDelete => 'Excluir';
+
+  @override
+  String get reportDeleteTitle => 'Excluir o relato?';
+
+  @override
+  String get reportDeleteText =>
+      'Ele sumirá só para você, também da conversa com essa pessoa.';
 }
