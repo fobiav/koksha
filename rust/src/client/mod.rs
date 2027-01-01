@@ -18,6 +18,7 @@ mod manage;
 pub mod markup;
 pub mod outage;
 mod p2p;
+mod password;
 mod pins;
 pub mod prefs;
 mod presence;

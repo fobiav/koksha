@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show PlatformInt64Util;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/accounts/accounts.dart';
 import 'package:koksha/core/errors.dart';
-import 'package:koksha/core/messaging/messaging.dart' show dataDirProvider;
+import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/secrets/secret_store.dart';
 import 'package:koksha/features/security/data/security_repository.dart';
 import 'package:koksha/features/security/ui/outage_banner.dart';
@@ -18,10 +19,59 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accounts_test.dart' show session;
 
+DeviceSession device(String id, String name, {bool current = false, Duration ago = Duration.zero}) => DeviceSession(
+  id: id,
+  name: name,
+  lastSeen: PlatformInt64Util.from(DateTime.now().subtract(ago).millisecondsSinceEpoch),
+  current: current,
+);
+
+/// Only the password: nothing else of the client is used here.
+class PasswordClient extends Fake implements KokshaClient {
+  @override
+  void start() {}
+  @override
+  void stop() {}
+  @override
+  void setDeletedName({required String name}) {}
+  @override
+  Stream<ClientUpdate> updates() => const Stream.empty();
+
+  @override
+  Future<Session> changePassword({required Session session, required String old, required String newPassword}) async {
+    if (old != 'secret') {
+      throw const CoreError(kind: CoreErrorKind.api, apiCode: ErrorCode.forbidden, message: '');
+    }
+    return Session(
+      address: session.address,
+      displayName: session.displayName,
+      apiUrl: session.apiUrl,
+      token: session.token,
+      deviceId: session.deviceId,
+      identityKey: session.identityKey,
+      deviceKey: session.deviceKey,
+      backupKey: 'sealed with $newPassword',
+    );
+  }
+}
+
 class FakeSecurity implements SecurityRepository {
   final calls = <String>[];
   var recovery = false;
   String? backupServer;
+  var open = [device('1', 'Windows', current: true)];
+
+  @override
+  Future<List<DeviceSession>> devices(Session s) async => open;
+
+  @override
+  Future<void> endDevices(Session s, List<String> ids) async {
+    calls.add('end ${ids.join(' ')}');
+    open = [
+      for (final d in open)
+        if (!ids.contains(d.id)) d,
+    ];
+  }
 
   @override
   Future<AccountStatus> status(Session s) async =>
@@ -30,7 +80,7 @@ class FakeSecurity implements SecurityRepository {
   @override
   Future<String> enableRecovery(Session s, String password) async {
     if (password != 'secret') {
-      throw const CoreError(kind: CoreErrorKind.api, apiCode: ErrorCode.unauthorized, message: '');
+      throw const CoreError(kind: CoreErrorKind.api, apiCode: ErrorCode.forbidden, message: '');
     }
     recovery = true;
     calls.add('enable');
@@ -105,6 +155,7 @@ Future<ProviderContainer> pumpPanel(
       securityRepositoryProvider.overrideWithValue(security),
       secretStoreProvider.overrideWithValue(MemorySecretStore()),
       dataDirProvider.overrideWith((ref) async => '/data'),
+      clientFactoryProvider.overrideWithValue((_, _) => PasswordClient()),
       cleanupFnProvider.overrideWithValue((s) async => cleaned.add(s.address)),
     ],
   );
@@ -227,6 +278,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(security.calls, ['delete anna@example.org true']);
     expect(c.read(accountsProvider).value!.accounts.map((s) => s.address), ['bob@example.org']);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('devices: log out on one, then on all the others', (tester) async {
+    final security = FakeSecurity()
+      ..open = [
+        device('1', 'Windows', current: true),
+        device('2', 'Android'),
+        device('3', 'Linux', ago: const Duration(days: 40)),
+        device('4', 'macOS', ago: const Duration(days: 50)),
+      ];
+    await pumpPanel(tester, security, const AccountsPanel());
+    expect(find.text('this device'), findsOneWidget);
+    expect(find.text('online'), findsOneWidget);
+    expect(find.textContaining('last online'), findsNWidgets(2));
+
+    await tester.ensureVisible(find.text('Log out').first);
+    await tester.tap(find.text('Log out').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('log in again on “Android”'), findsOneWidget);
+    await tester.tap(find.text('Log out').last);
+    await tester.pumpAndSettle();
+    expect(security.calls, ['end 2']);
+    expect(find.text('Android'), findsNothing);
+
+    await tester.ensureVisible(find.text('Log out on all but this one'));
+    await tester.tap(find.text('Log out on all but this one'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log out').last);
+    await tester.pumpAndSettle();
+    expect(security.calls.last, 'end 3 4');
+    expect(find.text('Not open anywhere else.'), findsOneWidget);
+    expect(find.text('Log out on all but this one'), findsNothing);
+  });
+
+  testWidgets('a new password: both must match, a wrong old one is shown', (tester) async {
+    final c = await pumpPanel(tester, FakeSecurity(), const AccountsPanel());
+    final sub = c.listen(clientProvider, (_, _) {});
+    addTearDown(sub.close);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Change password'));
+    await tester.tap(find.text('Change password'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'wrong');
+    await tester.enterText(fields.at(1), 'fresh');
+    await tester.enterText(fields.at(2), 'fres');
+    await tester.pump();
+    expect(find.text('The new passwords do not match.'), findsOneWidget);
+    await tester.enterText(fields.at(2), 'fresh');
+    await tester.pump();
+    expect(find.text('The new passwords do not match.'), findsNothing);
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong password'), findsOneWidget);
+    await tester.enterText(fields.at(0), 'secret');
+    await tester.pump();
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Password changed'), findsOneWidget);
+    expect(c.read(currentSessionProvider)!.backupKey, 'sealed with fresh');
     await tester.pump(const Duration(seconds: 5));
   });
 }

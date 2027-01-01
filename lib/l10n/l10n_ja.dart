@@ -6045,4 +6045,67 @@ class L10nJa extends L10n {
 
   @override
   String get voiceSlow => 'パソコンの処理が追いつかないため、雑音の除去は今オフです。ほかは動いています。';
+
+  @override
+  String get devicesTitle => '端末';
+
+  @override
+  String devicesHint(String address) {
+    return '$address を開いている端末です。見覚えのない端末があれば、ログアウトさせてパスワードを変更してください。';
+  }
+
+  @override
+  String get devicesThis => 'この端末';
+
+  @override
+  String deviceLastSeen(String when) {
+    return '最終オンライン：$when';
+  }
+
+  @override
+  String get devicesAlone => 'ほかの端末では開いていません。';
+
+  @override
+  String get devicesEndAll => 'この端末以外をすべてログアウト';
+
+  @override
+  String get devicesEndTitle => 'この端末をログアウトさせますか？';
+
+  @override
+  String devicesEndText(String name) {
+    return '「$name」では再度ログインが必要になります。チャットはサーバーに残ります。';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'ほかの端末をすべてログアウトさせますか？';
+
+  @override
+  String get devicesEndAllText => 'この端末だけが残ります。ほかの端末では再度ログインが必要になります。';
+
+  @override
+  String get signInTitle => 'ログイン';
+
+  @override
+  String get passwordRowHint => '変更後、ほかの端末では再度ログインが必要になります。';
+
+  @override
+  String get passwordChange => 'パスワードを変更';
+
+  @override
+  String get passwordSubmit => '変更';
+
+  @override
+  String get passwordCurrent => '現在のパスワード';
+
+  @override
+  String get passwordAgain => '新しいパスワード（もう一度）';
+
+  @override
+  String get passwordDiffers => '新しいパスワードが一致しません。';
+
+  @override
+  String get passwordChangeNote => '復元フレーズは引き続き使えます。ほかの端末では再度ログインが必要になります。';
+
+  @override
+  String get passwordChanged => 'パスワードを変更しました';
 }

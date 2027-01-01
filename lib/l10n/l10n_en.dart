@@ -6205,4 +6205,70 @@ class L10nEn extends L10n {
   @override
   String get voiceSlow =>
       'The computer cannot keep up with noise removal, so it is off now. The rest works.';
+
+  @override
+  String get devicesTitle => 'Devices';
+
+  @override
+  String devicesHint(String address) {
+    return 'Where $address is open. If you do not know a device, log out on it and change the password.';
+  }
+
+  @override
+  String get devicesThis => 'this device';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'last online $when';
+  }
+
+  @override
+  String get devicesAlone => 'Not open anywhere else.';
+
+  @override
+  String get devicesEndAll => 'Log out on all but this one';
+
+  @override
+  String get devicesEndTitle => 'Log out on this device?';
+
+  @override
+  String devicesEndText(String name) {
+    return 'You will need to log in again on “$name”. Chats stay on the server.';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'Log out on all the others?';
+
+  @override
+  String get devicesEndAllText =>
+      'Only this device stays. You will need to log in again on the others.';
+
+  @override
+  String get signInTitle => 'Sign-in';
+
+  @override
+  String get passwordRowHint =>
+      'After a change you will need to log in again on the other devices.';
+
+  @override
+  String get passwordChange => 'Change password';
+
+  @override
+  String get passwordSubmit => 'Change';
+
+  @override
+  String get passwordCurrent => 'Current password';
+
+  @override
+  String get passwordAgain => 'New password again';
+
+  @override
+  String get passwordDiffers => 'The new passwords do not match.';
+
+  @override
+  String get passwordChangeNote =>
+      'The recovery phrase keeps working. You will need to log in again on the other devices.';
+
+  @override
+  String get passwordChanged => 'Password changed';
 }

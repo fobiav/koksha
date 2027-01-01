@@ -97,10 +97,7 @@ class RustScreenOverlay implements ScreenOverlay {
   }
 
   @override
-  void hide() {
-    _detach();
-    if (bridge.overlaySupported()) bridge.overlayHide();
-  }
+  void hide() => _detach();
 
   @override
   void select(String? id) {
@@ -141,6 +138,8 @@ class RustScreenOverlay implements ScreenOverlay {
   void _detach() {
     _board?.removeListener(_changed);
     _board = _source = _patches = _selected = null;
+    // The picture of the old source must not stay, and the new one starts from a clean window.
+    if (_onScreen) bridge.overlayHide();
     _onScreen = false;
     _next?.cancel();
     _watch?.cancel();

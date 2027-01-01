@@ -160,7 +160,7 @@ class _DialogButtons extends StatelessWidget {
   );
 }
 
-Map<ErrorCode, String> _passwordErrors(L10n l) => {ErrorCode.unauthorized: l.securityWrongPassword};
+Map<ErrorCode, String> _passwordErrors(L10n l) => {ErrorCode.forbidden: l.securityWrongPassword};
 
 Future<void> _enableRecovery(BuildContext context, WidgetRef ref) async {
   final l = L10n.of(context);

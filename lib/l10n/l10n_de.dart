@@ -6248,4 +6248,70 @@ class L10nDe extends L10n {
   @override
   String get voiceSlow =>
       'Der Computer kommt mit der Rauschunterdrückung nicht mit, daher ist sie jetzt aus. Der Rest funktioniert.';
+
+  @override
+  String get devicesTitle => 'Geräte';
+
+  @override
+  String devicesHint(String address) {
+    return 'Wo $address geöffnet ist. Kennst du ein Gerät nicht, melde es ab und ändere das Passwort.';
+  }
+
+  @override
+  String get devicesThis => 'dieses Gerät';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'zuletzt online $when';
+  }
+
+  @override
+  String get devicesAlone => 'Sonst nirgends geöffnet.';
+
+  @override
+  String get devicesEndAll => 'Auf allen anderen abmelden';
+
+  @override
+  String get devicesEndTitle => 'Auf diesem Gerät abmelden?';
+
+  @override
+  String devicesEndText(String name) {
+    return 'Auf „$name“ musst du dich neu anmelden. Die Chats bleiben auf dem Server.';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'Auf allen anderen abmelden?';
+
+  @override
+  String get devicesEndAllText =>
+      'Nur dieses Gerät bleibt. Auf den anderen musst du dich neu anmelden.';
+
+  @override
+  String get signInTitle => 'Anmeldung';
+
+  @override
+  String get passwordRowHint =>
+      'Nach der Änderung musst du dich auf anderen Geräten neu anmelden.';
+
+  @override
+  String get passwordChange => 'Passwort ändern';
+
+  @override
+  String get passwordSubmit => 'Ändern';
+
+  @override
+  String get passwordCurrent => 'Aktuelles Passwort';
+
+  @override
+  String get passwordAgain => 'Neues Passwort noch einmal';
+
+  @override
+  String get passwordDiffers => 'Die neuen Passwörter stimmen nicht überein.';
+
+  @override
+  String get passwordChangeNote =>
+      'Die Wiederherstellungsphrase funktioniert weiter. Auf anderen Geräten musst du dich neu anmelden.';
+
+  @override
+  String get passwordChanged => 'Passwort geändert';
 }

@@ -6233,4 +6233,70 @@ class L10nEs extends L10n {
   @override
   String get voiceSlow =>
       'El ordenador no da abasto con la supresión de ruido, así que ahora está apagada. Lo demás funciona.';
+
+  @override
+  String get devicesTitle => 'Dispositivos';
+
+  @override
+  String devicesHint(String address) {
+    return 'Dónde está abierto $address. Si no reconoces un dispositivo, cierra la sesión en él y cambia la contraseña.';
+  }
+
+  @override
+  String get devicesThis => 'este dispositivo';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'última conexión: $when';
+  }
+
+  @override
+  String get devicesAlone => 'No está abierto en ningún otro sitio.';
+
+  @override
+  String get devicesEndAll => 'Cerrar en todos menos en este';
+
+  @override
+  String get devicesEndTitle => '¿Cerrar la sesión en ese dispositivo?';
+
+  @override
+  String devicesEndText(String name) {
+    return 'Habrá que iniciar sesión de nuevo en «$name». Los chats se quedan en el servidor.';
+  }
+
+  @override
+  String get devicesEndAllTitle => '¿Cerrar la sesión en todos los demás?';
+
+  @override
+  String get devicesEndAllText =>
+      'Solo quedará este dispositivo. En los demás habrá que iniciar sesión de nuevo.';
+
+  @override
+  String get signInTitle => 'Acceso';
+
+  @override
+  String get passwordRowHint =>
+      'Tras el cambio habrá que iniciar sesión de nuevo en los demás dispositivos.';
+
+  @override
+  String get passwordChange => 'Cambiar contraseña';
+
+  @override
+  String get passwordSubmit => 'Cambiar';
+
+  @override
+  String get passwordCurrent => 'Contraseña actual';
+
+  @override
+  String get passwordAgain => 'Contraseña nueva otra vez';
+
+  @override
+  String get passwordDiffers => 'Las contraseñas nuevas no coinciden.';
+
+  @override
+  String get passwordChangeNote =>
+      'La frase de recuperación seguirá funcionando. En los demás dispositivos habrá que iniciar sesión de nuevo.';
+
+  @override
+  String get passwordChanged => 'Contraseña cambiada';
 }

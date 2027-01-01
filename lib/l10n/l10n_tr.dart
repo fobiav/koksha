@@ -6196,4 +6196,70 @@ class L10nTr extends L10n {
   @override
   String get voiceSlow =>
       'Bilgisayar gürültü gidermeye yetişemiyor, bu yüzden şimdi kapalı. Gerisi çalışıyor.';
+
+  @override
+  String get devicesTitle => 'Cihazlar';
+
+  @override
+  String devicesHint(String address) {
+    return '$address hesabının açık olduğu yerler. Tanımadığın bir cihaz varsa orada çıkış yap ve parolayı değiştir.';
+  }
+
+  @override
+  String get devicesThis => 'bu cihaz';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'son çevrimiçi: $when';
+  }
+
+  @override
+  String get devicesAlone => 'Başka hiçbir yerde açık değil.';
+
+  @override
+  String get devicesEndAll => 'Bunun dışında hepsinden çık';
+
+  @override
+  String get devicesEndTitle => 'Bu cihazdan çıkılsın mı?';
+
+  @override
+  String devicesEndText(String name) {
+    return '“$name” cihazında yeniden giriş yapmak gerekecek. Sohbetler sunucuda kalır.';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'Diğerlerinin hepsinden çıkılsın mı?';
+
+  @override
+  String get devicesEndAllText =>
+      'Yalnızca bu cihaz kalır. Diğerlerinde yeniden giriş yapmak gerekecek.';
+
+  @override
+  String get signInTitle => 'Giriş';
+
+  @override
+  String get passwordRowHint =>
+      'Değişiklikten sonra diğer cihazlarda yeniden giriş yapmak gerekir.';
+
+  @override
+  String get passwordChange => 'Parolayı değiştir';
+
+  @override
+  String get passwordSubmit => 'Değiştir';
+
+  @override
+  String get passwordCurrent => 'Mevcut parola';
+
+  @override
+  String get passwordAgain => 'Yeni parola, bir kez daha';
+
+  @override
+  String get passwordDiffers => 'Yeni parolalar eşleşmiyor.';
+
+  @override
+  String get passwordChangeNote =>
+      'Kurtarma ifadesi çalışmaya devam eder. Diğer cihazlarda yeniden giriş yapmak gerekir.';
+
+  @override
+  String get passwordChanged => 'Parola değiştirildi';
 }

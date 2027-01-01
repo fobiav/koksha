@@ -6204,4 +6204,70 @@ class L10nRu extends L10n {
   @override
   String get voiceSlow =>
       'Компьютер не успевает за шумодавом, поэтому сейчас он выключен. Остальное работает.';
+
+  @override
+  String get devicesTitle => 'Устройства';
+
+  @override
+  String devicesHint(String address) {
+    return 'Где открыт $address. Если устройство незнакомое, выйдите на нём и смените пароль.';
+  }
+
+  @override
+  String get devicesThis => 'это устройство';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'было в сети $when';
+  }
+
+  @override
+  String get devicesAlone => 'Больше нигде не открыт.';
+
+  @override
+  String get devicesEndAll => 'Выйти со всех, кроме этого';
+
+  @override
+  String get devicesEndTitle => 'Выйти на этом устройстве?';
+
+  @override
+  String devicesEndText(String name) {
+    return 'На устройстве «$name» нужно будет войти заново. Переписка останется на сервере.';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'Выйти на всех остальных?';
+
+  @override
+  String get devicesEndAllText =>
+      'Останется только это устройство. На других нужно будет войти заново.';
+
+  @override
+  String get signInTitle => 'Вход';
+
+  @override
+  String get passwordRowHint =>
+      'После смены на других устройствах нужно будет войти заново.';
+
+  @override
+  String get passwordChange => 'Сменить пароль';
+
+  @override
+  String get passwordSubmit => 'Сменить';
+
+  @override
+  String get passwordCurrent => 'Текущий пароль';
+
+  @override
+  String get passwordAgain => 'Новый пароль ещё раз';
+
+  @override
+  String get passwordDiffers => 'Новые пароли не совпадают.';
+
+  @override
+  String get passwordChangeNote =>
+      'Фраза восстановления продолжит работать. На других устройствах нужно будет войти заново.';
+
+  @override
+  String get passwordChanged => 'Пароль изменён';
 }

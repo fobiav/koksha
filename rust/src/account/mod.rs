@@ -3,12 +3,15 @@
 //! The core does not store account secrets ([`Session`]): the interface saves them in protected
 //! system storage and passes them back at startup.
 
+mod devices;
 mod discovery;
 mod flows;
 mod names;
 mod recovery;
 pub mod types;
 
+pub use devices::{devices, end_devices};
+pub(crate) use devices::{forget_devices, other_device_ids};
 pub use discovery::{SEED_SERVERS, parse_invite, pick_server, resolve_server};
 pub use flows::{
     birthday, discoverable, login, logout, my_profile, register, set_avatar, set_birthday,
@@ -22,6 +25,6 @@ pub use recovery::{
 };
 pub use recovery::{current_auth_secret, delete_account};
 pub use types::{
-    AccountStatus, InviteLink, LoginInput, MoveOutcome, MyProfile, NameStyle, Names, RegisterInput,
-    RestoreSecret, RestoreSecretKind, ServerChoice, Session, SpaceCode,
+    AccountStatus, DeviceSession, InviteLink, LoginInput, MoveOutcome, MyProfile, NameStyle, Names,
+    RegisterInput, RestoreSecret, RestoreSecretKind, ServerChoice, Session, SpaceCode,
 };

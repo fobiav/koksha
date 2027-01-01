@@ -6206,4 +6206,70 @@ class L10nUk extends L10n {
   @override
   String get voiceSlow =>
       'Комп’ютер не встигає за шумодавом, тому зараз він вимкнений. Решта працює.';
+
+  @override
+  String get devicesTitle => 'Пристрої';
+
+  @override
+  String devicesHint(String address) {
+    return 'Де відкрито $address. Якщо пристрій незнайомий, вийдіть на ньому та змініть пароль.';
+  }
+
+  @override
+  String get devicesThis => 'цей пристрій';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'було в мережі $when';
+  }
+
+  @override
+  String get devicesAlone => 'Більше ніде не відкрито.';
+
+  @override
+  String get devicesEndAll => 'Вийти з усіх, крім цього';
+
+  @override
+  String get devicesEndTitle => 'Вийти на цьому пристрої?';
+
+  @override
+  String devicesEndText(String name) {
+    return 'На пристрої «$name» потрібно буде увійти знову. Листування залишиться на сервері.';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'Вийти на всіх інших?';
+
+  @override
+  String get devicesEndAllText =>
+      'Залишиться лише цей пристрій. На інших потрібно буде увійти знову.';
+
+  @override
+  String get signInTitle => 'Вхід';
+
+  @override
+  String get passwordRowHint =>
+      'Після зміни на інших пристроях потрібно буде увійти знову.';
+
+  @override
+  String get passwordChange => 'Змінити пароль';
+
+  @override
+  String get passwordSubmit => 'Змінити';
+
+  @override
+  String get passwordCurrent => 'Поточний пароль';
+
+  @override
+  String get passwordAgain => 'Новий пароль ще раз';
+
+  @override
+  String get passwordDiffers => 'Нові паролі не збігаються.';
+
+  @override
+  String get passwordChangeNote =>
+      'Фраза відновлення працюватиме й далі. На інших пристроях потрібно буде увійти знову.';
+
+  @override
+  String get passwordChanged => 'Пароль змінено';
 }

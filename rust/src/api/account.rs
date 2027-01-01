@@ -5,8 +5,8 @@ pub use koksha_proto::discovery::RegistrationMode;
 
 use crate::account::{self as core};
 pub use crate::account::{
-    AccountStatus, InviteLink, LoginInput, MoveOutcome, MyProfile, NameStyle, Names, RegisterInput,
-    RestoreSecret, RestoreSecretKind, ServerChoice, Session, SpaceCode,
+    AccountStatus, DeviceSession, InviteLink, LoginInput, MoveOutcome, MyProfile, NameStyle, Names,
+    RegisterInput, RestoreSecret, RestoreSecretKind, ServerChoice, Session, SpaceCode,
 };
 use crate::error::CoreError;
 
@@ -118,6 +118,16 @@ pub async fn discoverable(session: Session) -> Result<bool, CoreError> {
 /// Allow or forbid search by name.
 pub async fn set_discoverable(session: Session, enabled: bool) -> Result<(), CoreError> {
     core::set_discoverable(&session, enabled).await
+}
+
+/// Devices where the account is open, this one first.
+pub async fn devices(session: Session) -> Result<Vec<DeviceSession>, CoreError> {
+    core::devices(&session).await
+}
+
+/// Log out on other devices by the ids from [`devices`].
+pub async fn end_devices(session: Session, ids: Vec<String>) -> Result<(), CoreError> {
+    core::end_devices(&session, &ids).await
 }
 
 // --- recovery and moving (spec 09) ---

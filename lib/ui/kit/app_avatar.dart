@@ -73,14 +73,16 @@ class AppAvatar extends StatelessWidget {
     this.color,
     this.presence,
   }) : square = false,
-       icon = null;
+       icon = null,
+       plain = false;
 
   /// A rounded square: a server with channels.
   const AppAvatar.square({super.key, required this.name, required this.seed, this.size = 40, this.image})
     : square = true,
       color = null,
       icon = null,
-      presence = null;
+      presence = null,
+      plain = false;
 
   /// A circle with an icon on a blue gradient: "Saved messages".
   const AppAvatar.icon(IconData this.icon, {super.key, this.size = 40})
@@ -89,7 +91,18 @@ class AppAvatar extends StatelessWidget {
       image = null,
       color = null,
       square = false,
-      presence = null;
+      presence = null,
+      plain = false;
+
+  /// A quiet circle with an icon: a thing and not a person or a chat.
+  const AppAvatar.plain(IconData this.icon, {super.key, this.size = 40})
+    : name = '',
+      seed = '',
+      image = null,
+      color = null,
+      square = false,
+      presence = null,
+      plain = true;
 
   final String name;
   final String seed;
@@ -100,6 +113,7 @@ class AppAvatar extends StatelessWidget {
   final Color? color;
   final bool square;
   final IconData? icon;
+  final bool plain;
   final AppPresenceDot? presence;
 
   @override
@@ -134,15 +148,15 @@ class AppAvatar extends StatelessWidget {
               ),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: icon == null ? bg : null,
-          gradient: icon == null ? null : _iconGradient,
+          color: plain ? t.colors.surfaceRaised : (icon == null ? bg : null),
+          gradient: icon == null || plain ? null : _iconGradient,
           borderRadius: radius,
         ),
         child: icon != null
             ? Icon(
                 icon,
                 size: centredIcon(context, box: size, icon: size * 0.46),
-                color: t.colors.onAccent,
+                color: plain ? t.colors.textMuted : t.colors.onAccent,
               )
             : AppCentredText(
                 initials,

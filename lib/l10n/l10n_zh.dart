@@ -5994,4 +5994,67 @@ class L10nZh extends L10n {
 
   @override
   String get voiceSlow => '电脑跟不上降噪处理，现已关闭降噪，其余功能正常。';
+
+  @override
+  String get devicesTitle => '设备';
+
+  @override
+  String devicesHint(String address) {
+    return '$address 登录的设备。如果有不认识的设备，请将其退出并更改密码。';
+  }
+
+  @override
+  String get devicesThis => '本设备';
+
+  @override
+  String deviceLastSeen(String when) {
+    return '上次在线：$when';
+  }
+
+  @override
+  String get devicesAlone => '没有在其他地方登录。';
+
+  @override
+  String get devicesEndAll => '退出除本设备外的所有设备';
+
+  @override
+  String get devicesEndTitle => '退出该设备？';
+
+  @override
+  String devicesEndText(String name) {
+    return '“$name”上需要重新登录。聊天仍保留在服务器上。';
+  }
+
+  @override
+  String get devicesEndAllTitle => '退出其他所有设备？';
+
+  @override
+  String get devicesEndAllText => '只保留本设备，其他设备需要重新登录。';
+
+  @override
+  String get signInTitle => '登录';
+
+  @override
+  String get passwordRowHint => '更改后，其他设备需要重新登录。';
+
+  @override
+  String get passwordChange => '更改密码';
+
+  @override
+  String get passwordSubmit => '更改';
+
+  @override
+  String get passwordCurrent => '当前密码';
+
+  @override
+  String get passwordAgain => '再次输入新密码';
+
+  @override
+  String get passwordDiffers => '两次输入的新密码不一致。';
+
+  @override
+  String get passwordChangeNote => '恢复助记词仍然有效。其他设备需要重新登录。';
+
+  @override
+  String get passwordChanged => '密码已更改';
 }

@@ -6256,4 +6256,71 @@ class L10nFr extends L10n {
   @override
   String get voiceSlow =>
       'L’ordinateur ne suit pas la suppression du bruit, elle est donc désactivée. Le reste fonctionne.';
+
+  @override
+  String get devicesTitle => 'Appareils';
+
+  @override
+  String devicesHint(String address) {
+    return 'Où $address est ouvert. Si vous ne reconnaissez pas un appareil, déconnectez-le et changez le mot de passe.';
+  }
+
+  @override
+  String get devicesThis => 'cet appareil';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'en ligne pour la dernière fois $when';
+  }
+
+  @override
+  String get devicesAlone => 'N’est ouvert nulle part ailleurs.';
+
+  @override
+  String get devicesEndAll => 'Déconnecter tous les autres';
+
+  @override
+  String get devicesEndTitle => 'Déconnecter cet appareil ?';
+
+  @override
+  String devicesEndText(String name) {
+    return 'Il faudra se reconnecter sur « $name ». Les discussions restent sur le serveur.';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'Déconnecter tous les autres ?';
+
+  @override
+  String get devicesEndAllText =>
+      'Il ne restera que cet appareil. Il faudra se reconnecter sur les autres.';
+
+  @override
+  String get signInTitle => 'Connexion';
+
+  @override
+  String get passwordRowHint =>
+      'Après le changement, il faudra se reconnecter sur les autres appareils.';
+
+  @override
+  String get passwordChange => 'Changer le mot de passe';
+
+  @override
+  String get passwordSubmit => 'Changer';
+
+  @override
+  String get passwordCurrent => 'Mot de passe actuel';
+
+  @override
+  String get passwordAgain => 'Nouveau mot de passe, encore une fois';
+
+  @override
+  String get passwordDiffers =>
+      'Les nouveaux mots de passe ne correspondent pas.';
+
+  @override
+  String get passwordChangeNote =>
+      'La phrase de récupération continue de fonctionner. Il faudra se reconnecter sur les autres appareils.';
+
+  @override
+  String get passwordChanged => 'Mot de passe changé';
 }

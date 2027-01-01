@@ -1,5 +1,5 @@
-// Access to the core for the "Security" section: recovery phrase, backup
-// server, copy of account data, moving. Screens do not call the bridge
+// Access to the core for the security of the account: devices, recovery phrase,
+// backup server, copy of account data, moving. Screens do not call the bridge
 // directly.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,12 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/rust/bridge/account/types.dart';
 import '../../../core/rust/bridge/api/account.dart' as core;
 
-export '../../../core/rust/bridge/account/types.dart' show AccountStatus, MoveOutcome;
+export '../../../core/rust/bridge/account/types.dart' show AccountStatus, DeviceSession, MoveOutcome;
 
 class SecurityRepository {
   const SecurityRepository();
 
   Future<AccountStatus> status(Session s) => core.accountStatus(session: s);
+
+  /// Where the account is open, this device first.
+  Future<List<DeviceSession>> devices(Session s) => core.devices(session: s);
+
+  /// Log out on other devices.
+  Future<void> endDevices(Session s, List<String> ids) => core.endDevices(session: s, ids: ids);
 
   /// A new 12-word phrase (the previous one stops working).
   Future<String> enableRecovery(Session s, String password) => core.enableRecovery(session: s, password: password);

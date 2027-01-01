@@ -110,6 +110,17 @@ pub struct LoginInput {
     pub device_name: String,
 }
 
+/// A device where the account is open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceSession {
+    pub id: String,
+    pub name: String,
+    /// When it was last seen (ms); the server notes it every few minutes.
+    pub last_seen: i64,
+    /// This device.
+    pub current: bool,
+}
+
 /// What is turned on for the account.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountStatus {

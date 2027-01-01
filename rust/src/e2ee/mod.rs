@@ -54,6 +54,8 @@ pub struct Machine {
     store: Arc<Store>,
     api: ApiClient,
     me: Identity,
+    /// From the password, changes with it.
+    backup_key: Mutex<[u8; 32]>,
     account: Mutex<Account>,
     /// Serialises network steps of encryption (handing out keys, Olm sessions).
     flow: tokio::sync::Mutex<()>,
@@ -79,6 +81,7 @@ impl Machine {
         Ok(Self {
             store,
             api,
+            backup_key: Mutex::new(me.backup_key),
             me,
             account: Mutex::new(account),
             flow: tokio::sync::Mutex::new(()),
@@ -111,7 +114,14 @@ impl Machine {
     }
 
     fn room_backup_key(&self) -> [u8; 32] {
-        subkey(&self.me.backup_key, "koksha room keys")
+        let key = self.backup_key.lock().unwrap_or_else(|e| e.into_inner());
+        subkey(&key, "koksha room keys")
+    }
+
+    /// The password has changed: the whole backup is to be sent again under the new key.
+    pub fn set_backup_key(&self, key: [u8; 32]) -> CoreResult<()> {
+        *self.backup_key.lock().unwrap_or_else(|e| e.into_inner()) = key;
+        self.store.mark_none_backed_up()
     }
 
     // --- publishing keys ------------------------------------------------

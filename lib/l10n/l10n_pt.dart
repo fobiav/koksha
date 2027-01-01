@@ -6225,4 +6225,70 @@ class L10nPt extends L10n {
   @override
   String get voiceSlow =>
       'O computador não acompanha a supressão de ruído, por isso ela está desligada. O resto funciona.';
+
+  @override
+  String get devicesTitle => 'Dispositivos';
+
+  @override
+  String devicesHint(String address) {
+    return 'Onde $address está aberto. Se você não reconhecer um dispositivo, saia nele e troque a senha.';
+  }
+
+  @override
+  String get devicesThis => 'este dispositivo';
+
+  @override
+  String deviceLastSeen(String when) {
+    return 'online pela última vez $when';
+  }
+
+  @override
+  String get devicesAlone => 'Não está aberto em nenhum outro lugar.';
+
+  @override
+  String get devicesEndAll => 'Sair de todos, menos deste';
+
+  @override
+  String get devicesEndTitle => 'Sair neste dispositivo?';
+
+  @override
+  String devicesEndText(String name) {
+    return 'Será preciso entrar de novo em “$name”. As conversas ficam no servidor.';
+  }
+
+  @override
+  String get devicesEndAllTitle => 'Sair de todos os outros?';
+
+  @override
+  String get devicesEndAllText =>
+      'Só este dispositivo fica. Nos outros será preciso entrar de novo.';
+
+  @override
+  String get signInTitle => 'Acesso';
+
+  @override
+  String get passwordRowHint =>
+      'Depois da troca será preciso entrar de novo nos outros dispositivos.';
+
+  @override
+  String get passwordChange => 'Trocar senha';
+
+  @override
+  String get passwordSubmit => 'Trocar';
+
+  @override
+  String get passwordCurrent => 'Senha atual';
+
+  @override
+  String get passwordAgain => 'Nova senha mais uma vez';
+
+  @override
+  String get passwordDiffers => 'As novas senhas não coincidem.';
+
+  @override
+  String get passwordChangeNote =>
+      'A frase de recuperação continua funcionando. Nos outros dispositivos será preciso entrar de novo.';
+
+  @override
+  String get passwordChanged => 'Senha trocada';
 }

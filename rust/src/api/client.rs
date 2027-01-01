@@ -173,6 +173,17 @@ impl KokshaClient {
         on_core(async move { c.refresh_rooms().await }).await
     }
 
+    /// A new password: the other devices are logged out. Returns the session to keep.
+    pub async fn change_password(
+        &self,
+        session: Session,
+        old: String,
+        new_password: String,
+    ) -> R<Session> {
+        let c = self.0.clone();
+        on_core(async move { c.change_password(&session, &old, &new_password).await }).await
+    }
+
     pub async fn open_dm(&self, address: String) -> R<String> {
         let c = self.0.clone();
         on_core(async move { c.open_dm(&address).await }).await

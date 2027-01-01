@@ -3523,5 +3523,45 @@
   "voiceLegacyOn": "Turn on Legacy",
   "voiceExtOff": "Turn the extension on, and its settings will appear here.",
   "voiceBroken": "Noise removal has not started, the rest works. Reinstall the app.",
-  "voiceSlow": "The computer cannot keep up with noise removal, so it is off now. The rest works."
+  "voiceSlow": "The computer cannot keep up with noise removal, so it is off now. The rest works.",
+  "devicesTitle": "Devices",
+  "devicesHint": "Where {address} is open. If you do not know a device, log out on it and change the password.",
+  "@devicesHint": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesThis": "this device",
+  "deviceLastSeen": "last online {when}",
+  "@deviceLastSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesAlone": "Not open anywhere else.",
+  "devicesEndAll": "Log out on all but this one",
+  "devicesEndTitle": "Log out on this device?",
+  "devicesEndText": "You will need to log in again on “{name}”. Chats stay on the server.",
+  "@devicesEndText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesEndAllTitle": "Log out on all the others?",
+  "devicesEndAllText": "Only this device stays. You will need to log in again on the others.",
+  "signInTitle": "Sign-in",
+  "passwordRowHint": "After a change you will need to log in again on the other devices.",
+  "passwordChange": "Change password",
+  "passwordSubmit": "Change",
+  "passwordCurrent": "Current password",
+  "passwordAgain": "New password again",
+  "passwordDiffers": "The new passwords do not match.",
+  "passwordChangeNote": "The recovery phrase keeps working. You will need to log in again on the other devices.",
+  "passwordChanged": "Password changed"
 }
