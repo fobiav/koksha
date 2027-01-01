@@ -20,6 +20,7 @@ import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
+import 'support/fake_video.dart';
 
 const _dm = '!d@example.org';
 const _group = '!g@example.org';
@@ -85,46 +86,6 @@ class _Web implements WebBackend, WebSurface {
   bool get failed => false;
   @override
   void close() => closed = true;
-}
-
-/// A 4×2 clip, ten frames of 100 ms.
-class _Frames implements FrameSource {
-  var _at = 0;
-  bool closed = false;
-
-  @override
-  int get width => 4;
-  @override
-  int get height => 2;
-  @override
-  int get durationMs => 1000;
-
-  @override
-  Future<RawFrame?> next(int fromMs) async {
-    while (_at * 100 < fromMs) {
-      _at++;
-    }
-    if (_at >= 10) return null;
-    return (width: 4, height: 2, ts: _at++ * 100, bgra: Uint8List(32));
-  }
-
-  @override
-  Future<void> seek(int ms) async => _at = ms ~/ 100;
-  @override
-  void close() => closed = true;
-}
-
-class _Video implements VideoBackend {
-  final source = _Frames();
-
-  @override
-  bool get supported => true;
-  @override
-  Future<FrameSource?> frames(String path, Size limit) async => source;
-  @override
-  Future<SoundTrack?> sound(String path) async => null;
-  @override
-  Future<void> nextTick() => Future.delayed(const Duration(milliseconds: 5));
 }
 
 Finder get _field => find.byType(EditableText).last;
@@ -435,7 +396,7 @@ void main() {
   });
 
   testWidgets('video: the first frame, running time, the end, seeking', (tester) async {
-    final backend = _Video();
+    final backend = FakeVideo();
     await tester.runAsync(() async {
       final v = (await VideoPlayback.open(backend, 'x'))!;
       expect(v.frame, isNotNull);
@@ -451,7 +412,7 @@ void main() {
       expect(v.playing, isFalse, reason: 'it has ended');
       v.dispose();
     });
-    expect(backend.source.closed, isTrue);
+    expect(backend.last.closed, isTrue);
   });
 
   testWidgets('sticker from a picture: the outline adds a white edge, a GIF stays itself', (tester) async {

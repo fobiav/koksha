@@ -1,4 +1,4 @@
-//! Reads the sound of a voice message: AAC in an MP4 file, as the app records it.
+//! Reads the sound of a voice or a video message: AAC in an MP4 file, as the app records it.
 
 use std::fs::File;
 use std::path::Path;
@@ -32,8 +32,11 @@ pub fn read(path: &Path, to: &mut dyn FnMut(&[f32])) -> CoreResult<()> {
         )
         .map_err(broken)?
         .format;
+    // A picture has no sample rate.
     let track = format
-        .default_track()
+        .tracks()
+        .iter()
+        .find(|t| t.codec_params.sample_rate.is_some())
         .ok_or_else(|| broken("no sound in the file"))?;
     let id = track.id;
     let mut decoder = symphonia::default::get_codecs()

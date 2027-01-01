@@ -5405,6 +5405,41 @@ class L10nJa extends L10n {
       '文字はこの端末で作られます。録音はどこにも送られず、相手にも分かりません。対応言語：ロシア語、ウクライナ語、英語。';
 
   @override
+  String get videoNote => 'ビデオメッセージ';
+
+  @override
+  String get videoNoteRecord => 'ビデオメッセージを録画';
+
+  @override
+  String get videoNoteStart => '録画を開始';
+
+  @override
+  String get videoNoteStop => '停止';
+
+  @override
+  String get videoNoteAgain => '撮り直す';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return '最長 $time';
+  }
+
+  @override
+  String get videoNoteIdle => 'まだ録画していません';
+
+  @override
+  String get videoNoteGoing => '録画中';
+
+  @override
+  String get videoNoteCheck => '送信する前に確認できます';
+
+  @override
+  String get videoNoteFailed => '録画できませんでした。カメラとマイクを確認してください。';
+
+  @override
+  String get sharedVoice => 'ボイス';
+
+  @override
   String get voiceMessage => '音声メッセージ';
 
   @override

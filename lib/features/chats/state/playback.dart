@@ -1,24 +1,31 @@
-// Listening to voice messages and sound files of chats: one at a time, one
-// after another, whatever is on the screen. The message and the bar at the top
+// Listening to voice messages, video messages and sound files of chats: one at
+// a time, one after another, whatever is on the screen. The message and the bar at the top
 // of the app only show what is here.
 
 import 'dart:async';
+import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/log.dart';
+import '../../../core/media/sound_focus.dart';
 import '../../../core/media/sound_track.dart';
+import '../../../core/media/video.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../core/storage/file_cache.dart';
+import '../../../core/video_recorder.dart';
 import '../../../core/voice_recorder.dart';
 import '../../../core/windows/windows.dart';
 import 'chats_state.dart';
 
 bool isAudio(Attachment a) =>
     a.mime.startsWith('audio/') || (a.mime == 'application/octet-stream' && a.name.toLowerCase().endsWith('.m4a'));
+
+/// A video message: a square clip, played in place as a voice message.
+bool isVideoNote(Attachment a) => a.mime.startsWith('video/') && isVideoNoteName(a.name);
 
 /// What can be listened to: an attachment of a message.
 @immutable
@@ -32,7 +39,10 @@ class PlaybackItem {
   /// The name of who sent it.
   final String sender;
 
-  bool get voice => isVoiceName(attachment.name);
+  bool get video => isVideoNote(attachment);
+
+  /// Somebody's words, not a song: they may be hurried.
+  bool get spoken => video || isVoiceName(attachment.name);
 
   @override
   bool operator ==(Object other) =>
@@ -50,6 +60,7 @@ class Playback {
     this.opening = false,
     this.position = Duration.zero,
     this.duration,
+    this.video,
   });
 
   final PlaybackItem item;
@@ -62,13 +73,18 @@ class Playback {
   /// `null`: not known yet.
   final Duration? duration;
 
-  Playback copyWith({bool? playing, bool? opening, Duration? position, Duration? duration}) => Playback(
-    item: item,
-    playing: playing ?? this.playing,
-    opening: opening ?? this.opening,
-    position: position ?? this.position,
-    duration: duration ?? this.duration,
-  );
+  /// The picture of a video message, once it is open.
+  final VideoPlayback? video;
+
+  Playback copyWith({bool? playing, bool? opening, Duration? position, Duration? duration, VideoPlayback? video}) =>
+      Playback(
+        item: item,
+        playing: playing ?? this.playing,
+        opening: opening ?? this.opening,
+        position: position ?? this.position,
+        duration: duration ?? this.duration,
+        video: video ?? this.video,
+      );
 }
 
 class PlaybackController extends Notifier<Playback?> {
@@ -95,7 +111,11 @@ class PlaybackController extends Notifier<Playback?> {
       if (u.kind == UpdateKind.roomDeleted || (u.body?.split('\n').contains(now.eventId) ?? false)) close();
     });
     ref.listen(settingsProvider, (_, _) => _tune());
-    ref.onDispose(_letGo);
+    final focus = ref.watch(soundFocusProvider);
+    ref.onDispose(() {
+      _letGo();
+      focus.leave(this);
+    });
     return null;
   }
 
@@ -111,6 +131,11 @@ class PlaybackController extends Notifier<Playback?> {
     final now = state;
     if (now == null || now.playing) return;
     state = now.copyWith(playing: true);
+    await _play();
+  }
+
+  Future<void> _play() async {
+    ref.read(soundFocusProvider).take(this, () => pause().ignore());
     await _track?.play();
   }
 
@@ -130,6 +155,7 @@ class PlaybackController extends Notifier<Playback?> {
 
   void close() {
     _letGo();
+    ref.read(soundFocusProvider).leave(this);
     state = null;
   }
 
@@ -145,18 +171,19 @@ class PlaybackController extends Notifier<Playback?> {
     item == null ? await seek(now.item, Duration.zero) : await _open(item);
   }
 
-  /// The next one of the same chat: a voice message after a voice message, a
-  /// sound file after a sound file.
+  /// The next one of the same chat: after a voice or a video message another
+  /// one of them, a sound file after a sound file.
   PlaybackItem? _beside(int by) {
     final now = state?.item;
     if (now == null) return null;
+    final videos = ref.read(videoBackendProvider).supported;
     final all = [
       for (final i in ref.read(timelineProvider(now.roomId)).value?.items ?? const <TimelineItem>[])
         if (i.kind == ItemKind.message && !isClosed(i))
           for (final a in i.attachments)
-            if (isAudio(a) && isVoiceName(a.name) == now.voice)
+            if (isAudio(a) || (videos && isVideoNote(a)))
               PlaybackItem(roomId: now.roomId, eventId: i.id, attachment: a, sender: i.senderName),
-    ];
+    ].where((i) => i.spoken == now.spoken).toList();
     final at = all.indexOf(now);
     return at < 0 ? null : all.elementAtOrNull(at + by < 0 ? all.length : at + by);
   }
@@ -168,7 +195,7 @@ class PlaybackController extends Notifier<Playback?> {
     try {
       final file = await ref.read(namedFileProvider)(item.attachment);
       if (turn != _turn) return;
-      final track = await ref.read(soundTrackProvider)(file.path);
+      final track = item.video ? await _clip(file.path) : await ref.read(soundTrackProvider)(file.path);
       if (turn != _turn) return await track.close();
       _track = track;
       _listening
@@ -184,13 +211,19 @@ class PlaybackController extends Notifier<Playback?> {
       // It may have been wound while it was opening.
       if (state!.position case final at when at > Duration.zero) await track.seek(at);
       if (turn != _turn) return;
-      state = state!.copyWith(opening: false);
-      if (state!.playing) await track.play();
+      state = state!.copyWith(opening: false, video: track is VideoTrack ? track.video : null);
+      if (state!.playing) await _play();
     } catch (_) {
       if (turn != _turn) return;
       close();
       rethrow;
     }
+  }
+
+  Future<SoundTrack> _clip(String path) async {
+    final video = await VideoPlayback.open(ref.read(videoBackendProvider), path, limit: videoNoteSize);
+    if (video == null) throw StateError('a video message cannot be read');
+    return VideoTrack(video);
   }
 
   Future<void> _ended() async {
@@ -208,7 +241,7 @@ class PlaybackController extends Notifier<Playback?> {
     final settings = ref.read(settingsProvider.notifier);
     track.setVolume(settings.valueOf(playbackVolumeSetting) / 100).ignore();
     // A song is not hurried.
-    track.setSpeed(item.voice ? settings.valueOf(playbackSpeedSetting) : 1).ignore();
+    track.setSpeed(item.spoken ? settings.valueOf(playbackSpeedSetting) : 1).ignore();
   }
 
   void _letGo() {
@@ -221,6 +254,9 @@ class PlaybackController extends Notifier<Playback?> {
     _track = null;
   }
 }
+
+/// Video messages are recorded in this size.
+const videoNoteSize = Size(400, 400);
 
 final playbackProvider = NotifierProvider<PlaybackController, Playback?>(PlaybackController.new);
 

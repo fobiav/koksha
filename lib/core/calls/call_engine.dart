@@ -181,6 +181,9 @@ abstract interface class CameraPreview {
 
   Widget? view({required bool mirror});
 
+  /// The track of the picture, for a recording; `null`: the camera is off.
+  String? get trackId;
+
   Future<void> stop();
 }
 

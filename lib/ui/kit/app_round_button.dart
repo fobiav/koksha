@@ -9,7 +9,7 @@ import 'app_icon.dart';
 import 'app_menu_area.dart';
 
 /// Colour of a round button.
-enum AppRoundTone { normal, active, success, danger }
+enum AppRoundTone { normal, active, accent, success, danger }
 
 /// A round icon button with a tooltip: call controls, "Accept" and "Decline".
 class AppRoundButton extends StatelessWidget {
@@ -47,6 +47,7 @@ class AppRoundButton extends StatelessWidget {
     final (bg, fg) = switch (tone) {
       AppRoundTone.normal => (c.surfaceRaised, c.textStrong),
       AppRoundTone.active => (c.textStrong, c.background),
+      AppRoundTone.accent => (c.accent, c.onAccent),
       AppRoundTone.success => (c.success, c.onAccent),
       AppRoundTone.danger => (c.danger, c.onAccent),
     };

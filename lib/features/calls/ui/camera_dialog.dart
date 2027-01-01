@@ -78,16 +78,22 @@ Future<void> showCameraMenu(BuildContext context, WidgetRef ref, Rect button) as
   }
 }
 
-class _CameraSetup extends ConsumerStatefulWidget {
-  const _CameraSetup(this.preview);
+/// Keeps the chosen camera open while it is on the screen: another one chosen
+/// in the settings takes its place.
+class CameraFeed extends ConsumerStatefulWidget {
+  const CameraFeed({super.key, required this.preview, required this.builder});
 
   final CameraPreview preview;
 
+  /// Gets the picture, or `null` and why: the camera is still opening or it
+  /// [failed].
+  final Widget Function(BuildContext context, Widget? picture, {required bool failed}) builder;
+
   @override
-  ConsumerState<_CameraSetup> createState() => _CameraSetupState();
+  ConsumerState<CameraFeed> createState() => _CameraFeedState();
 }
 
-class _CameraSetupState extends ConsumerState<_CameraSetup> {
+class _CameraFeedState extends ConsumerState<CameraFeed> {
   CameraPreview get _preview => widget.preview;
   late String _device;
   bool _ready = false;
@@ -128,7 +134,6 @@ class _CameraSetupState extends ConsumerState<_CameraSetup> {
 
   @override
   Widget build(BuildContext context) {
-    final l = L10n.of(context);
     ref.listen(settingsProvider, (_, _) {
       final device = ref.read(settingsProvider.notifier).valueOf(cameraSetting);
       if (device == _device) return;
@@ -138,17 +143,30 @@ class _CameraSetupState extends ConsumerState<_CameraSetup> {
       if (!opening) _open();
     });
     final mirror = watchSetting(ref, cameraMirrorSetting);
+    return widget.builder(context, _ready ? _preview.view(mirror: mirror) : null, failed: _failed);
+  }
+}
+
+class _CameraSetup extends ConsumerWidget {
+  const _CameraSetup(this.preview);
+
+  final CameraPreview preview;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppMediaFrame(
-          text: _failed ? l.cameraFailed : l.cameraOpening,
-          child: _ready ? _preview.view(mirror: mirror) : null,
+        CameraFeed(
+          preview: preview,
+          builder: (_, picture, {required failed}) =>
+              AppMediaFrame(text: failed ? l.cameraFailed : l.cameraOpening, child: picture),
         ),
         const AppGap.m(),
         SettingsList.only([cameraSetting, cameraQualitySetting]),
         AppCheckbox(
-          value: mirror,
+          value: watchSetting(ref, cameraMirrorSetting),
           label: l.cameraMirror,
           description: l.cameraMirrorNote,
           onChanged: (v) => ref.read(settingsProvider.notifier).set(cameraMirrorSetting, v),

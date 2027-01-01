@@ -4,12 +4,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
+import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../state/chats_state.dart';
 import '../state/playback.dart';
 import 'attachment_view.dart';
+import 'spoken_row.dart';
 import 'texts.dart';
 
 /// Media, files, audio and links of a chat that has no card of a person or a
@@ -53,9 +56,9 @@ Future<void> showRoomMediaDialog(BuildContext context, WidgetRef ref, RoomItem r
   );
 }
 
-enum _Kind { media, files, audio, links }
+enum _Kind { media, files, audio, voice, links }
 
-/// Tabs "Media", "Files", "Audio", "Links" of one chat. Taken from the same
+/// Tabs "Media", "Files", "Audio", "Voice", "Links" of one chat. Taken from the same
 /// timeline; "Look further back" loads what is deeper in history.
 class SharedMedia extends ConsumerStatefulWidget {
   const SharedMedia({super.key, required this.roomId});
@@ -65,6 +68,9 @@ class SharedMedia extends ConsumerStatefulWidget {
   @override
   ConsumerState<SharedMedia> createState() => _SharedMediaState();
 }
+
+/// Somebody's words: a voice or a video message.
+bool _spoken(Attachment a) => isVoiceName(a.name) || isVideoNote(a);
 
 class _SharedMediaState extends ConsumerState<SharedMedia> {
   _Kind _kind = _Kind.media;
@@ -91,6 +97,8 @@ class _SharedMediaState extends ConsumerState<SharedMedia> {
       for (final i in items)
         for (final a in i.attachments)
           if (switch (_kind) {
+            _Kind.voice => _spoken(a),
+            _ when _spoken(a) => false,
             _Kind.media => isImage(a) || isVideo(a),
             _Kind.audio => isAudio(a),
             _Kind.files => !isImage(a) && !isVideo(a) && !isAudio(a),
@@ -109,10 +117,13 @@ class _SharedMediaState extends ConsumerState<SharedMedia> {
       children: [
         AppSegmented<_Kind>(
           expand: true,
+          // Five do not fit on a phone.
+          scroll: context.tokens.touch,
           segments: [
             AppSegment(_Kind.media, l.sharedMedia),
             AppSegment(_Kind.files, l.sharedFiles),
             AppSegment(_Kind.audio, l.sharedAudio),
+            AppSegment(_Kind.voice, l.sharedVoice),
             AppSegment(_Kind.links, l.sharedLinks),
           ],
           value: _kind,
@@ -144,6 +155,13 @@ class _SharedMediaState extends ConsumerState<SharedMedia> {
                 ),
             ],
           )
+        else if (_kind == _Kind.voice)
+          for (final (i, a) in files)
+            SpokenRow(
+              key: ValueKey(i.id),
+              item: PlaybackItem(roomId: widget.roomId, eventId: i.id, attachment: a, sender: i.senderName),
+              ts: i.ts,
+            )
         else ...[
           for (final (i, a) in files)
             AppListTile(

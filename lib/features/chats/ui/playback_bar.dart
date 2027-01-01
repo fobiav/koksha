@@ -28,10 +28,12 @@ AppPlaybackData? playbackData(WidgetRef ref, L10n l, {required BuildContext? Fun
   }
 
   return AppPlaybackData(
-    title: item.voice ? item.sender : item.attachment.name,
+    title: item.spoken ? item.sender : item.attachment.name,
     // A phone has no room for the long one.
-    kind: !item.voice
+    kind: !item.spoken
         ? item.sender
+        : item.video
+        ? l.videoNote
         : ref.watch(playbackInTitleProvider)
         ? l.voiceMessage
         : l.playbackVoice,
@@ -40,7 +42,7 @@ AppPlaybackData? playbackData(WidgetRef ref, L10n l, {required BuildContext? Fun
     position: now.position,
     duration: now.duration,
     volume: watchSetting(ref, playbackVolumeSetting) / 100,
-    speed: item.voice ? playbackSpeedSetting.options.firstWhere((o) => o.value == speed).label(l) : null,
+    speed: item.spoken ? playbackSpeedSetting.options.firstWhere((o) => o.value == speed).label(l) : null,
     labels: (
       play: l.audioPlay,
       pause: l.audioPause,
@@ -61,14 +63,26 @@ AppPlaybackData? playbackData(WidgetRef ref, L10n l, {required BuildContext? Fun
       settings.set(playbackSpeedSetting, all[(at + 1) % all.length].value);
     },
     onVolume: (v) => settings.set(playbackVolumeSetting, v * 100),
-    onOpen: () {
-      // Settings or another window of the app may lie over the chat.
-      if (screen() case final context? when context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-      ref.read(selectedRoomProvider.notifier).select(item.roomId);
-      ref.read(jumpProvider(item.roomId).notifier).go(item.eventId);
-    },
+    onOpen: () => openPlayback(ref, item, screen()),
     onClose: player.close,
   );
+}
+
+/// Something asked of the player: a file that does not open is told about.
+Future<void> actPlayback(BuildContext context, Future<void> Function() what) async {
+  try {
+    await what();
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
+}
+
+/// Goes to the message that plays; [context] is a place inside the window.
+void openPlayback(WidgetRef ref, PlaybackItem item, BuildContext? context) {
+  // Settings or another window of the app may lie over the chat.
+  if (context != null && context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+  ref.read(selectedRoomProvider.notifier).select(item.roomId);
+  ref.read(jumpProvider(item.roomId).notifier).go(item.eventId);
 }
 
 /// Under the header of a chat and of the list of chats, where the window has no

@@ -9909,6 +9909,72 @@ abstract class L10n {
   /// **'The text is made on your device: the recording is not sent anywhere, and the other person does not see it. Languages: Russian, Ukrainian and English.'**
   String get speechNote;
 
+  /// No description provided for @videoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Video message'**
+  String get videoNote;
+
+  /// No description provided for @videoNoteRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a video message'**
+  String get videoNoteRecord;
+
+  /// No description provided for @videoNoteStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get videoNoteStart;
+
+  /// No description provided for @videoNoteStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get videoNoteStop;
+
+  /// No description provided for @videoNoteAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again'**
+  String get videoNoteAgain;
+
+  /// No description provided for @videoNoteUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {time}'**
+  String videoNoteUpTo(String time);
+
+  /// No description provided for @videoNoteIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is being recorded yet'**
+  String get videoNoteIdle;
+
+  /// No description provided for @videoNoteGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get videoNoteGoing;
+
+  /// No description provided for @videoNoteCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch it before sending'**
+  String get videoNoteCheck;
+
+  /// No description provided for @videoNoteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not record the video. Check the camera and the microphone.'**
+  String get videoNoteFailed;
+
+  /// No description provided for @sharedVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get sharedVoice;
+
   /// No description provided for @voiceMessage.
   ///
   /// In en, this message translates to:

@@ -14,6 +14,7 @@ import '../features/calls/ui/stream_view.dart';
 import '../features/chats/state/sticker_files.dart';
 import '../features/chats/state/stickers_state.dart';
 import '../features/chats/ui/saved_toast.dart';
+import '../features/chats/ui/video_note.dart';
 import '../features/contacts/ui/contacts_screen.dart';
 import '../features/extensions/ui/extension_layer.dart';
 import '../features/reports/ui/reports_screen.dart';
@@ -164,6 +165,7 @@ class AppShell extends ConsumerWidget {
               },
             ),
           ),
+        Positioned(right: 16, bottom: 80, child: VideoNoteCorner(covered: full != null || !SidebarTab.isTab(current))),
         const Positioned.fill(child: ExtensionLayer()),
         Positioned(
           top: t.space.l,

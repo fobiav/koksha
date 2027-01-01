@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_hover.dart';
+import 'app_scroll_row.dart';
 import 'middle.dart';
 
 /// An option in [AppSegmented].
@@ -20,6 +21,7 @@ class AppSegmented<T> extends StatelessWidget {
     required this.onChanged,
     this.expand = false,
     this.small = false,
+    this.scroll = false,
   });
 
   final List<AppSegment<T>> segments;
@@ -33,6 +35,9 @@ class AppSegmented<T> extends StatelessWidget {
 
   /// At the right of a row of settings: low, with equal narrow options.
   final bool small;
+
+  /// There are many of them for a narrow screen: one row that is scrolled.
+  final bool scroll;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +75,12 @@ class AppSegmented<T> extends StatelessWidget {
       padding: EdgeInsets.all(t.space.xs),
       decoration: BoxDecoration(color: c.surfaceRaised, borderRadius: BorderRadius.circular(t.radii.m)),
       // Wrap, not Row: on a narrow screen options move to a new line.
-      child: expand
+      child: scroll
+          ? AppScrollRow(
+              current: segments.indexWhere((s) => s.value == value),
+              children: [for (final s in segments) segment(s)],
+            )
+          : expand
           ? Row(
               spacing: t.space.xs,
               children: [for (final s in segments) Expanded(child: segment(s))],

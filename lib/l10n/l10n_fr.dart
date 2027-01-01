@@ -5577,6 +5577,42 @@ class L10nFr extends L10n {
       'Le texte est créé sur votre appareil : l’enregistrement n’est envoyé nulle part et l’autre personne ne le voit pas. Langues : russe, ukrainien et anglais.';
 
   @override
+  String get videoNote => 'Message vidéo';
+
+  @override
+  String get videoNoteRecord => 'Enregistrer un message vidéo';
+
+  @override
+  String get videoNoteStart => 'Commencer l’enregistrement';
+
+  @override
+  String get videoNoteStop => 'Arrêter';
+
+  @override
+  String get videoNoteAgain => 'Recommencer';
+
+  @override
+  String videoNoteUpTo(String time) {
+    return 'jusqu’à $time';
+  }
+
+  @override
+  String get videoNoteIdle => 'Rien n’est encore enregistré';
+
+  @override
+  String get videoNoteGoing => 'Enregistrement en cours';
+
+  @override
+  String get videoNoteCheck => 'Regardez avant d’envoyer';
+
+  @override
+  String get videoNoteFailed =>
+      'Impossible d’enregistrer la vidéo. Vérifiez la caméra et le micro.';
+
+  @override
+  String get sharedVoice => 'Vocaux';
+
+  @override
   String get voiceMessage => 'Message vocal';
 
   @override
