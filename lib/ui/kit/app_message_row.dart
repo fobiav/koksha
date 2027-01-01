@@ -8,6 +8,7 @@ import '../theme/tokens.dart';
 import 'app_avatar.dart';
 import 'app_icon.dart';
 import 'app_menu_area.dart';
+import 'app_tooltip.dart';
 import 'middle.dart';
 
 /// Look of the timeline: bubbles (direct chats and groups) or rows, as in
@@ -92,6 +93,11 @@ class _AppMessageRowState extends State<AppMessageRow> {
   final _anchor = GlobalKey();
   final _action = OverlayPortalController();
   bool _overAction = false;
+
+  /// The mouse itself has moved here. When the chat is scrolled under a still mouse, the button does
+  /// not come: it would only flicker.
+  bool _moved = false;
+  ScrollPosition? _scroll;
   double _lift = 0;
   double _room = 0;
   bool _down = false;
@@ -108,10 +114,12 @@ class _AppMessageRowState extends State<AppMessageRow> {
   /// The button is at the lower right corner of the message; at the bottom of the timeline it is
   /// higher, so as not to lie on the message field.
   void _syncAction() {
-    final show = (_hover || _overAction) && !widget.selecting && widget.hoverAction != null;
+    final show = (_hover && _moved || _overAction) && !widget.selecting && widget.hoverAction != null;
     if (!show) {
       _soon?.cancel();
       _soon = null;
+      // A region that goes away does not tell that the mouse has left it.
+      _overAction = false;
       if (_action.isShowing) _action.hide();
     } else if (!_action.isShowing) {
       _soon ??= Timer(_pause, _showAction);
@@ -140,6 +148,17 @@ class _AppMessageRowState extends State<AppMessageRow> {
     _action.show();
   }
 
+  void _onScroll() {
+    _moved = _overAction = false;
+    _syncAction();
+  }
+
+  void _onMove() {
+    if (_moved) return;
+    _moved = true;
+    _syncAction();
+  }
+
   void _over({bool? row, bool? action}) {
     setState(() {
       _hover = row ?? _hover;
@@ -150,6 +169,15 @@ class _AppMessageRowState extends State<AppMessageRow> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _syncAction();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (scroll == _scroll) return;
+    _scroll?.removeListener(_onScroll);
+    _scroll = scroll?..addListener(_onScroll);
   }
 
   @override
@@ -165,6 +193,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
   @override
   void dispose() {
     _soon?.cancel();
+    _scroll?.removeListener(_onScroll);
     super.dispose();
   }
 
@@ -223,7 +252,13 @@ class _AppMessageRowState extends State<AppMessageRow> {
       padding: EdgeInsets.only(top: w.first ? t.space.m - (flat ? 0 : 2 * edge) : 0),
       child: MouseRegion(
         onEnter: (_) => _over(row: true),
-        onExit: (_) => _over(row: false),
+        onHover: (_) => _onMove(),
+        onExit: (_) {
+          _moved = false;
+          _soon?.cancel();
+          _soon = null;
+          _over(row: false);
+        },
         child: AppMenuArea(
           onMenu: w.onMenu,
           child: GestureDetector(
@@ -243,7 +278,7 @@ class _AppMessageRowState extends State<AppMessageRow> {
                           key: _anchor,
                           controller: _action,
                           overlayChildBuilder: _hanging,
-                          child: w.child,
+                          child: AppHintsAbove(child: w.child),
                         ),
                       ),
                     ),

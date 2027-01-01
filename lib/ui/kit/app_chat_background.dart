@@ -40,6 +40,7 @@ class AppChatBackground extends StatelessWidget {
         ],
       );
     }
+    final markStrength = b.markStrength ?? ChatBackdrop.defaultMarkStrength(b.kind);
     return CustomPaint(
       painter: switch (b.kind) {
         ChatBackdropKind.gradient => _SpotsPainter(
@@ -47,8 +48,11 @@ class AppChatBackground extends StatelessWidget {
           (b.first ?? c.accent).withValues(alpha: b.strength),
           (b.second ?? _second(c.accent)).withValues(alpha: b.strength * 0.85),
         ),
-        ChatBackdropKind.dots => _DotsPainter(c.chatBackground, c.text.withValues(alpha: 0.1)),
-        ChatBackdropKind.waves => _StripesPainter(c.chatBackground, c.accent.withValues(alpha: 0.07)),
+        ChatBackdropKind.dots => _DotsPainter(c.chatBackground, (b.mark ?? c.text).withValues(alpha: markStrength)),
+        ChatBackdropKind.waves => _StripesPainter(
+          c.chatBackground,
+          (b.mark ?? c.accent).withValues(alpha: markStrength),
+        ),
         ChatBackdropKind.plain || ChatBackdropKind.image => _PlainPainter(c.chatBackground),
       },
       child: RepaintBoundary(child: child),

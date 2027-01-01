@@ -310,6 +310,43 @@ void main() {
     expect(button, findsNothing);
   });
 
+  testWidgets('the reaction at the corner goes at once when the chat is scrolled', (tester) async {
+    final client = FakeClient()
+      ..roomList = [_dm('!a', 'Anna')]
+      ..timelines = {
+        '!a': [for (var i = 1; i <= 40; i++) message('$i', 'Anna@example.org', 'message number $i', seq: i)],
+      };
+    await pumpWithClient(tester, client, const HomeScreen());
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    final list = tester.getRect(find.ancestor(of: find.byType(AppMessageRow), matching: find.byType(Scrollable)).first);
+    final button = find.byType(AppReactionButton);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    final at = tester.getCenter(find.text('message number 38', findRichText: true));
+    Future<void> wait() async {
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+    }
+
+    await mouse.moveTo(at);
+    await wait();
+    expect(button, findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.sendEventToBinding(PointerScrollEvent(position: at, scrollDelta: const Offset(0, -57)));
+      await tester.pump();
+      expect(button, findsNothing);
+      await wait();
+      expect(button, findsNothing, reason: 'the mouse itself has not moved');
+    }
+    await mouse.moveTo(at + const Offset(2, 0));
+    await wait();
+    expect(button, findsOneWidget);
+    expect(tester.getRect(button).bottom, lessThanOrEqualTo(list.bottom + 0.1));
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('the open reactions stand still under the mouse', (tester) async {
     final client = FakeClient()
       ..roomList = [_dm('!a', 'Anna')]

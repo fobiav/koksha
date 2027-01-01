@@ -3103,6 +3103,21 @@ class L10nUk extends L10n {
   String get backdropPickOther => 'Вибрати іншу картинку';
 
   @override
+  String get backdropColor => 'Колір тла';
+
+  @override
+  String get backdropLikeTheme => 'Як у темі';
+
+  @override
+  String get backdropDotsColor => 'Колір крапок';
+
+  @override
+  String get backdropWavesColor => 'Колір смуг';
+
+  @override
+  String get backdropMarkStrength => 'Помітність';
+
+  @override
   String get gradAccent => 'Як акцент';
 
   @override

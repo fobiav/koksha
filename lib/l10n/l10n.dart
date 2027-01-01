@@ -5600,6 +5600,36 @@ abstract class L10n {
   /// **'Choose another picture'**
   String get backdropPickOther;
 
+  /// No description provided for @backdropColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Background colour'**
+  String get backdropColor;
+
+  /// No description provided for @backdropLikeTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the theme'**
+  String get backdropLikeTheme;
+
+  /// No description provided for @backdropDotsColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour of the dots'**
+  String get backdropDotsColor;
+
+  /// No description provided for @backdropWavesColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour of the stripes'**
+  String get backdropWavesColor;
+
+  /// No description provided for @backdropMarkStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get backdropMarkStrength;
+
   /// No description provided for @gradAccent.
   ///
   /// In en, this message translates to:

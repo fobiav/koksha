@@ -3122,6 +3122,21 @@ class L10nFr extends L10n {
   String get backdropPickOther => 'Choisir une autre image';
 
   @override
+  String get backdropColor => 'Couleur du fond';
+
+  @override
+  String get backdropLikeTheme => 'Comme dans le thème';
+
+  @override
+  String get backdropDotsColor => 'Couleur des points';
+
+  @override
+  String get backdropWavesColor => 'Couleur des rayures';
+
+  @override
+  String get backdropMarkStrength => 'Visibilité';
+
+  @override
   String get gradAccent => 'Comme l\'accent';
 
   @override

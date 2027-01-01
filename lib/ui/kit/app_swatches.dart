@@ -15,6 +15,7 @@ class AppColorDot extends StatelessWidget {
     required this.onTap,
     this.size = 34,
     this.square = false,
+    this.outlined = false,
     this.icon,
   });
 
@@ -27,7 +28,14 @@ class AppColorDot extends StatelessWidget {
 
   /// A gradient in a rounded square (ready gradients).
   final bool square;
+
+  /// For colours that may be like the ground under the dot.
+  final bool outlined;
   final IconData? icon;
+
+  /// The colour may be any: the icon takes what is seen on it.
+  Color _iconColor(AppColors c) =>
+      [c.onAccent, c.textStrong].firstWhere((i) => contrastOf(i, colors.first) >= 2, orElse: () => c.background);
 
   @override
   Widget build(BuildContext context) {
@@ -55,9 +63,14 @@ class AppColorDot extends StatelessWidget {
                     colors: square ? colors : [colors.first, colors.first, colors.last, colors.last],
                     stops: square ? null : const [0, 0.5, 0.5, 1],
                   ),
-            border: selected ? Border.all(color: t.colors.textStrong, width: 3) : null,
+            border: selected
+                ? Border.all(color: t.colors.textStrong, width: 3)
+                : outlined
+                // scale: a colour like the one under it must be seen
+                ? Border.all(color: t.colors.borderStrong)
+                : null,
           ),
-          child: icon == null ? null : Icon(icon, size: 16, color: t.colors.onAccent),
+          child: icon == null ? null : Icon(icon, size: 16, color: _iconColor(t.colors)),
         ),
       ),
     );

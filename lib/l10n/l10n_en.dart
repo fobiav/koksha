@@ -3099,6 +3099,21 @@ class L10nEn extends L10n {
   String get backdropPickOther => 'Choose another picture';
 
   @override
+  String get backdropColor => 'Background colour';
+
+  @override
+  String get backdropLikeTheme => 'As in the theme';
+
+  @override
+  String get backdropDotsColor => 'Colour of the dots';
+
+  @override
+  String get backdropWavesColor => 'Colour of the stripes';
+
+  @override
+  String get backdropMarkStrength => 'Visibility';
+
+  @override
   String get gradAccent => 'Like the accent';
 
   @override

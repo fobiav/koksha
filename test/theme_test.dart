@@ -66,6 +66,15 @@ void main() {
     expect(CustomTheme.decode('{"font":"Foreign"}')!.font, isNull);
   });
 
+  test('the colour of the chat pattern is kept and a damaged one is skipped', () {
+    final theme = const CustomTheme().withBackdrop(
+      const ChatBackdrop(kind: ChatBackdropKind.dots, mark: Color(0xFFE91E63), markStrength: 0.3),
+    );
+    expect(CustomTheme.decode(theme.encode(shared: true))!.backdrop, theme.backdrop);
+    final wrong = CustomTheme.decode('{"backdrop":{"kind":"waves","mark":"zz","mark_strength":9}}')!.backdrop;
+    expect((wrong.mark, wrong.markStrength), (null, ChatBackdrop.maxStrength));
+  });
+
   test('the colour of a separate place comes from its "parent" until it is set', () {
     final base = tokensFor(AppThemeId.dark);
     final t = const CustomTheme().withColor('surface', const Color(0xFF112233)).applyTo(base);

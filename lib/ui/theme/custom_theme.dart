@@ -38,6 +38,26 @@ const accentPresets = [
   Color(0xFF1ABC9C),
 ];
 
+/// Chat background colours to choose from, for dark and for light themes.
+const backdropDarkPresets = [
+  Color(0xFF000000),
+  Color(0xFF1C1C1C),
+  Color(0xFF13241C),
+  Color(0xFF241A2E),
+  Color(0xFF2A1B1B),
+  Color(0xFF12283A),
+  Color(0xFF2B2418),
+];
+const backdropLightPresets = [
+  Color(0xFFFFFFFF),
+  Color(0xFFECECEC),
+  Color(0xFFDDEBDD),
+  Color(0xFFE8DFF0),
+  Color(0xFFF2DEDE),
+  Color(0xFFD6E6F5),
+  Color(0xFFF1E8D3),
+];
+
 /// Ready gradients of the chat background; `null` is "like the accent".
 const backdropGradients = <(Color?, Color?)>[
   (null, null),
@@ -170,6 +190,9 @@ class CustomTheme {
     compact: compact ?? this.compact,
   );
 
+  /// The replaced colour; `null` as in the built-in theme.
+  Color? color(String name) => colors[name] == null ? null : Color(colors[name]!);
+
   CustomTheme withColor(String name, Color? color) {
     final next = {...colors};
     color == null ? next.remove(name) : next[name] = color.toARGB32();
@@ -199,6 +222,8 @@ class CustomTheme {
         if (backdrop.first case final c?) 'first': _hex(c.toARGB32()),
         if (backdrop.second case final c?) 'second': _hex(c.toARGB32()),
         'strength': backdrop.strength,
+        if (backdrop.mark case final c?) 'mark': _hex(c.toARGB32()),
+        'mark_strength': ?backdrop.markStrength,
         if (!shared) 'image': ?backdrop.image,
       },
     if (compact) 'compact': true,
@@ -211,6 +236,8 @@ class CustomTheme {
     final first = parseThemeColor(j['first']);
     final second = parseThemeColor(j['second']);
     final strength = j['strength'];
+    final mark = parseThemeColor(j['mark']);
+    final markStrength = j['mark_strength'];
     final image = foreign ? null : j['image'];
     final kind = ChatBackdropKind.values.asNameMap()[j['kind']] ?? ChatBackdropKind.gradient;
     return ChatBackdrop(
@@ -220,6 +247,10 @@ class CustomTheme {
       strength: strength is num
           ? strength.toDouble().clamp(ChatBackdrop.minStrength, ChatBackdrop.maxStrength)
           : ChatBackdrop.defaultStrength,
+      mark: mark == null ? null : Color(mark),
+      markStrength: markStrength is num
+          ? markStrength.toDouble().clamp(ChatBackdrop.minMarkStrength, ChatBackdrop.maxStrength)
+          : null,
       image: image is String ? image : null,
     );
   }

@@ -3099,6 +3099,21 @@ class L10nTr extends L10n {
   String get backdropPickOther => 'Başka resim seç';
 
   @override
+  String get backdropColor => 'Arka plan rengi';
+
+  @override
+  String get backdropLikeTheme => 'Temadaki gibi';
+
+  @override
+  String get backdropDotsColor => 'Nokta rengi';
+
+  @override
+  String get backdropWavesColor => 'Çizgi rengi';
+
+  @override
+  String get backdropMarkStrength => 'Görünürlük';
+
+  @override
   String get gradAccent => 'Vurgu gibi';
 
   @override

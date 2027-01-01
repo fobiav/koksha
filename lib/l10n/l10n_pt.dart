@@ -3106,6 +3106,21 @@ class L10nPt extends L10n {
   String get backdropPickOther => 'Escolher outra imagem';
 
   @override
+  String get backdropColor => 'Cor de fundo';
+
+  @override
+  String get backdropLikeTheme => 'Como no tema';
+
+  @override
+  String get backdropDotsColor => 'Cor dos pontos';
+
+  @override
+  String get backdropWavesColor => 'Cor das listras';
+
+  @override
+  String get backdropMarkStrength => 'Visibilidade';
+
+  @override
   String get gradAccent => 'Como o destaque';
 
   @override

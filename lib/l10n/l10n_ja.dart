@@ -3036,6 +3036,21 @@ class L10nJa extends L10n {
   String get backdropPickOther => '別の画像を選ぶ';
 
   @override
+  String get backdropColor => '背景の色';
+
+  @override
+  String get backdropLikeTheme => 'テーマと同じ';
+
+  @override
+  String get backdropDotsColor => 'ドットの色';
+
+  @override
+  String get backdropWavesColor => 'ストライプの色';
+
+  @override
+  String get backdropMarkStrength => '見えやすさ';
+
+  @override
   String get gradAccent => 'アクセントに合わせる';
 
   @override
