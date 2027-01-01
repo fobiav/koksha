@@ -445,7 +445,7 @@ class MessageTile extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: t.space.xs),
               child: P2pFileView(file: f, item: item, roomId: roomId),
             ),
-          for (final id in item.youtube) YoutubeCard(videoId: id),
+          for (final id in item.youtube) YoutubeCard(item: (roomId: roomId, eventId: item.id, videoId: id)),
           if (item.spaceInvite case final i?) SpaceInviteView(invite: i, item: item),
           if (bigEmoji)
             AppBigEmoji(messagePlain(item).trim())

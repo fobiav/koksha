@@ -6802,4 +6802,13 @@ class L10nPt extends L10n {
 
   @override
   String get callOpen => 'Abrir a chamada';
+
+  @override
+  String get clipToCorner => 'Para o canto';
+
+  @override
+  String get clipBack => 'Voltar ao chat';
+
+  @override
+  String get clipInCorner => 'Reproduzindo no canto';
 }

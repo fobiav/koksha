@@ -3,6 +3,7 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../error.dart';
 import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -10,21 +11,28 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Whether the system can show pages inside the app.
 Future<bool> webSupported() => RustLib.instance.api.crateApiWebWebSupported();
 
+/// What a clip is called; `None`: there is no such clip.
+Future<ClipInfo?> clipInfo({required String id}) =>
+    RustLib.instance.api.crateApiWebClipInfo(id: id);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebPage>>
 abstract class WebPage implements RustOpaqueInterface {
-  /// Did not open.
-  bool failed();
+  /// Into the app window that is focused now.
+  void come();
 
-  /// `referer` is the address on whose behalf the page is opened.
-  static WebPage? open({
-    required String url,
-    required String referer,
-    required String dataDir,
-  }) => RustLib.instance.api.crateApiWebWebPageOpen(
-    url: url,
-    referer: referer,
-    dataDir: dataDir,
-  );
+  /// Get ready to play a clip.
+  void cue({required String id});
+
+  Stream<ClipEvent> events();
+
+  /// `referer` is the address on whose behalf clips are shown.
+  static WebPage? open({required String referer, required String dataDir}) =>
+      RustLib.instance.api.crateApiWebWebPageOpen(
+        referer: referer,
+        dataDir: dataDir,
+      );
+
+  void pause();
 
   /// Where to show: pixels from the corner of the window content; `clip_*` is the visible
   /// vertical part.
@@ -37,4 +45,55 @@ abstract class WebPage implements RustOpaqueInterface {
     required int clipBottom,
     required bool visible,
   });
+
+  void play({required String id});
+
+  void resume();
+
+  void seek({required double seconds});
+
+  void stop();
+
+  /// 0…100.
+  void volume({required double volume});
+}
+
+class ClipEvent {
+  final ClipEventKind kind;
+  final int atMs;
+  final int ofMs;
+
+  const ClipEvent({required this.kind, required this.atMs, required this.ofMs});
+
+  @override
+  int get hashCode => kind.hashCode ^ atMs.hashCode ^ ofMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipEvent &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          atMs == other.atMs &&
+          ofMs == other.ofMs;
+}
+
+enum ClipEventKind { playing, paused, waiting, ended, refused, escape, gone }
+
+class ClipInfo {
+  final String title;
+  final String author;
+
+  const ClipInfo({required this.title, required this.author});
+
+  @override
+  int get hashCode => title.hashCode ^ author.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipInfo &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          author == other.author;
 }

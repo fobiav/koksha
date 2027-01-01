@@ -12104,6 +12104,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Open the call'**
   String get callOpen;
+
+  /// No description provided for @clipToCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'To the corner'**
+  String get clipToCorner;
+
+  /// No description provided for @clipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the chat'**
+  String get clipBack;
+
+  /// No description provided for @clipInCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays in the corner'**
+  String get clipInCorner;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

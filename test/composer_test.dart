@@ -4,22 +4,26 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/calls/fullscreen.dart';
 import 'package:koksha/core/clipboard.dart';
 import 'package:koksha/core/media/video.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/web/web_page.dart';
 import 'package:koksha/features/chats/state/chats_state.dart';
+import 'package:koksha/features/chats/state/clips.dart';
 import 'package:koksha/features/chats/state/stickers_state.dart';
 import 'package:koksha/features/chats/ui/composer.dart';
 import 'package:koksha/features/chats/ui/sticker_maker.dart';
 import 'package:koksha/features/chats/ui/texts.dart';
-import 'package:koksha/features/chats/ui/youtube_card.dart';
+import 'package:koksha/features/security/state/security_state.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
+import 'support/fake_clips.dart';
 import 'support/fake_video.dart';
 
 const _dm = '!d@example.org';
@@ -62,30 +66,6 @@ class _Clipboard implements SystemClipboard {
     copied = bytes;
     return true;
   }
-}
-
-class _Web implements WebBackend, WebSurface {
-  final opened = <String>[];
-  Rect? rect;
-  bool visible = false;
-  bool closed = false;
-
-  @override
-  Future<WebSurface?> open(String url, {required String referer}) async {
-    opened.add('$url $referer');
-    return this;
-  }
-
-  @override
-  void place(Rect r, ({double top, double bottom}) clip, {required bool visible}) {
-    if (visible) rect = r;
-    this.visible = visible;
-  }
-
-  @override
-  bool get failed => false;
-  @override
-  void close() => closed = true;
 }
 
 Finder get _field => find.byType(EditableText).last;
@@ -289,46 +269,133 @@ void main() {
     expect(find.text('Reactions'), findsNothing);
   });
 
-  testWidgets('YouTube plays in place and closes', (tester) async {
-    final web = _Web();
-    final client = _client()
-      ..timelines = {
-        _dm: [
-          message(r'$1', _peer, 'https://youtu.be/dQw4w9WgXcQ', youtube: const ['dQw4w9WgXcQ']),
-        ],
-      };
-    await _open(tester, client, 'Anna', more: [webBackendProvider.overrideWithValue(web)]);
-    await tester.tap(find.byType(YoutubeCard));
-    await tester.pumpAndSettle();
-    expect(web.opened.single, contains('/embed/dQw4w9WgXcQ?autoplay=1'));
-    expect(web.opened.single, endsWith('https://example.org'));
-    expect(web.visible, isTrue);
-    expect(web.rect!.size, const Size(480, 270));
+  FakeClient clipClient() => _client()
+    ..timelines = {
+      _dm: [
+        message(r'$1', _peer, 'https://youtu.be/dQw4w9WgXcQ', youtube: const ['dQw4w9WgXcQ']),
+        for (var i = 2; i < 40; i++) message('\$$i', _peer, 'line $i', seq: i),
+        message(r'$40', _peer, 'https://youtu.be/dQw4w9WgXcQ', seq: 40, youtube: const ['dQw4w9WgXcQ']),
+      ],
+    };
 
-    // A menu was opened on top: the page would cover it.
+  testWidgets('YouTube plays in place of its preview and closes', (tester) async {
+    final web = FakeClips(), player = web.player;
+    await _open(tester, clipClient(), 'Anna', more: [clipBackendProvider.overrideWithValue(web)]);
+    final card = find.byType(AppClipCard);
+    final place = tester.getRect(find.descendant(of: card, matching: find.byType(AspectRatio)));
+    expect(find.text('Mountains'), findsOneWidget);
+    expect(find.text('YouTube · Quiet paths'), findsOneWidget);
+
+    // The mouse is over it: the player gets ready.
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: place.center);
+    await tester.pump();
+    await tester.pump();
+    expect(web.opened, ['https://example.org']);
+    expect(player.log, ['cue dQw4w9WgXcQ']);
+    await mouse.removePointer();
+
+    await tester.tapAt(place.center);
+    await tester.pump();
+    await tester.pump();
+    expect(player.log, containsAllInOrder(['come', 'volume 100', 'play dQw4w9WgXcQ']));
+    expect(web.opened, hasLength(1));
+    expect(find.byType(AppSpinner), findsOneWidget);
+    await tester.pump();
+    expect((player.visible, player.seen), (true, 0), reason: 'the preview is seen until it plays');
+    player.say(ClipEventKind.playing, at: 1000);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSpinner), findsNothing);
+    expect(player.rect!.size, place.size);
+    expect(player.seen, closeTo(place.height, 1));
+    expect(find.text('0:01 / 1:00'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pause'));
+    expect(player.log.last, 'pause');
+    player.say(ClipEventKind.paused, at: 2000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Play').last);
+    expect(player.log.last, 'resume');
+
+    // A menu was opened on top: the player would cover it.
     await tester.tap(find.text('Friends'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
-    expect(web.visible, isFalse);
+    expect(player.visible, isFalse);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
-    expect(web.visible, isTrue);
+    expect(player.visible, isTrue);
 
-    // A panel over the chat that is not a new screen: the page hides under it too.
+    // A panel over the chat that is not a new screen: it hides under it too.
     final panel = OverlayEntry(
       builder: (_) => const Positioned.fill(child: ColoredBox(color: Color(0xFF000000))),
     );
-    Overlay.of(tester.element(find.byType(YoutubeCard))).insert(panel);
+    Overlay.of(tester.element(card)).insert(panel);
     await tester.pump();
     await tester.pump();
-    expect(web.visible, isFalse);
+    expect(player.visible, isFalse);
     panel.remove();
     await tester.pump();
     await tester.pump();
-    expect(web.visible, isTrue);
+    expect(player.visible, isTrue);
 
     await tester.tap(find.byTooltip('Close').last);
     await tester.pumpAndSettle();
-    expect(web.closed, isTrue);
+    expect(player.log.last, 'stop');
+    expect((player.visible, player.closed), (false, false), reason: 'kept ready for a while');
+    await tester.pump(const Duration(minutes: 2));
+    expect(player.closed, isTrue);
+  });
+
+  testWidgets('YouTube goes on in the corner while its message is not seen', (tester) async {
+    final web = FakeClips(), player = web.player;
+    final c = await pumpWithClient(
+      tester,
+      clipClient(),
+      const AppShell(),
+      session: fakeSession,
+      overrides: [clipBackendProvider.overrideWithValue(web), accountBackupProvider.overrideWithValue(null)],
+    );
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AspectRatio).last);
+    await tester.pump();
+    await tester.pump();
+    player.say(ClipEventKind.playing);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppClipCorner), findsNothing);
+
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    final corner = find.byType(AppClipCorner);
+    expect(tester.getSize(corner).width, 320);
+    expect(player.visible, isTrue);
+    expect(player.rect!.size, const Size(320, 180));
+    expect(player.log, isNot(contains('stop')));
+
+    await tester.tap(find.byTooltip('Back to the chat'));
+    await tester.pumpAndSettle();
+    expect(corner, findsNothing);
+    expect(player.visible, isTrue);
+
+    // Put there by hand.
+    await tester.tap(find.byTooltip('To the corner'));
+    await tester.pumpAndSettle();
+    expect(corner, findsOneWidget);
+    expect(find.text('Plays in the corner'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back to the chat').first);
+    await tester.pumpAndSettle();
+    expect(corner, findsNothing);
+
+    await tester.tap(find.byTooltip('Full screen'));
+    await tester.pumpAndSettle();
+    expect(player.rect!.topLeft, Offset.zero);
+    player.say(ClipEventKind.escape);
+    await tester.pumpAndSettle();
+    expect(c.read(fullscreenStreamProvider), isNull);
+    player.say(ClipEventKind.ended);
+    await tester.pumpAndSettle();
+    expect(c.read(clipProvider), isNull);
+    await tester.pump(const Duration(minutes: 2));
   });
 
   testWidgets('volume of a narrow video: a slider above the sound button', (tester) async {

@@ -1997,5 +1997,8 @@
   "reportMenu": "Повідомити про помилку",
   "compactMode": "Компактний режим",
   "compactExit": "Розгорнути програму",
-  "callOpen": "Відкрити дзвінок"
+  "callOpen": "Відкрити дзвінок",
+  "clipToCorner": "У куток",
+  "clipBack": "Повернути в чат",
+  "clipInCorner": "Грає в кутку"
 }

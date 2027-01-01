@@ -6836,4 +6836,13 @@ class L10nFr extends L10n {
 
   @override
   String get callOpen => 'Ouvrir l’appel';
+
+  @override
+  String get clipToCorner => 'Dans le coin';
+
+  @override
+  String get clipBack => 'Revenir à la discussion';
+
+  @override
+  String get clipInCorner => 'Lecture dans le coin';
 }

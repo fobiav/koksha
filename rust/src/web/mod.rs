@@ -1,5 +1,12 @@
-//! A web page inside the app window (YouTube clips): a WebView2 window that lies over a place in
-//! the interface and moves with it. Windows only; on other systems the link opens in the browser.
+//! The YouTube player inside the app window: a WebView2 window that lies over a place in the
+//! interface and moves with it. The buttons are those of the app; the page has only the picture and
+//! obeys through the player API of YouTube. Windows only; on other systems the link opens in the
+//! browser.
+
+use serde::Deserialize;
+
+use crate::error::CoreResult;
+use crate::net::Http;
 
 /// A place in the app window, screen pixels from the top left corner of its content. `clip` is the
 /// visible part (the rest is scrolled away).
@@ -33,22 +40,132 @@ pub fn wrapper_url(referer: &str) -> Option<String> {
     Some(format!("{scheme}://{host}{WRAPPER}"))
 }
 
-/// The page: the clip `url` in a frame over the whole page.
-pub fn wrapper_html(url: &str) -> String {
-    let src = url
-        .replace('&', "&amp;")
-        .replace('"', "&quot;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\">\
-         <meta name=\"referrer\" content=\"strict-origin-when-cross-origin\">\
-         <style>html,body{{margin:0;height:100%;background:#000;overflow:hidden}}\
-         iframe{{border:0;width:100%;height:100%;display:block}}</style></head><body>\
-         <iframe src=\"{src}\" referrerpolicy=\"strict-origin-when-cross-origin\" \
-         allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" allowfullscreen>\
-         </iframe></body></html>"
-    )
+/// The page: the player over the whole of it. What it is told to do before it is ready it does when
+/// it is.
+pub const PLAYER: &str = include_str!("player.html");
+
+/// What happened in the player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipEventKind {
+    Playing,
+    Paused,
+    /// Loads, or stands at the start.
+    Waiting,
+    Ended,
+    /// The clip cannot be shown here: its owner does not allow it, or there is no connection.
+    Refused,
+    /// Esc was pressed in the page.
+    Escape,
+    /// There is no page any more.
+    Gone,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipEvent {
+    pub kind: ClipEventKind,
+    pub at_ms: u32,
+    /// 0: not known yet.
+    pub of_ms: u32,
+}
+
+impl ClipEvent {
+    pub fn only(kind: ClipEventKind) -> ClipEvent {
+        ClipEvent {
+            kind,
+            at_ms: 0,
+            of_ms: 0,
+        }
+    }
+
+    /// From a message of the page.
+    pub fn read(message: &str) -> Option<ClipEvent> {
+        #[derive(Deserialize)]
+        struct Said {
+            /// The state by the player API; `None`: an error.
+            state: Option<i8>,
+            #[serde(default)]
+            at: f64,
+            #[serde(default)]
+            of: f64,
+        }
+        let said: Said = serde_json::from_str(message).ok()?;
+        let kind = match said.state {
+            None => return Some(ClipEvent::only(ClipEventKind::Refused)),
+            Some(0) => ClipEventKind::Ended,
+            Some(1) => ClipEventKind::Playing,
+            Some(2) => ClipEventKind::Paused,
+            Some(_) => ClipEventKind::Waiting,
+        };
+        // A conversion to a whole number keeps within its limits.
+        Some(ClipEvent {
+            kind,
+            at_ms: (said.at * 1000.0) as u32,
+            of_ms: (said.of * 1000.0) as u32,
+        })
+    }
+}
+
+/// What the player is asked to do.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ClipAsk {
+    /// Get ready to play this one.
+    Cue(String),
+    Play(String),
+    Resume,
+    Pause,
+    Seek(f64),
+    /// 0…100.
+    Volume(f64),
+    Stop,
+}
+
+impl ClipAsk {
+    /// The script for the page; `None`: not an id of a clip.
+    pub fn script(&self) -> Option<String> {
+        let whole = |v: f64, max: f64| {
+            if v.is_finite() {
+                v.clamp(0.0, max)
+            } else {
+                0.0
+            }
+        };
+        Some(match self {
+            ClipAsk::Cue(id) => format!("ask('cue','{}')", checked(id)?),
+            ClipAsk::Play(id) => format!("ask('play','{}')", checked(id)?),
+            ClipAsk::Resume => "ask('resume')".into(),
+            ClipAsk::Pause => "ask('pause')".into(),
+            ClipAsk::Seek(s) => format!("ask('seek',{})", whole(*s, 1e6)),
+            ClipAsk::Volume(v) => format!("ask('volume',{})", whole(*v, 100.0)),
+            ClipAsk::Stop => "ask('stop')".into(),
+        })
+    }
+}
+
+/// An id goes into a script and into an address.
+fn checked(id: &str) -> Option<&str> {
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
+    (!id.is_empty() && id.len() <= 32 && id.chars().all(plain)).then_some(id)
+}
+
+/// What a clip is called and whose it is.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct ClipInfo {
+    pub title: String,
+    #[serde(rename = "author_name")]
+    pub author: String,
+}
+
+pub async fn clip_info(id: &str) -> CoreResult<Option<ClipInfo>> {
+    let Some(id) = checked(id) else {
+        return Ok(None);
+    };
+    let url = format!(
+        "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D{id}"
+    );
+    let Ok(url) = url.parse() else {
+        return Ok(None);
+    };
+    Http::shared().get_json(url, None).await.map(Some)
 }
 
 /// Only web addresses leave the page for the browser.
@@ -62,7 +179,7 @@ mod imp;
 
 #[cfg(not(windows))]
 mod imp {
-    use super::Place;
+    use super::{ClipAsk, ClipEvent, Place};
 
     pub fn supported() -> bool {
         false
@@ -71,15 +188,17 @@ mod imp {
     pub struct Page;
 
     impl Page {
-        pub fn open(_url: String, _referer: String, _data_dir: String) -> Option<Page> {
+        pub fn open(_referer: &str, _data_dir: String) -> Option<Page> {
             None
         }
 
+        pub fn listen(&self, _told: impl Fn(ClipEvent) + Send + 'static) {}
+
+        pub fn come(&self) {}
+
         pub fn place(&self, _place: Place) {}
 
-        pub fn failed(&self) -> bool {
-            true
-        }
+        pub fn ask(&self, _ask: &ClipAsk) {}
     }
 }
 
@@ -105,12 +224,37 @@ mod tests {
     }
 
     #[test]
-    fn the_clip_address_cannot_leave_its_attribute() {
-        let html = wrapper_html("https://www.youtube.com/embed/x?a=1&b=\"><script>");
-        assert!(html.contains(
-            "src=\"https://www.youtube.com/embed/x?a=1&amp;b=&quot;&gt;&lt;script&gt;\""
-        ));
-        assert!(!html.contains("<script>"));
+    fn the_page_is_asked_only_about_clips() {
+        let ask = |id: &str| ClipAsk::Play(id.into()).script();
+        assert_eq!(
+            ask("dQw4w9WgX-_").as_deref(),
+            Some("ask('play','dQw4w9WgX-_')")
+        );
+        assert_eq!(ask("x');alert('"), None);
+        assert_eq!(ask(""), None);
+        assert_eq!(
+            ClipAsk::Volume(250.0).script().as_deref(),
+            Some("ask('volume',100)")
+        );
+        assert_eq!(
+            ClipAsk::Seek(f64::NAN).script().as_deref(),
+            Some("ask('seek',0)")
+        );
+    }
+
+    #[test]
+    fn what_the_page_says() {
+        let said = ClipEvent::read(r#"{"state":1,"at":2.5,"of":60}"#);
+        let wanted = ClipEvent {
+            kind: ClipEventKind::Playing,
+            at_ms: 2500,
+            of_ms: 60000,
+        };
+        assert_eq!(said, Some(wanted));
+        let kind = |m| ClipEvent::read(m).map(|e| e.kind);
+        assert_eq!(kind(r#"{"state":-1}"#), Some(ClipEventKind::Waiting));
+        assert_eq!(kind(r#"{"error":150}"#), Some(ClipEventKind::Refused));
+        assert_eq!(kind("nothing"), None);
     }
 
     #[test]

@@ -6812,4 +6812,13 @@ class L10nEs extends L10n {
 
   @override
   String get callOpen => 'Abrir la llamada';
+
+  @override
+  String get clipToCorner => 'A la esquina';
+
+  @override
+  String get clipBack => 'Volver al chat';
+
+  @override
+  String get clipInCorner => 'Se reproduce en la esquina';
 }

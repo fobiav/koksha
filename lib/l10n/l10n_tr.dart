@@ -6770,4 +6770,13 @@ class L10nTr extends L10n {
 
   @override
   String get callOpen => 'Aramayı aç';
+
+  @override
+  String get clipToCorner => 'Köşeye al';
+
+  @override
+  String get clipBack => 'Sohbete geri dön';
+
+  @override
+  String get clipInCorner => 'Köşede oynuyor';
 }

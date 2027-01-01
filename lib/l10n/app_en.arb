@@ -3847,5 +3847,8 @@
   "reportMenu": "Report a problem",
   "compactMode": "Compact mode",
   "compactExit": "Expand the app",
-  "callOpen": "Open the call"
+  "callOpen": "Open the call",
+  "clipToCorner": "To the corner",
+  "clipBack": "Back to the chat",
+  "clipInCorner": "Plays in the corner"
 }
