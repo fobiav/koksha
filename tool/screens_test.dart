@@ -365,7 +365,7 @@ final _frame = _Frame();
 FakeExtensions _extensions() =>
     FakeExtensions([
         fakeExtension(name: 'Weather', origin: ExtensionOrigin.official, hosts: const ['api.open-meteo.com']),
-        fakeExtension(name: microphoneExtension, origin: ExtensionOrigin.official),
+        fakeExtension(name: microphoneExtension, origin: ExtensionOrigin.official, paused: true),
         fakeExtension(
           name: 'Clown',
           permissions: const [ExtensionPermission.chatRead, ExtensionPermission.chatReact],
@@ -680,29 +680,10 @@ void main() {
         await tester.scrollUntilVisible(find.text(_t('Silence between words')), 200, scrollable: _page(noise));
         await tester.pumpAndSettle();
         await shoot(tester, 'settingsvoice');
-        await tester.ensureVisible(find.text(_t('Legacy', key: 'voiceLegacy'), skipOffstage: false));
+        container.read(extensionsProvider.notifier).pause(microphoneExtension, on: false);
         await tester.pumpAndSettle();
-        await tap(find.text(_t('Legacy', key: 'voiceLegacy')));
-        await shoot(tester, 'settingslegacy');
-        final open = find.text(_t('Open', key: 'voiceFormerOpen'), skipOffstage: false);
-        await tester.ensureVisible(open);
-        await tester.pumpAndSettle();
-        await tap(open);
-        await shoot(tester, 'settingsbasic');
-        final presets = find.text(_t('Presets and calibration'), skipOffstage: false);
-        await tester.ensureVisible(presets);
-        await tester.pumpAndSettle();
-        await shoot(tester, 'settingsadvanced');
-        await tap(presets);
-        await tester.ensureVisible(find.text(_t('Preset').toUpperCase(), skipOffstage: false));
-        await tester.pump(const Duration(milliseconds: 100));
-        await shoot(tester, 'presets');
-        final process = find.text(_t('Process the voice'), skipOffstage: false);
-        await tester.ensureVisible(process);
-        await tester.pumpAndSettle();
-        await tap(process);
-        await shoot(tester, 'rack');
-        for (final module in const ['Gate', 'Equalizer', 'Compressor']) {
+        await shoot(tester, 'settingsrack');
+        for (final module in const ['Cleaning and volume', 'Gate', 'Equalizer', 'Compressor']) {
           final title = find.descendant(
             of: find.byType(AppRackModule, skipOffstage: false),
             matching: find.text(_t(module), skipOffstage: false),

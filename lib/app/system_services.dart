@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/calls/calls.dart';
 import '../core/calls/microphone.dart';
 import '../core/calls/screen_overlay.dart';
+import '../core/calls/voice_rack.dart';
 import '../core/desktop/desktop.dart';
 import '../core/extensions/extensions.dart';
 import '../core/messaging/messaging.dart' show dataDirProvider;
@@ -83,6 +84,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(secretProtectionProvider);
     ref.watch(screenDrawingsProvider);
     ref.watch(micEffectsProvider);
+    ref.watch(rackStartProvider);
     ref.watch(micMemoryProvider);
     ref.watch(voiceMemoryProvider);
     ref.watch(incomingRingProvider);

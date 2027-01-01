@@ -127,12 +127,14 @@ abstract final class AppIcons {
   static const IconData ellipse = LucideIcons.circle;
   static const IconData eraser = LucideIcons.eraser;
   static const IconData undo = LucideIcons.undo2;
+  static const IconData grip = LucideIcons.gripVertical;
   static const IconData sliders = LucideIcons.slidersHorizontal;
   static const IconData record = LucideIcons.circleDot;
   static const IconData recordStop = LucideIcons.circleStop;
   static const IconData remoteControl = LucideIcons.mousePointer2;
   static const IconData direct = LucideIcons.arrowLeftRight;
   static const IconData seed = LucideIcons.upload;
+  static const IconData upload = LucideIcons.upload;
   static const IconData seedStop = LucideIcons.circleMinus;
   static const IconData miniWindow = LucideIcons.pictureInPicture2;
   static const IconData newWindow = LucideIcons.externalLink;

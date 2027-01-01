@@ -7,7 +7,56 @@ import 'app_icon.dart';
 import 'app_level_meter.dart';
 import 'app_press_area.dart';
 import 'app_rows.dart';
+import 'app_tooltip.dart';
 import 'middle.dart';
+
+/// Modules one after another that can be moved by their [AppRackGrip].
+class AppRackOrder extends StatelessWidget {
+  const AppRackOrder({super.key, required this.children, required this.onMove});
+
+  /// Each with a key.
+  final List<Widget> children;
+
+  /// The child [from] takes the place [to].
+  final void Function(int from, int to) onMove;
+
+  @override
+  Widget build(BuildContext context) => ReorderableListView(
+    shrinkWrap: true,
+    primary: false,
+    physics: const NeverScrollableScrollPhysics(),
+    buildDefaultDragHandles: false,
+    proxyDecorator: (child, _, _) => Material(type: MaterialType.transparency, child: child),
+    onReorderItem: onMove,
+    children: children,
+  );
+}
+
+/// What a module is dragged by; [index] is its place in [AppRackOrder].
+class AppRackGrip extends StatelessWidget {
+  const AppRackGrip(this.index, {super.key, required this.tooltip});
+
+  final int index;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return AppTooltip(
+      message: tooltip,
+      child: ReorderableDragStartListener(
+        index: index,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.grab,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: t.space.s),
+            child: Icon(AppIcons.grip, size: t.sizes.iconS, color: t.colors.textFaint),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// One module of a sound rack: a switch, a name, how strongly it works right now and its knobs, folded
 /// until needed.
@@ -17,13 +66,14 @@ class AppRackModule extends StatelessWidget {
     required this.title,
     required this.note,
     required this.on,
+    this.grip,
     required this.switchTooltip,
     required this.offLabel,
     required this.onSwitch,
     required this.open,
     required this.onToggle,
     this.meter,
-    required this.child,
+    this.child,
   });
 
   final String title;
@@ -33,13 +83,20 @@ class AppRackModule extends StatelessWidget {
 
   /// "Off": said in words, so that nobody has to compare colours.
   final String offLabel;
-  final VoidCallback onSwitch;
+
+  /// `null`: always on, so there is no switch.
+  final VoidCallback? onSwitch;
+
+  /// In front of a module that can be moved.
+  final AppRackGrip? grip;
   final bool open;
   final VoidCallback onToggle;
 
   /// On the right of the name, see [AppReductionMeter].
   final Widget? meter;
-  final Widget child;
+
+  /// Nothing to set when `null`.
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -66,8 +123,16 @@ class AppRackModule extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
                     child: Row(
                       children: [
-                        _Power(on: on, tooltip: switchTooltip, onTap: onSwitch),
-                        const SizedBox(width: 8),
+                        SizedBox(width: t.sizes.iconS, child: grip),
+                        SizedBox(width: t.space.xs),
+                        SizedBox.square(
+                          dimension: _Power._size,
+                          child: switch (onSwitch) {
+                            final run? => _Power(on: on, tooltip: switchTooltip, onTap: run),
+                            null => Icon(AppIcons.sliders, size: t.sizes.iconS, color: c.textMuted),
+                          },
+                        ),
+                        SizedBox(width: t.space.s),
                         Expanded(
                           child: AppLine(
                             title,
@@ -97,8 +162,7 @@ class AppRackModule extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           AppLine(note, style: t.text.caption),
-                          const SizedBox(height: 12),
-                          child,
+                          if (child case final child?) ...[const SizedBox(height: 12), child],
                         ],
                       ),
                     ),

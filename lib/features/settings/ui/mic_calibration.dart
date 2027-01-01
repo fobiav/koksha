@@ -61,9 +61,7 @@ class MicVoicesView extends ConsumerWidget {
     final voice = ref.watch(micVoicesProvider)[watchSetting(ref, microphoneSetting)];
     if (voice == null) return const SizedBox.shrink();
     final l = L10n.of(context);
-    // The automatic gain works after the manual one.
-    watchSetting(ref, micGainSetting);
-    final auto = watchSetting(ref, autoGainSetting);
+    final auto = watchSetting(ref, micGainWaySetting) == MicWay.former;
     final mic = ref.read(microphoneProvider);
     String db(double v, {bool sign = false}) => l.decibels('${sign && v > 0 ? '+' : ''}${v.round()}');
     return Column(

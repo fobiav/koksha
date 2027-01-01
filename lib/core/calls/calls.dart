@@ -518,17 +518,13 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   MicProcessing _micProcessing() {
     final s = ref.read(settingsProvider.notifier);
+    final own = ref.read(microphoneProvider).supported;
     return MicProcessing(
-      // The new processing and the sample need the untouched sound: the usual suppression before
-      // them would spoil the voice.
-      noiseSuppression:
-          s.valueOf(noiseSuppressionSetting) && !ref.read(newVoiceOnProvider) && ref.read(activeNoiseProvider) == null,
+      // Where the app processes the voice itself, it needs the untouched sound.
+      noiseSuppression: s.valueOf(noiseSuppressionSetting) && !own,
       echoCancellation: s.valueOf(echoCancellationSetting),
-      // On Windows the app has its own automatic gain with memory per
-      // microphone; a second one would interfere.
-      autoGain: s.valueOf(autoGainSetting) && !ref.read(microphoneProvider).supported,
-      // The same with the low cut: the one of WebRTC does not know the chosen frequency.
-      highPass: s.valueOf(highPassSetting) && !ref.read(microphoneProvider).supported,
+      autoGain: s.valueOf(autoGainSetting) && !own,
+      highPass: s.valueOf(highPassSetting) && !own,
     );
   }
 

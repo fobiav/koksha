@@ -842,18 +842,11 @@ class L10nTr extends L10n {
       'Arka plan gürültüsünü giderir: fan, klavye, sokak';
 
   @override
-  String get settingMicClicks => 'Fare ve klavye tıklamalarını kaldır';
-
-  @override
-  String get settingMicClicksDescription =>
-      'Sesi tanır ve geri kalan her şeyi kısar. Kelimeler arasında hiçbir şey duyulmaz, konuşurken tıklamalar azalır. Ses biraz daha az doğal gelebilir.';
-
-  @override
   String get settingMicDenoise => 'Kaydedilen gürültüyü kaldır';
 
   @override
   String get settingMicDenoiseDescription =>
-      'Odanızın sürekli gürültüsünü (fan, uğultu) bir kez kaydedin, sesinizden çıkarılsın. Normal gürültü engellemenin yerine çalışır.';
+      'Odanın sürekli gürültüsünü (fan, uğultu) bir kez kaydedin, sesten çıkarılır. Sinir ağı kullanmaz ve bilgisayarı neredeyse hiç yormaz.';
 
   @override
   String get micNoiseRecord => 'Gürültüyü kaydet';
@@ -3216,10 +3209,6 @@ class L10nTr extends L10n {
   String get micListenStop => 'Durdur';
 
   @override
-  String get micListenNote =>
-      'Kulaklıkla daha iyi olur. “Kendimi duy” aramadakiler için mikrofonunu kapatır, “İzleme” açık bırakır. Gürültü engelleme burada duyduğuna uygulanmaz.';
-
-  @override
   String get screenModeTitle => 'Ne paylaşılsın';
 
   @override
@@ -5138,10 +5127,6 @@ class L10nTr extends L10n {
   String get pickTimeWrong => 'Örneğin 18:30';
 
   @override
-  String get settingAutoGainMemory =>
-      'Sesi aynı düzeyde tutar ve her mikrofon için uygun kazancı hatırlar';
-
-  @override
   String get settingHighPassSlope => 'Kesme dikliği';
 
   @override
@@ -5474,16 +5459,6 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get rackTitle => 'Hazır ayarlar ve kalibrasyon';
-
-  @override
-  String get rackOn => 'Sesi işle';
-
-  @override
-  String get rackOnNote =>
-      'Ses programlarındaki gibi art arda modüller: ekolayzer, kapı, kompresör, sınırlayıcı. Kapalıyken sesin olduğu gibi kalır.';
-
-  @override
   String get rackModuleOn => 'Aç';
 
   @override
@@ -5494,9 +5469,6 @@ class L10nTr extends L10n {
 
   @override
   String get rackPresetChanged => 'Elle değiştirildi';
-
-  @override
-  String get rackPresetNone => 'İşleme yok';
 
   @override
   String get rackPresetClean => 'Boş başlangıç';
@@ -6025,21 +5997,7 @@ class L10nTr extends L10n {
   String get fileGone => 'Dosya artık orada değil';
 
   @override
-  String get voiceVersion => 'İşleme sürümü';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote =>
-      'Yeni işleme: gürültüyü çok daha iyi giderir ve ses düzeyini kendisi dengeler.';
-
-  @override
-  String get voiceLegacyNote =>
-      'Ses, Koksha 0.1.30 sürümündeki gibi, önceki ayarlarla işlenir.';
 
   @override
   String get voiceLevel => 'Ses işleme';
@@ -6131,31 +6089,7 @@ class L10nTr extends L10n {
       'Kulaklıkla daha iyi olur. “Kendimi duy” aramadakiler için mikrofonunu kapatır, “İzleme” açık bırakır. Kendini işlenmiş olarak, bu yüzden biraz gecikmeli duyarsın.';
 
   @override
-  String get voiceMoved =>
-      '“Gelişmiş mikrofon ayarları” uzantısına taşındılar. O kapalıyken önceden ayarlananlar çalışmayı sürdürür.';
-
-  @override
-  String get voiceMovedOn =>
-      'Gürültü engelleme, otomatik kazanç, ekolayzer, gate ve diğerleri:';
-
-  @override
-  String get voiceFormer => 'Önceki ayarlar';
-
-  @override
   String get voiceFormerOpen => 'Aç';
-
-  @override
-  String get voiceForBoth => 'New ve Legacy için';
-
-  @override
-  String get voiceForLegacy => 'Yalnızca Legacy için';
-
-  @override
-  String get voiceLegacyIdle =>
-      'Şu anda New işlemesi açık, bu ayarlar hiçbir şeyi değiştirmez.';
-
-  @override
-  String get voiceLegacyOn => 'Legacy’yi aç';
 
   @override
   String get voiceExtOff => 'Uzantıyı aç, ayarları burada görünür.';
@@ -6458,4 +6392,70 @@ class L10nTr extends L10n {
 
   @override
   String get extShowSwitchHint => 'Uzantıyı duraklatır ve yeniden başlatır.';
+
+  @override
+  String get rackOrder => 'İşlem sırası';
+
+  @override
+  String get rackOrderReset => 'Sırayı geri al';
+
+  @override
+  String get rackOrderNote =>
+      'Solunda noktalar olan modüller sürüklenebilir. Aşırı yük onarımı her zaman ilk, sınırlayıcı her zaman sondur.';
+
+  @override
+  String get rackMove => 'Sırayı değiştirmek için sürükleyin';
+
+  @override
+  String get rackOwn =>
+      'Yalnızca sizin ayarınız çalışıyor. Üstteki 🎚️ kapatılınca olağan işleme geri döner. Ayarınız saklanır.';
+
+  @override
+  String get rackCleaning => 'Temizleme ve ses düzeyi';
+
+  @override
+  String get rackCleaningNote => 'Gürültü, tıklamalar ve sesin yüksekliği.';
+
+  @override
+  String get rackNetwork => 'Sinir ağı';
+
+  @override
+  String get rackWayFresh => 'Yeni';
+
+  @override
+  String get rackWayFormer => 'Önceki';
+
+  @override
+  String get rackClean => 'Güç';
+
+  @override
+  String get rackEven => 'Denge';
+
+  @override
+  String get rackTwoNoises =>
+      'İki gürültü giderme açık: sinir ağı ve örnekle çalışan. Ses boğuk çıkabilir.';
+
+  @override
+  String get rackClicksNeedNetwork =>
+      'Yeni yöntem sinir ağına ihtiyaç duyar. O olmadan yalnızca önceki çalışır.';
+
+  @override
+  String get rackExport => 'Dosyaya kaydet';
+
+  @override
+  String get rackImport => 'Dosyadan yükle';
+
+  @override
+  String rackImported(String name) {
+    return '“$name” ön ayarı yüklendi';
+  }
+
+  @override
+  String get rackImportBroken => 'Bu bir Koksha mikrofon ön ayarı değil';
+
+  @override
+  String get rackIsThere => 'Ayarlar “Ses ve mikrofon” bölümünde.';
+
+  @override
+  String get reportMenu => 'Sorun bildir';
 }

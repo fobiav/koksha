@@ -2,18 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/microphone.dart';
-import '../../../core/extensions/extensions.dart';
 import '../../../core/settings/setting.dart';
 import '../../../core/settings/settings_registry.dart';
-import '../../../core/settings/settings_request.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import 'mic_test_panel.dart';
 import 'settings_list.dart';
+import 'voice_rack.dart';
 
-/// "Voice and microphone": which processing works, the test of the microphone, the devices and
-/// what the processing does. Where the app does not process the voice itself these are ordinary
+/// "Voice and microphone": the test of the microphone, the devices and what is done to the voice, or
+/// the person's own rack while its extension works. Where the app does not process the voice itself these are ordinary
 /// settings.
 class VoicePage extends ConsumerWidget {
   const VoicePage({super.key});
@@ -21,17 +20,19 @@ class VoicePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(microphoneProvider).supported) return const SettingsList(SettingsSection.calls);
-    final l = L10n.of(context);
-    final fresh = ref.watch(newVoiceOnProvider);
+    final tuned = ref.watch(micTunedProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Choice(voiceVersionSetting, note: fresh ? l.voiceNewNote : l.voiceLegacyNote),
-        const AppGap.l(),
         const MicTestPanel(),
-        SettingsList.only([microphoneSetting, speakerSetting, callVolumeSetting]),
+        SettingsList.only([microphoneSetting, speakerSetting, callVolumeSetting, echoCancellationSetting]),
         const AppGap.s(),
-        if (fresh) const _Level() else const _Former(),
+        if (!tuned)
+          const _Level()
+        else ...[
+          if (watchSetting(ref, micNoiseWaySetting) == MicWay.fresh) const _Trouble(),
+          const VoiceRack(),
+        ],
       ],
     );
   }
@@ -65,7 +66,7 @@ class _Choice<T extends Object> extends ConsumerWidget {
   }
 }
 
-/// How much the new processing does and what can be changed in it.
+/// How much is done to the voice and what can be changed in it.
 class _Level extends ConsumerWidget {
   const _Level();
 
@@ -171,38 +172,6 @@ class _Tuning extends ConsumerWidget {
             ],
           ),
         ],
-      ],
-    );
-  }
-}
-
-/// Where the settings of the old processing are.
-class _Former extends ConsumerWidget {
-  const _Former();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = L10n.of(context);
-    final shown = ref.watch(extensionsProvider).item(microphoneExtension)?.running ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppText.section(l.voiceFormer),
-        const AppGap.s(),
-        AppText.caption(shown ? l.voiceMovedOn : l.voiceMoved),
-        const AppGap.s(),
-        AppButtons(
-          children: [
-            AppButton(
-              label: l.voiceFormerOpen,
-              icon: AppIcons.extension,
-              onPressed: () {
-                ref.read(extensionRequestProvider.notifier).open(microphoneExtension);
-                AppNavPanel.go(context, 'extensions');
-              },
-            ),
-          ],
-        ),
       ],
     );
   }

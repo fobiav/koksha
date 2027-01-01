@@ -8,9 +8,10 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `broken`, `compressor`, `settings`
+// These functions are ignored because they are not marked as `pub`: `broken`, `compressor`, `order`, `settings`, `voice`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`
 
-/// Whether this system supports the threshold, gain and microphone test.
+/// Whether the app processes the microphone itself on this system and can test it.
 bool micSupported() => RustLib.instance.api.crateApiMicMicSupported();
 
 /// Where others hear my voice from: `pan` from -1 (the left ear) to 1 (the right one), `distance`
@@ -33,17 +34,13 @@ void micStereoClose({required String id}) =>
 void micSet({required MicOptions options}) =>
     RustLib.instance.api.crateApiMicMicSet(options: options);
 
-/// `None`: the voice is processed the old way, by [`mic_set`]. Takes effect at once.
-void micSetVoice({MicVoice? voice}) =>
-    RustLib.instance.api.crateApiMicMicSetVoice(voice: voice);
-
 MicVoiceState micVoiceState() =>
     RustLib.instance.api.crateApiMicMicVoiceState();
 
 /// Why the networks have not started, for the journal.
 String? micVoiceProblem() => RustLib.instance.api.crateApiMicMicVoiceProblem();
 
-/// What the new processing has learned about the microphone: kept for the next talk.
+/// What the cleaning has learned about the microphone: kept for the next talk.
 Float32List micVoiceMemory() =>
     RustLib.instance.api.crateApiMicMicVoiceMemory();
 
@@ -343,6 +340,9 @@ class MicMeters {
           limiter == other.limiter;
 }
 
+/// What can be moved; `Voice` is the block with the neural cleaning, clicks and the volume.
+enum MicModule { noise, eq, voice, gate, deEsser, compressor }
+
 /// Noise to remove: a sample from [`mic_learn_noise`] and by how many dB to lower it.
 class MicNoise {
   final Float32List sample;
@@ -364,15 +364,25 @@ class MicNoise {
 
 /// Microphone processing (see [`MicSettings`]).
 class MicOptions {
+  /// Every module once; anything else means the usual order.
+  final List<MicModule> order;
+  final MicVoice? voice;
+
+  /// Draw the tops of the wave that the microphone has cut off, before all modules.
+  final bool declip;
   final MicNoise? noise;
 
-  /// Remove clicks of the mouse and the keyboard.
+  /// Remove clicks of the mouse and the keyboard without the network.
   final bool clicks;
   final MicGate? gate;
+
+  /// Without an automatic gain.
   final double gainDb;
   final MicLowCut? lowCut;
   final List<MicBand> eq;
-  final bool autoGain;
+
+  /// The volume the older automatic gain brings the voice to, dB.
+  final double? autoGainTo;
 
   /// Volume of the whisper, of the usual voice and of the shout measured by [`mic_measure_voice`], dB.
   final double? whisperDb;
@@ -383,13 +393,16 @@ class MicOptions {
   final MicLimiter? limiter;
 
   const MicOptions({
+    required this.order,
+    this.voice,
+    required this.declip,
     this.noise,
     required this.clicks,
     this.gate,
     required this.gainDb,
     this.lowCut,
     required this.eq,
-    required this.autoGain,
+    this.autoGainTo,
     this.whisperDb,
     this.normalDb,
     this.shoutDb,
@@ -400,13 +413,16 @@ class MicOptions {
 
   @override
   int get hashCode =>
+      order.hashCode ^
+      voice.hashCode ^
+      declip.hashCode ^
       noise.hashCode ^
       clicks.hashCode ^
       gate.hashCode ^
       gainDb.hashCode ^
       lowCut.hashCode ^
       eq.hashCode ^
-      autoGain.hashCode ^
+      autoGainTo.hashCode ^
       whisperDb.hashCode ^
       normalDb.hashCode ^
       shoutDb.hashCode ^
@@ -419,13 +435,16 @@ class MicOptions {
       identical(this, other) ||
       other is MicOptions &&
           runtimeType == other.runtimeType &&
+          order == other.order &&
+          voice == other.voice &&
+          declip == other.declip &&
           noise == other.noise &&
           clicks == other.clicks &&
           gate == other.gate &&
           gainDb == other.gainDb &&
           lowCut == other.lowCut &&
           eq == other.eq &&
-          autoGain == other.autoGain &&
+          autoGainTo == other.autoGainTo &&
           whisperDb == other.whisperDb &&
           normalDb == other.normalDb &&
           shoutDb == other.shoutDb &&
@@ -454,7 +473,7 @@ class MicSpectrum {
           after == other.after;
 }
 
-/// The new processing of the voice.
+/// The neural cleaning of the voice and what comes with it.
 class MicVoice {
   /// How much the noise is lowered at most, dB; 0: not at all.
   final double noiseDb;
@@ -463,8 +482,11 @@ class MicVoice {
   final double even;
   final bool clicks;
 
-  /// Silence between words.
-  final bool silence;
+  /// Silence between words, 0…1.
+  final double silence;
+
+  /// The hum below a voice and the air of "b" and "p".
+  final bool lows;
 
   /// Bring the voice to `target_db`.
   final bool gain;
@@ -478,6 +500,7 @@ class MicVoice {
     required this.even,
     required this.clicks,
     required this.silence,
+    required this.lows,
     required this.gain,
     required this.targetDb,
     required this.declip,
@@ -489,6 +512,7 @@ class MicVoice {
       even.hashCode ^
       clicks.hashCode ^
       silence.hashCode ^
+      lows.hashCode ^
       gain.hashCode ^
       targetDb.hashCode ^
       declip.hashCode;
@@ -502,12 +526,13 @@ class MicVoice {
           even == other.even &&
           clicks == other.clicks &&
           silence == other.silence &&
+          lows == other.lows &&
           gain == other.gain &&
           targetDb == other.targetDb &&
           declip == other.declip;
 }
 
-/// How the networks of the new processing are doing.
+/// How the networks are doing.
 enum MicVoiceState {
   fine,
 

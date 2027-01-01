@@ -27,6 +27,11 @@ pub struct Noise {
     pub reduce_db: f32,
 }
 
+/// Frequencies of a sample, Hz.
+pub fn frequencies() -> [f32; NOISE_POINTS] {
+    std::array::from_fn(|i| i as f32 * STEP)
+}
+
 /// About 21 ms: a power of two for the transform.
 fn frame_size(rate: f32) -> usize {
     ((rate / 48_000.0 * 1_024.0) as usize)

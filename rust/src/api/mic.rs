@@ -1,4 +1,4 @@
-//! Filters, sensitivity threshold, gain and microphone test (a thin layer over [`crate::mic`]).
+//! Microphone: what is done to its sound, and its test (a thin layer over [`crate::mic`]).
 
 use std::path::Path;
 use std::time::Duration;
@@ -8,11 +8,11 @@ use flutter_rust_bridge::frb;
 use crate::error::{CoreError, CoreErrorKind};
 use crate::mic::fresh::{self, State};
 use crate::mic::{
-    self, Band, Compressor, DeEss, EQ_MAX, Gate, Limiter, LowCut, Meters, MicSettings,
-    NOISE_POINTS, Noise, TestOptions, VoiceRange,
+    self, AUTO_TARGET, Band, Compressor, DeEss, EQ_MAX, Gate, Limiter, LowCut, Meters, MicSettings,
+    Module, NOISE_POINTS, Noise, ORDER, TestOptions, VoiceRange,
 };
 
-/// Whether this system supports the threshold, gain and microphone test.
+/// Whether the app processes the microphone itself on this system and can test it.
 #[frb(sync)]
 pub fn mic_supported() -> bool {
     mic::supported()
@@ -81,16 +81,34 @@ pub struct MicNoise {
     pub reduce_db: f32,
 }
 
+/// What can be moved; `Voice` is the block with the neural cleaning, clicks and the volume.
+#[derive(Clone, Copy)]
+pub enum MicModule {
+    Noise,
+    Eq,
+    Voice,
+    Gate,
+    DeEsser,
+    Compressor,
+}
+
 /// Microphone processing (see [`MicSettings`]).
 pub struct MicOptions {
+    /// Every module once; anything else means the usual order.
+    pub order: Vec<MicModule>,
+    pub voice: Option<MicVoice>,
+    /// Draw the tops of the wave that the microphone has cut off, before all modules.
+    pub declip: bool,
     pub noise: Option<MicNoise>,
-    /// Remove clicks of the mouse and the keyboard.
+    /// Remove clicks of the mouse and the keyboard without the network.
     pub clicks: bool,
     pub gate: Option<MicGate>,
+    /// Without an automatic gain.
     pub gain_db: f32,
     pub low_cut: Option<MicLowCut>,
     pub eq: Vec<MicBand>,
-    pub auto_gain: bool,
+    /// The volume the older automatic gain brings the voice to, dB.
+    pub auto_gain_to: Option<f32>,
     /// Volume of the whisper, of the usual voice and of the shout measured by [`mic_measure_voice`], dB.
     pub whisper_db: Option<f32>,
     pub normal_db: Option<f32>,
@@ -100,15 +118,17 @@ pub struct MicOptions {
     pub limiter: Option<MicLimiter>,
 }
 
-/// The new processing of the voice.
+/// The neural cleaning of the voice and what comes with it.
 pub struct MicVoice {
     /// How much the noise is lowered at most, dB; 0: not at all.
     pub noise_db: f32,
     /// How much loud words are lowered, 0…1.
     pub even: f32,
     pub clicks: bool,
-    /// Silence between words.
-    pub silence: bool,
+    /// Silence between words, 0…1.
+    pub silence: f32,
+    /// The hum below a voice and the air of "b" and "p".
+    pub lows: bool,
     /// Bring the voice to `target_db`.
     pub gain: bool,
     pub target_db: f32,
@@ -116,7 +136,7 @@ pub struct MicVoice {
     pub declip: bool,
 }
 
-/// How the networks of the new processing are doing.
+/// How the networks are doing.
 pub enum MicVoiceState {
     Fine,
     /// Have not started; see [`mic_voice_problem`].
@@ -179,28 +199,38 @@ pub fn mic_set(options: MicOptions) {
     mic::set(settings(options));
 }
 
-/// `None`: the voice is processed the old way, by [`mic_set`]. Takes effect at once.
-#[frb(sync)]
-pub fn mic_set_voice(voice: Option<MicVoice>) {
-    fresh::set(voice.map(|v| {
-        let noise = v.noise_db > 0.0;
-        let chosen = fresh::Settings {
-            target_db: v.target_db,
-            clean_db: v.noise_db,
-            even: v.even,
-            silence: if noise && v.silence { 1.0 } else { 0.0 },
-            noise,
-            clicks: noise && v.clicks,
-            gain: v.gain,
-            declip: v.declip,
-            ..fresh::Settings::usual()
-        };
-        if fresh::untouched(&chosen) {
-            fresh::Settings::none()
-        } else {
-            chosen
-        }
-    }));
+/// `None`: nothing of it is asked for.
+fn voice(v: MicVoice) -> Option<fresh::Settings> {
+    let noise = v.noise_db > 0.0;
+    let chosen = fresh::Settings {
+        target_db: v.target_db,
+        clean_db: v.noise_db,
+        even: v.even,
+        silence: if noise { v.silence } else { 0.0 },
+        noise,
+        clicks: noise && v.clicks,
+        lows: v.lows,
+        gain: v.gain,
+        declip: v.declip,
+        ..fresh::Settings::usual()
+    };
+    (!fresh::untouched(&chosen)).then_some(chosen)
+}
+
+/// The modules in the order of the sound; every one of them once, otherwise the usual order.
+fn order(asked: &[MicModule]) -> [Module; 6] {
+    let modules = asked.iter().map(|m| match m {
+        MicModule::Noise => Module::Noise,
+        MicModule::Eq => Module::Eq,
+        MicModule::Voice => Module::Voice,
+        MicModule::Gate => Module::Gate,
+        MicModule::DeEsser => Module::DeEss,
+        MicModule::Compressor => Module::Compressor,
+    });
+    <[Module; 6]>::try_from(modules.collect::<Vec<_>>())
+        .ok()
+        .filter(|o| ORDER.iter().all(|m| o.contains(m)))
+        .unwrap_or(ORDER)
 }
 
 #[frb(sync)]
@@ -221,7 +251,7 @@ pub fn mic_voice_problem() -> Option<String> {
     }
 }
 
-/// What the new processing has learned about the microphone: kept for the next talk.
+/// What the cleaning has learned about the microphone: kept for the next talk.
 #[frb(sync)]
 pub fn mic_voice_memory() -> Vec<f32> {
     fresh::memory()
@@ -257,6 +287,9 @@ fn settings(options: MicOptions) -> MicSettings {
         })
     });
     MicSettings {
+        order: order(&options.order),
+        voice: options.voice.and_then(voice),
+        declip: options.declip,
         noise,
         clicks: options.clicks,
         gate: options.gate.map(|g| Gate {
@@ -265,14 +298,16 @@ fn settings(options: MicOptions) -> MicSettings {
             hold: g.hold_ms / 1000.0,
             release: g.release_ms / 1000.0,
         }),
-        gain_db: options.gain_db,
+        gain_db: options
+            .auto_gain_to
+            .map_or(options.gain_db, |to| to - AUTO_TARGET),
         low_cut: options.low_cut.map(|c| LowCut {
             hz: c.hz,
             slope: c.slope,
         }),
         eq,
-        auto_gain: options.auto_gain,
-        voice: VoiceRange {
+        auto_gain: options.auto_gain_to.is_some(),
+        range: VoiceRange {
             quiet_db: options.whisper_db,
             normal_db: options.normal_db,
             loud_db: options.shout_db,

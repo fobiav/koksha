@@ -10,6 +10,7 @@ const CUT: f32 = 0.985;
 const LONGEST: f32 = 0.002;
 const MOST: f32 = 3.0;
 
+#[derive(Debug, Clone)]
 pub struct Declip {
     longest: usize,
     /// The sound waits here for the end of a cut: two samples before it and two after are needed.

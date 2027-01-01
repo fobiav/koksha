@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/calls.dart';
-import '../../../core/calls/microphone.dart' show newVoiceOnProvider;
+import '../../../core/calls/microphone.dart' show micTunedProvider, microphoneProvider;
 import '../../../core/extensions/extensions.dart';
 import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
@@ -49,6 +49,7 @@ class CallMicButton extends ConsumerWidget {
     );
     final level = store.valueOf(voiceLevelSetting);
     final levels = voiceLevelSetting.options;
+    final own = ref.read(microphoneProvider).supported;
     final (mic, speaker) = (store.valueOf(microphoneSetting), store.valueOf(speakerSetting));
     final picked = await showAppLiveMenuAbove<Object>(
       context,
@@ -68,17 +69,18 @@ class CallMicButton extends ConsumerWidget {
               icon: AppIcons.headphones,
             ),
             const AppMenuItem.divider(),
-            if (ref.read(newVoiceOnProvider))
+            if (own && !ref.read(micTunedProvider)) ...[
               AppMenuItem(
                 _MicMenu.voice,
                 '${l.voiceLevel}: ${levels.firstWhere((o) => o.value == level).label(l)}',
                 icon: AppIcons.sliders,
-              )
-            else ...[
+              ),
+              const AppMenuItem.divider(),
+            ] else if (!own) ...[
               AppMenuItem.child(toggle(noiseSuppressionSetting)),
               AppMenuItem.child(toggle(autoGainSetting)),
+              const AppMenuItem.divider(),
             ],
-            const AppMenuItem.divider(),
             AppMenuItem(_MicMenu.settings, l.micAllSettings, icon: AppIcons.settings),
           ]),
         ),

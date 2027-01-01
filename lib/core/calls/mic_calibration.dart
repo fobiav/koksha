@@ -108,13 +108,13 @@ class MicVoices extends Notifier<Map<String, MicVoice>> {
     unawaited(ref.read(settingsBackendProvider).save(key, jsonEncode(raw)));
   }
 
-  /// Use the measured voice: the automatic gain is on and starts from it.
+  /// Use the measured voice: the automatic gain that goes by it is on and starts from it.
   void apply(String device, MicVoice voice) {
     _save(device, voice);
     if (voice.normal case final normal?) {
       final mic = ref.read(microphoneProvider);
       rememberAutoGain(ref, device, mic.gainFor(normal));
-      ref.read(settingsProvider.notifier).set(autoGainSetting, true);
+      ref.read(settingsProvider.notifier).set(micGainWaySetting, MicWay.former);
     }
   }
 }

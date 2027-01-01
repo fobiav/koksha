@@ -8,6 +8,7 @@ import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart' show Person;
 import '../../../core/platform.dart';
+import '../../../core/settings/setting.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
@@ -17,7 +18,6 @@ import '../../chats/ui/texts.dart';
 import '../../contacts/state/contacts_state.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../settings/ui/color_dialog.dart';
-import '../../settings/ui/mic_advanced_panel.dart';
 import 'catalogue.dart';
 import 'consent.dart';
 import 'extensions_held.dart';
@@ -66,7 +66,19 @@ class ExtensionPage extends ConsumerWidget {
             _Field(key: ValueKey(f.key), field: f, onChanged: (v) => change((c) => c.setValue(item.id, f.key, v))),
           if (item.id == microphoneExtension) ...[
             const AppGap.m(),
-            if (item.running) const MicAdvancedPanel() else AppText.muted(l.voiceExtOff),
+            AppText.muted(item.running ? l.rackIsThere : l.voiceExtOff),
+            if (item.running) ...[
+              const AppGap.s(),
+              AppButtons(
+                children: [
+                  AppButton(
+                    label: l.voiceFormerOpen,
+                    icon: AppIcons.mic,
+                    onPressed: () => AppNavPanel.go(context, SettingsSection.calls.name),
+                  ),
+                ],
+              ),
+            ],
           ],
           if (item.worksInChats) ...[
             const AppGap.m(),

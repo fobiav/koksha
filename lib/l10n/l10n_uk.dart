@@ -845,18 +845,11 @@ class L10nUk extends L10n {
       'Прибирає фоновий шум: вентилятори, клавіатуру, вулицю';
 
   @override
-  String get settingMicClicks => 'Прибирати клацання миші та клавіатури';
-
-  @override
-  String get settingMicClicksDescription =>
-      'Розпізнає голос і глушить усе інше. Між словами клацань зовсім не чути, під час мовлення вони стають тихішими. Голос може звучати трохи менш природно.';
-
-  @override
   String get settingMicDenoise => 'Прибирати записаний шум';
 
   @override
   String get settingMicDenoiseDescription =>
-      'Запишіть один раз постійний шум кімнати (вентилятор, гул), і його буде вирізано з голосу. Працює замість звичайного шумозаглушення.';
+      'Запишіть один раз постійний шум кімнати (вентилятор, гул), і його буде вирізано з голосу. Не використовує нейромережу і майже не навантажує комп’ютер.';
 
   @override
   String get micNoiseRecord => 'Записати шум';
@@ -3220,10 +3213,6 @@ class L10nUk extends L10n {
   String get micListenStop => 'Зупинити';
 
   @override
-  String get micListenNote =>
-      'Краще в навушниках. «Чути себе» вимикає мікрофон для співрозмовників, «Моніторинг» залишає його ввімкненим. На те, що ви чуєте тут, шумозаглушення не діє.';
-
-  @override
   String get screenModeTitle => 'Що передавати';
 
   @override
@@ -5144,10 +5133,6 @@ class L10nUk extends L10n {
   String get pickTimeWrong => 'Наприклад, 18:30';
 
   @override
-  String get settingAutoGainMemory =>
-      'Тримає голос на одній гучності й запам\'ятовує потрібне підсилення для кожного мікрофона';
-
-  @override
   String get settingHighPassSlope => 'Крутизна зрізу';
 
   @override
@@ -5484,16 +5469,6 @@ class L10nUk extends L10n {
   }
 
   @override
-  String get rackTitle => 'Пресети та калібрування';
-
-  @override
-  String get rackOn => 'Обробляти голос';
-
-  @override
-  String get rackOnNote =>
-      'Модулі один за одним, як у звукових редакторах: еквалайзер, гейт, компресор, лімітер. Поки вимкнено, голос лишається як є.';
-
-  @override
   String get rackModuleOn => 'Увімкнути';
 
   @override
@@ -5504,9 +5479,6 @@ class L10nUk extends L10n {
 
   @override
   String get rackPresetChanged => 'Змінено вручну';
-
-  @override
-  String get rackPresetNone => 'Без обробки';
 
   @override
   String get rackPresetClean => 'З чистого аркуша';
@@ -6034,21 +6006,7 @@ class L10nUk extends L10n {
   String get fileGone => 'Файлу там більше немає';
 
   @override
-  String get voiceVersion => 'Версія обробки';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote =>
-      'Нова обробка: прибирає шум набагато сильніше й сама вирівнює гучність.';
-
-  @override
-  String get voiceLegacyNote =>
-      'Голос обробляється, як у Koksha 0.1.30, з попередніми налаштуваннями.';
 
   @override
   String get voiceLevel => 'Обробка голосу';
@@ -6140,31 +6098,7 @@ class L10nUk extends L10n {
       'Краще в навушниках. «Чути себе» вимикає мікрофон для співрозмовників, «Моніторинг» залишає його ввімкненим. Ви чуєте себе вже з обробкою, тому з невеликою затримкою.';
 
   @override
-  String get voiceMoved =>
-      'Вони переїхали в розширення «Розширені налаштування мікрофона». Поки воно вимкнене, працює те, що було налаштовано раніше.';
-
-  @override
-  String get voiceMovedOn =>
-      'Шумозаглушення, автопідсилення, еквалайзер, гейт та решта:';
-
-  @override
-  String get voiceFormer => 'Попередні налаштування';
-
-  @override
   String get voiceFormerOpen => 'Відкрити';
-
-  @override
-  String get voiceForBoth => 'Для New і Legacy';
-
-  @override
-  String get voiceForLegacy => 'Лише для Legacy';
-
-  @override
-  String get voiceLegacyIdle =>
-      'Зараз увімкнена обробка New, тому ці налаштування нічого не змінюють.';
-
-  @override
-  String get voiceLegacyOn => 'Увімкнути Legacy';
 
   @override
   String get voiceExtOff =>
@@ -6470,4 +6404,70 @@ class L10nUk extends L10n {
   @override
   String get extShowSwitchHint =>
       'Він ставить розширення на паузу і вмикає знову.';
+
+  @override
+  String get rackOrder => 'Порядок обробки';
+
+  @override
+  String get rackOrderReset => 'Повернути порядок';
+
+  @override
+  String get rackOrderNote =>
+      'Модулі з крапками ліворуч можна перетягувати. Виправлення перевантаження завжди перше, лімітер завжди останній.';
+
+  @override
+  String get rackMove => 'Перетягніть, щоб змінити порядок';
+
+  @override
+  String get rackOwn =>
+      'Працює лише ваше налаштування. Вимкніть 🎚️ угорі, і повернеться звичайна обробка. Налаштування збережеться.';
+
+  @override
+  String get rackCleaning => 'Очищення і гучність';
+
+  @override
+  String get rackCleaningNote => 'Шум, клацання і гучність голосу.';
+
+  @override
+  String get rackNetwork => 'Нейромережа';
+
+  @override
+  String get rackWayFresh => 'Новий';
+
+  @override
+  String get rackWayFormer => 'Попередній';
+
+  @override
+  String get rackClean => 'Сила шумодава';
+
+  @override
+  String get rackEven => 'Рівність';
+
+  @override
+  String get rackTwoNoises =>
+      'Увімкнено одразу два шумодави: нейромережа і за зразком. Голос може звучати глухо.';
+
+  @override
+  String get rackClicksNeedNetwork =>
+      'Новий спосіб працює через нейромережу. Без неї діє лише попередній.';
+
+  @override
+  String get rackExport => 'Вивантажити у файл';
+
+  @override
+  String get rackImport => 'Завантажити з файлу';
+
+  @override
+  String rackImported(String name) {
+    return 'Завантажено пресет «$name»';
+  }
+
+  @override
+  String get rackImportBroken => 'Це не пресет мікрофона Koksha';
+
+  @override
+  String get rackIsThere => 'Налаштування в розділі «Голос і мікрофон».';
+
+  @override
+  String get reportMenu => 'Повідомити про помилку';
 }

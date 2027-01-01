@@ -1,4 +1,4 @@
-// Filters, sensitivity threshold, gain and microphone test ("Hear myself"). The core
+// What is done to the sound of the microphone, and its test ("Hear myself"). The core
 // processes the sound (`rust/src/mic`), only on Windows so far.
 
 import 'dart:async';
@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/kit/kit.dart' show EqPoint, FrequencyView;
+import '../extensions/extensions.dart';
 import '../log.dart';
 import '../platform.dart';
 import '../rust/bridge/api/mic.dart' as bridge;
@@ -57,13 +58,16 @@ class VoiceMeters {
 /// What to do with the microphone sound.
 class MicEffects {
   const MicEffects({
+    this.order = MicModule.values,
+    this.voice,
+    this.declip = false,
     this.noise,
     this.clicks = false,
     this.gate,
     this.gainDb = 0,
     this.lowCut,
     this.eq = const [],
-    this.autoGain = false,
+    this.autoGainTo,
     this.whisper,
     this.normal,
     this.shout,
@@ -72,10 +76,19 @@ class MicEffects {
     this.limiter,
   });
 
+  /// The modules one after another.
+  final List<MicModule> order;
+
+  /// The neural cleaning and what comes with it.
+  final VoiceCleaning? voice;
+
+  /// Draw the cut tops of the wave, before everything else ([VoiceCleaning.declip] does the same).
+  final bool declip;
+
   /// The recorded noise to remove and by how much, dB.
   final ({List<double> sample, double reduce})? noise;
 
-  /// Remove clicks of the mouse and the keyboard.
+  /// Remove clicks of the mouse and the keyboard without the network.
   final bool clicks;
 
   /// `null` means the microphone is always open.
@@ -87,7 +100,9 @@ class MicEffects {
 
   /// Equalizer points.
   final List<EqPoint> eq;
-  final bool autoGain;
+
+  /// The volume the older automatic gain brings the voice to, dB.
+  final double? autoGainTo;
 
   /// Volume of the whisper, of the usual voice and of the shout, dB: what the
   /// automatic gain goes by (see `MicVoices`).
@@ -102,13 +117,14 @@ class MicEffects {
   final ({double ceiling, double release})? limiter;
 }
 
-/// What the new processing does with the voice.
-class NewVoice {
-  const NewVoice({
+/// The neural cleaning of the voice and what comes with it: the usual processing is only this.
+class VoiceCleaning {
+  const VoiceCleaning({
     this.noise = 0,
     this.even = 0,
     this.clicks = false,
-    this.silence = false,
+    this.silence = 0,
+    this.lows = false,
     this.gain = false,
     this.target = -25,
     this.declip = false,
@@ -121,8 +137,11 @@ class NewVoice {
   final double even;
   final bool clicks;
 
-  /// Silence between words.
-  final bool silence;
+  /// Silence between words, 0…1.
+  final double silence;
+
+  /// Remove the hum below a voice and the air of "b" and "p".
+  final bool lows;
 
   /// Bring the voice to [target], dB.
   final bool gain;
@@ -132,7 +151,7 @@ class NewVoice {
   final bool declip;
 }
 
-/// How noise removal of the new processing is doing.
+/// How noise removal is doing.
 enum VoiceState {
   fine,
 
@@ -147,23 +166,19 @@ enum VoiceState {
 abstract interface class Microphone {
   bool get supported;
 
-  /// The new processing; `null`: the old one works, by [setEffects]. Takes effect
-  /// at once.
-  void setVoice(NewVoice? voice);
+  /// Takes effect at once, in a call and in the test.
+  void setEffects(MicEffects effects);
   VoiceState voiceState();
 
   /// Why noise removal has not started.
   String? voiceProblem();
 
-  /// What the new processing has learned about the microphone; remembered for
+  /// What the cleaning has learned about the microphone; remembered for
   /// every one of them.
   List<double> voiceMemory();
   void setVoiceMemory(List<double> memory);
 
-  /// Takes effect at once, in a call and in the test.
-  void setEffects(MicEffects effects);
-
-  /// What the automatic gain settled on, dB; remembered for every microphone.
+  /// What the older automatic gain settled on, dB; remembered for every microphone.
   double autoGain();
   void setAutoGain(double db);
 
@@ -232,21 +247,6 @@ class RustMicrophone implements Microphone {
   bool get supported => isWindows && bridge.micSupported();
 
   @override
-  void setVoice(NewVoice? voice) => bridge.micSetVoice(
-    voice: voice == null
-        ? null
-        : bridge.MicVoice(
-            noiseDb: voice.noise,
-            even: voice.even,
-            clicks: voice.clicks,
-            silence: voice.silence,
-            gain: voice.gain,
-            targetDb: voice.target,
-            declip: voice.declip,
-          ),
-  );
-
-  @override
   VoiceState voiceState() => switch (bridge.micVoiceState()) {
     bridge.MicVoiceState.fine => VoiceState.fine,
     bridge.MicVoiceState.broken => VoiceState.broken,
@@ -266,6 +266,31 @@ class RustMicrophone implements Microphone {
   void setEffects(MicEffects effects) => bridge.micSet(options: _options(effects));
 
   static bridge.MicOptions _options(MicEffects e) => bridge.MicOptions(
+    order: [
+      for (final m in e.order)
+        switch (m) {
+          MicModule.noise => bridge.MicModule.noise,
+          MicModule.eq => bridge.MicModule.eq,
+          MicModule.voice => bridge.MicModule.voice,
+          MicModule.gate => bridge.MicModule.gate,
+          MicModule.deesser => bridge.MicModule.deEsser,
+          MicModule.compressor => bridge.MicModule.compressor,
+        },
+    ],
+    voice: switch (e.voice) {
+      final v? => bridge.MicVoice(
+        noiseDb: v.noise,
+        even: v.even,
+        clicks: v.clicks,
+        silence: v.silence,
+        lows: v.lows,
+        gain: v.gain,
+        targetDb: v.target,
+        declip: v.declip,
+      ),
+      null => null,
+    },
+    declip: e.declip,
     noise: switch (e.noise) {
       final n? => bridge.MicNoise(sample: Float32List.fromList(n.sample), reduceDb: n.reduce),
       null => null,
@@ -286,7 +311,7 @@ class RustMicrophone implements Microphone {
       null => null,
     },
     eq: [for (final p in e.eq) bridge.MicBand(hz: p.hz, gainDb: p.gain, q: p.q)],
-    autoGain: e.autoGain,
+    autoGainTo: e.autoGainTo,
     whisperDb: e.whisper,
     normalDb: e.normal,
     shoutDb: e.shout,
@@ -435,18 +460,13 @@ class NoiseSamples extends Notifier<Map<String, List<double>>> {
 
 final noiseSamplesProvider = NotifierProvider<NoiseSamples, Map<String, List<double>>>(NoiseSamples.new);
 
-/// Whether the voice is processed the new way.
-final newVoiceOnProvider = Provider<bool>(
-  (ref) => ref.watch(microphoneProvider).supported && readSetting(ref, voiceVersionSetting) == VoiceVersion.fresh,
+/// Whether the person's own rack works in place of the usual processing: the extension is on and not
+/// paused.
+final micTunedProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(microphoneProvider).supported &&
+      ref.watch(extensionsProvider.select((s) => s.item(microphoneExtension)?.running ?? false)),
 );
-
-/// The sample that is being removed now: the rack and noise removal are on and
-/// the current microphone has one.
-final activeNoiseProvider = Provider<List<double>?>((ref) {
-  if (!ref.watch(microphoneProvider).supported || ref.watch(newVoiceOnProvider)) return null;
-  if (!readSetting(ref, voiceRackSetting) || !readSetting(ref, micDenoiseSetting)) return null;
-  return ref.watch(noiseSamplesProvider)[readSetting(ref, microphoneSetting)];
-});
 
 /// The compressor as it is set. [read] gives the value of a setting.
 CompressorValues compressorOf(T Function<T extends Object>(Setting<T>) read) => (
@@ -458,22 +478,31 @@ CompressorValues compressorOf(T Function<T extends Object>(Setting<T>) read) => 
   makeup: read(micCompressorMakeupSetting),
 );
 
-/// The effects these settings ask for. [read] gives the value of a setting,
-/// [noise] and [voice] are what was recorded and measured with this microphone.
-/// Without the voice rack the voice is left as it is, only at the right volume and without the lows if
-/// asked.
-MicEffects micEffectsOf(
+/// The rack as it is set. [read] gives the value of a setting, [noise] and [voice] are what was
+/// recorded and measured with this microphone.
+MicEffects rackEffects(
   T Function<T extends Object>(Setting<T>) read, {
   required List<double>? noise,
   required MicVoice? voice,
 }) {
-  final rack = read(voiceRackSetting);
-  bool on(ToggleSetting module) => rack && read(module);
-  final measured = rack ? voice : null;
+  final cleaned = read(micNoiseWaySetting) == MicWay.fresh;
+  final gain = read(micGainWaySetting);
+  final clicks = read(micClicksWaySetting);
   return MicEffects(
-    noise: noise != null && on(micDenoiseSetting) ? (sample: noise, reduce: read(micDenoiseAmountSetting)) : null,
-    clicks: read(micClicksSetting),
-    gate: on(micGateSetting)
+    order: read(micOrderSetting),
+    voice: VoiceCleaning(
+      noise: cleaned ? read(micCleanSetting) : 0,
+      even: read(micEvenSetting) / 100,
+      clicks: cleaned && clicks == MicWay.fresh,
+      silence: cleaned ? read(micSilenceSetting) / 100 : 0,
+      lows: read(micLowCutSetting),
+      gain: gain == MicWay.fresh,
+      target: read(micVolumeSetting),
+    ),
+    declip: read(micDeclipSetting),
+    noise: noise != null && read(micDenoiseSetting) ? (sample: noise, reduce: read(micDenoiseAmountSetting)) : null,
+    clicks: clicks == MicWay.former,
+    gate: read(micGateSetting)
         ? (
             threshold: read(micThresholdSetting),
             reduce: read(micGateReduceSetting),
@@ -481,37 +510,27 @@ MicEffects micEffectsOf(
             release: read(micGateReleaseSetting),
           )
         : null,
-    gainDb: read(micGainSetting),
+    gainDb: gain == MicWay.off ? read(micGainSetting) : 0,
     lowCut: read(micLowCutSetting) ? (hz: read(micLowCutHzSetting), slope: read(micLowCutSlopeSetting)) : null,
-    eq: on(micEqSetting) ? read(micEqPointsSetting) : const [],
-    autoGain: read(autoGainSetting),
-    whisper: measured?.whisper,
-    normal: measured?.normal,
-    shout: measured?.shout,
-    deess: on(micDeessSetting) ? (hz: read(micDeessHzSetting), reduce: read(micDeessReduceSetting)) : null,
-    compressor: on(micCompressorSetting) ? compressorOf(read) : null,
-    limiter: on(micLimiterSetting)
+    eq: read(micEqSetting) ? read(micEqPointsSetting) : const [],
+    autoGainTo: gain == MicWay.former ? read<double>(micVolumeSetting) : null,
+    whisper: voice?.whisper,
+    normal: voice?.normal,
+    shout: voice?.shout,
+    deess: read(micDeessSetting) ? (hz: read(micDeessHzSetting), reduce: read(micDeessReduceSetting)) : null,
+    compressor: read(micCompressorSetting) ? compressorOf(read) : null,
+    limiter: read(micLimiterSetting)
         ? (ceiling: read(micLimiterLevelSetting), release: read(micLimiterReleaseSetting))
         : null,
   );
 }
 
-/// The current effects of the chosen microphone.
-final currentMicEffectsProvider = Provider<MicEffects>((ref) {
-  final device = readSetting(ref, microphoneSetting);
-  return micEffectsOf(
-    <T extends Object>(s) => readSetting(ref, s),
-    noise: ref.watch(noiseSamplesProvider)[device],
-    voice: ref.watch(micVoicesProvider)[device],
-  );
-});
-
 /// What the chosen level asks for. [read] gives the value of a setting.
-NewVoice newVoiceOf(T Function<T extends Object>(Setting<T>) read) {
+VoiceCleaning levelCleaning(T Function<T extends Object>(Setting<T>) read) {
   final s = voiceSwitches[read<VoiceLevel>(voiceLevelSetting)];
-  if (s == null) return const NewVoice();
+  if (s == null) return const VoiceCleaning();
   final noise = read(s.noise);
-  return NewVoice(
+  return VoiceCleaning(
     noise: switch (noise) {
       VoiceStrength.off => 0,
       VoiceStrength.on => 18,
@@ -523,40 +542,45 @@ NewVoice newVoiceOf(T Function<T extends Object>(Setting<T>) read) {
       VoiceStrength.most => 1,
     },
     clicks: noise != VoiceStrength.off && read(s.clicks),
-    silence: noise != VoiceStrength.off && s.silence != null && read(s.silence!),
+    silence: noise != VoiceStrength.off && s.silence != null && read(s.silence!) ? 1 : 0,
+    lows: true,
     gain: read(s.gain),
     target: read(voiceVolumeSetting),
     declip: read(s.declip),
   );
 }
 
+/// What is done to the chosen microphone now.
+final currentMicEffectsProvider = Provider<MicEffects>((ref) {
+  T read<T extends Object>(Setting<T> s) => readSetting(ref, s);
+  if (!ref.watch(micTunedProvider)) return MicEffects(voice: levelCleaning(read));
+  final device = read(microphoneSetting);
+  return rackEffects(read, noise: ref.watch(noiseSamplesProvider)[device], voice: ref.watch(micVoicesProvider)[device]);
+});
+
 /// Keeps the processing in the core equal to the settings; lives as long as the
 /// app runs.
 final micEffectsProvider = Provider<void>((ref) {
   final effects = ref.watch(currentMicEffectsProvider);
-  final fresh = ref.watch(newVoiceOnProvider) ? newVoiceOf(<T extends Object>(s) => readSetting(ref, s)) : null;
   final mic = ref.read(microphoneProvider);
-  if (!mic.supported) return;
-  mic
-    ..setEffects(effects)
-    ..setVoice(fresh);
+  if (mic.supported) mic.setEffects(effects);
 });
 
 /// How noise removal is doing while someone looks at it.
 final voiceStateProvider = StreamProvider.autoDispose<VoiceState>((ref) async* {
   final mic = ref.watch(microphoneProvider);
-  if (!ref.watch(newVoiceOnProvider)) return;
+  if (!mic.supported) return;
   yield mic.voiceState();
   yield* Stream.periodic(const Duration(seconds: 1), (_) => mic.voiceState()).distinct();
 });
 
-/// Remembers what the new processing has learned about every microphone: the
+/// Remembers what the cleaning has learned about every microphone: the
 /// first words of the next talk sound right at once. Also writes to the journal when noise
 /// removal has trouble. Lives as long as the app runs.
 final voiceMemoryProvider = Provider<void>((ref) {
   const key = 'calls.voice_memory';
-  if (!ref.watch(newVoiceOnProvider)) return;
   final mic = ref.read(microphoneProvider);
+  if (!mic.supported) return;
   final store = ref.read(settingsBackendProvider);
   final device = readSetting(ref, microphoneSetting);
   Map<String, Object?> all() {
@@ -610,12 +634,12 @@ void rememberAutoGain(Ref ref, String device, double db) {
   unawaited(store.save(_learnedKey, jsonEncode({..._learned(store), device: db})));
 }
 
-/// Remembers what the automatic gain settled on for every microphone: a new
+/// Remembers what the older automatic gain settled on for every microphone: a new
 /// call starts with the right volume. Lives as long as the app runs.
 final micMemoryProvider = Provider<void>((ref) {
   final mic = ref.read(microphoneProvider);
   final device = readSetting(ref, microphoneSetting);
-  if (!mic.supported || !readSetting(ref, autoGainSetting)) return;
+  if (!ref.watch(currentMicEffectsProvider.select((e) => e.autoGainTo != null))) return;
   final store = ref.read(settingsBackendProvider);
   var last = (_learned(store)[device] as num?)?.toDouble() ?? 0;
   mic.setAutoGain(last);

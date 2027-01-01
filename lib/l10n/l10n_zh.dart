@@ -821,18 +821,11 @@ class L10nZh extends L10n {
   String get settingNoiseSuppressionDescription => '去除背景噪音：风扇、键盘、街道';
 
   @override
-  String get settingMicClicks => '消除鼠标和键盘的点击声';
-
-  @override
-  String get settingMicClicksDescription =>
-      '识别人声并静音其他声音。说话间隙完全听不到点击声，说话时点击声会变小。声音可能略显不自然。';
-
-  @override
   String get settingMicDenoise => '去除录制的噪音';
 
   @override
   String get settingMicDenoiseDescription =>
-      '录制一次房间里的持续噪音(风扇、嗡嗡声),它就会从语音中去除。启用后代替普通降噪。';
+      '录制一次房间的持续噪声（风扇、嗡嗡声），它就会从人声中去除。不使用神经网络，几乎不增加电脑负担。';
 
   @override
   String get micNoiseRecord => '录制噪音';
@@ -3128,10 +3121,6 @@ class L10nZh extends L10n {
   String get micListenStop => '停止';
 
   @override
-  String get micListenNote =>
-      '最好戴耳机。“听到自己的声音”会对通话中的其他人关闭你的麦克风，“监听”则保持开启。降噪对你在这里听到的声音不起作用。';
-
-  @override
   String get screenModeTitle => '共享内容';
 
   @override
@@ -4989,9 +4978,6 @@ class L10nZh extends L10n {
   String get pickTimeWrong => '例如 18:30';
 
   @override
-  String get settingAutoGainMemory => '让声音保持同一音量，并为每个麦克风记住合适的增益';
-
-  @override
   String get settingHighPassSlope => '滤除陡度';
 
   @override
@@ -5313,15 +5299,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get rackTitle => '预设与校准';
-
-  @override
-  String get rackOn => '处理人声';
-
-  @override
-  String get rackOnNote => '像音频软件一样依次处理的模块：均衡器、噪声门、压缩器、限制器。关闭时声音保持原样。';
-
-  @override
   String get rackModuleOn => '开启';
 
   @override
@@ -5332,9 +5309,6 @@ class L10nZh extends L10n {
 
   @override
   String get rackPresetChanged => '手动修改';
-
-  @override
-  String get rackPresetNone => '不处理';
 
   @override
   String get rackPresetClean => '从零开始';
@@ -5839,19 +5813,7 @@ class L10nZh extends L10n {
   String get fileGone => '文件已不在该位置';
 
   @override
-  String get voiceVersion => '处理版本';
-
-  @override
-  String get voiceNew => 'New';
-
-  @override
   String get voiceLegacy => 'Legacy';
-
-  @override
-  String get voiceNewNote => '新的处理方式：降噪效果强得多，并自动平衡音量。';
-
-  @override
-  String get voiceLegacyNote => '声音按 Koksha 0.1.30 的方式处理，沿用以前的设置。';
 
   @override
   String get voiceLevel => '语音处理';
@@ -5936,28 +5898,7 @@ class L10nZh extends L10n {
       '最好戴耳机。“听到自己的声音”会对通话中的其他人关闭你的麦克风，“监听”则保持开启。你听到的是处理后的声音，因此会有一点延迟。';
 
   @override
-  String get voiceMoved => '它们已移到扩展“麦克风高级设置”中。扩展关闭时，之前的设置仍然有效。';
-
-  @override
-  String get voiceMovedOn => '降噪、自动增益、均衡器、噪声门等：';
-
-  @override
-  String get voiceFormer => '以前的设置';
-
-  @override
   String get voiceFormerOpen => '打开';
-
-  @override
-  String get voiceForBoth => '适用于 New 和 Legacy';
-
-  @override
-  String get voiceForLegacy => '仅适用于 Legacy';
-
-  @override
-  String get voiceLegacyIdle => '当前使用 New 处理，这些设置不起作用。';
-
-  @override
-  String get voiceLegacyOn => '启用 Legacy';
 
   @override
   String get voiceExtOff => '启用扩展后，这里会显示它的设置。';
@@ -6250,4 +6191,66 @@ class L10nZh extends L10n {
 
   @override
   String get extShowSwitchHint => '它可以暂停并恢复扩展。';
+
+  @override
+  String get rackOrder => '处理顺序';
+
+  @override
+  String get rackOrderReset => '恢复顺序';
+
+  @override
+  String get rackOrderNote => '左侧带点的模块可以拖动。过载修复始终在最前，限制器始终在最后。';
+
+  @override
+  String get rackMove => '拖动以更改顺序';
+
+  @override
+  String get rackOwn => '只有您自己的设置在起作用。关闭顶部的 🎚️ 即可恢复常规处理。您的设置会保留。';
+
+  @override
+  String get rackCleaning => '清理与音量';
+
+  @override
+  String get rackCleaningNote => '噪声、点击声和人声音量。';
+
+  @override
+  String get rackNetwork => '神经网络';
+
+  @override
+  String get rackWayFresh => '新版';
+
+  @override
+  String get rackWayFormer => '旧版';
+
+  @override
+  String get rackClean => '降噪强度';
+
+  @override
+  String get rackEven => '均匀度';
+
+  @override
+  String get rackTwoNoises => '同时开启了两种降噪：神经网络和样本降噪。声音可能发闷。';
+
+  @override
+  String get rackClicksNeedNetwork => '新方式需要神经网络。没有它时只有旧方式有效。';
+
+  @override
+  String get rackExport => '保存到文件';
+
+  @override
+  String get rackImport => '从文件加载';
+
+  @override
+  String rackImported(String name) {
+    return '已加载预设“$name”';
+  }
+
+  @override
+  String get rackImportBroken => '这不是 Koksha 麦克风预设';
+
+  @override
+  String get rackIsThere => '设置位于“语音和麦克风”部分。';
+
+  @override
+  String get reportMenu => '报告问题';
 }
