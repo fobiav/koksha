@@ -153,7 +153,11 @@ class AccountsController extends AsyncNotifier<AccountsState> {
     final cur = await _current();
     final session = cur.currentSession;
     if (session == null) return;
-    final updated = await ref.read(renameFnProvider)(session, names);
+    await refresh(await ref.read(renameFnProvider)(session, names));
+  }
+
+  /// Keep the changed session of an account that is already in the list.
+  Future<void> refresh(Session updated) async {
     final now = await _current();
     final list = [for (final s in now.accounts) s.address == updated.address ? updated : s];
     await _save(AccountsState(accounts: list, current: now.current));

@@ -143,6 +143,12 @@ impl Store {
         Ok(())
     }
 
+    pub fn mark_none_backed_up(&self) -> CoreResult<()> {
+        self.db()
+            .execute("UPDATE inbound_sessions SET backed_up = 0", [])?;
+        Ok(())
+    }
+
     pub fn outbound_session(&self, room_id: &str) -> CoreResult<Option<OutboundRow>> {
         let row: Option<(String, i64, i64, String)> = self
             .db()

@@ -86,6 +86,13 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> cancelScheduled({required String id, required String roomId});
 
+  /// A new password: the other devices are logged out. Returns the session to keep.
+  Future<Session> changePassword({
+    required Session session,
+    required String old,
+    required String newPassword,
+  });
+
   /// Find out now whether the connection is alive (the phone woke up or changed its network).
   void checkConnection();
 

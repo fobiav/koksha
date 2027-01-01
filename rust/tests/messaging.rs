@@ -1885,3 +1885,85 @@ async fn befriend(a: &Client, b: &Client) {
     .await;
     b.accept_request(&request.id).await.expect("accept");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn history_outlives_a_new_password() {
+    let base = server().await;
+    let login = async |password: &str| {
+        account::login(LoginInput {
+            login: "anna".into(),
+            password: password.into(),
+            server: Some(base.clone()),
+            device_name: "Second".into(),
+        })
+        .await
+    };
+    let anna_s = register(&base, "anna").await;
+    let phrase = account::enable_recovery(&anna_s, PASSWORD)
+        .await
+        .expect("phrase");
+    let second_s = login(PASSWORD).await.expect("second device");
+    let anna = Client::in_memory(&anna_s).expect("anna");
+    go_online(&anna).await;
+    let notes = anna.saved_room().await.expect("saved");
+    anna.send_message(&notes, "keep me", None, None, vec![], Default::default())
+        .expect("send");
+    eventually("the note is sent", || {
+        find_item(&anna, &notes, |i| i.text == "keep me")
+    })
+    .await;
+    anna.sync_key_backup().await.expect("backup");
+
+    let list = account::devices(&anna_s).await.expect("devices");
+    assert_eq!(list.len(), 2);
+    assert!(list[0].current && !list[1].current);
+    assert_eq!(list[1].name, "Second");
+
+    let wrong = anna
+        .change_password(&anna_s, "wrong", "another password")
+        .await
+        .expect_err("wrong password");
+    assert_eq!(
+        wrong.api_code,
+        Some(koksha_core::error::ErrorCode::Forbidden)
+    );
+    let now = anna
+        .change_password(&anna_s, PASSWORD, "another password")
+        .await
+        .expect("new password");
+    assert_ne!(now.backup_key, anna_s.backup_key);
+    assert!(
+        account::devices(&second_s).await.is_err(),
+        "the other device is out"
+    );
+    assert!(login(PASSWORD).await.is_err());
+    anna.sync_key_backup().await.expect("backup");
+
+    // The backup opens with the new password.
+    let third_s = login("another password").await.expect("login");
+    let third = Client::in_memory(&third_s).expect("third");
+    go_online(&third).await;
+    eventually("history under the new password", || {
+        find_item(&third, &notes, |i| i.text == "keep me")
+    })
+    .await;
+    third.stop();
+
+    // Logging out on a device by hand.
+    let list = account::devices(&now).await.expect("devices");
+    account::end_devices(&now, &[list[1].id.clone()])
+        .await
+        .expect("end");
+    assert_eq!(account::devices(&now).await.expect("devices").len(), 1);
+    assert!(account::devices(&third_s).await.is_err());
+    anna.stop();
+
+    // Reset by the phrase: nobody can open the old backup, the app still connects.
+    let back =
+        account::recover_with_phrase("anna", Some(base.clone()), &phrase, "third one", "Test")
+            .await
+            .expect("recover");
+    let fresh = Client::in_memory(&back).expect("fresh");
+    go_online(&fresh).await;
+    fresh.stop();
+}

@@ -96,6 +96,17 @@ Future<void> setDiscoverable({
   enabled: enabled,
 );
 
+/// Devices where the account is open, this one first.
+Future<List<DeviceSession>> devices({required Session session}) =>
+    RustLib.instance.api.crateApiAccountDevices(session: session);
+
+/// Log out on other devices by the ids from [`devices`].
+Future<void> endDevices({
+  required Session session,
+  required List<String> ids,
+}) =>
+    RustLib.instance.api.crateApiAccountEndDevices(session: session, ids: ids);
+
 /// Recovery phrase and backup server of the account.
 Future<AccountStatus> accountStatus({required Session session}) =>
     RustLib.instance.api.crateApiAccountAccountStatus(session: session);

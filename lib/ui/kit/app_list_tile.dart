@@ -18,6 +18,7 @@ class AppListTile extends StatelessWidget {
     this.onTap,
     this.onMenu,
     this.dense = false,
+    this.online = false,
   });
 
   final Widget? leading;
@@ -28,6 +29,9 @@ class AppListTile extends StatelessWidget {
   final VoidCallback? onTap;
   final void Function(Offset position)? onMenu;
   final bool dense;
+
+  /// The caption in the colour of "online".
+  final bool online;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +54,12 @@ class AppListTile extends StatelessWidget {
                   children: [
                     AppLine(title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (subtitle != null)
-                      AppLine(subtitle!, style: t.text.muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      AppLine(
+                        subtitle!,
+                        style: online ? t.text.muted.copyWith(color: t.colors.online) : t.text.muted,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                   ],
                 ),
               ),

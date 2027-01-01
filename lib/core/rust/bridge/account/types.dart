@@ -46,6 +46,39 @@ class AccountStatus {
           backupAuto == other.backupAuto;
 }
 
+/// A device where the account is open.
+class DeviceSession {
+  final String id;
+  final String name;
+
+  /// When it was last seen (ms); the server notes it every few minutes.
+  final PlatformInt64 lastSeen;
+
+  /// This device.
+  final bool current;
+
+  const DeviceSession({
+    required this.id,
+    required this.name,
+    required this.lastSeen,
+    required this.current,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ lastSeen.hashCode ^ current.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceSession &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          lastSeen == other.lastSeen &&
+          current == other.current;
+}
+
 /// An invite link split into the server address and the code (spec 10 §10.5).
 class InviteLink {
   /// Server address (`https://host` or `http://192.168.1.5:3000`).

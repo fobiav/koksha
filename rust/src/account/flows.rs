@@ -284,7 +284,7 @@ pub async fn logout(session: &Session) -> CoreResult<()> {
 }
 
 /// The own profile from the server, changed by `change` and signed again with the identity key.
-async fn update_profile(
+pub(super) async fn update_profile(
     session: &Session,
     change: impl FnOnce(&mut SignedProfile),
 ) -> CoreResult<SignedProfile> {

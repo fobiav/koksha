@@ -16,6 +16,20 @@ final accountStatusProvider = FutureProvider.autoDispose<AccountStatus?>((ref) {
   return s == null ? null : ref.read(securityRepositoryProvider).status(s);
 });
 
+/// Devices where the current account is open.
+final devicesProvider = FutureProvider.autoDispose<List<DeviceSession>>((ref) {
+  // The address and not the session: a new name does not change the devices.
+  ref.watch(currentSessionProvider.select((s) => s?.address));
+  final s = ref.read(currentSessionProvider);
+  return s == null ? const [] : ref.read(securityRepositoryProvider).devices(s);
+});
+
+/// The server notes that a device is connected once a minute.
+const _deviceOnline = Duration(minutes: 2);
+
+bool isDeviceOnline(DeviceSession d) =>
+    DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(d.lastSeen.toInt())) < _deviceOnline;
+
 /// Actions of the section. Core errors go to the caller (the screen shows
 /// them).
 class SecurityController {
@@ -29,6 +43,24 @@ class SecurityController {
     final s = ref.read(currentSessionProvider);
     if (s == null) throw StateError('no account');
     return s;
+  }
+
+  Future<void> endDevices(List<DeviceSession> devices) async {
+    try {
+      await _repo.endDevices(_session, [for (final d in devices) d.id]);
+    } finally {
+      // Some of them may have been logged out before an error.
+      ref.invalidate(devicesProvider);
+    }
+  }
+
+  /// The client re-encrypts the key backup, so it must be running.
+  Future<void> changePassword(String old, String next) async {
+    final client = ref.read(clientProvider);
+    if (client == null) throw StateError('no client');
+    final session = await client.changePassword(session: _session, old: old, newPassword: next);
+    await ref.read(accountsProvider.notifier).refresh(session);
+    ref.invalidate(devicesProvider);
   }
 
   Future<String> enableRecovery(String password) async {

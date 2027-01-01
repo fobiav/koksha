@@ -13,6 +13,7 @@ use vodozemac::megolm::{
 use super::{Machine, crypto_err};
 use crate::crypto::aead;
 use crate::error::{CoreErrorKind, CoreResult};
+use crate::journal;
 use crate::net::Method;
 use crate::store::InboundRow;
 
@@ -28,6 +29,8 @@ struct Entry {
 }
 
 impl Machine {
+    /// The version and the contents. A backup sealed under another key is as good as none: the
+    /// password was reset by the phrase, and nobody can open it any more.
     async fn fetch_backup(&self) -> CoreResult<(i64, Vec<Entry>)> {
         match self
             .api
@@ -36,7 +39,13 @@ impl Machine {
         {
             Ok(b) if b.algorithm == ALGORITHM => {
                 let sealed = b64_decode(&b.data).map_err(crypto_err)?;
-                let plain = aead::open(&self.room_backup_key(), &sealed)?;
+                let Ok(plain) = aead::open(&self.room_backup_key(), &sealed) else {
+                    journal::add(
+                        "Keys",
+                        "the backup is under another password, starting anew",
+                    );
+                    return Ok((b.version, Vec::new()));
+                };
                 let entries = serde_json::from_slice(&plain).map_err(crypto_err)?;
                 Ok((b.version, entries))
             }

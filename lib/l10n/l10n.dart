@@ -11102,6 +11102,120 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The computer cannot keep up with noise removal, so it is off now. The rest works.'**
   String get voiceSlow;
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where {address} is open. If you do not know a device, log out on it and change the password.'**
+  String devicesHint(String address);
+
+  /// No description provided for @devicesThis.
+  ///
+  /// In en, this message translates to:
+  /// **'this device'**
+  String get devicesThis;
+
+  /// No description provided for @deviceLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'last online {when}'**
+  String deviceLastSeen(String when);
+
+  /// No description provided for @devicesAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not open anywhere else.'**
+  String get devicesAlone;
+
+  /// No description provided for @devicesEndAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out on all but this one'**
+  String get devicesEndAll;
+
+  /// No description provided for @devicesEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out on this device?'**
+  String get devicesEndTitle;
+
+  /// No description provided for @devicesEndText.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to log in again on “{name}”. Chats stay on the server.'**
+  String devicesEndText(String name);
+
+  /// No description provided for @devicesEndAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out on all the others?'**
+  String get devicesEndAllTitle;
+
+  /// No description provided for @devicesEndAllText.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this device stays. You will need to log in again on the others.'**
+  String get devicesEndAllText;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get signInTitle;
+
+  /// No description provided for @passwordRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After a change you will need to log in again on the other devices.'**
+  String get passwordRowHint;
+
+  /// No description provided for @passwordChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get passwordChange;
+
+  /// No description provided for @passwordSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get passwordSubmit;
+
+  /// No description provided for @passwordCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get passwordCurrent;
+
+  /// No description provided for @passwordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'New password again'**
+  String get passwordAgain;
+
+  /// No description provided for @passwordDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'The new passwords do not match.'**
+  String get passwordDiffers;
+
+  /// No description provided for @passwordChangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The recovery phrase keeps working. You will need to log in again on the other devices.'**
+  String get passwordChangeNote;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed'**
+  String get passwordChanged;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
