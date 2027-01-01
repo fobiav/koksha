@@ -1051,17 +1051,14 @@ class L10nTr extends L10n {
   String get authOwnServer => 'Kendi sunucunu kur';
 
   @override
-  String get serversTitle => 'Koksha barındırma';
+  String get serversTitle => 'Kendi sunucun';
 
   @override
   String get serversIntro =>
-      'Koksha\'yı VPS\'inize kurun veya bu bilgisayarda çalıştırın. Kendi sunucun, Debian veya Ubuntu yüklü herhangi bir VPS\'te çalışır. Adresi, kullanıcı adı ve parola ya da SSH anahtarı gerekir. Parola ve anahtar asla kaydedilmez: uygulama güncelleme veya yedek öncesinde yeniden sorar.';
+      'Kendi sunucun, Debian veya Ubuntu yüklü herhangi bir VPS\'te çalışır. Adresi, kullanıcı adı ve parola ya da SSH anahtarı gerekir. Parola ve anahtar asla kaydedilmez: uygulama güncelleme veya yedek öncesinde yeniden sorar.';
 
   @override
-  String get serversEmpty => 'Henüz sunucun yok.';
-
-  @override
-  String get serversInstall => 'Sunucu kur';
+  String get serversInstall => 'Kendi sunucuna kur';
 
   @override
   String get serversRegister => 'Orada kaydol';
@@ -1163,7 +1160,7 @@ class L10nTr extends L10n {
 
   @override
   String get serversHideHint =>
-      'Kurulum sürüyor, “Koksha barındırma” bölümünden izleyebilirsin.';
+      'Kurulum sürüyor, “Kendi sunucun” bölümünden izleyebilirsin.';
 
   @override
   String get serversConfirmKeyTitle => 'Sunucunun anahtarını kontrol et';
@@ -1546,14 +1543,14 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get hostTitle => 'Bu bilgisayardaki sunucu';
+  String get hostTitle => 'Bu bilgisayarda';
 
   @override
   String get hostIntro =>
-      'Uygulama açık olduğu sürece sunucu uygulamanın içinde çalışır. Arkadaşların davet bağlantısıyla internetten bağlanır, genel IP ve VPS gerekmez.';
+      'Sunucu, uygulama açık olduğu sürece çalışır. Birden fazla olabilir.';
 
   @override
-  String get hostCreate => 'Sunucu oluştur';
+  String get hostCreate => 'Yerelde çalıştır';
 
   @override
   String get hostCreateHelp =>
@@ -1569,13 +1566,10 @@ class L10nTr extends L10n {
   String get hostDomainField => 'Sunucu adresi';
 
   @override
-  String get hostDomainHelp => 'Noktalı Latin harfleri: home.lan';
-
-  @override
   String get hostPort => 'Bağlantı noktası';
 
   @override
-  String get hostCreateSubmit => 'Oluştur ve başlat';
+  String get hostCreateSubmit => 'Çalıştır';
 
   @override
   String get hostBadDomain =>
@@ -1598,24 +1592,6 @@ class L10nTr extends L10n {
   String get hostStop => 'Durdur';
 
   @override
-  String get hostInviteHint =>
-      'Önce kendin kaydol, sonra arkadaşlarını tek kullanımlık bağlantılarla davet et: menü → “Arkadaşını davet et”.';
-
-  @override
-  String hostLine(String domain, String url) {
-    return '$domain · $url';
-  }
-
-  @override
-  String hostDomain(String domain) {
-    return '$domain';
-  }
-
-  @override
-  String get hostLocalOnly =>
-      'Yalnızca kendi ağında kullanılabilir, diğer sunucularla bağlantısı yok.';
-
-  @override
   String get hostAccessRelay => 'İnternet üzerinden';
 
   @override
@@ -1631,11 +1607,6 @@ class L10nTr extends L10n {
   @override
   String get hostRelayFieldHelp =>
       'Aktarıcısı açık olan herkese açık bir sunucunun adresi';
-
-  @override
-  String hostViaRelay(String relay) {
-    return 'Uygulama açık olduğu sürece internetten $relay üzerinden erişilebilir.';
-  }
 
   @override
   String hostDirectOn(String url) {
@@ -6416,4 +6387,47 @@ class L10nTr extends L10n {
   @override
   String get reportDeleteText =>
       'Yalnızca sende kaybolur, bu kişiyle olan sohbetten de.';
+
+  @override
+  String get serversOnVps => 'VPS\'te';
+
+  @override
+  String get hostFailed => 'Başlamadı';
+
+  @override
+  String hostLineRelay(String domain) {
+    return '$domain, internet üzerinden';
+  }
+
+  @override
+  String hostLineLocal(String domain) {
+    return '$domain, yalnızca ağım';
+  }
+
+  @override
+  String hostPortTaken(String port) {
+    return '$port numaralı bağlantı noktasını başka bir program kullanıyor. Koksha boş olanı alabilir.';
+  }
+
+  @override
+  String get hostTakeFreePort => 'Boş olanı al';
+
+  @override
+  String get hostPortHint => 'Boş olanı seç';
+
+  @override
+  String errorPortTaken(String port) {
+    return '$port numaralı bağlantı noktasını başka bir program kullanıyor. Başka bir sayı girin veya alanı boş bırakın.';
+  }
+
+  @override
+  String get hostDelete => 'Sil';
+
+  @override
+  String get hostDeleteTitle => 'Sunucu silinsin mi?';
+
+  @override
+  String hostDeleteText(String name) {
+    return '“$name” ve içindeki her şey (hesaplar, mesajlar ve dosyalar) bu bilgisayardan silinecek. Bu geri alınamaz.';
+  }
 }

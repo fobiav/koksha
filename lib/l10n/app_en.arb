@@ -539,10 +539,9 @@
   },
   "navServers": "Koksha hosting",
   "authOwnServer": "Set up your own server",
-  "serversTitle": "Koksha hosting",
-  "serversIntro": "Install Koksha on your VPS or run it on this computer. Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.",
-  "serversEmpty": "You have no servers yet.",
-  "serversInstall": "Set up a server",
+  "serversTitle": "Own server",
+  "serversIntro": "Your own server can run on any VPS with Debian or Ubuntu. You need its address, login and a password or SSH key. The password and key are never saved, the app asks for them again before an update or a backup.",
+  "serversInstall": "Install on your server",
   "serversRegister": "Sign up on it",
   "serversUpdate": "Update",
   "serversStatus": "Check",
@@ -575,7 +574,7 @@
   "serversBack": "Back",
   "serversClose": "Close",
   "serversHide": "Hide",
-  "serversHideHint": "The installation continues, you can follow it in “Koksha hosting”.",
+  "serversHideHint": "The installation continues, you can follow it in “Own server”.",
   "serversConfirmKeyTitle": "Check the server key",
   "serversConfirmKeyText": "This is the fingerprint of the VPS key. You can compare it in the hosting panel or by running ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the VPS. The app will remember it and warn you if it changes.",
   "serversConfirmKey": "The key is right",
@@ -780,56 +779,26 @@
       }
     }
   },
-  "hostTitle": "Server on this computer",
-  "hostIntro": "The server runs right inside the app while it is open. Friends connect over the internet with an invite link, no public IP or VPS needed.",
-  "hostCreate": "Create a server",
+  "hostTitle": "On this computer",
+  "hostIntro": "A server works while the app is open. There can be several.",
+  "hostCreate": "Run locally",
   "hostCreateHelp": "The server address is chosen once: people's addresses depend on it (name@address).",
   "hostName": "Name",
   "hostNameHint": "For example, Home",
   "hostDomainField": "Server address",
-  "hostDomainHelp": "Latin letters with a dot: home.lan",
   "hostPort": "Port",
-  "hostCreateSubmit": "Create and start",
+  "hostCreateSubmit": "Run",
   "hostBadDomain": "The address is Latin letters and digits with a dot, for example home.lan",
   "hostBadPort": "The port is a number from 1024 to 65535",
   "hostRunning": "Running",
   "hostStopped": "Stopped",
   "hostStart": "Start",
   "hostStop": "Stop",
-  "hostInviteHint": "Sign up on it first, then invite friends with one-time links: menu → Invite a friend.",
-  "hostLine": "{domain} · {url}",
-  "@hostLine": {
-    "placeholders": {
-      "domain": {
-        "type": "String"
-      },
-      "url": {
-        "type": "String"
-      }
-    }
-  },
-  "hostDomain": "{domain}",
-  "@hostDomain": {
-    "placeholders": {
-      "domain": {
-        "type": "String"
-      }
-    }
-  },
-  "hostLocalOnly": "Available only in your network, without connection to other servers.",
   "hostAccessRelay": "Over the internet",
   "hostAccessLocal": "My network only",
   "hostRelayHelp": "The server will be reachable from anywhere through a relay, a public Koksha server that passes requests to your computer. No public IP or domain needed. The address looks like pc-….relay-domain and never changes.",
   "hostRelay": "Relay",
   "hostRelayFieldHelp": "Address of a public server with the relay turned on",
-  "hostViaRelay": "Reachable from the internet through {relay} while the app is open.",
-  "@hostViaRelay": {
-    "placeholders": {
-      "relay": {
-        "type": "String"
-      }
-    }
-  },
   "hostDirectOn": "Direct access through the router: {url}",
   "@hostDirectOn": {
     "placeholders": {
@@ -880,7 +849,13 @@
   "statusDndNote": "You get no notifications",
   "statusInvisibleNote": "Others see you offline",
   "statusUntil": "Until {time}",
-  "@statusUntil": {"placeholders": {"time": {"type": "String"}}},
+  "@statusUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "statusFor15Minutes": "For 15 minutes",
   "statusFor1Hour": "For 1 hour",
   "statusFor8Hours": "For 8 hours",
@@ -3638,5 +3613,51 @@
   "reportSolved": "solved",
   "reportDelete": "Delete",
   "reportDeleteTitle": "Delete the report?",
-  "reportDeleteText": "It will disappear for you, also from the chat with this person."
+  "reportDeleteText": "It will disappear for you, also from the chat with this person.",
+  "serversOnVps": "On a VPS",
+  "hostFailed": "Did not start",
+  "hostLineRelay": "{domain}, over the internet",
+  "@hostLineRelay": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLineLocal": "{domain}, my network only",
+  "@hostLineLocal": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "hostPortTaken": "Port {port} is taken by another program. Koksha can take a free one.",
+  "@hostPortTaken": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "hostTakeFreePort": "Take a free port",
+  "hostPortHint": "Pick a free one",
+  "errorPortTaken": "Port {port} is taken by another program. Enter another one or leave the field empty.",
+  "@errorPortTaken": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDelete": "Delete",
+  "hostDeleteTitle": "Delete the server?",
+  "hostDeleteText": "“{name}” and everything on it (accounts, messages and files) will be deleted from this computer. This cannot be undone.",
+  "@hostDeleteText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

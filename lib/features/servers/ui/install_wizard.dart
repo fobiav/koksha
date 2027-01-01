@@ -167,7 +167,7 @@ class _InstallWizardState extends ConsumerState<InstallWizard> {
     final l = L10n.of(context);
     return AppScaffold(
       title: l.serversInstall,
-      actions: [AppIconButton(icon: AppIcons.close, tooltip: l.serversClose, onPressed: widget.onClose)],
+      actions: [AppBackButton(tooltip: l.serversBack, onPressed: widget.onClose)],
       body: switch (_stage) {
         _Stage.connect => _connectStage(l),
         _Stage.options => _optionsStage(l),

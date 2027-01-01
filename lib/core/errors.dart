@@ -28,6 +28,7 @@ String describeError(Object error, L10n l, {Map<ErrorCode, String> api = const {
     CoreErrorKind.hostKeyChanged => l.errorHostKeyChanged,
     CoreErrorKind.install => l.errorInstall(error.message),
     CoreErrorKind.host => l.errorHost(error.message),
+    CoreErrorKind.portTaken => l.errorPortTaken(error.message),
     CoreErrorKind.notRelay => l.errorNotRelay,
     CoreErrorKind.record => l.errorRecord,
     CoreErrorKind.p2P => l.errorP2p(error.message),

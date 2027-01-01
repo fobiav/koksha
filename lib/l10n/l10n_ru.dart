@@ -1053,17 +1053,14 @@ class L10nRu extends L10n {
   String get authOwnServer => 'Поставить свой сервер';
 
   @override
-  String get serversTitle => 'Хостинг Koksha';
+  String get serversTitle => 'Свой сервер';
 
   @override
   String get serversIntro =>
-      'Установите Koksha на свой VPS или запустите на этом компьютере. Свой сервер ставится на любой VPS с Debian или Ubuntu: нужны адрес, логин и пароль или ключ SSH. Пароль и ключ не сохраняются, программа спросит их снова перед обновлением или бэкапом.';
+      'Свой сервер ставится на любой VPS с Debian или Ubuntu: нужны адрес, логин и пароль или ключ SSH. Пароль и ключ не сохраняются, программа спросит их снова перед обновлением или бэкапом.';
 
   @override
-  String get serversEmpty => 'Своих серверов пока нет.';
-
-  @override
-  String get serversInstall => 'Поставить свой сервер';
+  String get serversInstall => 'Установить на свой сервер';
 
   @override
   String get serversRegister => 'Зарегистрироваться на нём';
@@ -1165,7 +1162,7 @@ class L10nRu extends L10n {
 
   @override
   String get serversHideHint =>
-      'Установка продолжится, ход виден в разделе «Хостинг Koksha».';
+      'Установка продолжится, ход виден в разделе «Свой сервер».';
 
   @override
   String get serversConfirmKeyTitle => 'Проверьте ключ сервера';
@@ -1549,14 +1546,14 @@ class L10nRu extends L10n {
   }
 
   @override
-  String get hostTitle => 'Сервер на этом компьютере';
+  String get hostTitle => 'На этом компьютере';
 
   @override
   String get hostIntro =>
-      'Сервер работает прямо в программе, пока она открыта. Друзья подключаются через интернет по ссылке-приглашению, белый IP и VPS не нужны.';
+      'Сервер работает, пока открыта программа. Их может быть несколько.';
 
   @override
-  String get hostCreate => 'Создать сервер';
+  String get hostCreate => 'Запустить локально';
 
   @override
   String get hostCreateHelp =>
@@ -1572,13 +1569,10 @@ class L10nRu extends L10n {
   String get hostDomainField => 'Адрес сервера';
 
   @override
-  String get hostDomainHelp => 'Латиница, с точкой: home.lan';
-
-  @override
   String get hostPort => 'Порт';
 
   @override
-  String get hostCreateSubmit => 'Создать и запустить';
+  String get hostCreateSubmit => 'Запустить';
 
   @override
   String get hostBadDomain =>
@@ -1600,24 +1594,6 @@ class L10nRu extends L10n {
   String get hostStop => 'Остановить';
 
   @override
-  String get hostInviteHint =>
-      'Сначала зарегистрируйтесь на нём сами, потом зовите друзей одноразовыми ссылками: меню → «Пригласить друга».';
-
-  @override
-  String hostLine(String domain, String url) {
-    return '$domain · $url';
-  }
-
-  @override
-  String hostDomain(String domain) {
-    return '$domain';
-  }
-
-  @override
-  String get hostLocalOnly =>
-      'Доступен только в вашей сети, без связи с другими серверами.';
-
-  @override
   String get hostAccessRelay => 'Через интернет';
 
   @override
@@ -1633,11 +1609,6 @@ class L10nRu extends L10n {
   @override
   String get hostRelayFieldHelp =>
       'Адрес публичного сервера с включённым релеем';
-
-  @override
-  String hostViaRelay(String relay) {
-    return 'Доступен из интернета через $relay. Пока программа открыта.';
-  }
 
   @override
   String hostDirectOn(String url) {
@@ -6425,4 +6396,47 @@ class L10nRu extends L10n {
   @override
   String get reportDeleteText =>
       'Оно исчезнет только у вас, в том числе из переписки с этим человеком.';
+
+  @override
+  String get serversOnVps => 'На VPS';
+
+  @override
+  String get hostFailed => 'Не запустился';
+
+  @override
+  String hostLineRelay(String domain) {
+    return '$domain, через интернет';
+  }
+
+  @override
+  String hostLineLocal(String domain) {
+    return '$domain, только моя сеть';
+  }
+
+  @override
+  String hostPortTaken(String port) {
+    return 'Порт $port занят другой программой. Koksha может взять свободный.';
+  }
+
+  @override
+  String get hostTakeFreePort => 'Взять свободный порт';
+
+  @override
+  String get hostPortHint => 'Подобрать свободный';
+
+  @override
+  String errorPortTaken(String port) {
+    return 'Порт $port занят другой программой. Введите другой или оставьте поле пустым.';
+  }
+
+  @override
+  String get hostDelete => 'Удалить';
+
+  @override
+  String get hostDeleteTitle => 'Удалить сервер?';
+
+  @override
+  String hostDeleteText(String name) {
+    return '«$name» и всё, что на нём есть: аккаунты, переписка и файлы, удалятся с этого компьютера. Вернуть их будет нельзя.';
+  }
 }

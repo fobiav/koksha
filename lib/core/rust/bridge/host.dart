@@ -15,6 +15,7 @@ class HostInfo {
 
   /// Address in the own network (from this computer and devices nearby).
   final String lanUrl;
+  final int port;
 
   /// Works through a relay (available from the internet, federation on).
   final bool relayed;
@@ -31,6 +32,7 @@ class HostInfo {
   const HostInfo({
     required this.url,
     required this.lanUrl,
+    required this.port,
     required this.relayed,
     this.direct,
     required this.domain,
@@ -42,6 +44,7 @@ class HostInfo {
   int get hashCode =>
       url.hashCode ^
       lanUrl.hashCode ^
+      port.hashCode ^
       relayed.hashCode ^
       direct.hashCode ^
       domain.hashCode ^
@@ -55,6 +58,7 @@ class HostInfo {
           runtimeType == other.runtimeType &&
           url == other.url &&
           lanUrl == other.lanUrl &&
+          port == other.port &&
           relayed == other.relayed &&
           direct == other.direct &&
           domain == other.domain &&
@@ -64,7 +68,7 @@ class HostInfo {
 
 /// What the person chose. The domain is chosen once: addresses depend on it.
 class HostSettings {
-  /// Server data folder (`<app data>/host`).
+  /// Server data folder, its own for every server.
   final String dataDir;
 
   /// Server name.
@@ -72,7 +76,9 @@ class HostSettings {
 
   /// Domain in addresses (`name@domain`).
   final String domain;
-  final int port;
+
+  /// `None`: a free one. The chosen one is in [`HostInfo::port`].
+  final int? port;
 
   /// Invite code. Empty: make up a new one.
   final String invite;
@@ -84,7 +90,7 @@ class HostSettings {
     required this.dataDir,
     required this.name,
     required this.domain,
-    required this.port,
+    this.port,
     required this.invite,
     this.relay,
   });

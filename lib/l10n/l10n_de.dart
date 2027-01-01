@@ -1065,17 +1065,14 @@ class L10nDe extends L10n {
   String get authOwnServer => 'Eigenen Server einrichten';
 
   @override
-  String get serversTitle => 'Koksha hosten';
+  String get serversTitle => 'Eigener Server';
 
   @override
   String get serversIntro =>
-      'Installiere Koksha auf deinem VPS oder starte es auf diesem Computer. Dein eigener Server läuft auf jedem VPS mit Debian oder Ubuntu. Du brauchst seine Adresse, den Benutzer und ein Passwort oder einen SSH-Schlüssel. Passwort und Schlüssel werden nie gespeichert, die App fragt vor einem Update oder einer Sicherung erneut danach.';
+      'Dein eigener Server läuft auf jedem VPS mit Debian oder Ubuntu. Du brauchst seine Adresse, den Benutzer und ein Passwort oder einen SSH-Schlüssel. Passwort und Schlüssel werden nie gespeichert, die App fragt vor einem Update oder einer Sicherung erneut danach.';
 
   @override
-  String get serversEmpty => 'Du hast noch keine Server.';
-
-  @override
-  String get serversInstall => 'Server einrichten';
+  String get serversInstall => 'Auf eigenem Server installieren';
 
   @override
   String get serversRegister => 'Darauf registrieren';
@@ -1178,7 +1175,7 @@ class L10nDe extends L10n {
 
   @override
   String get serversHideHint =>
-      'Die Installation läuft weiter, du kannst sie unter „Koksha hosten“ verfolgen.';
+      'Die Installation läuft weiter, du kannst sie unter „Eigener Server“ verfolgen.';
 
   @override
   String get serversConfirmKeyTitle => 'Prüfe den Serverschlüssel';
@@ -1564,14 +1561,14 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get hostTitle => 'Server auf diesem Computer';
+  String get hostTitle => 'Auf diesem Computer';
 
   @override
   String get hostIntro =>
-      'Der Server läuft direkt in der App, solange sie geöffnet ist. Freunde verbinden sich über das Internet mit einem Einladungslink, ohne öffentliche IP und ohne VPS.';
+      'Ein Server läuft, solange die App geöffnet ist. Es können mehrere sein.';
 
   @override
-  String get hostCreate => 'Server erstellen';
+  String get hostCreate => 'Lokal starten';
 
   @override
   String get hostCreateHelp =>
@@ -1587,14 +1584,10 @@ class L10nDe extends L10n {
   String get hostDomainField => 'Serveradresse';
 
   @override
-  String get hostDomainHelp =>
-      'Lateinische Buchstaben mit einem Punkt: home.lan';
-
-  @override
   String get hostPort => 'Port';
 
   @override
-  String get hostCreateSubmit => 'Erstellen und starten';
+  String get hostCreateSubmit => 'Starten';
 
   @override
   String get hostBadDomain =>
@@ -1616,24 +1609,6 @@ class L10nDe extends L10n {
   String get hostStop => 'Stoppen';
 
   @override
-  String get hostInviteHint =>
-      'Registriere dich zuerst selbst und lade dann Freunde mit Einmal-Links ein: Menü → „Freund einladen“.';
-
-  @override
-  String hostLine(String domain, String url) {
-    return '$domain · $url';
-  }
-
-  @override
-  String hostDomain(String domain) {
-    return '$domain';
-  }
-
-  @override
-  String get hostLocalOnly =>
-      'Nur in deinem Netzwerk verfügbar, ohne Verbindung zu anderen Servern.';
-
-  @override
   String get hostAccessRelay => 'Über das Internet';
 
   @override
@@ -1649,11 +1624,6 @@ class L10nDe extends L10n {
   @override
   String get hostRelayFieldHelp =>
       'Adresse eines öffentlichen Servers mit eingeschaltetem Relay';
-
-  @override
-  String hostViaRelay(String relay) {
-    return 'Aus dem Internet über $relay erreichbar, solange die App geöffnet ist.';
-  }
 
   @override
   String hostDirectOn(String url) {
@@ -6470,4 +6440,47 @@ class L10nDe extends L10n {
   @override
   String get reportDeleteText =>
       'Sie verschwindet nur bei dir, auch aus dem Chat mit dieser Person.';
+
+  @override
+  String get serversOnVps => 'Auf einem VPS';
+
+  @override
+  String get hostFailed => 'Nicht gestartet';
+
+  @override
+  String hostLineRelay(String domain) {
+    return '$domain, über das Internet';
+  }
+
+  @override
+  String hostLineLocal(String domain) {
+    return '$domain, nur mein Netzwerk';
+  }
+
+  @override
+  String hostPortTaken(String port) {
+    return 'Port $port ist von einem anderen Programm belegt. Koksha kann einen freien nehmen.';
+  }
+
+  @override
+  String get hostTakeFreePort => 'Freien Port nehmen';
+
+  @override
+  String get hostPortHint => 'Einen freien wählen';
+
+  @override
+  String errorPortTaken(String port) {
+    return 'Port $port ist von einem anderen Programm belegt. Gib einen anderen ein oder lass das Feld leer.';
+  }
+
+  @override
+  String get hostDelete => 'Löschen';
+
+  @override
+  String get hostDeleteTitle => 'Server löschen?';
+
+  @override
+  String hostDeleteText(String name) {
+    return '„$name“ und alles darauf (Konten, Nachrichten und Dateien) wird von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen.';
+  }
 }

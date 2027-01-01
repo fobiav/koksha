@@ -9,9 +9,9 @@ import '../../../ui/kit/kit.dart';
 import '../data/host_repository.dart';
 import '../state/host_server.dart';
 
-/// "Server on this computer": create, start, stop, sign up.
-class HostCard extends ConsumerWidget {
-  const HostCard({super.key, required this.onRegister});
+/// The servers on this computer: run, stop, sign up, delete.
+class HostSection extends ConsumerWidget {
+  const HostSection({super.key, required this.onRegister});
 
   /// "Sign up on it": address and invite code.
   final void Function(String url, String invite) onRegister;
@@ -19,10 +19,48 @@ class HostCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final host = ref.watch(hostProvider);
-    final st = host.value;
-    final choice = st?.choice;
-    final info = st?.info;
+    final servers = ref.watch(hostProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppText.section(l.hostTitle),
+        const AppGap.s(),
+        if (servers.hasError) ...[
+          AppStatus(tone: AppStatusTone.danger, text: describeError(servers.error!, l)),
+          const AppGap.s(),
+        ],
+        for (final s in servers.value ?? const <HostServer>[]) ...[
+          _HostCard(key: ValueKey(s.choice.folder), server: s, onRegister: onRegister),
+          const AppGap.s(),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppButton(
+            label: l.hostCreate,
+            icon: AppIcons.add,
+            variant: AppButtonVariant.secondary,
+            onPressed: servers.hasValue
+                ? () => showAppDialog<void>(context, title: l.hostCreate, content: (_) => const _CreateForm())
+                : null,
+          ),
+        ),
+        const AppGap.s(),
+        AppText.muted(l.hostIntro),
+      ],
+    );
+  }
+}
+
+class _HostCard extends ConsumerWidget {
+  const _HostCard({super.key, required this.server, required this.onRegister});
+
+  final HostServer server;
+  final void Function(String url, String invite) onRegister;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final HostServer(:choice, :info, :error, :busy, :portTaken) = server;
     final ctl = ref.read(hostProvider.notifier);
     return AppCard(
       child: Column(
@@ -30,72 +68,95 @@ class HostCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const AppIcon(AppIcons.monitor),
-              const AppGap.s(),
-              Expanded(child: AppText.title(choice?.name ?? l.hostTitle)),
-              if (choice != null)
-                AppStatus(
-                  tone: info != null ? AppStatusTone.success : AppStatusTone.info,
-                  text: info != null ? l.hostRunning : l.hostStopped,
+              const AppAvatar.plain(AppIcons.monitor),
+              const AppGap.m(),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText.heading(choice.name, maxLines: 1),
+                    AppText.muted(
+                      choice.relay != null ? l.hostLineRelay(choice.domain) : l.hostLineLocal(choice.domain),
+                      maxLines: 1,
+                    ),
+                    if (info != null && !info.relayed) AppText.caption(info.url, maxLines: 1),
+                  ],
                 ),
+              ),
+              const AppGap.m(),
+              AppStatus(
+                tone: info != null
+                    ? AppStatusTone.success
+                    : error != null
+                    ? AppStatusTone.danger
+                    : AppStatusTone.info,
+                text: info != null
+                    ? l.hostRunning
+                    : error != null
+                    ? l.hostFailed
+                    : l.hostStopped,
+              ),
             ],
           ),
-          const AppGap.s(),
-          if (choice == null) ...[
-            AppText.muted(l.hostIntro),
-            const AppGap.m(),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: AppButton(
-                label: l.hostCreate,
-                icon: AppIcons.add,
-                variant: AppButtonVariant.secondary,
-                onPressed: host.isLoading ? null : () => _create(context, ref),
-              ),
-            ),
-          ] else ...[
-            AppText.muted(info != null ? l.hostLine(choice.domain, info.url) : l.hostDomain(choice.domain)),
-            AppText.caption(choice.relay != null ? l.hostViaRelay(choice.relay!) : l.hostLocalOnly),
-            if (info != null && info.relayed) _DirectLine(direct: info.direct),
-            if (info != null) AppText.caption(l.hostInviteHint),
-            if (st?.error case final e?) ...[
-              const AppGap.s(),
-              AppStatus(tone: AppStatusTone.danger, text: describeError(e, l)),
-            ],
-            const AppGap.m(),
-            AppButtons(
-              children: [
-                if (info == null)
-                  AppButton(
-                    label: l.hostStart,
-                    variant: AppButtonVariant.primary,
-                    busy: st?.busy ?? false,
-                    onPressed: ctl.start,
-                  )
-                else ...[
-                  AppButton(
-                    label: l.serversRegister,
-                    icon: AppIcons.personAdd,
-                    variant: AppButtonVariant.ghost,
-                    onPressed: () => onRegister(info.url, info.invite),
-                  ),
-                  AppButton(
-                    label: l.hostStop,
-                    variant: AppButtonVariant.ghost,
-                    busy: st?.busy ?? false,
-                    onPressed: ctl.stop,
-                  ),
-                ],
-              ],
+          if (info != null && info.relayed) ...[
+            const AppGap.s(),
+            _DirectLine(folder: choice.folder, direct: info.direct),
+          ],
+          if (error != null) ...[
+            const AppGap.s(),
+            AppStatus(
+              tone: AppStatusTone.danger,
+              text: portTaken ? l.hostPortTaken('${choice.port}') : describeError(error, l),
             ),
           ],
+          const AppGap.m(),
+          AppButtons(
+            children: [
+              if (info != null) ...[
+                AppButton(
+                  label: l.serversRegister,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => onRegister(info.url, info.invite),
+                ),
+                AppButton(
+                  label: l.hostStop,
+                  variant: AppButtonVariant.secondary,
+                  busy: busy,
+                  onPressed: () => ctl.stop(choice.folder),
+                ),
+              ] else
+                AppButton(
+                  label: portTaken ? l.hostTakeFreePort : l.hostStart,
+                  variant: AppButtonVariant.primary,
+                  busy: busy,
+                  onPressed: () => ctl.start(choice.folder, anyPort: portTaken),
+                ),
+              AppButton(
+                label: l.hostDelete,
+                icon: AppIcons.delete,
+                variant: AppButtonVariant.ghost,
+                onPressed: busy ? null : () => _delete(context, ref),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Future<void> _create(BuildContext context, WidgetRef ref) =>
-      showAppDialog<void>(context, title: L10n.of(context).hostCreate, content: (_) => const _CreateForm());
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final l = L10n.of(context);
+    final ok = await showAppDialog<bool>(
+      context,
+      title: l.hostDeleteTitle,
+      content: (_) => AppText(l.hostDeleteText(server.choice.name)),
+      actions: (ctx) => [
+        AppButton(label: l.commonCancel, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
+        AppButton(label: l.hostDelete, variant: AppButtonVariant.danger, onPressed: () => Navigator.of(ctx).pop(true)),
+      ],
+    );
+    if (ok == true) await ref.read(hostProvider.notifier).remove(server.choice.folder);
+  }
 }
 
 enum _Access { relay, local }
@@ -114,7 +175,9 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
   final _port = TextEditingController();
   var _access = _Access.relay;
   var _busy = false;
-  String? _error;
+  Object? _error;
+  String? _badDomain;
+  String? _badPort;
 
   @override
   void dispose() {
@@ -131,15 +194,14 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
     final local = _access == _Access.local;
     final validDomain =
         !local || RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$').hasMatch(domain);
-    if (!validDomain || (_port.text.trim().isNotEmpty && (port == null || port < 1024 || port > 65535))) {
-      setState(() => _error = validDomain ? l.hostBadPort : l.hostBadDomain);
-      return;
-    }
-    if (!local && _relay.text.trim().isEmpty) return;
+    final validPort = _port.text.trim().isEmpty || (port != null && port >= 1024 && port <= 65535);
     setState(() {
-      _busy = true;
       _error = null;
+      _badDomain = validDomain ? null : l.hostBadDomain;
+      _badPort = validPort ? null : l.hostBadPort;
     });
+    if (!validDomain || !validPort || (!local && _relay.text.trim().isEmpty)) return;
+    setState(() => _busy = true);
     try {
       await ref
           .read(hostProvider.notifier)
@@ -149,7 +211,11 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = describeError(e, l);
+          if (e is CoreError && e.kind == CoreErrorKind.portTaken) {
+            _badPort = describeError(e, l);
+          } else {
+            _error = e;
+          }
         });
       }
     }
@@ -179,16 +245,20 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
             keyboardType: TextInputType.url,
           )
         else
-          AppTextField(controller: _domain, label: l.hostDomainField, helper: l.hostDomainHelp),
+          AppTextField(controller: _domain, label: l.hostDomainField, error: _badDomain),
         const AppGap.m(),
         AppTextField(
           controller: _port,
           label: l.hostPort,
-          hint: '3000',
+          hint: l.hostPortHint,
           keyboardType: TextInputType.number,
           onSubmitted: (_) => _done(),
-          error: _error,
+          error: _badPort,
         ),
+        if (_error case final e?) ...[
+          const AppGap.m(),
+          AppStatus(tone: AppStatusTone.danger, text: describeError(e, l)),
+        ],
         const AppGap.l(),
         AppButtons(
           end: true,
@@ -209,7 +279,9 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
 /// Whether there is direct access through the router. While the line is on
 /// screen, the information is read again every 30 seconds.
 class _DirectLine extends ConsumerStatefulWidget {
-  const _DirectLine({required this.direct});
+  const _DirectLine({required this.folder, required this.direct});
+
+  final String folder;
 
   final String? direct;
 
@@ -223,7 +295,7 @@ class _DirectLineState extends ConsumerState<_DirectLine> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => ref.read(hostProvider.notifier).refresh());
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => ref.read(hostProvider.notifier).refresh(widget.folder));
   }
 
   @override

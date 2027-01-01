@@ -22,13 +22,6 @@ async fn status(addr: std::net::SocketAddr, host: &str, path: &str) -> (u16, Str
     (code, out)
 }
 
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .and_then(|l| l.local_addr())
-        .map(|a| a.port())
-        .expect("port")
-}
-
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn host_behind_relay() {
     let tmp = std::env::temp_dir().join(format!("koksha-host-relay-{}", std::process::id()));
@@ -62,10 +55,10 @@ async fn host_behind_relay() {
     );
 
     let info = host::start(HostSettings {
-        data_dir: data,
+        data_dir: data.clone(),
         name: "Home".into(),
         domain: domain.clone(),
-        port: free_port(),
+        port: None,
         invite: String::new(),
         relay: Some(format!("{relay_url}/")),
     })
@@ -89,7 +82,7 @@ async fn host_behind_relay() {
     assert_eq!(code, 200, "{body}");
     assert!(body.contains("Home"));
 
-    host::stop().await;
+    host::stop(&data).await;
     plain.stop().await;
     relay.stop().await;
     let _ = std::fs::remove_dir_all(tmp);

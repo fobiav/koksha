@@ -111,20 +111,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (isDesktop) ...[HostCard(onRegister: _register), const AppGap.xl()],
-          AppText.muted(l.serversIntro),
-          const AppGap.m(),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              label: l.serversInstall,
-              icon: AppIcons.add,
-              variant: AppButtonVariant.primary,
-              onPressed: () => setState(() => _wizard = true),
-            ),
-          ),
+          if (isDesktop) ...[HostSection(onRegister: _register), const AppGap.l()],
+          AppText.section(l.serversOnVps),
+          const AppGap.s(),
           if (job != null) ...[
-            const AppGap.l(),
             JobView(
               job: job,
               onRegister: (i) {
@@ -133,28 +123,41 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
               },
               onClose: () => ref.read(deployJobProvider.notifier).clear(),
             ),
+            const AppGap.s(),
           ],
-          const AppGap.xl(),
           if (servers is AsyncError) AppStatus(tone: AppStatusTone.danger, text: describeError(servers.error!, l)),
           if (servers.isLoading && servers.value == null) const Center(child: AppSpinner()),
-          if (servers.hasValue && list.isEmpty) AppText.muted(l.serversEmpty),
-          for (final s in list)
-            AppListTile(
-              leading: const AppIcon(AppIcons.server),
-              title: s.domain,
-              subtitle: l.serversLine(s.url, '${s.user}@${s.host}'),
-              onMenu: (at) => _menu(s, at),
-              trailing: Builder(
-                builder: (ctx) => AppIconButton(
-                  icon: AppIcons.more,
-                  tooltip: l.serversMore,
-                  onPressed: () {
-                    final box = ctx.findRenderObject() as RenderBox?;
-                    _menu(s, box?.localToGlobal(box.size.center(Offset.zero)) ?? Offset.zero);
-                  },
+          for (final s in list) ...[
+            AppCard(
+              padding: 0,
+              child: AppListTile(
+                leading: const AppAvatar.plain(AppIcons.server),
+                title: s.domain,
+                subtitle: l.serversLine(s.url, '${s.user}@${s.host}'),
+                onMenu: (at) => _menu(s, at),
+                trailing: Builder(
+                  builder: (ctx) => AppIconButton(
+                    icon: AppIcons.more,
+                    tooltip: l.serversMore,
+                    onPressed: () {
+                      final box = ctx.findRenderObject() as RenderBox?;
+                      _menu(s, box?.localToGlobal(box.size.center(Offset.zero)) ?? Offset.zero);
+                    },
+                  ),
                 ),
               ),
             ),
+            const AppGap.s(),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              label: l.serversInstall,
+              icon: AppIcons.add,
+              variant: AppButtonVariant.secondary,
+              onPressed: () => setState(() => _wizard = true),
+            ),
+          ),
         ],
       ),
     );

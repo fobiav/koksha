@@ -9,9 +9,6 @@ import '../host.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Default port.
-int hostDefaultPort() => RustLib.instance.api.crateApiHostHostDefaultPort();
-
 /// A new invite code.
 String hostNewInvite() => RustLib.instance.api.crateApiHostHostNewInvite();
 
@@ -24,11 +21,18 @@ Future<String> hostRelayDomain({
   relay: relay,
 );
 
-/// Start the server (if already running, return its information).
+/// Start a server (if already running, return its information).
 Future<HostInfo> hostStart({required HostSettings settings}) =>
     RustLib.instance.api.crateApiHostHostStart(settings: settings);
 
-Future<void> hostStop() => RustLib.instance.api.crateApiHostHostStop();
+/// A server is named by its data folder.
+Future<void> hostStop({required String dataDir}) =>
+    RustLib.instance.api.crateApiHostHostStop(dataDir: dataDir);
 
-/// Information about the running server or `None`.
-HostInfo? hostStatus() => RustLib.instance.api.crateApiHostHostStatus();
+/// Stop the server and delete everything it has.
+Future<void> hostDelete({required String dataDir}) =>
+    RustLib.instance.api.crateApiHostHostDelete(dataDir: dataDir);
+
+/// Information about a running server or `None`.
+HostInfo? hostStatus({required String dataDir}) =>
+    RustLib.instance.api.crateApiHostHostStatus(dataDir: dataDir);
