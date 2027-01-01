@@ -12,6 +12,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/core/accounts/accounts.dart';
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/calls/screen_overlay.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/errors.dart';
@@ -27,6 +28,7 @@ import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_engine.dart';
+import 'fake_microphone.dart';
 
 /// The smallest PNG picture.
 const onePixelPng = [
@@ -824,6 +826,7 @@ Future<ProviderContainer> pumpWithClient(
   Widget screen, {
   Session? session,
   CallEngine? engine,
+  FakeMicrophone? microphone,
   List<Override> overrides = const [],
   String language = 'en',
   AppThemeId theme = AppThemeId.dark,
@@ -839,6 +842,7 @@ Future<ProviderContainer> pumpWithClient(
       ...overrides,
       if (engine != null) ...[
         callEngineFactoryProvider.overrideWithValue(() => engine),
+        microphoneProvider.overrideWithValue(microphone ?? FakeMicrophone()),
         callCipherProvider.overrideWithValue(FakeCipher()),
         callRecorderProvider.overrideWithValue(FakeRecorder()),
         soundPlayerProvider.overrideWithValue(FakeSounds()),

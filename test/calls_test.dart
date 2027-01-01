@@ -235,6 +235,7 @@ void main() {
   ProviderContainer container({
     ScreenOverlay? overlay,
     SystemNotifications? notifications,
+    FakeMicrophone? microphone,
     bool controlling = false,
     List<Override> more = const [],
   }) {
@@ -247,7 +248,7 @@ void main() {
         soundPlayerProvider.overrideWithValue(sounds),
         callCipherProvider.overrideWithValue(FakeCipher()),
         cardEncoderProvider.overrideWithValue(() async => card),
-        microphoneProvider.overrideWithValue(FakeMicrophone()..supported = false),
+        microphoneProvider.overrideWithValue(microphone ?? (FakeMicrophone()..supported = false)),
         callRecorderProvider.overrideWithValue(recorder),
         remoteInputProvider.overrideWithValue(input),
         remoteLineProvider.overrideWithValue(line),
@@ -353,6 +354,33 @@ void main() {
     await c.read(activeCallProvider.notifier).leave();
     await flush();
     expect(sys.calls.last, 'end');
+  });
+
+  test('noise on a phone goes back to the call when the network cannot keep up', () async {
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugPhoneOverride = true;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugPhoneOverride = null);
+    client.onJoin = (_) => JoinedCall(
+      call: callOf([member(me, 'A', 10, self: true)]),
+      url: 'wss://lk',
+      livekitRoom: 'koksha',
+      token: 't',
+      identity: '$me|A',
+    );
+    final mic = FakeMicrophone();
+    final c = container(microphone: mic);
+    await c.read(activeCallProvider.notifier).join('!r');
+    await flush();
+    expect(mic.attached, 1);
+    expect(engine.mic?.noiseSuppression, isTrue);
+    c.read(settingsProvider.notifier).set(phoneNoiseSetting, PhoneNoise.network);
+    await flush();
+    expect(engine.mic?.noiseSuppression, isFalse);
+    mic.state = VoiceState.slow;
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    expect(engine.mic?.noiseSuppression, isTrue);
+    await c.read(activeCallProvider.notifier).leave();
   });
 
   test('a phone shares its screen after the notification says so, and does not return to it by itself', () async {
@@ -780,11 +808,11 @@ void main() {
         JoinedCall(call: alone, url: 'wss://lk', livekitRoom: 'koksha', token: 't', identity: '$me|A');
     final c = container();
     await c.read(activeCallProvider.notifier).join('!r');
-    expect(engine.mic, const MicProcessing(autoGain: true));
+    expect(engine.mic, const MicProcessing(), reason: 'noise is removed by the app itself');
 
-    c.read(settingsProvider.notifier).set(noiseSuppressionSetting, false);
+    c.read(settingsProvider.notifier).set(echoCancellationSetting, false);
     await flush();
-    expect(engine.mic?.noiseSuppression, isFalse);
+    expect(engine.mic?.echoCancellation, isFalse);
 
     final ctl = c.read(activeCallProvider.notifier);
     final window = (await ctl.screenSources()).firstWhere((s) => s.window);
@@ -3267,16 +3295,18 @@ void main() {
     final all = find.text('All microphone settings…');
     expect(all, findsOneWidget);
     final gear = tester.getRect(find.byTooltip('Microphone settings').first);
-    final menu = tester.getRect(all).expandToInclude(tester.getRect(find.text('Noise suppression')));
+    final menu = tester.getRect(all).expandToInclude(tester.getRect(find.textContaining('Voice processing:')));
     expect(menu.overlaps(gear), isFalse, reason: 'the menu is beside the button');
     expect(menu.bottom, lessThanOrEqualTo(600));
     expect(find.byType(AppSlider), findsNothing, reason: 'fine tuning is in the settings');
     final settings = c.read(settingsProvider.notifier);
-    final denoise = settings.valueOf(noiseSuppressionSetting);
-    await tester.tap(find.text('Noise suppression'));
+    await tester.tap(find.textContaining('Voice processing:'));
     await tester.pumpAndSettle();
-    expect(settings.valueOf(noiseSuppressionSetting), !denoise);
-    expect(all, findsOneWidget, reason: 'the menu stays');
+    await tester.tap(find.text('Maximum'));
+    await tester.pumpAndSettle();
+    expect(settings.valueOf(voiceLevelSetting), VoiceLevel.most);
+    await tester.tap(find.byTooltip('Microphone settings'));
+    await tester.pumpAndSettle();
     await tester.tap(all);
     await tester.pumpAndSettle();
     expect(all, findsNothing);

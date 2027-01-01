@@ -27,6 +27,7 @@ object AppEngine {
             FileOpener.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
             PhoneCall.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
             PhoneScreen.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
+            PhoneVoice.attach(created.dartExecutor.binaryMessenger)
             PhoneCamera.attach(context.applicationContext, created.dartExecutor.binaryMessenger)
         }
 

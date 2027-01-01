@@ -41,5 +41,5 @@ bool get isLinux => _linuxOverride ?? (!kIsWeb && Platform.isLinux);
 @visibleForTesting
 set debugLinuxOverride(bool? v) => _linuxOverride = v;
 
-/// The app processes the voice itself before it goes to a call; elsewhere the system does it.
-bool get processesVoice => isWindows || isLinux;
+/// The microphone can be tested here and the voice has all of its settings; a phone has a few.
+bool get testsVoice => isWindows || isLinux;

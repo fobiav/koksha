@@ -50,7 +50,7 @@ netdev = "0.48"
 rusty_vp9 = "0.4"
 webp-animation = "0.10"
 nnnoiseless = { version = "0.5.2", default-features = false }
-# The cleaning of the voice; its networks run on Windows and Linux so far.
+# The cleaning of the voice; its networks run on Windows, Linux and Android.
 koksha-voice = { path = "voice" }
 # Unpacking an update of the app (Windows), an archive of reports.
 zip = { version = "8", default-features = false, features = ["deflate"] }
@@ -70,6 +70,11 @@ libc = "0.2"
 koksha-voice = { path = "voice", features = ["native"] }
 flate2 = "1"
 tar = { version = "0.4", default-features = false }
+
+# The networks of the voice; the sound of a call comes from Java (`src/mic/call/phone.rs`).
+[target.'cfg(target_os = "android")'.dependencies]
+koksha-voice = { path = "voice", features = ["native"] }
+jni-sys = "0.4"
 
 # Recording a call and a stream: Media Foundation encoding, WASAPI sound.
 [target.'cfg(windows)'.dependencies]

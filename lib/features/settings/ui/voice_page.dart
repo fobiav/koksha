@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/calls/microphone.dart';
+import '../../../core/platform.dart';
 import '../../../core/settings/setting.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
@@ -12,14 +13,13 @@ import 'settings_list.dart';
 import 'voice_rack.dart';
 
 /// "Voice and microphone": the test of the microphone, the devices and what is done to the voice, or
-/// the person's own rack while its extension works. Where the app does not process the voice itself these are ordinary
-/// settings.
+/// the person's own rack while its extension works. A phone has a page of its own.
 class VoicePage extends ConsumerWidget {
   const VoicePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(microphoneProvider).supported) return const SettingsList(SettingsSection.calls);
+    if (!testsVoice) return const _Phone();
     final tuned = ref.watch(micTunedProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -33,6 +33,64 @@ class VoicePage extends ConsumerWidget {
           if (watchSetting(ref, micNoiseWaySetting) == MicWay.fresh) const _Trouble(),
           const VoiceRack(),
         ],
+      ],
+    );
+  }
+}
+
+/// On a phone: the volume and noise, without a test and levels.
+class _Phone extends ConsumerWidget {
+  const _Phone();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final store = ref.read(settingsProvider.notifier);
+    ref.watch(settingsProvider);
+    final voice = voiceSwitches[VoiceLevel.usual]!;
+    final gain = store.valueOf(voice.gain);
+    final noise = store.valueOf(phoneNoiseSetting);
+    Widget toggle(ToggleSetting s) => AppSettingRow(
+      title: s.title(l),
+      description: s.description?.call(l),
+      control: AppSwitch(value: store.valueOf(s), onChanged: (v) => store.set(s, v)),
+    );
+    Widget card(List<Widget> children) => AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsList.only([microphoneSetting, speakerSetting, callVolumeSetting]),
+        AppText.section(l.voiceSectionVolume),
+        const AppGap.s(),
+        card([
+          toggle(voice.gain),
+          SettingsList.only([voiceVolumeSetting], enabled: gain),
+          toggle(voice.declip),
+        ]),
+        const AppGap.l(),
+        AppText.section(phoneNoiseSetting.title(l)),
+        const AppGap.s(),
+        card([
+          AppSegmented<PhoneNoise>(
+            expand: true,
+            segments: [for (final o in phoneNoiseSetting.options) AppSegment(o.value, o.label(l))],
+            value: noise,
+            onChanged: (v) => store.set(phoneNoiseSetting, v),
+          ),
+          const AppGap.s(),
+          AppText.caption(switch (noise) {
+            PhoneNoise.off => l.phoneNoiseOffNote,
+            PhoneNoise.usual => l.phoneNoiseUsualNote,
+            PhoneNoise.network => l.phoneNoiseNetworkNote,
+          }),
+          if (noise == PhoneNoise.network) const _Trouble(),
+        ]),
+        const AppGap.l(),
+        AppText.section(l.videoSound),
+        const AppGap.s(),
+        card([toggle(echoCancellationSetting)]),
       ],
     );
   }
@@ -103,8 +161,8 @@ class _Trouble extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final text = switch (ref.watch(voiceStateProvider).value) {
-      VoiceState.broken => l.voiceBroken,
-      VoiceState.slow => l.voiceSlow,
+      VoiceState.broken => isAndroid ? l.phoneNoiseBroken : l.voiceBroken,
+      VoiceState.slow => isAndroid ? l.phoneNoiseSlow : l.voiceSlow,
       _ => null,
     };
     if (text == null) return const SizedBox.shrink();

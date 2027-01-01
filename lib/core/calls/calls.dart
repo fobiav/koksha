@@ -431,11 +431,7 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     // Microphone processing was changed in settings during a call: apply at
     // once.
     ref.listen(settingsProvider, (_, _) {
-      final mic = _micProcessing();
-      if (mic != _mic) {
-        _mic = mic;
-        unawaited(_engine?.setMicProcessing(mic).catchError((Object _) {}));
-      }
+      _applyProcessing();
       final devices = _callDevices();
       if (devices != _devices) {
         _devices = devices;
@@ -503,6 +499,9 @@ class ActiveCallController extends Notifier<ActiveCall?> {
 
   /// Holds the system microphone volume while the call is on.
   Microphone? _held;
+
+  /// On a phone: how its noise removal is doing.
+  ProviderSubscription<Object?>? _voiceState;
   CallDevices? _devices;
 
   void _applyMaster() {
@@ -519,15 +518,26 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     );
   }
 
+  void _applyProcessing() {
+    final mic = _micProcessing();
+    if (mic == _mic) return;
+    _mic = mic;
+    unawaited(_engine?.setMicProcessing(mic).catchError((Object _) {}));
+  }
+
   MicProcessing _micProcessing() {
     final s = ref.read(settingsProvider.notifier);
-    final own = ref.read(microphoneProvider).supported;
     return MicProcessing(
-      // Where the app processes the voice itself, it needs the untouched sound.
-      noiseSuppression: s.valueOf(noiseSuppressionSetting) && !own,
+      // The app cleans the voice itself and needs the untouched sound. A phone may leave noise to
+      // the media library, also when the network cannot work on it.
+      noiseSuppression:
+          isAndroid &&
+          switch (s.valueOf(phoneNoiseSetting)) {
+            PhoneNoise.off => false,
+            PhoneNoise.usual => true,
+            PhoneNoise.network => ref.read(microphoneProvider).voiceState() != VoiceState.fine,
+          },
       echoCancellation: s.valueOf(echoCancellationSetting),
-      autoGain: s.valueOf(autoGainSetting) && !own,
-      highPass: s.valueOf(highPassSetting) && !own,
     );
   }
 
@@ -826,11 +836,16 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     if (_engine != engine) return;
     // Threshold and gain; if they cannot be attached, the sound goes as is.
     if (mic.supported) {
-      mic
-        ..attach()
-        // Windows and headset programs like to move the microphone volume.
-        ..holdVolume(true);
+      // Windows and headset programs like to move the microphone volume.
+      mic.holdVolume(true);
       _held = mic;
+      if (isAndroid) _voiceState = ref.listen(voiceStateProvider, (_, _) => _applyProcessing());
+      try {
+        if (!await mic.attach()) appLog.add('Call', 'the voice goes as the microphone gives it');
+      } catch (e) {
+        appLog.error('Call (the voice)', e);
+      }
+      if (_engine != engine) return;
     }
     // Switched while connecting.
     await _applySelf();
@@ -1203,6 +1218,8 @@ class ActiveCallController extends Notifier<ActiveCall?> {
     _setRinging(false);
     _held?.holdVolume(false);
     _held = null;
+    _voiceState?.close();
+    _voiceState = null;
     _fullSpeed(false);
     _ping?.cancel();
     _alone?.cancel();

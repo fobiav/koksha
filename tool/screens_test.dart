@@ -18,7 +18,6 @@ import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/shell/sidebar_fold.dart';
 import 'package:koksha/core/calls/calls.dart';
-import 'package:koksha/core/calls/microphone.dart';
 import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
@@ -456,6 +455,8 @@ void main() {
     debugWindowsOverride = true;
     // ignore: invalid_use_of_visible_for_testing_member
     addTearDown(() => debugWindowsOverride = null);
+    // ignore: invalid_use_of_visible_for_testing_member
+    ActiveCallController.inCall = (_) => true;
     final engine = FakeEngine()
       ..people = const [
         EngineParticipant(identity: '$_me|A', local: true, micOn: true),
@@ -469,6 +470,7 @@ void main() {
       const AppShell(),
       session: fakeSession,
       engine: engine,
+      microphone: _microphone(),
       language: _language,
       theme: _theme,
       // A look is drawn by the root of the app itself.
@@ -486,7 +488,6 @@ void main() {
         accountBackupProvider.overrideWithValue(null),
         extensionsCoreProvider.overrideWithValue(_extensions()),
         mediaDevicesProvider.overrideWith((_) => Stream.value(const [])),
-        microphoneProvider.overrideWithValue(_microphone()),
         miniWindowProvider.overrideWithValue((_) {}),
         streamLagProvider.overrideWith((_, _) => Stream.value(_lag)),
         settingsBackendProvider.overrideWithValue(
@@ -561,6 +562,7 @@ void main() {
     await tester.pumpAndSettle();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: tester.getCenter(find.text('Me too', findRichText: true).last));
+    await mouse.moveBy(const Offset(2, 0));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 1100));
     await tester.pumpAndSettle();
@@ -813,6 +815,12 @@ void main() {
     debugPhoneOverride = true;
     // ignore: invalid_use_of_visible_for_testing_member
     addTearDown(() => debugPhoneOverride = null);
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugWindowsOverride = false;
+    // ignore: invalid_use_of_visible_for_testing_member
+    debugLinuxOverride = false;
+    // ignore: invalid_use_of_visible_for_testing_member
+    addTearDown(() => debugLinuxOverride = null);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     tester.view.physicalSize = const Size(412, 850);
     await tester.pump(const Duration(seconds: 1));
@@ -856,6 +864,8 @@ void main() {
     await tap(find.text(_t('Forever')));
     await tap(find.text(_t('Settings')));
     await shoot(tester, 'phonesettings');
+    await tap(find.text(_t('Voice and microphone')));
+    await shoot(tester, 'phonevoice');
     await tap(find.byTooltip(_t('Close')));
     await tap(find.text('Anna').first);
     await tester.tap(find.byTooltip(_t('Call')));

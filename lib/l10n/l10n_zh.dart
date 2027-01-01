@@ -848,9 +848,6 @@ class L10nZh extends L10n {
   String get settingNoiseSuppression => '降噪';
 
   @override
-  String get settingNoiseSuppressionDescription => '去除背景噪音：风扇、键盘、街道';
-
-  @override
   String get settingMicDenoise => '去除录制的噪音';
 
   @override
@@ -983,10 +980,7 @@ class L10nZh extends L10n {
   String get settingEchoCancellationDescription => '外放他人声音时需要';
 
   @override
-  String get settingAutoGain => '自动增益';
-
-  @override
-  String get settingAutoGainDescription => '自动调整语音音量；可能在说话中途改变';
+  String get settingEchoCancellationPhone => '当对方的声音从扬声器传出时需要';
 
   @override
   String get settingHighPass => '低频抑制';
@@ -6035,6 +6029,31 @@ class L10nZh extends L10n {
 
   @override
   String get voiceSlow => '电脑跟不上降噪处理，现已关闭降噪，其余功能正常。';
+
+  @override
+  String get voiceSectionVolume => '音量';
+
+  @override
+  String get phoneNoiseUsual => '普通';
+
+  @override
+  String get phoneNoiseNetwork => '神经网络';
+
+  @override
+  String get phoneNoiseOffNote => '周围的一切声音都能听到。';
+
+  @override
+  String get phoneNoiseUsualNote => '和以前一样：去除稳定的噪声，例如风扇声。';
+
+  @override
+  String get phoneNoiseNetworkNote =>
+      '与电脑版相同：去除房间噪声和其他声音。耗电更多。如果手机跟不上，会自动切换到普通模式。';
+
+  @override
+  String get phoneNoiseSlow => '手机跟不上，因此现在使用普通降噪。';
+
+  @override
+  String get phoneNoiseBroken => '神经网络没有启动，因此现在使用普通降噪。';
 
   @override
   String get devicesTitle => '设备';

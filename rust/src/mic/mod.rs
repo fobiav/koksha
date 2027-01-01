@@ -1,12 +1,13 @@
 //! Microphone: own processing on top of WebRTC and the "Hear myself" test with a level meter. The
 //! usual processing is the neural cleaning of [`fresh`]; those who tune the sound themselves put the
-//! modules of [`dsp`] around it, [`whole`] joins them. Windows and Linux so far: [`call`] is the way
-//! into a call, [`card`] is the sound of the system for the test.
+//! modules of [`dsp`] around it, [`whole`] joins them. Windows, Linux and Android: [`call`] is the way
+//! into a call; [`card`], not on a phone, is the sound of the system for the test.
 //!
 //! There is one set of settings per app: the call and the test take them from [`set`].
 
-// Elsewhere there is nothing to attach the processing to, but tests check it.
-#[cfg(any(windows, target_os = "linux"))]
+// Elsewhere there is nothing to attach the processing to, but tests check it. A phone has no test of
+// the microphone.
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 mod call;
 #[cfg(any(windows, target_os = "linux"))]
 mod card;
@@ -66,7 +67,7 @@ pub fn auto_gain_db() -> f32 {
 /// Start with the gain found for this microphone earlier.
 pub fn set_auto_gain_db(db: f32) {
     AUTO_DB.store(db.to_bits(), Ordering::Relaxed);
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     call::set_auto_gain_db(db);
 }
 
@@ -78,7 +79,7 @@ pub fn gain_for(voice_db: f32) -> f32 {
 /// Hold the system microphone volume during a call: only a person can move it in the sound
 /// settings. Letting it go means that the call is over.
 pub fn hold_volume(on: bool) {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     {
         #[cfg(windows)]
         volume::hold(on);
@@ -86,7 +87,7 @@ pub fn hold_volume(on: bool) {
             call::rest();
         }
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     let _ = on;
 }
 
@@ -103,9 +104,9 @@ pub fn delay(settings: &MicSettings) -> f32 {
     whole::Whole::delay(sample::RATE, settings)
 }
 
-/// Whether the app processes the microphone itself on this system and can test it.
+/// Whether the app processes the microphone itself on this system.
 pub fn supported() -> bool {
-    cfg!(any(windows, target_os = "linux"))
+    cfg!(any(windows, target_os = "linux", target_os = "android"))
 }
 
 /// Takes effect at once.
@@ -120,7 +121,7 @@ pub fn set(new: MicSettings) {
 /// Make sure that WebRTC can open the sound cards of this computer and load what the processing needs.
 /// Call before connecting to a call.
 pub fn prepare() {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     {
         #[cfg(windows)]
         format::prepare();
@@ -134,11 +135,11 @@ pub fn prepare() {
 /// Attach processing to the call microphone. Call after connecting to a call, from the interface
 /// thread. `false`: failed, the sound goes as is.
 pub fn attach() -> bool {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
     {
         call::attach()
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     {
         false
     }

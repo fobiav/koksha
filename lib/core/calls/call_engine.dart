@@ -184,30 +184,21 @@ abstract interface class CameraPreview {
   Future<void> stop();
 }
 
-/// Microphone sound processing.
+/// What the media library does to the microphone; the rest the app does itself (`microphone.dart`).
 class MicProcessing {
-  const MicProcessing({
-    this.noiseSuppression = true,
-    this.echoCancellation = true,
-    this.autoGain = false,
-    this.highPass = true,
-  });
+  const MicProcessing({this.noiseSuppression = false, this.echoCancellation = true});
 
   final bool noiseSuppression;
   final bool echoCancellation;
-  final bool autoGain;
-  final bool highPass;
 
   @override
   bool operator ==(Object other) =>
       other is MicProcessing &&
       other.noiseSuppression == noiseSuppression &&
-      other.echoCancellation == echoCancellation &&
-      other.autoGain == autoGain &&
-      other.highPass == highPass;
+      other.echoCancellation == echoCancellation;
 
   @override
-  int get hashCode => Object.hash(noiseSuppression, echoCancellation, autoGain, highPass);
+  int get hashCode => Object.hash(noiseSuppression, echoCancellation);
 }
 
 /// A system device: microphone, speakers or camera.

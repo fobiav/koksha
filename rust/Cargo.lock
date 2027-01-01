@@ -2318,6 +2318,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.4",
  "hkdf",
+ "jni-sys 0.4.1",
  "koksha-deploy",
  "koksha-proto",
  "koksha-server",
