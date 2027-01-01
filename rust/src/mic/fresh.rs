@@ -180,7 +180,7 @@ impl Nets for NoNets {
 
 /// Loading takes a moment and about 50 MB, so networks are loaded when noise is going to be removed,
 /// not in the thread of the sound, and go from one stream to the next.
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(all(any(windows, target_os = "linux"), not(test)))]
 pub mod nets {
     use std::path::PathBuf;
     use std::sync::Mutex;
@@ -243,8 +243,10 @@ pub mod nets {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
-mod nets {
+/// Where there are none. Tests are without them everywhere: whether the library lies next to the test
+/// must not change anything.
+#[cfg(any(test, not(any(windows, target_os = "linux"))))]
+pub mod nets {
     use koksha_voice::chain::Nets;
 
     pub fn broken() -> Option<String> {
@@ -256,6 +258,12 @@ mod nets {
     }
 
     pub fn give_back(_: Box<dyn Nets + Send>) {}
+
+    #[cfg(any(windows, target_os = "linux"))]
+    pub fn load() {}
+
+    #[cfg(any(windows, target_os = "linux"))]
+    pub fn free() {}
 }
 
 #[cfg(test)]
