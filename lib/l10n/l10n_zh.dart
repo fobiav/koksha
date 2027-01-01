@@ -6549,4 +6549,13 @@ class L10nZh extends L10n {
 
   @override
   String get callOpen => '打开通话';
+
+  @override
+  String get clipToCorner => '移到角落';
+
+  @override
+  String get clipBack => '返回聊天';
+
+  @override
+  String get clipInCorner => '正在角落播放';
 }

@@ -6783,4 +6783,13 @@ class L10nUk extends L10n {
 
   @override
   String get callOpen => 'Відкрити дзвінок';
+
+  @override
+  String get clipToCorner => 'У куток';
+
+  @override
+  String get clipBack => 'Повернути в чат';
+
+  @override
+  String get clipInCorner => 'Грає в кутку';
 }

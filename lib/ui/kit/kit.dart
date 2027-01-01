@@ -17,6 +17,7 @@ export 'app_chat_background.dart';
 export 'app_chat_row.dart';
 export 'app_checkbox.dart';
 export 'app_chip.dart';
+export 'app_clip.dart';
 export 'app_color_picker.dart';
 export 'app_compressor_graph.dart';
 export 'app_cropper.dart';

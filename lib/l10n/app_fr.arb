@@ -1997,5 +1997,8 @@
   "reportMenu": "Signaler un problème",
   "compactMode": "Mode compact",
   "compactExit": "Agrandir l’application",
-  "callOpen": "Ouvrir l’appel"
+  "callOpen": "Ouvrir l’appel",
+  "clipToCorner": "Dans le coin",
+  "clipBack": "Revenir à la discussion",
+  "clipInCorner": "Lecture dans le coin"
 }

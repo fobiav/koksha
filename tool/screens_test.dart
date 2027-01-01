@@ -29,7 +29,9 @@ import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/storage/file_cache.dart';
 import 'package:koksha/core/update/update.dart';
 import 'package:koksha/core/voice_recorder.dart';
+import 'package:koksha/core/web/web_page.dart';
 import 'package:koksha/core/windows/windows.dart';
+import 'package:koksha/features/chats/state/clips.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/features/security/state/security_state.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
@@ -43,6 +45,7 @@ import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/fake_client.dart';
+import '../test/support/fake_clips.dart';
 import '../test/support/fake_engine.dart';
 import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
@@ -178,6 +181,7 @@ TimelineItem _msg(
   List<ReactionGroup> reactions = const [],
   List<MarkupSpan>? spans,
   String? voice,
+  List<String> youtube = const [],
 }) => TimelineItem(
   spoiler: false,
   id: id,
@@ -206,7 +210,7 @@ TimelineItem _msg(
   state: SendState.sent,
   read: false,
   silent: false,
-  youtube: const [],
+  youtube: youtube,
 );
 
 class _Recorder extends FakeVoiceRecorder {
@@ -499,6 +503,44 @@ void main() {
       await shoot(tester, 'playermin');
     });
   }
+
+  testWidgets('a YouTube clip', (tester) async {
+    final client = _client();
+    client.timelines['!a'] = [
+      _msg('1', 'Anna', 'Look what a place'),
+      _msg('2', 'Anna', 'https://youtu.be/dQw4w9WgXcQ', youtube: const ['dQw4w9WgXcQ']),
+    ];
+    final clips = FakeClips();
+    final container = await pumpWithClient(
+      tester,
+      client,
+      const AppShell(),
+      session: fakeSession,
+      language: _language,
+      theme: _theme,
+      overrides: [clipBackendProvider.overrideWithValue(clips), accountBackupProvider.overrideWithValue(null)],
+    );
+    tester.view.physicalSize = const Size(1000, 760);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anna'));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'clip');
+    await tester.tap(find.byType(AspectRatio).last);
+    await tester.pump();
+    await tester.pump();
+    clips.player.say(ClipEventKind.playing, at: 74000, of: 728000);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'clipplays');
+    container.read(clipProvider.notifier).setCorner(on: true);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'clipcorner');
+    tester.view.physicalSize = WindowShape.compact.size;
+    container.read(clipProvider.notifier).setCorner(on: false);
+    await tester.pumpAndSettle();
+    await shoot(tester, 'clipcompact');
+    container.read(clipProvider.notifier).close();
+    await tester.pump(const Duration(minutes: 2));
+  });
 
   testWidgets('the compact window', (tester) async {
     // ignore: invalid_use_of_visible_for_testing_member

@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+let player, ready = false, loaded = '', volume = 100, waiting = null, clock = 0;
+const tell = (said) => window.chrome.webview.postMessage(JSON.stringify(said));
+const refuse = (error) => tell({ error });
+function status() {
+  const state = player.getPlayerState();
+  tell({ state, at: player.getCurrentTime() || 0, of: player.getDuration() || 0 });
+  clearInterval(clock);
+  clock = state === 1 ? setInterval(status, 250) : 0;
+}
+function load(play, id) {
+  if (!window.YT || !YT.Player) { waiting = [play, id]; return; }
+  if (!player) {
+    loaded = id;
+    waiting = play ? [play, id] : null;
+    player = new YT.Player('player', {
+      width: '100%', height: '100%', videoId: id,
+      playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, origin: location.origin },
+      events: {
+        onReady: () => { ready = true; player.setVolume(volume); const w = waiting; waiting = null; if (w) load(...w); },
+        onStateChange: status,
+        onError: (e) => refuse(e.data),
+      },
+    });
+  } else if (!ready) {
+    waiting = [play, id];
+  } else if (play && loaded === id) {
+    player.playVideo();
+  } else {
+    loaded = id;
+    if (play) player.loadVideoById(id); else player.cueVideoById(id);
+  }
+}
+function ask(what, value) {
+  if (what === 'cue' || what === 'play') return load(what === 'play', value);
+  if (what === 'volume') volume = value;
+  if (what === 'stop') waiting = null;
+  if (!ready) return;
+  if (what === 'resume') player.playVideo();
+  if (what === 'pause') player.pauseVideo();
+  if (what === 'seek') { player.seekTo(value, true); setTimeout(status, 100); }
+  if (what === 'volume') { player.unMute(); player.setVolume(value); }
+  if (what === 'stop') { loaded = ''; player.stopVideo(); }
+}
+window.onYouTubeIframeAPIReady = () => { const w = waiting; waiting = null; if (w) load(...w); };
+</script>
+<script src="https://www.youtube.com/iframe_api" onerror="refuse(0)"></script>
+</body>
+</html>

@@ -15,6 +15,7 @@ import '../features/chats/state/sticker_files.dart';
 import '../features/chats/state/stickers_state.dart';
 import '../features/chats/ui/saved_toast.dart';
 import '../features/chats/ui/video_note.dart';
+import '../features/chats/ui/youtube_card.dart';
 import '../features/contacts/ui/contacts_screen.dart';
 import '../features/extensions/ui/extension_layer.dart';
 import '../features/reports/ui/reports_screen.dart';
@@ -135,7 +136,11 @@ class AppShell extends ConsumerWidget {
           Positioned.fill(
             child: AppBack(
               onBack: () => ref.read(fullscreenStreamProvider.notifier).set(null),
-              child: full == boardTarget ? const FullscreenBoardView() : FullscreenStreamView(target: full),
+              child: switch (full) {
+                boardTarget => const FullscreenBoardView(),
+                clipTarget => const FullscreenClipView(),
+                _ => FullscreenStreamView(target: full),
+              },
             ),
           ),
         // Contacts, settings and the rest open as a window above the chat.
@@ -166,6 +171,7 @@ class AppShell extends ConsumerWidget {
             ),
           ),
         Positioned(right: 16, bottom: 80, child: VideoNoteCorner(covered: full != null || !SidebarTab.isTab(current))),
+        if (full == null) const Positioned(right: 16, bottom: 80, child: ClipCorner()),
         const Positioned.fill(child: ExtensionLayer()),
         Positioned(
           top: t.space.l,

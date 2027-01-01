@@ -1997,5 +1997,8 @@
   "reportMenu": "Sorun bildir",
   "compactMode": "Kompakt mod",
   "compactExit": "Uygulamayı genişlet",
-  "callOpen": "Aramayı aç"
+  "callOpen": "Aramayı aç",
+  "clipToCorner": "Köşeye al",
+  "clipBack": "Sohbete geri dön",
+  "clipInCorner": "Köşede oynuyor"
 }

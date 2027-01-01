@@ -1997,5 +1997,8 @@
   "reportMenu": "Fehler melden",
   "compactMode": "Kompaktmodus",
   "compactExit": "App vergrößern",
-  "callOpen": "Anruf öffnen"
+  "callOpen": "Anruf öffnen",
+  "clipToCorner": "In die Ecke",
+  "clipBack": "Zurück in den Chat",
+  "clipInCorner": "Läuft in der Ecke"
 }

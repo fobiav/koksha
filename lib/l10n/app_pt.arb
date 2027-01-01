@@ -1997,5 +1997,8 @@
   "reportMenu": "Comunicar um erro",
   "compactMode": "Modo compacto",
   "compactExit": "Expandir o aplicativo",
-  "callOpen": "Abrir a chamada"
+  "callOpen": "Abrir a chamada",
+  "clipToCorner": "Para o canto",
+  "clipBack": "Voltar ao chat",
+  "clipInCorner": "Reproduzindo no canto"
 }

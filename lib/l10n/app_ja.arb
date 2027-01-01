@@ -1997,5 +1997,8 @@
   "reportMenu": "問題を報告",
   "compactMode": "コンパクトモード",
   "compactExit": "アプリを広げる",
-  "callOpen": "通話を開く"
+  "callOpen": "通話を開く",
+  "clipToCorner": "隅に表示",
+  "clipBack": "チャットに戻す",
+  "clipInCorner": "隅で再生中"
 }

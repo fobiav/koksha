@@ -1,31 +1,34 @@
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
+    COREWEBVIEW2_KEY_EVENT_KIND, COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, CreateCoreWebView2EnvironmentWithOptions,
-    GetAvailableCoreWebView2BrowserVersionString, ICoreWebView2, ICoreWebView2_2,
-    ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2Environment2,
+    GetAvailableCoreWebView2BrowserVersionString, ICoreWebView2, ICoreWebView2Controller,
+    ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
 };
 use webview2_com::{
+    AcceleratorKeyPressedEventHandler, CoreWebView2EnvironmentOptions,
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
-    NavigationStartingEventHandler, NewWindowRequestedEventHandler,
+    ExecuteScriptCompletedHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
+    NewWindowRequestedEventHandler, WebMessageReceivedEventHandler,
     WebResourceRequestedEventHandler, take_pwstr,
 };
 use windows::Win32::Foundation::{E_POINTER, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoTaskMemFree};
+use windows::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
 use windows::Win32::UI::Shell::{SHCreateMemStream, ShellExecuteW};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow,
     GetWindowThreadProcessId, HWND_TOP, IsWindow, MSG, PM_REMOVE, PeekMessageW, RegisterClassW,
-    SW_HIDE, SW_SHOWNA, SW_SHOWNORMAL, SWP_NOACTIVATE, SetWindowPos, ShowWindow, TranslateMessage,
-    WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
+    SW_HIDE, SW_SHOWNA, SW_SHOWNORMAL, SWP_NOACTIVATE, SetParent, SetWindowPos, ShowWindow,
+    TranslateMessage, WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
 };
-use windows::core::{HSTRING, Interface, PCWSTR, PWSTR, w};
+use windows::core::{HSTRING, PCWSTR, PWSTR, w};
 
-use super::{Place, external, wrapper_html, wrapper_url};
+use super::{ClipAsk, ClipEvent, ClipEventKind, PLAYER, Place, external, wrapper_url};
 
 type Error = webview2_com::Error;
 
@@ -41,41 +44,75 @@ pub fn supported() -> bool {
     }
 }
 
+enum Command {
+    /// The window to lie in.
+    Come(isize),
+    Place(Place),
+    Run(String),
+}
+
+type Listener = Arc<Mutex<Option<Box<dyn Fn(ClipEvent) + Send>>>>;
+
+fn tell(listener: &Listener, event: ClipEvent) {
+    if let Some(told) = &*listener.lock().unwrap_or_else(PoisonError::into_inner) {
+        told(event);
+    }
+}
+
 /// An open page. The window and page live in their own thread; dropping it closes them.
 pub struct Page {
-    commands: Sender<Place>,
-    failed: Arc<AtomicBool>,
+    commands: Sender<Command>,
+    listener: Listener,
 }
 
 impl Page {
-    /// Open `url` over the app window that is focused now. `referer`: on whose behalf (without it
-    /// YouTube does not show the clip).
-    pub fn open(url: String, referer: String, data_dir: String) -> Option<Page> {
-        let parent = foreground()?;
-        let (commands, rx) = mpsc::channel();
-        let failed = Arc::new(AtomicBool::new(false));
-        let flag = failed.clone();
+    /// An empty player in the app window that is focused now, not seen yet. `referer`: on whose
+    /// behalf (without it YouTube does not show clips).
+    pub fn open(referer: &str, data_dir: String) -> Option<Page> {
+        let home = wrapper_url(referer)?;
         // HWND cannot be passed between threads as a type, but the number itself can.
-        let parent = parent.0 as isize;
+        let parent = foreground()?.0 as isize;
+        let (commands, rx) = mpsc::channel();
+        let listener = Listener::default();
+        let told = listener.clone();
         std::thread::Builder::new()
             .name("web-page".into())
             .spawn(move || {
                 let parent = HWND(parent as *mut _);
-                if run(parent, &url, &referer, &data_dir, &rx).is_err() {
-                    flag.store(true, Ordering::Relaxed);
-                }
+                let result = run(parent, &home, &data_dir, &rx, &told);
+                let kind = match result {
+                    Ok(()) => ClipEventKind::Gone,
+                    Err(e) => {
+                        crate::journal::add("YouTube", format!("the page did not open: {e:?}"));
+                        ClipEventKind::Refused
+                    }
+                };
+                tell(&told, ClipEvent::only(kind));
             })
             .ok()?;
-        Some(Page { commands, failed })
+        Some(Page { commands, listener })
+    }
+
+    /// Who is told what happens in the player.
+    pub fn listen(&self, told: impl Fn(ClipEvent) + Send + 'static) {
+        *self.listener.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(told));
+    }
+
+    /// Into the app window that is focused now.
+    pub fn come(&self) {
+        if let Some(window) = foreground() {
+            let _ = self.commands.send(Command::Come(window.0 as isize));
+        }
     }
 
     pub fn place(&self, place: Place) {
-        let _ = self.commands.send(place);
+        let _ = self.commands.send(Command::Place(place));
     }
 
-    /// The page did not open: show it in the browser.
-    pub fn failed(&self) -> bool {
-        self.failed.load(Ordering::Relaxed)
+    pub fn ask(&self, ask: &ClipAsk) {
+        if let Some(script) = ask.script() {
+            let _ = self.commands.send(Command::Run(script));
+        }
     }
 }
 
@@ -97,10 +134,10 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
 
 fn run(
     parent: HWND,
-    url: &str,
-    referer: &str,
+    home: &str,
     data_dir: &str,
-    commands: &Receiver<Place>,
+    commands: &Receiver<Command>,
+    listener: &Listener,
 ) -> Result<(), Error> {
     // SAFETY: our own thread with its message queue; the window and COM objects are created, live
     // and are freed only in it.
@@ -129,7 +166,7 @@ fn run(
             None,
         )
         .map_err(Error::WindowsError)?;
-        let result = show(host, url, referer, data_dir, commands);
+        let result = show(host, home, data_dir, commands, listener);
         let _ = DestroyWindow(host);
         result
     }
@@ -137,37 +174,31 @@ fn run(
 
 unsafe fn show(
     host: HWND,
-    url: &str,
-    referer: &str,
+    home: &str,
     data_dir: &str,
-    commands: &Receiver<Place>,
+    commands: &Receiver<Command>,
+    listener: &Listener,
 ) -> Result<(), Error> {
     let environment = environment(data_dir)?;
     let controller = controller(&environment, host)?;
     // SAFETY: see `run`.
     unsafe {
         let page = controller.CoreWebView2()?;
-        let home = match wrapper_url(referer) {
-            Some(home) => {
-                serve(&environment, &page, &home, wrapper_html(url))?;
-                page.Navigate(&HSTRING::from(home.as_str()))?;
-                home
-            }
-            None => {
-                let request = environment
-                    .cast::<ICoreWebView2Environment2>()?
-                    .CreateWebResourceRequest(
-                        &HSTRING::from(url),
-                        w!("GET"),
-                        None,
-                        &HSTRING::from(format!("Referer: {referer}")),
-                    )?;
-                page.cast::<ICoreWebView2_2>()?
-                    .NavigateWithWebResourceRequest(&request)?;
-                url.to_owned()
-            }
-        };
-        keep_inside(&page, home)?;
+        serve(&environment, &page, home, PLAYER)?;
+        keep_inside(&page, home.to_owned())?;
+        hear(&controller, &page, listener)?;
+        // What is asked of a page that is not there yet would be lost.
+        page.Navigate(&HSTRING::from(home))?;
+        let mut early: Option<Vec<String>> = Some(Vec::new());
+        let (loaded, is_loaded) = mpsc::channel();
+        let mut token = 0;
+        page.add_NavigationCompleted(
+            &NavigationCompletedEventHandler::create(Box::new(move |_, _| {
+                let _ = loaded.send(());
+                Ok(())
+            })),
+            &mut token,
+        )?;
 
         let mut shown = Place::default();
         loop {
@@ -180,18 +211,33 @@ unsafe fn show(
             if !IsWindow(Some(host)).as_bool() {
                 return Ok(());
             }
-            let mut next = match commands.recv_timeout(Duration::from_millis(8)) {
-                Ok(p) => p,
+            if is_loaded.try_recv().is_ok() {
+                for script in early.take().into_iter().flatten() {
+                    execute(&page, &script)?;
+                }
+            }
+            let mut next = None;
+            let first = match commands.recv_timeout(Duration::from_millis(8)) {
+                Ok(c) => c,
                 Err(RecvTimeoutError::Timeout) => continue,
                 Err(RecvTimeoutError::Disconnected) => {
                     let _ = controller.Close();
                     return Ok(());
                 }
             };
-            while let Ok(p) = commands.try_recv() {
-                next = p;
+            for command in std::iter::once(first).chain(commands.try_iter()) {
+                match command {
+                    Command::Place(p) => next = Some(p),
+                    Command::Come(window) => {
+                        let _ = SetParent(host, Some(HWND(window as *mut _)));
+                    }
+                    Command::Run(script) => match &mut early {
+                        Some(early) => early.push(script),
+                        None => execute(&page, &script)?,
+                    },
+                }
             }
-            if next != shown {
+            if let Some(next) = next.filter(|n| *n != shown) {
                 apply(host, &controller, shown, next)?;
                 shown = next;
             }
@@ -199,12 +245,65 @@ unsafe fn show(
     }
 }
 
+unsafe fn execute(page: &ICoreWebView2, script: &str) -> Result<(), Error> {
+    // SAFETY: the page lives in this thread.
+    unsafe {
+        page.ExecuteScript(
+            &HSTRING::from(script),
+            &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))),
+        )?;
+    }
+    Ok(())
+}
+
+/// What the page says, and Esc pressed in it: the keyboard is there after a press on the picture.
+unsafe fn hear(
+    controller: &ICoreWebView2Controller,
+    page: &ICoreWebView2,
+    listener: &Listener,
+) -> Result<(), Error> {
+    let mut token = 0;
+    let said = listener.clone();
+    let pressed = listener.clone();
+    // SAFETY: the page and its handlers live in this thread.
+    unsafe {
+        page.add_WebMessageReceived(
+            &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut message = PWSTR::null();
+                args.TryGetWebMessageAsString(&mut message)?;
+                if let Some(event) = ClipEvent::read(&take_pwstr(message)) {
+                    tell(&said, event);
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+        controller.add_AcceleratorKeyPressed(
+            &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
+                let mut key = 0;
+                args.KeyEventKind(&mut kind)?;
+                args.VirtualKey(&mut key)?;
+                if kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && key == u32::from(VK_ESCAPE.0) {
+                    args.SetHandled(true)?;
+                    tell(&pressed, ClipEvent::only(ClipEventKind::Escape));
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+    Ok(())
+}
+
 /// The page at `home` is given from memory and is never asked of the server.
 unsafe fn serve(
     environment: &ICoreWebView2Environment,
     page: &ICoreWebView2,
     home: &str,
-    html: String,
+    html: &'static str,
 ) -> Result<(), Error> {
     let environment = environment.clone();
     let wanted = home.to_owned();
@@ -299,6 +398,12 @@ unsafe fn apply(
     // SAFETY: our own window in our own thread; the region belongs to the system after
     // `SetWindowRgn`.
     unsafe {
+        // Hidden: it keeps its size, or the player would start with a small picture again.
+        if !p.visible {
+            controller.SetIsVisible(false)?;
+            let _ = ShowWindow(host, SW_HIDE);
+            return Ok(());
+        }
         if (old.width, old.height) != (p.width, p.height) {
             controller.SetBounds(RECT {
                 left: 0,
@@ -307,8 +412,8 @@ unsafe fn apply(
                 bottom: p.height,
             })?;
         }
-        if old.visible != p.visible {
-            controller.SetIsVisible(p.visible)?;
+        if !old.visible {
+            controller.SetIsVisible(true)?;
         }
         let _ = SetWindowPos(
             host,
@@ -324,7 +429,7 @@ unsafe fn apply(
             Some(CreateRectRgn(0, p.clip_top, p.width, p.clip_bottom)),
             true,
         );
-        let _ = ShowWindow(host, if p.visible { SW_SHOWNA } else { SW_HIDE });
+        let _ = ShowWindow(host, SW_SHOWNA);
         let _ = controller.NotifyParentWindowPositionChanged();
     }
     Ok(())
@@ -332,12 +437,21 @@ unsafe fn apply(
 
 fn environment(data_dir: &str) -> Result<ICoreWebView2Environment, Error> {
     let dir = HSTRING::from(data_dir);
+    let options = CoreWebView2EnvironmentOptions::default();
+    // A clip is started with a button of the app, which the page knows nothing of.
+    // SAFETY: nobody else has the options yet.
+    unsafe {
+        options.set_additional_browser_arguments(
+            "--autoplay-policy=no-user-gesture-required".to_owned(),
+        );
+    }
+    let options: ICoreWebView2EnvironmentOptions = options.into();
     let (tx, rx) = mpsc::channel();
     CreateCoreWebView2EnvironmentCompletedHandler::wait_for_async_operation(
         Box::new(move |handler| {
             // SAFETY: the strings live until the end of the call.
             unsafe {
-                CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &dir, None, &handler)
+                CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &dir, &options, &handler)
                     .map_err(Error::WindowsError)
             }
         }),

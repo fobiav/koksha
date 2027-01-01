@@ -6826,4 +6826,13 @@ class L10nDe extends L10n {
 
   @override
   String get callOpen => 'Anruf öffnen';
+
+  @override
+  String get clipToCorner => 'In die Ecke';
+
+  @override
+  String get clipBack => 'Zurück in den Chat';
+
+  @override
+  String get clipInCorner => 'Läuft in der Ecke';
 }

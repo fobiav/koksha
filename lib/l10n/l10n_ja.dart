@@ -6604,4 +6604,13 @@ class L10nJa extends L10n {
 
   @override
   String get callOpen => '通話を開く';
+
+  @override
+  String get clipToCorner => '隅に表示';
+
+  @override
+  String get clipBack => 'チャットに戻す';
+
+  @override
+  String get clipInCorner => '隅で再生中';
 }

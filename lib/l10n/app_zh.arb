@@ -1997,5 +1997,8 @@
   "reportMenu": "报告问题",
   "compactMode": "紧凑模式",
   "compactExit": "展开应用",
-  "callOpen": "打开通话"
+  "callOpen": "打开通话",
+  "clipToCorner": "移到角落",
+  "clipBack": "返回聊天",
+  "clipInCorner": "正在角落播放"
 }

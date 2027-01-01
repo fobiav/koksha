@@ -125,6 +125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ClipEvent> dco_decode_StreamSink_clip_event_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<DeployEvent> dco_decode_StreamSink_deploy_event_Sse(
     dynamic raw,
   );
@@ -208,6 +211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelInfo dco_decode_box_autoadd_channel_info(dynamic raw);
+
+  @protected
+  ClipInfo dco_decode_box_autoadd_clip_info(dynamic raw);
 
   @protected
   ClipboardImage dco_decode_box_autoadd_clipboard_image(dynamic raw);
@@ -403,6 +409,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClientUpdate dco_decode_client_update(dynamic raw);
+
+  @protected
+  ClipEvent dco_decode_clip_event(dynamic raw);
+
+  @protected
+  ClipEventKind dco_decode_clip_event_kind(dynamic raw);
+
+  @protected
+  ClipInfo dco_decode_clip_info(dynamic raw);
 
   @protected
   ClipboardImage dco_decode_clipboard_image(dynamic raw);
@@ -819,6 +834,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelInfo? dco_decode_opt_box_autoadd_channel_info(dynamic raw);
+
+  @protected
+  ClipInfo? dco_decode_opt_box_autoadd_clip_info(dynamic raw);
 
   @protected
   ClipboardImage? dco_decode_opt_box_autoadd_clipboard_image(dynamic raw);
@@ -1280,6 +1298,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ClipEvent> sse_decode_StreamSink_clip_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<DeployEvent> sse_decode_StreamSink_deploy_event_Sse(
     SseDeserializer deserializer,
   );
@@ -1367,6 +1390,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChannelInfo sse_decode_box_autoadd_channel_info(SseDeserializer deserializer);
+
+  @protected
+  ClipInfo sse_decode_box_autoadd_clip_info(SseDeserializer deserializer);
 
   @protected
   ClipboardImage sse_decode_box_autoadd_clipboard_image(
@@ -1598,6 +1624,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClientUpdate sse_decode_client_update(SseDeserializer deserializer);
+
+  @protected
+  ClipEvent sse_decode_clip_event(SseDeserializer deserializer);
+
+  @protected
+  ClipEventKind sse_decode_clip_event_kind(SseDeserializer deserializer);
+
+  @protected
+  ClipInfo sse_decode_clip_info(SseDeserializer deserializer);
 
   @protected
   ClipboardImage sse_decode_clipboard_image(SseDeserializer deserializer);
@@ -2082,6 +2117,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelInfo? sse_decode_opt_box_autoadd_channel_info(
     SseDeserializer deserializer,
   );
+
+  @protected
+  ClipInfo? sse_decode_opt_box_autoadd_clip_info(SseDeserializer deserializer);
 
   @protected
   ClipboardImage? sse_decode_opt_box_autoadd_clipboard_image(
@@ -2625,6 +2663,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_clip_event_Sse(
+    RustStreamSink<ClipEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_deploy_event_Sse(
     RustStreamSink<DeployEvent> self,
     SseSerializer serializer,
@@ -2734,6 +2778,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_channel_info(
     ChannelInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_clip_info(
+    ClipInfo self,
     SseSerializer serializer,
   );
 
@@ -3078,6 +3128,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_client_update(ClientUpdate self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_clip_event(ClipEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_clip_event_kind(ClipEventKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_clip_info(ClipInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_clipboard_image(
@@ -3705,6 +3764,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_channel_info(
     ChannelInfo? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_clip_info(
+    ClipInfo? self,
     SseSerializer serializer,
   );
 

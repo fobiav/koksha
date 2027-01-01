@@ -30,25 +30,6 @@ final videoNoteLookProvider = FutureProvider.autoDispose.family<({ui.Image frame
   return look;
 }, retry: (_, _) => null);
 
-/// The video messages that play and are seen where they are shown, by the
-/// places that show them; one seen nowhere goes on in the corner.
-class SeenVideoNotes extends Notifier<Map<Object, PlaybackItem>> {
-  @override
-  Map<Object, PlaybackItem> build() => const {};
-
-  void set(PlaybackItem item, Object place, {required bool seen}) {
-    // A message may go after the whole app.
-    if (!ref.mounted || seen == (state[place] == item)) return;
-    state = {
-      for (final MapEntry(:key, :value) in state.entries)
-        if (key != place) key: value,
-      if (seen) place: item,
-    };
-  }
-}
-
-final seenVideoNotesProvider = NotifierProvider<SeenVideoNotes, Map<Object, PlaybackItem>>(SeenVideoNotes.new);
-
 @immutable
 class VideoNoteDraft {
   const VideoNoteDraft({this.open = false, this.ready});

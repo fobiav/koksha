@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,8 +7,10 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../state/playback.dart';
+import '../state/seen_places.dart';
 import '../state/video_notes.dart';
 import 'playback_bar.dart';
+import 'playing_place.dart';
 import 'voice_words.dart';
 
 /// Whether an attachment is shown as a video message: where the app cannot play
@@ -67,64 +66,9 @@ class VideoNoteSquare extends ConsumerWidget {
   }
 }
 
-/// The place where a video message plays: while any of it is in sight, there is
-/// nothing in the corner.
-class VideoNotePlace extends ConsumerStatefulWidget {
-  const VideoNotePlace({super.key, required this.item, required this.child});
-
-  final PlaybackItem item;
-  final Widget child;
-
-  @override
-  ConsumerState<VideoNotePlace> createState() => _VideoNotePlaceState();
-}
-
-class _VideoNotePlaceState extends ConsumerState<VideoNotePlace> {
-  late final SeenVideoNotes _seen;
-  ScrollPosition? _scroll;
-
-  @override
-  void initState() {
-    super.initState();
-    _seen = ref.read(seenVideoNotesProvider.notifier);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final scroll = Scrollable.maybeOf(context)?.position;
-    if (scroll == _scroll) return;
-    _scroll?.removeListener(_look);
-    _scroll = scroll?..addListener(_look);
-  }
-
-  @override
-  void dispose() {
-    _scroll?.removeListener(_look);
-    final item = widget.item;
-    // The tree is locked now.
-    scheduleMicrotask(() => _seen.set(item, this, seen: false));
-    super.dispose();
-  }
-
-  void _look() {
-    if (!mounted || ref.read(playbackProvider)?.item != widget.item) return;
-    final box = context.findRenderObject();
-    final view = box == null ? null : RenderAbstractViewport.maybeOf(box);
-    if (box is! RenderBox || view is! RenderBox || !box.attached) return;
-    final around = view as RenderBox;
-    final place = box.localToGlobal(Offset.zero, ancestor: around) & box.size;
-    _seen.set(widget.item, this, seen: (Offset.zero & around.size).overlaps(place));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // It may move without a scroll: with new messages and with the window.
-    ref.watch(playbackProvider.select((p) => p?.item == widget.item ? p?.position.inSeconds : null));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
-    return widget.child;
-  }
-}
+/// The second that plays of [item], `null` if it does not: for [PlayingPlace].
+Object? playbackBeat(WidgetRef ref, PlaybackItem item) =>
+    ref.watch(playbackProvider.select((p) => p?.item == item ? p?.position.inSeconds : null));
 
 /// A video message in a chat, its words below.
 class VideoNoteView extends ConsumerWidget {
@@ -150,8 +94,9 @@ class VideoNoteView extends ConsumerWidget {
       children: [
         AppMenuArea(
           onMenu: onMenu,
-          child: VideoNotePlace(
+          child: PlayingPlace(
             item: item,
+            beat: playbackBeat(ref, item),
             child: VideoNoteSquare(
               item: item,
               side: t.touch ? 200 : 240,
@@ -185,7 +130,7 @@ class VideoNoteCorner extends ConsumerWidget {
     final now = ref.watch(playbackProvider.select((p) => p?.video == null ? null : (p!.item, p.video!)));
     if (now == null) return const SizedBox.shrink();
     final (item, video) = now;
-    if (!covered && ref.watch(seenVideoNotesProvider.select((s) => s.containsValue(item)))) {
+    if (!covered && ref.watch(seenPlacesProvider.select((s) => s.containsValue(item)))) {
       return const SizedBox.shrink();
     }
     final t = context.tokens;

@@ -10,6 +10,7 @@ import '../state/playback.dart';
 import '../state/video_notes.dart';
 import 'attachment_view.dart';
 import 'playback_bar.dart';
+import 'playing_place.dart';
 import 'video_note.dart';
 
 /// A voice or a video message in the list of them: a press plays it, a video
@@ -94,8 +95,9 @@ class _SpokenRowState extends ConsumerState<SpokenRow> {
               : Padding(
                   padding: EdgeInsets.only(top: context.tokens.space.s, bottom: context.tokens.space.l),
                   child: Center(
-                    child: VideoNotePlace(
+                    child: PlayingPlace(
                       item: item,
+                      beat: playbackBeat(ref, item),
                       child: LayoutBuilder(
                         builder: (_, box) => VideoNoteSquare(
                           item: item,

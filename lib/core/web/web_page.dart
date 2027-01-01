@@ -1,7 +1,5 @@
-// A web page inside the app window (YouTube clips): a system window that the
-// core holds over a place in the interface. Windows only so far.
-
-import 'dart:async';
+// The YouTube player inside the app window: a system window that the core holds
+// over a place in the interface. Windows only so far.
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -11,36 +9,78 @@ import 'package:path_provider/path_provider.dart';
 import '../platform.dart';
 import '../rust/bridge/api/web.dart' as bridge;
 
-/// An open page.
-abstract interface class WebSurface {
+export '../rust/bridge/api/web.dart' show ClipEvent, ClipEventKind, ClipInfo;
+
+/// An open player; it shows nothing until it is placed.
+abstract interface class ClipPlayer {
+  Stream<bridge.ClipEvent> get events;
+
+  /// Into the window of the app that is used now.
+  void come();
+
+  /// Get ready to play.
+  void cue(String id);
+  void play(String id);
+  void resume();
+  void pause();
+  void seek(Duration to);
+
+  /// 0…100.
+  void setVolume(double volume);
+  void stop();
+
   /// [rect] is the place from the window corner in screen pixels; [clip] is the
   /// visible vertical part (from the top of the page).
   void place(Rect rect, ({double top, double bottom}) clip, {required bool visible});
-  bool get failed;
   void close();
 }
 
-abstract interface class WebBackend {
-  /// `null`: pages cannot be shown inside the app here.
-  Future<WebSurface?> open(String url, {required String referer});
+abstract interface class ClipBackend {
+  /// `null`: clips cannot be shown inside the app here.
+  Future<ClipPlayer?> open({required String referer});
+
+  Future<bridge.ClipInfo?> info(String id);
 }
 
-class CoreWebBackend implements WebBackend {
-  const CoreWebBackend();
+class CoreClipBackend implements ClipBackend {
+  const CoreClipBackend();
 
   @override
-  Future<WebSurface?> open(String url, {required String referer}) async {
+  Future<ClipPlayer?> open({required String referer}) async {
     if (!isWindows || !await bridge.webSupported()) return null;
     final dir = await getApplicationSupportDirectory();
-    final page = bridge.WebPage.open(url: url, referer: referer, dataDir: '${dir.path}\\web');
-    return page == null ? null : _CoreSurface(page);
+    final page = bridge.WebPage.open(referer: referer, dataDir: '${dir.path}\\web');
+    return page == null ? null : _CorePlayer(page);
   }
+
+  @override
+  Future<bridge.ClipInfo?> info(String id) => bridge.clipInfo(id: id);
 }
 
-class _CoreSurface implements WebSurface {
-  _CoreSurface(this._page);
+class _CorePlayer implements ClipPlayer {
+  _CorePlayer(this._page) : events = _page.events();
 
   final bridge.WebPage _page;
+
+  @override
+  final Stream<bridge.ClipEvent> events;
+
+  @override
+  void come() => _page.come();
+  @override
+  void cue(String id) => _page.cue(id: id);
+  @override
+  void play(String id) => _page.play(id: id);
+  @override
+  void resume() => _page.resume();
+  @override
+  void pause() => _page.pause();
+  @override
+  void seek(Duration to) => _page.seek(seconds: to.inMilliseconds / 1000);
+  @override
+  void setVolume(double volume) => _page.volume(volume: volume);
+  @override
+  void stop() => _page.stop();
 
   @override
   void place(Rect rect, ({double top, double bottom}) clip, {required bool visible}) => _page.place(
@@ -54,46 +94,46 @@ class _CoreSurface implements WebSurface {
   );
 
   @override
-  bool get failed => _page.failed();
-
-  @override
   void close() => _page.dispose();
 }
 
-final webBackendProvider = Provider<WebBackend>((ref) => const CoreWebBackend());
+final clipBackendProvider = Provider<ClipBackend>((ref) => const CoreClipBackend());
 
-/// A place for the page: follows its own position and moves the page along. The
-/// page closes together with it; if it did not open, [onFailed].
-class WebSurfaceView extends StatefulWidget {
-  const WebSurfaceView({super.key, required this.surface, required this.onFailed});
+/// A place for the picture of the player: follows its own position and moves the
+/// picture along. Without this place nothing is seen of it.
+class ClipPicture extends StatefulWidget {
+  const ClipPicture({super.key, required this.player, required this.shown});
 
-  final WebSurface surface;
-  final VoidCallback onFailed;
+  final ClipPlayer player;
+
+  /// Until then it is here but lets what is under it be seen: a hidden page would
+  /// not start to play.
+  final bool shown;
 
   @override
-  State<WebSurfaceView> createState() => _WebSurfaceViewState();
+  State<ClipPicture> createState() => _ClipPictureState();
 }
 
-class _WebSurfaceViewState extends State<WebSurfaceView> {
-  Timer? _check;
-
+class _ClipPictureState extends State<ClipPicture> {
   @override
   void initState() {
     super.initState();
     _follow(Duration.zero);
-    _check = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (!widget.surface.failed) return;
-      _check?.cancel();
-      widget.onFailed();
-    });
+  }
+
+  @override
+  void didUpdateWidget(ClipPicture old) {
+    super.didUpdateWidget(old);
+    if (old.player != widget.player) _hide(old.player);
   }
 
   @override
   void dispose() {
-    _check?.cancel();
-    widget.surface.close();
+    _hide(widget.player);
     super.dispose();
   }
+
+  static void _hide(ClipPlayer player) => player.place(Rect.zero, (top: 0, bottom: 0), visible: false);
 
   // After every frame: scrolling, resizing and menus on top always come as a
   // new frame.
@@ -107,9 +147,7 @@ class _WebSurfaceViewState extends State<WebSurfaceView> {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize || !box.attached) return;
     final current = ModalRoute.of(context)?.isCurrent ?? true;
-    if (!current || _offstage(box)) {
-      return widget.surface.place(Rect.zero, (top: 0, bottom: 0), visible: false);
-    }
+    if (!current || _offstage(box)) return _hide(widget.player);
     final view = View.of(context);
     final k = view.devicePixelRatio;
     final rect = box.localToGlobal(Offset.zero) & box.size;
@@ -118,10 +156,10 @@ class _WebSurfaceViewState extends State<WebSurfaceView> {
     if (list is RenderBox && list.hasSize) clip = rect.intersect(list.localToGlobal(Offset.zero) & list.size);
     // The page is a system window over the app: it would cover a menu or a panel that opens
     // over this place, so it hides while anything lies on it.
-    if (_covered(clip, view.viewId)) return widget.surface.place(Rect.zero, (top: 0, bottom: 0), visible: false);
-    widget.surface.place(Rect.fromLTWH(rect.left * k, rect.top * k, rect.width * k, rect.height * k), (
+    if (_covered(clip, view.viewId)) return _hide(widget.player);
+    widget.player.place(Rect.fromLTWH(rect.left * k, rect.top * k, rect.width * k, rect.height * k), (
       top: (clip.top - rect.top) * k,
-      bottom: (clip.bottom - rect.top) * k,
+      bottom: ((widget.shown ? clip.bottom : clip.top) - rect.top) * k,
     ), visible: clip.height > 1 && clip.width > 1);
   }
 

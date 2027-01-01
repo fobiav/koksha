@@ -6780,4 +6780,13 @@ class L10nRu extends L10n {
 
   @override
   String get callOpen => 'Открыть звонок';
+
+  @override
+  String get clipToCorner => 'В угол';
+
+  @override
+  String get clipBack => 'Вернуть в чат';
+
+  @override
+  String get clipInCorner => 'Играет в углу';
 }
