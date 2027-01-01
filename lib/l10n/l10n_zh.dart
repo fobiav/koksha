@@ -3988,7 +3988,23 @@ class L10nZh extends L10n {
   String get stickerCopy => '将贴纸复制到我的贴纸包';
 
   @override
-  String get msgReaders => '谁已读';
+  String get msgReaders => '已读的人';
+
+  @override
+  String msgReadAt(String when) {
+    return '$when已读';
+  }
+
+  @override
+  String get msgNotRead => '尚未读';
+
+  @override
+  String get msgReactions => '回应';
+
+  @override
+  String whenToday(String time) {
+    return '今天 $time';
+  }
 
   @override
   String get readersNone => '还没有人读过';

@@ -2315,7 +2315,26 @@
   "videoExpand": "Full screen",
   "stickerMake": "Make a sticker",
   "stickerCopy": "Copy sticker to my pack",
-  "msgReaders": "Who has read it",
+  "msgReaders": "Read by",
+  "msgRead": "Read",
+  "msgReadAt": "Read {when}",
+  "@msgReadAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "msgNotRead": "Not read yet",
+  "msgReactions": "Reactions",
+  "whenToday": "today at {time}",
+  "@whenToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "readersNone": "Nobody has read it yet",
   "msgOpenHidden": "Press to open · disappears in {ttl}",
   "@msgOpenHidden": {

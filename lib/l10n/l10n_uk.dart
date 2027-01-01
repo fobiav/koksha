@@ -4108,7 +4108,23 @@ class L10nUk extends L10n {
   String get stickerCopy => 'Скопіювати стікер у свій набір';
 
   @override
-  String get msgReaders => 'Хто прочитав';
+  String get msgReaders => 'Прочитали';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Прочитано $when';
+  }
+
+  @override
+  String get msgNotRead => 'Ще не прочитано';
+
+  @override
+  String get msgReactions => 'Реакції';
+
+  @override
+  String whenToday(String time) {
+    return 'сьогодні о $time';
+  }
 
   @override
   String get readersNone => 'Ще ніхто не прочитав';

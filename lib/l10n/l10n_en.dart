@@ -4105,7 +4105,23 @@ class L10nEn extends L10n {
   String get stickerCopy => 'Copy sticker to my pack';
 
   @override
-  String get msgReaders => 'Who has read it';
+  String get msgReaders => 'Read by';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Read $when';
+  }
+
+  @override
+  String get msgNotRead => 'Not read yet';
+
+  @override
+  String get msgReactions => 'Reactions';
+
+  @override
+  String whenToday(String time) {
+    return 'today at $time';
+  }
 
   @override
   String get readersNone => 'Nobody has read it yet';

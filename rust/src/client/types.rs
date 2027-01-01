@@ -433,6 +433,16 @@ pub struct ReaderItem {
     pub at: Option<i64>,
 }
 
+/// Who reacted to the message, with what and when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReactorItem {
+    pub address: String,
+    pub name: String,
+    pub key: String,
+    /// `None`: the time was not kept.
+    pub at: Option<i64>,
+}
+
 /// A suggestion to add a person to a server or group.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProposalItem {

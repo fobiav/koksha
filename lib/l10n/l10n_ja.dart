@@ -4018,6 +4018,22 @@ class L10nJa extends L10n {
   String get msgReaders => '既読の人';
 
   @override
+  String msgReadAt(String when) {
+    return '$whenに既読';
+  }
+
+  @override
+  String get msgNotRead => 'まだ読まれていません';
+
+  @override
+  String get msgReactions => 'リアクション';
+
+  @override
+  String whenToday(String time) {
+    return '今日 $time';
+  }
+
+  @override
   String get readersNone => 'まだ誰も読んでいません';
 
   @override

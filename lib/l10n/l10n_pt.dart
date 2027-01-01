@@ -4121,7 +4121,23 @@ class L10nPt extends L10n {
   String get stickerCopy => 'Copiar a figurinha para meu pacote';
 
   @override
-  String get msgReaders => 'Quem leu';
+  String get msgReaders => 'Lida por';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Lida $when';
+  }
+
+  @override
+  String get msgNotRead => 'Ainda não lida';
+
+  @override
+  String get msgReactions => 'Reações';
+
+  @override
+  String whenToday(String time) {
+    return 'hoje às $time';
+  }
 
   @override
   String get readersNone => 'Ninguém leu ainda';

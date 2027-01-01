@@ -7463,8 +7463,32 @@ abstract class L10n {
   /// No description provided for @msgReaders.
   ///
   /// In en, this message translates to:
-  /// **'Who has read it'**
+  /// **'Read by'**
   String get msgReaders;
+
+  /// No description provided for @msgReadAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {when}'**
+  String msgReadAt(String when);
+
+  /// No description provided for @msgNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read yet'**
+  String get msgNotRead;
+
+  /// No description provided for @msgReactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions'**
+  String get msgReactions;
+
+  /// No description provided for @whenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today at {time}'**
+  String whenToday(String time);
 
   /// No description provided for @readersNone.
   ///

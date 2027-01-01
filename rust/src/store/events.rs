@@ -578,6 +578,21 @@ impl Store {
         })
     }
 
+    /// Who reacted to an event and when, the newest first: sender, emoji, time.
+    pub fn reactors(&self, target: &str) -> CoreResult<Vec<(String, String, Option<i64>)>> {
+        let db = self.db();
+        // A reaction of a kept chat may be without its event.
+        let mut st = db.prepare(
+            "SELECT r.sender, r.key, e.origin_ts FROM reactions r
+             LEFT JOIN events e ON e.event_id = r.event_id
+             WHERE r.target = ?1 ORDER BY e.origin_ts DESC, r.rowid DESC",
+        )?;
+        let rows = st
+            .query_map([target], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<Result<_, _>>()?;
+        Ok(rows)
+    }
+
     fn reactions(&self, target: &str) -> CoreResult<Vec<(String, String)>> {
         let db = self.db();
         let mut st =

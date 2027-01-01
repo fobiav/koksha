@@ -1007,6 +1007,37 @@ class ReactionUser {
           name == other.name;
 }
 
+/// Who reacted to the message, with what and when.
+class ReactorItem {
+  final String address;
+  final String name;
+  final String key;
+
+  /// `None`: the time was not kept.
+  final PlatformInt64? at;
+
+  const ReactorItem({
+    required this.address,
+    required this.name,
+    required this.key,
+    this.at,
+  });
+
+  @override
+  int get hashCode =>
+      address.hashCode ^ name.hashCode ^ key.hashCode ^ at.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReactorItem &&
+          runtimeType == other.runtimeType &&
+          address == other.address &&
+          name == other.name &&
+          key == other.key &&
+          at == other.at;
+}
+
 /// Who read the message and when.
 class ReaderItem {
   final String address;

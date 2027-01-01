@@ -18,11 +18,11 @@ pub use crate::client::types::{
     ContactsView, FoundMessage, FoundPage, InviteRight, ItemKind, JoinedCall, LastMessage,
     LinkState, MemberItem, MessageQuery, MessageSearchPage, OneTimeInviteLink, P2pFile, P2pState,
     P2pTransfer, Person, PersonalInviteLink, PresenceActivity, PresenceInfo, PrivacySettings,
-    ProposalItem, ReactionGroup, ReactionUser, ReaderItem, ReplyPreview, Report, ReportItem,
-    ReportKind, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage, SecretState,
-    SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles, ServerLoad, ShowOnlineTo,
-    SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack, StickerPackRef, TimelineItem,
-    TimelinePage, UpdateKind, UserStatus,
+    ProposalItem, ReactionGroup, ReactionUser, ReactorItem, ReaderItem, ReplyPreview, Report,
+    ReportItem, ReportKind, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage,
+    SecretState, SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles, ServerLoad,
+    ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack, StickerPackRef,
+    TimelineItem, TimelinePage, UpdateKind, UserStatus,
 };
 use crate::client::{self as core, Client, PersonNote, runtime};
 use crate::error::{CoreError, CoreErrorKind};
@@ -856,6 +856,12 @@ impl KokshaClient {
     pub async fn readers(&self, room_id: String, event_id: String) -> R<Vec<ReaderItem>> {
         let c = self.0.clone();
         on_core(async move { c.readers(&room_id, &event_id).await }).await
+    }
+
+    /// Who reacted to the message, with what and when, the newest first.
+    pub async fn reactors(&self, event_id: String) -> R<Vec<ReactorItem>> {
+        let c = self.0.clone();
+        on_core(async move { c.reactors(&event_id) }).await
     }
 
     /// Load of the home server (for its admin).

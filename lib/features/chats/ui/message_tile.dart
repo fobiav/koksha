@@ -29,9 +29,9 @@ import '../state/stickers_state.dart';
 import 'attachment_view.dart';
 import 'dialogs.dart';
 import 'emoji_picker.dart';
+import 'message_people.dart';
 import 'p2p_file_view.dart';
 import 'pins.dart';
-import 'readers_dialog.dart';
 import 'selection_bar.dart';
 import 'sticker_maker.dart';
 import 'sticker_view.dart';
@@ -62,6 +62,7 @@ enum _Action {
   copySticker,
   favorite,
   readers,
+  reactors,
   delete,
   deleteForMe,
   retry,
@@ -122,7 +123,29 @@ class MessageTile extends ConsumerWidget {
             _ => null,
           };
     final quote = selected?.eventId == item.id ? selected!.text : null;
+    final told = [
+      if (sent && isMessage && _live && item.mine && room!.kind == RoomKind.dm)
+        AppMenuItem<Object>.child(MessageReadLine(roomId: roomId, item: item)),
+      if (sent && isMessage && _live && (room!.kind == RoomKind.group || room!.kind == RoomKind.channel))
+        AppMenuItem<Object>(
+          _Action.readers,
+          l.msgReaders,
+          icon: AppIcons.readByOthers,
+          aside: ReadersCount(roomId: roomId, eventId: item.id),
+          beside: ReadersList(roomId: roomId, eventId: item.id),
+        ),
+      if (item.reactions.isNotEmpty)
+        AppMenuItem<Object>(
+          _Action.reactors,
+          l.msgReactions,
+          icon: AppIcons.emoji,
+          aside: AppLine('${item.reactions.fold(0, (n, r) => n + r.count)}'),
+          beside: ReactorsList(eventId: item.id),
+        ),
+    ];
     final choice = await showAppMenu<Object>(context, at, [
+      ...told,
+      if (told.isNotEmpty) const AppMenuItem.divider(),
       if (sent && isMessage && _live) AppMenuItem(_Action.reply, l.msgReply, icon: AppIcons.reply),
       if (sent && isMessage && _live && quote != null)
         AppMenuItem(_Action.quote, l.msgReplyQuote, icon: AppIcons.quote),
@@ -152,8 +175,6 @@ class MessageTile extends ConsumerWidget {
         ),
       if (item.sticker != null && item.attachments.isNotEmpty)
         AppMenuItem(_Action.copySticker, l.stickerCopy, icon: AppIcons.stickerAdd),
-      if (sent && isMessage && _live && (room!.kind == RoomKind.group || room!.kind == RoomKind.channel))
-        AppMenuItem(_Action.readers, l.msgReaders, icon: AppIcons.readByOthers),
       if (item.sticker case final st? when !st.added)
         AppMenuItem(_Action.addPack, l.stickerAddPack(st.pack.name), icon: AppIcons.sticker),
       if (sent && isMessage && item.ttl == null)
@@ -216,7 +237,9 @@ class MessageTile extends ConsumerWidget {
           final (pack, sticker) = _sticker!;
           await toggleFavoriteSticker(context, ref, pack, sticker);
         case _Action.readers:
-          await showReadersDialog(context, ref, roomId, item);
+          await _showPeople(context, l.msgReaders, ReadersList(roomId: roomId, eventId: item.id));
+        case _Action.reactors:
+          await _showPeople(context, l.msgReactions, ReactorsList(eventId: item.id));
         case _Action.addPack:
           await showStickerPackPreview(context, ref, item.sticker!, roomId: _live ? roomId : null);
         case _Action.copySelected:
@@ -236,6 +259,10 @@ class MessageTile extends ConsumerWidget {
       if (context.mounted) showError(context, e);
     }
   }
+
+  /// What is beside the item of the menu, for a finger.
+  Future<void> _showPeople(BuildContext context, String title, Widget people) =>
+      showAppDialog<void>(context, title: title, width: 400, content: (_) => people);
 
   (StickerPackRef, Sticker)? get _sticker => switch ((item.sticker, item.attachments.firstOrNull)) {
     (final st?, final file?) => (st.pack, Sticker(id: st.id, emoji: st.emoji, file: file)),

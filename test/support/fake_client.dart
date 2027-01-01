@@ -154,6 +154,11 @@ class FakeClient extends Fake implements KokshaClient {
   Future<List<ReaderItem>> readers({required String roomId, required String eventId}) async =>
       readersOf[eventId] ?? const [];
 
+  Map<String, List<ReactorItem>> reactorsOf = {};
+
+  @override
+  Future<List<ReactorItem>> reactors({required String eventId}) async => reactorsOf[eventId] ?? const [];
+
   @override
   Future<StickerPackRef> addStickerImage({
     StickerPackRef? pack,
@@ -783,6 +788,7 @@ TimelineItem message(
   P2pFile? p2p,
   bool spoiler = false,
   ReplyPreview? reply,
+  List<ReactionGroup> reactions = const [],
 }) => TimelineItem(
   spoiler: spoiler,
   reply: reply,
@@ -799,7 +805,7 @@ TimelineItem message(
   attachments: attachments,
   p2P: p2p,
   edited: false,
-  reactions: const [],
+  reactions: reactions,
   state: SendState.sent,
   read: read,
   ttl: ttl,

@@ -4124,7 +4124,23 @@ class L10nEs extends L10n {
   String get stickerCopy => 'Copiar el sticker a mi paquete';
 
   @override
-  String get msgReaders => 'Quién lo ha leído';
+  String get msgReaders => 'Leído por';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Leído $when';
+  }
+
+  @override
+  String get msgNotRead => 'Aún no leído';
+
+  @override
+  String get msgReactions => 'Reacciones';
+
+  @override
+  String whenToday(String time) {
+    return 'hoy a las $time';
+  }
 
   @override
   String get readersNone => 'Nadie lo ha leído todavía';

@@ -634,6 +634,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ReactionUser> dco_decode_list_reaction_user(dynamic raw);
 
   @protected
+  List<ReactorItem> dco_decode_list_reactor_item(dynamic raw);
+
+  @protected
   List<ReaderItem> dco_decode_list_reader_item(dynamic raw);
 
   @protected
@@ -991,6 +994,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReactionUser dco_decode_reaction_user(dynamic raw);
+
+  @protected
+  ReactorItem dco_decode_reactor_item(dynamic raw);
 
   @protected
   ReaderItem dco_decode_reader_item(dynamic raw);
@@ -1833,6 +1839,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ReactorItem> sse_decode_list_reactor_item(SseDeserializer deserializer);
+
+  @protected
   List<ReaderItem> sse_decode_list_reader_item(SseDeserializer deserializer);
 
   @protected
@@ -2276,6 +2285,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReactionUser sse_decode_reaction_user(SseDeserializer deserializer);
+
+  @protected
+  ReactorItem sse_decode_reactor_item(SseDeserializer deserializer);
 
   @protected
   ReaderItem sse_decode_reader_item(SseDeserializer deserializer);
@@ -3361,6 +3373,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_reactor_item(
+    List<ReactorItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_reader_item(
     List<ReaderItem> self,
     SseSerializer serializer,
@@ -3931,6 +3949,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_reaction_user(ReactionUser self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reactor_item(ReactorItem self, SseSerializer serializer);
 
   @protected
   void sse_encode_reader_item(ReaderItem self, SseSerializer serializer);

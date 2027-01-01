@@ -4103,7 +4103,23 @@ class L10nTr extends L10n {
   String get stickerCopy => 'Çıkartmayı paketime kopyala';
 
   @override
-  String get msgReaders => 'Kimler okudu';
+  String get msgReaders => 'Okuyanlar';
+
+  @override
+  String msgReadAt(String when) {
+    return 'Okundu: $when';
+  }
+
+  @override
+  String get msgNotRead => 'Henüz okunmadı';
+
+  @override
+  String get msgReactions => 'Tepkiler';
+
+  @override
+  String whenToday(String time) {
+    return 'bugün $time';
+  }
 
   @override
   String get readersNone => 'Henüz kimse okumadı';
