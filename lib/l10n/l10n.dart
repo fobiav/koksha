@@ -9630,13 +9630,13 @@ abstract class L10n {
   /// No description provided for @micCalWeak.
   ///
   /// In en, this message translates to:
-  /// **'The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in Windows or on the sound card.'**
+  /// **'The microphone is very quiet. Koksha makes it louder, but the sound will be cleaner if you raise its level in the system settings or on the sound card.'**
   String get micCalWeak;
 
   /// No description provided for @micCalOverload.
   ///
   /// In en, this message translates to:
-  /// **'The microphone is too loud, the sound is overloaded. Lower its level in Windows or on the sound card and calibrate again.'**
+  /// **'The microphone is too loud, the sound is overloaded. Lower its level in the system settings or on the sound card and calibrate again.'**
   String get micCalOverload;
 
   /// No description provided for @chatSearch.
@@ -10896,7 +10896,7 @@ abstract class L10n {
   /// No description provided for @voiceGainNote.
   ///
   /// In en, this message translates to:
-  /// **'You are heard equally loud with any microphone. The volume in Windows does not change.'**
+  /// **'You are heard equally loud with any microphone. The volume in the system settings does not change.'**
   String get voiceGainNote;
 
   /// No description provided for @voiceSilence.

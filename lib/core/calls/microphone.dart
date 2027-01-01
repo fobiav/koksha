@@ -1,5 +1,5 @@
 // What is done to the sound of the microphone, and its test ("Hear myself"). The core
-// processes the sound (`rust/src/mic`), only on Windows so far.
+// processes the sound (`rust/src/mic`), on Windows and Linux so far.
 
 import 'dart:async';
 import 'dart:convert';
@@ -244,7 +244,7 @@ class RustMicrophone implements Microphone {
   const RustMicrophone();
 
   @override
-  bool get supported => isWindows && bridge.micSupported();
+  bool get supported => processesVoice && bridge.micSupported();
 
   @override
   VoiceState voiceState() => switch (bridge.micVoiceState()) {

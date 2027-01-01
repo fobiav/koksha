@@ -5374,11 +5374,11 @@ class L10nPt extends L10n {
 
   @override
   String get micCalWeak =>
-      'O microfone está muito baixo. O Koksha aumenta o volume, mas o som ficará mais limpo se você subir o nível no Windows ou na placa de som.';
+      'O microfone está muito baixo. O Koksha aumenta o volume, mas o som ficará mais limpo se você subir o nível nas definições do sistema ou na placa de som.';
 
   @override
   String get micCalOverload =>
-      'O microfone está alto demais e o som satura. Abaixe o nível no Windows ou na placa de som e calibre de novo.';
+      'O microfone está alto demais e o som satura. Abaixe o nível nas definições do sistema ou na placa de som e calibre de novo.';
 
   @override
   String get chatSearch => 'Pesquisar nesta conversa';
@@ -6101,7 +6101,7 @@ class L10nPt extends L10n {
 
   @override
   String get voiceGainNote =>
-      'Você é ouvido com o mesmo volume com qualquer microfone. O volume no Windows não muda.';
+      'Você é ouvido com o mesmo volume com qualquer microfone. O volume nas definições do sistema não muda.';
 
   @override
   String get voiceSilence => 'Silêncio entre palavras';

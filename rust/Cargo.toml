@@ -50,7 +50,7 @@ netdev = "0.48"
 rusty_vp9 = "0.4"
 webp-animation = "0.10"
 nnnoiseless = { version = "0.5.2", default-features = false }
-# The new processing of the voice; its networks run only on Windows so far.
+# The cleaning of the voice; its networks run on Windows and Linux so far.
 koksha-voice = { path = "voice" }
 # Unpacking an update of the app (Windows), an archive of reports.
 zip = { version = "8", default-features = false, features = ["deflate"] }
@@ -65,8 +65,9 @@ arboard = "3"
 [target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
 libc = "0.2"
 
-# Unpacking an update of the app.
+# The networks of the voice; unpacking an update of the app.
 [target.'cfg(target_os = "linux")'.dependencies]
+koksha-voice = { path = "voice", features = ["native"] }
 flate2 = "1"
 tar = { version = "0.4", default-features = false }
 

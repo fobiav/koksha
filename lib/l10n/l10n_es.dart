@@ -5382,11 +5382,11 @@ class L10nEs extends L10n {
 
   @override
   String get micCalWeak =>
-      'El micrófono suena muy bajo. Koksha lo amplifica, pero el sonido será más limpio si subes su nivel en Windows o en la tarjeta de sonido.';
+      'El micrófono suena muy bajo. Koksha lo amplifica, pero el sonido será más limpio si subes su nivel en los ajustes del sistema o en la tarjeta de sonido.';
 
   @override
   String get micCalOverload =>
-      'El micrófono suena demasiado fuerte y el sonido se satura. Baja su nivel en Windows o en la tarjeta de sonido y calibra de nuevo.';
+      'El micrófono suena demasiado fuerte y el sonido se satura. Baja su nivel en los ajustes del sistema o en la tarjeta de sonido y calibra de nuevo.';
 
   @override
   String get chatSearch => 'Buscar en este chat';
@@ -6108,7 +6108,7 @@ class L10nEs extends L10n {
 
   @override
   String get voiceGainNote =>
-      'Se te oye igual de alto con cualquier micrófono. El volumen en Windows no cambia.';
+      'Se te oye igual de alto con cualquier micrófono. El volumen en los ajustes del sistema no cambia.';
 
   @override
   String get voiceSilence => 'Silencio entre palabras';

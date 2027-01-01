@@ -5394,11 +5394,11 @@ class L10nDe extends L10n {
 
   @override
   String get micCalWeak =>
-      'Das Mikrofon ist sehr leise. Koksha verstärkt es, aber der Klang wird sauberer, wenn du den Pegel in Windows oder an der Soundkarte erhöhst.';
+      'Das Mikrofon ist sehr leise. Koksha verstärkt es, aber der Klang wird sauberer, wenn du den Pegel in den Systemeinstellungen oder an der Soundkarte erhöhst.';
 
   @override
   String get micCalOverload =>
-      'Das Mikrofon ist zu laut, der Klang übersteuert. Senke den Pegel in Windows oder an der Soundkarte und kalibriere erneut.';
+      'Das Mikrofon ist zu laut, der Klang übersteuert. Senke den Pegel in den Systemeinstellungen oder an der Soundkarte und kalibriere erneut.';
 
   @override
   String get chatSearch => 'In diesem Chat suchen';
@@ -6122,7 +6122,7 @@ class L10nDe extends L10n {
 
   @override
   String get voiceGainNote =>
-      'Du bist mit jedem Mikrofon gleich laut zu hören. Die Lautstärke in Windows ändert sich nicht.';
+      'Du bist mit jedem Mikrofon gleich laut zu hören. Die Lautstärke in den Systemeinstellungen ändert sich nicht.';
 
   @override
   String get voiceSilence => 'Stille zwischen den Wörtern';

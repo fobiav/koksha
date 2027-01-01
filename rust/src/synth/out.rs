@@ -106,135 +106,22 @@ mod windows {
     }
 }
 
-/// A function of a system library that may be missing: then there is no sound, but the app starts.
-#[cfg(any(target_os = "android", target_os = "linux"))]
-macro_rules! library {
-    ($name:ident, $file:literal, { $($field:ident = $symbol:literal: $kind:ty,)* }) => {
-        struct $name { $($field: $kind,)* }
-
-        impl $name {
-            fn load() -> Option<Self> {
-                use std::ffi::c_void;
-                // SAFETY: the names are C strings; the library stays loaded for good.
-                let lib = unsafe { libc::dlopen($file.as_ptr(), libc::RTLD_NOW) };
-                if lib.is_null() {
-                    return None;
-                }
-                Some(Self { $($field: {
-                    // SAFETY: as above.
-                    let f = unsafe { libc::dlsym(lib, $symbol.as_ptr()) };
-                    if f.is_null() {
-                        return None;
-                    }
-                    // SAFETY: the type is the one from the header of the library.
-                    unsafe { std::mem::transmute::<*mut c_void, $kind>(f) }
-                },)* })
-            }
-        }
-    };
-}
-
 #[cfg(target_os = "linux")]
 mod linux {
-    use std::ffi::{c_char, c_int, c_void};
+    use super::super::BLOCK;
+    use crate::pulse::{Direction, Stream};
 
-    use super::super::{BLOCK, RATE};
-
-    #[repr(C)]
-    struct Spec {
-        format: c_int,
-        rate: u32,
-        channels: u8,
-    }
-
-    #[repr(C)]
-    struct Buffers {
-        max: u32,
-        target: u32,
-        before: u32,
-        request: u32,
-        fragment: u32,
-    }
-
-    type New = unsafe extern "C" fn(
-        *const c_char,
-        *const c_char,
-        c_int,
-        *const c_char,
-        *const c_char,
-        *const Spec,
-        *const c_void,
-        *const Buffers,
-        *mut c_int,
-    ) -> *mut c_void;
-
-    // PulseAudio, and PipeWire in its name.
-    library!(Pulse, c"libpulse-simple.so.0", {
-        new = c"pa_simple_new": New,
-        write = c"pa_simple_write": unsafe extern "C" fn(*mut c_void, *const c_void, usize, *mut c_int) -> c_int,
-        free = c"pa_simple_free": unsafe extern "C" fn(*mut c_void),
-    });
-
-    pub struct Card {
-        pulse: Pulse,
-        stream: *mut c_void,
-    }
+    pub struct Card(Stream);
 
     impl Card {
         pub fn open() -> Option<Self> {
-            const PLAYBACK: c_int = 1;
-            const FLOAT_LE: c_int = 5;
-            let pulse = Pulse::load()?;
-            let spec = Spec {
-                format: FLOAT_LE,
-                rate: RATE,
-                channels: 2,
-            };
-            let block = (BLOCK * 2 * size_of::<f32>()) as u32;
-            let buffers = Buffers {
-                max: u32::MAX,
-                target: block * 4,
-                before: u32::MAX,
-                request: block,
-                fragment: u32::MAX,
-            };
-            // SAFETY: all pointers live through the call, the empty ones are allowed.
-            let stream = unsafe {
-                (pulse.new)(
-                    std::ptr::null(),
-                    c"Koksha".as_ptr(),
-                    PLAYBACK,
-                    std::ptr::null(),
-                    c"Effects".as_ptr(),
-                    &raw const spec,
-                    std::ptr::null(),
-                    &raw const buffers,
-                    std::ptr::null_mut(),
-                )
-            };
-            (!stream.is_null()).then_some(Self { pulse, stream })
+            Stream::open(Direction::Out, None, c"Effects", 2, BLOCK, 4).map(Self)
         }
     }
 
     impl super::Out for Card {
         fn write(&mut self, frames: &[f32]) -> bool {
-            // SAFETY: the stream is open until it is dropped, the size is that of the slice.
-            let result = unsafe {
-                (self.pulse.write)(
-                    self.stream,
-                    frames.as_ptr().cast(),
-                    size_of_val(frames),
-                    std::ptr::null_mut(),
-                )
-            };
-            result == 0
-        }
-    }
-
-    impl Drop for Card {
-        fn drop(&mut self) {
-            // SAFETY: opened by us and not used any more.
-            unsafe { (self.pulse.free)(self.stream) }
+            self.0.write(frames)
         }
     }
 }
@@ -244,6 +131,7 @@ mod android {
     use std::ffi::c_void;
 
     use super::super::{BLOCK, RATE};
+    use crate::library::library;
 
     type Set = unsafe extern "C" fn(*mut c_void, i32);
     type Do = unsafe extern "C" fn(*mut c_void) -> i32;
