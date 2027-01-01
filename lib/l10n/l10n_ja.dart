@@ -4462,8 +4462,7 @@ class L10nJa extends L10n {
   String get logTitle => 'アプリのログ';
 
   @override
-  String get logHint =>
-      '起動、接続、通話、エラーなど、うまく動かないときに役立ちます。メッセージの本文は含まれず、どこにも送信されません。';
+  String get logHint => '起動、接続、通話、エラー。メッセージ本文は含まれず、アドレスは隠されます。報告と一緒にのみ送信されます。';
 
   @override
   String get logOpen => 'ログを表示';
@@ -6108,4 +6107,154 @@ class L10nJa extends L10n {
 
   @override
   String get passwordChanged => 'パスワードを変更しました';
+
+  @override
+  String get helpTitle => 'ヘルプ';
+
+  @override
+  String get reportTitle => 'エラーや提案を送る';
+
+  @override
+  String get reportRowHint => '直近数分のログを添付できます。';
+
+  @override
+  String get reportOpen => '送る';
+
+  @override
+  String get reportBug => 'エラー';
+
+  @override
+  String get reportIdea => '提案';
+
+  @override
+  String get reportWhen => 'いつ起きたか';
+
+  @override
+  String get reportFiveMinutes => '直近5分';
+
+  @override
+  String get reportHalfHour => '直近30分';
+
+  @override
+  String get reportHour => '直近1時間';
+
+  @override
+  String get reportWhatBug => '何が起きたか';
+
+  @override
+  String get reportWhatIdea => '改善してほしい点';
+
+  @override
+  String get reportHintBug => '何をしていて、何がうまくいかなかったか';
+
+  @override
+  String get reportHintIdea => '足りないものや不便な点';
+
+  @override
+  String get reportShow => '送信内容を見る';
+
+  @override
+  String get reportHide => 'ログを隠す';
+
+  @override
+  String get reportNoteBug =>
+      '説明、アプリとシステムのバージョン、ログが送信されます。ログにメッセージの本文やパスワードは含まれず、アドレスは * に置き換えられます。';
+
+  @override
+  String get reportNoteIdea => '説明とアプリ・システムのバージョンだけが送信されます。ログは添付されません。';
+
+  @override
+  String get reportNobody => 'このサーバーには受け取る人がいません。ファイルに保存して自分で渡せます。';
+
+  @override
+  String get reportSave => 'ファイルに保存';
+
+  @override
+  String get reportSend => '送信';
+
+  @override
+  String get reportSent => '送信しました。ありがとうございます';
+
+  @override
+  String get reportSentHint => '詳細が必要な場合は、ダイレクトメッセージで連絡が来ます。';
+
+  @override
+  String get reportAgain => 'もう一つ送る';
+
+  @override
+  String get reportsTitle => '届いた報告';
+
+  @override
+  String get reportsReceived => '届いた報告';
+
+  @override
+  String get reportsReceivedHint => 'この行はあなたにだけ表示されます。このサーバーの報告はあなたに届きます。';
+
+  @override
+  String get reportsOpen => '開く';
+
+  @override
+  String get reportsAll => 'すべて';
+
+  @override
+  String get reportsBugs => 'エラー';
+
+  @override
+  String get reportsIdeas => '提案';
+
+  @override
+  String get reportsEmpty => 'まだありません';
+
+  @override
+  String get reportsPick => '選択';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'すべて選択（$n）';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return '選択中：$n';
+  }
+
+  @override
+  String get reportsExportAll => 'すべて書き出す';
+
+  @override
+  String reportsExportPicked(int n) {
+    return '選択分を書き出す（$n）';
+  }
+
+  @override
+  String get reportExport => '書き出す';
+
+  @override
+  String get reportWrite => 'メッセージ';
+
+  @override
+  String get reportJournal => 'ログ';
+
+  @override
+  String reportJournalFor(int n) {
+    return '$n分間のログ';
+  }
+
+  @override
+  String get reportSolve => '解決済みにする';
+
+  @override
+  String get reportReopen => '未解決に戻す';
+
+  @override
+  String get reportSolved => '解決済み';
+
+  @override
+  String get reportDelete => '削除';
+
+  @override
+  String get reportDeleteTitle => '報告を削除しますか？';
+
+  @override
+  String get reportDeleteText => 'あなたの側からだけ消えます。この人とのチャットからも消えます。';
 }

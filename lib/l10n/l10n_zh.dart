@@ -4432,7 +4432,7 @@ class L10nZh extends L10n {
   String get logTitle => '应用日志';
 
   @override
-  String get logHint => '出问题时有用：启动、连接、通话、错误。其中没有消息内容，也不会发送到任何地方。';
+  String get logHint => '启动、连接、通话、错误。不含消息内容，地址已隐藏。仅随您的反馈一起发送。';
 
   @override
   String get logOpen => '显示日志';
@@ -6057,4 +6057,153 @@ class L10nZh extends L10n {
 
   @override
   String get passwordChanged => '密码已更改';
+
+  @override
+  String get helpTitle => '帮助';
+
+  @override
+  String get reportTitle => '反馈错误或建议';
+
+  @override
+  String get reportRowHint => '可以附上最近几分钟的日志。';
+
+  @override
+  String get reportOpen => '反馈';
+
+  @override
+  String get reportBug => '错误';
+
+  @override
+  String get reportIdea => '建议';
+
+  @override
+  String get reportWhen => '发生时间';
+
+  @override
+  String get reportFiveMinutes => '最近 5 分钟';
+
+  @override
+  String get reportHalfHour => '最近 30 分钟';
+
+  @override
+  String get reportHour => '最近 1 小时';
+
+  @override
+  String get reportWhatBug => '发生了什么';
+
+  @override
+  String get reportWhatIdea => '希望改进什么';
+
+  @override
+  String get reportHintBug => '您当时在做什么，出了什么问题';
+
+  @override
+  String get reportHintIdea => '缺少什么或哪里不方便';
+
+  @override
+  String get reportShow => '查看将发送的内容';
+
+  @override
+  String get reportHide => '隐藏日志';
+
+  @override
+  String get reportNoteBug => '将发送描述、应用和系统版本以及日志。日志中没有消息内容和密码，地址已替换为 *。';
+
+  @override
+  String get reportNoteIdea => '只发送描述以及应用和系统版本，不附日志。';
+
+  @override
+  String get reportNobody => '此服务器上没有人接收反馈。您可以保存为文件后自行转交。';
+
+  @override
+  String get reportSave => '保存到文件';
+
+  @override
+  String get reportSend => '发送';
+
+  @override
+  String get reportSent => '已发送，谢谢';
+
+  @override
+  String get reportSentHint => '如需更多细节，会通过私信联系您。';
+
+  @override
+  String get reportAgain => '再写一条';
+
+  @override
+  String get reportsTitle => '反馈';
+
+  @override
+  String get reportsReceived => '收到的反馈';
+
+  @override
+  String get reportsReceivedHint => '只有您能看到此行：本服务器的反馈会发给您。';
+
+  @override
+  String get reportsOpen => '打开';
+
+  @override
+  String get reportsAll => '全部';
+
+  @override
+  String get reportsBugs => '错误';
+
+  @override
+  String get reportsIdeas => '建议';
+
+  @override
+  String get reportsEmpty => '暂无内容';
+
+  @override
+  String get reportsPick => '选择';
+
+  @override
+  String reportsPickAll(int n) {
+    return '全选（$n）';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return '已选择：$n';
+  }
+
+  @override
+  String get reportsExportAll => '全部导出';
+
+  @override
+  String reportsExportPicked(int n) {
+    return '导出所选（$n）';
+  }
+
+  @override
+  String get reportExport => '导出';
+
+  @override
+  String get reportWrite => '发消息';
+
+  @override
+  String get reportJournal => '日志';
+
+  @override
+  String reportJournalFor(int n) {
+    return '$n 分钟日志';
+  }
+
+  @override
+  String get reportSolve => '标记为已解决';
+
+  @override
+  String get reportReopen => '标记为未解决';
+
+  @override
+  String get reportSolved => '已解决';
+
+  @override
+  String get reportDelete => '删除';
+
+  @override
+  String get reportDeleteTitle => '删除这条反馈？';
+
+  @override
+  String get reportDeleteText => '仅在您这里消失，包括与此人的聊天中。';
 }

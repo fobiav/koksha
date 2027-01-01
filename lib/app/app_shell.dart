@@ -16,6 +16,7 @@ import '../features/chats/state/stickers_state.dart';
 import '../features/chats/ui/saved_toast.dart';
 import '../features/contacts/ui/contacts_screen.dart';
 import '../features/extensions/ui/extension_layer.dart';
+import '../features/reports/ui/reports_screen.dart';
 import '../features/security/state/security_state.dart';
 import '../features/servers/ui/servers_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
@@ -145,13 +146,19 @@ class AppShell extends ConsumerWidget {
               width: switch (current) {
                 AppSection.contacts => 460,
                 AppSection.servers => 760,
+                AppSection.reports => 1120,
                 _ => 860,
               },
-              height: current == AppSection.settings ? 680 : null,
+              height: switch (current) {
+                AppSection.settings => 680,
+                AppSection.reports => 720,
+                _ => null,
+              },
               child: switch (current) {
                 AppSection.contacts => const ContactsScreen(),
                 AppSection.servers => const ServersScreen(),
                 AppSection.settings => SettingsScreen(initial: ref.read(settingsRequestProvider)),
+                AppSection.reports => const ReportsScreen(),
                 AppSection.showcase => const ShowcaseScreen(),
                 AppSection.chats || AppSection.spaces => const SizedBox.shrink(),
               },

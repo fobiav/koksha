@@ -10,7 +10,7 @@ import '../core/actions/app_action.dart';
 import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
 
-enum AppSection { chats, contacts, spaces, servers, settings, showcase }
+enum AppSection { chats, contacts, spaces, servers, settings, reports, showcase }
 
 class NavigationState extends Notifier<AppSection> {
   @override

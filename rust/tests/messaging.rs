@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use koksha_core::account::{self, LoginInput, RegisterInput, Session};
 use koksha_core::client::{
-    Client, ItemKind, LinkState, P2pState, SecretState, SendState, ServerFileKind, StickerPackRef,
-    TimelineItem, UpdateKind,
+    Client, ItemKind, LinkState, P2pState, Report, ReportItem, ReportKind, SecretState, SendState,
+    ServerFileKind, StickerPackRef, TimelineItem, UpdateKind,
 };
 use koksha_server::config::Config;
 use koksha_server::storage::Storage;
@@ -19,12 +19,17 @@ async fn server() -> String {
 }
 
 async fn server_with_state() -> (String, AppState) {
+    server_with(|_| {}).await
+}
+
+async fn server_with(change: impl FnOnce(&mut Config)) -> (String, AppState) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
     let mut config = Config::for_tests(std::env::temp_dir());
     config.public_url = base.clone();
+    change(&mut config);
     let state = AppState::new(config, Storage::in_memory().expect("storage")).expect("state");
     let app = api::router(state.clone());
     tokio::spawn(async move { axum::serve(listener, app).await });
@@ -1966,4 +1971,79 @@ async fn history_outlives_a_new_password() {
     let fresh = Client::in_memory(&back).expect("fresh");
     go_online(&fresh).await;
     fresh.stop();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_report_gets_to_the_named_person() {
+    let report = |text: &str, kind| Report {
+        kind,
+        text: text.into(),
+        version: "1.0".into(),
+        system: "Linux".into(),
+        minutes: Some(5),
+    };
+    let nobody = server().await;
+    let s = register(&nobody, "anna").await;
+    let lonely = Client::in_memory(&s).expect("anna");
+    assert_eq!(lonely.reports_to().await.expect("me"), None);
+    let idea = report("x", ReportKind::Idea);
+    assert!(lonely.send_report(&idea, None).await.is_err());
+
+    let (base, _) = server_with(|c| {
+        c.reports_to = Some(koksha_proto::user::address("boris", &c.domain));
+    })
+    .await;
+    let anna = Client::in_memory(&register(&base, "anna").await).expect("anna");
+    let boris = Client::in_memory(&register(&base, "boris").await).expect("boris");
+    go_online(&anna).await;
+    go_online(&boris).await;
+    assert_eq!(
+        anna.reports_to().await.expect("me").as_deref(),
+        Some(boris.me())
+    );
+    anna.send_report(&report("no sound", ReportKind::Bug), Some("line".into()))
+        .await
+        .expect("sent without a contact request");
+    boris
+        .send_report(&report("an own note", ReportKind::Idea), None)
+        .await
+        .expect("to saved messages");
+    let list = eventually("reports", || async {
+        boris.reports().ok().filter(|l| l.len() == 2)
+    })
+    .await;
+    assert!(anna.reports().expect("none").is_empty());
+    let bug = list
+        .iter()
+        .find(|r| r.report.kind == ReportKind::Bug)
+        .expect("bug");
+    assert_eq!(bug.report, report("no sound", ReportKind::Bug));
+    assert_eq!(bug.sender, anna.me());
+    let journal = boris.report_journal(bug).await.expect("journal");
+    assert_eq!(journal.as_deref(), Some("line"));
+
+    boris
+        .set_report_solved(&bug.id, true)
+        .await
+        .expect("solved");
+    let solved = |l: Vec<ReportItem>| l.iter().filter(|r| r.solved).count();
+    assert_eq!(solved(boris.reports().expect("reports")), 1);
+
+    let dir = std::env::temp_dir().join(format!("koksha-reports-{}", std::process::id()));
+    let (one, all) = (dir.join("one.txt"), dir.join("all.zip"));
+    boris
+        .export_reports(vec![bug.clone()], &one)
+        .await
+        .expect("one");
+    boris.export_reports(list.clone(), &all).await.expect("all");
+    let text = std::fs::read_to_string(&one).expect("text");
+    assert!(text.contains("no sound") && text.ends_with("line"));
+    assert!(std::fs::read(&all).expect("zip").starts_with(b"PK"));
+    let _ = std::fs::remove_dir_all(&dir);
+
+    boris
+        .dismiss_messages(vec![bug.id.clone()])
+        .await
+        .expect("deleted");
+    assert_eq!(boris.reports().expect("reports").len(), 1);
 }

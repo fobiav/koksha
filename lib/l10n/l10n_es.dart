@@ -4583,7 +4583,7 @@ class L10nEs extends L10n {
 
   @override
   String get logHint =>
-      'Útil cuando algo no funciona: inicio, conexión, llamadas, errores. No contiene textos de mensajes y no se envía a ningún sitio.';
+      'Inicio, conexión, llamadas, errores. Sin textos de mensajes, las direcciones están ocultas. Solo se envía con tu informe.';
 
   @override
   String get logOpen => 'Mostrar registro';
@@ -6299,4 +6299,160 @@ class L10nEs extends L10n {
 
   @override
   String get passwordChanged => 'Contraseña cambiada';
+
+  @override
+  String get helpTitle => 'Ayuda';
+
+  @override
+  String get reportTitle => 'Informar de un error o una idea';
+
+  @override
+  String get reportRowHint =>
+      'Se puede adjuntar el registro de los últimos minutos.';
+
+  @override
+  String get reportOpen => 'Informar';
+
+  @override
+  String get reportBug => 'Error';
+
+  @override
+  String get reportIdea => 'Sugerencia';
+
+  @override
+  String get reportWhen => 'Cuándo ocurrió';
+
+  @override
+  String get reportFiveMinutes => '5 minutos';
+
+  @override
+  String get reportHalfHour => '30 minutos';
+
+  @override
+  String get reportHour => '1 hora';
+
+  @override
+  String get reportWhatBug => 'Qué ocurrió';
+
+  @override
+  String get reportWhatIdea => 'Qué mejorar';
+
+  @override
+  String get reportHintBug => 'Qué hacías y qué salió mal';
+
+  @override
+  String get reportHintIdea => 'Qué falta o qué es incómodo';
+
+  @override
+  String get reportShow => 'Ver lo que se enviará';
+
+  @override
+  String get reportHide => 'Ocultar el registro';
+
+  @override
+  String get reportNoteBug =>
+      'Se enviarán la descripción, las versiones de la aplicación y del sistema y el registro. No contiene textos de mensajes ni contraseñas, las direcciones se sustituyen por *.';
+
+  @override
+  String get reportNoteIdea =>
+      'Solo se enviarán la descripción y las versiones de la aplicación y del sistema, sin el registro.';
+
+  @override
+  String get reportNobody =>
+      'En este servidor nadie recibe los informes. Puedes guardarlo en un archivo y entregarlo tú.';
+
+  @override
+  String get reportSave => 'Guardar en un archivo';
+
+  @override
+  String get reportSend => 'Enviar';
+
+  @override
+  String get reportSent => 'Enviado, gracias';
+
+  @override
+  String get reportSentHint =>
+      'Si hacen falta detalles, te escribirán por mensaje directo.';
+
+  @override
+  String get reportAgain => 'Otro más';
+
+  @override
+  String get reportsTitle => 'Informes';
+
+  @override
+  String get reportsReceived => 'Informes recibidos';
+
+  @override
+  String get reportsReceivedHint =>
+      'Solo tú ves esta línea: los informes de este servidor te llegan a ti.';
+
+  @override
+  String get reportsOpen => 'Abrir';
+
+  @override
+  String get reportsAll => 'Todos';
+
+  @override
+  String get reportsBugs => 'Errores';
+
+  @override
+  String get reportsIdeas => 'Sugerencias';
+
+  @override
+  String get reportsEmpty => 'Aún no hay nada';
+
+  @override
+  String get reportsPick => 'Seleccionar';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'Seleccionar todos ($n)';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return 'Seleccionados: $n';
+  }
+
+  @override
+  String get reportsExportAll => 'Exportar todos';
+
+  @override
+  String reportsExportPicked(int n) {
+    return 'Exportar seleccionados ($n)';
+  }
+
+  @override
+  String get reportExport => 'Exportar';
+
+  @override
+  String get reportWrite => 'Escribir';
+
+  @override
+  String get reportJournal => 'Registro';
+
+  @override
+  String reportJournalFor(int n) {
+    return 'Registro de $n min';
+  }
+
+  @override
+  String get reportSolve => 'Marcar como resuelto';
+
+  @override
+  String get reportReopen => 'Sin resolver';
+
+  @override
+  String get reportSolved => 'resuelto';
+
+  @override
+  String get reportDelete => 'Eliminar';
+
+  @override
+  String get reportDeleteTitle => '¿Eliminar el informe?';
+
+  @override
+  String get reportDeleteText =>
+      'Desaparecerá solo para ti, también del chat con esta persona.';
 }

@@ -4562,7 +4562,7 @@ class L10nEn extends L10n {
 
   @override
   String get logHint =>
-      'Useful when something does not work: start-up, connection, calls, errors. It has no message text and is not sent anywhere.';
+      'Start, connection, calls, errors. It has no message texts, addresses are hidden. It is sent only with your report.';
 
   @override
   String get logOpen => 'Show log';
@@ -6271,4 +6271,159 @@ class L10nEn extends L10n {
 
   @override
   String get passwordChanged => 'Password changed';
+
+  @override
+  String get helpTitle => 'Help';
+
+  @override
+  String get reportTitle => 'Report an error or an idea';
+
+  @override
+  String get reportRowHint => 'You can attach the journal of the last minutes.';
+
+  @override
+  String get reportOpen => 'Report';
+
+  @override
+  String get reportBug => 'Error';
+
+  @override
+  String get reportIdea => 'Suggestion';
+
+  @override
+  String get reportWhen => 'When it happened';
+
+  @override
+  String get reportFiveMinutes => 'Last 5 minutes';
+
+  @override
+  String get reportHalfHour => 'Last 30 minutes';
+
+  @override
+  String get reportHour => 'Last hour';
+
+  @override
+  String get reportWhatBug => 'What happened';
+
+  @override
+  String get reportWhatIdea => 'What to improve';
+
+  @override
+  String get reportHintBug => 'What you were doing and what went wrong';
+
+  @override
+  String get reportHintIdea => 'What is missing or inconvenient';
+
+  @override
+  String get reportShow => 'Show what will be sent';
+
+  @override
+  String get reportHide => 'Hide the journal';
+
+  @override
+  String get reportNoteBug =>
+      'The description, the versions of the app and the system and the journal will be sent. The journal has no message texts or passwords, addresses are replaced with *.';
+
+  @override
+  String get reportNoteIdea =>
+      'Only the description and the versions of the app and the system will be sent, without the journal.';
+
+  @override
+  String get reportNobody =>
+      'On this server nobody receives reports. You can save one to a file and hand it over yourself.';
+
+  @override
+  String get reportSave => 'Save to a file';
+
+  @override
+  String get reportSend => 'Send';
+
+  @override
+  String get reportSent => 'Sent, thank you';
+
+  @override
+  String get reportSentHint =>
+      'If details are needed, you will get a direct message.';
+
+  @override
+  String get reportAgain => 'Another one';
+
+  @override
+  String get reportsTitle => 'Reports';
+
+  @override
+  String get reportsReceived => 'Received reports';
+
+  @override
+  String get reportsReceivedHint =>
+      'Only you see this line: reports of this server come to you.';
+
+  @override
+  String get reportsOpen => 'Open';
+
+  @override
+  String get reportsAll => 'All';
+
+  @override
+  String get reportsBugs => 'Errors';
+
+  @override
+  String get reportsIdeas => 'Suggestions';
+
+  @override
+  String get reportsEmpty => 'Nothing here yet';
+
+  @override
+  String get reportsPick => 'Select';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'Select all ($n)';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return 'Selected: $n';
+  }
+
+  @override
+  String get reportsExportAll => 'Export all';
+
+  @override
+  String reportsExportPicked(int n) {
+    return 'Export selected ($n)';
+  }
+
+  @override
+  String get reportExport => 'Export';
+
+  @override
+  String get reportWrite => 'Write';
+
+  @override
+  String get reportJournal => 'Journal';
+
+  @override
+  String reportJournalFor(int n) {
+    return 'Journal of $n min';
+  }
+
+  @override
+  String get reportSolve => 'Mark as solved';
+
+  @override
+  String get reportReopen => 'Not solved';
+
+  @override
+  String get reportSolved => 'solved';
+
+  @override
+  String get reportDelete => 'Delete';
+
+  @override
+  String get reportDeleteTitle => 'Delete the report?';
+
+  @override
+  String get reportDeleteText =>
+      'It will disappear for you, also from the chat with this person.';
 }

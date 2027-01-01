@@ -63,6 +63,8 @@ abstract final class AppIcons {
   static const IconData screenShare = LucideIcons.monitor;
   static const IconData screenStop = LucideIcons.monitorOff;
   static const IconData monitor = LucideIcons.monitor;
+  static const IconData bug = LucideIcons.bug;
+  static const IconData idea = LucideIcons.lightbulb;
   static const IconData smartphone = LucideIcons.smartphone;
   static const IconData window = LucideIcons.appWindow;
   static const IconData pending = LucideIcons.circle;

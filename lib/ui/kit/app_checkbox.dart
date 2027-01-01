@@ -72,6 +72,32 @@ class AppCheckbox extends StatelessWidget {
   }
 }
 
+/// A checkbox without a caption, at the edge of a list row; [tooltip] says what it is for.
+class AppCheck extends StatelessWidget {
+  const AppCheck({super.key, required this.value, required this.onChanged, required this.tooltip});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: value,
+    label: tooltip,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onChanged(!value),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: SizedBox.square(
+          dimension: context.tokens.sizes.row,
+          child: Center(child: _Box(on: value, enabled: true)),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Only the picture: the whole row is pressed.
 class _Box extends StatelessWidget {
   const _Box({required this.on, required this.enabled});

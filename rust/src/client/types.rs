@@ -537,6 +537,37 @@ pub struct TimelinePage {
     pub closed: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReportKind {
+    Bug,
+    Idea,
+}
+
+/// A report about an error or a suggestion (spec 03 §3.2.1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    pub kind: ReportKind,
+    pub text: String,
+    /// Of the app.
+    pub version: String,
+    pub system: String,
+    /// The time the journal covers.
+    pub minutes: Option<u32>,
+}
+
+/// A report somebody has sent to me.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReportItem {
+    /// Event id.
+    pub id: String,
+    pub sender: String,
+    pub sender_name: String,
+    pub ts: i64,
+    pub report: Report,
+    pub journal: Option<Attachment>,
+    pub solved: bool,
+}
+
 /// What to look for in a chat; an empty field does not limit.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MessageQuery {

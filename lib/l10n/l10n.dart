@@ -8225,7 +8225,7 @@ abstract class L10n {
   /// No description provided for @logHint.
   ///
   /// In en, this message translates to:
-  /// **'Useful when something does not work: start-up, connection, calls, errors. It has no message text and is not sent anywhere.'**
+  /// **'Start, connection, calls, errors. It has no message texts, addresses are hidden. It is sent only with your report.'**
   String get logHint;
 
   /// No description provided for @logOpen.
@@ -11216,6 +11216,288 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Password changed'**
   String get passwordChanged;
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get helpTitle;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report an error or an idea'**
+  String get reportTitle;
+
+  /// No description provided for @reportRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can attach the journal of the last minutes.'**
+  String get reportRowHint;
+
+  /// No description provided for @reportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get reportOpen;
+
+  /// No description provided for @reportBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get reportBug;
+
+  /// No description provided for @reportIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get reportIdea;
+
+  /// No description provided for @reportWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When it happened'**
+  String get reportWhen;
+
+  /// No description provided for @reportFiveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 5 minutes'**
+  String get reportFiveMinutes;
+
+  /// No description provided for @reportHalfHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 minutes'**
+  String get reportHalfHour;
+
+  /// No description provided for @reportHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Last hour'**
+  String get reportHour;
+
+  /// No description provided for @reportWhatBug.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get reportWhatBug;
+
+  /// No description provided for @reportWhatIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'What to improve'**
+  String get reportWhatIdea;
+
+  /// No description provided for @reportHintBug.
+  ///
+  /// In en, this message translates to:
+  /// **'What you were doing and what went wrong'**
+  String get reportHintBug;
+
+  /// No description provided for @reportHintIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'What is missing or inconvenient'**
+  String get reportHintIdea;
+
+  /// No description provided for @reportShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what will be sent'**
+  String get reportShow;
+
+  /// No description provided for @reportHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the journal'**
+  String get reportHide;
+
+  /// No description provided for @reportNoteBug.
+  ///
+  /// In en, this message translates to:
+  /// **'The description, the versions of the app and the system and the journal will be sent. The journal has no message texts or passwords, addresses are replaced with *.'**
+  String get reportNoteBug;
+
+  /// No description provided for @reportNoteIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the description and the versions of the app and the system will be sent, without the journal.'**
+  String get reportNoteIdea;
+
+  /// No description provided for @reportNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'On this server nobody receives reports. You can save one to a file and hand it over yourself.'**
+  String get reportNobody;
+
+  /// No description provided for @reportSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to a file'**
+  String get reportSave;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get reportSend;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent, thank you'**
+  String get reportSent;
+
+  /// No description provided for @reportSentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If details are needed, you will get a direct message.'**
+  String get reportSentHint;
+
+  /// No description provided for @reportAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Another one'**
+  String get reportAgain;
+
+  /// No description provided for @reportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reportsTitle;
+
+  /// No description provided for @reportsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received reports'**
+  String get reportsReceived;
+
+  /// No description provided for @reportsReceivedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see this line: reports of this server come to you.'**
+  String get reportsReceivedHint;
+
+  /// No description provided for @reportsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get reportsOpen;
+
+  /// No description provided for @reportsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get reportsAll;
+
+  /// No description provided for @reportsBugs.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get reportsBugs;
+
+  /// No description provided for @reportsIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get reportsIdeas;
+
+  /// No description provided for @reportsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get reportsEmpty;
+
+  /// No description provided for @reportsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get reportsPick;
+
+  /// No description provided for @reportsPickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all ({n})'**
+  String reportsPickAll(int n);
+
+  /// No description provided for @reportsPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {n}'**
+  String reportsPicked(int n);
+
+  /// No description provided for @reportsExportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all'**
+  String get reportsExportAll;
+
+  /// No description provided for @reportsExportPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Export selected ({n})'**
+  String reportsExportPicked(int n);
+
+  /// No description provided for @reportExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get reportExport;
+
+  /// No description provided for @reportWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get reportWrite;
+
+  /// No description provided for @reportJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get reportJournal;
+
+  /// No description provided for @reportJournalFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal of {n} min'**
+  String reportJournalFor(int n);
+
+  /// No description provided for @reportSolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as solved'**
+  String get reportSolve;
+
+  /// No description provided for @reportReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not solved'**
+  String get reportReopen;
+
+  /// No description provided for @reportSolved.
+  ///
+  /// In en, this message translates to:
+  /// **'solved'**
+  String get reportSolved;
+
+  /// No description provided for @reportDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get reportDelete;
+
+  /// No description provided for @reportDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the report?'**
+  String get reportDeleteTitle;
+
+  /// No description provided for @reportDeleteText.
+  ///
+  /// In en, this message translates to:
+  /// **'It will disappear for you, also from the chat with this person.'**
+  String get reportDeleteText;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

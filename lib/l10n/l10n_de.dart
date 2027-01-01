@@ -4596,7 +4596,7 @@ class L10nDe extends L10n {
 
   @override
   String get logHint =>
-      'Hilfreich, wenn etwas nicht funktioniert: Start, Verbindung, Anrufe, Fehler. Es enthält keine Nachrichtentexte und wird nirgendwohin gesendet.';
+      'Start, Verbindung, Anrufe, Fehler. Ohne Nachrichtentexte, Adressen sind verborgen. Wird nur mit deiner Meldung gesendet.';
 
   @override
   String get logOpen => 'Protokoll anzeigen';
@@ -6314,4 +6314,160 @@ class L10nDe extends L10n {
 
   @override
   String get passwordChanged => 'Passwort geändert';
+
+  @override
+  String get helpTitle => 'Hilfe';
+
+  @override
+  String get reportTitle => 'Fehler oder Idee melden';
+
+  @override
+  String get reportRowHint =>
+      'Das Protokoll der letzten Minuten lässt sich anhängen.';
+
+  @override
+  String get reportOpen => 'Melden';
+
+  @override
+  String get reportBug => 'Fehler';
+
+  @override
+  String get reportIdea => 'Vorschlag';
+
+  @override
+  String get reportWhen => 'Wann es passiert ist';
+
+  @override
+  String get reportFiveMinutes => '5 Minuten';
+
+  @override
+  String get reportHalfHour => '30 Minuten';
+
+  @override
+  String get reportHour => '1 Stunde';
+
+  @override
+  String get reportWhatBug => 'Was ist passiert';
+
+  @override
+  String get reportWhatIdea => 'Was verbessern';
+
+  @override
+  String get reportHintBug => 'Was du getan hast und was schiefging';
+
+  @override
+  String get reportHintIdea => 'Was fehlt oder unpraktisch ist';
+
+  @override
+  String get reportShow => 'Zeigen, was gesendet wird';
+
+  @override
+  String get reportHide => 'Protokoll ausblenden';
+
+  @override
+  String get reportNoteBug =>
+      'Gesendet werden die Beschreibung, die Versionen von App und System und das Protokoll. Es enthält keine Nachrichtentexte und Passwörter, Adressen sind durch * ersetzt.';
+
+  @override
+  String get reportNoteIdea =>
+      'Gesendet werden nur die Beschreibung und die Versionen von App und System, ohne Protokoll.';
+
+  @override
+  String get reportNobody =>
+      'Auf diesem Server erhält niemand Meldungen. Du kannst sie in eine Datei speichern und selbst weitergeben.';
+
+  @override
+  String get reportSave => 'In Datei speichern';
+
+  @override
+  String get reportSend => 'Senden';
+
+  @override
+  String get reportSent => 'Gesendet, danke';
+
+  @override
+  String get reportSentHint =>
+      'Falls Details nötig sind, bekommst du eine Direktnachricht.';
+
+  @override
+  String get reportAgain => 'Noch eine';
+
+  @override
+  String get reportsTitle => 'Meldungen';
+
+  @override
+  String get reportsReceived => 'Erhaltene Meldungen';
+
+  @override
+  String get reportsReceivedHint =>
+      'Nur du siehst diese Zeile: Meldungen dieses Servers kommen zu dir.';
+
+  @override
+  String get reportsOpen => 'Öffnen';
+
+  @override
+  String get reportsAll => 'Alle';
+
+  @override
+  String get reportsBugs => 'Fehler';
+
+  @override
+  String get reportsIdeas => 'Vorschläge';
+
+  @override
+  String get reportsEmpty => 'Noch nichts da';
+
+  @override
+  String get reportsPick => 'Auswählen';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'Alle auswählen ($n)';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return 'Ausgewählt: $n';
+  }
+
+  @override
+  String get reportsExportAll => 'Alle exportieren';
+
+  @override
+  String reportsExportPicked(int n) {
+    return 'Auswahl exportieren ($n)';
+  }
+
+  @override
+  String get reportExport => 'Exportieren';
+
+  @override
+  String get reportWrite => 'Schreiben';
+
+  @override
+  String get reportJournal => 'Protokoll';
+
+  @override
+  String reportJournalFor(int n) {
+    return 'Protokoll von $n Min.';
+  }
+
+  @override
+  String get reportSolve => 'Als gelöst markieren';
+
+  @override
+  String get reportReopen => 'Nicht gelöst';
+
+  @override
+  String get reportSolved => 'gelöst';
+
+  @override
+  String get reportDelete => 'Löschen';
+
+  @override
+  String get reportDeleteTitle => 'Meldung löschen?';
+
+  @override
+  String get reportDeleteText =>
+      'Sie verschwindet nur bei dir, auch aus dem Chat mit dieser Person.';
 }

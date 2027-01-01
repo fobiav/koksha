@@ -52,6 +52,8 @@ webp-animation = "0.10"
 nnnoiseless = { version = "0.5.2", default-features = false }
 # The new processing of the voice; its networks run only on Windows so far.
 koksha-voice = { path = "voice" }
+# Unpacking an update of the app (Windows), an archive of reports.
+zip = { version = "8", default-features = false, features = ["deflate"] }
 # Extensions run inside a WebAssembly interpreter (`src/ext`).
 wasmi = { version = "2.0", default-features = false, features = ["std", "stable", "validate", "auto-dispatch"] }
 
@@ -75,8 +77,6 @@ windows-capture = "2.0.1"
 wasapi = "0.28.0"
 # Remote control: input through SendInput.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D_Fxc", "Win32_Graphics_Dxgi", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi_Common", "Win32_System_LibraryLoader", "Win32_System_Com", "Win32_Media_MediaFoundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Kernel", "Win32_System_SystemInformation", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Globalization"] }
-# Unpacking an update of the app.
-zip = { version = "8", default-features = false, features = ["deflate"] }
 # YouTube clips inside the app.
 webview2-com = "0.39"
 

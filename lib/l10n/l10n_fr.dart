@@ -4603,7 +4603,7 @@ class L10nFr extends L10n {
 
   @override
   String get logHint =>
-      'Utile quand quelque chose ne marche pas : démarrage, connexion, appels, erreurs. Il ne contient aucun texte de message et n\'est envoyé nulle part.';
+      'Démarrage, connexion, appels, erreurs. Sans textes de messages, les adresses sont masquées. Envoyé seulement avec votre signalement.';
 
   @override
   String get logOpen => 'Afficher le journal';
@@ -6323,4 +6323,160 @@ class L10nFr extends L10n {
 
   @override
   String get passwordChanged => 'Mot de passe changé';
+
+  @override
+  String get helpTitle => 'Aide';
+
+  @override
+  String get reportTitle => 'Signaler une erreur ou une idée';
+
+  @override
+  String get reportRowHint =>
+      'Vous pouvez joindre le journal des dernières minutes.';
+
+  @override
+  String get reportOpen => 'Signaler';
+
+  @override
+  String get reportBug => 'Erreur';
+
+  @override
+  String get reportIdea => 'Suggestion';
+
+  @override
+  String get reportWhen => 'Quand c’est arrivé';
+
+  @override
+  String get reportFiveMinutes => '5 minutes';
+
+  @override
+  String get reportHalfHour => '30 minutes';
+
+  @override
+  String get reportHour => '1 heure';
+
+  @override
+  String get reportWhatBug => 'Ce qui s’est passé';
+
+  @override
+  String get reportWhatIdea => 'Ce qu’il faut améliorer';
+
+  @override
+  String get reportHintBug => 'Ce que vous faisiez et ce qui n’a pas marché';
+
+  @override
+  String get reportHintIdea => 'Ce qui manque ou n’est pas pratique';
+
+  @override
+  String get reportShow => 'Voir ce qui sera envoyé';
+
+  @override
+  String get reportHide => 'Masquer le journal';
+
+  @override
+  String get reportNoteBug =>
+      'Seront envoyés la description, les versions de l’application et du système et le journal. Il ne contient ni textes de messages ni mots de passe, les adresses sont remplacées par *.';
+
+  @override
+  String get reportNoteIdea =>
+      'Seules la description et les versions de l’application et du système seront envoyées, sans le journal.';
+
+  @override
+  String get reportNobody =>
+      'Sur ce serveur, personne ne reçoit les signalements. Vous pouvez l’enregistrer dans un fichier et le transmettre vous-même.';
+
+  @override
+  String get reportSave => 'Enregistrer dans un fichier';
+
+  @override
+  String get reportSend => 'Envoyer';
+
+  @override
+  String get reportSent => 'Envoyé, merci';
+
+  @override
+  String get reportSentHint =>
+      'S’il faut des précisions, vous recevrez un message direct.';
+
+  @override
+  String get reportAgain => 'Un autre';
+
+  @override
+  String get reportsTitle => 'Signalements';
+
+  @override
+  String get reportsReceived => 'Signalements reçus';
+
+  @override
+  String get reportsReceivedHint =>
+      'Vous seul voyez cette ligne : les signalements de ce serveur vous parviennent.';
+
+  @override
+  String get reportsOpen => 'Ouvrir';
+
+  @override
+  String get reportsAll => 'Tous';
+
+  @override
+  String get reportsBugs => 'Erreurs';
+
+  @override
+  String get reportsIdeas => 'Suggestions';
+
+  @override
+  String get reportsEmpty => 'Rien pour l’instant';
+
+  @override
+  String get reportsPick => 'Sélectionner';
+
+  @override
+  String reportsPickAll(int n) {
+    return 'Tout sélectionner ($n)';
+  }
+
+  @override
+  String reportsPicked(int n) {
+    return 'Sélectionnés : $n';
+  }
+
+  @override
+  String get reportsExportAll => 'Tout exporter';
+
+  @override
+  String reportsExportPicked(int n) {
+    return 'Exporter la sélection ($n)';
+  }
+
+  @override
+  String get reportExport => 'Exporter';
+
+  @override
+  String get reportWrite => 'Écrire';
+
+  @override
+  String get reportJournal => 'Journal';
+
+  @override
+  String reportJournalFor(int n) {
+    return 'Journal de $n min';
+  }
+
+  @override
+  String get reportSolve => 'Marquer comme résolu';
+
+  @override
+  String get reportReopen => 'Non résolu';
+
+  @override
+  String get reportSolved => 'résolu';
+
+  @override
+  String get reportDelete => 'Supprimer';
+
+  @override
+  String get reportDeleteTitle => 'Supprimer le signalement ?';
+
+  @override
+  String get reportDeleteText =>
+      'Il disparaîtra seulement chez vous, y compris de la discussion avec cette personne.';
 }
