@@ -9,7 +9,7 @@ import 'client.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `app`, `item`, `lock`, `parsed`, `permission`, `public`
+// These functions are ignored because they are not marked as `pub`: `app`, `item`, `lock`, `parsed`, `permission`, `public`, `switch`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `App`
 
 /// Reads the list and starts what is turned on. Repeated calls only change the language.
@@ -128,6 +128,15 @@ void extensionAllow({required String id, required String consent}) => RustLib
 
 void extensionEnable({required String id, required bool on_}) =>
     RustLib.instance.api.crateApiExtensionsExtensionEnable(id: id, on_: on_);
+
+/// The switch in the title bar: a paused extension does not run, but stays turned on.
+void extensionPause({required String id, required bool on_}) =>
+    RustLib.instance.api.crateApiExtensionsExtensionPause(id: id, on_: on_);
+
+void extensionShowSwitch({required String id, required bool on_}) => RustLib
+    .instance
+    .api
+    .crateApiExtensionsExtensionShowSwitch(id: id, on_: on_);
 
 void extensionSetChats({
   required String id,
@@ -301,6 +310,13 @@ class ExtensionItem {
   final bool enabled;
   final bool allowed;
   final bool running;
+
+  /// Turned on, but resting until its switch in the title bar is turned.
+  final bool paused;
+  final ExtensionSwitch toggle;
+
+  /// The person wants the switch in the title bar.
+  final bool toggleShown;
   final String? problem;
 
   /// A newer version in the catalogue.
@@ -334,6 +350,9 @@ class ExtensionItem {
     required this.enabled,
     required this.allowed,
     required this.running,
+    required this.paused,
+    required this.toggle,
+    required this.toggleShown,
     this.problem,
     this.update,
     required this.withdrawn,
@@ -363,6 +382,9 @@ class ExtensionItem {
       enabled.hashCode ^
       allowed.hashCode ^
       running.hashCode ^
+      paused.hashCode ^
+      toggle.hashCode ^
+      toggleShown.hashCode ^
       problem.hashCode ^
       update.hashCode ^
       withdrawn.hashCode ^
@@ -394,6 +416,9 @@ class ExtensionItem {
           enabled == other.enabled &&
           allowed == other.allowed &&
           running == other.running &&
+          paused == other.paused &&
+          toggle == other.toggle &&
+          toggleShown == other.toggleShown &&
           problem == other.problem &&
           update == other.update &&
           withdrawn == other.withdrawn &&
@@ -471,6 +496,49 @@ enum ExtensionPermission {
   chatRead,
   chatReact,
   chatSend,
+}
+
+/// The switch of an extension in the title bar.
+class ExtensionSwitch {
+  /// Emoji while it works and while it is paused.
+  final String on_;
+  final String off;
+
+  /// `#rrggbb`: the switch and the mark of the app while it works.
+  final String? color;
+
+  /// The name of the app in capitals while it works.
+  final bool caps;
+
+  /// Instead of the emoji: the words for paused and working.
+  final (String, String)? words;
+
+  const ExtensionSwitch({
+    required this.on_,
+    required this.off,
+    this.color,
+    required this.caps,
+    this.words,
+  });
+
+  @override
+  int get hashCode =>
+      on_.hashCode ^
+      off.hashCode ^
+      color.hashCode ^
+      caps.hashCode ^
+      words.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExtensionSwitch &&
+          runtimeType == other.runtimeType &&
+          on_ == other.on_ &&
+          off == other.off &&
+          color == other.color &&
+          caps == other.caps &&
+          words == other.words;
 }
 
 /// Something an extension has shown or changed.

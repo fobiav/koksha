@@ -56,6 +56,10 @@ pub struct Item {
     /// The person has agreed to everything it needs now.
     pub allowed: bool,
     pub running: bool,
+    /// Turned on, but resting until the person turns its switch in the title bar.
+    pub paused: bool,
+    /// The switch in the title bar is not shown.
+    pub switch_hidden: bool,
     /// Why it was turned off.
     pub problem: Option<String>,
     /// A newer version in the catalogue.
@@ -96,6 +100,8 @@ struct Saved {
     team_at: i64,
     withdrawn: bool,
     enabled: bool,
+    paused: bool,
+    switch_hidden: bool,
     /// [`Manifest::consent`] the person has agreed to.
     consent: Option<String>,
     all_chats: bool,
@@ -250,6 +256,8 @@ impl Inner {
             enabled: s.enabled,
             allowed: self.allowed(id),
             running: self.running.contains_key(id),
+            paused: s.paused,
+            switch_hidden: s.switch_hidden,
             problem: s.problem,
             update: self.updates.get(id).cloned(),
             withdrawn: s.withdrawn,
@@ -354,6 +362,7 @@ impl Extensions {
         };
         if i.held
             || !saved.enabled
+            || saved.paused
             || saved.withdrawn
             || !i.allowed(id)
             || i.running.contains_key(id)
@@ -530,6 +539,7 @@ impl Extensions {
             }
             saved.consent = Some(consent.to_owned());
             saved.enabled = true;
+            saved.paused = false;
             saved.problem = None;
             if leaks {
                 saved.all_chats = false;
@@ -553,6 +563,7 @@ impl Extensions {
                 return Err(wrong(WITHDRAWN));
             }
             saved.enabled = on;
+            saved.paused = false;
             saved.problem = None;
             i.save()?;
         }
@@ -563,6 +574,29 @@ impl Extensions {
         }
         self.tell(id, "changed");
         Ok(())
+    }
+
+    /// The switch in the title bar: the extension rests, its settings and rights stay.
+    pub fn pause(&self, id: &str, on: bool) -> CoreResult<()> {
+        {
+            let mut i = self.lock();
+            i.change(id)?.paused = on;
+            i.save()?;
+        }
+        if on {
+            self.stop(id);
+        } else {
+            self.run(id);
+        }
+        self.tell(id, "changed");
+        Ok(())
+    }
+
+    /// Whether its switch is in the title bar.
+    pub fn show_switch(&self, id: &str, on: bool) -> CoreResult<()> {
+        let mut i = self.lock();
+        i.change(id)?.switch_hidden = !on;
+        i.save()
     }
 
     /// Ones from the catalogue: `(owner, name)`.

@@ -12,7 +12,7 @@ use super::client::{KokshaClient, on_core};
 use crate::client::catalogue::{Listed, Offer};
 use crate::client::runtime;
 use crate::error::{CoreError, CoreErrorKind};
-use crate::ext::manifest::{Choice, FieldKind, Permission, Place, Text};
+use crate::ext::manifest::{Choice, FieldKind, Manifest, Permission, Place, Text};
 use crate::ext::{Extensions, Item, Origin};
 use crate::frb_generated::StreamSink;
 
@@ -88,6 +88,11 @@ pub struct ExtensionItem {
     pub enabled: bool,
     pub allowed: bool,
     pub running: bool,
+    /// Turned on, but resting until its switch in the title bar is turned.
+    pub paused: bool,
+    pub toggle: ExtensionSwitch,
+    /// The person wants the switch in the title bar.
+    pub toggle_shown: bool,
     pub problem: Option<String>,
     /// A newer version in the catalogue.
     pub update: Option<String>,
@@ -103,6 +108,19 @@ pub struct ExtensionItem {
     pub commands: Vec<ExtensionEntry>,
     pub call_buttons: Vec<ExtensionEntry>,
     pub menu_buttons: Vec<ExtensionEntry>,
+}
+
+/// The switch of an extension in the title bar.
+pub struct ExtensionSwitch {
+    /// Emoji while it works and while it is paused.
+    pub on: String,
+    pub off: String,
+    /// `#rrggbb`: the switch and the mark of the app while it works.
+    pub color: Option<String>,
+    /// The name of the app in capitals while it works.
+    pub caps: bool,
+    /// Instead of the emoji: the words for paused and working.
+    pub words: Option<(String, String)>,
 }
 
 /// An extension in the catalogue of the server.
@@ -371,6 +389,17 @@ pub fn extension_enable(id: String, on: bool) -> R<()> {
     app()?.ext.enable(&id, on)
 }
 
+/// The switch in the title bar: a paused extension does not run, but stays turned on.
+#[frb(sync)]
+pub fn extension_pause(id: String, on: bool) -> R<()> {
+    app()?.ext.pause(&id, on)
+}
+
+#[frb(sync)]
+pub fn extension_show_switch(id: String, on: bool) -> R<()> {
+    app()?.ext.show_switch(&id, on)
+}
+
 #[frb(sync)]
 pub fn extension_set_chats(id: String, all: bool, chats: Vec<String>) -> R<()> {
     app()?.ext.set_chats(&id, all, chats)
@@ -477,6 +506,9 @@ fn item(i: Item, language: &str) -> ExtensionItem {
         enabled: i.enabled,
         allowed: i.allowed,
         running: i.running,
+        paused: i.paused,
+        toggle: switch(m, &i.values, language),
+        toggle_shown: !i.switch_hidden,
         problem: i.problem,
         update: i.update,
         withdrawn: i.withdrawn,
@@ -525,6 +557,33 @@ fn item(i: Item, language: &str) -> ExtensionItem {
         call_buttons: buttons(Place::Call),
         menu_buttons: buttons(Place::Menu),
         id: i.id,
+    }
+}
+
+fn switch(
+    m: &Manifest,
+    values: &serde_json::Map<String, serde_json::Value>,
+    language: &str,
+) -> ExtensionSwitch {
+    let s = &m.switch;
+    let emoji = |own: &str| if own.is_empty() { &m.icon } else { own }.to_owned();
+    let chosen =
+        |key: &str, value: &str| values.get(key).and_then(serde_json::Value::as_str) == Some(value);
+    ExtensionSwitch {
+        on: emoji(&s.on),
+        off: emoji(&s.off),
+        color: s.color.clone(),
+        caps: s.caps,
+        words: s
+            .words
+            .as_ref()
+            .filter(|w| chosen(&w.setting, &w.value))
+            .map(|w| {
+                (
+                    w.off.get(language).to_owned(),
+                    w.on.get(language).to_owned(),
+                )
+            }),
     }
 }
 

@@ -6271,4 +6271,32 @@ class L10nJa extends L10n {
   String hostDeleteText(String name) {
     return '「$name」とその中身（アカウント、メッセージ、ファイル）がこのパソコンから削除されます。元に戻せません。';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name：動作中';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name：一時停止中';
+  }
+
+  @override
+  String get extWorks => '動作中';
+
+  @override
+  String get extPaused => '一時停止中';
+
+  @override
+  String get extSwitchMore => 'その他の拡張機能';
+
+  @override
+  String get extShowSwitch => '上にスイッチを表示';
+
+  @override
+  String get extShowSwitchPhone => 'サイドメニューにスイッチを表示';
+
+  @override
+  String get extShowSwitchHint => '拡張機能を一時停止し、再開します。';
 }

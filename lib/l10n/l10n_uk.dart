@@ -6441,4 +6441,33 @@ class L10nUk extends L10n {
   String hostDeleteText(String name) {
     return '«$name» і все, що на ньому є: акаунти, листування й файли, буде видалено з цього комп\'ютера. Повернути їх не вийде.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name: працює';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name: на паузі';
+  }
+
+  @override
+  String get extWorks => 'Працює';
+
+  @override
+  String get extPaused => 'На паузі';
+
+  @override
+  String get extSwitchMore => 'Ще розширення';
+
+  @override
+  String get extShowSwitch => 'Показувати перемикач угорі';
+
+  @override
+  String get extShowSwitchPhone => 'Показувати перемикач у бічному меню';
+
+  @override
+  String get extShowSwitchHint =>
+      'Він ставить розширення на паузу і вмикає знову.';
 }

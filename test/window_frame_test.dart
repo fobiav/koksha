@@ -36,9 +36,14 @@ class _Frame extends ChangeNotifier implements WindowFrame {
 }
 
 void main() {
-  testWidgets('a mode of an extension: the switch, the name in capitals, the colour', (tester) async {
+  testWidgets('the switch of an extension: the name in capitals, the colour, pausing', (tester) async {
     final frame = _Frame();
-    final core = FakeExtensions([fakeExtension(name: 'RageMode')]);
+    ExtensionItem rage({(String, String)? words}) => fakeExtension(
+      name: 'RageMode',
+      paused: true,
+      toggle: ExtensionSwitch(on_: '🤬', off: '🙂', color: '#e5352b', caps: true, words: words),
+    );
+    final core = FakeExtensions([rage()]);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [extensionsCoreProvider.overrideWithValue(core)],
@@ -47,16 +52,6 @@ void main() {
     );
     final container = ProviderScope.containerOf(tester.element(find.byType(AppTitleBar)));
     container.read(extensionsProvider.notifier).start('');
-    void mode({required bool on, List<String>? words}) => core.push('ragemode', 'mode', {
-      'title': 'RageMode',
-      'icon': on ? '🤬' : '🙂',
-      'color': '#e5352b',
-      'caps': true,
-      'on': on,
-      'words': ?words,
-      'onChange': {'call': 3},
-    });
-    mode(on: false);
     await tester.pumpAndSettle();
     expect(find.text('Koksha'), findsOneWidget);
     final close = tester.getRect(find.byIcon(AppIcons.close));
@@ -64,31 +59,59 @@ void main() {
     final face = tester.getCenter(find.text('🙂'));
     final mark = tester.getRect(find.byType(AppMark));
     expect(mark.center.dy, closeTo(AppTitleBar.height / 2, 1));
-    core.calls.clear();
     await tester.tap(find.text('🙂'));
-    expect(core.calls, ['ui ragemode 3 [true]']);
-
-    mode(on: true);
     await tester.pumpAndSettle();
+    expect(core.calls, contains('pause ragemode false'));
+
     bool seen(String text) =>
         tester.widget<Visibility>(find.ancestor(of: find.text(text), matching: find.byType(Visibility)).first).visible;
     expect((seen('KOKSHA'), seen('Koksha')), (true, false));
-    await tester.tap(find.text('🤬'));
-    expect(core.calls.last, 'ui ragemode 3 [false]');
     expect(tester.getRect(find.byIcon(AppIcons.close)), close);
     expect(tester.getCenter(find.text('🤬')), face, reason: 'nothing moves');
     expect(tester.getRect(find.byType(AppMark)), mark);
-
-    mode(on: true, words: ['Usual', 'RAGE']);
+    await tester.tap(find.text('🤬'));
     await tester.pumpAndSettle();
-    expect(find.text('🤬'), findsNothing);
-    await tester.tap(find.text('Usual'));
-    expect(core.calls.last, 'ui ragemode 3 [false]');
+    expect((seen('KOKSHA'), seen('Koksha')), (false, true));
 
-    core.push('ragemode', 'stopped', null);
+    core.items = [rage(words: ('Usual', 'RAGE'))];
+    container.read(extensionsProvider.notifier).read();
     await tester.pumpAndSettle();
-    expect(find.text('Koksha'), findsOneWidget);
+    expect(find.text('🙂'), findsNothing);
+    await tester.tap(find.text('RAGE'));
+    expect(core.calls.last, 'pause ragemode false');
+
+    container.read(extensionsProvider.notifier).enable('ragemode', on: false);
+    await tester.pumpAndSettle();
     expect(find.text('RAGE'), findsNothing);
+    await tester.pump(const Duration(seconds: 40));
+  });
+
+  testWidgets('more than six switches: the rest is behind "…", a hidden one is not there', (tester) async {
+    final core = FakeExtensions([
+      for (var i = 1; i <= 9; i++)
+        fakeExtension(
+          name: 'Ext$i',
+          toggle: ExtensionSwitch(on_: '$i', off: '$i', caps: false),
+          toggleShown: i != 2,
+        ),
+    ]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [extensionsCoreProvider.overrideWithValue(core)],
+        child: AppRoot(frame: _Frame(), home: const SizedBox.expand()),
+      ),
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(AppTitleBar)));
+    container.read(extensionsProvider.notifier).start('');
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSwitchChip), findsNWidgets(6));
+    expect(find.text('2'), findsNothing);
+    await tester.tap(find.byIcon(AppIcons.more));
+    await tester.pumpAndSettle();
+    expect(find.text('On'), findsNWidgets(2));
+    await tester.tap(find.text('9 Ext9'));
+    await tester.pumpAndSettle();
+    expect(core.calls.last, 'pause ext9 true');
     await tester.pump(const Duration(seconds: 40));
   });
 

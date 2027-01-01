@@ -183,7 +183,7 @@ class _Former extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final shown = ref.watch(extensionsProvider).item(microphoneExtension)?.enabled ?? false;
+    final shown = ref.watch(extensionsProvider).item(microphoneExtension)?.running ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

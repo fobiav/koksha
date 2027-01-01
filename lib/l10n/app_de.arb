@@ -1900,5 +1900,13 @@
   "errorPortTaken": "Port {port} ist von einem anderen Programm belegt. Gib einen anderen ein oder lass das Feld leer.",
   "hostDelete": "Löschen",
   "hostDeleteTitle": "Server löschen?",
-  "hostDeleteText": "„{name}“ und alles darauf (Konten, Nachrichten und Dateien) wird von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen."
+  "hostDeleteText": "„{name}“ und alles darauf (Konten, Nachrichten und Dateien) wird von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen.",
+  "extSwitchOn": "{name}: aktiv",
+  "extSwitchPaused": "{name}: pausiert",
+  "extWorks": "Aktiv",
+  "extPaused": "Pausiert",
+  "extSwitchMore": "Weitere Erweiterungen",
+  "extShowSwitch": "Schalter oben anzeigen",
+  "extShowSwitchPhone": "Schalter im Seitenmenü anzeigen",
+  "extShowSwitchHint": "Er pausiert die Erweiterung und setzt sie wieder fort."
 }

@@ -6483,4 +6483,33 @@ class L10nDe extends L10n {
   String hostDeleteText(String name) {
     return '„$name“ und alles darauf (Konten, Nachrichten und Dateien) wird von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name: aktiv';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name: pausiert';
+  }
+
+  @override
+  String get extWorks => 'Aktiv';
+
+  @override
+  String get extPaused => 'Pausiert';
+
+  @override
+  String get extSwitchMore => 'Weitere Erweiterungen';
+
+  @override
+  String get extShowSwitch => 'Schalter oben anzeigen';
+
+  @override
+  String get extShowSwitchPhone => 'Schalter im Seitenmenü anzeigen';
+
+  @override
+  String get extShowSwitchHint =>
+      'Er pausiert die Erweiterung und setzt sie wieder fort.';
 }

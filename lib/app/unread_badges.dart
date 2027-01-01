@@ -31,10 +31,13 @@ final iSpeakProvider = Provider<bool>(
 /// Whether the call hears my microphone; `null` outside calls.
 final callMicProvider = Provider<bool?>((ref) => ref.watch(activeCallProvider.select((c) => c?.micOn)));
 
-/// The colour of the icon in the mode of an extension; `null` for the usual one.
-final modeColorProvider = Provider<Color?>(
-  (ref) => ref.watch(extensionsProvider.select((s) => s.mode?.on ?? false ? s.mode?.color : null)),
-);
+/// The colour of the icon while an extension changes it; `null` for the usual one.
+final markColorProvider = Provider<Color?>((ref) {
+  final color = ref.watch(
+    extensionsProvider.select((s) => s.marking?.running ?? false ? s.marking?.toggle.color : null),
+  );
+  return color == null ? null : parseColorHex(color);
+});
 
 /// Connected in `SystemServices`.
 final unreadBadgesProvider = Provider<void>((ref) {
@@ -63,7 +66,7 @@ final unreadBadgesProvider = Provider<void>((ref) {
       ref.read(iSpeakProvider),
       ref.read(totalUnreadProvider) > 0,
       ref.read(callMicProvider) == false,
-      ref.read(modeColorProvider),
+      ref.read(markColorProvider),
     );
     final png = key == (false, false, false, null)
         ? null
@@ -80,17 +83,17 @@ final unreadBadgesProvider = Provider<void>((ref) {
   });
   ref.listen(iSpeakProvider, (_, _) => icon());
   Future<void> windowIcon() async {
-    final color = ref.read(modeColorProvider);
+    final color = ref.read(markColorProvider);
     // Of the sizes the system asks for: a scaled picture is blurred.
     final ratio = PlatformDispatcher.instance.views.firstOrNull?.devicePixelRatio ?? 1;
     // The usual icon is a picture too: when a window has none, the taskbar goes on showing the last one.
     final pictures = [
       for (final size in const [32, 16]) await markPng((size * ratio).round(), color: color ?? AppMark.usual),
     ];
-    if (color == ref.read(modeColorProvider)) shell.setWindowIcon(pictures);
+    if (color == ref.read(markColorProvider)) shell.setWindowIcon(pictures);
   }
 
-  ref.listen(modeColorProvider, (_, _) {
+  ref.listen(markColorProvider, (_, _) {
     icon();
     windowIcon();
   });
@@ -98,7 +101,7 @@ final unreadBadgesProvider = Provider<void>((ref) {
   Timer? opened;
   ref.onDispose(() => opened?.cancel());
   ref.listen(appWindowsProvider, (_, _) {
-    if (ref.read(modeColorProvider) == null) return;
+    if (ref.read(markColorProvider) == null) return;
     opened?.cancel();
     opened = Timer(const Duration(milliseconds: 500), windowIcon);
   });

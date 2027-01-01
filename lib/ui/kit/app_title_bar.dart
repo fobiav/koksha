@@ -7,35 +7,17 @@ import '../theme/tokens.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_mark.dart';
+import 'app_switch_chip.dart';
 import 'middle.dart';
 
-/// A mode of the app with a switch by the name, see [AppTitleBar.mode].
-class AppTitleMode {
-  const AppTitleMode({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.caps,
-    required this.on,
-    this.words,
-    this.onChanged,
-  });
+/// How the mark and the name of the app look while something changes them.
+class AppTitleLook {
+  const AppTitleLook({required this.on, this.color, this.caps = false});
 
-  final String label;
-
-  /// An emoji.
-  final String icon;
-
-  /// Of the mark of the app while the mode is [on].
-  final Color color;
-  final bool caps;
+  /// Now; while it is off the name keeps the room, so that nothing moves.
   final bool on;
-
-  /// The switch as two words, off and on, instead of the emoji.
-  final (String, String)? words;
-
-  /// `null`: the window shows the mode, but has no switch.
-  final ValueChanged<bool>? onChanged;
+  final Color? color;
+  final bool caps;
 }
 
 /// Own window title bar in theme colours: icon, title and the "minimise",
@@ -53,13 +35,22 @@ class AppTitleBar extends StatelessWidget {
     required this.dragArea,
     required this.maximizeArea,
     this.overMaximize,
-    this.mode,
+    this.look,
+    this.switches = const [],
+    this.moreLabel = '',
+    this.onMore,
   });
 
   static const height = 34.0;
 
-  /// Left to the switch and the empty place after it when the name is long.
-  static const _switchRoom = 200.0;
+  /// The rest of [switches] is behind "…".
+  static const switchesMax = 6;
+
+  /// Left to the name when the window is narrow.
+  static const _nameRoom = 120.0;
+
+  /// A switch with the gap after it.
+  static const _switchRoom = AppSwitchChip.small + 4;
 
   final String title;
 
@@ -79,13 +70,19 @@ class AppTitleBar extends StatelessWidget {
   /// Whether the mouse is over the "maximise" button now. Windows takes that
   /// button for its own and says the mouse has left right after it came.
   final bool Function()? overMaximize;
-  final AppTitleMode? mode;
+  final AppTitleLook? look;
+
+  /// By the name of the app.
+  final List<AppSwitchChipData> switches;
+
+  /// "…" was pressed at this point: show the [switches] from this one on.
+  final void Function(int from, Offset at)? onMore;
+  final String moreLabel;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = t.colors;
-    final m = mode;
     final name = Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: _name(t));
     // The bar stands above the screens and has no Material of its own.
     return Material(
@@ -102,20 +99,50 @@ class AppTitleBar extends StatelessWidget {
             // The system moves the window by these and does not give the mouse to what is inside, so the
             // switch is beside them.
             Expanded(
-              child: m == null || m.onChanged == null
+              child: switches.isEmpty
                   ? dragArea(name)
                   : LayoutBuilder(
-                      builder: (context, space) => Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: math.max(0, space.maxWidth - _switchRoom)),
-                            child: dragArea(name),
-                          ),
-                          _ModeSwitch(mode: m),
-                          Expanded(child: dragArea(const SizedBox.expand())),
-                        ],
-                      ),
+                      builder: (context, space) {
+                        final room = (space.maxWidth - _nameRoom) ~/ _switchRoom;
+                        final all = switches.length <= math.min(switchesMax, room);
+                        // One place is taken by "…".
+                        final shown = all ? switches.length : (room - 1).clamp(0, switchesMax);
+                        final taken = (shown + (all ? 0 : 1)) * _switchRoom;
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: math.max(0, space.maxWidth - taken)),
+                              child: dragArea(name),
+                            ),
+                            for (final s in switches.take(shown))
+                              Center(
+                                child: Padding(
+                                  padding: EdgeInsetsDirectional.only(end: t.space.xs),
+                                  child: AppSwitchChip(s),
+                                ),
+                              ),
+                            if (!all)
+                              Center(
+                                child: Builder(
+                                  builder: (context) => AppInk(
+                                    borderRadius: BorderRadius.circular(t.radii.s),
+                                    tooltip: moreLabel,
+                                    onTap: () {
+                                      final box = context.findRenderObject()! as RenderBox;
+                                      onMore?.call(shown, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+                                    },
+                                    child: SizedBox.square(
+                                      dimension: AppSwitchChip.small,
+                                      child: Icon(AppIcons.more, size: 16, color: c.onTitleBar),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Expanded(child: dragArea(const SizedBox.expand())),
+                          ],
+                        );
+                      },
                     ),
             ),
             _CaptionButton(icon: AppIcons.windowMinimize, label: labels.minimize, onPressed: onMinimize),
@@ -136,7 +163,7 @@ class AppTitleBar extends StatelessWidget {
 
   Widget _name(AppTokens t) {
     final c = t.colors;
-    final m = mode;
+    final m = look;
     final lit = m != null && m.on;
     AppLine text({required bool lit}) => AppLine(
       lit && m!.caps ? title.toUpperCase() : title,
@@ -147,7 +174,7 @@ class AppTitleBar extends StatelessWidget {
         color: c.elements.containsKey('onTitleBar')
             ? c.onTitleBar
             : lit
-            ? Color.lerp(m!.color, c.text, 0.25)
+            ? Color.lerp(m!.color ?? c.accent, c.text, 0.25)
             : c.textMuted,
         fontWeight: lit ? FontWeight.w800 : FontWeight.w600,
       ),
@@ -158,7 +185,7 @@ class AppTitleBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           TweenAnimationBuilder(
-            tween: ColorTween(end: lit ? m.color : c.accent),
+            tween: ColorTween(end: lit ? m.color ?? c.accent : c.accent),
             duration: const Duration(milliseconds: 200),
             builder: (_, color, _) => AppMark(size: 18, color: color ?? c.accent),
           ),
@@ -178,89 +205,6 @@ class AppTitleBar extends StatelessWidget {
                     ],
                   ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({required this.mode});
-
-  final AppTitleMode mode;
-
-  static const _time = Duration(milliseconds: 150);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final on = mode.on;
-    return Semantics(
-      label: mode.label,
-      toggled: on,
-      child: Center(
-        child: AppInk(
-          borderRadius: BorderRadius.circular(t.radii.s),
-          onTap: () => mode.onChanged?.call(!on),
-          child: switch (mode.words) {
-            final words? => _words(t, words),
-            null => _switch(t),
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _switch(AppTokens t) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    child: Row(
-      spacing: 8,
-      children: [
-        AppLine.emoji(mode.icon, style: const TextStyle(fontSize: 14)),
-        AnimatedContainer(
-          duration: _time,
-          width: 28,
-          height: 16,
-          padding: const EdgeInsets.all(2),
-          alignment: mode.on ? Alignment.centerRight : Alignment.centerLeft,
-          decoration: BoxDecoration(
-            color: mode.on ? mode.color : t.colors.textFaint.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(t.radii.pill),
-          ),
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: mode.on ? Colors.white : t.colors.textMuted, shape: BoxShape.circle),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _words(AppTokens t, (String, String) words) {
-    final c = t.colors;
-    Widget word(String text, {required bool chosen, required Color back, required Color front}) => AnimatedContainer(
-      duration: _time,
-      height: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: back.withValues(alpha: chosen ? 1 : 0),
-        borderRadius: BorderRadius.circular(t.radii.inside(t.radii.s, t.space.xxs)),
-      ),
-      child: AppLine(
-        text,
-        style: t.text.caption.copyWith(color: chosen ? front : c.textMuted, fontWeight: FontWeight.w600),
-      ),
-    );
-    return Ink(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(t.radii.s)),
-      child: Row(
-        children: [
-          word(words.$1, chosen: !mode.on, back: c.surfaceRaised, front: c.text),
-          word(words.$2, chosen: mode.on, back: mode.color, front: Colors.white),
         ],
       ),
     );

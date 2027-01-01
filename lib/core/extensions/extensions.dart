@@ -6,10 +6,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart' show Color, StringCharacters;
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../ui/kit/kit.dart' show parseColorHex;
 import '../../ui/theme/custom_theme.dart';
 import '../../ui/theme/decor.dart';
 import '../../ui/theme/themes.dart';
@@ -32,6 +31,7 @@ export '../rust/bridge/api/extensions.dart'
         ExtensionOption,
         ExtensionOrigin,
         ExtensionPermission,
+        ExtensionSwitch,
         PublicExtension;
 
 /// The page of this official extension is drawn by the app itself (`MicAdvancedPanel`): it shows the
@@ -55,6 +55,8 @@ class ExtensionsCore {
   void remove(String id) => core.extensionRemove(id: id);
   void allow(String id, String consent) => core.extensionAllow(id: id, consent: consent);
   void enable(String id, {required bool on}) => core.extensionEnable(id: id, on_: on);
+  void pause(String id, {required bool on}) => core.extensionPause(id: id, on_: on);
+  void showSwitch(String id, {required bool on}) => core.extensionShowSwitch(id: id, on_: on);
   void setChats(String id, {required bool all, required List<String> chats}) =>
       core.extensionSetChats(id: id, all: all, chats: chats);
   void setValue(String id, String key, Object? value) =>
@@ -165,57 +167,6 @@ class ExtensionPanel {
   }
 }
 
-/// A mode of the app an extension turns on and off: a switch by the name of the app. While it is on,
-/// the mark of the app takes [color], so the mode is seen at once.
-class ExtensionMode {
-  const ExtensionMode({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.caps,
-    required this.on,
-    required this.words,
-    required this.change,
-  });
-
-  final String title;
-  final String icon;
-  final Color color;
-
-  /// The name of the app in capitals.
-  final bool caps;
-  final bool on;
-
-  /// The switch as two words, off and on, instead of the emoji.
-  final (String, String)? words;
-
-  /// The function of the extension a press calls.
-  final Object? change;
-
-  static ExtensionMode? parse(Object? json) {
-    if (json is! Map<String, dynamic>) return null;
-    final title = '${json['title'] ?? ''}'.trim().characters.take(30).toString();
-    final color = parseColorHex('${json['color'] ?? ''}');
-    return title.isEmpty || color == null
-        ? null
-        : ExtensionMode(
-            title: title,
-            icon: '${json['icon'] ?? ''}'.characters.take(1).toString(),
-            color: color,
-            caps: json['caps'] == true,
-            on: json['on'] == true,
-            words: switch (json['words']) {
-              [final String off, final String on] when off.isNotEmpty && on.isNotEmpty => (
-                off.characters.take(14).toString(),
-                on.characters.take(14).toString(),
-              ),
-              _ => null,
-            },
-            change: json['onChange'],
-          );
-  }
-}
-
 /// Things that have to be told once.
 class ExtensionToast {
   ExtensionToast(this.extension, this.text);
@@ -240,7 +191,6 @@ class ExtensionsState {
     this.feels = const {},
     this.windows = const {},
     this.panels = const {},
-    this.modes = const {},
     this.notes = const {},
     this.toast,
     this.draft,
@@ -259,7 +209,6 @@ class ExtensionsState {
   final Map<String, Feel> feels;
   final Map<String, ExtensionWindow> windows;
   final Map<String, ExtensionPanel> panels;
-  final Map<String, ExtensionMode> modes;
 
   /// Under messages: message → extension → text.
   final Map<String, Map<String, String>> notes;
@@ -275,7 +224,20 @@ class ExtensionsState {
 
   /// The look on the screen: of the extension turned on last.
   ExtensionLook? get look => asking ? null : looks.values.lastOrNull;
-  ExtensionMode? get mode => asking ? null : modes.values.lastOrNull;
+
+  /// Those with a switch in the title bar (in the side menu of a phone).
+  List<ExtensionItem> get switches => [
+    for (final i in items)
+      if (i.enabled && i.allowed && !i.withdrawn && i.toggleShown) i,
+  ];
+
+  /// The one that changes the mark and the name of the app; not running ones would only say how
+  /// much room to keep.
+  ExtensionItem? get marking {
+    final all = asking ? const <ExtensionItem>[] : items.where((i) => i.toggle.color != null || i.toggle.caps).toList();
+    return all.where((i) => i.running).lastOrNull ?? all.where((i) => i.enabled && i.allowed).lastOrNull;
+  }
+
   Feel? get feel => asking ? null : feels.values.lastOrNull;
 
   ExtensionsState copyWith({
@@ -286,7 +248,6 @@ class ExtensionsState {
     Map<String, Feel>? feels,
     Map<String, ExtensionWindow>? windows,
     Map<String, ExtensionPanel>? panels,
-    Map<String, ExtensionMode>? modes,
     Map<String, Map<String, String>>? notes,
     ExtensionToast? toast,
     ExtensionDraft? draft,
@@ -299,7 +260,6 @@ class ExtensionsState {
     feels: feels ?? this.feels,
     windows: windows ?? this.windows,
     panels: panels ?? this.panels,
-    modes: modes ?? this.modes,
     notes: notes ?? this.notes,
     toast: toast ?? this.toast,
     draft: draft ?? this.draft,
@@ -372,7 +332,6 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
       feels: kept(state.feels),
       windows: kept(state.windows),
       panels: kept(state.panels),
-      modes: kept(state.modes),
     );
     ref.read(voicePlaceProvider.notifier).keep(on);
     ref.read(controlTuningProvider.notifier).keep(on);
@@ -423,7 +382,6 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
           feels: _with(state.feels, id, null),
           windows: _with(state.windows, id, null),
           panels: _with(state.panels, id, null),
-          modes: _with(state.modes, id, null),
         );
         ref.read(voicePlaceProvider.notifier).set(id, null);
         ref.read(controlTuningProvider.notifier).set(id, null);
@@ -437,8 +395,6 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
         ref.read(voicePlaceProvider.notifier).set(id, VoicePlace.parse(value));
       case 'control':
         ref.read(controlTuningProvider.notifier).set(id, ControlTuning.parse(value));
-      case 'mode':
-        state = state.copyWith(modes: _with(state.modes, id, ExtensionMode.parse(value)));
       case 'panel':
         state = state.copyWith(panels: _with(state.panels, id, ExtensionPanel.parse(value)));
       case 'window':
@@ -470,12 +426,6 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
   void closeWindow(String id) {
     state = state.copyWith(windows: _with(state.windows, id, null));
     _core.event(id, 'close', null);
-  }
-
-  /// The switch of the shown mode.
-  void switchMode(bool on) {
-    final id = state.modes.keys.lastOrNull;
-    if (id != null) ui(id, state.modes[id]!.change, [on]);
   }
 
   void ui(String id, Object? call, List<Object?> args) {
@@ -551,6 +501,17 @@ class ExtensionsNotifier extends Notifier<ExtensionsState> {
 
   void enable(String id, {required bool on}) {
     _core.enable(id, on: on);
+    read();
+  }
+
+  /// A paused one does not run, but stays turned on.
+  void pause(String id, {required bool on}) {
+    _core.pause(id, on: on);
+    read();
+  }
+
+  void showSwitch(String id, {required bool on}) {
+    _core.showSwitch(id, on: on);
     read();
   }
 

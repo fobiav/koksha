@@ -306,6 +306,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PrivacySettings dco_decode_box_autoadd_privacy_settings(dynamic raw);
 
   @protected
+  (String, String) dco_decode_box_autoadd_record_string_string(dynamic raw);
+
+  @protected
   RegisterInput dco_decode_box_autoadd_register_input(dynamic raw);
 
   @protected
@@ -451,6 +454,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExtensionPermission dco_decode_extension_permission(dynamic raw);
+
+  @protected
+  ExtensionSwitch dco_decode_extension_switch(dynamic raw);
 
   @protected
   ExtensionUpdate dco_decode_extension_update(dynamic raw);
@@ -870,6 +876,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PresenceInfo? dco_decode_opt_box_autoadd_presence_info(dynamic raw);
+
+  @protected
+  (String, String)? dco_decode_opt_box_autoadd_record_string_string(
+    dynamic raw,
+  );
 
   @protected
   RelayInfo? dco_decode_opt_box_autoadd_relay_info(dynamic raw);
@@ -1432,6 +1443,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  (String, String) sse_decode_box_autoadd_record_string_string(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RegisterInput sse_decode_box_autoadd_register_input(
     SseDeserializer deserializer,
   );
@@ -1599,6 +1615,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExtensionPermission sse_decode_extension_permission(
     SseDeserializer deserializer,
   );
+
+  @protected
+  ExtensionSwitch sse_decode_extension_switch(SseDeserializer deserializer);
 
   @protected
   ExtensionUpdate sse_decode_extension_update(SseDeserializer deserializer);
@@ -2110,6 +2129,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PresenceInfo? sse_decode_opt_box_autoadd_presence_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  (String, String)? sse_decode_opt_box_autoadd_record_string_string(
     SseDeserializer deserializer,
   );
 
@@ -2816,6 +2840,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_record_string_string(
+    (String, String) self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_register_input(
     RegisterInput self,
     SseSerializer serializer,
@@ -3040,6 +3070,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_extension_permission(
     ExtensionPermission self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_extension_switch(
+    ExtensionSwitch self,
     SseSerializer serializer,
   );
 
@@ -3708,6 +3744,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_presence_info(
     PresenceInfo? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_record_string_string(
+    (String, String)? self,
     SseSerializer serializer,
   );
 

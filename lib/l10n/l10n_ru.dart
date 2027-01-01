@@ -6439,4 +6439,33 @@ class L10nRu extends L10n {
   String hostDeleteText(String name) {
     return '«$name» и всё, что на нём есть: аккаунты, переписка и файлы, удалятся с этого компьютера. Вернуть их будет нельзя.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name: работает';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name: на паузе';
+  }
+
+  @override
+  String get extWorks => 'Работает';
+
+  @override
+  String get extPaused => 'На паузе';
+
+  @override
+  String get extSwitchMore => 'Ещё расширения';
+
+  @override
+  String get extShowSwitch => 'Показывать переключатель вверху';
+
+  @override
+  String get extShowSwitchPhone => 'Показывать переключатель в боковом меню';
+
+  @override
+  String get extShowSwitchHint =>
+      'Он ставит расширение на паузу и включает снова.';
 }

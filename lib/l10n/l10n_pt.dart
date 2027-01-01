@@ -6461,4 +6461,32 @@ class L10nPt extends L10n {
   String hostDeleteText(String name) {
     return '“$name” e tudo o que há nele (contas, mensagens e arquivos) será excluído deste computador. Não é possível desfazer.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name: ativo';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name: em pausa';
+  }
+
+  @override
+  String get extWorks => 'Ativo';
+
+  @override
+  String get extPaused => 'Em pausa';
+
+  @override
+  String get extSwitchMore => 'Mais extensões';
+
+  @override
+  String get extShowSwitch => 'Mostrar o interruptor no topo';
+
+  @override
+  String get extShowSwitchPhone => 'Mostrar o interruptor no menu lateral';
+
+  @override
+  String get extShowSwitchHint => 'Ele pausa a extensão e a retoma.';
 }

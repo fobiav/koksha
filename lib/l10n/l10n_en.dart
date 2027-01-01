@@ -6440,4 +6440,33 @@ class L10nEn extends L10n {
   String hostDeleteText(String name) {
     return '“$name” and everything on it (accounts, messages and files) will be deleted from this computer. This cannot be undone.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name: on';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name: paused';
+  }
+
+  @override
+  String get extWorks => 'On';
+
+  @override
+  String get extPaused => 'Paused';
+
+  @override
+  String get extSwitchMore => 'More extensions';
+
+  @override
+  String get extShowSwitch => 'Show the switch at the top';
+
+  @override
+  String get extShowSwitchPhone => 'Show the switch in the side menu';
+
+  @override
+  String get extShowSwitchHint =>
+      'It pauses the extension and turns it on again.';
 }

@@ -1900,5 +1900,13 @@
   "errorPortTaken": "El puerto {port} está ocupado por otro programa. Escribe otro o deja el campo vacío.",
   "hostDelete": "Eliminar",
   "hostDeleteTitle": "¿Eliminar el servidor?",
-  "hostDeleteText": "«{name}» y todo lo que contiene (cuentas, mensajes y archivos) se eliminará de este equipo. No se puede deshacer."
+  "hostDeleteText": "«{name}» y todo lo que contiene (cuentas, mensajes y archivos) se eliminará de este equipo. No se puede deshacer.",
+  "extSwitchOn": "{name}: activo",
+  "extSwitchPaused": "{name}: en pausa",
+  "extWorks": "Activo",
+  "extPaused": "En pausa",
+  "extSwitchMore": "Más extensiones",
+  "extShowSwitch": "Mostrar el interruptor arriba",
+  "extShowSwitchPhone": "Mostrar el interruptor en el menú lateral",
+  "extShowSwitchHint": "Pone la extensión en pausa y la reanuda."
 }

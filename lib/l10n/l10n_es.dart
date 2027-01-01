@@ -6469,4 +6469,32 @@ class L10nEs extends L10n {
   String hostDeleteText(String name) {
     return '«$name» y todo lo que contiene (cuentas, mensajes y archivos) se eliminará de este equipo. No se puede deshacer.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name: activo';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name: en pausa';
+  }
+
+  @override
+  String get extWorks => 'Activo';
+
+  @override
+  String get extPaused => 'En pausa';
+
+  @override
+  String get extSwitchMore => 'Más extensiones';
+
+  @override
+  String get extShowSwitch => 'Mostrar el interruptor arriba';
+
+  @override
+  String get extShowSwitchPhone => 'Mostrar el interruptor en el menú lateral';
+
+  @override
+  String get extShowSwitchHint => 'Pone la extensión en pausa y la reanuda.';
 }

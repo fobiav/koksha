@@ -62,6 +62,29 @@ class FakeExtensions implements ExtensionsCore {
   }
 
   @override
+  void pause(String id, {required bool on}) {
+    calls.add('pause $id $on');
+    _change(
+      id,
+      (i) => fakeExtension(
+        name: i.name,
+        enabled: i.enabled,
+        allowed: i.allowed,
+        permissions: i.permissions,
+        paused: on,
+        toggle: i.toggle,
+        toggleShown: i.toggleShown,
+      ),
+    );
+  }
+
+  @override
+  void showSwitch(String id, {required bool on}) {
+    calls.add('switch $id $on');
+    _change(id, (i) => fakeExtension(name: i.name, toggle: i.toggle, toggleShown: on));
+  }
+
+  @override
   void setChats(String id, {required bool all, required List<String> chats}) =>
       calls.add('chats $id all=$all ${chats.join(',')}');
   @override
@@ -137,6 +160,9 @@ ExtensionItem fakeExtension({
   List<ExtensionEntry> commands = const [],
   List<ExtensionEntry> callButtons = const [],
   List<ExtensionEntry> menuButtons = const [],
+  bool paused = false,
+  ExtensionSwitch toggle = const ExtensionSwitch(on_: '🧪', off: '🧪', caps: false),
+  bool toggleShown = true,
 }) => ExtensionItem(
   id: publisher == null ? like?.id ?? name.toLowerCase() : '$publisher/${name.toLowerCase()}',
   origin: like?.origin ?? origin,
@@ -152,7 +178,10 @@ ExtensionItem fakeExtension({
   consent: 'rights of $name',
   enabled: enabled,
   allowed: allowed,
-  running: enabled && allowed,
+  running: enabled && allowed && !(like?.paused ?? paused),
+  paused: like?.paused ?? paused,
+  toggle: like?.toggle ?? toggle,
+  toggleShown: like?.toggleShown ?? toggleShown,
   worksInChats: (like?.permissions ?? permissions).any(
     (p) => p == ExtensionPermission.chatRead || p == ExtensionPermission.chatReact || p == ExtensionPermission.chatSend,
   ),
