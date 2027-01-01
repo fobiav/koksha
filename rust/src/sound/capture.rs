@@ -269,6 +269,15 @@ fn one_by_one(us: u32, within: Option<u32>, ours: &Part, inside: &Inside, start:
     }
 }
 
+/// The id of the speaker the system plays to unless told otherwise.
+pub fn default_speaker() -> Option<String> {
+    let _ = wasapi::initialize_mta();
+    DeviceEnumerator::new()
+        .and_then(|d| d.get_default_device(Direction::Render))
+        .and_then(|d| d.get_id())
+        .ok()
+}
+
 /// Where the sound goes and who plays, for the journal.
 fn output(programs: &Programs) -> String {
     let device = DeviceEnumerator::new()

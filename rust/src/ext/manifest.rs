@@ -195,6 +195,56 @@ pub struct ExtraButton {
     pub title: Text,
 }
 
+/// The switch in the title bar as two words instead of the emoji, while a setting of the extension
+/// has a certain value.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SwitchWords {
+    pub setting: String,
+    pub value: String,
+    pub on: Text,
+    pub off: Text,
+}
+
+/// How the switch in the title bar looks. Without it the switch is the icon of the extension.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Switch {
+    /// Emoji while the extension works and while it is paused; empty: the icon.
+    pub on: String,
+    pub off: String,
+    /// `#rrggbb`: the switch and the mark of the app while the extension works.
+    pub color: Option<String>,
+    /// The name of the app in capitals while the extension works.
+    pub caps: bool,
+    pub words: Option<SwitchWords>,
+}
+
+impl Switch {
+    fn check(&self, settings: &[Field]) -> Result<(), String> {
+        if [&self.on, &self.off].iter().any(|e| e.chars().count() > 8) {
+            return Err("\"on\" and \"off\" of the switch are one emoji each".into());
+        }
+        let color = |c: &str| {
+            c.strip_prefix('#')
+                .is_some_and(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        };
+        if self.color.as_deref().is_some_and(|c| !color(c)) {
+            return Err("the colour of the switch looks like #e5352b".into());
+        }
+        let Some(w) = &self.words else { return Ok(()) };
+        w.on.check("the word of the switch", 14)?;
+        w.off.check("the word of the switch", 14)?;
+        if !settings
+            .iter()
+            .any(|f| f.key == w.setting && f.fits(&w.value.clone().into()))
+        {
+            return Err(format!("the switch needs the setting \"{}\"", w.setting));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
@@ -219,6 +269,8 @@ pub struct Manifest {
     pub commands: Vec<SlashCommand>,
     #[serde(default)]
     pub buttons: Vec<ExtraButton>,
+    #[serde(default)]
+    pub switch: Switch,
 }
 
 fn is_slug(s: &str) -> bool {
@@ -348,6 +400,12 @@ impl Manifest {
             }
             c.about.check(&format!("the text of \"/{}\"", c.name), 80)?;
         }
+        self.switch.check(&self.settings)?;
+        if (self.switch.color.is_some() || self.switch.caps) && !self.needs(Permission::Look) {
+            return Err(
+                "the colour and \"caps\" of the switch need the permission \"look\"".into(),
+            );
+        }
         if !self.actions.is_empty() && !self.needs(Permission::ChatAction) {
             return Err("actions need the permission \"chat.action\"".into());
         }
@@ -419,6 +477,13 @@ koksha.app(() => {{}})"#
         assert!(error(r#", "permissions": ["files"]"#).contains("files"));
         assert!(error(r#", "permission": []"#).contains("permission"));
         assert!(error(r#", "actions": [{"id": "x", "title": "X"}]"#).contains("chat.action"));
+        assert!(error(r##", "switch": {"color": "#ff0000"}"##).contains("look"));
+        assert!(
+            error(r#", "permissions": ["look"], "switch": {"color": "red"}"#).contains("colour")
+        );
+        let words =
+            r#", "switch": {"words": {"setting": "x", "value": "y", "on": "A", "off": "B"}}"#;
+        assert!(error(words).contains("setting"));
         for host in [
             "localhost",
             "192.168.0.1",

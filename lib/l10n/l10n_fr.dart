@@ -6493,4 +6493,33 @@ class L10nFr extends L10n {
   String hostDeleteText(String name) {
     return '« $name » et tout ce qu\'il contient (comptes, messages et fichiers) seront supprimés de cet ordinateur. C\'est irréversible.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name : actif';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name : en pause';
+  }
+
+  @override
+  String get extWorks => 'Actif';
+
+  @override
+  String get extPaused => 'En pause';
+
+  @override
+  String get extSwitchMore => 'Plus d\'extensions';
+
+  @override
+  String get extShowSwitch => 'Afficher l\'interrupteur en haut';
+
+  @override
+  String get extShowSwitchPhone =>
+      'Afficher l\'interrupteur dans le menu latéral';
+
+  @override
+  String get extShowSwitchHint => 'Il met l\'extension en pause et la relance.';
 }

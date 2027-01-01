@@ -14,6 +14,7 @@ import '../../contacts/state/contacts_state.dart';
 import '../../contacts/ui/contact_actions.dart';
 import '../../contacts/ui/person_avatar.dart';
 import '../../contacts/ui/person_card.dart';
+import '../../contacts/ui/person_menu.dart';
 import '../../settings/ui/storage_panel.dart';
 import '../../windows/ui/chat_window.dart';
 import '../state/chats_state.dart';
@@ -36,6 +37,7 @@ enum _RoomAction {
   markRead,
   storage,
   secret,
+  block,
   leave,
   delete,
 }
@@ -55,6 +57,7 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
   final c = ref.read(clientProvider);
   if (c == null) return;
   final unread = r.unread > 0 || r.markedUnread;
+  final blocked = r.peer != null && isPersonBlocked(ref, r.peer!);
   final action = await showAppMenu<_RoomAction>(context, at, [
     unread
         ? AppMenuItem(_RoomAction.markRead, l.roomMarkRead, icon: AppIcons.markRead)
@@ -80,6 +83,8 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
         AppMenuItem(_RoomAction.edit, l.groupEdit, icon: AppIcons.edit),
     ],
     if (r.kind != RoomKind.saved) const AppMenuItem.divider(),
+    if (r.kind == RoomKind.dm && r.peer != null && !r.peerDeleted)
+      blockMenuItem(_RoomAction.block, l, blocked: blocked),
     if (r.kind == RoomKind.group) AppMenuItem(_RoomAction.leave, l.groupLeave, icon: AppIcons.exit, danger: true),
     if (canDeleteRoom(r))
       AppMenuItem(
@@ -102,6 +107,8 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
         await showRoomMediaDialog(context, ref, r);
       case _RoomAction.secret:
         await startSecretChat(context, ref, r.peer!);
+      case _RoomAction.block:
+        await switchPersonBlock(context, ref, address: r.peer!, name: r.title, blocked: blocked);
       case _RoomAction.storage:
         await showServerFilesDialog(context, ref, roomId: r.roomId);
       case _RoomAction.peek:

@@ -107,3 +107,8 @@ pub fn window_title_area(window: i64, key: i64, area: Option<Vec<i32>>) {
     });
     crate::frame::title(window, key, area);
 }
+
+/// The speaker the system plays to unless told otherwise; `None`: unknown here (not Windows).
+pub fn default_speaker() -> Option<String> {
+    crate::sound::default_speaker()
+}

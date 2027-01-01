@@ -199,7 +199,7 @@ class AppEmojiButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return AppInk(
-      borderRadius: BorderRadius.circular(t.radii.s),
+      circle: true,
       onTap: onTap,
       child: SizedBox(
         width: 36,

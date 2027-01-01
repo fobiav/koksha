@@ -1900,5 +1900,13 @@
   "errorPortTaken": "{port} numaralı bağlantı noktasını başka bir program kullanıyor. Başka bir sayı girin veya alanı boş bırakın.",
   "hostDelete": "Sil",
   "hostDeleteTitle": "Sunucu silinsin mi?",
-  "hostDeleteText": "“{name}” ve içindeki her şey (hesaplar, mesajlar ve dosyalar) bu bilgisayardan silinecek. Bu geri alınamaz."
+  "hostDeleteText": "“{name}” ve içindeki her şey (hesaplar, mesajlar ve dosyalar) bu bilgisayardan silinecek. Bu geri alınamaz.",
+  "extSwitchOn": "{name}: çalışıyor",
+  "extSwitchPaused": "{name}: duraklatıldı",
+  "extWorks": "Çalışıyor",
+  "extPaused": "Duraklatıldı",
+  "extSwitchMore": "Diğer uzantılar",
+  "extShowSwitch": "Anahtarı üstte göster",
+  "extShowSwitchPhone": "Anahtarı yan menüde göster",
+  "extShowSwitchHint": "Uzantıyı duraklatır ve yeniden başlatır."
 }

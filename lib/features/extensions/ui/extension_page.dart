@@ -7,6 +7,7 @@ import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart' show Person;
+import '../../../core/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
@@ -54,11 +55,18 @@ class ExtensionPage extends ConsumerWidget {
           const AppGap.s(),
           if (item.enabled) const ExtensionsHeld(),
           AppText.caption([l.extVersion(item.version), ?item.publisher].join(' · ')),
+          if (item.enabled)
+            AppCheckbox(
+              value: item.toggleShown,
+              label: isAndroid ? l.extShowSwitchPhone : l.extShowSwitch,
+              description: l.extShowSwitchHint,
+              onChanged: (on) => change((c) => c.showSwitch(item.id, on: on)),
+            ),
           for (final f in item.fields)
             _Field(key: ValueKey(f.key), field: f, onChanged: (v) => change((c) => c.setValue(item.id, f.key, v))),
           if (item.id == microphoneExtension) ...[
             const AppGap.m(),
-            if (item.enabled) const MicAdvancedPanel() else AppText.muted(l.voiceExtOff),
+            if (item.running) const MicAdvancedPanel() else AppText.muted(l.voiceExtOff),
           ],
           if (item.worksInChats) ...[
             const AppGap.m(),

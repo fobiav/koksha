@@ -42,6 +42,7 @@ class AppRoot extends ConsumerStatefulWidget {
 
 class _AppRootState extends ConsumerState<AppRoot> {
   final _navigator = GlobalKey<NavigatorState>();
+  final _home = GlobalKey();
 
   void _closeMenus() {
     ContextMenuController.removeAny();
@@ -79,6 +80,7 @@ class _AppRootState extends ConsumerState<AppRoot> {
       child: WindowFrameHost(
         frame: widget.frame,
         closeMenus: _closeMenus,
+        inside: () => _home.currentContext,
         title: widget.title ?? L10n.of(context).appName,
         child: AppFeel(
           spec: ref.watch(feelProvider.select((f) => f?.spec)),
@@ -90,6 +92,6 @@ class _AppRootState extends ConsumerState<AppRoot> {
         ),
       ),
     ),
-    home: widget.home,
+    home: KeyedSubtree(key: _home, child: widget.home),
   );
 }

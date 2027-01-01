@@ -11522,6 +11522,54 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'“{name}” and everything on it (accounts, messages and files) will be deleted from this computer. This cannot be undone.'**
   String hostDeleteText(String name);
+
+  /// No description provided for @extSwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: on'**
+  String extSwitchOn(String name);
+
+  /// No description provided for @extSwitchPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: paused'**
+  String extSwitchPaused(String name);
+
+  /// No description provided for @extWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get extWorks;
+
+  /// No description provided for @extPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get extPaused;
+
+  /// No description provided for @extSwitchMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More extensions'**
+  String get extSwitchMore;
+
+  /// No description provided for @extShowSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the switch at the top'**
+  String get extShowSwitch;
+
+  /// No description provided for @extShowSwitchPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the switch in the side menu'**
+  String get extShowSwitchPhone;
+
+  /// No description provided for @extShowSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It pauses the extension and turns it on again.'**
+  String get extShowSwitchHint;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

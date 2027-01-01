@@ -6430,4 +6430,32 @@ class L10nTr extends L10n {
   String hostDeleteText(String name) {
     return '“$name” ve içindeki her şey (hesaplar, mesajlar ve dosyalar) bu bilgisayardan silinecek. Bu geri alınamaz.';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name: çalışıyor';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name: duraklatıldı';
+  }
+
+  @override
+  String get extWorks => 'Çalışıyor';
+
+  @override
+  String get extPaused => 'Duraklatıldı';
+
+  @override
+  String get extSwitchMore => 'Diğer uzantılar';
+
+  @override
+  String get extShowSwitch => 'Anahtarı üstte göster';
+
+  @override
+  String get extShowSwitchPhone => 'Anahtarı yan menüde göster';
+
+  @override
+  String get extShowSwitchHint => 'Uzantıyı duraklatır ve yeniden başlatır.';
 }

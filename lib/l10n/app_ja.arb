@@ -1900,5 +1900,13 @@
   "errorPortTaken": "ポート {port} は別のプログラムが使っています。別の番号を入力するか、空欄にしてください。",
   "hostDelete": "削除",
   "hostDeleteTitle": "サーバーを削除しますか？",
-  "hostDeleteText": "「{name}」とその中身（アカウント、メッセージ、ファイル）がこのパソコンから削除されます。元に戻せません。"
+  "hostDeleteText": "「{name}」とその中身（アカウント、メッセージ、ファイル）がこのパソコンから削除されます。元に戻せません。",
+  "extSwitchOn": "{name}：動作中",
+  "extSwitchPaused": "{name}：一時停止中",
+  "extWorks": "動作中",
+  "extPaused": "一時停止中",
+  "extSwitchMore": "その他の拡張機能",
+  "extShowSwitch": "上にスイッチを表示",
+  "extShowSwitchPhone": "サイドメニューにスイッチを表示",
+  "extShowSwitchHint": "拡張機能を一時停止し、再開します。"
 }

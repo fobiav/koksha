@@ -1900,5 +1900,13 @@
   "errorPortTaken": "A porta {port} está ocupada por outro programa. Digite outra ou deixe o campo vazio.",
   "hostDelete": "Excluir",
   "hostDeleteTitle": "Excluir o servidor?",
-  "hostDeleteText": "“{name}” e tudo o que há nele (contas, mensagens e arquivos) será excluído deste computador. Não é possível desfazer."
+  "hostDeleteText": "“{name}” e tudo o que há nele (contas, mensagens e arquivos) será excluído deste computador. Não é possível desfazer.",
+  "extSwitchOn": "{name}: ativo",
+  "extSwitchPaused": "{name}: em pausa",
+  "extWorks": "Ativo",
+  "extPaused": "Em pausa",
+  "extSwitchMore": "Mais extensões",
+  "extShowSwitch": "Mostrar o interruptor no topo",
+  "extShowSwitchPhone": "Mostrar o interruptor no menu lateral",
+  "extShowSwitchHint": "Ele pausa a extensão e a retoma."
 }

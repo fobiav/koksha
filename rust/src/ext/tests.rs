@@ -591,13 +591,22 @@ fn official_extensions_work() {
     b.ext.set_value(rage, "rage", json!(false)).expect("fits");
     assert_eq!(b.next("feel")["rage"], 0);
     b.ext.set_value(rage, "rage", json!(true)).expect("fits");
-    let mode = b.next("mode");
-    assert_eq!((&mode["on"], &mode["caps"]), (&json!(true), &json!(true)));
-    let change = mode["onChange"]["call"].as_u64().expect("a function");
-    while !b.next("feel").is_object() {}
-    b.ext.ui(rage, change, json!([false]));
-    assert_eq!(b.next("mode")["on"], false);
-    assert!(b.next("feel").is_null());
+    b.ext.pause(rage, true).expect("pauses");
+    b.next("stopped");
+    let found = |b: &Bench| {
+        b.ext
+            .list()
+            .into_iter()
+            .find(|i| i.id == rage)
+            .expect("listed")
+    };
+    let i = found(&b);
+    assert_eq!((i.enabled, i.paused, i.running), (true, true, false));
+    b.ext.pause(rage, false).expect("goes on");
+    assert!(found(&b).running);
+    assert_eq!(b.next("feel")["rage"], 25);
+    b.ext.show_switch(rage, false).expect("hides");
+    assert!(found(&b).switch_hidden);
 
     b.ext
         .set_chats("official/reactions", true, vec![])

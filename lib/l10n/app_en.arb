@@ -3659,5 +3659,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "extSwitchOn": "{name}: on",
+  "@extSwitchOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extSwitchPaused": "{name}: paused",
+  "@extSwitchPaused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extWorks": "On",
+  "extPaused": "Paused",
+  "extSwitchMore": "More extensions",
+  "extShowSwitch": "Show the switch at the top",
+  "extShowSwitchPhone": "Show the switch in the side menu",
+  "extShowSwitchHint": "It pauses the extension and turns it on again."
 }

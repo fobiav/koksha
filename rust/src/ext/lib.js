@@ -179,7 +179,6 @@
       voice: (value) => ask({ op: 'voice', value: value ?? null }),
       control: (value) => ask({ op: 'control', value: value ?? null }),
       panel: (value) => ask({ op: 'panel', value: held('panel', value) }),
-      mode: (value) => ask({ op: 'mode', value: held('mode', value) }),
       window: (title, content) => {
         const fresh = new Map();
         const value = content ? { title: text(title), content: packed(content, fresh) } : null;

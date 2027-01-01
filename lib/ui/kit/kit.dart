@@ -92,6 +92,7 @@ export 'app_status.dart';
 export 'app_strip.dart';
 export 'app_swatches.dart';
 export 'app_switch.dart';
+export 'app_switch_chip.dart';
 export 'app_system_images.dart';
 export 'app_tabs.dart';
 export 'app_text.dart';

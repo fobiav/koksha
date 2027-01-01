@@ -54,6 +54,7 @@ The file begins with `/* koksha-extension`, then JSON, then `*/`. Unknown keys a
 | `version` | `1.0.0`; raise it with every change |
 | `description` | up to 300 characters, no line breaks; says honestly what it does |
 | `icon` | one emoji, may be left out |
+| `switch` | how the switch of the extension looks, see [The switch](#the-switch) |
 | `permissions` | see below; leave out if there are none |
 | `hosts` | sites for `fetch`, exact names like `api.example.com`, up to 10, no `*` |
 | `settings` | what the person can change, up to 40 |
@@ -61,7 +62,7 @@ The file begins with `/* koksha-extension`, then JSON, then `*/`. Unknown keys a
 | `commands` | `/name` in the message field, up to 10: `{"name": "dice", "about": "Throw a dice"}` |
 | `buttons` | up to 5: `{"id": "open", "place": "menu", "icon": "⛅", "title": "Weather"}`; `place` is `menu` (the side menu) or `call` (in a call) |
 
-Only `permissions`, `hosts`, `settings`, `actions`, `commands`, `buttons` and `icon` may be left out. Ids of `actions`, `buttons` and keys of `settings` are 1–40 letters, digits and `_`. Names of commands are 2–40 characters `a-z`, `0-9`, `-`. Titles are up to 60 characters, of settings and texts of commands up to 80.
+Only `permissions`, `hosts`, `settings`, `actions`, `commands`, `buttons`, `switch` and `icon` may be left out. Ids of `actions`, `buttons` and keys of `settings` are 1–40 letters, digits and `_`. Names of commands are 2–40 characters `a-z`, `0-9`, `-`. Titles are up to 60 characters, of settings and texts of commands up to 80.
 
 Any text (`name`, `description`, `title`, `about`) is a string or several languages: `{"en": "Dice", "ru": "Кубик"}`. Languages of the app: `en ru es pt de fr zh ja tr uk`.
 
@@ -69,7 +70,7 @@ Any text (`name`, `description`, `title`, `about`) is a string or several langua
 
 | Permission | Gives |
 | --- | --- |
-| `look` | `app.mode`, `app.look`, `app.effect`, `app.feel` |
+| `look` | `app.look`, `app.effect`, `app.feel`, `color` and `caps` of [the switch](#the-switch) |
 | `voice` | `app.voice`: where the others hear the voice of the person from in a call. The voice itself is not given |
 | `control` | `app.control` and the `control` event: how remote control looks and is sent, and its numbers. Control itself is not given |
 | `chat.action` | the message in whose menu the person has pressed the item of the extension |
@@ -137,7 +138,7 @@ A key to a paid service: never write your own into the file. Make a `text` setti
 
 ## `koksha.app((app) => { … })`
 
-Runs once when the extension is turned on and at every start of the app. Paint the look, show the panel and the mode right here: after a start nothing of it is there. A window is better opened by a button, so that it does not jump out at every start.
+Runs once when the extension is turned on and at every start of the app. Paint the look, show the panel right here: after a start nothing of it is there. A window is better opened by a button, so that it does not jump out at every start.
 
 | | |
 | --- | --- |
@@ -147,7 +148,6 @@ Runs once when the extension is turned on and at every start of the app. Paint t
 | `app.on('close', () => {})` | the person has closed the window of the extension |
 | `app.window(title, content)` | opens or redraws the window; `app.window(null)` closes it |
 | `app.panel(panel)` | a small panel over the chats; `app.panel(null)` takes it away |
-| `app.mode(mode)` | a switch by the name of the app; `app.mode(null)` takes it away |
 | `app.look(look)` | repaints the app; `app.look(null)` puts everything back |
 | `app.effect(effect)` | flying emoji over the app; `null` stops them |
 | `app.feel(feel)` | the app answers what the person does with letters, shaking and sounds; `null` turns it off |
@@ -205,7 +205,7 @@ app.window('Drawing', ui.canvas({
 
 A game: keep the state in variables, change it in `setInterval` (50 ms at best, 20 pictures a second) and call `app.window`. No more than 3600 windows a minute. There are no keys: play with `onTap` and buttons. Stop the timer on `close`.
 
-Colours of drawings, modes, the feel and remote control are only `#RRGGBB`; colours that are seen through are only in [the look](#the-look).
+Colours of drawings, the switch, the feel and remote control are only `#RRGGBB`; colours that are seen through are only in [the look](#the-look).
 
 ### The panel over the chats
 
@@ -222,26 +222,24 @@ app.panel({
 });
 ```
 
-### A mode of the app
+### The switch
 
-Needs `look`. For an extension that is turned on and off often: a switch by the name of the app (in the side menu on a phone), and while it is on, the mark of the app and its icons take another colour. What the mode does is up to you, for example `app.feel`.
+Every enabled extension has a switch: its emoji by the name of the app (in the side menu on a phone). The app draws it and remembers it. Off means paused: the script is stopped and everything it has shown is gone; on starts it again from the beginning. The person can hide the switch on the page of the extension. Nothing has to be done for it, but `switch` in the header can change how it looks:
 
-```js
-const feel = { shake: 0.3 };              // see The feel
-let on = app.storage.get('on', true);
-const apply = () => {
-  app.mode({
-    title: 'RageMode',                  // up to 30 characters
-    icon: on ? '🤬' : '🙂',             // one emoji
-    color: '#e5352b', caps: true,       // caps: the name of the app in capitals
-    // words: ['Usual', 'RAGE'],        // the switch as two words instead of the emoji
-    on,
-    onChange: (value) => { on = value; app.storage.set('on', on); apply(); },
-  });
-  app.feel(on ? feel : null);
-};
-apply();
+```json
+"switch": {
+  "on": "🤬", "off": "🙂",
+  "color": "#e5352b", "caps": true,
+  "words": {"setting": "switch", "value": "words", "off": "Usual", "on": "RAGE"}
+}
 ```
+
+| Key | What it is |
+| --- | --- |
+| `on`, `off` | the emoji while it works and while it is paused; without them it is `icon`, grey while paused |
+| `color` | `#RRGGBB`: of the switch, and while the extension works also of the mark of the app and its icons. Needs `look` |
+| `caps` | the name of the app in capitals while the extension works. Needs `look` |
+| `words` | two words instead of the emoji, while the setting `setting` has the value `value` |
 
 ### The look
 
@@ -459,7 +457,7 @@ const message = {
 
 ## Limits
 
-In a minute, all copies together: 10 messages, 60 reactions, 60 requests to sites, 300 writes to storage; 30 each of hints, notes and drafts; 60 each of looks, panels and modes; 3600 each of windows, effects, feels, places of the voice and tunings of control. Over the limit a call throws an error.
+In a minute, all copies together: 10 messages, 60 reactions, 60 requests to sites, 300 writes to storage; 30 each of hints, notes and drafts; 60 each of looks and panels; 3600 each of windows, effects, feels, places of the voice and tunings of control. Over the limit a call throws an error.
 
 One event may take up to 1.5 seconds of pure computing, which is a few hundred thousand simple steps; a longer one, such as an endless loop, is stopped. After three such stops the extension is turned off, and the person sees why. Memory is 24 MB for each copy. Chats that have been quiet for the longest time are stopped when more than ten work at once.
 

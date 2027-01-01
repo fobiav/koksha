@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../core/calls/calls.dart';
 import '../core/extensions/extensions.dart';
 import '../core/platform.dart';
 import '../core/windows/windows.dart';
+import '../features/extensions/ui/extension_switches.dart';
 import '../l10n/l10n.dart';
 import '../ui/kit/kit.dart';
 
@@ -16,6 +19,7 @@ class WindowFrameHost extends ConsumerWidget {
     required this.frame,
     required this.title,
     required this.closeMenus,
+    required this.inside,
     required this.child,
   });
 
@@ -24,6 +28,9 @@ class WindowFrameHost extends ConsumerWidget {
 
   /// Closes the menus open in the window.
   final VoidCallback closeMenus;
+
+  /// A place inside the window, for the menu of the bar: the bar itself is above all screens.
+  final BuildContext? Function() inside;
   final Widget child;
 
   @override
@@ -33,8 +40,10 @@ class WindowFrameHost extends ConsumerWidget {
     final bar = f != null && !(f.main && ref.watch(fullscreenStreamProvider) != null);
     if (f == null && isAndroid) return AppSafeFrame(child: child);
     final l = L10n.of(context);
-    final mode = ref.watch(extensionsProvider.select((s) => s.mode));
-    return Column(
+    final extensions = ref.watch(extensionsProvider);
+    final marking = extensions.marking;
+    final switches = f != null && f.main ? extensionSwitches(ref, l, extensions.switches) : const <AppSwitchChipData>[];
+    final content = Column(
       children: [
         if (bar)
           ListenableBuilder(
@@ -53,18 +62,24 @@ class WindowFrameHost extends ConsumerWidget {
                 dragArea: f.dragArea,
                 maximizeArea: f.maximizeArea,
                 overMaximize: f.overMaximize,
-                mode: mode == null
+                look: marking == null
                     ? null
-                    : AppTitleMode(
-                        label: mode.title,
-                        icon: mode.icon,
-                        color: mode.color,
+                    : AppTitleLook(
+                        on: marking.running,
+                        color: switch (marking.toggle.color) {
+                          final c? => parseColorHex(c),
+                          null => null,
+                        },
                         // Other windows have the names of chats there.
-                        caps: mode.caps && f.main,
-                        on: mode.on,
-                        words: mode.words,
-                        onChanged: f.main ? ref.read(extensionsProvider.notifier).switchMode : null,
+                        caps: marking.toggle.caps && f.main,
                       ),
+                switches: switches,
+                moreLabel: l.extSwitchMore,
+                onMore: (from, at) {
+                  if (inside() case final place?) {
+                    unawaited(showExtensionSwitches(place, switches.sublist(from), at, l));
+                  }
+                },
               ),
             ),
           ),
@@ -77,5 +92,7 @@ class WindowFrameHost extends ConsumerWidget {
         ),
       ],
     );
+    // The hints of the bar need a place to stand in.
+    return f == null ? content : Overlay.wrap(child: content);
   }
 }

@@ -6222,4 +6222,32 @@ class L10nZh extends L10n {
   String hostDeleteText(String name) {
     return '“$name”及其全部内容（账号、消息和文件）将从这台电脑上删除，且无法恢复。';
   }
+
+  @override
+  String extSwitchOn(String name) {
+    return '$name：运行中';
+  }
+
+  @override
+  String extSwitchPaused(String name) {
+    return '$name：已暂停';
+  }
+
+  @override
+  String get extWorks => '运行中';
+
+  @override
+  String get extPaused => '已暂停';
+
+  @override
+  String get extSwitchMore => '更多扩展';
+
+  @override
+  String get extShowSwitch => '在顶部显示开关';
+
+  @override
+  String get extShowSwitchPhone => '在侧边菜单中显示开关';
+
+  @override
+  String get extShowSwitchHint => '它可以暂停并恢复扩展。';
 }

@@ -17,6 +17,7 @@ import '../../features/contacts/ui/address_text.dart';
 import '../../features/contacts/ui/invite_friend.dart';
 import '../../features/contacts/ui/person_avatar.dart';
 import '../../features/contacts/ui/status_menu.dart';
+import '../../features/extensions/ui/extension_switches.dart';
 import '../../features/settings/ui/profile_panel.dart';
 import '../../features/spaces/ui/space_dialogs.dart';
 import '../../l10n/l10n.dart';
@@ -62,6 +63,7 @@ class _SideMenu extends ConsumerWidget {
     final privacy = ref.watch(privacyProvider);
     final status = privacy?.status ?? UserStatus.online;
     final requests = ref.watch(incomingCountProvider);
+    final switches = ref.watch(extensionsProvider).switches;
     final night = watchSetting(ref, themeSetting) != AppThemeId.light;
 
     Widget item(IconData icon, String label, void Function() run, {Widget? trailing}) =>
@@ -145,6 +147,24 @@ class _SideMenu extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
+              // On a computer they are in the title bar.
+              if (isAndroid && switches.isNotEmpty) ...[
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: t.space.l, vertical: t.space.xs),
+                  child: AppText.section(l.extTitle),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(t.space.l, t.space.xs, t.space.l, t.space.m),
+                  child: Wrap(
+                    spacing: t.space.s,
+                    runSpacing: t.space.s,
+                    children: [
+                      for (final s in extensionSwitches(hostRef, l, switches))
+                        AppSwitchChip(s, size: AppSwitchChip.large),
+                    ],
+                  ),
+                ),
+              ],
               item(AppIcons.bookmark, l.sideSaved, () => openSaved(host, hostRef)),
               item(
                 AppIcons.contacts,
@@ -161,14 +181,6 @@ class _SideMenu extends ConsumerWidget {
                   item(AppIcons.extension, '${b.icon} ${b.title}'.trim(), () {
                     hostRef.read(extensionsProvider.notifier).button(e.id, b.id);
                   }),
-              // On a computer the switch is in the title bar.
-              if (ref.watch(extensionsProvider.select((s) => s.mode)) case final mode? when isAndroid)
-                AppSideMenuItem(
-                  icon: AppIcons.extension,
-                  label: '${mode.icon} ${mode.title}'.trim(),
-                  trailing: AppSwitch(value: mode.on, onChanged: hostRef.read(extensionsProvider.notifier).switchMode),
-                  onTap: () => hostRef.read(extensionsProvider.notifier).switchMode(!mode.on),
-                ),
               // The program's own machine, not a place to talk: apart from the
               // servers with channels above.
               const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: AppDivider()),

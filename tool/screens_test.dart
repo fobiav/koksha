@@ -48,8 +48,8 @@ final _out = Directory(Platform.environment['KOKSHA_SCREENS'] ?? 'build/screens'
 /// Language of the interface: `KOKSHA_LANGUAGE=de`, English by default.
 final _language = Platform.environment['KOKSHA_LANGUAGE'] ?? 'en';
 
-/// The look of an extension: `KOKSHA_LOOK=look.json`, a file with `look`, `effect` and `mode` as the
-/// extension gives them to `app.look`, `app.effect` and `app.mode`.
+/// The look of an extension: `KOKSHA_LOOK=look.json`, a file with `look` and `effect` as the
+/// extension gives them to `app.look` and `app.effect`.
 final _look = Platform.environment['KOKSHA_LOOK'];
 
 /// Theme: `KOKSHA_THEME=light`.
@@ -512,9 +512,7 @@ void main() {
     if (_look case final file?) {
       final look = jsonDecode(File(file).readAsStringSync()) as Map<String, dynamic>;
       // Without the flying ones: they never settle.
-      for (final kind in const ['look', 'mode']) {
-        if (look[kind] case final value?) core.push('weather', kind, value);
-      }
+      if (look['look'] case final value?) core.push('weather', 'look', value);
       await tester.pumpAndSettle();
     }
 
@@ -618,16 +616,22 @@ void main() {
     await tester.pumpAndSettle();
     await shoot(tester, 'weathercard');
     core.push('weather', 'panel', null);
-    core.push('weather', 'mode', {
-      'title': 'RageMode',
-      'icon': '🤬',
-      'color': '#e5352b',
-      'caps': true,
-      'on': true,
-      'onChange': {'call': 1},
-    });
+    final usual = core.items;
+    core.items = [
+      fakeExtension(
+        name: 'RageMode',
+        toggle: const ExtensionSwitch(on_: '🤬', off: '🙂', color: '#e5352b', caps: true),
+      ),
+      for (final (i, icon) in const ['🎨', '🎚️', '🎧', '🌍', '⛅', '🤡', '🖱️'].indexed)
+        fakeExtension(
+          name: 'Extension $i',
+          paused: i == 2,
+          toggle: ExtensionSwitch(on_: icon, off: icon, caps: false),
+        ),
+    ];
+    container.read(extensionsProvider.notifier).read();
     await tester.pumpAndSettle();
-    await shoot(tester, 'mode');
+    await shoot(tester, 'switches');
     container.read(sidebarFoldProvider.notifier)
       ..drag(-600, from: 340, strip: 84)
       ..drop();
@@ -637,7 +641,9 @@ void main() {
       ..drag(256, from: 84, strip: 84)
       ..drop();
     await tester.pumpAndSettle();
-    core.push('weather', 'mode', null);
+    core.items = usual;
+    container.read(extensionsProvider.notifier).read();
+    await tester.pumpAndSettle();
     await tap(find.text(_t('Servers')));
     await shoot(tester, 'servers');
     await tap(find.text('Koksha').last);

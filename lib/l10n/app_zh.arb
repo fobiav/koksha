@@ -1900,5 +1900,13 @@
   "errorPortTaken": "端口 {port} 已被其他程序占用。请输入其他端口或留空。",
   "hostDelete": "删除",
   "hostDeleteTitle": "删除服务器？",
-  "hostDeleteText": "“{name}”及其全部内容（账号、消息和文件）将从这台电脑上删除，且无法恢复。"
+  "hostDeleteText": "“{name}”及其全部内容（账号、消息和文件）将从这台电脑上删除，且无法恢复。",
+  "extSwitchOn": "{name}：运行中",
+  "extSwitchPaused": "{name}：已暂停",
+  "extWorks": "运行中",
+  "extPaused": "已暂停",
+  "extSwitchMore": "更多扩展",
+  "extShowSwitch": "在顶部显示开关",
+  "extShowSwitchPhone": "在侧边菜单中显示开关",
+  "extShowSwitchHint": "它可以暂停并恢复扩展。"
 }
