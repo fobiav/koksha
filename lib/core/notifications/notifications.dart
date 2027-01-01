@@ -2,6 +2,7 @@
 // `UpdateKind.missed`, here it is decided whether to show it and what a press does.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,11 +23,13 @@ import '../windows/windows.dart';
 import 'avatar_file.dart';
 import 'notices.dart';
 import 'system_notifications.dart';
+import 'veil.dart';
 
 export '../app_active.dart';
 export 'avatar_file.dart';
 export 'notices.dart';
 export 'system_notifications.dart';
+export 'veil.dart';
 
 /// Start of the `payload` of a secret chat notification (followed by the chat
 /// id).
@@ -129,50 +132,54 @@ final messageNotificationsProvider = Provider<void>((ref) {
     required String address,
     required String title,
     required String text,
+    Attachment? picture,
+    bool call = false,
   }) async {
-    if (setting(messageSoundSetting)) ref.read(soundPlayerProvider).play(AppSound.message);
-    if (ref.read(appActiveProvider.notifier).check() || ref.read(activeWindowProvider) != null) {
+    if (!call && setting(messageSoundSetting)) ref.read(soundPlayerProvider).play(AppSound.message);
+    if (ref.read(appActiveProvider.notifier).check() || (!call && ref.read(activeWindowProvider) != null)) {
       if (setting(noticeCardsSetting)) {
-        ref.read(noticesProvider.notifier).add(payload: payload, address: address, title: title, text: text);
+        ref
+            .read(noticesProvider.notifier)
+            .add(payload: payload, address: address, title: title, text: text, picture: picture);
       }
       return;
     }
     ref.read(flashWindowProvider)();
     if (!setting(notificationsSetting)) return;
     if (popups()) {
-      ref.read(popupsProvider.notifier).add(payload: payload, address: address, title: title, text: text);
+      ref
+          .read(popupsProvider.notifier)
+          .add(payload: payload, address: address, title: title, text: text, picture: picture, call: call);
       return;
     }
-    // The title also has the group after the name; its beginning is enough for
-    // the letter.
-    final image = address.isEmpty ? null : await ref.read(notificationAvatarProvider)(address, title);
-    told.add(payload);
-    await sys.show(id: idOf(payload), title: title, body: text, payload: payload, image: image);
+    final hide = ref.read(systemNotifyHideProvider);
+    final noName = hide == NotifyHide.all, noText = hide != NotifyHide.nothing && !call;
+    final (image, file) = await (
+      // The title also has the group after the name; its beginning is enough for the letter.
+      address.isEmpty || noName ? Future<String?>.value() : ref.read(notificationAvatarProvider)(address, title),
+      picture == null || noText
+          ? Future<File?>.value()
+          : ref.read(noticePictureProvider(picture).future).timeout(const Duration(seconds: 5), onTimeout: () => null),
+    ).wait;
+    if (!call) told.add(payload);
+    await sys.show(
+      id: idOf(payload),
+      title: noName ? l().appName : title,
+      body: noText ? l().notificationNewMessage : text,
+      payload: payload,
+      image: image,
+      picture: file?.path,
+    );
   }
 
   // Incoming call while the window is not in front.
-  ref.listen(incomingCallProvider, (prev, next) async {
+  ref.listen(incomingCallProvider, (prev, next) {
     if (prev != null && prev.callId != next?.callId) ref.read(popupsProvider.notifier).clearFor(prev.roomId);
     if (next == null || prev?.callId == next.callId) return;
     // A phone rings with its own ringtone, see `phoneRingProvider`.
     if (isAndroid || ref.read(appActiveProvider.notifier).check()) return;
-    ref.read(flashWindowProvider)();
-    if (!setting(notificationsSetting)) return;
     final caller = next.members.where((m) => m.user == next.startedBy).firstOrNull?.name ?? next.startedBy;
-    if (popups()) {
-      ref
-          .read(popupsProvider.notifier)
-          .add(
-            payload: next.roomId,
-            address: next.startedBy,
-            title: caller,
-            text: l().callIncoming,
-            life: Notice.callLife,
-          );
-      return;
-    }
-    final image = await ref.read(notificationAvatarProvider)(next.startedBy, caller);
-    await sys.show(id: idOf(next.roomId), title: caller, body: l().callIncoming, payload: next.roomId, image: image);
+    unawaited(tell(payload: next.roomId, address: next.startedBy, title: caller, text: l().callIncoming, call: true));
   });
   // Secret chat: its text is never shown in a notification.
   listenUpdates(ref, (u) => u.kind == UpdateKind.secret && u.roomId != null && u.title != null, (u) {
@@ -206,7 +213,8 @@ final messageNotificationsProvider = Provider<void>((ref) {
         payload: roomId,
         address: u.users.firstOrNull ?? '',
         title: u.title ?? fallback,
-        text: setting(notificationPreviewSetting) ? (u.body ?? fallback) : fallback,
+        text: u.body ?? (u.picture == null ? fallback : l().notificationPicture),
+        picture: u.picture,
       ),
     );
   });

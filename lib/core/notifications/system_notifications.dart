@@ -17,7 +17,7 @@ abstract interface class SystemNotifications {
   Future<void> opened({required bool fresh});
 
   /// Show a notification; the same [id] replaces the previous one. [image] is a
-  /// file with the sender's round avatar. On a computer the sound is the app's
+  /// file with the sender's round avatar, [picture] with the picture of the message. On a computer the sound is the app's
   /// own, not the system one.
   Future<void> show({
     required int id,
@@ -25,6 +25,7 @@ abstract interface class SystemNotifications {
     required String body,
     required String payload,
     String? image,
+    String? picture,
   });
 
   /// Take a notification away: what it told about has been seen elsewhere.
@@ -118,6 +119,7 @@ class LocalSystemNotifications implements SystemNotifications {
     required String body,
     required String payload,
     String? image,
+    String? picture,
   }) async {
     if (!_ready) return;
     await _plugin.show(
@@ -133,6 +135,9 @@ class LocalSystemNotifications implements SystemNotifications {
           priority: Priority.high,
           category: AndroidNotificationCategory.message,
           largeIcon: image == null ? null : FilePathAndroidBitmap(image),
+          styleInformation: picture == null
+              ? null
+              : BigPictureStyleInformation(FilePathAndroidBitmap(picture), summaryText: body),
         ),
         linux: LinuxNotificationDetails(suppressSound: true, icon: image == null ? null : FilePathLinuxIcon(image)),
         windows: WindowsNotificationDetails(
@@ -145,6 +150,7 @@ class LocalSystemNotifications implements SystemNotifications {
                 placement: WindowsImagePlacement.appLogoOverride,
                 crop: WindowsImageCrop.circle,
               ),
+            if (picture != null) WindowsImage(Uri.file(picture, windows: true), altText: body),
           ],
         ),
       ),

@@ -1,4 +1,4 @@
-// The sender's round avatar as a file, for a system notification.
+// Pictures of a notification as files: the sender's round avatar and the picture of the message.
 
 import 'dart:async';
 import 'dart:io';
@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../ui/kit/kit.dart' show avatarPng;
 import '../messaging/avatars.dart';
+import '../messaging/messaging.dart';
+import '../storage/file_cache.dart';
 
 /// The avatar file or `null` if it could not be made. Replaced in tests.
 final notificationAvatarProvider = Provider<Future<String?> Function(String address, String name)>(
@@ -33,3 +35,19 @@ final notificationAvatarProvider = Provider<Future<String?> Function(String addr
     }
   },
 );
+
+/// Larger pictures are not fetched for the sake of a notification.
+const _largest = 10 * 1024 * 1024;
+
+/// The file of the picture in a message; `null` if it is too large or did not download.
+final noticePictureProvider = FutureProvider.autoDispose.family<File?, Attachment>((ref, picture) async {
+  final client = ref.watch(clientProvider);
+  if (client == null || picture.size > BigInt.from(_largest)) return null;
+  try {
+    return await ref
+        .read(cachedFilesProvider)
+        .get(picture.sha256, (dest) => client.downloadFile(attachment: picture, dest: dest));
+  } catch (_) {
+    return null;
+  }
+});

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_drag_select.dart';
+import 'app_dust.dart';
 import 'app_frame.dart';
 import 'app_hover.dart';
 import 'app_theme_spot.dart';
@@ -193,7 +194,7 @@ class AppRichText extends StatefulWidget {
     ]),
     decorationColor: p.link ? link : null,
     color: hidden ? fg.withValues(alpha: 0) : (p.link ? link : null),
-    backgroundColor: hidden ? fg.withValues(alpha: 0.35) : (p.code ? fg.withValues(alpha: 0.12) : null),
+    backgroundColor: p.code && !hidden ? fg.withValues(alpha: 0.12) : null,
   );
 
   /// The same text without presses, so [AppBubbleContent] knows the width of
@@ -248,6 +249,17 @@ class _AppRichTextState extends State<AppRichText> {
           style: AppRichText._style(p, fg, t.colors.link, hidden: p.spoiler && !_revealed),
         ),
     ];
+    final hidden = <(int, int)>[];
+    var at = 0;
+    for (final p in widget.parts) {
+      if (p.spoiler && !_revealed) hidden.add((at, at + p.text.length));
+      at += p.text.length;
+    }
+    final text = _text(spans);
+    return hidden.isEmpty ? text : AppTextDust(parts: hidden, color: fg, child: text);
+  }
+
+  Widget _text(List<TextSpan> spans) {
     // On a phone a long press opens the message menu, so the text is not
     // selectable.
     if (!widget.selectable ||

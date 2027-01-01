@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../messaging/messaging.dart';
 import '../settings/settings_store.dart';
 import '../windows/windows.dart';
+import 'veil.dart';
 
 class Notice {
   const Notice({
@@ -17,7 +18,8 @@ class Notice {
     required this.address,
     required this.title,
     required this.text,
-    this.life = messageLife,
+    this.picture,
+    this.call = false,
   });
 
   static const messageLife = Duration(seconds: 6);
@@ -35,8 +37,14 @@ class Notice {
   final String title;
   final String text;
 
+  /// The picture in the message.
+  final Attachment? picture;
+
+  /// An incoming call, not a message.
+  final bool call;
+
   /// How long the card stays.
-  final Duration life;
+  Duration get life => call ? callLife : messageLife;
 }
 
 class Notices extends Notifier<List<Notice>> {
@@ -55,9 +63,18 @@ class Notices extends Notifier<List<Notice>> {
     required String address,
     required String title,
     required String text,
-    Duration life = Notice.messageLife,
+    Attachment? picture,
+    bool call = false,
   }) {
-    final n = Notice(id: _next++, payload: payload, address: address, title: title, text: text, life: life);
+    final n = Notice(
+      id: _next++,
+      payload: payload,
+      address: address,
+      title: title,
+      text: text,
+      picture: picture,
+      call: call,
+    );
     state = [n, ...state.take(max - 1)];
   }
 
@@ -92,17 +109,26 @@ final popupCardHeightProvider = Provider<double>(
 );
 
 /// The window of [popupsProvider]: open while there are cards, as high as they
-/// are. Lives as long as the app runs.
+/// are; under it the one for the viewers of my stream. Lives as long as the app runs.
 final popupWindowProvider = Provider<void>((ref) {
   void fit() {
     final windows = ref.read(appWindowsProvider.notifier);
     final count = ref.read(popupsProvider).length;
-    if (count == 0) return windows.close(const PopupWindowTarget());
+    const own = PopupWindowTarget(), theirs = PopupWindowTarget(viewers: true);
+    final watched = ref.read(popupsKeptFromShareProvider) && ref.read(watchedNoticesProvider).screen;
+    bool open(WindowTarget t) => ref.read(appWindowsProvider).any((o) => o.target == t);
+    if (count == 0 || !watched) windows.close(theirs);
+    if (count == 0) return windows.close(own);
     final card = ref.read(popupCardHeightProvider);
-    windows.openPopup(
-      Size(popupWidth + popupEdges.horizontal, card * count + popupGap * (count - 1) + popupEdges.vertical),
-    );
+    final size = Size(popupWidth + popupEdges.horizontal, card * count + popupGap * (count - 1) + popupEdges.vertical);
+    if (watched) {
+      // The later window lies above.
+      if (!open(theirs)) windows.close(own);
+      windows.openPopup(size, viewers: true);
+    }
+    windows.openPopup(size);
   }
 
   ref.listen(popupsProvider, (_, _) => fit());
+  ref.listen(watchedNoticesProvider, (_, _) => fit());
 });

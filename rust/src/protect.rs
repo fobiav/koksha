@@ -31,9 +31,10 @@ mod imp {
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateIconFromResourceEx, DestroyIcon, EnumWindows, FLASHW_TIMERNOFG, FLASHW_TRAY,
         FLASHWINFO, FlashWindowEx, GA_ROOT, GetAncestor, GetClassNameW, GetCursorPos,
-        GetWindowThreadProcessId, HICON, HTMAXBUTTON, ICON_BIG, ICON_SMALL, LR_DEFAULTCOLOR,
-        SMTO_ABORTIFHUNG, SendMessageTimeoutW, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
-        WDA_NONE, WM_NCHITTEST, WM_SETICON, WindowFromPoint,
+        GetWindowDisplayAffinity, GetWindowThreadProcessId, HICON, HTMAXBUTTON, ICON_BIG,
+        ICON_SMALL, LR_DEFAULTCOLOR, SMTO_ABORTIFHUNG, SendMessageTimeoutW,
+        SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_NCHITTEST, WM_SETICON,
+        WindowFromPoint,
     };
     use windows::core::BOOL;
 
@@ -145,12 +146,31 @@ mod imp {
     }
 
     pub fn apply(on: bool) -> bool {
+        /// The windows protected here. Others are never captured (notifications, panels) and stay so
+        /// when the protection ends.
+        static OURS: Mutex<Vec<isize>> = Mutex::new(Vec::new());
         let windows = own_windows();
-        let affinity = if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
         let mut ok = !windows.is_empty();
+        let mut ours = OURS.lock().unwrap_or_else(PoisonError::into_inner);
         for hwnd in windows {
-            // SAFETY: a window of our process, only a display property is changed.
-            ok &= unsafe { SetWindowDisplayAffinity(hwnd, affinity) }.is_ok();
+            let key = hwnd.0 as isize;
+            let mut now = 0;
+            // SAFETY: a window of our process, only a display property is read and changed.
+            unsafe {
+                let _ = GetWindowDisplayAffinity(hwnd, &mut now);
+                if on && now == WDA_NONE.0 {
+                    let done = SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE).is_ok();
+                    ok &= done;
+                    if done && !ours.contains(&key) {
+                        ours.push(key);
+                    }
+                } else if !on && ours.contains(&key) {
+                    ok &= SetWindowDisplayAffinity(hwnd, WDA_NONE).is_ok();
+                }
+            }
+        }
+        if !on {
+            ours.clear();
         }
         ok
     }

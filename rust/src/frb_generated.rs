@@ -16614,6 +16614,7 @@ impl SseDecode for crate::client::types::ClientUpdate {
             <Option<crate::client::types::LinkState>>::sse_decode(deserializer);
         let mut var_title = <Option<String>>::sse_decode(deserializer);
         let mut var_body = <Option<String>>::sse_decode(deserializer);
+        let mut var_picture = <Option<crate::client::types::Attachment>>::sse_decode(deserializer);
         let mut var_call = <Option<crate::client::types::CallInfo>>::sse_decode(deserializer);
         let mut var_callId = <Option<String>>::sse_decode(deserializer);
         let mut var_callKey = <Option<crate::client::types::CallKey>>::sse_decode(deserializer);
@@ -16624,6 +16625,7 @@ impl SseDecode for crate::client::types::ClientUpdate {
             connection: var_connection,
             title: var_title,
             body: var_body,
+            picture: var_picture,
             call: var_call,
             call_id: var_callId,
             call_key: var_callKey,
@@ -21727,6 +21729,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::ClientUpdate {
             self.connection.into_into_dart().into_dart(),
             self.title.into_into_dart().into_dart(),
             self.body.into_into_dart().into_dart(),
+            self.picture.into_into_dart().into_dart(),
             self.call.into_into_dart().into_dart(),
             self.call_id.into_into_dart().into_dart(),
             self.call_key.into_into_dart().into_dart(),
@@ -25255,6 +25258,7 @@ impl SseEncode for crate::client::types::ClientUpdate {
         <Option<crate::client::types::LinkState>>::sse_encode(self.connection, serializer);
         <Option<String>>::sse_encode(self.title, serializer);
         <Option<String>>::sse_encode(self.body, serializer);
+        <Option<crate::client::types::Attachment>>::sse_encode(self.picture, serializer);
         <Option<crate::client::types::CallInfo>>::sse_encode(self.call, serializer);
         <Option<String>>::sse_encode(self.call_id, serializer);
         <Option<crate::client::types::CallKey>>::sse_encode(self.call_key, serializer);

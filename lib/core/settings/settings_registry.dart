@@ -84,12 +84,42 @@ final popupsSetting = ToggleSetting(
   visible: () => isWindows,
 );
 
-/// Show message text in notifications.
-final notificationPreviewSetting = ToggleSetting(
-  key: 'notifications.preview',
-  section: SettingsSection.notifications,
-  title: (l) => l.settingNotificationPreview,
-  description: (l) => l.settingNotificationPreviewDescription,
+/// What notifications do not show.
+enum NotifyHide { nothing, text, all }
+
+final notifyHideSetting = _NotifyHideSetting();
+
+class _NotifyHideSetting extends ChoiceSetting<NotifyHide> {
+  _NotifyHideSetting()
+    : super(
+        // The key of the former switch "Text in notifications".
+        key: 'notifications.preview',
+        section: SettingsSection.privacy,
+        title: (l) => l.settingNotifyHide,
+        description: (l) => isWindows ? l.settingNotifyHideDescription : l.settingNotifyHideSystem,
+        defaultValue: NotifyHide.nothing,
+        options: [
+          SettingOption(NotifyHide.nothing, (l) => l.notifyHideNothing),
+          SettingOption(NotifyHide.text, (l) => l.notifyHideText),
+          SettingOption(NotifyHide.all, (l) => l.notifyHideAll),
+        ],
+      );
+
+  /// What the switch was saved as: on, off.
+  @override
+  NotifyHide? decode(String raw) => switch (raw) {
+    '1' => NotifyHide.nothing,
+    '0' => NotifyHide.text,
+    _ => super.decode(raw),
+  };
+}
+
+/// Those who watch my screen do not see what notifications say.
+final notifyHideFromViewersSetting = ToggleSetting(
+  key: 'notifications.hide_from_viewers',
+  section: SettingsSection.privacy,
+  title: (l) => l.settingNotifyHideFromViewers,
+  description: (l) => isWindows ? l.settingNotifyHideFromViewersDescription : l.settingNotifyHideFromViewersSystem,
   defaultValue: true,
 );
 
@@ -690,7 +720,8 @@ final List<Setting<Object>> appSettings = [
   notificationsSetting,
   stayConnectedSetting,
   popupsSetting,
-  notificationPreviewSetting,
+  notifyHideSetting,
+  notifyHideFromViewersSetting,
   messageSoundSetting,
   noticeCardsSetting,
   soundThemeSetting,

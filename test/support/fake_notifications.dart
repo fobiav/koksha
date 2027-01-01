@@ -1,7 +1,7 @@
 import 'package:koksha/core/notifications/notifications.dart';
 
 class FakeNotifications implements SystemNotifications {
-  final shown = <({int id, String title, String body, String payload, String? image})>[];
+  final shown = <({int id, String title, String body, String payload, String? image, String? picture})>[];
   void Function(String payload)? tap;
 
   @override
@@ -14,7 +14,8 @@ class FakeNotifications implements SystemNotifications {
     required String body,
     required String payload,
     String? image,
-  }) async => shown.add((id: id, title: title, body: body, payload: payload, image: image));
+    String? picture,
+  }) async => shown.add((id: id, title: title, body: body, payload: payload, image: image, picture: picture));
 
   final hidden = <int>[];
 

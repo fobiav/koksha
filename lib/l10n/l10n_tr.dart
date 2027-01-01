@@ -649,11 +649,38 @@ class L10nTr extends L10n {
       'Uygulama küçültülmüşken ya da başka bir penceredeyken';
 
   @override
-  String get settingNotificationPreview => 'Bildirimlerde metin';
+  String get settingNotifyHide => 'Bildirimlerde gizle';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Yalnızca “Yeni mesaj” göstermek için kapat';
+  String get settingNotifyHideDescription =>
+      'Gizlenenlerin yerine noktalar görünür. Okumak için fareyi bildirimin üzerine getirin.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'Sistem bildirimleri gizlenenler olmadan gösterir: metin yerine “Yeni mesaj”, ad yerine Koksha.';
+
+  @override
+  String get notifyHideNothing => 'Hiçbir şey';
+
+  @override
+  String get notifyHideText => 'Mesaj';
+
+  @override
+  String get notifyHideAll => 'Her şey';
+
+  @override
+  String get settingNotifyHideFromViewers => 'Yayın izleyicilerinden gizle';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'Siz bildirimleri her zamanki gibi okursunuz, izleyiciler yalnızca noktalar görür.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'Ekranı paylaşırken bildirimlerde yalnızca “Yeni mesaj” yazar.';
+
+  @override
+  String get notificationPicture => 'Fotoğraf';
 
   @override
   String get settingCloseToTray => 'Bildirim alanına kapat';

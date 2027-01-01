@@ -124,7 +124,7 @@ Everything is in `rust/src/account/recovery.rs`. The password and the phrase nev
 ## The window
 
 - On Windows the frame is ours. `rust/src/frame` takes the system frame off, tells the system where the title bar and the edges are (so the system itself moves, resizes and maximises the window from the first pixel) and on Windows 10 draws the shadow. What the title bar looks like is `AppTitleBar` and `lib/app/window_frame.dart`; its parts report their places through `dragArea`. A window is never moved by our own code.
-- Whether the person is looking at the app is `appActiveProvider` (`lib/core/app_active.dart`). Windows tells the state only when it changes, so until then the window itself is asked. On Windows notifications are small windows of our own by default (`popupWindowProvider`); those of the system are a choice in the settings.
+- Whether the person is looking at the app is `appActiveProvider` (`lib/core/app_active.dart`). Windows tells the state only when it changes, so until then the window itself is asked. On Windows notifications are small windows of our own by default (`popupWindowProvider`); those of the system are a choice in the settings. What is hidden in them and from whom is decided in one place (`lib/core/notifications/veil.dart`): our own cards draw dust over the hidden part, the system is not told it at all. While the whole screen is shared, the window of the notifications is not captured, and right under it lies a second one for the viewers, all in dust.
 - A menu stays up to date while it is open: it is built from providers, not from a list made at the press.
 - A part with a menu of its own is an `AppMenuArea` (the right button, a long press). Areas may lie in one another: only the innermost one opens its menu.
 
@@ -146,6 +146,7 @@ What the components take care of, so screens do not have to:
 - Only what can be pressed is lit under the pointer, over its whole area; everything acts on release.
 - A hint is under its element (inside a message above it: the reaction hangs below); a gap between neighbours is at least 4.
 - Lines and pictures are on whole pixels at any system scale (`AppLine`).
+- What is hidden (a spoiler, a private notification) is dust (`AppDust`), never a blur: the hidden is not drawn under it.
 - On and off must be told apart at a glance in every theme: on is filled with `onAccentStrong`, off is empty and grey.
 
 So every new button is an `AppButton`: it takes colours from tokens and follows the theme and the theme editor by itself.

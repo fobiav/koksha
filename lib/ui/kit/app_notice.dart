@@ -4,11 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
+import 'app_dust.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_progress.dart';
 import 'middle.dart';
+
+/// What of a card is hidden behind dust.
+enum AppNoticeVeil { none, text, all }
 
 /// A card at the top right: a message from another chat. Goes away after
 /// [life]; stays while being looked at (the mouse is on it).
@@ -18,6 +22,11 @@ class AppNoticeCard extends StatefulWidget {
     required this.avatar,
     required this.title,
     required this.text,
+    this.picture,
+    this.veil = AppNoticeVeil.none,
+    this.reveals = true,
+    this.call = false,
+    this.shadow = true,
     required this.onTap,
     required this.onClose,
     this.life = const Duration(seconds: 6),
@@ -38,8 +47,22 @@ class AppNoticeCard extends StatefulWidget {
   final Widget avatar;
   final String title;
   final String text;
-  final VoidCallback onTap;
-  final VoidCallback onClose;
+
+  /// The picture of the message, at the right.
+  final Widget? picture;
+
+  final AppNoticeVeil veil;
+
+  /// The hidden is seen while the mouse is on the card.
+  final bool reveals;
+
+  /// About a call: its text says nothing private and is never hidden.
+  final bool call;
+  final bool shadow;
+  final VoidCallback? onTap;
+
+  /// `null`: the card does not go away by itself.
+  final VoidCallback? onClose;
   final Duration life;
 
   @override
@@ -63,7 +86,14 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
 
   void _arm() {
     _timer?.cancel();
-    _timer = Timer(widget.life, () => widget.onClose());
+    if (widget.onClose != null) _timer = Timer(widget.life, () => widget.onClose?.call());
+  }
+
+  bool _over = false;
+
+  void _look(bool on) {
+    on ? _timer?.cancel() : _arm();
+    setState(() => _over = on);
   }
 
   @override
@@ -71,6 +101,8 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
     final t = context.tokens;
     final c = t.colors;
     final radius = BorderRadius.circular(t.radii.l);
+    final veil = _over && widget.reveals ? AppNoticeVeil.none : widget.veil;
+    final noName = veil == AppNoticeVeil.all, noText = veil != AppNoticeVeil.none && !widget.call;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 1, end: 0),
       duration: const Duration(milliseconds: 200),
@@ -80,11 +112,11 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
         child: Transform.translate(offset: Offset(24 * v, 0), child: child),
       ),
       child: MouseRegion(
-        onEnter: (_) => _timer?.cancel(),
-        onExit: (_) => _arm(),
+        onEnter: (_) => _look(true),
+        onExit: (_) => _look(false),
         child: Container(
           constraints: AppNoticeCard.size(t),
-          decoration: BoxDecoration(borderRadius: radius, boxShadow: t.shadow),
+          decoration: BoxDecoration(borderRadius: radius, boxShadow: widget.shadow ? t.shadow : null),
           child: AppInk(
             color: c.surface,
             borderRadius: radius,
@@ -94,24 +126,65 @@ class _AppNoticeCardState extends State<AppNoticeCard> {
               child: Row(
                 spacing: t.space.m,
                 children: [
-                  widget.avatar,
+                  if (noName) _Covered(round: true, child: widget.avatar) else widget.avatar,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        AppLine(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
-                        AppLine(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.text.muted),
+                        if (noName)
+                          AppDust(size: const Size(96, 20), color: c.text)
+                        else
+                          AppLine(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.bodyStrong),
+                        // The same length for any text.
+                        if (noText)
+                          AppDust(size: const Size(160, 20), color: c.textMuted)
+                        else
+                          AppLine(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.text.muted),
                       ],
                     ),
                   ),
+                  if (widget.picture case final picture?)
+                    SizedBox.square(
+                      dimension: 56,
+                      child: noText
+                          ? _Covered(child: picture)
+                          : ClipRRect(borderRadius: BorderRadius.circular(t.radii.m), child: picture),
+                    ),
                   AppIconButton(icon: AppIcons.close, tooltip: L10n.of(context).close, onPressed: widget.onClose),
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Dust in the place of [child], which is not drawn.
+class _Covered extends StatelessWidget {
+  const _Covered({this.round = false, required this.child});
+
+  final bool round;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(round ? t.radii.pill : t.radii.m),
+      child: Stack(
+        children: [
+          Visibility.maintain(visible: false, child: child),
+          Positioned.fill(
+            child: ColoredBox(
+              color: t.colors.surfaceRaised,
+              child: AppDust(color: t.colors.text),
+            ),
+          ),
+        ],
       ),
     );
   }

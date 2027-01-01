@@ -633,10 +633,34 @@ class L10nZh extends L10n {
   String get settingNotificationsDescription => '当应用最小化或你在其他窗口时';
 
   @override
-  String get settingNotificationPreview => '通知中显示内容';
+  String get settingNotifyHide => '在通知中隐藏';
 
   @override
-  String get settingNotificationPreviewDescription => '关闭后只显示“新消息”';
+  String get settingNotifyHideDescription => '隐藏的内容会变成小点。将鼠标移到通知上即可阅读。';
+
+  @override
+  String get settingNotifyHideSystem => '系统通知不显示隐藏的内容：正文显示“新消息”，名字显示 Koksha。';
+
+  @override
+  String get notifyHideNothing => '不隐藏';
+
+  @override
+  String get notifyHideText => '消息';
+
+  @override
+  String get notifyHideAll => '全部';
+
+  @override
+  String get settingNotifyHideFromViewers => '对直播观众隐藏';
+
+  @override
+  String get settingNotifyHideFromViewersDescription => '你照常阅读通知，观众只看到小点。';
+
+  @override
+  String get settingNotifyHideFromViewersSystem => '共享屏幕时，通知只显示“新消息”。';
+
+  @override
+  String get notificationPicture => '照片';
 
   @override
   String get settingCloseToTray => '关闭到托盘';

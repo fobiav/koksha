@@ -14593,8 +14593,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ClientUpdate dco_decode_client_update(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return ClientUpdate(
       kind: dco_decode_update_kind(arr[0]),
       roomId: dco_decode_opt_String(arr[1]),
@@ -14602,9 +14602,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       connection: dco_decode_opt_box_autoadd_link_state(arr[3]),
       title: dco_decode_opt_String(arr[4]),
       body: dco_decode_opt_String(arr[5]),
-      call: dco_decode_opt_box_autoadd_call_info(arr[6]),
-      callId: dco_decode_opt_String(arr[7]),
-      callKey: dco_decode_opt_box_autoadd_call_key(arr[8]),
+      picture: dco_decode_opt_box_autoadd_attachment(arr[6]),
+      call: dco_decode_opt_box_autoadd_call_info(arr[7]),
+      callId: dco_decode_opt_String(arr[8]),
+      callKey: dco_decode_opt_box_autoadd_call_key(arr[9]),
     );
   }
 
@@ -17970,6 +17971,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_connection = sse_decode_opt_box_autoadd_link_state(deserializer);
     var var_title = sse_decode_opt_String(deserializer);
     var var_body = sse_decode_opt_String(deserializer);
+    var var_picture = sse_decode_opt_box_autoadd_attachment(deserializer);
     var var_call = sse_decode_opt_box_autoadd_call_info(deserializer);
     var var_callId = sse_decode_opt_String(deserializer);
     var var_callKey = sse_decode_opt_box_autoadd_call_key(deserializer);
@@ -17980,6 +17982,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       connection: var_connection,
       title: var_title,
       body: var_body,
+      picture: var_picture,
       call: var_call,
       callId: var_callId,
       callKey: var_callKey,
@@ -22319,6 +22322,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_link_state(self.connection, serializer);
     sse_encode_opt_String(self.title, serializer);
     sse_encode_opt_String(self.body, serializer);
+    sse_encode_opt_box_autoadd_attachment(self.picture, serializer);
     sse_encode_opt_box_autoadd_call_info(self.call, serializer);
     sse_encode_opt_String(self.callId, serializer);
     sse_encode_opt_box_autoadd_call_key(self.callKey, serializer);

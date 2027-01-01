@@ -652,11 +652,38 @@ class L10nEs extends L10n {
       'Cuando la aplicación está minimizada o estás en otra ventana';
 
   @override
-  String get settingNotificationPreview => 'Texto en las notificaciones';
+  String get settingNotifyHide => 'Ocultar en las notificaciones';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Desactívalo para ver solo «Mensaje nuevo»';
+  String get settingNotifyHideDescription =>
+      'Lo oculto se convierte en puntos. Para leerlo, pon el ratón sobre la notificación.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'El sistema muestra las notificaciones sin lo oculto: «Nuevo mensaje» en lugar del texto y Koksha en lugar del nombre.';
+
+  @override
+  String get notifyHideNothing => 'Nada';
+
+  @override
+  String get notifyHideText => 'Mensaje';
+
+  @override
+  String get notifyHideAll => 'Todo';
+
+  @override
+  String get settingNotifyHideFromViewers => 'Ocultar a los espectadores';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'Tú lees las notificaciones como siempre y los espectadores solo ven puntos.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'Mientras compartes la pantalla, las notificaciones solo dicen «Nuevo mensaje».';
+
+  @override
+  String get notificationPicture => 'Foto';
 
   @override
   String get settingCloseToTray => 'Cerrar a la bandeja';

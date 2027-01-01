@@ -7,10 +7,13 @@ import '../../../core/calls/calls.dart' show noRecProvider;
 import '../../../core/errors.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/presence.dart';
+import '../../../core/settings/setting.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import 'settings_list.dart';
 
-/// The "Privacy" settings section: shared by all devices of the account.
+/// The "Privacy" settings section: what this device shows, then what is shared by all devices of the
+/// account.
 class PrivacyPanel extends ConsumerWidget {
   const PrivacyPanel({super.key});
 
@@ -34,6 +37,7 @@ class PrivacyPanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SettingsList(SettingsSection.privacy),
         if (p != null) ...[
           AppCheckbox(
             value: p.receipts,

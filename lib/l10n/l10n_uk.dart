@@ -652,11 +652,39 @@ class L10nUk extends L10n {
       'Коли програму згорнуто або ви в іншому вікні';
 
   @override
-  String get settingNotificationPreview => 'Текст у сповіщеннях';
+  String get settingNotifyHide => 'Приховувати в сповіщеннях';
 
   @override
-  String get settingNotificationPreviewDescription =>
-      'Вимкніть, щоб бачити лише «Нове повідомлення»';
+  String get settingNotifyHideDescription =>
+      'Приховане замінюють частинки. Щоб прочитати, наведіть мишу на сповіщення.';
+
+  @override
+  String get settingNotifyHideSystem =>
+      'Система показує сповіщення без прихованого: «Нове повідомлення» замість тексту й Koksha замість імені.';
+
+  @override
+  String get notifyHideNothing => 'Нічого';
+
+  @override
+  String get notifyHideText => 'Повідомлення';
+
+  @override
+  String get notifyHideAll => 'Усе';
+
+  @override
+  String get settingNotifyHideFromViewers =>
+      'Приховувати від глядачів трансляції';
+
+  @override
+  String get settingNotifyHideFromViewersDescription =>
+      'Ви читаєте сповіщення як завжди, а глядачі бачать лише частинки.';
+
+  @override
+  String get settingNotifyHideFromViewersSystem =>
+      'Поки ви показуєте екран, у сповіщеннях лише «Нове повідомлення».';
+
+  @override
+  String get notificationPicture => 'Фото';
 
   @override
   String get settingCloseToTray => 'Закривати в трей';
