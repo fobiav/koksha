@@ -325,7 +325,13 @@ void main() {
     final client = FakeClient()
       ..spaceList = [_friends()]
       ..roomList = [..._friends().channels]
-      ..presence = {'Anna@example.org': const PresenceInfo(user: 'Anna@example.org', activity: PresenceActivity.online)}
+      ..presence = {
+        'Anna@example.org': const PresenceInfo(
+          user: 'Anna@example.org',
+          activity: PresenceActivity.online,
+          phone: false,
+        ),
+      }
       ..memberList = [person('Anna', Role.owner), person('Bob', Role.member)];
     await pumpWithClient(tester, client, const HomeScreen());
     await tester.tap(find.text('Servers'));

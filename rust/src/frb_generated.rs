@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1094154229;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1776892331;
 
 // Section: executor
 
@@ -16070,6 +16070,35 @@ fn wire__crate__api__synth__synth_play_impl(
         },
     )
 }
+fn wire__crate__api__app__untouched_ms_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "untouched_ms",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::app::untouched_ms())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__update__update_check_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -19728,11 +19757,13 @@ impl SseDecode for crate::client::types::PresenceInfo {
         let mut var_activity = <crate::client::types::PresenceActivity>::sse_decode(deserializer);
         let mut var_status = <Option<crate::client::types::UserStatus>>::sse_decode(deserializer);
         let mut var_lastSeen = <Option<i64>>::sse_decode(deserializer);
+        let mut var_phone = <bool>::sse_decode(deserializer);
         return crate::client::types::PresenceInfo {
             user: var_user,
             activity: var_activity,
             status: var_status,
             last_seen: var_lastSeen,
+            phone: var_phone,
         };
     }
 }
@@ -21713,14 +21744,14 @@ fn pde_ffi_dispatcher_primary_impl(
         353 => wire__crate__api__spell__spell_learn_impl(port, ptr, rust_vec_len, data_len),
         354 => wire__crate__api__video__sticker_picture_impl(port, ptr, rust_vec_len, data_len),
         355 => wire__crate__api__video__sticker_view_impl(port, ptr, rust_vec_len, data_len),
-        358 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
-        359 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
-        360 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
-        362 => wire__crate__api__video__video_card_decoders_impl(port, ptr, rust_vec_len, data_len),
-        363 => wire__crate__api__video__video_card_encoder_impl(port, ptr, rust_vec_len, data_len),
-        366 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
-        368 => wire__crate__api__speech__voice_wave_impl(port, ptr, rust_vec_len, data_len),
-        371 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
+        359 => wire__crate__api__update__update_check_impl(port, ptr, rust_vec_len, data_len),
+        360 => wire__crate__api__update__update_download_impl(port, ptr, rust_vec_len, data_len),
+        361 => wire__crate__api__update__update_install_impl(port, ptr, rust_vec_len, data_len),
+        363 => wire__crate__api__video__video_card_decoders_impl(port, ptr, rust_vec_len, data_len),
+        364 => wire__crate__api__video__video_card_encoder_impl(port, ptr, rust_vec_len, data_len),
+        367 => wire__crate__api__video__video_sound_impl(port, ptr, rust_vec_len, data_len),
+        369 => wire__crate__api__speech__voice_wave_impl(port, ptr, rust_vec_len, data_len),
+        372 => wire__crate__api__web__web_supported_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -21932,13 +21963,14 @@ fn pde_ffi_dispatcher_sync_impl(
         350 => wire__crate__api__speech__speech_size_impl(ptr, rust_vec_len, data_len),
         356 => wire__crate__api__synth__synth_fire_impl(ptr, rust_vec_len, data_len),
         357 => wire__crate__api__synth__synth_play_impl(ptr, rust_vec_len, data_len),
-        361 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
-        364 => wire__crate__api__video__video_decoder_state_impl(ptr, rust_vec_len, data_len),
-        365 => wire__crate__api__video__video_encoder_state_impl(ptr, rust_vec_len, data_len),
-        367 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
-        369 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
-        370 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
-        372 => wire__crate__api__app__window_title_area_impl(ptr, rust_vec_len, data_len),
+        358 => wire__crate__api__app__untouched_ms_impl(ptr, rust_vec_len, data_len),
+        362 => wire__crate__api__update__update_supported_impl(ptr, rust_vec_len, data_len),
+        365 => wire__crate__api__video__video_decoder_state_impl(ptr, rust_vec_len, data_len),
+        366 => wire__crate__api__video__video_encoder_state_impl(ptr, rust_vec_len, data_len),
+        368 => wire__crate__api__video__video_supported_impl(ptr, rust_vec_len, data_len),
+        370 => wire__crate__api__voices__voices_levels_impl(ptr, rust_vec_len, data_len),
+        371 => wire__crate__api__voices__voices_watch_impl(ptr, rust_vec_len, data_len),
+        373 => wire__crate__api__app__window_title_area_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -24040,6 +24072,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::PresenceInfo {
             self.activity.into_into_dart().into_dart(),
             self.status.into_into_dart().into_dart(),
             self.last_seen.into_into_dart().into_dart(),
+            self.phone.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -28016,6 +28049,7 @@ impl SseEncode for crate::client::types::PresenceInfo {
         <crate::client::types::PresenceActivity>::sse_encode(self.activity, serializer);
         <Option<crate::client::types::UserStatus>>::sse_encode(self.status, serializer);
         <Option<i64>>::sse_encode(self.last_seen, serializer);
+        <bool>::sse_encode(self.phone, serializer);
     }
 }
 

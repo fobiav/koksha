@@ -3068,6 +3068,12 @@ abstract class L10n {
   /// **'online'**
   String get presenceOnline;
 
+  /// No description provided for @presenceOnlinePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'online from a phone'**
+  String get presenceOnlinePhone;
+
   /// No description provided for @presenceIdle.
   ///
   /// In en, this message translates to:

@@ -1607,6 +1607,9 @@ class L10nJa extends L10n {
   String get presenceOnline => 'オンライン';
 
   @override
+  String get presenceOnlinePhone => 'スマホからオンライン';
+
+  @override
   String get presenceIdle => '離席中';
 
   @override

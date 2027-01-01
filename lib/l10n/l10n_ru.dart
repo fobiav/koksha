@@ -1654,6 +1654,9 @@ class L10nRu extends L10n {
   String get presenceOnline => 'в сети';
 
   @override
+  String get presenceOnlinePhone => 'в сети с телефона';
+
+  @override
   String get presenceIdle => 'спит';
 
   @override

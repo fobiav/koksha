@@ -493,6 +493,7 @@
   "hostDirectOff": "Sin acceso directo: el router no abrió el puerto 443, todo pasa por el relé.",
   "errorNotRelay": "Este servidor no funciona como relé",
   "presenceOnline": "en línea",
+  "presenceOnlinePhone": "en línea desde el móvil",
   "presenceIdle": "durmiendo",
   "presenceBusy": "ocupado",
   "presenceDnd": "no molestar",

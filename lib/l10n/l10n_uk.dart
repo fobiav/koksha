@@ -1658,6 +1658,9 @@ class L10nUk extends L10n {
   String get presenceOnline => 'у мережі';
 
   @override
+  String get presenceOnlinePhone => 'у мережі з телефона';
+
+  @override
   String get presenceIdle => 'спить';
 
   @override

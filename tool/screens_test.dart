@@ -252,7 +252,7 @@ FakeClient _client() {
     ]
     ..presence = {
       for (final n in const ['Anna', 'Bob'])
-        '$n@example.org': PresenceInfo(user: '$n@example.org', activity: PresenceActivity.online),
+        '$n@example.org': PresenceInfo(user: '$n@example.org', activity: PresenceActivity.online, phone: false),
     }
     ..onJoin = ((room) => JoinedCall(
       call: CallInfo(roomId: room, callId: 'c', startedBy: _me, startedAt: 1, members: [caller('Sergey', self: true)]),

@@ -825,6 +825,7 @@
   "hostDirectOff": "No direct access: the router did not open port 443, everything goes through the relay.",
   "errorNotRelay": "This server does not work as a relay",
   "presenceOnline": "online",
+  "presenceOnlinePhone": "online from a phone",
   "presenceIdle": "sleeping",
   "presenceBusy": "busy",
   "presenceDnd": "do not disturb",

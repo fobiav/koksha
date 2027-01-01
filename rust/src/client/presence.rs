@@ -63,6 +63,7 @@ fn info(p: &Presence) -> PresenceInfo {
         },
         status: p.status.map(Into::into),
         last_seen: p.last_seen,
+        phone: p.phone,
     }
 }
 

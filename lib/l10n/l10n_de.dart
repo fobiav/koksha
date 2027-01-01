@@ -1669,6 +1669,9 @@ class L10nDe extends L10n {
   String get presenceOnline => 'online';
 
   @override
+  String get presenceOnlinePhone => 'online am Handy';
+
+  @override
   String get presenceIdle => 'schläft';
 
   @override

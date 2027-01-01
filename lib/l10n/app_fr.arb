@@ -493,6 +493,7 @@
   "hostDirectOff": "Pas d'accès direct : le routeur n'a pas ouvert le port 443, tout passe par le relais.",
   "errorNotRelay": "Ce serveur ne fonctionne pas comme relais",
   "presenceOnline": "en ligne",
+  "presenceOnlinePhone": "en ligne sur mobile",
   "presenceIdle": "en veille",
   "presenceBusy": "occupé",
   "presenceDnd": "ne pas déranger",

@@ -8,7 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../ui/kit/app_avatar.dart' show AppPresenceDot;
+import '../calls/calls.dart' show activeCallProvider;
 import '../format.dart';
+import '../rust/bridge/api/app.dart' show untouchedMs;
 import 'messaging.dart';
 
 /// How a person is seen now (`null` if not known yet).
@@ -70,7 +72,7 @@ String? presenceText(PresenceInfo? p, L10n l, {DateTime? now}) {
       return switch (p.status) {
         UserStatus.busy => l.presenceBusy,
         UserStatus.dnd => l.presenceDnd,
-        _ => l.presenceOnline,
+        _ => p.phone ? l.presenceOnlinePhone : l.presenceOnline,
       };
     case PresenceActivity.idle:
       return l.presenceIdle;
@@ -167,44 +169,79 @@ final privacyProvider = NotifierProvider<PrivacyController, PrivacySettings?>(Pr
 const idleAfter = Duration(hours: 1);
 
 /// Follows the person's actions: after an hour without them the device is
-/// "sleeping", the first action brings it back online. Actions are reported by
-/// [touch].
+/// "sleeping", the first action brings it back online. Actions in the app are
+/// reported by [touch]; where the system tells it ([untouched]), actions in other
+/// programs count too: somebody who plays a game is not asleep.
 class IdleTracker {
-  IdleTracker(this._send, {this.after = idleAfter}) {
-    _arm();
+  IdleTracker(this._send, {this.after = idleAfter, this.untouched, this.inCall}) {
+    _arm(after);
   }
 
   final void Function(bool idle) _send;
   final Duration after;
+
+  /// How long nobody has touched the computer; `null`: unknown.
+  final Duration? Function()? untouched;
+
+  /// Somebody who listens and does not touch anything is not asleep either.
+  final bool Function()? inCall;
+
+  /// How soon it is seen that the person is back in another program.
+  static const _again = Duration(minutes: 1);
+
   Timer? _timer;
   bool _idle = false;
 
   bool get idle => _idle;
 
   void touch() {
-    if (_idle) {
-      _idle = false;
-      _send(false);
-    }
-    _arm();
+    _set(false);
+    _arm(after);
   }
 
-  void _arm() {
+  void _set(bool idle) {
+    if (idle == _idle) return;
+    _idle = idle;
+    _send(idle);
+  }
+
+  void _check() {
+    if (inCall?.call() ?? false) {
+      _set(false);
+      return _arm(_again);
+    }
+    final still = untouched?.call();
+    final idle = still == null || still >= after;
+    _set(idle);
+    _arm(idle ? _again : after - still);
+  }
+
+  void _arm(Duration wait) {
     _timer?.cancel();
-    _timer = Timer(after, () {
-      _idle = true;
-      _send(true);
-    });
+    _timer = Timer(wait, _check);
   }
 
   void dispose() => _timer?.cancel();
 }
 
+/// How long nobody has touched the computer (replaced in tests).
+final untouchedProvider = Provider<Duration? Function()>(
+  (ref) =>
+      () => switch (untouchedMs()) {
+        final ms? => Duration(milliseconds: ms),
+        null => null,
+      },
+);
+
 /// The tracker of the current client (recreated when the account changes).
 final idleTrackerProvider = Provider<IdleTracker?>((ref) {
   final c = ref.watch(clientProvider);
   if (c == null) return null;
-  final t = IdleTracker((idle) => c.setIdle(idle: idle));
+  final t = IdleTracker(
+    (idle) => c.setIdle(idle: idle),
+    untouched: ref.read(untouchedProvider),
+    inCall: () => ref.read(activeCallProvider) != null,
+  );
   ref.onDispose(t.dispose);
   return t;
 });

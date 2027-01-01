@@ -1652,6 +1652,9 @@ class L10nTr extends L10n {
   String get presenceOnline => 'çevrimiçi';
 
   @override
+  String get presenceOnlinePhone => 'telefondan çevrimiçi';
+
+  @override
   String get presenceIdle => 'uykuda';
 
   @override

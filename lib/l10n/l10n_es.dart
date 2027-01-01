@@ -1662,6 +1662,9 @@ class L10nEs extends L10n {
   String get presenceOnline => 'en línea';
 
   @override
+  String get presenceOnlinePhone => 'en línea desde el móvil';
+
+  @override
   String get presenceIdle => 'durmiendo';
 
   @override

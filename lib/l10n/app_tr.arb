@@ -493,6 +493,7 @@
   "hostDirectOff": "Doğrudan erişim yok: yönlendirici 443 numaralı bağlantı noktasını açmadı, her şey aktarıcıdan geçiyor.",
   "errorNotRelay": "Bu sunucu aktarıcı olarak çalışmıyor",
   "presenceOnline": "çevrimiçi",
+  "presenceOnlinePhone": "telefondan çevrimiçi",
   "presenceIdle": "uykuda",
   "presenceBusy": "meşgul",
   "presenceDnd": "rahatsız etmeyin",
