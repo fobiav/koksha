@@ -2553,9 +2553,6 @@ class L10nUk extends L10n {
   String get personNoteLabel => 'Нотатка';
 
   @override
-  String get personCommon => 'Спільні групи та сервери';
-
-  @override
   String get personCommonNone => 'Спільних груп і серверів немає';
 
   @override
@@ -6834,4 +6831,21 @@ class L10nUk extends L10n {
 
   @override
   String get voiceDelete => 'Видалити запис';
+
+  @override
+  String get personTileCommon => 'Спільні групи';
+
+  @override
+  String get personTileCommonShort => 'Спільні';
+
+  @override
+  String get personTileSound => 'Звук';
+
+  @override
+  String get personNoteMine => 'Моя нотатка';
+
+  @override
+  String personCommonWith(String name) {
+    return 'Спільні з $name';
+  }
 }

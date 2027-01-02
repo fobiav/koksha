@@ -160,9 +160,6 @@ Future<void> showScheduledDialog(BuildContext context, String roomId) {
     context,
     title: l.scheduledTitle,
     content: (_) => _ScheduledList(roomId: roomId),
-    actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-    ],
   );
 }
 

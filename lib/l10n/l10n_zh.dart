@@ -2464,9 +2464,6 @@ class L10nZh extends L10n {
   String get personNoteLabel => '笔记';
 
   @override
-  String get personCommon => '共同的群组和服务器';
-
-  @override
   String get personCommonNone => '没有共同的群组或服务器';
 
   @override
@@ -6599,4 +6596,21 @@ class L10nZh extends L10n {
 
   @override
   String get voiceDelete => '删除录音';
+
+  @override
+  String get personTileCommon => '共同群组';
+
+  @override
+  String get personTileCommonShort => '共同';
+
+  @override
+  String get personTileSound => '声音';
+
+  @override
+  String get personNoteMine => '我的备注';
+
+  @override
+  String personCommonWith(String name) {
+    return '与 $name 的共同群组';
+  }
 }

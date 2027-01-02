@@ -754,7 +754,6 @@
   "personCardTitle": "プロフィール",
   "personBirthday": "誕生日",
   "personNoteLabel": "メモ",
-  "personCommon": "共通のグループとサーバー",
   "personCommonNone": "共通のグループやサーバーはありません",
   "personCommonFailed": "確認できませんでした",
   "personCommonGroup": "グループ",
@@ -2013,5 +2012,10 @@
   "clipBack": "チャットに戻す",
   "clipInCorner": "隅で再生中",
   "voiceStop": "停止して聞く",
-  "voiceDelete": "録音を削除"
+  "voiceDelete": "録音を削除",
+  "personTileCommon": "共通のグループ",
+  "personTileCommonShort": "共通",
+  "personTileSound": "サウンド",
+  "personNoteMine": "自分のメモ",
+  "personCommonWith": "{name}との共通"
 }

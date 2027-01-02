@@ -39,8 +39,8 @@ import 'package:koksha/features/chats/ui/attach_dialog.dart';
 import 'package:koksha/features/security/state/security_state.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_side_menu.dart';
-import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/app_square_video.dart';
+import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/app_video_tile.dart';
 import 'package:koksha/ui/kit/app_voice.dart';
 import 'package:koksha/ui/kit/kit.dart'
@@ -582,6 +582,43 @@ void main() {
   }
 
   for (final phone in [false, true]) {
+    testWidgets(phone ? 'the card of a person on a phone' : 'the card of a person on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      const anna = 'Anna@example.org';
+      await pumpWithClient(
+        tester,
+        _client()
+          ..people[anna] = const Person(address: anna, displayName: 'Anna', birthday: '03-14', hideCommon: false)
+          ..notes[anna] = 'Test account'
+          ..common = const [
+            CommonRoom(roomId: '!g', kind: RoomKind.group, title: 'Hiking'),
+            CommonRoom(roomId: '!s', kind: RoomKind.space, title: 'Games'),
+          ],
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 750);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Anna'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_t('More')).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_t('Profile')));
+      await tester.pumpAndSettle();
+      final name = phone ? 'phoneperson' : 'person';
+      await shoot(tester, '${name}1');
+      await tester.tap(find.text(_t(phone ? 'In common' : 'Groups in common')));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+    });
+  }
+
+  for (final phone in [false, true]) {
     testWidgets(phone ? 'what plays on a phone' : 'what plays in the title bar', (tester) async {
       // ignore: invalid_use_of_visible_for_testing_member
       debugPhoneOverride = phone;
@@ -861,12 +898,12 @@ void main() {
     await tap(find.text(_t('To text')).first);
     await tap(find.byTooltip(_t('Record a voice message')));
     await shoot(tester, 'voicemsg');
-    await tap(find.byTooltip(_t('Cancel')));
+    await tap(find.byTooltip(_t('Delete the recording')));
     await tap(find.text('Anna'));
     await tap(find.byTooltip(_t('More')));
     await tap(find.text(_t('Profile')));
     await shoot(tester, 'person');
-    await tap(find.text(_t('Close')));
+    await tap(find.byTooltip(_t('Close', key: 'close')));
     await tap(find.byTooltip(_t('Menu')));
     await shoot(tester, 'menu');
     await tap(find.byType(AppStatusButton));

@@ -4,13 +4,14 @@ import '../../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'app_button.dart';
 import 'app_card.dart';
+import 'app_divider.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_rows.dart';
 import 'middle.dart';
 
 /// A window above the screen: a title with a cross, content, buttons on their
-/// own strip at the bottom. Without `title`, only the content (the question
+/// own strip at the bottom. The cross closes it, so there is no button that only closes. Without `title`, only the content (the question
 /// before a call). `owned`: field controllers of the window, released once it
 /// is completely closed (after the animation), not right after `pop`.
 Future<T?> showAppDialog<T>(
@@ -28,6 +29,7 @@ Future<T?> showAppDialog<T>(
       final t = ctx.tokens;
       final dialog = Dialog(
         backgroundColor: t.colors.surface,
+        insetPadding: EdgeInsets.symmetric(horizontal: t.touch ? t.space.l : t.space.xl, vertical: t.space.xl),
         clipBehavior: Clip.antiAlias,
         elevation: t.lift,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(t.radii.l)),
@@ -64,11 +66,14 @@ Future<T?> showAppDialog<T>(
                     child: AppRows.inside(ctx, padding: t.space.l, child: content(ctx)),
                   ),
                 ),
-                if (actions != null)
+                if (actions != null) ...[
+                  // The content goes under the line, not into the buttons.
+                  const AppDivider(),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(t.space.l, 0, t.space.l, t.space.l),
-                    child: AppButtons(end: true, children: actions(ctx)),
+                    padding: EdgeInsets.symmetric(horizontal: t.space.l, vertical: t.space.m),
+                    child: AppButtons(end: true, fill: t.touch, children: actions(ctx)),
                   ),
+                ],
               ],
             ),
           ),

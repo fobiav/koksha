@@ -754,7 +754,6 @@
   "personCardTitle": "Profil",
   "personBirthday": "Anniversaire",
   "personNoteLabel": "Note",
-  "personCommon": "Groupes et serveurs en commun",
   "personCommonNone": "Aucun groupe ni serveur en commun",
   "personCommonFailed": "Impossible de le savoir",
   "personCommonGroup": "Groupe",
@@ -2013,5 +2012,10 @@
   "clipBack": "Revenir à la discussion",
   "clipInCorner": "Lecture dans le coin",
   "voiceStop": "Arrêter et écouter",
-  "voiceDelete": "Supprimer l’enregistrement"
+  "voiceDelete": "Supprimer l’enregistrement",
+  "personTileCommon": "Groupes en commun",
+  "personTileCommonShort": "En commun",
+  "personTileSound": "Son",
+  "personNoteMine": "Ma note",
+  "personCommonWith": "En commun avec {name}"
 }

@@ -65,7 +65,6 @@ Future<void> showProposeDialog(BuildContext context, WidgetRef ref, SpaceItem s)
         ],
       ),
     ),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
   );
 }
 
@@ -138,6 +137,5 @@ Future<void> showProposalsDialog(BuildContext context, WidgetRef ref, SpaceItem 
         },
       ),
     ),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
   );
 }

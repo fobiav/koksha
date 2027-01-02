@@ -64,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No pinned messages.'), findsOneWidget);
     expect(find.byType(AppPinBar), findsNothing);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
     await tester.tap(find.text('message 3', findRichText: true), buttons: kSecondaryButton);

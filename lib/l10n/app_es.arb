@@ -754,7 +754,6 @@
   "personCardTitle": "Perfil",
   "personBirthday": "Cumpleaños",
   "personNoteLabel": "Nota",
-  "personCommon": "Grupos y servidores en común",
   "personCommonNone": "No hay grupos ni servidores en común",
   "personCommonFailed": "No se pudo averiguar",
   "personCommonGroup": "Grupo",
@@ -2013,5 +2012,10 @@
   "clipBack": "Volver al chat",
   "clipInCorner": "Se reproduce en la esquina",
   "voiceStop": "Parar y escuchar",
-  "voiceDelete": "Borrar la grabación"
+  "voiceDelete": "Borrar la grabación",
+  "personTileCommon": "Grupos en común",
+  "personTileCommonShort": "En común",
+  "personTileSound": "Sonido",
+  "personNoteMine": "Mi nota",
+  "personCommonWith": "En común con {name}"
 }

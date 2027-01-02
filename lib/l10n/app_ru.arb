@@ -754,7 +754,6 @@
   "personCardTitle": "Профиль",
   "personBirthday": "День рождения",
   "personNoteLabel": "Заметка",
-  "personCommon": "Общие группы и серверы",
   "personCommonNone": "Общих групп и серверов нет",
   "personCommonFailed": "Не удалось узнать",
   "personCommonGroup": "Группа",
@@ -2013,5 +2012,10 @@
   "clipBack": "Вернуть в чат",
   "clipInCorner": "Играет в углу",
   "voiceStop": "Остановить и прослушать",
-  "voiceDelete": "Удалить запись"
+  "voiceDelete": "Удалить запись",
+  "personTileCommon": "Общие группы",
+  "personTileCommonShort": "Общие",
+  "personTileSound": "Звук",
+  "personNoteMine": "Моя заметка",
+  "personCommonWith": "Общие с {name}"
 }

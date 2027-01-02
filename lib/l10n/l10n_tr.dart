@@ -2547,9 +2547,6 @@ class L10nTr extends L10n {
   String get personNoteLabel => 'Not';
 
   @override
-  String get personCommon => 'Ortak gruplar ve sunucular';
-
-  @override
   String get personCommonNone => 'Ortak grup veya sunucu yok';
 
   @override
@@ -6822,4 +6819,21 @@ class L10nTr extends L10n {
 
   @override
   String get voiceDelete => 'Kaydı sil';
+
+  @override
+  String get personTileCommon => 'Ortak gruplar';
+
+  @override
+  String get personTileCommonShort => 'Ortak';
+
+  @override
+  String get personTileSound => 'Ses';
+
+  @override
+  String get personNoteMine => 'Notum';
+
+  @override
+  String personCommonWith(String name) {
+    return '$name ile ortak';
+  }
 }

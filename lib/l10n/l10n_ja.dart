@@ -2487,9 +2487,6 @@ class L10nJa extends L10n {
   String get personNoteLabel => 'メモ';
 
   @override
-  String get personCommon => '共通のグループとサーバー';
-
-  @override
   String get personCommonNone => '共通のグループやサーバーはありません';
 
   @override
@@ -6653,4 +6650,21 @@ class L10nJa extends L10n {
 
   @override
   String get voiceDelete => '録音を削除';
+
+  @override
+  String get personTileCommon => '共通のグループ';
+
+  @override
+  String get personTileCommonShort => '共通';
+
+  @override
+  String get personTileSound => 'サウンド';
+
+  @override
+  String get personNoteMine => '自分のメモ';
+
+  @override
+  String personCommonWith(String name) {
+    return '$nameとの共通';
+  }
 }

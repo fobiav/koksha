@@ -29,7 +29,6 @@ Future<void> showAddPeopleDialog(BuildContext context, WidgetRef ref, RoomItem r
       room: room,
       builder: (history) => AddFromContacts(room: room, history: history),
     ),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
   );
 }
 

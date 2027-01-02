@@ -754,7 +754,6 @@
   "personCardTitle": "Profil",
   "personBirthday": "Geburtstag",
   "personNoteLabel": "Notiz",
-  "personCommon": "Gemeinsame Gruppen und Server",
   "personCommonNone": "Keine gemeinsamen Gruppen oder Server",
   "personCommonFailed": "Konnte nicht ermittelt werden",
   "personCommonGroup": "Gruppe",
@@ -2013,5 +2012,10 @@
   "clipBack": "Zurück in den Chat",
   "clipInCorner": "Läuft in der Ecke",
   "voiceStop": "Stoppen und anhören",
-  "voiceDelete": "Aufnahme löschen"
+  "voiceDelete": "Aufnahme löschen",
+  "personTileCommon": "Gemeinsame Gruppen",
+  "personTileCommonShort": "Gemeinsam",
+  "personTileSound": "Ton",
+  "personNoteMine": "Meine Notiz",
+  "personCommonWith": "Gemeinsam mit {name}"
 }

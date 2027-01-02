@@ -7,6 +7,7 @@ import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/presence.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
 import '../../calls/ui/call_actions.dart';
 import '../../chats/state/chats_state.dart';
 import '../../chats/ui/room_list.dart';
@@ -35,8 +36,7 @@ final commonRoomsProvider = FutureProvider.autoDispose.family<List<CommonRoom>, 
 String nameWithBirthday(String name, String? birthday, L10n l) =>
     isBirthdayToday(birthday) ? l.birthdayToday(name) : name;
 
-/// Person card: name, address, "online", birthday, note, groups and servers in
-/// common.
+/// Person card: name, address, "online", what can be done, birthday, note and the media of the chat.
 Future<void> showPersonCard(BuildContext context, WidgetRef ref, String address) async {
   final l = L10n.of(context);
   await showAppDialog<void>(
@@ -45,7 +45,6 @@ Future<void> showPersonCard(BuildContext context, WidgetRef ref, String address)
     width: 560,
     content: (_) => PersonCard(address: address),
     actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
       AppButton(
         label: l.secretStart,
         icon: AppIcons.lock,
@@ -76,7 +75,8 @@ class PersonCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final person = ref.watch(personProvider(address)).value;
-    final common = ref.watch(commonRoomsProvider(address));
+    final common = person?.hideCommon ?? false ? null : ref.watch(commonRoomsProvider(address)).value?.length;
+    final phone = context.tokens.touch;
     final presence = presenceText(ref.watch(presenceProvider(address)), l);
     final note = ref.read(clientProvider)?.personNote(address: address).note;
     final name = person?.displayName ?? address;
@@ -107,86 +107,100 @@ class PersonCard extends ConsumerWidget {
             ),
           ],
         ),
-        const AppGap.m(),
-        AppButtons(
-          children: [
-            if (dm != null)
-              AppButton(
-                label: l.callStart,
-                icon: AppIcons.call,
-                onPressed: () => callRoom(context, ref, dm, onStart: Navigator.of(context).pop),
-              ),
-            if (contacts != null && !known)
-              AppButton(
-                label: l.contactsAdd,
-                icon: AppIcons.personAdd,
-                onPressed: () => showContactRequestDialog(context, ref, address, name),
-              ),
-            AppButton(
-              label: l.personAliasNote,
-              icon: AppIcons.note,
-              onPressed: () async {
-                await showPersonNoteDialog(context, ref, address);
-                ref.invalidate(personProvider(address));
-              },
-            ),
-            if (dm != null)
-              Builder(
-                builder: (context) => AppButton(
-                  label: l.settingsSectionNotifications,
-                  icon: dm.muted ? AppIcons.muted : AppIcons.unmuted,
-                  onPressed: () {
-                    final box = context.findRenderObject()! as RenderBox;
-                    showMuteMenu(context, ref, dm, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
-                  },
-                ),
-              ),
-          ],
-        ),
-        if (birthday != null) ...[
-          const AppGap.m(),
-          AppText.caption(l.personBirthday),
-          AppText(formatBirthday(birthday, l)),
-        ],
-        if (note != null && note.isNotEmpty) ...[const AppGap.m(), AppText.caption(l.personNoteLabel), AppText(note)],
-        const AppGap.m(),
-        AppText.caption(l.personCommon),
-        switch (common) {
-          _ when person?.hideCommon ?? false => AppText.muted(l.personCommonHidden),
-          AsyncData(:final value) when value.isEmpty => AppText.muted(l.personCommonNone),
-          AsyncData(:final value) => ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 240),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final r in value)
-                  AppListTile(
-                    dense: true,
-                    leading: AppAvatar(
-                      name: r.title,
-                      seed: r.roomId,
-                      size: 28,
-                      image: ref.watch(avatarImageProvider(r.avatar)),
-                    ),
-                    title: r.title,
-                    subtitle: r.kind == RoomKind.space ? l.personCommonSpace : l.personCommonGroup,
-                    onTap: r.kind == RoomKind.group || r.kind == RoomKind.space
-                        ? () {
-                            Navigator.of(context).pop();
-                            r.kind == RoomKind.space
-                                ? openSpace(ref, r.roomId)
-                                : ref.read(selectedRoomProvider.notifier).select(r.roomId);
-                          }
-                        : null,
-                  ),
-              ],
-            ),
+        const AppGap.l(),
+        AppActionTiles([
+          AppActionTile(
+            icon: AppIcons.call,
+            label: l.callStart,
+            onTap: dm == null ? null : (_) => callRoom(context, ref, dm, onStart: Navigator.of(context).pop),
           ),
-          AsyncError() => AppText.muted(l.personCommonFailed),
-          _ => const Center(child: AppSpinner()),
-        },
-        if (dm != null) ...[const AppGap.m(), SharedMedia(roomId: dm.roomId)],
+          AppActionTile(
+            icon: dm?.muted ?? false ? AppIcons.muted : AppIcons.unmuted,
+            label: phone ? l.personTileSound : l.settingsSectionNotifications,
+            onTap: dm == null ? null : (tile) => showMuteMenu(context, ref, dm, tile.bottomLeft),
+          ),
+          AppActionTile(
+            icon: AppIcons.group,
+            label: phone ? l.personTileCommonShort : l.personTileCommon,
+            count: common,
+            onTap: (_) => showCommonRooms(context, address, name),
+          ),
+          AppActionTile(
+            icon: AppIcons.note,
+            label: l.personNoteLabel,
+            onTap: (_) async {
+              await showPersonNoteDialog(context, ref, address);
+              ref.invalidate(personProvider(address));
+            },
+          ),
+        ]),
+        if (contacts != null && !known) ...[
+          const AppGap.s(),
+          AppButton(
+            label: l.contactsAdd,
+            icon: AppIcons.personAdd,
+            onPressed: () => showContactRequestDialog(context, ref, address, name),
+          ),
+        ],
+        if (birthday != null || (note != null && note.isNotEmpty)) ...[
+          const AppGap.l(),
+          AppFacts([
+            if (birthday != null) (l.personBirthday, formatBirthday(birthday, l)),
+            if (note != null && note.isNotEmpty) (l.personNoteMine, note),
+          ]),
+        ],
+        if (dm != null) ...[const AppGap.l(), SharedMedia(roomId: dm.roomId)],
       ],
     );
+  }
+}
+
+/// Groups and servers in common with a person, in a window of their own.
+Future<void> showCommonRooms(BuildContext context, String address, String name) => showAppDialog<void>(
+  context,
+  title: L10n.of(context).personCommonWith(name),
+  width: 400,
+  content: (_) => _CommonRooms(address),
+);
+
+class _CommonRooms extends ConsumerWidget {
+  const _CommonRooms(this.address);
+
+  final String address;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    if (ref.watch(personProvider(address)).value?.hideCommon ?? false) return AppText.muted(l.personCommonHidden);
+    return switch (ref.watch(commonRoomsProvider(address))) {
+      AsyncData(:final value) when value.isEmpty => AppText.muted(l.personCommonNone),
+      AsyncData(:final value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final r in value)
+            AppListTile(
+              leading: AppAvatar(
+                name: r.title,
+                seed: r.roomId,
+                size: 40,
+                image: ref.watch(avatarImageProvider(r.avatar)),
+              ),
+              title: r.title,
+              subtitle: r.kind == RoomKind.space ? l.personCommonSpace : l.personCommonGroup,
+              onTap: () {
+                // Both this window and the one of the person.
+                Navigator.of(context)
+                  ..pop()
+                  ..pop();
+                r.kind == RoomKind.space
+                    ? openSpace(ref, r.roomId)
+                    : ref.read(selectedRoomProvider.notifier).select(r.roomId);
+              },
+            ),
+        ],
+      ),
+      AsyncError() => AppText.muted(l.personCommonFailed),
+      _ => const Center(child: AppSpinner()),
+    };
   }
 }

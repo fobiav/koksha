@@ -754,7 +754,6 @@
   "personCardTitle": "Профіль",
   "personBirthday": "День народження",
   "personNoteLabel": "Нотатка",
-  "personCommon": "Спільні групи та сервери",
   "personCommonNone": "Спільних груп і серверів немає",
   "personCommonFailed": "Не вдалося дізнатися",
   "personCommonGroup": "Група",
@@ -2013,5 +2012,10 @@
   "clipBack": "Повернути в чат",
   "clipInCorner": "Грає в кутку",
   "voiceStop": "Зупинити й прослухати",
-  "voiceDelete": "Видалити запис"
+  "voiceDelete": "Видалити запис",
+  "personTileCommon": "Спільні групи",
+  "personTileCommonShort": "Спільні",
+  "personTileSound": "Звук",
+  "personNoteMine": "Моя нотатка",
+  "personCommonWith": "Спільні з {name}"
 }

@@ -754,7 +754,6 @@
   "personCardTitle": "Profil",
   "personBirthday": "Doğum günü",
   "personNoteLabel": "Not",
-  "personCommon": "Ortak gruplar ve sunucular",
   "personCommonNone": "Ortak grup veya sunucu yok",
   "personCommonFailed": "Öğrenilemedi",
   "personCommonGroup": "Grup",
@@ -2013,5 +2012,10 @@
   "clipBack": "Sohbete geri dön",
   "clipInCorner": "Köşede oynuyor",
   "voiceStop": "Durdur ve dinle",
-  "voiceDelete": "Kaydı sil"
+  "voiceDelete": "Kaydı sil",
+  "personTileCommon": "Ortak gruplar",
+  "personTileCommonShort": "Ortak",
+  "personTileSound": "Ses",
+  "personNoteMine": "Notum",
+  "personCommonWith": "{name} ile ortak"
 }

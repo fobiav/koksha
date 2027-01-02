@@ -754,7 +754,6 @@
   "personCardTitle": "个人资料",
   "personBirthday": "生日",
   "personNoteLabel": "笔记",
-  "personCommon": "共同的群组和服务器",
   "personCommonNone": "没有共同的群组或服务器",
   "personCommonFailed": "无法查询",
   "personCommonGroup": "群组",
@@ -2013,5 +2012,10 @@
   "clipBack": "返回聊天",
   "clipInCorner": "正在角落播放",
   "voiceStop": "停止并试听",
-  "voiceDelete": "删除录音"
+  "voiceDelete": "删除录音",
+  "personTileCommon": "共同群组",
+  "personTileCommonShort": "共同",
+  "personTileSound": "声音",
+  "personNoteMine": "我的备注",
+  "personCommonWith": "与 {name} 的共同群组"
 }

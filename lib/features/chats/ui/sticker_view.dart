@@ -547,24 +547,24 @@ Future<void> showStickerPackPreview(BuildContext context, WidgetRef ref, Sticker
         _ => const Center(child: AppSpinner()),
       },
     ),
-    actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-      if (!info.added)
-        AppButton(
-          label: l.stickerAddPack(info.pack.name),
-          variant: AppButtonVariant.primary,
-          onPressed: () async {
-            try {
-              await ref.read(clientProvider)?.addStickerPack(pack: info.pack);
-              if (ctx.mounted) {
-                Navigator.of(ctx).pop();
-                showAppToast(ctx, l.stickerAdded(info.pack.name), tone: AppStatusTone.success);
-              }
-            } catch (e) {
-              if (ctx.mounted) showError(ctx, e);
-            }
-          },
-        ),
-    ],
+    actions: info.added
+        ? null
+        : (ctx) => [
+            AppButton(
+              label: l.stickerAddPack(info.pack.name),
+              variant: AppButtonVariant.primary,
+              onPressed: () async {
+                try {
+                  await ref.read(clientProvider)?.addStickerPack(pack: info.pack);
+                  if (ctx.mounted) {
+                    Navigator.of(ctx).pop();
+                    showAppToast(ctx, l.stickerAdded(info.pack.name), tone: AppStatusTone.success);
+                  }
+                } catch (e) {
+                  if (ctx.mounted) showError(ctx, e);
+                }
+              },
+            ),
+          ],
   );
 }

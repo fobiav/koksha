@@ -161,9 +161,6 @@ Future<void> showServerFilesDialog(BuildContext context, WidgetRef ref, {String?
     title: l.storageServerFiles,
     width: 560,
     content: (_) => ServerFilesList(roomId: roomId),
-    actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-    ],
   );
 }
 

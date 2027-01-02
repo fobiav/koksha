@@ -4634,12 +4634,6 @@ abstract class L10n {
   /// **'Note'**
   String get personNoteLabel;
 
-  /// No description provided for @personCommon.
-  ///
-  /// In en, this message translates to:
-  /// **'Groups and servers in common'**
-  String get personCommon;
-
   /// No description provided for @personCommonNone.
   ///
   /// In en, this message translates to:
@@ -12200,6 +12194,36 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Delete the recording'**
   String get voiceDelete;
+
+  /// No description provided for @personTileCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups in common'**
+  String get personTileCommon;
+
+  /// No description provided for @personTileCommonShort.
+  ///
+  /// In en, this message translates to:
+  /// **'In common'**
+  String get personTileCommonShort;
+
+  /// No description provided for @personTileSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get personTileSound;
+
+  /// No description provided for @personNoteMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My note'**
+  String get personNoteMine;
+
+  /// No description provided for @personCommonWith.
+  ///
+  /// In en, this message translates to:
+  /// **'In common with {name}'**
+  String personCommonWith(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

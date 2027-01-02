@@ -2568,9 +2568,6 @@ class L10nFr extends L10n {
   String get personNoteLabel => 'Note';
 
   @override
-  String get personCommon => 'Groupes et serveurs en commun';
-
-  @override
   String get personCommonNone => 'Aucun groupe ni serveur en commun';
 
   @override
@@ -6885,4 +6882,21 @@ class L10nFr extends L10n {
 
   @override
   String get voiceDelete => 'Supprimer l’enregistrement';
+
+  @override
+  String get personTileCommon => 'Groupes en commun';
+
+  @override
+  String get personTileCommonShort => 'En commun';
+
+  @override
+  String get personTileSound => 'Son';
+
+  @override
+  String get personNoteMine => 'Ma note';
+
+  @override
+  String personCommonWith(String name) {
+    return 'En commun avec $name';
+  }
 }

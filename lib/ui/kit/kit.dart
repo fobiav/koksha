@@ -4,6 +4,7 @@
 // appearance reaches all screens at once. If a component is not in the list,
 // first add it here (and to the showcase), then use it.
 
+export 'app_action_tiles.dart';
 export 'app_audio_player.dart';
 export 'app_avatar.dart';
 export 'app_back.dart';
@@ -60,6 +61,7 @@ export 'app_nav_panel.dart';
 export 'app_notice.dart';
 export 'app_pad.dart';
 export 'app_particles.dart';
+export 'app_photo_grid.dart';
 export 'app_pick_dialog.dart';
 export 'app_pin_bar.dart';
 export 'app_playback_bar.dart';

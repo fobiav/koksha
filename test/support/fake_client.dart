@@ -587,6 +587,17 @@ class FakeClient extends Fake implements KokshaClient {
   /// Notes about people: address → text.
   Map<String, String> notes = {};
 
+  /// What people say about themselves, and where one meets them.
+  Map<String, Person> people = {};
+  List<CommonRoom> common = [];
+
+  @override
+  Future<Person> refreshPerson({required String address}) async =>
+      people[address] ?? Person(address: address, displayName: address.split('@').first, hideCommon: false);
+
+  @override
+  Future<List<CommonRoom>> commonRooms({required String address}) async => common;
+
   @override
   PersonNote personNote({required String address}) => PersonNote(address: address, note: notes[address]);
 

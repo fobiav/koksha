@@ -1411,7 +1411,6 @@
   "personCardTitle": "Profile",
   "personBirthday": "Birthday",
   "personNoteLabel": "Note",
-  "personCommon": "Groups and servers in common",
   "personCommonNone": "No groups or servers in common",
   "personCommonFailed": "Could not find out",
   "personCommonGroup": "Group",
@@ -3884,5 +3883,17 @@
   "clipBack": "Back to the chat",
   "clipInCorner": "Plays in the corner",
   "voiceStop": "Stop and listen",
-  "voiceDelete": "Delete the recording"
+  "voiceDelete": "Delete the recording",
+  "personTileCommon": "Groups in common",
+  "personTileCommonShort": "In common",
+  "personTileSound": "Sound",
+  "personNoteMine": "My note",
+  "personCommonWith": "In common with {name}",
+  "@personCommonWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

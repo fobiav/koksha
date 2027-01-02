@@ -2549,9 +2549,6 @@ class L10nRu extends L10n {
   String get personNoteLabel => 'Заметка';
 
   @override
-  String get personCommon => 'Общие группы и серверы';
-
-  @override
   String get personCommonNone => 'Общих групп и серверов нет';
 
   @override
@@ -6830,4 +6827,21 @@ class L10nRu extends L10n {
 
   @override
   String get voiceDelete => 'Удалить запись';
+
+  @override
+  String get personTileCommon => 'Общие группы';
+
+  @override
+  String get personTileCommonShort => 'Общие';
+
+  @override
+  String get personTileSound => 'Звук';
+
+  @override
+  String get personNoteMine => 'Моя заметка';
+
+  @override
+  String personCommonWith(String name) {
+    return 'Общие с $name';
+  }
 }

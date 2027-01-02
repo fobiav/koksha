@@ -52,7 +52,6 @@ Future<void> showRoomMediaDialog(BuildContext context, WidgetRef ref, RoomItem r
         SharedMedia(roomId: room.roomId),
       ],
     ),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
   );
 }
 
@@ -136,14 +135,11 @@ class _SharedMediaState extends ConsumerState<SharedMedia> {
             child: AppText.muted(l.sharedEmpty, align: TextAlign.center),
           )
         else if (_kind == _Kind.media)
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
+          AppPhotoGrid(
             children: [
               for (final (_, a) in files)
-                SizedBox.square(
+                KeyedSubtree(
                   key: ValueKey(a.uri),
-                  dimension: 120,
                   child: isImage(a)
                       ? AttachmentThumb(attachment: a, onTap: () => openGallery(context, ref, widget.roomId, a))
                       : AppPreviewTile(
