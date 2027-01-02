@@ -1628,7 +1628,7 @@
   "voiceTextShow": "文字にする",
   "voiceTextHide": "隠す",
   "voiceTextReading": "文字にしています…",
-  "voiceTextNone": "音声を認識できませんでした",
+  "voiceTextNone": "（音声を認識できませんでした）",
   "speechDownloading": "音声認識をダウンロード中 {done} / {size}",
   "speechDownloadFailed": "音声認識をダウンロードできませんでした。インターネットを確認してもう一度お試しください。",
   "settingsSectionVoiceMessages": "ボイスメッセージ",

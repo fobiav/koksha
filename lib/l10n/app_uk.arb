@@ -1628,7 +1628,7 @@
   "voiceTextShow": "У текст",
   "voiceTextHide": "Сховати",
   "voiceTextReading": "Розшифровую…",
-  "voiceTextNone": "Мовлення не розпізнано",
+  "voiceTextNone": "(Мовлення не розпізнано)",
   "speechDownloading": "Завантажую розпізнавання мовлення, {done} із {size}",
   "speechDownloadFailed": "Не вдалося завантажити розпізнавання мовлення. Перевірте інтернет і спробуйте ще раз.",
   "settingsSectionVoiceMessages": "Голосові повідомлення",

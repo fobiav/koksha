@@ -5557,7 +5557,7 @@ class L10nFr extends L10n {
   String get voiceTextReading => 'Conversion en texte…';
 
   @override
-  String get voiceTextNone => 'Aucune parole reconnue';
+  String get voiceTextNone => '(Aucune parole reconnue)';
 
   @override
   String speechDownloading(String done, String size) {

@@ -5386,7 +5386,7 @@ class L10nJa extends L10n {
   String get voiceTextReading => '文字にしています…';
 
   @override
-  String get voiceTextNone => '音声を認識できませんでした';
+  String get voiceTextNone => '（音声を認識できませんでした）';
 
   @override
   String speechDownloading(String done, String size) {

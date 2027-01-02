@@ -1628,7 +1628,7 @@
   "voiceTextShow": "Als Text",
   "voiceTextHide": "Ausblenden",
   "voiceTextReading": "Wird in Text umgewandelt…",
-  "voiceTextNone": "Keine Sprache erkannt",
+  "voiceTextNone": "(Keine Sprache erkannt)",
   "speechDownloading": "Spracherkennung wird geladen, {done} von {size}",
   "speechDownloadFailed": "Die Spracherkennung wurde nicht geladen. Prüfen Sie das Internet und versuchen Sie es erneut.",
   "settingsSectionVoiceMessages": "Sprachnachrichten",

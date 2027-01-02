@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_audio_player.dart' show clockText;
+import 'app_drag_select.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_progress.dart';
@@ -388,16 +389,20 @@ class AppVoiceMessage extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (_, box) => MouseRegion(
-                    cursor: duration == null ? MouseCursor.defer : SystemMouseCursors.click,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: duration == null ? null : (d) => wind(d.localPosition, box.maxWidth),
-                      onHorizontalDragUpdate: duration == null ? null : (d) => wind(d.localPosition, box.maxWidth),
-                      child: CustomPaint(
-                        size: Size(box.maxWidth, _waveHeight),
-                        painter: _WavePainter(levels, played, fg),
+                // Winding, the mouse does not select messages.
+                child: MetaData(
+                  metaData: AppDragZone.own,
+                  child: LayoutBuilder(
+                    builder: (_, box) => MouseRegion(
+                      cursor: duration == null ? MouseCursor.defer : SystemMouseCursors.click,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: duration == null ? null : (d) => wind(d.localPosition, box.maxWidth),
+                        onHorizontalDragUpdate: duration == null ? null : (d) => wind(d.localPosition, box.maxWidth),
+                        child: CustomPaint(
+                          size: Size(box.maxWidth, _waveHeight),
+                          painter: _WavePainter(levels, played, fg),
+                        ),
                       ),
                     ),
                   ),

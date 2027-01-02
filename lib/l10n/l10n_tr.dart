@@ -5508,7 +5508,7 @@ class L10nTr extends L10n {
   String get voiceTextReading => 'Metne çevriliyor…';
 
   @override
-  String get voiceTextNone => 'Konuşma algılanmadı';
+  String get voiceTextNone => '(Konuşma algılanmadı)';
 
   @override
   String speechDownloading(String done, String size) {

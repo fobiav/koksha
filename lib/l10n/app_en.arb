@@ -3175,7 +3175,7 @@
   "voiceTextShow": "To text",
   "voiceTextHide": "Hide",
   "voiceTextReading": "Listening to the message…",
-  "voiceTextNone": "No speech was heard",
+  "voiceTextNone": "(No speech was heard)",
   "speechDownloading": "Downloading speech recognition, {done} of {size}",
   "@speechDownloading": {"placeholders": {"done": {"type": "String"}, "size": {"type": "String"}}},
   "speechDownloadFailed": "Speech recognition was not downloaded. Check the internet and try again.",

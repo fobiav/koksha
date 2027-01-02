@@ -1628,7 +1628,7 @@
   "voiceTextShow": "Metne çevir",
   "voiceTextHide": "Gizle",
   "voiceTextReading": "Metne çevriliyor…",
-  "voiceTextNone": "Konuşma algılanmadı",
+  "voiceTextNone": "(Konuşma algılanmadı)",
   "speechDownloading": "Konuşma tanıma indiriliyor, {done} / {size}",
   "speechDownloadFailed": "Konuşma tanıma indirilemedi. İnterneti kontrol edip yeniden deneyin.",
   "settingsSectionVoiceMessages": "Sesli mesajlar",

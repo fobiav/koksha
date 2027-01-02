@@ -5548,7 +5548,7 @@ class L10nDe extends L10n {
   String get voiceTextReading => 'Wird in Text umgewandelt…';
 
   @override
-  String get voiceTextNone => 'Keine Sprache erkannt';
+  String get voiceTextNone => '(Keine Sprache erkannt)';
 
   @override
   String speechDownloading(String done, String size) {

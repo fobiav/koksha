@@ -1628,7 +1628,7 @@
   "voiceTextShow": "Em texto",
   "voiceTextHide": "Ocultar",
   "voiceTextReading": "A converter em texto…",
-  "voiceTextNone": "Nenhuma fala reconhecida",
+  "voiceTextNone": "(Nenhuma fala reconhecida)",
   "speechDownloading": "A transferir o reconhecimento de voz, {done} de {size}",
   "speechDownloadFailed": "Não foi possível transferir o reconhecimento de voz. Verifique a Internet e tente de novo.",
   "settingsSectionVoiceMessages": "Mensagens de voz",

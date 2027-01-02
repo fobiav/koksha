@@ -5511,7 +5511,7 @@ class L10nRu extends L10n {
   String get voiceTextReading => 'Расшифровываю…';
 
   @override
-  String get voiceTextNone => 'Речь не распознана';
+  String get voiceTextNone => '(Речь не распознана)';
 
   @override
   String speechDownloading(String done, String size) {

@@ -5346,7 +5346,7 @@ class L10nZh extends L10n {
   String get voiceTextReading => '正在转为文字…';
 
   @override
-  String get voiceTextNone => '未识别到语音';
+  String get voiceTextNone => '（未识别到语音）';
 
   @override
   String speechDownloading(String done, String size) {

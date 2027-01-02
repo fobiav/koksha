@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_drag_select.dart';
 import 'app_drag_shield.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
@@ -232,7 +233,7 @@ class _AppSquareVideoState extends State<AppSquareVideo> with SingleTickerProvid
         ],
       ),
     );
-    return Semantics(
+    final whole = Semantics(
       button: active,
       label: w.tooltip,
       child: AppDragShield(
@@ -272,6 +273,8 @@ class _AppSquareVideoState extends State<AppSquareVideo> with SingleTickerProvid
         ),
       ),
     );
+    // Wound by its edge, it does not select messages.
+    return w.onSeek == null ? whole : MetaData(metaData: AppDragZone.own, child: whole);
   }
 }
 

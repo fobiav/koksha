@@ -5515,7 +5515,7 @@ class L10nUk extends L10n {
   String get voiceTextReading => 'Розшифровую…';
 
   @override
-  String get voiceTextNone => 'Мовлення не розпізнано';
+  String get voiceTextNone => '(Мовлення не розпізнано)';
 
   @override
   String speechDownloading(String done, String size) {

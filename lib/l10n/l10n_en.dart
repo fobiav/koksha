@@ -5510,7 +5510,7 @@ class L10nEn extends L10n {
   String get voiceTextReading => 'Listening to the message…';
 
   @override
-  String get voiceTextNone => 'No speech was heard';
+  String get voiceTextNone => '(No speech was heard)';
 
   @override
   String speechDownloading(String done, String size) {

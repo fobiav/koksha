@@ -1628,7 +1628,7 @@
   "voiceTextShow": "转文字",
   "voiceTextHide": "隐藏",
   "voiceTextReading": "正在转为文字…",
-  "voiceTextNone": "未识别到语音",
+  "voiceTextNone": "（未识别到语音）",
   "speechDownloading": "正在下载语音识别，{done} / {size}",
   "speechDownloadFailed": "语音识别下载失败。请检查网络后重试。",
   "settingsSectionVoiceMessages": "语音消息",

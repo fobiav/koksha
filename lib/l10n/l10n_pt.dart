@@ -5529,7 +5529,7 @@ class L10nPt extends L10n {
   String get voiceTextReading => 'A converter em texto…';
 
   @override
-  String get voiceTextNone => 'Nenhuma fala reconhecida';
+  String get voiceTextNone => '(Nenhuma fala reconhecida)';
 
   @override
   String speechDownloading(String done, String size) {

@@ -9888,7 +9888,7 @@ abstract class L10n {
   /// No description provided for @voiceTextNone.
   ///
   /// In en, this message translates to:
-  /// **'No speech was heard'**
+  /// **'(No speech was heard)'**
   String get voiceTextNone;
 
   /// No description provided for @speechDownloading.

@@ -1628,7 +1628,7 @@
   "voiceTextShow": "В текст",
   "voiceTextHide": "Скрыть",
   "voiceTextReading": "Расшифровываю…",
-  "voiceTextNone": "Речь не распознана",
+  "voiceTextNone": "(Речь не распознана)",
   "speechDownloading": "Скачиваю распознавание речи, {done} из {size}",
   "speechDownloadFailed": "Не удалось скачать распознавание речи. Проверьте интернет и попробуйте ещё раз.",
   "settingsSectionVoiceMessages": "Голосовые сообщения",

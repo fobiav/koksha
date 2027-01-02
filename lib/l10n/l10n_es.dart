@@ -5538,7 +5538,7 @@ class L10nEs extends L10n {
   String get voiceTextReading => 'Convirtiendo a texto…';
 
   @override
-  String get voiceTextNone => 'No se ha reconocido el habla';
+  String get voiceTextNone => '(No se ha reconocido el habla)';
 
   @override
   String speechDownloading(String done, String size) {

@@ -1628,7 +1628,7 @@
   "voiceTextShow": "En texte",
   "voiceTextHide": "Masquer",
   "voiceTextReading": "Conversion en texte…",
-  "voiceTextNone": "Aucune parole reconnue",
+  "voiceTextNone": "(Aucune parole reconnue)",
   "speechDownloading": "Téléchargement de la reconnaissance vocale, {done} sur {size}",
   "speechDownloadFailed": "La reconnaissance vocale n’a pas été téléchargée. Vérifiez Internet et réessayez.",
   "settingsSectionVoiceMessages": "Messages vocaux",
