@@ -2017,5 +2017,15 @@
   "personTileCommonShort": "共同",
   "personTileSound": "声音",
   "personNoteMine": "我的备注",
-  "personCommonWith": "与 {name} 的共同群组"
+  "personCommonWith": "与 {name} 的共同群组",
+  "searchScope": "在哪里、搜谁的消息",
+  "searchWhere": "位置",
+  "searchWho": "发送者",
+  "searchInAll": "所有位置",
+  "searchInDirect": "私聊",
+  "searchInGroups": "群组",
+  "searchInServers": "服务器",
+  "searchInList": "聊天和服务器",
+  "searchPlaceHint": "聊天或服务器",
+  "searchFromMe": "我"
 }

@@ -6866,4 +6866,34 @@ class L10nPt extends L10n {
   String personCommonWith(String name) {
     return 'Em comum com $name';
   }
+
+  @override
+  String get searchScope => 'Onde e de quem buscar';
+
+  @override
+  String get searchWhere => 'Onde';
+
+  @override
+  String get searchWho => 'De quem';
+
+  @override
+  String get searchInAll => 'Em todo lugar';
+
+  @override
+  String get searchInDirect => 'Conversas diretas';
+
+  @override
+  String get searchInGroups => 'Grupos';
+
+  @override
+  String get searchInServers => 'Servidores';
+
+  @override
+  String get searchInList => 'Conversas e servidores';
+
+  @override
+  String get searchPlaceHint => 'Conversa ou servidor';
+
+  @override
+  String get searchFromMe => 'Eu';
 }

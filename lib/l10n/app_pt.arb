@@ -2017,5 +2017,15 @@
   "personTileCommonShort": "Em comum",
   "personTileSound": "Som",
   "personNoteMine": "Minha nota",
-  "personCommonWith": "Em comum com {name}"
+  "personCommonWith": "Em comum com {name}",
+  "searchScope": "Onde e de quem buscar",
+  "searchWhere": "Onde",
+  "searchWho": "De quem",
+  "searchInAll": "Em todo lugar",
+  "searchInDirect": "Conversas diretas",
+  "searchInGroups": "Grupos",
+  "searchInServers": "Servidores",
+  "searchInList": "Conversas e servidores",
+  "searchPlaceHint": "Conversa ou servidor",
+  "searchFromMe": "Eu"
 }

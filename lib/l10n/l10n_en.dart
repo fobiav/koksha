@@ -6845,4 +6845,34 @@ class L10nEn extends L10n {
   String personCommonWith(String name) {
     return 'In common with $name';
   }
+
+  @override
+  String get searchScope => 'Where and whose messages';
+
+  @override
+  String get searchWhere => 'Where';
+
+  @override
+  String get searchWho => 'From whom';
+
+  @override
+  String get searchInAll => 'Everywhere';
+
+  @override
+  String get searchInDirect => 'Direct chats';
+
+  @override
+  String get searchInGroups => 'Groups';
+
+  @override
+  String get searchInServers => 'Servers';
+
+  @override
+  String get searchInList => 'Chats and servers';
+
+  @override
+  String get searchPlaceHint => 'Chat or server';
+
+  @override
+  String get searchFromMe => 'Me';
 }

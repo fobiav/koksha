@@ -605,11 +605,24 @@ class MessageQuery {
   /// Sent before this, ms.
   final PlatformInt64? until;
 
-  const MessageQuery({required this.text, this.sender, this.from, this.until});
+  /// Only in these chats (for the search in all of them).
+  final List<String>? rooms;
+
+  const MessageQuery({
+    required this.text,
+    this.sender,
+    this.from,
+    this.until,
+    this.rooms,
+  });
 
   @override
   int get hashCode =>
-      text.hashCode ^ sender.hashCode ^ from.hashCode ^ until.hashCode;
+      text.hashCode ^
+      sender.hashCode ^
+      from.hashCode ^
+      until.hashCode ^
+      rooms.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -619,7 +632,8 @@ class MessageQuery {
           text == other.text &&
           sender == other.sender &&
           from == other.from &&
-          until == other.until;
+          until == other.until &&
+          rooms == other.rooms;
 }
 
 /// Found messages, the newest first.

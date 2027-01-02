@@ -2017,5 +2017,15 @@
   "personTileCommonShort": "Gemeinsam",
   "personTileSound": "Ton",
   "personNoteMine": "Meine Notiz",
-  "personCommonWith": "Gemeinsam mit {name}"
+  "personCommonWith": "Gemeinsam mit {name}",
+  "searchScope": "Wo und von wem suchen",
+  "searchWhere": "Wo",
+  "searchWho": "Von wem",
+  "searchInAll": "Überall",
+  "searchInDirect": "Direktchats",
+  "searchInGroups": "Gruppen",
+  "searchInServers": "Server",
+  "searchInList": "Chats und Server",
+  "searchPlaceHint": "Chat oder Server",
+  "searchFromMe": "Ich"
 }

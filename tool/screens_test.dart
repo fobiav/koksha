@@ -619,6 +619,42 @@ void main() {
   }
 
   for (final phone in [false, true]) {
+    testWidgets(phone ? 'where to search on a phone' : 'where to search on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        _client(),
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 750);
+      await tester.pumpAndSettle();
+      final name = phone ? 'phonewhere' : 'where';
+      final open = find.byTooltip(_t('Where and whose messages'));
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}1');
+      await tester.tap(find.text(_t('Direct chats')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_t('From whom')));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+      await tester.tap(find.text(_t('Me', key: 'searchFromMe')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}3');
+    });
+  }
+
+  for (final phone in [false, true]) {
     testWidgets(phone ? 'what plays on a phone' : 'what plays in the title bar', (tester) async {
       // ignore: invalid_use_of_visible_for_testing_member
       debugPhoneOverride = phone;

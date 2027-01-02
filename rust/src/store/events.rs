@@ -547,11 +547,17 @@ impl Store {
                  WHERE origin_ts < ?1 AND kind = 'message' AND body IS NOT NULL AND {PRESENT}
                    AND (?2 IS NULL OR sender = ?2) AND (?3 IS NULL OR origin_ts >= ?3)
                    AND room_id IN (SELECT room_id FROM rooms)
+                   AND (?5 IS NULL OR room_id IN (SELECT value FROM json_each(?5)))
                  ORDER BY origin_ts DESC, seq DESC LIMIT ?4"
             ))?;
-            st.query_map(params![before, query.sender, query.from, limit], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
-            })?
+            let rooms = query
+                .rooms
+                .as_ref()
+                .map(|r| serde_json::json!(r).to_string());
+            st.query_map(
+                params![before, query.sender, query.from, limit, rooms],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )?
             .collect::<Result<_, _>>()?
         };
         rows.into_iter()

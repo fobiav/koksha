@@ -6667,4 +6667,34 @@ class L10nJa extends L10n {
   String personCommonWith(String name) {
     return '$nameとの共通';
   }
+
+  @override
+  String get searchScope => '検索する場所と相手';
+
+  @override
+  String get searchWhere => '場所';
+
+  @override
+  String get searchWho => '相手';
+
+  @override
+  String get searchInAll => 'すべて';
+
+  @override
+  String get searchInDirect => '個人チャット';
+
+  @override
+  String get searchInGroups => 'グループ';
+
+  @override
+  String get searchInServers => 'サーバー';
+
+  @override
+  String get searchInList => 'チャットとサーバー';
+
+  @override
+  String get searchPlaceHint => 'チャットまたはサーバー';
+
+  @override
+  String get searchFromMe => '自分';
 }

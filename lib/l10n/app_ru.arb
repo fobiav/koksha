@@ -2017,5 +2017,15 @@
   "personTileCommonShort": "Общие",
   "personTileSound": "Звук",
   "personNoteMine": "Моя заметка",
-  "personCommonWith": "Общие с {name}"
+  "personCommonWith": "Общие с {name}",
+  "searchScope": "Где и от кого искать",
+  "searchWhere": "Где",
+  "searchWho": "От кого",
+  "searchInAll": "Везде",
+  "searchInDirect": "Личные чаты",
+  "searchInGroups": "Группы",
+  "searchInServers": "Серверы",
+  "searchInList": "Чаты и серверы",
+  "searchPlaceHint": "Чат или сервер",
+  "searchFromMe": "Я"
 }

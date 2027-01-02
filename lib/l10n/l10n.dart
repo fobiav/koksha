@@ -12224,6 +12224,66 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'In common with {name}'**
   String personCommonWith(String name);
+
+  /// No description provided for @searchScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Where and whose messages'**
+  String get searchScope;
+
+  /// No description provided for @searchWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get searchWhere;
+
+  /// No description provided for @searchWho.
+  ///
+  /// In en, this message translates to:
+  /// **'From whom'**
+  String get searchWho;
+
+  /// No description provided for @searchInAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everywhere'**
+  String get searchInAll;
+
+  /// No description provided for @searchInDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct chats'**
+  String get searchInDirect;
+
+  /// No description provided for @searchInGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get searchInGroups;
+
+  /// No description provided for @searchInServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get searchInServers;
+
+  /// No description provided for @searchInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and servers'**
+  String get searchInList;
+
+  /// No description provided for @searchPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat or server'**
+  String get searchPlaceHint;
+
+  /// No description provided for @searchFromMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get searchFromMe;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

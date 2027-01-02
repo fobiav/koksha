@@ -6844,4 +6844,34 @@ class L10nRu extends L10n {
   String personCommonWith(String name) {
     return 'Общие с $name';
   }
+
+  @override
+  String get searchScope => 'Где и от кого искать';
+
+  @override
+  String get searchWhere => 'Где';
+
+  @override
+  String get searchWho => 'От кого';
+
+  @override
+  String get searchInAll => 'Везде';
+
+  @override
+  String get searchInDirect => 'Личные чаты';
+
+  @override
+  String get searchInGroups => 'Группы';
+
+  @override
+  String get searchInServers => 'Серверы';
+
+  @override
+  String get searchInList => 'Чаты и серверы';
+
+  @override
+  String get searchPlaceHint => 'Чат или сервер';
+
+  @override
+  String get searchFromMe => 'Я';
 }

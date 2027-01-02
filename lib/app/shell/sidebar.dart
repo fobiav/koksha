@@ -19,10 +19,12 @@ import '../../features/calls/ui/screen_picker.dart';
 import '../../features/chats/state/chat_search.dart';
 import '../../features/chats/state/chats_state.dart';
 import '../../features/chats/state/global_search.dart';
+import '../../features/chats/state/search_scope.dart';
 import '../../features/chats/ui/chat_search.dart';
 import '../../features/chats/ui/dialogs.dart';
 import '../../features/chats/ui/playback_bar.dart';
 import '../../features/chats/ui/room_list.dart';
+import '../../features/chats/ui/search_scope.dart';
 import '../../features/chats/ui/texts.dart';
 import '../../features/contacts/state/contacts_state.dart';
 import '../../features/contacts/ui/person_avatar.dart';
@@ -59,8 +61,13 @@ class _SidebarState extends ConsumerState<Sidebar> {
   Timer? _delay;
   List<Person> _people = const [];
 
-  /// Messages of which days to look for.
-  AppDays? _days;
+  /// What limits the search: with it, only messages are looked for.
+  SearchScope _scope = everywhere;
+
+  void _setScope(SearchScope scope) {
+    setState(() => _scope = scope);
+    _searchEnds();
+  }
 
   @override
   void initState() {
@@ -70,8 +77,8 @@ class _SidebarState extends ConsumerState<Sidebar> {
 
   /// A folded panel unfolds for the search and folds back when nothing is looked for any more.
   void _searchEnds() {
-    if (_focus.hasFocus || _query.text.trim().isNotEmpty || _days != null) return;
-    // The dates are being chosen.
+    if (_focus.hasFocus || _query.text.trim().isNotEmpty || _scope != everywhere) return;
+    // A limit is being chosen.
     if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
     ref.read(sidebarFoldProvider.notifier).search(false);
   }
@@ -139,7 +146,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
     final strip = AppStrip.of(context);
     final calling = ref.watch(activeCallProvider.select((c) => c != null));
     final compact = widget.narrow && !t.touch;
-    final searching = !strip && (_query.text.trim().isNotEmpty || _days != null);
+    final searching = !strip && (_query.text.trim().isNotEmpty || _scope != everywhere);
 
     return AppThemeSpot(
       AppThemePart.sidebar,
@@ -174,7 +181,7 @@ class _SidebarState extends ConsumerState<Sidebar> {
                           focusNode: _focus,
                           hint: l.sideSearch,
                           onChanged: _onQuery,
-                          actions: [SearchDaysButton(days: _days, onPicked: (v) => setState(() => _days = v))],
+                          actions: searchScopeActions(context, _scope, _setScope),
                         ),
                       ),
                     if (!t.touch && !strip) SizedBox(width: t.space.xs),
@@ -205,23 +212,14 @@ class _SidebarState extends ConsumerState<Sidebar> {
             ),
             const ConnectionBanner(),
             const UpdateBar(),
-            if (_days case final days? when !strip)
+            if (_scope != everywhere && !strip)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SearchDaysChip(
-                    days: days,
-                    onCleared: () {
-                      setState(() => _days = null);
-                      _searchEnds();
-                    },
-                  ),
-                ),
+                child: SearchScopeChips(scope: _scope, onChanged: _setScope),
               ),
             Expanded(
               child: searching
-                  ? _Found(query: _query.text.trim(), days: _days, people: _people)
+                  ? _Found(query: _query.text.trim(), scope: _scope, people: _people)
                   : tab == AppSection.spaces
                   ? SpacesTab(autoOpen: !widget.narrow)
                   : t.touch && !strip
@@ -261,30 +259,31 @@ class _SidebarState extends ConsumerState<Sidebar> {
 
 /// Results: own chats by name, people from the server and messages of all chats.
 class _Found extends ConsumerWidget {
-  const _Found({required this.query, required this.days, required this.people});
+  const _Found({required this.query, required this.scope, required this.people});
 
   final String query;
-  final AppDays? days;
+  final SearchScope scope;
   final List<Person> people;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final q = query.toLowerCase();
-    final search = globalSearchProvider((text: query, days: days));
+    final search = globalSearchProvider((text: query, scope: scope));
     final found = ref.watch(search);
     final messages = found.value?.items ?? const <FoundMessage>[];
     final words = wordsOf(query);
+    // With a limit, only messages are looked for.
+    final chats = q.isNotEmpty && scope == everywhere;
     final rooms = [
       for (final r in ref.watch(roomsProvider))
-        // With a date, messages are looked for.
-        if (q.isNotEmpty &&
+        if (chats &&
             !(r.unused && r.peerDeleted) &&
             (roomTitle(r, l).toLowerCase().contains(q) || (r.peer?.toLowerCase().contains(q) ?? false)))
           r,
     ];
     final known = {for (final r in rooms) ?r.peer?.toLowerCase()};
-    final others = people.where((p) => !known.contains(p.address.toLowerCase())).toList();
+    final others = !chats ? const <Person>[] : people.where((p) => !known.contains(p.address.toLowerCase())).toList();
     if (rooms.isEmpty && others.isEmpty && messages.isEmpty) {
       if (found.isLoading) return const Center(child: AppSpinner());
       return Padding(

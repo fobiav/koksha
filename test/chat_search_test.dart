@@ -182,6 +182,42 @@ void main() {
     expect(find.byType(AppModeChip), findsNothing);
   });
 
+  testWidgets('where and from whom: chips, only messages, one chat with its whole history', (tester) async {
+    final client = _client();
+    await pumpWithClient(tester, client, const HomeScreen());
+    final side = find.byType(Sidebar);
+    Future<void> settle() async {
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose({String? tab, required String what}) async {
+      await tester.tap(find.descendant(of: side, matching: find.byTooltip('Where and whose messages')));
+      await tester.pumpAndSettle();
+      if (tab != null) {
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text(what)).last);
+      await settle();
+    }
+
+    await choose(what: 'Groups');
+    expect(client.calls.last, startsWith('everywhere'));
+    expect(find.widgetWithText(AppModeChip, 'Groups'), findsOneWidget);
+    await choose(tab: 'From whom', what: 'Me');
+    expect(find.widgetWithText(AppModeChip, 'From: Me'), findsOneWidget);
+    expect(find.text('CHATS'), findsNothing);
+    await tester.tap(find.widgetWithText(AppModeChip, 'From: Me'));
+    await settle();
+    final name = client.roomList.firstWhere((r) => r.kind == RoomKind.group).title;
+    await choose(what: name);
+    expect(client.calls.last, startsWith('search '));
+    await tester.tap(find.byType(AppModeChip));
+    await settle();
+    expect(find.byType(AppModeChip), findsNothing);
+  });
+
   testWidgets('long lists: the next page comes at the end of the list', (tester) async {
     final client = _client()..searchPage = 30;
     await pumpWithClient(tester, client, const HomeScreen());

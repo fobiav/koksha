@@ -78,9 +78,10 @@ class ChatSearchState {
 }
 
 /// The days as times: the last one is whole.
-MessageQuery messageQuery({required String text, String? sender, AppDays? days}) => MessageQuery(
+MessageQuery messageQuery({required String text, String? sender, AppDays? days, List<String>? rooms}) => MessageQuery(
   text: text,
   sender: sender,
+  rooms: rooms,
   from: days?.first.millisecondsSinceEpoch,
   until: days == null ? null : DateTime(days.last.year, days.last.month, days.last.day + 1).millisecondsSinceEpoch,
 );

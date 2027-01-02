@@ -593,6 +593,8 @@ pub struct MessageQuery {
     pub from: Option<i64>,
     /// Sent before this, ms.
     pub until: Option<i64>,
+    /// Only in these chats (for the search in all of them).
+    pub rooms: Option<Vec<String>>,
 }
 
 /// Found messages, the newest first.

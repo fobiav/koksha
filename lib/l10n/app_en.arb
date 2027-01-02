@@ -3895,5 +3895,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "searchScope": "Where and whose messages",
+  "searchWhere": "Where",
+  "searchWho": "From whom",
+  "searchInAll": "Everywhere",
+  "searchInDirect": "Direct chats",
+  "searchInGroups": "Groups",
+  "searchInServers": "Servers",
+  "searchInList": "Chats and servers",
+  "searchPlaceHint": "Chat or server",
+  "searchFromMe": "Me"
 }

@@ -2017,5 +2017,15 @@
   "personTileCommonShort": "Спільні",
   "personTileSound": "Звук",
   "personNoteMine": "Моя нотатка",
-  "personCommonWith": "Спільні з {name}"
+  "personCommonWith": "Спільні з {name}",
+  "searchScope": "Де й від кого шукати",
+  "searchWhere": "Де",
+  "searchWho": "Від кого",
+  "searchInAll": "Усюди",
+  "searchInDirect": "Особисті чати",
+  "searchInGroups": "Групи",
+  "searchInServers": "Сервери",
+  "searchInList": "Чати й сервери",
+  "searchPlaceHint": "Чат або сервер",
+  "searchFromMe": "Я"
 }

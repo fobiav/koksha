@@ -6899,4 +6899,34 @@ class L10nFr extends L10n {
   String personCommonWith(String name) {
     return 'En commun avec $name';
   }
+
+  @override
+  String get searchScope => 'Où et de qui chercher';
+
+  @override
+  String get searchWhere => 'Où';
+
+  @override
+  String get searchWho => 'De qui';
+
+  @override
+  String get searchInAll => 'Partout';
+
+  @override
+  String get searchInDirect => 'Discussions privées';
+
+  @override
+  String get searchInGroups => 'Groupes';
+
+  @override
+  String get searchInServers => 'Serveurs';
+
+  @override
+  String get searchInList => 'Discussions et serveurs';
+
+  @override
+  String get searchPlaceHint => 'Discussion ou serveur';
+
+  @override
+  String get searchFromMe => 'Moi';
 }

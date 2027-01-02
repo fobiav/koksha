@@ -970,6 +970,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoFrame? dco_decode_opt_box_autoadd_video_frame(dynamic raw);
 
   @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw);
+
+  @protected
   Int32List? dco_decode_opt_list_prim_i_32_strict(dynamic raw);
 
   @protected
@@ -2305,6 +2308,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoFrame? sse_decode_opt_box_autoadd_video_frame(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
   @protected
   Int32List? sse_decode_opt_list_prim_i_32_strict(SseDeserializer deserializer);
@@ -4015,6 +4021,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     VideoFrame? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_prim_i_32_strict(

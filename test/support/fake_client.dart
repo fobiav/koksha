@@ -457,7 +457,9 @@ class FakeClient extends Fake implements KokshaClient {
     final found = [
       for (final MapEntry(key: room, value: items) in timelines.entries)
         for (final i in items)
-          if ((before == null || i.ts < before) &&
+          if ((query.rooms?.contains(room) ?? true) &&
+              (query.sender == null || i.sender == query.sender) &&
+              (before == null || i.ts < before) &&
               (query.from == null || i.ts >= query.from!) &&
               (query.until == null || i.ts < query.until!) &&
               i.spans.map((s) => s.text).join().toLowerCase().contains(query.text.toLowerCase()))

@@ -6848,4 +6848,34 @@ class L10nUk extends L10n {
   String personCommonWith(String name) {
     return 'Спільні з $name';
   }
+
+  @override
+  String get searchScope => 'Де й від кого шукати';
+
+  @override
+  String get searchWhere => 'Де';
+
+  @override
+  String get searchWho => 'Від кого';
+
+  @override
+  String get searchInAll => 'Усюди';
+
+  @override
+  String get searchInDirect => 'Особисті чати';
+
+  @override
+  String get searchInGroups => 'Групи';
+
+  @override
+  String get searchInServers => 'Сервери';
+
+  @override
+  String get searchInList => 'Чати й сервери';
+
+  @override
+  String get searchPlaceHint => 'Чат або сервер';
+
+  @override
+  String get searchFromMe => 'Я';
 }

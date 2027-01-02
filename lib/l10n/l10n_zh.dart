@@ -6613,4 +6613,34 @@ class L10nZh extends L10n {
   String personCommonWith(String name) {
     return '与 $name 的共同群组';
   }
+
+  @override
+  String get searchScope => '在哪里、搜谁的消息';
+
+  @override
+  String get searchWhere => '位置';
+
+  @override
+  String get searchWho => '发送者';
+
+  @override
+  String get searchInAll => '所有位置';
+
+  @override
+  String get searchInDirect => '私聊';
+
+  @override
+  String get searchInGroups => '群组';
+
+  @override
+  String get searchInServers => '服务器';
+
+  @override
+  String get searchInList => '聊天和服务器';
+
+  @override
+  String get searchPlaceHint => '聊天或服务器';
+
+  @override
+  String get searchFromMe => '我';
 }

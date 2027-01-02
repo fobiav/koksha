@@ -2017,5 +2017,15 @@
   "personTileCommonShort": "共通",
   "personTileSound": "サウンド",
   "personNoteMine": "自分のメモ",
-  "personCommonWith": "{name}との共通"
+  "personCommonWith": "{name}との共通",
+  "searchScope": "検索する場所と相手",
+  "searchWhere": "場所",
+  "searchWho": "相手",
+  "searchInAll": "すべて",
+  "searchInDirect": "個人チャット",
+  "searchInGroups": "グループ",
+  "searchInServers": "サーバー",
+  "searchInList": "チャットとサーバー",
+  "searchPlaceHint": "チャットまたはサーバー",
+  "searchFromMe": "自分"
 }

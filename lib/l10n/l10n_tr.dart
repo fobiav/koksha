@@ -6836,4 +6836,34 @@ class L10nTr extends L10n {
   String personCommonWith(String name) {
     return '$name ile ortak';
   }
+
+  @override
+  String get searchScope => 'Nerede ve kimden aransın';
+
+  @override
+  String get searchWhere => 'Nerede';
+
+  @override
+  String get searchWho => 'Kimden';
+
+  @override
+  String get searchInAll => 'Her yerde';
+
+  @override
+  String get searchInDirect => 'Özel sohbetler';
+
+  @override
+  String get searchInGroups => 'Gruplar';
+
+  @override
+  String get searchInServers => 'Sunucular';
+
+  @override
+  String get searchInList => 'Sohbetler ve sunucular';
+
+  @override
+  String get searchPlaceHint => 'Sohbet veya sunucu';
+
+  @override
+  String get searchFromMe => 'Ben';
 }

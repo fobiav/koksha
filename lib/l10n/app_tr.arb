@@ -2017,5 +2017,15 @@
   "personTileCommonShort": "Ortak",
   "personTileSound": "Ses",
   "personNoteMine": "Notum",
-  "personCommonWith": "{name} ile ortak"
+  "personCommonWith": "{name} ile ortak",
+  "searchScope": "Nerede ve kimden aransın",
+  "searchWhere": "Nerede",
+  "searchWho": "Kimden",
+  "searchInAll": "Her yerde",
+  "searchInDirect": "Özel sohbetler",
+  "searchInGroups": "Gruplar",
+  "searchInServers": "Sunucular",
+  "searchInList": "Sohbetler ve sunucular",
+  "searchPlaceHint": "Sohbet veya sunucu",
+  "searchFromMe": "Ben"
 }

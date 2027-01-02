@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
-import 'package:koksha/app/navigation.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/platform.dart';
 import 'package:koksha/features/contacts/ui/person_card.dart';

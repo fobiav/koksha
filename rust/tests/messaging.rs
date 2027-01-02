@@ -1796,6 +1796,14 @@ async fn search_in_a_chat() {
             (dm.as_str(), "Поставили ЁЛКУ на площади")
         ]
     );
+    for (rooms, expected) in [(vec![group.clone()], 1), (vec![dm.clone()], 2), (vec![], 0)] {
+        let only = MessageQuery {
+            rooms: Some(rooms),
+            ..query("елк")
+        };
+        let page = anna.search_everywhere(&only, None).expect("in some");
+        assert_eq!(page.items.len(), expected);
+    }
     let mut next = None;
     let mut count = 0;
     loop {

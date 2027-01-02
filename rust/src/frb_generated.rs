@@ -19196,11 +19196,13 @@ impl SseDecode for crate::client::types::MessageQuery {
         let mut var_sender = <Option<String>>::sse_decode(deserializer);
         let mut var_from = <Option<i64>>::sse_decode(deserializer);
         let mut var_until = <Option<i64>>::sse_decode(deserializer);
+        let mut var_rooms = <Option<Vec<String>>>::sse_decode(deserializer);
         return crate::client::types::MessageQuery {
             text: var_text,
             sender: var_sender,
             from: var_from,
             until: var_until,
+            rooms: var_rooms,
         };
     }
 }
@@ -20166,6 +20168,17 @@ impl SseDecode for Option<crate::api::video::VideoFrame> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::video::VideoFrame>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<Vec<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<String>>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -24088,6 +24101,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::MessageQuery {
             self.sender.into_into_dart().into_dart(),
             self.from.into_into_dart().into_dart(),
             self.until.into_into_dart().into_dart(),
+            self.rooms.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -27859,6 +27873,7 @@ impl SseEncode for crate::client::types::MessageQuery {
         <Option<String>>::sse_encode(self.sender, serializer);
         <Option<i64>>::sse_encode(self.from, serializer);
         <Option<i64>>::sse_encode(self.until, serializer);
+        <Option<Vec<String>>>::sse_encode(self.rooms, serializer);
     }
 }
 
@@ -28655,6 +28670,16 @@ impl SseEncode for Option<crate::api::video::VideoFrame> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::video::VideoFrame>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<Vec<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<String>>::sse_encode(value, serializer);
         }
     }
 }
