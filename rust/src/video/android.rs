@@ -1,21 +1,23 @@
-//! Clip frames through the codecs of Android: reads what the system player reads. The codec draws
-//! into an image reader, which gives the picture in a form that is the same on all phones.
+//! Clip frames through the codecs of Android: reads what the system player reads. The codec gives
+//! the picture as bytes and tells how they lie (`image-data`), the same way on all phones.
 
 use std::ffi::{CStr, c_void};
 use std::fs::File;
 use std::os::fd::AsRawFd;
 use std::ptr::{null, null_mut};
-use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use ndk_sys::*;
 
 use super::ahead::Source;
 use super::{Frame, Info, scale, yuv};
+use crate::journal;
 
 /// A codec that is silent for so long has broken.
 const PATIENCE: Duration = Duration::from_secs(2);
 const OK: media_status_t = media_status_t::AMEDIA_OK;
+/// Any 8-bit YUV 4:2:0, described by the codec: `COLOR_FormatYUV420Flexible`.
+const FLEXIBLE_YUV: i32 = 0x7F42_0888;
 
 /// What the system gave and what it takes back.
 struct Owned<T>(*mut T, unsafe fn(*mut T));
@@ -51,31 +53,19 @@ unsafe fn free_codec(p: *mut AMediaCodec) {
     }
 }
 
-unsafe fn free_images(p: *mut AImageReader) {
-    // SAFETY: see `Owned`; nobody calls the listener afterwards.
-    unsafe {
-        AImageReader_setImageListener(p, null_mut());
-        AImageReader_delete(p);
-    }
+fn done(status: media_status_t, what: &str) -> Result<(), String> {
+    (status == OK)
+        .then_some(())
+        .ok_or_else(|| format!("{what} failed: {}", status.0))
 }
 
-unsafe fn free_image(p: *mut AImage) {
-    // SAFETY: see `Owned`.
-    unsafe { AImage_delete(p) };
-}
-
-unsafe extern "C" fn image_came(context: *mut c_void, _: *mut AImageReader) {
-    // SAFETY: the sender lives longer than the image reader that calls.
-    let _ = unsafe { &*context.cast::<Sender<()>>() }.send(());
-}
-
-/// Fields are freed in this order: the codec draws into the images, they call the sender.
 pub struct Reader {
     codec: Owned<AMediaCodec>,
-    images: Owned<AImageReader>,
-    _came: Box<Sender<()>>,
-    drawn: Receiver<()>,
     clip: Owned<AMediaExtractor>,
+    /// The seen part of a picture; the codec may add to its sides.
+    size: (usize, usize),
+    /// How the bytes of a picture lie; asked from the codec when needed.
+    layout: Option<yuv::Layout>,
     max: (u32, u32),
     scale: Option<scale::Down>,
     info: Info,
@@ -88,17 +78,24 @@ pub struct Reader {
 
 impl Reader {
     pub fn open(path: &str, max_width: u32, max_height: u32) -> Option<Self> {
-        let file = File::open(path).ok()?;
-        let length = i64::try_from(file.metadata().ok()?.len()).ok()?;
+        Self::try_open(path, (max_width, max_height))
+            .inspect_err(|e| journal::add("Video", format!("a clip was not opened: {e}")))
+            .ok()
+    }
+
+    fn try_open(path: &str, max: (u32, u32)) -> Result<Self, String> {
+        let file = File::open(path).map_err(|e| format!("no file, {}", e.kind()))?;
+        let length = file.metadata().map_err(|e| e.to_string())?.len();
+        let size = i64::try_from(length).map_err(|e| e.to_string())?;
         // SAFETY: an ordinary sequence of the system; all objects live while used, the file while it
         // is being opened (the system keeps its own handle).
         unsafe {
-            let clip = Owned::new(AMediaExtractor_new(), free_extractor)?;
-            if AMediaExtractor_setDataSourceFd(clip.0, file.as_raw_fd(), 0, length) != OK {
-                return None;
-            }
-            let (track, format, mime) =
-                (0..AMediaExtractor_getTrackCount(clip.0)).find_map(|i| {
+            let clip = Owned::new(AMediaExtractor_new(), free_extractor).ok_or("no extractor")?;
+            let set = AMediaExtractor_setDataSourceFd(clip.0, file.as_raw_fd(), 0, size);
+            done(set, "the file").map_err(|e| format!("{e}, {length} bytes"))?;
+            let tracks = AMediaExtractor_getTrackCount(clip.0);
+            let (track, format, mime) = (0..tracks)
+                .find_map(|i| {
                     let format =
                         Owned::new(AMediaExtractor_getTrackFormat(clip.0, i), free_format)?;
                     let mut mime = null();
@@ -106,48 +103,39 @@ impl Reader {
                     let mime = (known && !mime.is_null()).then(|| CStr::from_ptr(mime))?;
                     let video = mime.to_bytes().starts_with(b"video/");
                     video.then(|| (i, format, mime.to_owned()))
-                })?;
+                })
+                .ok_or_else(|| format!("no picture among {tracks} tracks, {length} bytes"))?;
             let side = |key| {
                 let mut v = 0;
-                (AMediaFormat_getInt32(format.0, key, &mut v) && v > 0).then_some(v)
+                let known = AMediaFormat_getInt32(format.0, key, &mut v);
+                let side = usize::try_from(v).ok().filter(|v| known && *v > 0);
+                side.ok_or("no size of the picture")
             };
-            let (width, height) = (
+            let size = (
                 side(AMEDIAFORMAT_KEY_WIDTH)?,
                 side(AMEDIAFORMAT_KEY_HEIGHT)?,
             );
             let mut duration = 0;
             AMediaFormat_getInt64(format.0, AMEDIAFORMAT_KEY_DURATION, &mut duration);
 
-            let mut images = null_mut();
-            let kind = AIMAGE_FORMATS::AIMAGE_FORMAT_YUV_420_888.0 as i32;
-            AImageReader_new(width, height, kind, 2, &mut images);
-            let images = Owned::new(images, free_images)?;
-            let (came, drawn) = mpsc::channel();
-            let came = Box::new(came);
-            let mut listener = AImageReader_ImageListener {
-                context: (&raw const *came).cast_mut().cast(),
-                onImageAvailable: Some(image_came),
-            };
-            let mut window = null_mut();
-            if AImageReader_setImageListener(images.0, &mut listener) != OK
-                || AImageReader_getWindow(images.0, &mut window) != OK
-            {
-                return None;
-            }
-            let codec = Owned::new(AMediaCodec_createDecoderByType(mime.as_ptr()), free_codec)?;
-            if AMediaExtractor_selectTrack(clip.0, track) != OK
-                || AMediaCodec_configure(codec.0, format.0, window, null_mut(), 0) != OK
-                || AMediaCodec_start(codec.0) != OK
-            {
-                return None;
-            }
+            AMediaFormat_setInt32(format.0, AMEDIAFORMAT_KEY_COLOR_FORMAT, FLEXIBLE_YUV);
+            let codec = Owned::new(AMediaCodec_createDecoderByType(mime.as_ptr()), free_codec)
+                .ok_or("no codec")?;
+            done(
+                AMediaExtractor_selectTrack(clip.0, track),
+                "choosing the track",
+            )?;
+            done(
+                AMediaCodec_configure(codec.0, format.0, null_mut(), null_mut(), 0),
+                "setting the codec",
+            )?;
+            done(AMediaCodec_start(codec.0), "starting the codec")?;
             let mut out = Self {
                 codec,
-                images,
-                _came: came,
-                drawn,
                 clip,
-                max: (max_width, max_height),
+                size,
+                layout: None,
+                max,
                 scale: None,
                 info: Info {
                     width: 0,
@@ -158,24 +146,24 @@ impl Reader {
                 ended: false,
                 first: None,
             };
-            let first = out.read(0)?;
+            let first = out.read(0)?.ok_or("no pictures in it")?;
             (out.info.width, out.info.height) = (first.width, first.height);
             out.first = Some(first);
-            Some(out)
+            Ok(out)
         }
     }
 
     /// Gives the codec the next piece of the clip if it has room.
-    fn feed(&mut self) -> Option<()> {
+    fn feed(&mut self) -> Result<(), String> {
         // SAFETY: the buffer belongs to us until it is given back; the system tells its length.
         unsafe {
             let Ok(i) = usize::try_from(AMediaCodec_dequeueInputBuffer(self.codec.0, 0)) else {
-                return Some(());
+                return Ok(());
             };
             let mut room = 0;
             let buffer = AMediaCodec_getInputBuffer(self.codec.0, i, &mut room);
             if buffer.is_null() {
-                return None;
+                return Err("no room for a piece".into());
             }
             let read = AMediaExtractor_readSampleData(self.clip.0, buffer, room);
             self.fed = read < 0;
@@ -185,88 +173,97 @@ impl Reader {
             };
             let sent = AMediaCodec_queueInputBuffer(self.codec.0, i, 0, size, time as u64, flags);
             AMediaExtractor_advance(self.clip.0);
-            (sent == OK).then_some(())
+            done(sent, "giving a piece")
         }
     }
 
-    fn read(&mut self, from_ms: i64) -> Option<Frame> {
+    /// The next picture not earlier than `from_ms`; `None` when the clip has ended.
+    fn read(&mut self, from_ms: i64) -> Result<Option<Frame>, String> {
         let mut heard = Instant::now();
-        while !self.ended && heard.elapsed() < PATIENCE {
+        while !self.ended {
+            if heard.elapsed() > PATIENCE {
+                return Err("the codec is silent".into());
+            }
             if !self.fed {
                 self.feed()?;
             }
-            // SAFETY: `info` is our own; the buffer is given back at once, drawn or not.
+            // SAFETY: `info` is our own; the buffer is given back after its bytes were copied.
             unsafe {
                 let mut info = std::mem::zeroed::<AMediaCodecBufferInfo>();
                 let at = AMediaCodec_dequeueOutputBuffer(self.codec.0, &mut info, 5000);
-                // Nothing yet, or the codec tells what its pictures are like.
+                if at == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED as isize {
+                    self.layout = None;
+                }
+                // Nothing yet, or the pictures lie in another way from now on.
                 let Ok(i) = usize::try_from(at) else {
                     continue;
                 };
                 heard = Instant::now();
                 self.ended = info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM != 0;
-                let ms = info.presentationTimeUs / 1000;
-                let wanted = info.size > 0 && ms >= from_ms;
-                if AMediaCodec_releaseOutputBuffer(self.codec.0, i, wanted) != OK {
-                    return None;
-                }
-                if wanted {
-                    return self.picture(info.presentationTimeUs);
+                let wanted = info.size > 0 && info.presentationTimeUs / 1000 >= from_ms;
+                let picture = wanted.then(|| self.picture(i, info.offset));
+                let back = AMediaCodec_releaseOutputBuffer(self.codec.0, i, false);
+                done(back, "giving a picture back")?;
+                if let Some(bgra) = picture {
+                    let (bgra, (width, height)) = self.fit(bgra?, self.size);
+                    return Ok(Some(Frame {
+                        width: width as u32,
+                        height: height as u32,
+                        ts: info.presentationTimeUs / 1000,
+                        bgra,
+                    }));
                 }
             }
         }
-        None
+        Ok(None)
     }
 
-    /// The picture that the codec has just been told to draw.
-    fn picture(&mut self, time_us: i64) -> Option<Frame> {
-        let image = loop {
-            self.drawn.recv_timeout(PATIENCE).ok()?;
-            let (mut image, mut ns) = (null_mut(), 0);
-            // SAFETY: output values are our own variables.
-            unsafe {
-                AImageReader_acquireNextImage(self.images.0, &mut image);
-                let image = Owned::new(image, free_image)?;
-                AImage_getTimestamp(image.0, &mut ns);
-                // One that came too late the last time is passed over.
-                if ns / 1000 == time_us {
-                    break image;
-                }
-            }
-        };
-        let plane = |n| {
-            let (mut data, mut length, mut row, mut step) = (null_mut(), 0, 0, 0);
-            // SAFETY: the planes live as long as the image; the system tells their length.
-            unsafe {
-                let known = AImage_getPlaneData(image.0, n, &mut data, &mut length) == OK
-                    && AImage_getPlaneRowStride(image.0, n, &mut row) == OK
-                    && AImage_getPlanePixelStride(image.0, n, &mut step) == OK;
-                if !known || data.is_null() {
-                    return None;
-                }
-                Some(yuv::Plane {
-                    data: std::slice::from_raw_parts(data, usize::try_from(length).ok()?),
-                    row: usize::try_from(row).ok()?,
-                    step: usize::try_from(step).ok()?,
+    /// What the codec tells about its pictures.
+    fn told(&self) -> Result<yuv::Layout, String> {
+        // SAFETY: the description lives as long as the format, both are copied from.
+        unsafe {
+            let format = Owned::new(AMediaCodec_getOutputFormat(self.codec.0), free_format)
+                .ok_or("the codec tells nothing")?;
+            let (mut data, mut length) = (null_mut::<c_void>(), 0);
+            let known =
+                AMediaFormat_getBuffer(format.0, c"image-data".as_ptr(), &mut data, &mut length)
+                    && !data.is_null();
+            known
+                .then(|| std::slice::from_raw_parts(data.cast::<u8>(), length))
+                .and_then(yuv::Layout::read)
+                .ok_or_else(|| {
+                    let all = AMediaFormat_toString(format.0);
+                    let all = (!all.is_null()).then(|| CStr::from_ptr(all).to_owned());
+                    format!(
+                        "unknown pictures: {}",
+                        all.unwrap_or_default().to_string_lossy()
+                    )
                 })
+        }
+    }
+
+    /// The picture in the buffer `i`, as large as it was made; `offset` is where its bytes begin.
+    fn picture(&mut self, i: usize, offset: i32) -> Result<Vec<u8>, String> {
+        let layout = match self.layout.take() {
+            Some(layout) => layout,
+            None => self.told()?,
+        };
+        let layout = self.layout.insert(layout);
+        let offset = usize::try_from(offset).map_err(|e| e.to_string())?;
+        let mut length = 0;
+        // SAFETY: the buffer is ours until it is given back. The system tells the length of all of
+        // it, and points at `offset` in it; the planes are counted from its beginning.
+        let data = unsafe {
+            let data = AMediaCodec_getOutputBuffer(self.codec.0, i, &mut length);
+            if data.is_null() {
+                return Err("no bytes of the picture".into());
             }
+            std::slice::from_raw_parts(data.sub(offset), length)
         };
-        // SAFETY: zeros are a valid value, the system fills it in.
-        let part = unsafe {
-            let mut part = std::mem::zeroed::<AImageCropRect>();
-            (AImage_getCropRect(image.0, &mut part) == OK).then_some(part)?
-        };
-        let side = |from: i32, to: i32| usize::try_from(to - from).ok().filter(|n| *n > 0);
-        let size = (side(part.left, part.right)?, side(part.top, part.bottom)?);
-        let corner = (side(-1, part.left)? - 1, side(-1, part.top)? - 1);
-        let bgra = yuv::bgra(&[plane(0)?, plane(1)?, plane(2)?], corner, size)?;
-        let (bgra, (width, height)) = self.fit(bgra, size);
-        Some(Frame {
-            width: width as u32,
-            height: height as u32,
-            ts: time_us / 1000,
-            bgra,
-        })
+        layout
+            .planes(data)
+            .and_then(|planes| yuv::bgra(&planes, self.size))
+            .ok_or_else(|| format!("{length} bytes are too few for {:?}, {layout:?}", self.size))
     }
 
     fn fit(&mut self, bgra: Vec<u8>, size: (usize, usize)) -> (Vec<u8>, (usize, usize)) {
@@ -291,10 +288,12 @@ impl Source for Reader {
     }
 
     fn next(&mut self, from_ms: i64) -> Option<Frame> {
-        self.first
-            .take()
-            .filter(|f| f.ts >= from_ms)
-            .or_else(|| self.read(from_ms))
+        self.first.take().filter(|f| f.ts >= from_ms).or_else(|| {
+            self.read(from_ms).unwrap_or_else(|e| {
+                journal::add("Video", format!("a clip stopped: {e}"));
+                None
+            })
+        })
     }
 
     fn seek(&mut self, ms: i64) {

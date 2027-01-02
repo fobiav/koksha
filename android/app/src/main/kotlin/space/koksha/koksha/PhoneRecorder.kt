@@ -179,8 +179,10 @@ private class Recording(path: String, private val camera: VideoTrack) : VideoSin
     private inner class Spoken : Taken(1) {
         private var samples = 0L
         private var offset = -1L
+        private var ended = false
 
         override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
+            if (ended) return
             try {
                 val buffer = codec.getInputBuffer(index) ?: return
                 val size = min(buffer.capacity(), 1024 * SAMPLE)
@@ -190,7 +192,10 @@ private class Recording(path: String, private val camera: VideoTrack) : VideoSin
                     read = microphone.read(buffer, size)
                 } while (read > 0 && began == 0L && !stopping)
                 check(read >= 0 || stopping) { "the microphone stopped: $read" }
-                if (stopping) return codec.queueInputBuffer(index, 0, 0, time(), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                if (stopping) {
+                    ended = true
+                    return codec.queueInputBuffer(index, 0, 0, time(), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                }
                 if (offset < 0) offset = max(0, (System.nanoTime() - began) / 1000 - micros(read / SAMPLE.toLong()))
                 codec.queueInputBuffer(index, 0, read, time(), 0)
                 samples += read / SAMPLE
@@ -288,7 +293,7 @@ private class Recording(path: String, private val camera: VideoTrack) : VideoSin
         egl = null
         opened.asReversed().forEach { runCatching(it) }
         opened.clear()
-        runCatching { output.close() }.onFailure { failure = failure ?: "the file was not finished" }
+        runCatching { output.close() }.onFailure { failure = failure ?: "the file was not finished: ${it.message}" }
     }
 }
 
@@ -335,7 +340,8 @@ private class Output(path: String) {
         if (closed) return
         closed = true
         try {
-            if (tracks.size == 2) file.stop()
+            check(tracks.size == 2) { "the picture or the sound did not come" }
+            file.stop()
         } finally {
             file.release()
         }

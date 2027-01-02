@@ -93,6 +93,8 @@ class _OwnScreenState extends State<OwnScreen> {
   }
 
   Future<void> _showCard(CardScreen card) async {
+    // The size of the place is known after the first layout.
+    await WidgetsBinding.instance.endOfFrame;
     while (true) {
       if (!mounted) return;
       if (windowSeenAt(context)) {

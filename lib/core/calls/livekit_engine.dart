@@ -322,6 +322,7 @@ class LiveKitEngine implements CallEngine {
         if (e.publication.source == lk.TrackSource.screenShareAudio) _beginSoftly(e.participant, e.track);
         unawaited(_applyVolume(e.participant));
       })
+      ..on<lk.TrackSubscriptionExceptionEvent>((e) => appLog.add('Call', 'a track was not taken: ${e.reason.name}'))
       ..on<lk.DataReceivedEvent>((e) {
         final topic = e.topic;
         if (topic == null || e.participantIdentity.isEmpty || _data.isClosed) return;
@@ -362,7 +363,8 @@ class LiveKitEngine implements CallEngine {
   final _missing = <String, int>{};
 
   /// Someone's track is wanted but does not come: the news of it or the answer to the subscription
-  /// was lost. Subscribe again; if that does not help, start the subscription anew.
+  /// was lost. Subscribe again; if that does not help, start the subscription anew. The server needs
+  /// time between the two requests, otherwise nothing changes for it.
   Future<void> _heal() async {
     final room = _room;
     if (room == null || room.connectionState != lk.ConnectionState.connected) return;
@@ -374,8 +376,7 @@ class LiveKitEngine implements CallEngine {
         // One check may fall between the subscription and its answer.
         if (times < 2) continue;
         if (times == 2) appLog.add('Call', 'a ${pub.source.name} track does not come, subscribing again');
-        if (times.isOdd) await pub.unsubscribe();
-        await pub.subscribe();
+        askForTrack(pub, needed: times.isEven);
       }
     }
     _missing
@@ -629,12 +630,11 @@ class LiveKitEngine implements CallEngine {
 
   final _softStart = SoftStart();
 
-  /// The sound of a stream that has just come, see [SoftStart].
-  void _quietAtFirst(String sid, rtc.MediaStreamTrack track) {
-    final sound = _room?.remoteParticipants.values.any(
-      (p) => p.trackPublications[sid]?.source == lk.TrackSource.screenShareAudio,
-    );
-    if (sound ?? false) rtc.Helper.setVolume(0, track).ignore();
+  /// A sound plays as soon as it comes, but it is decrypted only after the library has taken it, and
+  /// before that it is a loud noise. One that the library does not take stays silent; the volume of
+  /// the others is set by [_applyVolume].
+  void _quietAtFirst(rtc.MediaStreamTrack track) {
+    if (track.kind == 'audio') rtc.Helper.setVolume(0, track).ignore();
   }
 
   void _beginSoftly(lk.RemoteParticipant p, lk.Track sound) =>
