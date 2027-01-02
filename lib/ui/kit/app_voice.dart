@@ -1,5 +1,7 @@
-import 'dart:async';
+import 'dart:math';
 
+import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,95 +11,614 @@ import 'app_audio_player.dart' show clockText;
 import 'app_drag_select.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
+import 'app_icon_button.dart';
 import 'app_progress.dart';
+import 'app_tooltip.dart';
 import 'middle.dart';
 
-/// Records a voice message while it is held: released, it sends; pulled to the
-/// left, it cancels; pulled up, it goes on without the finger.
-class AppVoiceButton extends StatefulWidget {
-  const AppVoiceButton({
-    super.key,
-    required this.tooltip,
-    required this.recording,
-    required this.onStart,
-    required this.onSend,
-    required this.onCancel,
-    required this.onLock,
-    required this.onTap,
+/// A voice message on its way: recorded while the button is held, recorded by
+/// itself, or ready to be listened to and sent.
+enum AppVoiceStage { held, free, ready }
+
+/// What [AppVoiceRow] says.
+@immutable
+class AppVoiceLabels {
+  const AppVoiceLabels({
+    required this.record,
+    required this.cancelHint,
+    required this.delete,
+    required this.stop,
+    required this.play,
+    required this.pause,
+    required this.send,
   });
 
-  final String tooltip;
-  final bool recording;
-  final VoidCallback onStart;
-  final VoidCallback onSend;
-  final VoidCallback onCancel;
-  final VoidCallback onLock;
-
-  /// A short press: explain how to record.
-  final VoidCallback onTap;
-
-  @override
-  State<AppVoiceButton> createState() => _AppVoiceButtonState();
+  final String record;
+  final String cancelHint;
+  final String delete;
+  final String stop;
+  final String play;
+  final String pause;
+  final String send;
 }
 
-class _AppVoiceButtonState extends State<AppVoiceButton> {
-  bool _held = false;
-  static const _cancelAt = -90.0;
-  static const _lockAt = -80.0;
+const _slide = Duration(milliseconds: 240);
 
-  void _end(VoidCallback act) {
-    if (!_held) return;
-    _held = false;
-    act();
+/// The line of the message field with the button that records a voice message.
+/// While there is no message it shows [child]; then the recording is in its
+/// place.
+///
+/// The button is held: released, the message is ready; pulled to the left, it is
+/// cancelled; pulled up, it goes on without being held.
+class AppVoiceRow extends StatefulWidget {
+  const AppVoiceRow({
+    super.key,
+    required this.child,
+    required this.stage,
+    required this.labels,
+    required this.onStart,
+    required this.onRelease,
+    required this.onTap,
+    required this.onFree,
+    required this.onCancel,
+    required this.onStop,
+    required this.onSend,
+    required this.onToggle,
+    required this.onSeek,
+    this.length = Duration.zero,
+    this.levels = const [],
+    this.playing = false,
+    this.position = Duration.zero,
+    this.beside,
+    this.instead,
+  });
+
+  /// What is in the line while nothing is recorded.
+  final Widget child;
+
+  /// `null`: nothing is recorded.
+  final AppVoiceStage? stage;
+  final AppVoiceLabels labels;
+
+  /// The button is held.
+  final VoidCallback onStart;
+
+  /// Let go after this time.
+  final ValueChanged<Duration> onRelease;
+
+  /// A short press.
+  final VoidCallback onTap;
+  final VoidCallback onFree;
+  final VoidCallback onCancel;
+  final VoidCallback onStop;
+  final VoidCallback onSend;
+  final VoidCallback onToggle;
+  final ValueChanged<Duration> onSeek;
+
+  final Duration length;
+  final List<double> levels;
+  final bool playing;
+  final Duration position;
+
+  /// Beside the button while nothing is recorded (a video message).
+  final Widget? beside;
+
+  /// In place of the button: there is a text to send.
+  final Widget? instead;
+
+  @override
+  State<AppVoiceRow> createState() => _AppVoiceRowState();
+}
+
+class _AppVoiceRowState extends State<AppVoiceRow> with TickerProviderStateMixin {
+  /// How far the button has been pulled.
+  final _pull = ValueNotifier(Offset.zero);
+
+  /// The basket after a cancelled one.
+  late final _bin = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+
+  void _cancel() {
+    _bin.forward(from: 0);
+    widget.onCancel();
   }
 
-  void _move(Offset from) {
-    if (!_held) return;
-    if (from.dx < _cancelAt || from.dy < _lockAt) HapticFeedback.mediumImpact();
-    if (from.dx < _cancelAt) {
-      _end(widget.onCancel);
-    } else if (from.dy < _lockAt) {
-      _end(widget.onLock);
-    }
+  @override
+  void dispose() {
+    _pull.dispose();
+    _bin.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = context.tokens.colors;
+    final t = context.tokens;
+    final stage = widget.stage;
+    return Stack(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  // The field stays: a phone would close the keyboard without it.
+                  Visibility.maintain(visible: stage == null, child: widget.child),
+                  if (stage != null) _Recording(row: widget, stage: stage, pull: _pull, onDelete: _cancel),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            if (stage == null && widget.instead == null && widget.beside != null) ...[
+              widget.beside!,
+              const SizedBox(width: 4),
+            ],
+            // The held button is the same one all the time: a new one would not
+            // know that it is released.
+            KeyedSubtree(
+              key: const ValueKey('voice'),
+              child: switch (stage) {
+                null when widget.instead != null => widget.instead!,
+                null || AppVoiceStage.held => _HoldButton(
+                  tooltip: widget.labels.record,
+                  held: stage != null,
+                  pull: _pull,
+                  onStart: widget.onStart,
+                  onRelease: widget.onRelease,
+                  onTap: widget.onTap,
+                  onFree: widget.onFree,
+                  onCancel: _cancel,
+                ),
+                _ => _Appear(
+                  child: AppInk(
+                    color: t.colors.accent,
+                    circle: true,
+                    tint: t.colors.onAccent,
+                    tooltip: widget.labels.send,
+                    onTap: widget.onSend,
+                    child: SizedBox.square(
+                      dimension: t.sizes.tool,
+                      child: Icon(AppIcons.up, size: t.sizes.iconM, color: t.colors.onAccent),
+                    ),
+                  ),
+                ),
+              },
+            ),
+          ],
+        ),
+        PositionedDirectional(start: 0, bottom: 0, child: IgnorePointer(child: _Bin(_bin))),
+      ],
+    );
+  }
+}
+
+/// Comes in with a small jump.
+class _Appear extends StatelessWidget {
+  const _Appear({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: _slide,
+    curve: Curves.easeOutBack,
+    builder: (_, v, child) => Opacity(
+      opacity: v.clamp(0, 1),
+      child: Transform.scale(scale: 0.5 + v / 2, child: child),
+    ),
+    child: child,
+  );
+}
+
+/// A place in the line that opens and closes.
+class _Slot extends StatelessWidget {
+  const _Slot({required this.open, required this.child});
+
+  final bool open;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: open ? 1 : 0),
+    duration: _slide,
+    curve: Curves.easeOut,
+    builder: (_, v, child) => v == 0
+        ? const SizedBox.shrink()
+        : IgnorePointer(
+            ignoring: !open,
+            child: Opacity(
+              opacity: v,
+              child: ClipRect(
+                child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: v, child: child),
+              ),
+            ),
+          ),
+    child: child,
+  );
+}
+
+/// In place of the message field: how long the message is, how loud, and what
+/// can be done with it.
+class _Recording extends StatelessWidget {
+  const _Recording({required this.row, required this.stage, required this.pull, required this.onDelete});
+
+  final AppVoiceRow row;
+  final AppVoiceStage stage;
+  final ValueListenable<Offset> pull;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final l = row.labels;
+    final held = stage == AppVoiceStage.held, ready = stage == AppVoiceStage.ready;
+    final shown = ready && (row.playing || row.position > Duration.zero) ? row.position : row.length;
+    return SizedBox(
+      height: t.sizes.tool,
+      child: Row(
+        children: [
+          _Slot(
+            open: !held,
+            child: AppIconButton(
+              icon: AppIcons.delete,
+              size: AppIconSize.tool,
+              danger: true,
+              tooltip: l.delete,
+              onPressed: onDelete,
+            ),
+          ),
+          _Slot(
+            open: !ready,
+            child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: _Lamp()),
+          ),
+          _Slot(
+            open: ready,
+            child: AppIconButton(
+              icon: row.playing ? AppIcons.pause : AppIcons.play,
+              size: AppIconSize.tool,
+              tooltip: row.playing ? l.pause : l.play,
+              onPressed: row.onToggle,
+            ),
+          ),
+          const SizedBox(width: 4),
+          AppLine(clockText(shown), style: t.text.body.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+          const SizedBox(width: 12),
+          Expanded(
+            child: held
+                ? _CancelHint(l.cancelHint, pull: pull)
+                : TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: _slide,
+                    builder: (_, v, child) => Opacity(opacity: v, child: child),
+                    child: ready ? _wave(t) : _bars(t),
+                  ),
+          ),
+          _Slot(
+            open: stage == AppVoiceStage.free,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: AppIconButton(icon: AppIcons.stop, size: AppIconSize.tool, tooltip: l.stop, onPressed: row.onStop),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+
+  Widget _bars(AppTokens t) => CustomPaint(
+    size: const Size(double.infinity, _waveHeight),
+    painter: _WavePainter.live(row.levels, t.colors.accent),
+  );
+
+  Widget _wave(AppTokens t) {
+    final ms = row.length.inMilliseconds;
+    final played = ms == 0 ? 0.0 : row.position.inMilliseconds / ms;
+    return LayoutBuilder(
+      builder: (_, box) {
+        void wind(Offset at) => row.onSeek(row.length * (at.dx / box.maxWidth).clamp(0.0, 1.0));
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => wind(d.localPosition),
+            onHorizontalDragUpdate: (d) => wind(d.localPosition),
+            child: CustomPaint(
+              size: const Size(double.infinity, _waveHeight),
+              painter: _WavePainter(
+                row.levels.isEmpty ? const [0.0] : row.levels,
+                row.playing || row.position > Duration.zero ? played : 1,
+                t.colors.accent,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The red light of a recording.
+class _Lamp extends StatefulWidget {
+  const _Lamp();
+
+  @override
+  State<_Lamp> createState() => _LampState();
+}
+
+class _LampState extends State<_Lamp> with SingleTickerProviderStateMixin {
+  late final _light = AnimationController(vsync: this, duration: const Duration(milliseconds: 600), lowerBound: 0.3)
+    ..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _light.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _light,
+    child: SizedBox.square(
+      dimension: 12,
+      child: DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: context.tokens.colors.danger),
+      ),
+    ),
+  );
+}
+
+/// "Left: cancel": follows the pull and fades.
+class _CancelHint extends StatelessWidget {
+  const _CancelHint(this.text, {required this.pull});
+
+  final String text;
+  final ValueListenable<Offset> pull;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return ValueListenableBuilder(
+      valueListenable: pull,
+      builder: (_, at, child) {
+        final far = max(_HoldButton.left(at), _HoldButton.up(at));
+        return Opacity(
+          opacity: 1 - far * 0.9,
+          child: Transform.translate(offset: Offset(min(0, at.dx) / 2, 0), child: child),
+        );
+      },
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(AppIcons.back, size: t.sizes.iconS, color: t.colors.textMuted),
+          const SizedBox(width: 4),
+          Flexible(
+            child: AppLine(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.text.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A basket that shakes and goes.
+class _Bin extends StatelessWidget {
+  const _Bin(this.run);
+
+  final Animation<double> run;
+
+  static final _seen = TweenSequence([
+    TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 25),
+    TweenSequenceItem(tween: ConstantTween(1.0), weight: 45),
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 30),
+  ]);
+  static final _turned = TweenSequence([
+    TweenSequenceItem(tween: ConstantTween(0.0), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: 0.0, end: -0.24), weight: 15),
+    TweenSequenceItem(tween: Tween(begin: -0.24, end: 0.2), weight: 15),
+    TweenSequenceItem(tween: Tween(begin: 0.2, end: 0.0), weight: 15),
+    TweenSequenceItem(tween: ConstantTween(0.0), weight: 30),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return AnimatedBuilder(
+      animation: run,
+      builder: (_, child) => !run.isAnimating
+          ? const SizedBox.shrink()
+          : Opacity(
+              opacity: _seen.evaluate(run),
+              child: Transform.rotate(angle: _turned.evaluate(run), child: child),
+            ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: t.colors.composer, shape: BoxShape.circle),
+        child: SizedBox.square(
+          dimension: t.sizes.tool,
+          child: Icon(AppIcons.delete, size: t.sizes.iconM, color: t.colors.danger),
+        ),
+      ),
+    );
+  }
+}
+
+/// The microphone that is held: it grows, follows the pull, and the lock above
+/// it waits for it.
+class _HoldButton extends StatefulWidget {
+  const _HoldButton({
+    required this.tooltip,
+    required this.held,
+    required this.pull,
+    required this.onStart,
+    required this.onRelease,
+    required this.onTap,
+    required this.onFree,
+    required this.onCancel,
+  });
+
+  final String tooltip;
+  final bool held;
+  final ValueNotifier<Offset> pull;
+  final VoidCallback onStart;
+  final ValueChanged<Duration> onRelease;
+  final VoidCallback onTap;
+  final VoidCallback onFree;
+  final VoidCallback onCancel;
+
+  /// Held this long, it records.
+  static const _holdAfter = Duration(milliseconds: 180);
+
+  static const _cancelAt = 110.0, _freeAt = 80.0;
+
+  /// How much of the way to cancelling it has been pulled, and to the lock (0…1).
+  static double left(Offset at) => (-at.dx / _cancelAt).clamp(0, 1);
+  static double up(Offset at) => (-at.dy / _freeAt).clamp(0, 1);
+
+  @override
+  State<_HoldButton> createState() => _HoldButtonState();
+}
+
+class _HoldButtonState extends State<_HoldButton> with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  final _lock = OverlayPortalController();
+  final _link = LayerLink();
+
+  /// How long it is held; `null`: it is not.
+  Stopwatch? _holding;
+
+  void _end(void Function(Duration held) act) {
+    final held = _holding;
+    if (held == null) return;
+    _holding = null;
+    widget.pull.value = Offset.zero;
+    _lock.hide();
+    _pulse.reset();
+    act(held.elapsed);
+  }
+
+  void _move(Offset from) {
+    if (_holding == null) return;
+    widget.pull.value = from;
+    final left = _HoldButton.left(from) == 1, up = _HoldButton.up(from) == 1;
+    if (!left && !up) return;
+    HapticFeedback.mediumImpact();
+    _end((_) => left ? widget.onCancel() : widget.onFree());
+  }
+
+  void _start() {
+    _holding = clock.stopwatch()..start();
+    HapticFeedback.mediumImpact();
+    _lock.show();
+    _pulse.repeat();
+    widget.onStart();
+  }
+
+  @override
+  void didUpdateWidget(_HoldButton old) {
+    super.didUpdateWidget(old);
+    // Given up from outside: the microphone did not open.
+    if (old.held && !widget.held && _holding != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _end((_) {}) : null);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = t.colors;
+    final size = t.sizes.tool;
     return Semantics(
       button: true,
       label: widget.tooltip,
-      child: RawGestureDetector(
-        behavior: HitTestBehavior.opaque,
-        gestures: {
-          TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-            TapGestureRecognizer.new,
-            (r) => r.onTap = widget.onTap,
-          ),
-          LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-            () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 180)),
-            (r) => r
-              ..onLongPressStart = (_) {
-                _held = true;
-                HapticFeedback.mediumImpact();
-                widget.onStart();
-              }
-              ..onLongPressMoveUpdate = ((d) => _move(d.localOffsetFromOrigin))
-              ..onLongPressEnd = ((_) => _end(widget.onSend))
-              ..onLongPressCancel = () => _end(widget.onCancel),
-          ),
-        },
-        child: SizedBox.square(
-          dimension: 44,
-          child: AnimatedScale(
-            scale: widget.recording ? 1.5 : 1,
-            duration: const Duration(milliseconds: 120),
-            child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: widget.recording ? c.accent : null),
-              child: Icon(
-                AppIcons.mic,
-                size: centredIcon(context, box: 44, icon: 23),
-                color: widget.recording ? c.onAccent : c.textMuted,
+      child: AppTooltip(
+        message: widget.tooltip,
+        byMouse: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            gestures: {
+              TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                TapGestureRecognizer.new,
+                (r) => r.onTap = widget.onTap,
+              ),
+              LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(duration: _HoldButton._holdAfter),
+                (r) => r
+                  ..onLongPressStart = ((_) => _start())
+                  ..onLongPressMoveUpdate = ((d) => _move(d.offsetFromOrigin))
+                  ..onLongPressEnd = ((_) => _end(widget.onRelease))
+                  ..onLongPressCancel = () => _end((_) => widget.onCancel()),
+              ),
+            },
+            child: CompositedTransformTarget(
+              link: _link,
+              child: OverlayPortal(
+                controller: _lock,
+                overlayChildBuilder: (_) => _LockPill(link: _link, pull: widget.pull),
+                child: SizedBox.square(
+                  dimension: size,
+                  child: ValueListenableBuilder(
+                    valueListenable: widget.pull,
+                    builder: (_, at, child) {
+                      final side = at.dx < at.dy;
+                      final far = max(_HoldButton.left(at), _HoldButton.up(at));
+                      return AnimatedContainer(
+                        duration: Duration(milliseconds: at == Offset.zero ? 280 : 0),
+                        curve: Curves.easeOutBack,
+                        transformAlignment: Alignment.center,
+                        transform:
+                            Matrix4.translationValues(side ? min(0, at.dx) : 0, side ? 0 : min(0, at.dy), 0) *
+                                    Matrix4.diagonal3Values(
+                                      widget.held ? 1.35 - far * 0.15 : 1,
+                                      widget.held ? 1.35 - far * 0.15 : 1,
+                                      1,
+                                    )
+                                as Matrix4,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: c.accent.withValues(alpha: widget.held ? 1 : 0),
+                        ),
+                        child: child,
+                      );
+                    },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      fit: StackFit.expand,
+                      children: [
+                        if (widget.held)
+                          AnimatedBuilder(
+                            animation: _pulse,
+                            builder: (_, _) => Transform.scale(
+                              scale: 1 + _pulse.value * 0.55,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: c.accent.withValues(alpha: 0.45 * (1 - _pulse.value)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Icon(
+                          AppIcons.mic,
+                          size: t.sizes.iconM,
+                          color: widget.held
+                              ? c.onAccent
+                              : t.touch
+                              ? c.textMuted
+                              : c.accentStrong,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -107,95 +628,67 @@ class _AppVoiceButtonState extends State<AppVoiceButton> {
   }
 }
 
-/// In place of the message field while a voice message is recorded: how long it
-/// is and how loud, or what to do.
-class AppVoiceStrip extends StatefulWidget {
-  const AppVoiceStrip({super.key, required this.levels}) : hint = null;
-  const AppVoiceStrip.hint(String this.hint, {super.key}) : levels = null;
+/// The lock above the held button: it comes down to meet the button and takes
+/// the colour of it.
+class _LockPill extends StatelessWidget {
+  const _LockPill({required this.link, required this.pull});
 
-  /// How loud it is now (0…1); `null`: the microphone is still opening.
-  final Stream<double>? levels;
-  final String? hint;
-
-  @override
-  State<AppVoiceStrip> createState() => _AppVoiceStripState();
-}
-
-class _AppVoiceStripState extends State<AppVoiceStrip> {
-  final _since = Stopwatch()..start();
-  Timer? _tick;
-  StreamSubscription<double>? _listening;
-  List<double> _levels = const [];
-
-  /// As many as are seen in the widest field.
-  static const _kept = 400;
-
-  void _listen() {
-    _listening?.cancel();
-    _listening = widget.levels?.listen((v) {
-      final all = [..._levels, v];
-      setState(() => _levels = all.length > _kept ? all.sublist(1) : all);
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _tick = Timer.periodic(const Duration(milliseconds: 250), (_) => setState(() {}));
-    _listen();
-  }
-
-  @override
-  void didUpdateWidget(AppVoiceStrip old) {
-    super.didUpdateWidget(old);
-    if (old.levels != widget.levels) _listen();
-  }
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    _listening?.cancel();
-    super.dispose();
-  }
+  final LayerLink link;
+  final ValueListenable<Offset> pull;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final on = _since.elapsedMilliseconds ~/ 500 % 2 == 0;
-    return SizedBox(
-      height: t.sizes.tool,
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          SizedBox.square(
-            dimension: 12,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: t.colors.danger.withValues(alpha: on ? 1 : 0.3),
-              ),
+    final c = t.colors;
+    final wide = t.sizes.tool;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: CompositedTransformFollower(
+        link: link,
+        targetAnchor: Alignment.topCenter,
+        followerAnchor: Alignment.bottomCenter,
+        offset: const Offset(0, -24),
+        child: IgnorePointer(
+          child: _Appear(
+            child: ValueListenableBuilder(
+              valueListenable: pull,
+              builder: (_, at, _) {
+                final up = _HoldButton.up(at);
+                final color = Color.lerp(c.text, c.onAccent, up);
+                return Transform.translate(
+                  offset: Offset(0, -48 * up),
+                  child: Material(
+                    color: Color.lerp(c.surfaceRaised, c.accent, up),
+                    elevation: t.lift,
+                    shape: const StadiumBorder(),
+                    child: SizedBox(
+                      width: wide,
+                      height: wide + 32 * (1 - up),
+                      child: ClipRect(
+                        child: Column(
+                          children: [
+                            SizedBox(height: (wide - t.sizes.iconM) / 2),
+                            Icon(AppIcons.lock, size: t.sizes.iconM, color: color),
+                            if (up < 1)
+                              Expanded(
+                                child: Opacity(
+                                  opacity: 1 - up,
+                                  child: FittedBox(
+                                    fit: BoxFit.none,
+                                    child: Icon(AppIcons.collapse, size: t.sizes.iconS, color: color),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(width: 8),
-          AppLine(clockText(_since.elapsed), style: t.text.body),
-          const SizedBox(width: 12),
-          Expanded(
-            child: switch (widget.hint) {
-              final hint? => AppLine(
-                hint,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.text.muted,
-              ),
-              null => CustomPaint(
-                size: const Size(double.infinity, _waveHeight),
-                painter: _WavePainter.live(_levels, t.colors.accent),
-              ),
-            },
-          ),
-          const SizedBox(width: 12),
-        ],
+        ),
       ),
     );
   }

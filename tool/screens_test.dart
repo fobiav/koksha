@@ -52,6 +52,7 @@ import '../test/support/fake_engine.dart';
 import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
 import '../test/support/fake_sound.dart';
+import '../test/support/fake_video.dart';
 import '../test/support/fake_voice.dart';
 import '../test/support/fake_windows.dart';
 import '../test/support/icon_audit.dart';
@@ -461,6 +462,58 @@ void main() {
   }
 
   tearDownAll(() => debugPrint('Icons:\n${_uneven.join('\n')}'));
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'a voice message on a phone' : 'a voice message on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        _client(),
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+        videoRecorder: FakeVideoRecorder(),
+        overrides: [
+          voiceRecorderProvider.overrideWithValue(
+            FakeVoiceRecorder()
+              ..file = '/nowhere/voice.m4a'
+              ..loud = [for (var i = 0; i < 60; i++) (sin(i / 2) * sin(i / 9)).abs()],
+          ),
+          attachmentFileProvider.overrideWithValue((a) async => File(a.name)),
+        ],
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(800, 560);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kate'));
+      await tester.pumpAndSettle();
+      Future<void> wait() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+      }
+
+      final name = phone ? 'phonevoice' : 'voice';
+      final finger = await tester.startGesture(tester.getCenter(find.byIcon(AppIcons.mic)));
+      await wait();
+      await shoot(tester, '${name}1');
+      await finger.moveBy(const Offset(0, -45));
+      await wait();
+      await shoot(tester, '${name}2');
+      await finger.moveBy(const Offset(0, -45));
+      await wait();
+      await finger.up();
+      await shoot(tester, '${name}3');
+      await tester.tap(find.byIcon(AppIcons.stop));
+      await wait();
+      await shoot(tester, '${name}4');
+      await tester.tap(find.byTooltip(_t('Delete the recording')));
+      await tester.pumpAndSettle();
+    });
+  }
 
   for (final phone in [false, true]) {
     testWidgets(phone ? 'what plays on a phone' : 'what plays in the title bar', (tester) async {

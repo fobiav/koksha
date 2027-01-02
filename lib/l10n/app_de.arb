@@ -1657,8 +1657,8 @@
   "videoNoteFailed": "Das Video konnte nicht aufgenommen werden. Prüfe Kamera und Mikrofon.",
   "sharedVoice": "Sprache",
   "voiceMessage": "Sprachnachricht",
-  "voiceHold": "Zum Aufnehmen halten, zum Senden loslassen",
-  "voiceSlide": "‹ Abbrechen    Hoch: fixieren",
+  "voiceHold": "Zum Aufnehmen gedrückt halten, danach anhören und senden",
+  "voiceSlide": "Nach links: abbrechen",
   "voiceDenied": "Erlaube das Mikrofon in den Telefoneinstellungen",
   "attachCamera": "Kamera",
   "settingStayConnected": "Auch geschlossen verbunden bleiben",
@@ -2011,5 +2011,7 @@
   "callOpen": "Anruf öffnen",
   "clipToCorner": "In die Ecke",
   "clipBack": "Zurück in den Chat",
-  "clipInCorner": "Läuft in der Ecke"
+  "clipInCorner": "Läuft in der Ecke",
+  "voiceStop": "Stoppen und anhören",
+  "voiceDelete": "Aufnahme löschen"
 }

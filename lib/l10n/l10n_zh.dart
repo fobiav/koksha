@@ -5442,10 +5442,10 @@ class L10nZh extends L10n {
   String get voiceMessage => '语音消息';
 
   @override
-  String get voiceHold => '按住录音，松开发送';
+  String get voiceHold => '按住录音，松开后可试听并发送';
 
   @override
-  String get voiceSlide => '‹ 取消　　上滑锁定';
+  String get voiceSlide => '左滑：取消';
 
   @override
   String get voiceDenied => '请在手机设置中允许使用麦克风';
@@ -6593,4 +6593,10 @@ class L10nZh extends L10n {
 
   @override
   String get clipInCorner => '正在角落播放';
+
+  @override
+  String get voiceStop => '停止并试听';
+
+  @override
+  String get voiceDelete => '删除录音';
 }

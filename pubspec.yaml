@@ -40,6 +40,7 @@ dependencies:
   nativeapi_flutter: ^0.6.3
   record: ^7.2.0
   image_picker: ^1.2.4
+  clock: ^1.1.2
 
 dev_dependencies:
   flutter_test:

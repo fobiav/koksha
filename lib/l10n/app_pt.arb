@@ -1657,8 +1657,8 @@
   "videoNoteFailed": "Não foi possível gravar o vídeo. Verifique a câmera e o microfone.",
   "sharedVoice": "Voz",
   "voiceMessage": "Mensagem de voz",
-  "voiceHold": "Segure para gravar e solte para enviar",
-  "voiceSlide": "‹ Cancelar    Para cima: fixar",
+  "voiceHold": "Segure para gravar, depois ouça e envie",
+  "voiceSlide": "Esquerda: cancelar",
   "voiceDenied": "Permita o microfone nas configurações do telefone",
   "attachCamera": "Câmera",
   "settingStayConnected": "Continuar conectado ao fechar",
@@ -2011,5 +2011,7 @@
   "callOpen": "Abrir a chamada",
   "clipToCorner": "Para o canto",
   "clipBack": "Voltar ao chat",
-  "clipInCorner": "Reproduzindo no canto"
+  "clipInCorner": "Reproduzindo no canto",
+  "voiceStop": "Parar e ouvir",
+  "voiceDelete": "Apagar a gravação"
 }

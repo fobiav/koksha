@@ -3184,16 +3184,37 @@
   "voiceTextReading": "Listening to the message…",
   "voiceTextNone": "(No speech was heard)",
   "speechDownloading": "Downloading speech recognition, {done} of {size}",
-  "@speechDownloading": {"placeholders": {"done": {"type": "String"}, "size": {"type": "String"}}},
+  "@speechDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "speechDownloadFailed": "Speech recognition was not downloaded. Check the internet and try again.",
   "settingsSectionVoiceMessages": "Voice messages",
   "settingShowVoiceText": "Show the text at once",
   "settingShowVoiceTextDescription": "Voice messages become text when you open a chat.",
   "speechTitle": "Speech recognition",
   "speechHere": "Downloaded, {size}.",
-  "@speechHere": {"placeholders": {"size": {"type": "String"}}},
+  "@speechHere": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "speechLater": "Not downloaded. It comes by itself with the first text, {size}.",
-  "@speechLater": {"placeholders": {"size": {"type": "String"}}},
+  "@speechLater": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "speechNote": "The text is made on your device: the recording is not sent anywhere, and the other person does not see it. Languages: Russian, Ukrainian and English.",
   "videoNote": "Video message",
   "videoNoteRecord": "Record a video message",
@@ -3214,8 +3235,8 @@
   "videoNoteFailed": "Could not record the video. Check the camera and the microphone.",
   "sharedVoice": "Voice",
   "voiceMessage": "Voice message",
-  "voiceHold": "Hold to record, release to send",
-  "voiceSlide": "‹ Cancel    Up to lock",
+  "voiceHold": "Hold to record, then listen and send",
+  "voiceSlide": "Left: cancel",
   "voiceDenied": "Allow the microphone in the settings of the phone",
   "attachCamera": "Camera",
   "settingStayConnected": "Stay connected when closed",
@@ -3861,5 +3882,7 @@
   "callOpen": "Open the call",
   "clipToCorner": "To the corner",
   "clipBack": "Back to the chat",
-  "clipInCorner": "Plays in the corner"
+  "clipInCorner": "Plays in the corner",
+  "voiceStop": "Stop and listen",
+  "voiceDelete": "Delete the recording"
 }

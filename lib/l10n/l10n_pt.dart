@@ -5631,10 +5631,10 @@ class L10nPt extends L10n {
   String get voiceMessage => 'Mensagem de voz';
 
   @override
-  String get voiceHold => 'Segure para gravar e solte para enviar';
+  String get voiceHold => 'Segure para gravar, depois ouça e envie';
 
   @override
-  String get voiceSlide => '‹ Cancelar    Para cima: fixar';
+  String get voiceSlide => 'Esquerda: cancelar';
 
   @override
   String get voiceDenied => 'Permita o microfone nas configurações do telefone';
@@ -6846,4 +6846,10 @@ class L10nPt extends L10n {
 
   @override
   String get clipInCorner => 'Reproduzindo no canto';
+
+  @override
+  String get voiceStop => 'Parar e ouvir';
+
+  @override
+  String get voiceDelete => 'Apagar a gravação';
 }

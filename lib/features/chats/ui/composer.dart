@@ -14,21 +14,19 @@ import '../../../core/clipboard.dart';
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
-import '../../../core/log.dart';
-import '../../../core/media/sound_focus.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/p2p.dart';
 import '../../../core/messaging/prefs.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../core/video_recorder.dart';
-import '../../../core/voice_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
 import '../../extensions/ui/chat_parts.dart';
 import '../state/chats_state.dart';
 import '../state/video_notes.dart';
+import '../state/voice_draft.dart';
 import 'attach_dialog.dart';
 import 'formatting.dart';
 import 'send_options.dart';
@@ -38,10 +36,6 @@ import 'texts.dart';
 enum _Panel { emoji, stickers }
 
 enum _From { camera, media, file }
-
-/// A voice message is being recorded: while the button is held or by itself (on
-/// a computer always so).
-enum _Voice { held, locked }
 
 /// Message field: text, files, reply and edit. Floats above the chat
 /// background.
@@ -101,9 +95,9 @@ class _ComposerState extends ConsumerState<Composer> {
   void dispose() {
     if (_typing) _client?.sendTyping(roomId: _roomId, active: false);
     _typingOff?.cancel();
-    if (_voice != null) _recorder?.cancel().ignore();
     _text.dispose();
     _focus.dispose();
+    _voiceKeys.dispose();
     super.dispose();
   }
 
@@ -307,32 +301,33 @@ class _ComposerState extends ConsumerState<Composer> {
     }
   }
 
-  _Voice? _voice;
-  VoiceRecorder? _recorder;
-  Stream<double>? _voiceLevels;
+  VoiceDrafts get _voice => ref.read(voiceDraftProvider(_roomId).notifier);
 
-  Future<void> _startVoice(_Voice how) async {
-    final recorder = ref.read(voiceRecorderProvider);
-    _recorder = recorder;
-    // It would be heard in the recording.
-    ref.read(soundFocusProvider).hush();
-    setState(() {
-      _voice = how;
-      _voiceLevels = null;
-    });
-    try {
-      final allowed = await recorder.start(microphone: await _microphoneName());
-      if (allowed && mounted) setState(() => _voiceLevels = recorder.levels());
-      // Released while the system was asking for the microphone.
-      if (allowed && _voice == null) return await recorder.cancel();
-      if (allowed || !mounted) return;
-      final l = L10n.of(context);
-      showAppToast(context, _phone ? l.voiceDenied : l.voiceNoMicrophone);
-    } catch (e) {
-      appLog.add('Voice message', '$e');
-      if (mounted) showAppToast(context, L10n.of(context).voiceNoMicrophone, tone: AppStatusTone.danger);
-    }
-    if (mounted) setState(() => _voice = null);
+  /// On a computer the keys belong to the recording while there is one.
+  final _voiceKeys = FocusNode();
+
+  /// Released sooner than this, the button was only pressed.
+  static const _tooShort = Duration(milliseconds: 300);
+
+  Future<void> _startVoice(AppVoiceStage how) async {
+    if (!_phone) _voiceKeys.requestFocus();
+    final refusal = await _voice.start(how, microphone: _microphoneName);
+    if (refusal == null || !mounted) return;
+    final l = L10n.of(context);
+    refusal == VoiceRefusal.denied && _phone
+        ? showAppToast(context, l.voiceDenied)
+        : showAppToast(context, l.voiceNoMicrophone, tone: AppStatusTone.danger);
+  }
+
+  /// A press without holding: a computer records until it is pressed again, a phone tells how.
+  void _pressVoice() =>
+      _phone ? showAppToast(context, L10n.of(context).voiceHold) : unawaited(_startVoice(AppVoiceStage.free));
+
+  void _releaseVoice(Duration held) {
+    if (held >= _tooShort) return unawaited(_voice.stop());
+    if (!_phone) return _voice.free();
+    _voice.cancel();
+    _pressVoice();
   }
 
   /// The microphone chosen for calls.
@@ -344,7 +339,7 @@ class _ComposerState extends ConsumerState<Composer> {
   }
 
   /// A recording on a computer: the keys work as with a text.
-  KeyEventResult _onVoiceKey(FocusNode _, KeyEvent e) {
+  KeyEventResult _onVoiceKey(KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     switch (e.logicalKey) {
       case LogicalKeyboardKey.escape:
@@ -357,22 +352,18 @@ class _ComposerState extends ConsumerState<Composer> {
     return KeyEventResult.handled;
   }
 
-  Future<void> _cancelVoice() async {
-    _endVoice();
-    await _recorder?.cancel();
-  }
-
-  void _endVoice() {
-    setState(() => _voice = null);
+  void _cancelVoice() {
+    _voice.cancel();
     if (!_phone) _takeFocus();
   }
 
   Future<void> _sendVoice() async {
-    _endVoice();
-    await _sendRecorded(() async => _recorder?.stop());
+    final file = _voice.take();
+    if (!_phone) _takeFocus();
+    await _sendRecorded(() => file);
   }
 
-  /// A voice or a video message goes at once, without a window.
+  /// A voice or a video message goes without a window.
   Future<void> _sendRecorded(Future<String?> Function() file) async {
     final c = ref.read(clientProvider);
     try {
@@ -389,16 +380,6 @@ class _ComposerState extends ConsumerState<Composer> {
     }
   }
 
-  Widget _phoneVoice(L10n l) => AppVoiceButton(
-    tooltip: l.voiceMessage,
-    recording: _voice != null,
-    onTap: () => showAppToast(context, l.voiceHold),
-    onStart: () => _startVoice(_Voice.held),
-    onSend: _sendVoice,
-    onCancel: _cancelVoice,
-    onLock: () => setState(() => _voice = _Voice.locked),
-  );
-
   /// Uploads files to the server and sends them as one message.
   Future<void> _upload(KokshaClient c, List<String> paths, String caption, SendOptions options) async {
     final attachments = [for (final p in paths) await c.uploadFile(path: p)];
@@ -410,6 +391,68 @@ class _ComposerState extends ConsumerState<Composer> {
       quote: mode.quote,
       attachments: attachments,
       options: options,
+    );
+  }
+
+  /// The line with the field: its button sends the text, and without a text it records a voice
+  /// message, which is then in place of the field.
+  Widget _voiceRow(BuildContext context, WidgetRef ref, L10n l, {required bool editing, required Widget field}) {
+    final draft = ref.watch(voiceDraftProvider(_roomId));
+    final row = AppVoiceRow(
+      stage: draft?.stage,
+      length: draft?.length ?? Duration.zero,
+      levels: draft?.levels ?? const [],
+      playing: draft?.playing ?? false,
+      position: draft?.position ?? Duration.zero,
+      labels: AppVoiceLabels(
+        record: l.voiceRecord,
+        cancelHint: l.voiceSlide,
+        delete: l.voiceDelete,
+        stop: l.voiceStop,
+        play: l.audioPlay,
+        pause: l.audioPause,
+        send: l.composerSend,
+      ),
+      onStart: () => _startVoice(AppVoiceStage.held),
+      onRelease: _releaseVoice,
+      onTap: _pressVoice,
+      onFree: _voice.free,
+      onCancel: _cancelVoice,
+      onStop: _voice.stop,
+      onSend: _sendVoice,
+      onToggle: () => _voice.toggle().catchError((Object e) => mounted ? showError(this.context, e) : null),
+      onSeek: _voice.seek,
+      beside: !ref.read(videoRecorderProvider).supported
+          ? null
+          : AppIconButton(
+              size: AppIconSize.tool,
+              accent: true,
+              icon: AppIcons.videoNote,
+              tooltip: l.videoNoteRecord,
+              onPressed: ref.read(videoNoteDraftProvider(_roomId).notifier).open,
+            ),
+      instead: _text.text.trim().isEmpty && !editing
+          ? null
+          : Builder(
+              builder: (context) => AppIconButton(
+                size: AppIconSize.tool,
+                accent: true,
+                icon: AppIcons.send,
+                tooltip: l.composerSend,
+                onPressed: _send,
+                onMenu: (_) {
+                  final box = context.findRenderObject()! as RenderBox;
+                  _sendMenu(box.localToGlobal(Offset.zero) & box.size);
+                },
+              ),
+            ),
+      child: field,
+    );
+    return Focus(
+      focusNode: _voiceKeys,
+      skipTraversal: true,
+      onKeyEvent: (_, event) => _phone || draft == null ? KeyEventResult.ignored : _onVoiceKey(event),
+      child: row,
     );
   }
 
@@ -520,117 +563,56 @@ class _ComposerState extends ConsumerState<Composer> {
           ),
         Padding(
           padding: EdgeInsets.all(t.space.xs),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: 4,
-            children: [
-              if (_voice == null)
-                phone ? emoji : attach
-              else if (_voice == _Voice.locked)
-                AppIconButton(
-                  icon: AppIcons.delete,
-                  size: AppIconSize.tool,
-                  tooltip: l.commonCancel,
-                  onPressed: _cancelVoice,
-                ),
-              if (_voice case final voice?)
-                Expanded(
-                  child: Focus(
-                    autofocus: !phone,
-                    onKeyEvent: phone ? null : _onVoiceKey,
-                    child: voice == _Voice.held
-                        ? AppVoiceStrip.hint(l.voiceSlide)
-                        : AppVoiceStrip(levels: _voiceLevels),
-                  ),
-                )
-              else
-                Expanded(
-                  child: CallbackShortcuts(
-                    bindings: formatShortcuts(_text),
-                    child: AppFeelField(
-                      controller: _text,
-                      focusNode: _focus,
-                      child: AppTextField(
-                        bare: true,
+          child: ListenableBuilder(
+            listenable: _text,
+            builder: (context, _) => Consumer(
+              builder: (context, ref, field) =>
+                  _voiceRow(context, ref, l, editing: mode.editing != null, field: field!),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 4,
+                children: [
+                  phone ? emoji : attach,
+                  Expanded(
+                    child: CallbackShortcuts(
+                      bindings: formatShortcuts(_text),
+                      child: AppFeelField(
                         controller: _text,
                         focusNode: _focus,
-                        hint: hint,
-                        maxLines: 10,
-                        minLines: 1,
-                        // On a phone Enter starts a new line, there is a button to send.
-                        submitOnEnter: !phone,
-                        onKey: _onKey,
-                        onPaste: _paste,
-                        selectionBar: FormatBar(_text),
-                        autofocus: !phone,
-                        onChanged: _onChanged,
-                        onSubmitted: (_) => _send(),
+                        child: AppTextField(
+                          bare: true,
+                          controller: _text,
+                          focusNode: _focus,
+                          hint: hint,
+                          maxLines: 10,
+                          minLines: 1,
+                          // On a phone Enter starts a new line, there is a button to send.
+                          submitOnEnter: !phone,
+                          onKey: _onKey,
+                          onPaste: _paste,
+                          selectionBar: FormatBar(_text),
+                          autofocus: !phone,
+                          onChanged: _onChanged,
+                          onSubmitted: (_) => _send(),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              if (_voice != null)
-                const SizedBox.shrink()
-              else if (phone)
-                attach
-              else ...[
-                AppIconButton(
-                  size: AppIconSize.tool,
-                  icon: AppIcons.sticker,
-                  tooltip: l.composerStickers,
-                  active: _panel == _Panel.stickers,
-                  onPressed: () => _toggle(_Panel.stickers),
-                ),
-                emoji,
-              ],
-              ListenableBuilder(
-                key: const ValueKey('send'),
-                listenable: _text,
-                // The button comes with the text, without it voice messages are
-                // recorded.
-                builder: (context, _) {
-                  if (_text.text.trim().isNotEmpty || mode.editing != null || _voice == _Voice.locked) {
-                    return AppIconButton(
+                  if (phone)
+                    attach
+                  else ...[
+                    AppIconButton(
                       size: AppIconSize.tool,
-                      accent: true,
-                      icon: AppIcons.send,
-                      tooltip: l.composerSend,
-                      onPressed: _voice == null ? _send : _sendVoice,
-                      onMenu: _voice != null
-                          ? null
-                          : (_) {
-                              final box = context.findRenderObject()! as RenderBox;
-                              _sendMenu(box.localToGlobal(Offset.zero) & box.size);
-                            },
-                    );
-                  }
-                  final voice = phone
-                      ? _phoneVoice(l)
-                      : AppIconButton(
-                          size: AppIconSize.tool,
-                          accent: true,
-                          icon: AppIcons.mic,
-                          tooltip: l.voiceRecord,
-                          onPressed: () => _startVoice(_Voice.locked),
-                        );
-                  if (_voice != null || !ref.read(videoRecorderProvider).supported) return voice;
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
-                    children: [
-                      AppIconButton(
-                        size: AppIconSize.tool,
-                        accent: true,
-                        icon: AppIcons.videoNote,
-                        tooltip: l.videoNoteRecord,
-                        onPressed: ref.read(videoNoteDraftProvider(_roomId).notifier).open,
-                      ),
-                      voice,
-                    ],
-                  );
-                },
+                      icon: AppIcons.sticker,
+                      tooltip: l.composerStickers,
+                      active: _panel == _Panel.stickers,
+                      onPressed: () => _toggle(_Panel.stickers),
+                    ),
+                    emoji,
+                  ],
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ],

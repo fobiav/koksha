@@ -5484,10 +5484,10 @@ class L10nJa extends L10n {
   String get voiceMessage => '音声メッセージ';
 
   @override
-  String get voiceHold => '長押しで録音、離すと送信';
+  String get voiceHold => '長押しで録音、離すと再生して送信できます';
 
   @override
-  String get voiceSlide => '‹ 取消　　上へ：固定';
+  String get voiceSlide => '左へ: キャンセル';
 
   @override
   String get voiceDenied => '端末の設定でマイクを許可してください';
@@ -6647,4 +6647,10 @@ class L10nJa extends L10n {
 
   @override
   String get clipInCorner => '隅で再生中';
+
+  @override
+  String get voiceStop => '停止して聞く';
+
+  @override
+  String get voiceDelete => '録音を削除';
 }

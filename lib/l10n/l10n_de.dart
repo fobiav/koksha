@@ -5650,10 +5650,11 @@ class L10nDe extends L10n {
   String get voiceMessage => 'Sprachnachricht';
 
   @override
-  String get voiceHold => 'Zum Aufnehmen halten, zum Senden loslassen';
+  String get voiceHold =>
+      'Zum Aufnehmen gedrückt halten, danach anhören und senden';
 
   @override
-  String get voiceSlide => '‹ Abbrechen    Hoch: fixieren';
+  String get voiceSlide => 'Nach links: abbrechen';
 
   @override
   String get voiceDenied => 'Erlaube das Mikrofon in den Telefoneinstellungen';
@@ -6869,4 +6870,10 @@ class L10nDe extends L10n {
 
   @override
   String get clipInCorner => 'Läuft in der Ecke';
+
+  @override
+  String get voiceStop => 'Stoppen und anhören';
+
+  @override
+  String get voiceDelete => 'Aufnahme löschen';
 }

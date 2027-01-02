@@ -5610,10 +5610,10 @@ class L10nTr extends L10n {
   String get voiceMessage => 'Sesli mesaj';
 
   @override
-  String get voiceHold => 'Kaydetmek için basılı tut, göndermek için bırak';
+  String get voiceHold => 'Kaydetmek için basılı tut, sonra dinle ve gönder';
 
   @override
-  String get voiceSlide => '‹ İptal    Yukarı: kilitle';
+  String get voiceSlide => 'Sola: iptal';
 
   @override
   String get voiceDenied => 'Telefon ayarlarından mikrofona izin ver';
@@ -6816,4 +6816,10 @@ class L10nTr extends L10n {
 
   @override
   String get clipInCorner => 'Köşede oynuyor';
+
+  @override
+  String get voiceStop => 'Durdur ve dinle';
+
+  @override
+  String get voiceDelete => 'Kaydı sil';
 }

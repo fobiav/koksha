@@ -1657,8 +1657,8 @@
   "videoNoteFailed": "Impossible d’enregistrer la vidéo. Vérifiez la caméra et le micro.",
   "sharedVoice": "Vocaux",
   "voiceMessage": "Message vocal",
-  "voiceHold": "Maintenez pour enregistrer, relâchez pour envoyer",
-  "voiceSlide": "‹ Annuler    Haut : verrouiller",
+  "voiceHold": "Maintenez pour enregistrer, puis écoutez et envoyez",
+  "voiceSlide": "À gauche : annuler",
   "voiceDenied": "Autorisez le micro dans les réglages du téléphone",
   "attachCamera": "Appareil photo",
   "settingStayConnected": "Rester connecté une fois fermé",
@@ -2011,5 +2011,7 @@
   "callOpen": "Ouvrir l’appel",
   "clipToCorner": "Dans le coin",
   "clipBack": "Revenir à la discussion",
-  "clipInCorner": "Lecture dans le coin"
+  "clipInCorner": "Lecture dans le coin",
+  "voiceStop": "Arrêter et écouter",
+  "voiceDelete": "Supprimer l’enregistrement"
 }

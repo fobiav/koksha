@@ -1657,8 +1657,8 @@
   "videoNoteFailed": "Video kaydedilemedi. Kamerayı ve mikrofonu kontrol edin.",
   "sharedVoice": "Sesli",
   "voiceMessage": "Sesli mesaj",
-  "voiceHold": "Kaydetmek için basılı tut, göndermek için bırak",
-  "voiceSlide": "‹ İptal    Yukarı: kilitle",
+  "voiceHold": "Kaydetmek için basılı tut, sonra dinle ve gönder",
+  "voiceSlide": "Sola: iptal",
   "voiceDenied": "Telefon ayarlarından mikrofona izin ver",
   "attachCamera": "Kamera",
   "settingStayConnected": "Kapalıyken bağlı kal",
@@ -2011,5 +2011,7 @@
   "callOpen": "Aramayı aç",
   "clipToCorner": "Köşeye al",
   "clipBack": "Sohbete geri dön",
-  "clipInCorner": "Köşede oynuyor"
+  "clipInCorner": "Köşede oynuyor",
+  "voiceStop": "Durdur ve dinle",
+  "voiceDelete": "Kaydı sil"
 }

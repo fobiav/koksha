@@ -5658,10 +5658,10 @@ class L10nFr extends L10n {
   String get voiceMessage => 'Message vocal';
 
   @override
-  String get voiceHold => 'Maintenez pour enregistrer, relâchez pour envoyer';
+  String get voiceHold => 'Maintenez pour enregistrer, puis écoutez et envoyez';
 
   @override
-  String get voiceSlide => '‹ Annuler    Haut : verrouiller';
+  String get voiceSlide => 'À gauche : annuler';
 
   @override
   String get voiceDenied => 'Autorisez le micro dans les réglages du téléphone';
@@ -6879,4 +6879,10 @@ class L10nFr extends L10n {
 
   @override
   String get clipInCorner => 'Lecture dans le coin';
+
+  @override
+  String get voiceStop => 'Arrêter et écouter';
+
+  @override
+  String get voiceDelete => 'Supprimer l’enregistrement';
 }

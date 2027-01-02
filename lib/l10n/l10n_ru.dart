@@ -5614,10 +5614,10 @@ class L10nRu extends L10n {
 
   @override
   String get voiceHold =>
-      'Удерживайте, чтобы записать, отпустите, чтобы отправить';
+      'Удерживайте, чтобы записать, потом прослушайте и отправьте';
 
   @override
-  String get voiceSlide => '‹ Отмена    Вверх: не держать';
+  String get voiceSlide => 'Влево: отмена';
 
   @override
   String get voiceDenied => 'Разрешите микрофон в настройках телефона';
@@ -6824,4 +6824,10 @@ class L10nRu extends L10n {
 
   @override
   String get clipInCorner => 'Играет в углу';
+
+  @override
+  String get voiceStop => 'Остановить и прослушать';
+
+  @override
+  String get voiceDelete => 'Удалить запись';
 }

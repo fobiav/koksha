@@ -5612,10 +5612,10 @@ class L10nEn extends L10n {
   String get voiceMessage => 'Voice message';
 
   @override
-  String get voiceHold => 'Hold to record, release to send';
+  String get voiceHold => 'Hold to record, then listen and send';
 
   @override
-  String get voiceSlide => '‹ Cancel    Up to lock';
+  String get voiceSlide => 'Left: cancel';
 
   @override
   String get voiceDenied => 'Allow the microphone in the settings of the phone';
@@ -6825,4 +6825,10 @@ class L10nEn extends L10n {
 
   @override
   String get clipInCorner => 'Plays in the corner';
+
+  @override
+  String get voiceStop => 'Stop and listen';
+
+  @override
+  String get voiceDelete => 'Delete the recording';
 }

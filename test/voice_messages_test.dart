@@ -5,17 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/core/errors.dart';
+import 'package:koksha/core/media/sound_track.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/speech.dart';
 import 'package:koksha/core/storage/file_cache.dart';
 import 'package:koksha/core/voice_recorder.dart';
+import 'package:koksha/features/chats/state/voice_draft.dart';
 import 'package:koksha/features/settings/ui/voice_messages_panel.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
+import 'support/fake_sound.dart';
 import 'support/fake_voice.dart';
 
 const _room = RoomItem(
@@ -44,6 +47,7 @@ Future<ProviderContainer> _chat(
   WidgetTester tester, {
   VoiceRecorder? recorder,
   FakeSpeech? speech,
+  FakeTracks? tracks,
   List<String> voices = const [],
   bool atOnce = false,
 }) async {
@@ -58,6 +62,7 @@ Future<ProviderContainer> _chat(
     session: fakeSession,
     speech: speech,
     overrides: [
+      if (tracks != null) soundTrackProvider.overrideWithValue(tracks.open),
       if (recorder != null) voiceRecorderProvider.overrideWithValue(recorder),
       dataDirProvider.overrideWith((_) async => '/nowhere'),
       attachmentFileProvider.overrideWithValue((a) async => File(a.name)),
@@ -77,23 +82,57 @@ void main() {
   final record = find.byTooltip('Record a voice message');
 
   testWidgets('on a computer a press records, the keys send and cancel', (tester) async {
-    final recorder = FakeVoiceRecorder();
-    await _chat(tester, recorder: recorder);
+    final recorder = FakeVoiceRecorder()..file = '/nowhere/voice.m4a';
+    final c = await _chat(tester, recorder: recorder);
 
     Future<void> press(LogicalKeyboardKey key) async {
       recorder.log.clear();
       await tester.tap(record);
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(AppVoiceStrip), findsOneWidget);
+      expect(c.read(voiceDraftProvider('!a'))?.stage, AppVoiceStage.free);
       await tester.sendKeyEvent(key);
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(AppVoiceStrip), findsNothing);
+      expect(c.read(voiceDraftProvider('!a')), isNull);
+      await tester.pump(const Duration(milliseconds: 800));
     }
 
     await press(LogicalKeyboardKey.escape);
     expect(recorder.log, ['start', 'cancel']);
     await press(LogicalKeyboardKey.enter);
     expect(recorder.log, ['start', 'stop']);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a recorded message is listened to, wound and sent', (tester) async {
+    final recorder = FakeVoiceRecorder()..file = '/nowhere/voice.m4a';
+    final tracks = FakeTracks();
+    final c = await _chat(tester, recorder: recorder, tracks: tracks);
+    VoiceDraft draft() => c.read(voiceDraftProvider('!a'))!;
+    await tester.tap(record);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip('Stop and listen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(draft().playing, isTrue);
+    expect(tracks.now.log, ['play']);
+    tracks.now.heard(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text('0:02'), findsOneWidget);
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pump();
+    expect(draft().playing, isFalse);
+    await tester.tap(find.byTooltip('Play'));
+    await tester.pump();
+    tracks.now.end();
+    await tester.pump();
+    expect((draft().playing, draft().position), (false, Duration.zero));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(c.read(voiceDraftProvider('!a')), isNull);
+    expect(tracks.now.log.last, 'close');
     await tester.pumpAndSettle();
   });
 
@@ -111,7 +150,7 @@ void main() {
     await tester.tap(record);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
-    expect(find.byType(AppVoiceStrip), findsNothing);
+    expect(record, findsOneWidget);
     expect(find.textContaining('The microphone does not work'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();

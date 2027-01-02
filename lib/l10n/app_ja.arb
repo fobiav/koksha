@@ -1657,8 +1657,8 @@
   "videoNoteFailed": "録画できませんでした。カメラとマイクを確認してください。",
   "sharedVoice": "ボイス",
   "voiceMessage": "音声メッセージ",
-  "voiceHold": "長押しで録音、離すと送信",
-  "voiceSlide": "‹ 取消　　上へ：固定",
+  "voiceHold": "長押しで録音、離すと再生して送信できます",
+  "voiceSlide": "左へ: キャンセル",
   "voiceDenied": "端末の設定でマイクを許可してください",
   "attachCamera": "カメラ",
   "settingStayConnected": "閉じていても接続を保つ",
@@ -2011,5 +2011,7 @@
   "callOpen": "通話を開く",
   "clipToCorner": "隅に表示",
   "clipBack": "チャットに戻す",
-  "clipInCorner": "隅で再生中"
+  "clipInCorner": "隅で再生中",
+  "voiceStop": "停止して聞く",
+  "voiceDelete": "録音を削除"
 }

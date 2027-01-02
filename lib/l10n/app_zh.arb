@@ -1657,8 +1657,8 @@
   "videoNoteFailed": "无法录制视频。请检查摄像头和麦克风。",
   "sharedVoice": "语音",
   "voiceMessage": "语音消息",
-  "voiceHold": "按住录音，松开发送",
-  "voiceSlide": "‹ 取消　　上滑锁定",
+  "voiceHold": "按住录音，松开后可试听并发送",
+  "voiceSlide": "左滑：取消",
   "voiceDenied": "请在手机设置中允许使用麦克风",
   "attachCamera": "相机",
   "settingStayConnected": "关闭后保持连接",
@@ -2011,5 +2011,7 @@
   "callOpen": "打开通话",
   "clipToCorner": "移到角落",
   "clipBack": "返回聊天",
-  "clipInCorner": "正在角落播放"
+  "clipInCorner": "正在角落播放",
+  "voiceStop": "停止并试听",
+  "voiceDelete": "删除录音"
 }

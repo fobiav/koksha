@@ -10062,13 +10062,13 @@ abstract class L10n {
   /// No description provided for @voiceHold.
   ///
   /// In en, this message translates to:
-  /// **'Hold to record, release to send'**
+  /// **'Hold to record, then listen and send'**
   String get voiceHold;
 
   /// No description provided for @voiceSlide.
   ///
   /// In en, this message translates to:
-  /// **'‹ Cancel    Up to lock'**
+  /// **'Left: cancel'**
   String get voiceSlide;
 
   /// No description provided for @voiceDenied.
@@ -12188,6 +12188,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Plays in the corner'**
   String get clipInCorner;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and listen'**
+  String get voiceStop;
+
+  /// No description provided for @voiceDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the recording'**
+  String get voiceDelete;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

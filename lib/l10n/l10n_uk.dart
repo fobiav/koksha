@@ -5617,10 +5617,11 @@ class L10nUk extends L10n {
   String get voiceMessage => 'Голосове повідомлення';
 
   @override
-  String get voiceHold => 'Утримуйте, щоб записати, відпустіть, щоб надіслати';
+  String get voiceHold =>
+      'Утримуйте, щоб записати, потім прослухайте й надішліть';
 
   @override
-  String get voiceSlide => '‹ Скасувати    Вгору: не тримати';
+  String get voiceSlide => 'Ліворуч: скасувати';
 
   @override
   String get voiceDenied => 'Дозвольте мікрофон у налаштуваннях телефона';
@@ -6827,4 +6828,10 @@ class L10nUk extends L10n {
 
   @override
   String get clipInCorner => 'Грає в кутку';
+
+  @override
+  String get voiceStop => 'Зупинити й прослухати';
+
+  @override
+  String get voiceDelete => 'Видалити запис';
 }
