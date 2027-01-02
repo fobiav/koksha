@@ -270,7 +270,8 @@ void main() {
 
     // The choice of the camera stays within the square.
     final cameras = tester.getRect(find.byType(AppSelect<String>));
-    expect(cameras.right, lessThanOrEqualTo(tester.getRect(find.byType(AppSquareVideo)).right));
+    final square = tester.getRect(find.descendant(of: stage, matching: find.byType(AppSquareVideo)));
+    expect(cameras.right, lessThanOrEqualTo(square.right));
     expect(cameras.width, greaterThan(100));
 
     await tester.tap(find.byTooltip('Start recording'));
