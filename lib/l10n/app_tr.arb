@@ -1960,9 +1960,6 @@
   "reportWrite": "Yaz",
   "reportJournal": "Günlük",
   "reportJournalFor": "{n} dakikalık günlük",
-  "reportSolve": "Çözüldü olarak işaretle",
-  "reportReopen": "Çözülmedi",
-  "reportSolved": "çözüldü",
   "reportDelete": "Sil",
   "reportDeleteTitle": "Bildirim silinsin mi?",
   "reportDeleteText": "Yalnızca sende kaybolur, bu kişiyle olan sohbetten de.",
@@ -2027,5 +2024,12 @@
   "searchInServers": "Sunucular",
   "searchInList": "Sohbetler ve sunucular",
   "searchPlaceHint": "Sohbet veya sunucu",
-  "searchFromMe": "Ben"
+  "searchFromMe": "Ben",
+  "reportsAnyState": "Tümü",
+  "reportsState": "Durum",
+  "reportWaiting": "Bekliyor",
+  "reportWorking": "Üzerinde çalışılıyor",
+  "reportChecking": "Kontrol ediliyor",
+  "reportPostponed": "Ertelendi",
+  "reportSolved": "Çözüldü"
 }

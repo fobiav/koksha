@@ -6692,15 +6692,6 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get reportSolve => 'Als gelöst markieren';
-
-  @override
-  String get reportReopen => 'Nicht gelöst';
-
-  @override
-  String get reportSolved => 'gelöst';
-
-  @override
   String get reportDelete => 'Löschen';
 
   @override
@@ -6920,4 +6911,25 @@ class L10nDe extends L10n {
 
   @override
   String get searchFromMe => 'Ich';
+
+  @override
+  String get reportsAnyState => 'Alle';
+
+  @override
+  String get reportsState => 'Status';
+
+  @override
+  String get reportWaiting => 'Wartet';
+
+  @override
+  String get reportWorking => 'In Arbeit';
+
+  @override
+  String get reportChecking => 'In Prüfung';
+
+  @override
+  String get reportPostponed => 'Verschoben';
+
+  @override
+  String get reportSolved => 'Gelöst';
 }

@@ -9,8 +9,11 @@ use koksha_proto::account::MeResponse;
 use koksha_proto::room::RoomKind;
 use serde_json::{Value, json};
 
+use super::prefs::ChatPrefs;
 use super::timeline::{parse_attachment, str_field, text_content};
-use super::{Client, ClientUpdate, MessageQuery, Report, ReportItem, ReportKind, UpdateKind};
+use super::{
+    Client, ClientUpdate, MessageQuery, Report, ReportItem, ReportKind, ReportState, UpdateKind,
+};
 use crate::error::{CoreError, CoreErrorKind, CoreResult, ErrorCode};
 
 const JOURNAL: &str = "koksha-journal.txt";
@@ -27,6 +30,38 @@ fn kind_name(kind: ReportKind) -> &'static str {
     match kind {
         ReportKind::Bug => "bug",
         ReportKind::Idea => "idea",
+    }
+}
+
+/// The states kept in `reports_state`; the other two have no record there.
+const BETWEEN: [(ReportState, &str); 3] = [
+    (ReportState::Working, "working"),
+    (ReportState::Checking, "checking"),
+    (ReportState::Postponed, "postponed"),
+];
+
+fn state_of(prefs: &ChatPrefs, id: &str) -> ReportState {
+    if prefs.reports_solved.iter().any(|r| r == id) {
+        return ReportState::Solved;
+    }
+    let name = prefs.reports_state.get(id);
+    BETWEEN
+        .iter()
+        .find(|(_, n)| name.is_some_and(|name| name == n))
+        .map_or(ReportState::Waiting, |(state, _)| *state)
+}
+
+fn set_state(prefs: &mut ChatPrefs, ids: &[String], state: ReportState) {
+    prefs.reports_solved.retain(|r| !ids.contains(r));
+    prefs.reports_state.retain(|r, _| !ids.contains(r));
+    if state == ReportState::Solved {
+        prefs.reports_solved.extend_from_slice(ids);
+        let extra = prefs.reports_solved.len().saturating_sub(SOLVED_MAX);
+        prefs.reports_solved.drain(..extra);
+    } else if let Some((_, name)) = BETWEEN.iter().find(|(s, _)| *s == state) {
+        for id in ids {
+            prefs.reports_state.insert(id.clone(), (*name).to_owned());
+        }
     }
 }
 
@@ -188,10 +223,10 @@ impl Client {
             .filter(|(ev, _)| !hidden.contains(&ev.event_id))
             .filter_map(|(ev, body)| {
                 let content = body.get("content")?;
-                let solved = prefs.reports_solved.contains(&ev.event_id);
+                let state = state_of(&prefs, &ev.event_id);
                 Some(ReportItem {
-                    solved,
-                    fresh: !solved && ev.origin_ts > prefs.reports_seen,
+                    state,
+                    fresh: state == ReportState::Waiting && ev.origin_ts > prefs.reports_seen,
                     sender_name: self.display_name(&ev.sender),
                     ts: ev.origin_ts,
                     journal: content
@@ -215,17 +250,9 @@ impl Client {
         Ok(())
     }
 
-    /// Mark a report solved or not, on all own devices.
-    pub async fn set_report_solved(&self, id: &str, on: bool) -> CoreResult<()> {
-        self.update_prefs(|p| {
-            p.reports_solved.retain(|r| r != id);
-            if on {
-                p.reports_solved.push(id.to_owned());
-                let extra = p.reports_solved.len().saturating_sub(SOLVED_MAX);
-                p.reports_solved.drain(..extra);
-            }
-        })
-        .await?;
+    /// What I have done about these reports, on all own devices.
+    pub async fn set_reports_state(&self, ids: &[String], state: ReportState) -> CoreResult<()> {
+        self.update_prefs(|p| set_state(p, ids, state)).await?;
         self.emit(ClientUpdate::of(UpdateKind::ClientPrefs));
         Ok(())
     }
@@ -277,6 +304,27 @@ fn archive(items: &[ReportItem], files: &[String]) -> zip::result::ZipResult<Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_report_goes_through_its_states() {
+        let mut p = ChatPrefs::default();
+        let ids = ["a".to_owned(), "b".to_owned()];
+        // Solved before there were other states.
+        p.reports_solved.push("b".into());
+        assert_eq!(state_of(&p, "a"), ReportState::Waiting);
+        assert_eq!(state_of(&p, "b"), ReportState::Solved);
+        for state in [
+            ReportState::Checking,
+            ReportState::Solved,
+            ReportState::Postponed,
+            ReportState::Working,
+            ReportState::Waiting,
+        ] {
+            set_state(&mut p, &ids, state);
+            assert!(ids.iter().all(|id| state_of(&p, id) == state));
+        }
+        assert_eq!(p, ChatPrefs::default(), "nothing is left behind");
+    }
 
     #[test]
     fn a_report_survives_the_message() {

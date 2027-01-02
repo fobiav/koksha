@@ -6641,15 +6641,6 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get reportSolve => 'Çözüldü olarak işaretle';
-
-  @override
-  String get reportReopen => 'Çözülmedi';
-
-  @override
-  String get reportSolved => 'çözüldü';
-
-  @override
   String get reportDelete => 'Sil';
 
   @override
@@ -6866,4 +6857,25 @@ class L10nTr extends L10n {
 
   @override
   String get searchFromMe => 'Ben';
+
+  @override
+  String get reportsAnyState => 'Tümü';
+
+  @override
+  String get reportsState => 'Durum';
+
+  @override
+  String get reportWaiting => 'Bekliyor';
+
+  @override
+  String get reportWorking => 'Üzerinde çalışılıyor';
+
+  @override
+  String get reportChecking => 'Kontrol ediliyor';
+
+  @override
+  String get reportPostponed => 'Ertelendi';
+
+  @override
+  String get reportSolved => 'Çözüldü';
 }

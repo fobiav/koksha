@@ -174,7 +174,7 @@ void main() {
     await pumpWithClient(tester, client, const HomeScreen(), session: fakeSession);
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(AppStatusButton));
+    await tester.tap(find.byType(AppStateButton));
     await tester.pumpAndSettle();
     expect(find.text('You get no notifications'), findsOneWidget);
     final menu = find.ancestor(
@@ -222,7 +222,7 @@ void main() {
     expect(left, inInclusiveRange(59 * 60 * 1000, 60 * 60 * 1000));
 
     // A press on the status itself: until it is changed.
-    await tester.tap(find.byType(AppStatusButton));
+    await tester.tap(find.byType(AppStateButton));
     await tester.pumpAndSettle();
     expect(find.textContaining('Until '), findsOneWidget);
     await tester.tap(find.text('Invisible'));

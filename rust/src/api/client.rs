@@ -19,10 +19,10 @@ pub use crate::client::types::{
     LinkState, MemberItem, MessageQuery, MessageSearchPage, OneTimeInviteLink, P2pFile, P2pState,
     P2pTransfer, Person, PersonalInviteLink, PresenceActivity, PresenceInfo, PrivacySettings,
     ProposalItem, ReactionGroup, ReactionUser, ReactorItem, ReaderItem, ReplyPreview, Report,
-    ReportItem, ReportKind, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage,
-    SecretState, SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles, ServerLoad,
-    ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack, StickerPackRef,
-    TimelineItem, TimelinePage, UpdateKind, UserStatus,
+    ReportItem, ReportKind, ReportState, RequestItem, RoomItem, ScheduledItem, SecretChatItem,
+    SecretMessage, SecretState, SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles,
+    ServerLoad, ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack,
+    StickerPackRef, TimelineItem, TimelinePage, UpdateKind, UserStatus,
 };
 use crate::client::{self as core, Client, PersonNote, runtime};
 use crate::error::{CoreError, CoreErrorKind};
@@ -348,9 +348,9 @@ impl KokshaClient {
         on_core(async move { c.reports_seen(ts).await }).await
     }
 
-    pub async fn set_report_solved(&self, id: String, on: bool) -> R<()> {
+    pub async fn set_reports_state(&self, ids: Vec<String>, state: ReportState) -> R<()> {
         let c = self.0.clone();
-        on_core(async move { c.set_report_solved(&id, on).await }).await
+        on_core(async move { c.set_reports_state(&ids, state).await }).await
     }
 
     pub async fn report_journal(&self, item: ReportItem) -> R<Option<String>> {

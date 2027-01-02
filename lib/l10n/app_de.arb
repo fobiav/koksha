@@ -1960,9 +1960,6 @@
   "reportWrite": "Schreiben",
   "reportJournal": "Protokoll",
   "reportJournalFor": "Protokoll von {n} Min.",
-  "reportSolve": "Als gelöst markieren",
-  "reportReopen": "Nicht gelöst",
-  "reportSolved": "gelöst",
   "reportDelete": "Löschen",
   "reportDeleteTitle": "Meldung löschen?",
   "reportDeleteText": "Sie verschwindet nur bei dir, auch aus dem Chat mit dieser Person.",
@@ -2027,5 +2024,12 @@
   "searchInServers": "Server",
   "searchInList": "Chats und Server",
   "searchPlaceHint": "Chat oder Server",
-  "searchFromMe": "Ich"
+  "searchFromMe": "Ich",
+  "reportsAnyState": "Alle",
+  "reportsState": "Status",
+  "reportWaiting": "Wartet",
+  "reportWorking": "In Arbeit",
+  "reportChecking": "In Prüfung",
+  "reportPostponed": "Verschoben",
+  "reportSolved": "Gelöst"
 }

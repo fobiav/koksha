@@ -6648,15 +6648,6 @@ class L10nRu extends L10n {
   }
 
   @override
-  String get reportSolve => 'Отметить решённым';
-
-  @override
-  String get reportReopen => 'Не решено';
-
-  @override
-  String get reportSolved => 'решено';
-
-  @override
   String get reportDelete => 'Удалить';
 
   @override
@@ -6874,4 +6865,25 @@ class L10nRu extends L10n {
 
   @override
   String get searchFromMe => 'Я';
+
+  @override
+  String get reportsAnyState => 'Любые';
+
+  @override
+  String get reportsState => 'Состояние';
+
+  @override
+  String get reportWaiting => 'Ожидает';
+
+  @override
+  String get reportWorking => 'В работе';
+
+  @override
+  String get reportChecking => 'На проверке';
+
+  @override
+  String get reportPostponed => 'Отложено';
+
+  @override
+  String get reportSolved => 'Решено';
 }

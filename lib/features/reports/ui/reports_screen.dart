@@ -24,6 +24,9 @@ class ReportsScreen extends ConsumerStatefulWidget {
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   /// `null`: all kinds.
   ReportKind? _filter;
+
+  /// `null`: in any state.
+  ReportState? _only;
   String? _open;
   final _picked = <String>{};
   var _exporting = false;
@@ -47,6 +50,17 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
+  }
+
+  Future<void> _pickState(List<ReportItem> items, Rect at) async {
+    final l = L10n.of(context);
+    final state = await showAppMenuUnder<ReportState>(context, at, minWidth: 200, [
+      for (final s in ReportState.values)
+        AppMenuItem(s, _stateName(l, s), dot: _stateColor(context, s), selected: items.every((r) => r.state == s)),
+    ]);
+    if (state == null || !mounted) return;
+    await _do((c) => c.setState(items, state));
+    if (mounted) setState(_picked.clear);
   }
 
   Future<void> _write(ReportItem r) async {
@@ -90,9 +104,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final l = L10n.of(context);
     final state = ref.watch(reportsProvider);
     final all = state.value ?? const <ReportItem>[];
-    final shown = [
+    final kind = [
       for (final r in all)
         if (_filter == null || r.report.kind == _filter) r,
+    ];
+    // By the state, and the newest first in each.
+    final shown = [
+      for (final s in ReportState.values)
+        if (_only == null || _only == s)
+          for (final r in kind)
+            if (r.state == s) r,
     ];
     final picked = [
       for (final r in shown)
@@ -128,14 +149,50 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               onChanged: (v) => setState(() => _filter = v),
             ),
           ),
+          if (all.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.fromLTRB(context.tokens.space.m, 0, context.tokens.space.m, context.tokens.space.s),
+              child: Wrap(
+                spacing: context.tokens.space.s,
+                runSpacing: context.tokens.space.s,
+                children: [
+                  for (final s in [null, ...ReportState.values])
+                    AppChip(
+                      label: s == null ? l.reportsAnyState : _stateName(l, s),
+                      dot: s == null ? null : _stateColor(context, s),
+                      count: s == null ? kind.length : kind.where((r) => r.state == s).length,
+                      selected: _only == s,
+                      onTap: () => setState(() => _only = s),
+                    ),
+                ],
+              ),
+            ),
           if (shown.length > 1)
-            AppCheckbox(
-              value: picked.length == shown.length,
-              label: picked.isEmpty ? l.reportsPickAll(shown.length) : l.reportsPicked(picked.length),
-              onChanged: (on) => setState(() {
-                _picked.clear();
-                if (on) _picked.addAll(shown.map((r) => r.id));
-              }),
+            Row(
+              children: [
+                Expanded(
+                  child: AppCheckbox(
+                    value: picked.length == shown.length,
+                    label: picked.isEmpty ? l.reportsPickAll(shown.length) : l.reportsPicked(picked.length),
+                    onChanged: (on) => setState(() {
+                      _picked.clear();
+                      if (on) _picked.addAll(shown.map((r) => r.id));
+                    }),
+                  ),
+                ),
+                if (picked.isNotEmpty) ...[
+                  Builder(
+                    builder: (context) => AppButton(
+                      label: l.reportsState,
+                      onPressed: () {
+                        final box = context.findRenderObject()! as RenderBox;
+                        _pickState(picked, box.localToGlobal(Offset.zero) & box.size);
+                      },
+                    ),
+                  ),
+                  const AppGap.m(),
+                ],
+              ],
             ),
           Expanded(
             child: switch (state) {
@@ -173,7 +230,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     ),
     title: r.senderName,
     subtitle: r.report.text,
-    trailing: AppText.caption(r.solved ? l.reportSolved : formatShortDate(r.ts.toInt(), l)),
+    beside: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: context.tokens.space.s,
+      children: [
+        AppStateLabel(_stateName(l, r.state), color: _stateColor(context, r.state)),
+        AppText.caption(formatShortDate(r.ts.toInt(), l)),
+      ],
+    ),
     onTap: () => setState(() => _open = r.id),
   );
 
@@ -195,6 +259,12 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         const AppGap.s(),
         AppButtons(
           children: [
+            AppStateButton(
+              color: _stateColor(context, r.state),
+              label: _stateName(l, r.state),
+              tinted: true,
+              onTap: (at) => _pickState([r], at),
+            ),
             AppButton(
               label: l.reportExport,
               icon: AppIcons.download,
@@ -239,17 +309,30 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               variant: AppButtonVariant.danger,
               onPressed: () => _delete(r),
             ),
-            AppButton(
-              label: r.solved ? l.reportReopen : l.reportSolve,
-              icon: AppIcons.sent,
-              variant: r.solved ? AppButtonVariant.secondary : AppButtonVariant.primary,
-              onPressed: () => _do((c) => c.setSolved(r, !r.solved)),
-            ),
           ],
         ),
       ],
     );
   }
+}
+
+String _stateName(L10n l, ReportState s) => switch (s) {
+  ReportState.waiting => l.reportWaiting,
+  ReportState.working => l.reportWorking,
+  ReportState.checking => l.reportChecking,
+  ReportState.postponed => l.reportPostponed,
+  ReportState.solved => l.reportSolved,
+};
+
+Color _stateColor(BuildContext context, ReportState s) {
+  final c = context.tokens.colors;
+  return switch (s) {
+    ReportState.waiting => c.warning,
+    ReportState.working => c.accent,
+    ReportState.checking => c.checking,
+    ReportState.postponed => c.textMuted,
+    ReportState.solved => c.success,
+  };
 }
 
 class _KindIcon extends StatelessWidget {

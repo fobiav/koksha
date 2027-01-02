@@ -294,25 +294,25 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   Future<void> reportsSeen({required int ts}) async {
     calls.add('reports seen $ts');
-    reportList = [for (final r in reportList) _reportCopy(r, solved: r.solved)];
+    reportList = [for (final r in reportList) _reportCopy(r, r.state)];
   }
 
   /// The same report, already seen.
-  static ReportItem _reportCopy(ReportItem r, {required bool solved}) => ReportItem(
+  static ReportItem _reportCopy(ReportItem r, ReportState state) => ReportItem(
     id: r.id,
     sender: r.sender,
     senderName: r.senderName,
     ts: r.ts,
     report: r.report,
     journal: r.journal,
-    solved: solved,
+    state: state,
     fresh: false,
   );
 
   @override
-  Future<void> setReportSolved({required String id, required bool on_}) async {
-    calls.add('solved $id $on_');
-    reportList = [for (final r in reportList) r.id == id ? _reportCopy(r, solved: on_) : r];
+  Future<void> setReportsState({required List<String> ids, required ReportState state}) async {
+    calls.add('reports ${ids.join(' ')} ${state.name}');
+    reportList = [for (final r in reportList) ids.contains(r.id) ? _reportCopy(r, state) : r];
   }
 
   @override

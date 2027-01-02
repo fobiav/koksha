@@ -1068,6 +1068,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReportKind dco_decode_report_kind(dynamic raw);
 
   @protected
+  ReportState dco_decode_report_state(dynamic raw);
+
+  @protected
   RequestItem dco_decode_request_item(dynamic raw);
 
   @protected
@@ -2412,6 +2415,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReportKind sse_decode_report_kind(SseDeserializer deserializer);
+
+  @protected
+  ReportState sse_decode_report_state(SseDeserializer deserializer);
 
   @protected
   RequestItem sse_decode_request_item(SseDeserializer deserializer);
@@ -4149,6 +4155,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_report_kind(ReportKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_report_state(ReportState self, SseSerializer serializer);
 
   @protected
   void sse_encode_request_item(RequestItem self, SseSerializer serializer);

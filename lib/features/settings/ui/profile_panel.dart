@@ -12,6 +12,7 @@ import '../../../core/messaging/prefs.dart';
 import '../../../core/messaging/presence.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
 import '../../contacts/ui/address_text.dart';
 import '../../contacts/ui/avatar_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
@@ -54,15 +55,10 @@ class ProfilePanel extends ConsumerWidget {
           const AppGap.xs(),
           Align(
             alignment: Alignment.centerLeft,
-            child: Builder(
-              builder: (bctx) => AppStatusButton(
-                dot: statusDot(privacy.status),
-                label: statusLabel(privacy.status, l, feminine: ref.watch(feminineProvider)),
-                onTap: () {
-                  final box = bctx.findRenderObject()! as RenderBox;
-                  pickStatus(context, ref, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
-                },
-              ),
+            child: AppStateButton(
+              color: presenceColor(statusDot(privacy.status), context.tokens.colors),
+              label: statusLabel(privacy.status, l, feminine: ref.watch(feminineProvider)),
+              onTap: (at) => pickStatus(context, ref, at.bottomLeft),
             ),
           ),
           const AppGap.xs(),

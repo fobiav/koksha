@@ -6670,15 +6670,6 @@ class L10nPt extends L10n {
   }
 
   @override
-  String get reportSolve => 'Marcar como resolvido';
-
-  @override
-  String get reportReopen => 'Não resolvido';
-
-  @override
-  String get reportSolved => 'resolvido';
-
-  @override
   String get reportDelete => 'Excluir';
 
   @override
@@ -6896,4 +6887,25 @@ class L10nPt extends L10n {
 
   @override
   String get searchFromMe => 'Eu';
+
+  @override
+  String get reportsAnyState => 'Todos';
+
+  @override
+  String get reportsState => 'Estado';
+
+  @override
+  String get reportWaiting => 'Aguardando';
+
+  @override
+  String get reportWorking => 'Em andamento';
+
+  @override
+  String get reportChecking => 'Em verificação';
+
+  @override
+  String get reportPostponed => 'Adiado';
+
+  @override
+  String get reportSolved => 'Resolvido';
 }

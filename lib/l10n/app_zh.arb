@@ -1960,9 +1960,6 @@
   "reportWrite": "发消息",
   "reportJournal": "日志",
   "reportJournalFor": "{n} 分钟日志",
-  "reportSolve": "标记为已解决",
-  "reportReopen": "标记为未解决",
-  "reportSolved": "已解决",
   "reportDelete": "删除",
   "reportDeleteTitle": "删除这条反馈？",
   "reportDeleteText": "仅在您这里消失，包括与此人的聊天中。",
@@ -2027,5 +2024,12 @@
   "searchInServers": "服务器",
   "searchInList": "聊天和服务器",
   "searchPlaceHint": "聊天或服务器",
-  "searchFromMe": "我"
+  "searchFromMe": "我",
+  "reportsAnyState": "任意",
+  "reportsState": "状态",
+  "reportWaiting": "等待中",
+  "reportWorking": "处理中",
+  "reportChecking": "检查中",
+  "reportPostponed": "已推迟",
+  "reportSolved": "已解决"
 }

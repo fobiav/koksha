@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1580500001;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1243083229;
 
 // Section: executor
 
@@ -7939,7 +7939,7 @@ fn wire__crate__api__client__KokshaClient_set_privacy_impl(
         },
     )
 }
-fn wire__crate__api__client__KokshaClient_set_report_solved_impl(
+fn wire__crate__api__client__KokshaClient_set_reports_state_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -7947,7 +7947,7 @@ fn wire__crate__api__client__KokshaClient_set_report_solved_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "KokshaClient_set_report_solved",
+            debug_name: "KokshaClient_set_reports_state",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -7964,8 +7964,8 @@ fn wire__crate__api__client__KokshaClient_set_report_solved_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<KokshaClient>,
             >>::sse_decode(&mut deserializer);
-            let api_id = <String>::sse_decode(&mut deserializer);
-            let api_on = <bool>::sse_decode(&mut deserializer);
+            let api_ids = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_state = <crate::client::types::ReportState>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::error::CoreError>(
@@ -7987,10 +7987,10 @@ fn wire__crate__api__client__KokshaClient_set_report_solved_impl(
                             }
                         }
                         let api_that_guard = api_that_guard.unwrap();
-                        let output_ok = crate::api::client::KokshaClient::set_report_solved(
+                        let output_ok = crate::api::client::KokshaClient::set_reports_state(
                             &*api_that_guard,
-                            api_id,
-                            api_on,
+                            api_ids,
+                            api_state,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -20646,7 +20646,7 @@ impl SseDecode for crate::client::types::ReportItem {
         let mut var_ts = <i64>::sse_decode(deserializer);
         let mut var_report = <crate::client::types::Report>::sse_decode(deserializer);
         let mut var_journal = <Option<crate::client::types::Attachment>>::sse_decode(deserializer);
-        let mut var_solved = <bool>::sse_decode(deserializer);
+        let mut var_state = <crate::client::types::ReportState>::sse_decode(deserializer);
         let mut var_fresh = <bool>::sse_decode(deserializer);
         return crate::client::types::ReportItem {
             id: var_id,
@@ -20655,7 +20655,7 @@ impl SseDecode for crate::client::types::ReportItem {
             ts: var_ts,
             report: var_report,
             journal: var_journal,
-            solved: var_solved,
+            state: var_state,
             fresh: var_fresh,
         };
     }
@@ -20669,6 +20669,21 @@ impl SseDecode for crate::client::types::ReportKind {
             0 => crate::client::types::ReportKind::Bug,
             1 => crate::client::types::ReportKind::Idea,
             _ => unreachable!("Invalid variant for ReportKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::client::types::ReportState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::client::types::ReportState::Waiting,
+            1 => crate::client::types::ReportState::Working,
+            2 => crate::client::types::ReportState::Checking,
+            3 => crate::client::types::ReportState::Postponed,
+            4 => crate::client::types::ReportState::Solved,
+            _ => unreachable!("Invalid variant for ReportState: {}", inner),
         };
     }
 }
@@ -22219,7 +22234,7 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__client__KokshaClient_set_report_solved_impl(
+        136 => wire__crate__api__client__KokshaClient_set_reports_state_impl(
             port,
             ptr,
             rust_vec_len,
@@ -25136,7 +25151,7 @@ impl flutter_rust_bridge::IntoDart for crate::client::types::ReportItem {
             self.ts.into_into_dart().into_dart(),
             self.report.into_into_dart().into_dart(),
             self.journal.into_into_dart().into_dart(),
-            self.solved.into_into_dart().into_dart(),
+            self.state.into_into_dart().into_dart(),
             self.fresh.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -25171,6 +25186,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::client::types::ReportKind>
     for crate::client::types::ReportKind
 {
     fn into_into_dart(self) -> crate::client::types::ReportKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::client::types::ReportState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Waiting => 0.into_dart(),
+            Self::Working => 1.into_dart(),
+            Self::Checking => 2.into_dart(),
+            Self::Postponed => 3.into_dart(),
+            Self::Solved => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::client::types::ReportState
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::client::types::ReportState>
+    for crate::client::types::ReportState
+{
+    fn into_into_dart(self) -> crate::client::types::ReportState {
         self
     }
 }
@@ -29032,7 +29071,7 @@ impl SseEncode for crate::client::types::ReportItem {
         <i64>::sse_encode(self.ts, serializer);
         <crate::client::types::Report>::sse_encode(self.report, serializer);
         <Option<crate::client::types::Attachment>>::sse_encode(self.journal, serializer);
-        <bool>::sse_encode(self.solved, serializer);
+        <crate::client::types::ReportState>::sse_encode(self.state, serializer);
         <bool>::sse_encode(self.fresh, serializer);
     }
 }
@@ -29044,6 +29083,25 @@ impl SseEncode for crate::client::types::ReportKind {
             match self {
                 crate::client::types::ReportKind::Bug => 0,
                 crate::client::types::ReportKind::Idea => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::client::types::ReportState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::client::types::ReportState::Waiting => 0,
+                crate::client::types::ReportState::Working => 1,
+                crate::client::types::ReportState::Checking => 2,
+                crate::client::types::ReportState::Postponed => 3,
+                crate::client::types::ReportState::Solved => 4,
                 _ => {
                     unimplemented!("");
                 }

@@ -82,8 +82,8 @@ class ReportsController {
     return file.path;
   }
 
-  Future<void> setSolved(ReportItem item, bool on) async =>
-      ref.read(clientProvider)?.setReportSolved(id: item.id, on_: on);
+  Future<void> setState(List<ReportItem> items, ReportState state) async =>
+      ref.read(clientProvider)?.setReportsState(ids: [for (final r in items) r.id], state: state);
 
   /// The list is on the screen.
   void seen(List<ReportItem> items) {

@@ -531,7 +531,10 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> setPrivacy({required PrivacySettings settings});
 
-  Future<void> setReportSolved({required String id, required bool on_});
+  Future<void> setReportsState({
+    required List<String> ids,
+    required ReportState state,
+  });
 
   Future<void> setRole({
     required String roomId,

@@ -568,6 +568,17 @@ pub struct Report {
     pub minutes: Option<u32>,
 }
 
+/// What I have done about a report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReportState {
+    Waiting,
+    Working,
+    /// Done, and being checked.
+    Checking,
+    Postponed,
+    Solved,
+}
+
 /// A report somebody has sent to me.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReportItem {
@@ -578,7 +589,7 @@ pub struct ReportItem {
     pub ts: i64,
     pub report: Report,
     pub journal: Option<Attachment>,
-    pub solved: bool,
+    pub state: ReportState,
     /// Came after the list was last opened.
     pub fresh: bool,
 }

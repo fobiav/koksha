@@ -106,17 +106,11 @@ class _SideMenu extends ConsumerWidget {
                     ),
                   if (privacy != null) ...[
                     const SizedBox(height: 8),
-                    Builder(
-                      builder: (bctx) => AppStatusButton(
-                        dot: statusDot(status),
-                        label: statusLabel(status, l, feminine: ref.watch(feminineProvider)),
-                        onTap: () {
-                          final box = bctx.findRenderObject()! as RenderBox;
-                          final at = box.localToGlobal(box.size.bottomLeft(Offset.zero));
-                          // Inside the side menu, as far from its right edge as from the left one.
-                          pickStatus(context, ref, at, maxWidth: appSideMenuWidth - 2 * at.dx);
-                        },
-                      ),
+                    AppStateButton(
+                      color: presenceColor(statusDot(status), context.tokens.colors),
+                      label: statusLabel(status, l, feminine: ref.watch(feminineProvider)),
+                      // Inside the side menu, as far from its right edge as from the left one.
+                      onTap: (at) => pickStatus(context, ref, at.bottomLeft, maxWidth: appSideMenuWidth - 2 * at.left),
                     ),
                   ],
                 ],

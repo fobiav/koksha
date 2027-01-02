@@ -36,15 +36,16 @@ import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/chats/state/clips.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/features/reports/ui/reports_screen.dart';
 import 'package:koksha/features/security/state/security_state.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
-import 'package:koksha/ui/kit/app_side_menu.dart';
 import 'package:koksha/ui/kit/app_square_video.dart';
+import 'package:koksha/ui/kit/app_state_label.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/app_video_tile.dart';
 import 'package:koksha/ui/kit/app_voice.dart';
 import 'package:koksha/ui/kit/kit.dart'
-    show AppChatRow, AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
+    show AppChatRow, AppBackButton, AppBubble, AppCheck, AppIcons, AppRackModule, FrequencyView;
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -713,6 +714,52 @@ void main() {
   }
 
   for (final phone in [false, true]) {
+    testWidgets(phone ? 'the reports on a phone' : 'the reports on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      const texts = ['The sound is gone after a call', 'Move the tiles in a call', 'A theme with cats'];
+      await pumpWithClient(
+        tester,
+        _client()
+          ..reportList = [
+            for (final (i, state) in [...ReportState.values, ReportState.waiting].indexed)
+              ReportItem(
+                id: 'r$i',
+                sender: 'p$i@example.org',
+                senderName: ['Anna', 'Maxim', 'Olga'][i % 3],
+                ts: DateTime.now().millisecondsSinceEpoch - i * 3600000,
+                report: Report(
+                  kind: i.isEven ? ReportKind.bug : ReportKind.idea,
+                  text: texts[i % 3],
+                  version: '0.1.34',
+                  system: 'Windows 11',
+                ),
+                state: state,
+                fresh: false,
+              ),
+          ],
+        const ReportsScreen(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1100, 750);
+      await tester.pumpAndSettle();
+      final name = phone ? 'phonereports' : 'reports';
+      await tester.tap(find.byType(AppCheck).at(1));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}1');
+      await tester.tap(find.text('Anna').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppStateButton));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+    });
+  }
+
+  for (final phone in [false, true]) {
     testWidgets(phone ? 'what plays on a phone' : 'what plays in the title bar', (tester) async {
       // ignore: invalid_use_of_visible_for_testing_member
       debugPhoneOverride = phone;
@@ -1000,7 +1047,7 @@ void main() {
     await tap(find.byTooltip(_t('Close', key: 'close')));
     await tap(find.byTooltip(_t('Menu')));
     await shoot(tester, 'menu');
-    await tap(find.byType(AppStatusButton));
+    await tap(find.byType(AppStateButton));
     final over = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await over.addPointer(location: tester.getCenter(find.text(_t('Do not disturb'))));
     await over.moveTo(tester.getCenter(find.text(_t('Do not disturb'))) + const Offset(1, 0));
@@ -1334,7 +1381,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tap(find.byTooltip(_t('Menu')));
     await shoot(tester, 'phonemenu');
-    await tap(find.byType(AppStatusButton));
+    await tap(find.byType(AppStateButton));
     await shoot(tester, 'phonestatus');
     await tap(find.text(_t('Do not disturb')).last);
     await shoot(tester, 'phonestatustime');

@@ -1960,9 +1960,6 @@
   "reportWrite": "Écrire",
   "reportJournal": "Journal",
   "reportJournalFor": "Journal de {n} min",
-  "reportSolve": "Marquer comme résolu",
-  "reportReopen": "Non résolu",
-  "reportSolved": "résolu",
   "reportDelete": "Supprimer",
   "reportDeleteTitle": "Supprimer le signalement ?",
   "reportDeleteText": "Il disparaîtra seulement chez vous, y compris de la discussion avec cette personne.",
@@ -2027,5 +2024,12 @@
   "searchInServers": "Serveurs",
   "searchInList": "Discussions et serveurs",
   "searchPlaceHint": "Discussion ou serveur",
-  "searchFromMe": "Moi"
+  "searchFromMe": "Moi",
+  "reportsAnyState": "Tous",
+  "reportsState": "État",
+  "reportWaiting": "En attente",
+  "reportWorking": "En cours",
+  "reportChecking": "En vérification",
+  "reportPostponed": "Reporté",
+  "reportSolved": "Résolu"
 }

@@ -62,8 +62,8 @@ class AppMenuItem<T> {
   final String label;
   final IconData? icon;
 
-  /// Instead of an icon: a status.
-  final AppPresenceDot? dot;
+  /// Instead of an icon: a dot in the colour of a state.
+  final Color? dot;
 
   /// What it does, under the label.
   final String? note;

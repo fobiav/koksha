@@ -12,6 +12,7 @@ class AppListTile extends StatelessWidget {
     super.key,
     this.leading,
     required this.title,
+    this.beside,
     this.subtitle,
     this.trailing,
     this.selected = false,
@@ -23,6 +24,9 @@ class AppListTile extends StatelessWidget {
 
   final Widget? leading;
   final String title;
+
+  /// At the end of the line of the title: a state, a date.
+  final Widget? beside;
   final String? subtitle;
   final Widget? trailing;
   final bool selected;
@@ -52,7 +56,15 @@ class AppListTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppLine(title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Row(
+                      spacing: t.space.s,
+                      children: [
+                        Expanded(
+                          child: AppLine(title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                        ?beside,
+                      ],
+                    ),
                     if (subtitle != null)
                       AppLine(
                         subtitle!,

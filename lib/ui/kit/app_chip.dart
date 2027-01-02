@@ -1,14 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'app_avatar.dart';
 import 'app_hover.dart';
 import 'middle.dart';
 
 /// A small plate button (reaction, label). `selected` means own/chosen.
 class AppChip extends StatelessWidget {
-  const AppChip({super.key, required this.label, this.selected = false, this.onTap, this.onMenu});
+  const AppChip({super.key, required this.label, this.dot, this.count, this.selected = false, this.onTap, this.onMenu});
 
   final String label;
+
+  /// Before the label: the colour of a state.
+  final Color? dot;
+
+  /// After it, quieter: how many there are.
+  final int? count;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -30,9 +37,15 @@ class AppChip extends StatelessWidget {
           color: selected ? c.accent : c.surfaceRaised,
           borderRadius: BorderRadius.circular(t.radii.pill),
         ),
-        child: Center(
-          widthFactor: 1,
-          child: AppLine(label, style: t.text.caption.copyWith(color: selected ? c.onAccent : c.text)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: t.space.s,
+          children: [
+            if (dot case final dot?) AppDot(dot, size: 8),
+            AppLine(label, style: t.text.caption.copyWith(color: selected ? c.onAccent : c.text)),
+            if (count case final n?)
+              AppLine('$n', style: t.text.caption.copyWith(color: selected ? c.onAccent : c.textMuted)),
+          ],
         ),
       ),
     );

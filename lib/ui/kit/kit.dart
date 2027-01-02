@@ -99,6 +99,7 @@ export 'app_spoiler.dart';
 export 'app_square_video.dart';
 export 'app_stage.dart';
 export 'app_stat_row.dart';
+export 'app_state_label.dart';
 export 'app_status.dart';
 export 'app_strip.dart';
 export 'app_swatches.dart';

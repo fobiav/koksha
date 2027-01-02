@@ -1960,9 +1960,6 @@
   "reportWrite": "Escribir",
   "reportJournal": "Registro",
   "reportJournalFor": "Registro de {n} min",
-  "reportSolve": "Marcar como resuelto",
-  "reportReopen": "Sin resolver",
-  "reportSolved": "resuelto",
   "reportDelete": "Eliminar",
   "reportDeleteTitle": "¿Eliminar el informe?",
   "reportDeleteText": "Desaparecerá solo para ti, también del chat con esta persona.",
@@ -2027,5 +2024,12 @@
   "searchInServers": "Servidores",
   "searchInList": "Chats y servidores",
   "searchPlaceHint": "Chat o servidor",
-  "searchFromMe": "Yo"
+  "searchFromMe": "Yo",
+  "reportsAnyState": "Todos",
+  "reportsState": "Estado",
+  "reportWaiting": "En espera",
+  "reportWorking": "En curso",
+  "reportChecking": "En revisión",
+  "reportPostponed": "Aplazado",
+  "reportSolved": "Resuelto"
 }

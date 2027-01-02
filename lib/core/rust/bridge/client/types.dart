@@ -1187,7 +1187,7 @@ class ReportItem {
   final PlatformInt64 ts;
   final Report report;
   final Attachment? journal;
-  final bool solved;
+  final ReportState state;
 
   /// Came after the list was last opened.
   final bool fresh;
@@ -1199,7 +1199,7 @@ class ReportItem {
     required this.ts,
     required this.report,
     this.journal,
-    required this.solved,
+    required this.state,
     required this.fresh,
   });
 
@@ -1211,7 +1211,7 @@ class ReportItem {
       ts.hashCode ^
       report.hashCode ^
       journal.hashCode ^
-      solved.hashCode ^
+      state.hashCode ^
       fresh.hashCode;
 
   @override
@@ -1225,11 +1225,22 @@ class ReportItem {
           ts == other.ts &&
           report == other.report &&
           journal == other.journal &&
-          solved == other.solved &&
+          state == other.state &&
           fresh == other.fresh;
 }
 
 enum ReportKind { bug, idea }
+
+/// What I have done about a report.
+enum ReportState {
+  waiting,
+  working,
+
+  /// Done, and being checked.
+  checking,
+  postponed,
+  solved,
+}
 
 /// A contact request.
 class RequestItem {

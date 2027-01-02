@@ -1960,9 +1960,6 @@
   "reportWrite": "メッセージ",
   "reportJournal": "ログ",
   "reportJournalFor": "{n}分間のログ",
-  "reportSolve": "解決済みにする",
-  "reportReopen": "未解決に戻す",
-  "reportSolved": "解決済み",
   "reportDelete": "削除",
   "reportDeleteTitle": "報告を削除しますか？",
   "reportDeleteText": "あなたの側からだけ消えます。この人とのチャットからも消えます。",
@@ -2027,5 +2024,12 @@
   "searchInServers": "サーバー",
   "searchInList": "チャットとサーバー",
   "searchPlaceHint": "チャットまたはサーバー",
-  "searchFromMe": "自分"
+  "searchFromMe": "自分",
+  "reportsAnyState": "すべて",
+  "reportsState": "状態",
+  "reportWaiting": "待機中",
+  "reportWorking": "対応中",
+  "reportChecking": "確認中",
+  "reportPostponed": "保留",
+  "reportSolved": "解決済み"
 }

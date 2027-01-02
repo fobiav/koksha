@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use koksha_core::account::{self, LoginInput, RegisterInput, Session};
 use koksha_core::client::{
-    Client, ItemKind, LinkState, P2pState, Report, ReportItem, ReportKind, SecretState, SendState,
-    ServerFileKind, StickerPackRef, TimelineItem, UpdateKind,
+    Client, ItemKind, LinkState, P2pState, Report, ReportItem, ReportKind, ReportState,
+    SecretState, SendState, ServerFileKind, StickerPackRef, TimelineItem, UpdateKind,
 };
 use koksha_server::config::Config;
 use koksha_server::storage::Storage;
@@ -2114,10 +2114,10 @@ async fn a_report_gets_to_the_named_person() {
     assert_eq!(journal.as_deref(), Some("line"));
 
     boris
-        .set_report_solved(&bug.id, true)
+        .set_reports_state(std::slice::from_ref(&bug.id), ReportState::Solved)
         .await
         .expect("solved");
-    let solved = |l: Vec<ReportItem>| l.iter().filter(|r| r.solved).count();
+    let solved = |l: Vec<ReportItem>| l.iter().filter(|r| r.state == ReportState::Solved).count();
     assert_eq!(solved(boris.reports().expect("reports")), 1);
 
     let dir = std::env::temp_dir().join(format!("koksha-reports-{}", std::process::id()));

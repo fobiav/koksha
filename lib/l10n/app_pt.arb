@@ -1960,9 +1960,6 @@
   "reportWrite": "Escrever",
   "reportJournal": "Registro",
   "reportJournalFor": "Registro de {n} min",
-  "reportSolve": "Marcar como resolvido",
-  "reportReopen": "Não resolvido",
-  "reportSolved": "resolvido",
   "reportDelete": "Excluir",
   "reportDeleteTitle": "Excluir o relato?",
   "reportDeleteText": "Ele sumirá só para você, também da conversa com essa pessoa.",
@@ -2027,5 +2024,12 @@
   "searchInServers": "Servidores",
   "searchInList": "Conversas e servidores",
   "searchPlaceHint": "Conversa ou servidor",
-  "searchFromMe": "Eu"
+  "searchFromMe": "Eu",
+  "reportsAnyState": "Todos",
+  "reportsState": "Estado",
+  "reportWaiting": "Aguardando",
+  "reportWorking": "Em andamento",
+  "reportChecking": "Em verificação",
+  "reportPostponed": "Adiado",
+  "reportSolved": "Resolvido"
 }

@@ -52,6 +52,9 @@ pub(super) struct ChatPrefs {
     /// Reports marked as solved (spec 03 §3.2.1), the latest at the end.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reports_solved: Vec<String>,
+    /// Reports between waiting and solved: `working`, `checking`, `postponed` by the event id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reports_state: BTreeMap<String, String>,
     /// When the newest report I have seen in the list was sent.
     #[serde(default)]
     pub reports_seen: i64,

@@ -95,7 +95,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1580500001;
+  int get rustContentHash => -1243083229;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -847,10 +847,10 @@ abstract class RustLibApi extends BaseApi {
     required PrivacySettings settings,
   });
 
-  Future<void> crateApiClientKokshaClientSetReportSolved({
+  Future<void> crateApiClientKokshaClientSetReportsState({
     required KokshaClient that,
-    required String id,
-    required bool on_,
+    required List<String> ids,
+    required ReportState state,
   });
 
   Future<void> crateApiClientKokshaClientSetRole({
@@ -6877,10 +6877,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiClientKokshaClientSetReportSolved({
+  Future<void> crateApiClientKokshaClientSetReportsState({
     required KokshaClient that,
-    required String id,
-    required bool on_,
+    required List<String> ids,
+    required ReportState state,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -6890,8 +6890,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          sse_encode_String(id, serializer);
-          sse_encode_bool(on_, serializer);
+          sse_encode_list_String(ids, serializer);
+          sse_encode_report_state(state, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -6903,17 +6903,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_core_error,
         ),
-        constMeta: kCrateApiClientKokshaClientSetReportSolvedConstMeta,
-        argValues: [that, id, on_],
+        constMeta: kCrateApiClientKokshaClientSetReportsStateConstMeta,
+        argValues: [that, ids, state],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiClientKokshaClientSetReportSolvedConstMeta =>
+  TaskConstMeta get kCrateApiClientKokshaClientSetReportsStateConstMeta =>
       const TaskConstMeta(
-        debugName: "KokshaClient_set_report_solved",
-        argNames: ["that", "id", "on_"],
+        debugName: "KokshaClient_set_reports_state",
+        argNames: ["that", "ids", "state"],
       );
 
   @override
@@ -17395,7 +17395,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ts: dco_decode_i_64(arr[3]),
       report: dco_decode_report(arr[4]),
       journal: dco_decode_opt_box_autoadd_attachment(arr[5]),
-      solved: dco_decode_bool(arr[6]),
+      state: dco_decode_report_state(arr[6]),
       fresh: dco_decode_bool(arr[7]),
     );
   }
@@ -17404,6 +17404,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ReportKind dco_decode_report_kind(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return ReportKind.values[raw as int];
+  }
+
+  @protected
+  ReportState dco_decode_report_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ReportState.values[raw as int];
   }
 
   @protected
@@ -21690,7 +21696,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_ts = sse_decode_i_64(deserializer);
     var var_report = sse_decode_report(deserializer);
     var var_journal = sse_decode_opt_box_autoadd_attachment(deserializer);
-    var var_solved = sse_decode_bool(deserializer);
+    var var_state = sse_decode_report_state(deserializer);
     var var_fresh = sse_decode_bool(deserializer);
     return ReportItem(
       id: var_id,
@@ -21699,7 +21705,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ts: var_ts,
       report: var_report,
       journal: var_journal,
-      solved: var_solved,
+      state: var_state,
       fresh: var_fresh,
     );
   }
@@ -21709,6 +21715,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return ReportKind.values[inner];
+  }
+
+  @protected
+  ReportState sse_decode_report_state(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ReportState.values[inner];
   }
 
   @protected
@@ -25848,12 +25861,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.ts, serializer);
     sse_encode_report(self.report, serializer);
     sse_encode_opt_box_autoadd_attachment(self.journal, serializer);
-    sse_encode_bool(self.solved, serializer);
+    sse_encode_report_state(self.state, serializer);
     sse_encode_bool(self.fresh, serializer);
   }
 
   @protected
   void sse_encode_report_kind(ReportKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_report_state(ReportState self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -27326,12 +27345,14 @@ class KokshaClientImpl extends RustOpaque implements KokshaClient {
       .api
       .crateApiClientKokshaClientSetPrivacy(that: this, settings: settings);
 
-  Future<void> setReportSolved({required String id, required bool on_}) =>
-      RustLib.instance.api.crateApiClientKokshaClientSetReportSolved(
-        that: this,
-        id: id,
-        on_: on_,
-      );
+  Future<void> setReportsState({
+    required List<String> ids,
+    required ReportState state,
+  }) => RustLib.instance.api.crateApiClientKokshaClientSetReportsState(
+    that: this,
+    ids: ids,
+    state: state,
+  );
 
   Future<void> setRole({
     required String roomId,

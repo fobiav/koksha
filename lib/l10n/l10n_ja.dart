@@ -6476,15 +6476,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get reportSolve => '解決済みにする';
-
-  @override
-  String get reportReopen => '未解決に戻す';
-
-  @override
-  String get reportSolved => '解決済み';
-
-  @override
   String get reportDelete => '削除';
 
   @override
@@ -6697,4 +6688,25 @@ class L10nJa extends L10n {
 
   @override
   String get searchFromMe => '自分';
+
+  @override
+  String get reportsAnyState => 'すべて';
+
+  @override
+  String get reportsState => '状態';
+
+  @override
+  String get reportWaiting => '待機中';
+
+  @override
+  String get reportWorking => '対応中';
+
+  @override
+  String get reportChecking => '確認中';
+
+  @override
+  String get reportPostponed => '保留';
+
+  @override
+  String get reportSolved => '解決済み';
 }

@@ -212,6 +212,9 @@ class AppColors {
       : Color.lerp(chat, const Color(0xFF000000), chat.computeLuminance() < 0.4 ? 0.5 : 0.1)!;
   Color get stageTile => _element('stageTile', surface);
 
+  /// Something done that is being checked.
+  Color get checking => background.computeLuminance() < 0.4 ? const Color(0xFFB48CF2) : const Color(0xFF7A4FC9);
+
   /// The header over a chat.
   Color get header => _element('header', surface);
 

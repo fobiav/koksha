@@ -3775,9 +3775,6 @@
       }
     }
   },
-  "reportSolve": "Mark as solved",
-  "reportReopen": "Not solved",
-  "reportSolved": "solved",
   "reportDelete": "Delete",
   "reportDeleteTitle": "Delete the report?",
   "reportDeleteText": "It will disappear for you, also from the chat with this person.",
@@ -3905,5 +3902,12 @@
   "searchInServers": "Servers",
   "searchInList": "Chats and servers",
   "searchPlaceHint": "Chat or server",
-  "searchFromMe": "Me"
+  "searchFromMe": "Me",
+  "reportsAnyState": "Any",
+  "reportsState": "State",
+  "reportWaiting": "Waiting",
+  "reportWorking": "In progress",
+  "reportChecking": "Being checked",
+  "reportPostponed": "Postponed",
+  "reportSolved": "Solved"
 }

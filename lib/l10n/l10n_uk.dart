@@ -6652,15 +6652,6 @@ class L10nUk extends L10n {
   }
 
   @override
-  String get reportSolve => 'Позначити вирішеним';
-
-  @override
-  String get reportReopen => 'Не вирішено';
-
-  @override
-  String get reportSolved => 'вирішено';
-
-  @override
   String get reportDelete => 'Видалити';
 
   @override
@@ -6878,4 +6869,25 @@ class L10nUk extends L10n {
 
   @override
   String get searchFromMe => 'Я';
+
+  @override
+  String get reportsAnyState => 'Будь-які';
+
+  @override
+  String get reportsState => 'Стан';
+
+  @override
+  String get reportWaiting => 'Очікує';
+
+  @override
+  String get reportWorking => 'У роботі';
+
+  @override
+  String get reportChecking => 'На перевірці';
+
+  @override
+  String get reportPostponed => 'Відкладено';
+
+  @override
+  String get reportSolved => 'Вирішено';
 }

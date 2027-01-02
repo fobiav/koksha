@@ -6423,15 +6423,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get reportSolve => '标记为已解决';
-
-  @override
-  String get reportReopen => '标记为未解决';
-
-  @override
-  String get reportSolved => '已解决';
-
-  @override
   String get reportDelete => '删除';
 
   @override
@@ -6643,4 +6634,25 @@ class L10nZh extends L10n {
 
   @override
   String get searchFromMe => '我';
+
+  @override
+  String get reportsAnyState => '任意';
+
+  @override
+  String get reportsState => '状态';
+
+  @override
+  String get reportWaiting => '等待中';
+
+  @override
+  String get reportWorking => '处理中';
+
+  @override
+  String get reportChecking => '检查中';
+
+  @override
+  String get reportPostponed => '已推迟';
+
+  @override
+  String get reportSolved => '已解决';
 }

@@ -1960,9 +1960,6 @@
   "reportWrite": "Написать",
   "reportJournal": "Журнал",
   "reportJournalFor": "Журнал за {n} мин",
-  "reportSolve": "Отметить решённым",
-  "reportReopen": "Не решено",
-  "reportSolved": "решено",
   "reportDelete": "Удалить",
   "reportDeleteTitle": "Удалить обращение?",
   "reportDeleteText": "Оно исчезнет только у вас, в том числе из переписки с этим человеком.",
@@ -2027,5 +2024,12 @@
   "searchInServers": "Серверы",
   "searchInList": "Чаты и серверы",
   "searchPlaceHint": "Чат или сервер",
-  "searchFromMe": "Я"
+  "searchFromMe": "Я",
+  "reportsAnyState": "Любые",
+  "reportsState": "Состояние",
+  "reportWaiting": "Ожидает",
+  "reportWorking": "В работе",
+  "reportChecking": "На проверке",
+  "reportPostponed": "Отложено",
+  "reportSolved": "Решено"
 }

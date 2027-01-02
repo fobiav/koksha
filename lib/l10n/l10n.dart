@@ -11877,24 +11877,6 @@ abstract class L10n {
   /// **'Journal of {n} min'**
   String reportJournalFor(int n);
 
-  /// No description provided for @reportSolve.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark as solved'**
-  String get reportSolve;
-
-  /// No description provided for @reportReopen.
-  ///
-  /// In en, this message translates to:
-  /// **'Not solved'**
-  String get reportReopen;
-
-  /// No description provided for @reportSolved.
-  ///
-  /// In en, this message translates to:
-  /// **'solved'**
-  String get reportSolved;
-
   /// No description provided for @reportDelete.
   ///
   /// In en, this message translates to:
@@ -12284,6 +12266,48 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Me'**
   String get searchFromMe;
+
+  /// No description provided for @reportsAnyState.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get reportsAnyState;
+
+  /// No description provided for @reportsState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get reportsState;
+
+  /// No description provided for @reportWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get reportWaiting;
+
+  /// No description provided for @reportWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get reportWorking;
+
+  /// No description provided for @reportChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Being checked'**
+  String get reportChecking;
+
+  /// No description provided for @reportPostponed.
+  ///
+  /// In en, this message translates to:
+  /// **'Postponed'**
+  String get reportPostponed;
+
+  /// No description provided for @reportSolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Solved'**
+  String get reportSolved;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
