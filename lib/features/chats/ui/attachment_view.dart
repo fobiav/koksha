@@ -171,7 +171,7 @@ class _FullImageState extends ConsumerState<_FullImage> {
   Widget build(BuildContext context) => FutureBuilder<File>(
     future: _file,
     builder: (context, snap) => switch (snap) {
-      AsyncSnapshot(:final data?) => Image.file(data, fit: BoxFit.contain),
+      AsyncSnapshot(:final data?) => AppMoving(child: Image.file(data, fit: BoxFit.contain)),
       AsyncSnapshot(hasError: true) => AppText.muted(L10n.of(context).fileUnavailable),
       _ => const AppSpinner(),
     },
@@ -214,7 +214,7 @@ class _AttachmentThumbState extends ConsumerState<AttachmentThumb> {
       child: FutureBuilder<File>(
         future: _file,
         builder: (context, snap) => switch (snap) {
-          AsyncSnapshot(:final data?) => Image.file(data, fit: BoxFit.cover, cacheWidth: 240),
+          AsyncSnapshot(:final data?) => AppMoving(child: Image.file(data, fit: BoxFit.cover, cacheWidth: 240)),
           AsyncSnapshot(hasError: true) => const Center(child: AppIcon(AppIcons.warning, tone: AppIconTone.muted)),
           _ => const Center(child: AppSpinner()),
         },
@@ -286,7 +286,7 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
                   onTap: () => openGallery(context, ref, widget.roomId, a),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 280, maxWidth: 400),
-                    child: Image.file(data, fit: BoxFit.contain),
+                    child: AppMoving(child: Image.file(data, fit: BoxFit.contain)),
                   ),
                 ),
               ),

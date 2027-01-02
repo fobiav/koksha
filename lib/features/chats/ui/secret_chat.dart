@@ -138,10 +138,10 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
     ref.read(secretChatsProvider.notifier).reload();
   }
 
-  Future<void> _pickTtl(Offset at) async {
+  Future<void> _pickTtl(Rect button) async {
     final l = L10n.of(context);
     const options = [0, ...disappearPresets];
-    final v = await showAppMenu<int>(context, at, [
+    final v = await showAppMenuAbove<int>(context, button, [
       for (final s in options) AppMenuItem(s, s == 0 ? l.secretTtlOff : l.secretTtlAfter(formatTtl(s, l))),
     ]);
     if (v != null) setState(() => _ttl = v == 0 ? null : v);
@@ -292,15 +292,17 @@ class _SecretChatViewState extends ConsumerState<SecretChatView> {
                       onPressed: _sending ? null : _attach,
                     ),
                     const AppGap.xs(),
-                    AppIconButton(
-                      size: AppIconSize.tool,
-                      icon: AppIcons.disappearing,
-                      tooltip: _ttl == null ? l.secretTtlOff : l.secretTtlAfter(formatTtl(_ttl!, l)),
-                      active: _ttl != null,
-                      onPressed: () {
-                        final box = context.findRenderObject() as RenderBox?;
-                        _pickTtl(box?.localToGlobal(box.size.bottomLeft(Offset.zero)) ?? Offset.zero);
-                      },
+                    Builder(
+                      builder: (context) => AppIconButton(
+                        size: AppIconSize.tool,
+                        icon: AppIcons.disappearing,
+                        tooltip: _ttl == null ? l.secretTtlOff : l.secretTtlAfter(formatTtl(_ttl!, l)),
+                        active: _ttl != null,
+                        onPressed: () {
+                          final box = context.findRenderObject()! as RenderBox;
+                          _pickTtl(box.localToGlobal(Offset.zero) & box.size);
+                        },
+                      ),
                     ),
                     const AppGap.s(),
                     Expanded(
@@ -424,7 +426,7 @@ class _SecretFileViewState extends ConsumerState<SecretFileView> {
       closeTooltip: l.close,
       counter: (_) => '',
       actions: (_) => [AppLightboxAction(icon: AppIcons.download, tooltip: l.fileSave, onPressed: _save)],
-      itemBuilder: (_, _) => Image.memory(image, fit: BoxFit.contain),
+      itemBuilder: (_, _) => AppMoving(child: Image.memory(image, fit: BoxFit.contain)),
     );
   }
 
@@ -441,7 +443,7 @@ class _SecretFileViewState extends ConsumerState<SecretFileView> {
               onTap: () => _zoom(data),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 280, maxWidth: 400),
-                child: Image.memory(data, fit: BoxFit.contain),
+                child: AppMoving(child: Image.memory(data, fit: BoxFit.contain)),
               ),
             ),
           ),

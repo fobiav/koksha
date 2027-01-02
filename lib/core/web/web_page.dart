@@ -1,6 +1,9 @@
 // The YouTube player inside the app window: a system window that the core holds
 // over a place in the interface. Windows only so far.
 
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,7 +61,7 @@ class CoreClipBackend implements ClipBackend {
 }
 
 class _CorePlayer implements ClipPlayer {
-  _CorePlayer(this._page) : events = _page.events();
+  _CorePlayer(this._page) : events = _page.events().asBroadcastStream();
 
   final bridge.WebPage _page;
 
@@ -115,20 +118,46 @@ class ClipPicture extends StatefulWidget {
 }
 
 class _ClipPictureState extends State<ClipPicture> {
+  late StreamSubscription<bridge.ClipEvent> _wheel;
+
+  /// What of the picture is seen, logical pixels.
+  Rect _seen = Rect.zero;
+
   @override
   void initState() {
     super.initState();
+    _wheel = _listen();
     _follow(Duration.zero);
   }
 
   @override
   void didUpdateWidget(ClipPicture old) {
     super.didUpdateWidget(old);
-    if (old.player != widget.player) _hide(old.player);
+    if (old.player == widget.player) return;
+    _hide(old.player);
+    _wheel.cancel();
+    _wheel = _listen();
+  }
+
+  StreamSubscription<bridge.ClipEvent> _listen() =>
+      widget.player.events.where((e) => e.kind == bridge.ClipEventKind.wheel).listen((e) => _scroll(e.wheel));
+
+  /// The page takes the wheel away from the window, so it is given back: what this place lies in
+  /// scrolls as under any other message.
+  void _scroll(int by) {
+    if (!mounted || _seen.isEmpty) return;
+    GestureBinding.instance.handlePointerEvent(
+      PointerScrollEvent(
+        viewId: View.of(context).viewId,
+        position: _seen.center,
+        scrollDelta: Offset(0, by.toDouble()),
+      ),
+    );
   }
 
   @override
   void dispose() {
+    _wheel.cancel();
     _hide(widget.player);
     super.dispose();
   }
@@ -154,6 +183,7 @@ class _ClipPictureState extends State<ClipPicture> {
     var clip = rect;
     final list = Scrollable.maybeOf(context)?.context.findRenderObject();
     if (list is RenderBox && list.hasSize) clip = rect.intersect(list.localToGlobal(Offset.zero) & list.size);
+    _seen = clip;
     // The page is a system window over the app: it would cover a menu or a panel that opens
     // over this place, so it hides while anything lies on it.
     if (_covered(clip, view.viewId)) return _hide(widget.player);

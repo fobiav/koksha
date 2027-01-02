@@ -15,7 +15,8 @@ class FakeClipPlayer implements ClipPlayer {
   bool visible = false;
   bool closed = false;
 
-  void say(ClipEventKind kind, {int at = 0, int of = 60000}) => _events.add(ClipEvent(kind: kind, atMs: at, ofMs: of));
+  void say(ClipEventKind kind, {int at = 0, int of = 60000, int wheel = 0}) =>
+      _events.add(ClipEvent(kind: kind, atMs: at, ofMs: of, wheel: wheel));
 
   @override
   Stream<ClipEvent> get events => _events.stream;

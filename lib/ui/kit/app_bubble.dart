@@ -207,16 +207,6 @@ class AppRichText extends StatefulWidget {
     backgroundColor: p.code && !hidden ? fg.withValues(alpha: 0.12) : null,
   );
 
-  /// The same text without presses, so [AppBubbleContent] knows the width of
-  /// the last line.
-  static TextSpan measure(List<AppTextPart> parts, TextStyle base) {
-    final fg = base.color ?? const Color(0xFF000000);
-    return TextSpan(
-      style: base,
-      children: [for (final p in parts) TextSpan(text: p.text, style: _style(p, fg, fg, hidden: false))],
-    );
-  }
-
   @override
   State<AppRichText> createState() => _AppRichTextState();
 }
@@ -305,13 +295,19 @@ class _AppRichTextState extends State<AppRichText> {
 /// the bottom right corner. If the last block is text or reactions and there is
 /// room to the right of its last line, the time goes on that line.
 class AppBubbleContent extends StatelessWidget {
-  const AppBubbleContent({super.key, required this.children, required this.meta, this.lastText, this.inline = false});
+  const AppBubbleContent({
+    super.key,
+    required this.children,
+    required this.meta,
+    this.endsWithText = false,
+    this.inline = false,
+  });
 
   final List<Widget> children;
   final Widget meta;
 
-  /// Text of the last block (if it is an [AppRichText]).
-  final List<AppTextPart>? lastText;
+  /// The last block is an [AppRichText]: the time can stand after its last line.
+  final bool endsWithText;
 
   /// The last block is not text, but the time can stand beside it (reactions).
   final bool inline;
@@ -320,10 +316,8 @@ class AppBubbleContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final head = children.length > 1 ? children.sublist(0, children.length - 1) : const <Widget>[];
     return _BubbleFlow(
-      tail: lastText == null ? null : AppRichText.measure(lastText!, DefaultTextStyle.of(context).style),
-      inline: inline || lastText != null,
-      direction: Directionality.of(context),
-      scaler: MediaQuery.textScalerOf(context),
+      text: endsWithText,
+      inline: inline || endsWithText,
       children: [
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: head),
         if (children.isEmpty) const SizedBox.shrink() else children.last,
@@ -334,48 +328,33 @@ class AppBubbleContent extends StatelessWidget {
 }
 
 class _BubbleFlow extends MultiChildRenderObjectWidget {
-  const _BubbleFlow({
-    required this.tail,
-    required this.inline,
-    required this.direction,
-    required this.scaler,
-    required super.children,
-  });
+  const _BubbleFlow({required this.text, required this.inline, required super.children});
 
-  final TextSpan? tail;
+  final bool text;
   final bool inline;
-  final TextDirection direction;
-  final TextScaler scaler;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBubbleFlow(tail, inline, direction, scaler);
+  RenderObject createRenderObject(BuildContext context) => _RenderBubbleFlow(text, inline);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderBubbleFlow r) => r.update(tail, inline, direction, scaler);
+  void updateRenderObject(BuildContext context, _RenderBubbleFlow r) => r.update(text, inline);
 }
 
 class _FlowData extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderBubbleFlow extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _FlowData>, RenderBoxContainerDefaultsMixin<RenderBox, _FlowData> {
-  _RenderBubbleFlow(this._tail, this._inline, this._direction, this._scaler);
+  _RenderBubbleFlow(this._text, this._inline);
 
-  TextSpan? _tail;
+  bool _text;
   bool _inline;
-  TextDirection _direction;
-  TextScaler _scaler;
 
   static const _gap = 8.0;
 
-  /// Room for the cursor in selectable text: its lines are slightly shorter.
-  static const _caret = 3.0;
-
-  void update(TextSpan? tail, bool inline, TextDirection direction, TextScaler scaler) {
-    if (tail == _tail && inline == _inline && direction == _direction && scaler == _scaler) return;
-    _tail = tail;
+  void update(bool text, bool inline) {
+    if (text == _text && inline == _inline) return;
+    _text = text;
     _inline = inline;
-    _direction = direction;
-    _scaler = scaler;
     markNeedsLayout();
   }
 
@@ -384,15 +363,49 @@ class _RenderBubbleFlow extends RenderBox
     if (child.parentData is! _FlowData) child.parentData = _FlowData();
   }
 
-  double _tailWidth(double maxWidth, double lastWidth) {
-    final tail = _tail;
-    if (tail == null) return lastWidth;
-    final p = TextPainter(text: tail, textDirection: _direction, textScaler: _scaler)
-      ..layout(maxWidth: math.max(0, maxWidth - _caret));
-    final lines = p.computeLineMetrics();
-    final w = lines.isEmpty ? 0.0 : lines.last.width;
-    p.dispose();
-    return w + _caret;
+  /// How far the last line of the text in [block] goes, when it is laid out in [maxWidth]. Asked of
+  /// what draws the text, so that it cannot break differently.
+  static double _lastLine(RenderBox block, double maxWidth) {
+    final (painter, width) = switch (_textIn(block)) {
+      final RenderParagraph p => (
+        TextPainter(
+          text: p.text,
+          textDirection: p.textDirection,
+          textScaler: p.textScaler,
+          locale: p.locale,
+          strutStyle: p.strutStyle,
+        ),
+        maxWidth,
+      ),
+      // The cursor of selectable text takes a part of its lines.
+      final RenderEditable e => (
+        TextPainter(
+          text: e.text,
+          textDirection: e.textDirection,
+          textScaler: e.textScaler,
+          locale: e.locale,
+          strutStyle: e.strutStyle,
+        ),
+        maxWidth - _caretGap - e.cursorWidth,
+      ),
+      _ => (null, 0.0),
+    };
+    if (painter == null) return 0;
+    painter.layout(maxWidth: math.max(0, width));
+    final lines = painter.computeLineMetrics();
+    final last = lines.isEmpty ? 0.0 : lines.last.width;
+    painter.dispose();
+    return last + maxWidth - width;
+  }
+
+  /// What [RenderEditable] leaves beside its cursor.
+  static const _caretGap = 1.0;
+
+  static RenderBox? _textIn(RenderObject at) {
+    if (at is RenderParagraph || at is RenderEditable) return at as RenderBox;
+    RenderBox? found;
+    at.visitChildren((child) => found ??= _textIn(child));
+    return found;
   }
 
   Size _measure(BoxConstraints c, Size Function(RenderBox child, BoxConstraints c) lay, {bool place = false}) {
@@ -404,7 +417,7 @@ class _RenderBubbleFlow extends RenderBox
     final l = lay(last, loose);
     final m = lay(meta, loose);
     final max = loose.maxWidth;
-    final tail = _inline ? _tailWidth(max, l.width) : 0.0;
+    final tail = _text ? _lastLine(last, max) : l.width;
     final same = _inline && tail + _gap + m.width <= max;
     final width = [h.width, l.width, m.width, if (same) tail + _gap + m.width].reduce(math.max);
     final height = h.height + (same ? math.max(l.height, m.height) : l.height + m.height + 1);

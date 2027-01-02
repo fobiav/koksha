@@ -199,9 +199,9 @@ class _ComposerState extends ConsumerState<Composer> {
     );
   }
 
-  Future<void> _sendMenu(Offset at) async {
+  Future<void> _sendMenu(Rect button) async {
     if (_text.text.trim().isEmpty || ref.read(composerProvider(_roomId)).editing != null) return;
-    final choice = await showSendMenu(context, at, dm: widget.room.kind == RoomKind.dm);
+    final choice = await showSendMenu(context, button, dm: widget.room.kind == RoomKind.dm);
     if (choice != null) await _send(choice);
   }
 
@@ -588,7 +588,7 @@ class _ComposerState extends ConsumerState<Composer> {
                 listenable: _text,
                 // The button comes with the text, without it voice messages are
                 // recorded.
-                builder: (_, _) {
+                builder: (context, _) {
                   if (_text.text.trim().isNotEmpty || mode.editing != null || _voice == _Voice.locked) {
                     return AppIconButton(
                       size: AppIconSize.tool,
@@ -596,7 +596,12 @@ class _ComposerState extends ConsumerState<Composer> {
                       icon: AppIcons.send,
                       tooltip: l.composerSend,
                       onPressed: _voice == null ? _send : _sendVoice,
-                      onMenu: _voice == null ? _sendMenu : null,
+                      onMenu: _voice != null
+                          ? null
+                          : (_) {
+                              final box = context.findRenderObject()! as RenderBox;
+                              _sendMenu(box.localToGlobal(Offset.zero) & box.size);
+                            },
                     );
                   }
                   final voice = phone

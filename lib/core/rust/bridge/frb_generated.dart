@@ -15435,12 +15435,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ClipEvent dco_decode_clip_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return ClipEvent(
       kind: dco_decode_clip_event_kind(arr[0]),
       atMs: dco_decode_u_32(arr[1]),
       ofMs: dco_decode_u_32(arr[2]),
+      wheel: dco_decode_i_32(arr[3]),
     );
   }
 
@@ -18962,7 +18963,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_kind = sse_decode_clip_event_kind(deserializer);
     var var_atMs = sse_decode_u_32(deserializer);
     var var_ofMs = sse_decode_u_32(deserializer);
-    return ClipEvent(kind: var_kind, atMs: var_atMs, ofMs: var_ofMs);
+    var var_wheel = sse_decode_i_32(deserializer);
+    return ClipEvent(
+      kind: var_kind,
+      atMs: var_atMs,
+      ofMs: var_ofMs,
+      wheel: var_wheel,
+    );
   }
 
   @protected
@@ -23476,6 +23483,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_clip_event_kind(self.kind, serializer);
     sse_encode_u_32(self.atMs, serializer);
     sse_encode_u_32(self.ofMs, serializer);
+    sse_encode_i_32(self.wheel, serializer);
   }
 
   @protected

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +88,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(messageSelectionProvider('!a')), isEmpty);
     expect(c.read(selectedRoomProvider), '!a');
+  });
+
+  testWidgets('the time never lies on the text, however wide it is', (tester) async {
+    for (final selectable in [true, false]) {
+      // Text is selectable only on a computer.
+      debugDefaultTargetPlatformOverride = selectable ? TargetPlatform.windows : TargetPlatform.android;
+      for (var width = 150.0; width < 260; width += 1) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildThemeData(tokensFor(AppThemeId.dark)),
+            home: Center(
+              child: SizedBox(
+                width: width,
+                child: Material(
+                  child: AppBubbleContent(
+                    endsWithText: true,
+                    meta: const SizedBox(width: 40, height: 12, key: ValueKey('time')),
+                    children: [
+                      AppRichText(const [AppTextPart('I did not change the app at all')], selectable: selectable),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final time = tester.getRect(find.byKey(const ValueKey('time')));
+        final text = find.byType(selectable ? EditableText : RichText).first;
+        final render = tester.renderObject<RenderBox>(text);
+        final paragraph = selectable ? tester.state<EditableTextState>(text).renderEditable : render as RenderParagraph;
+        const all = TextSelection(baseOffset: 0, extentOffset: 31);
+        final boxes = switch (paragraph) {
+          final RenderEditable e => e.getBoxesForSelection(all),
+          final RenderParagraph p => p.getBoxesForSelection(all),
+          _ => const <TextBox>[],
+        };
+        final at = (paragraph as RenderBox).localToGlobal(Offset.zero);
+        expect(boxes, isNotEmpty);
+        for (final b in boxes) {
+          expect(b.toRect().shift(at).overlaps(time), isFalse, reason: 'width $width, selectable $selectable');
+        }
+      }
+    }
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('phone: the keyboard stays open under the menu of files', (tester) async {
+    await _phone(tester, FakeClient()..roomList = [_room]);
+    await tester.tap(find.byType(EditableText).last);
+    await tester.pumpAndSettle();
+    final field = tester.state<EditableTextState>(find.byType(EditableText).last);
+    expect(field.widget.focusNode.hasFocus, isTrue);
+    await tester.tap(find.byWidgetPredicate((w) => w is AppIconButton && w.icon == AppIcons.attach));
+    await tester.pumpAndSettle();
+    expect(find.text('Camera'), findsOneWidget);
+    expect(field.widget.focusNode.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Camera'), findsNothing);
+    expect(field.widget.focusNode.hasFocus, isTrue);
   });
 
   testWidgets('phone: a pull to the left replies', (tester) async {

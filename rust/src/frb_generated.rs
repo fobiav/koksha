@@ -17167,6 +17167,7 @@ const _: fn() = || {
         let _: crate::api::web::ClipEventKind = ClipEvent.kind;
         let _: u32 = ClipEvent.at_ms;
         let _: u32 = ClipEvent.of_ms;
+        let _: i32 = ClipEvent.wheel;
     }
     {
         let ClipInfo = None::<crate::api::web::ClipInfo>.unwrap();
@@ -17626,10 +17627,12 @@ impl SseDecode for crate::api::web::ClipEvent {
         let mut var_kind = <crate::api::web::ClipEventKind>::sse_decode(deserializer);
         let mut var_atMs = <u32>::sse_decode(deserializer);
         let mut var_ofMs = <u32>::sse_decode(deserializer);
+        let mut var_wheel = <i32>::sse_decode(deserializer);
         return crate::api::web::ClipEvent {
             kind: var_kind,
             at_ms: var_atMs,
             of_ms: var_ofMs,
+            wheel: var_wheel,
         };
     }
 }
@@ -17645,7 +17648,8 @@ impl SseDecode for crate::api::web::ClipEventKind {
             3 => crate::api::web::ClipEventKind::Ended,
             4 => crate::api::web::ClipEventKind::Refused,
             5 => crate::api::web::ClipEventKind::Escape,
-            6 => crate::api::web::ClipEventKind::Gone,
+            6 => crate::api::web::ClipEventKind::Wheel,
+            7 => crate::api::web::ClipEventKind::Gone,
             _ => unreachable!("Invalid variant for ClipEventKind: {}", inner),
         };
     }
@@ -22943,6 +22947,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::web::ClipEvent> {
             self.0.kind.into_into_dart().into_dart(),
             self.0.at_ms.into_into_dart().into_dart(),
             self.0.of_ms.into_into_dart().into_dart(),
+            self.0.wheel.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -22968,7 +22973,8 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::web::ClipEventKind
             crate::api::web::ClipEventKind::Ended => 3.into_dart(),
             crate::api::web::ClipEventKind::Refused => 4.into_dart(),
             crate::api::web::ClipEventKind::Escape => 5.into_dart(),
-            crate::api::web::ClipEventKind::Gone => 6.into_dart(),
+            crate::api::web::ClipEventKind::Wheel => 6.into_dart(),
+            crate::api::web::ClipEventKind::Gone => 7.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -26660,6 +26666,7 @@ impl SseEncode for crate::api::web::ClipEvent {
         <crate::api::web::ClipEventKind>::sse_encode(self.kind, serializer);
         <u32>::sse_encode(self.at_ms, serializer);
         <u32>::sse_encode(self.of_ms, serializer);
+        <i32>::sse_encode(self.wheel, serializer);
     }
 }
 
@@ -26674,7 +26681,8 @@ impl SseEncode for crate::api::web::ClipEventKind {
                 crate::api::web::ClipEventKind::Ended => 3,
                 crate::api::web::ClipEventKind::Refused => 4,
                 crate::api::web::ClipEventKind::Escape => 5,
-                crate::api::web::ClipEventKind::Gone => 6,
+                crate::api::web::ClipEventKind::Wheel => 6,
+                crate::api::web::ClipEventKind::Gone => 7,
                 _ => {
                     unimplemented!("");
                 }

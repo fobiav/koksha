@@ -55,6 +55,7 @@ export 'app_members.dart';
 export 'app_menu.dart';
 export 'app_menu_area.dart';
 export 'app_message_row.dart';
+export 'app_moving.dart';
 export 'app_nav_panel.dart';
 export 'app_notice.dart';
 export 'app_pad.dart';

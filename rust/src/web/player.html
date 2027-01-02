@@ -51,6 +51,12 @@ function ask(what, value) {
   if (what === 'volume') { player.unMute(); player.setVolume(value); }
   if (what === 'stop') { loaded = ''; player.stopVideo(); }
 }
+// From `wheel.js` in any frame.
+addEventListener('message', (e) => {
+  if (typeof e.data !== 'string' || !e.data.startsWith('{"kokshaWheel":')) return;
+  const wheel = Number(JSON.parse(e.data).kokshaWheel);
+  if (wheel) tell({ wheel });
+});
 window.onYouTubeIframeAPIReady = () => { const w = waiting; waiting = null; if (w) load(...w); };
 </script>
 <script src="https://www.youtube.com/iframe_api" onerror="refuse(0)"></script>

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/notice_stack.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/features/chats/ui/sticker_view.dart';
 import 'package:koksha/features/chats/ui/youtube_card.dart';
 import 'package:koksha/features/settings/ui/stickers_panel.dart';
 import 'package:koksha/ui/kit/kit.dart';
@@ -248,7 +249,7 @@ void main() {
 
     // A press opens the pack; a sticker from it goes to the chat at once,
     // without adding the pack.
-    await tester.tap(find.byTooltip('😺'));
+    await tester.tap(find.byType(StickerImage).first);
     await _pump(tester);
     await tester.tap(find.byTooltip('Send').last);
     await _pump(tester);
@@ -256,7 +257,7 @@ void main() {
     expect(client.calls, isNot(contains('add pack Animals')));
     expect(find.widgetWithText(AppButton, 'Add pack “Animals”'), findsNothing);
 
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await tester.tap(find.byType(StickerImage).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Add pack “Animals”'));
     await _pump(tester);

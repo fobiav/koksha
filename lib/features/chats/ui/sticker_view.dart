@@ -100,7 +100,7 @@ class _StickerImageState extends ConsumerState<StickerImage> {
         errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
       ),
       // The first frame stays until the moving picture is decoded.
-      final file? => Image.file(file, fit: BoxFit.contain, gaplessPlayback: true),
+      final file? => AppMoving(child: Image.file(file, fit: BoxFit.contain, gaplessPlayback: true)),
       null when _failed => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
       null => const Center(child: AppSpinner()),
     },

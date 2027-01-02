@@ -25,6 +25,7 @@ pub enum _ClipEventKind {
     Ended,
     Refused,
     Escape,
+    Wheel,
     Gone,
 }
 
@@ -33,6 +34,7 @@ pub struct _ClipEvent {
     pub kind: ClipEventKind,
     pub at_ms: u32,
     pub of_ms: u32,
+    pub wheel: i32,
 }
 
 #[frb(mirror(ClipInfo))]

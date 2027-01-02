@@ -88,7 +88,8 @@ class WindowFrameHost extends ConsumerWidget {
                     AppTitleAction(
                       icon: AppIcons.pin,
                       label: compact.onTop ? l.windowOnTopOff : l.windowOnTop,
-                      active: compact.onTop,
+                      // White while it holds the window on top, like a lamp; blue is an offer.
+                      active: !compact.onTop,
                       onPressed: () => mode.setOnTop(!compact.onTop),
                     ),
                   if (compact != null && mode.available && !mini)

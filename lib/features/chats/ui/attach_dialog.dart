@@ -98,7 +98,7 @@ Future<AttachChoice?> showAttachDialog(
                 onChanged: (v) async {
                   if (!v) return setState(() => ttl = null);
                   final at = box.findRenderObject()! as RenderBox;
-                  final picked = await pickTtl(box, at.localToGlobal(Offset(0, at.size.height)));
+                  final picked = await pickTtl(box, at.localToGlobal(Offset.zero) & at.size);
                   if (picked != null && ctx.mounted) setState(() => ttl = picked);
                 },
               ),

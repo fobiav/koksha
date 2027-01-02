@@ -62,11 +62,18 @@ class ClipEvent {
   final ClipEventKind kind;
   final int atMs;
   final int ofMs;
+  final int wheel;
 
-  const ClipEvent({required this.kind, required this.atMs, required this.ofMs});
+  const ClipEvent({
+    required this.kind,
+    required this.atMs,
+    required this.ofMs,
+    required this.wheel,
+  });
 
   @override
-  int get hashCode => kind.hashCode ^ atMs.hashCode ^ ofMs.hashCode;
+  int get hashCode =>
+      kind.hashCode ^ atMs.hashCode ^ ofMs.hashCode ^ wheel.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -75,10 +82,20 @@ class ClipEvent {
           runtimeType == other.runtimeType &&
           kind == other.kind &&
           atMs == other.atMs &&
-          ofMs == other.ofMs;
+          ofMs == other.ofMs &&
+          wheel == other.wheel;
 }
 
-enum ClipEventKind { playing, paused, waiting, ended, refused, escape, gone }
+enum ClipEventKind {
+  playing,
+  paused,
+  waiting,
+  ended,
+  refused,
+  escape,
+  wheel,
+  gone,
+}
 
 class ClipInfo {
   final String title;
