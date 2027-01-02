@@ -4337,7 +4337,7 @@ class L10nPt extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Clique com o botão direito em uma figurinha aqui ou em uma conversa para adicioná-la às favoritas.';
+      'Adicione figurinhas às favoritas pelo menu delas e elas aparecerão aqui.';
 
   @override
   String stickerFavoritesFull(int max) {

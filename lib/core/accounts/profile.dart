@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../messaging/prefs.dart';
+import '../remembered.dart';
 import '../rust/bridge/account/types.dart' show MyProfile, Names;
 import '../rust/bridge/api/account.dart' as core;
 import 'accounts.dart';
@@ -34,6 +35,7 @@ final profileFnsProvider = Provider<ProfileFns>(
 class MyProfileController extends AsyncNotifier<MyProfile?> {
   @override
   Future<MyProfile?> build() async {
+    ref.remembered();
     final s = ref.watch(currentSessionProvider);
     return s == null ? null : ref.read(profileFnsProvider).read(s);
   }

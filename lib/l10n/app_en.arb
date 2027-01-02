@@ -2445,7 +2445,7 @@
   "stickerFavorites": "Favorites",
   "stickerFavoriteAdd": "Add to favorites",
   "stickerFavoriteRemove": "Remove from favorites",
-  "stickerFavoritesEmpty": "Right-click a sticker here or in a chat to add it to favorites.",
+  "stickerFavoritesEmpty": "Add stickers to favorites from their menu, and they appear here.",
   "stickerFavoritesFull": "There is room for {max} favorite stickers. Remove some to add new ones.",
   "@stickerFavoritesFull": {
     "placeholders": {

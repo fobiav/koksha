@@ -88,7 +88,7 @@ void main() {
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
     expect(find.text('Mine'), findsOneWidget);
-    await tester.tap(find.byTooltip('😺'));
+    await tester.tap(find.byType(AppLively));
     await _pump(tester);
     expect(client.calls, contains('sticker $_dm cat'));
   });
@@ -104,19 +104,18 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await tester.tap(find.byType(AppLively).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Add to favorites'));
     await _pump(tester);
     expect(client.prefs['favorite_stickers'], contains(_file.uri));
 
-    await tester.tap(find.text('Favorites'));
-    await _pump(tester);
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    expect(find.byType(AppLively), findsNWidgets(2));
+    await tester.tap(find.byType(AppLively).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Remove from favorites'));
     await _pump(tester);
-    expect(find.byTooltip('😺'), findsNothing);
+    expect(find.byType(AppLively), findsOneWidget, reason: 'only in its pack');
     expect(client.prefs['favorite_stickers'], isNull);
   });
 
@@ -173,7 +172,7 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
-    await tester.tap(find.text('Mine'), buttons: kSecondaryButton);
+    await tester.tap(find.byTooltip('Mine'), buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Update from Telegram'));
     await _pump(tester);
@@ -193,11 +192,11 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await tester.tap(find.byType(AppLively).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Add to favorites'));
     await _pump(tester);
-    await tester.tap(find.text('Mine'), buttons: kSecondaryButton);
+    await tester.tap(find.byTooltip('Mine'), buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Delete completely'));
     await _pump(tester);

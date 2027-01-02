@@ -7841,7 +7841,7 @@ abstract class L10n {
   /// No description provided for @stickerFavoritesEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Right-click a sticker here or in a chat to add it to favorites.'**
+  /// **'Add stickers to favorites from their menu, and they appear here.'**
   String get stickerFavoritesEmpty;
 
   /// No description provided for @stickerFavoritesFull.

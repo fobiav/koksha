@@ -4359,7 +4359,7 @@ class L10nFr extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Faites un clic droit sur un sticker ici ou dans une discussion pour l’ajouter aux favoris.';
+      'Ajoutez des stickers aux favoris depuis leur menu : ils apparaîtront ici.';
 
   @override
   String stickerFavoritesFull(int max) {

@@ -1288,7 +1288,7 @@
   "stickerFavorites": "收藏",
   "stickerFavoriteAdd": "添加到收藏",
   "stickerFavoriteRemove": "从收藏中移除",
-  "stickerFavoritesEmpty": "在此处或聊天中右键点击贴纸即可添加到收藏。",
+  "stickerFavoritesEmpty": "通过贴纸的菜单将其添加到收藏，它们会显示在这里。",
   "stickerFavoritesFull": "最多可收藏 {max} 张贴纸。请先移除一些再添加。",
   "stickerTelegramUpdate": "从 Telegram 更新",
   "stickerTelegramUpdated": "贴纸包已更新",

@@ -228,13 +228,14 @@ class _BirthdayRow extends ConsumerWidget {
     return AppSettingRow(
       title: l.profileBirthday,
       description: switch (value) {
-        AsyncData(value: final b?) => formatBirthday(b, l),
-        AsyncData() => l.profileBirthdayNone,
-        _ => l.profileBirthdayDescription,
+        AsyncValue(value: final b?) => formatBirthday(b, l),
+        AsyncValue(hasValue: true) => l.profileBirthdayNone,
+        AsyncValue(hasError: true) => l.profileBirthdayDescription,
+        _ => '',
       },
       control: AppButton(
         label: value.value == null ? l.profileBirthdaySet : l.profileBirthdayChange,
-        onPressed: value.isLoading ? null : () => _edit(context, ref, value.value),
+        onPressed: !value.hasValue ? null : () => _edit(context, ref, value.value),
       ),
     );
   }

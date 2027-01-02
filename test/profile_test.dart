@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/accounts/profile.dart';
 import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/settings/setting.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/features/settings/ui/settings_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_client.dart';
 
@@ -60,7 +62,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Nickname and note'), findsOneWidget);
+    expect(find.text('Note'), findsOneWidget);
     expect(find.text('Nothing here yet'), findsOneWidget);
 
     await tester.tap(find.text('Files'));
@@ -73,6 +75,54 @@ void main() {
       findsOneWidget,
       reason: 'the full stop at the end is not part of the link',
     );
+  });
+
+  testWidgets('settings do not fill in before the eyes: nothing jumps, and the last answer is there at once', (
+    tester,
+  ) async {
+    final open = ValueNotifier(true);
+    addTearDown(open.dispose);
+    await pumpWithClient(
+      tester,
+      FakeClient(),
+      ValueListenableBuilder(
+        valueListenable: open,
+        builder: (_, on, _) => on ? const SettingsScreen() : const SizedBox.shrink(),
+      ),
+      session: fakeSession,
+      overrides: [
+        profileFnsProvider.overrideWithValue(
+          ProfileFns(
+            read: (_) async {
+              await Future<void>.delayed(const Duration(seconds: 20));
+              return const MyProfile(
+                admin: false,
+                hideCommon: false,
+                names: Names(nickname: 'Fox', first: 'Anna', last: 'Petrova', style: NameStyle.nickname),
+              );
+            },
+            color: (_, _) async {},
+            hideCommon: (_, _) async {},
+            compose: (n) => n.nickname,
+          ),
+        ),
+      ],
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    const hint = 'People can find you by them in search. In chats they are shown only if you allow it below.';
+    expect(find.text(hint), findsNothing);
+    final before = tester.getTopLeft(find.text('Birthday'));
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Anna Petrova'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Birthday')), before);
+
+    open.value = false;
+    await tester.pumpAndSettle();
+    open.value = true;
+    await tester.pump();
+    expect(find.text('Anna Petrova'), findsOneWidget, reason: 'the last answer, before the new one');
+    await tester.pump(const Duration(seconds: 20));
   });
 
   testWidgets('the microphone is chosen from the system devices', (tester) async {

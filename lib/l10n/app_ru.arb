@@ -1288,7 +1288,7 @@
   "stickerFavorites": "Избранное",
   "stickerFavoriteAdd": "Добавить в избранное",
   "stickerFavoriteRemove": "Убрать из избранного",
-  "stickerFavoritesEmpty": "Нажмите на стикер правой кнопкой здесь или в чате, чтобы добавить его в избранное.",
+  "stickerFavoritesEmpty": "Добавьте стикеры в избранное через их меню, и они появятся здесь.",
   "stickerFavoritesFull": "В избранное помещается {max} стикеров. Уберите лишние, чтобы добавить новые.",
   "stickerTelegramUpdate": "Обновить из Telegram",
   "stickerTelegramUpdated": "Набор обновлён",

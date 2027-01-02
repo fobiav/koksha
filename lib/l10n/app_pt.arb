@@ -1288,7 +1288,7 @@
   "stickerFavorites": "Favoritas",
   "stickerFavoriteAdd": "Adicionar às favoritas",
   "stickerFavoriteRemove": "Remover das favoritas",
-  "stickerFavoritesEmpty": "Clique com o botão direito em uma figurinha aqui ou em uma conversa para adicioná-la às favoritas.",
+  "stickerFavoritesEmpty": "Adicione figurinhas às favoritas pelo menu delas e elas aparecerão aqui.",
   "stickerFavoritesFull": "Cabem {max} figurinhas favoritas. Remova algumas para adicionar outras.",
   "stickerTelegramUpdate": "Atualizar do Telegram",
   "stickerTelegramUpdated": "Pacote atualizado",

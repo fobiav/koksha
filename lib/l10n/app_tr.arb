@@ -1288,7 +1288,7 @@
   "stickerFavorites": "Favoriler",
   "stickerFavoriteAdd": "Favorilere ekle",
   "stickerFavoriteRemove": "Favorilerden çıkar",
-  "stickerFavoritesEmpty": "Bir çıkartmayı favorilere eklemek için burada veya sohbette sağ tıklayın.",
+  "stickerFavoritesEmpty": "Çıkartmaları menülerinden favorilere ekleyin; burada görünürler.",
   "stickerFavoritesFull": "En fazla {max} favori çıkartma sığar. Yenilerini eklemek için bazılarını çıkarın.",
   "stickerTelegramUpdate": "Telegram'dan güncelle",
   "stickerTelegramUpdated": "Paket güncellendi",

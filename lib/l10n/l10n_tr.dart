@@ -4322,7 +4322,7 @@ class L10nTr extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Bir çıkartmayı favorilere eklemek için burada veya sohbette sağ tıklayın.';
+      'Çıkartmaları menülerinden favorilere ekleyin; burada görünürler.';
 
   @override
   String stickerFavoritesFull(int max) {

@@ -4324,7 +4324,7 @@ class L10nRu extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Нажмите на стикер правой кнопкой здесь или в чате, чтобы добавить его в избранное.';
+      'Добавьте стикеры в избранное через их меню, и они появятся здесь.';
 
   @override
   String stickerFavoritesFull(int max) {

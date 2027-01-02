@@ -5,6 +5,7 @@ import '../../../core/format.dart';
 import '../../../core/messaging/avatars.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/messaging/presence.dart';
+import '../../../core/remembered.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
@@ -22,12 +23,14 @@ import 'person_note_dialog.dart';
 
 /// A person with a fresh profile (name, birthday).
 final personProvider = FutureProvider.autoDispose.family<Person?, String>((ref, address) async {
+  ref.remembered();
   final c = ref.watch(clientProvider);
   return c?.refreshPerson(address: address);
 });
 
 /// Groups and servers in common with a person.
 final commonRoomsProvider = FutureProvider.autoDispose.family<List<CommonRoom>, String>((ref, address) async {
+  ref.remembered();
   final c = ref.watch(clientProvider);
   return c == null ? const [] : c.commonRooms(address: address);
 });
@@ -39,6 +42,8 @@ String nameWithBirthday(String name, String? birthday, L10n l) =>
 /// Person card: name, address, "online", what can be done, birthday, note and the media of the chat.
 Future<void> showPersonCard(BuildContext context, WidgetRef ref, String address) async {
   final l = L10n.of(context);
+  await shortly([ref.read(personProvider(address).future), ref.read(commonRoomsProvider(address).future)]);
+  if (!context.mounted) return;
   await showAppDialog<void>(
     context,
     title: l.personCardTitle,

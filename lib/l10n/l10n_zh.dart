@@ -4202,7 +4202,7 @@ class L10nZh extends L10n {
   String get stickerFavoriteRemove => '从收藏中移除';
 
   @override
-  String get stickerFavoritesEmpty => '在此处或聊天中右键点击贴纸即可添加到收藏。';
+  String get stickerFavoritesEmpty => '通过贴纸的菜单将其添加到收藏，它们会显示在这里。';
 
   @override
   String stickerFavoritesFull(int max) {

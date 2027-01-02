@@ -4350,7 +4350,7 @@ class L10nDe extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Klicke hier oder im Chat mit der rechten Maustaste auf einen Sticker, um ihn zu den Favoriten hinzuzufügen.';
+      'Füge Sticker über ihr Menü zu den Favoriten hinzu, und sie erscheinen hier.';
 
   @override
   String stickerFavoritesFull(int max) {

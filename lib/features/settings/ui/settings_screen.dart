@@ -42,9 +42,11 @@ class SettingsScreen extends ConsumerWidget {
     // Asked for while the window opens and kept until it closes: pages do not fill in before the
     // eyes when sections are switched.
     for (final p in <ProviderListenable<Object?>>[
+      myProfileProvider,
       discoverableProvider,
       birthdayProvider,
       accountStatusProvider,
+      devicesProvider,
       mediaDevicesProvider,
       cacheSizeProvider,
       serverFilesProvider,

@@ -364,6 +364,17 @@ FakeMicrophone _microphone() {
   return _Microphone([for (var i = 0; i < 96; i++) sound(i)], [for (var i = 0; i < 96; i++) curve(i)]);
 }
 
+/// The same picture for every sticker.
+class _Stickers extends FileCache {
+  _Stickers() : super('assets/tray');
+
+  @override
+  File file(String sha256) => File('$dir/tray_64.png');
+
+  @override
+  void touch(File f) {}
+}
+
 class _Microphone extends FakeMicrophone {
   _Microphone(List<double> sound, this.curve) {
     spectrum = FrequencyView(sound: sound, result: [for (final (i, v) in sound.indexed) v + curve[i]]);
@@ -649,6 +660,53 @@ void main() {
       await shoot(tester, '${name}2');
       await tester.tap(find.text(_t('Me', key: 'searchFromMe')));
       await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}3');
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'the stickers on a phone' : 'the stickers on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      Sticker sticker(String id) => Sticker(
+        id: id,
+        emoji: '😺',
+        file: Attachment(uri: id, name: '$id.png', mime: 'image/png', size: BigInt.from(4), key: 'k', sha256: id),
+      );
+      StickerPackRef pack(String name) => StickerPackRef(uri: name, key: 'k', sha256: name, name: name, own: true);
+      await pumpWithClient(
+        tester,
+        _client()
+          ..packs = {
+            for (final name in ['Cats', 'Bears', 'Ghosts'])
+              pack(name): [for (var i = 0; i < 12; i++) sticker('$name$i')],
+          },
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+        overrides: [fileCacheProvider.overrideWith((ref) async => _Stickers())],
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 750);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Anna'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_t('Emoji and stickers')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_t('Stickers', key: 'panelStickers')));
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final name = phone ? 'phonestickers' : 'stickers';
+      await shoot(tester, '${name}1');
+      await tester.tap(find.byTooltip('Bears'));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+      await tester.tap(find.text(_t('Emoji', key: 'panelEmoji')));
       await tester.pumpAndSettle();
       await shoot(tester, '${name}3');
     });

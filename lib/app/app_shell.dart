@@ -47,6 +47,7 @@ class AppShell extends ConsumerWidget {
     // Packs from Telegram follow their originals.
     ref.watch(telegramPacksProvider);
     ref.watch(stickerWarmupProvider);
+    ref.watch(ownDataWarmupProvider);
     // An imported pack is announced wherever one is.
     ref.listen(stickerImportEndsProvider, (_, next) {
       final end = next.value;

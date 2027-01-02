@@ -4230,7 +4230,7 @@ class L10nJa extends L10n {
   String get stickerFavoriteRemove => 'お気に入りから外す';
 
   @override
-  String get stickerFavoritesEmpty => 'ここやチャットでスタンプを右クリックすると、お気に入りに追加できます。';
+  String get stickerFavoritesEmpty => 'スタンプのメニューからお気に入りに追加すると、ここに表示されます。';
 
   @override
   String stickerFavoritesFull(int max) {

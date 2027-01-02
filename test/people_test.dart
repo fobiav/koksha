@@ -205,7 +205,8 @@ void main() {
     expect(find.text('Suggested by Anna'), findsOneWidget);
     await _tap(tester, 'Accept');
     expect(client.calls, contains('answer gleb@example.org true'));
-    await _tap(tester, 'Close');
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pumpAndSettle();
 
     await _menuOn(tester, find.text('general').first);
     await _tap(tester, 'Who sees the channel');

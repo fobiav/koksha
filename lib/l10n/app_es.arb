@@ -1288,7 +1288,7 @@
   "stickerFavorites": "Favoritos",
   "stickerFavoriteAdd": "Añadir a favoritos",
   "stickerFavoriteRemove": "Quitar de favoritos",
-  "stickerFavoritesEmpty": "Haz clic derecho en un sticker aquí o en un chat para añadirlo a favoritos.",
+  "stickerFavoritesEmpty": "Añade stickers a favoritos desde su menú y aparecerán aquí.",
   "stickerFavoritesFull": "Caben {max} stickers favoritos. Quita alguno para añadir otros.",
   "stickerTelegramUpdate": "Actualizar desde Telegram",
   "stickerTelegramUpdated": "Paquete actualizado",
