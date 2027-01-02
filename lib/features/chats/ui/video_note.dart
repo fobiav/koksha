@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,6 +89,11 @@ class VideoNoteView extends ConsumerWidget {
     if (look.hasError || (look.hasValue && look.value == null)) return fallback;
     final t = context.tokens;
     final words = voiceWords(context, ref, item.attachment);
+    final open = ref.watch(playbackProvider.select((p) => p?.item == item));
+    final small = t.touch ? 200.0 : 240.0, large = t.touch ? 310.0 : 400.0;
+    // At the left is the avatar.
+    const outside = EdgeInsets.fromLTRB(0, 4, 12, 4);
+    const close = 36.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -97,12 +104,35 @@ class VideoNoteView extends ConsumerWidget {
           child: PlayingPlace(
             item: item,
             beat: playbackBeat(ref, item),
-            child: VideoNoteSquare(
-              item: item,
-              side: t.touch ? 200 : 240,
-              corner: corner,
-              // At the left is the avatar.
-              outside: const EdgeInsets.fromLTRB(0, 4, 12, 4),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // The whole of it and its button fit in the chat.
+                final most = min(
+                  box.maxWidth - outside.horizontal - close,
+                  MediaQuery.sizeOf(context).height * 0.6,
+                ).clamp(small, large);
+                return AppGrowing(
+                  size: open ? most : small,
+                  reveal: open,
+                  builder: (_, side) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      VideoNoteSquare(item: item, side: side, corner: corner, outside: outside),
+                      if (open)
+                        Padding(
+                          padding: EdgeInsets.only(top: outside.top),
+                          child: AppRoundButton(
+                            size: close,
+                            icon: AppIcons.close,
+                            tooltip: L10n.of(context).close,
+                            onPressed: ref.read(playbackProvider.notifier).close,
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ),

@@ -188,7 +188,8 @@ class _VideoNoteStageState extends ConsumerState<VideoNoteStage> {
                       builder: (_, picture, {required failed}) => _record(picture, side, l, failed: failed),
                     ),
                   const SizedBox(height: 24),
-                  _buttons(l),
+                  // No wider than the square; in a tiny window still wide enough for the buttons.
+                  SizedBox(width: max(side, 240), child: _buttons(l)),
                   const SizedBox(height: 24),
                   AppLine(switch (_step) {
                     _Step.ready => l.videoNoteIdle,

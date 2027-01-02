@@ -205,6 +205,7 @@ class _Sample extends StatelessWidget {
           ),
           const AppGap.s(),
           AppAvatar(name: l.showcaseSample, seed: 'p', presence: AppPresenceDot.online),
+          AppAvatar(name: l.showcaseSample, seed: 'p', presence: AppPresenceDot.online, phone: true),
         ],
       ),
     );

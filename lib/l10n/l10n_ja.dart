@@ -3043,6 +3043,9 @@ class L10nJa extends L10n {
   String get backdropTitle => 'チャットの背景';
 
   @override
+  String get callBackdropTitle => '通話の背景';
+
+  @override
   String get backdropGradient => 'グラデーション';
 
   @override
@@ -5055,6 +5058,25 @@ class L10nJa extends L10n {
   String get setDirectoryHelp => '自由に登録できるサーバーの署名付き一覧を公開します。';
 
   @override
+  String get setReportsTo => '報告の受取人';
+
+  @override
+  String get setReportsToHelp =>
+      'このサーバーの名前、または 名前@ドメイン のアドレス。ここの誰もがこの人に書くことができ、報告を読めるのはこの人だけです。空欄：報告はファイルへの保存のみ。';
+
+  @override
+  String get setCallMbit => '通話の帯域、Mbit/s';
+
+  @override
+  String get setCallMbitHelp => 'サーバーを通る配信はこれを分け合い、いっぱいになる前に画質を下げます。0：制限なし。';
+
+  @override
+  String get setExtensions => '拡張機能のカタログ';
+
+  @override
+  String get setExtensionsHelp => 'ここで拡張機能をみんなに公開できます。';
+
+  @override
   String get languageTitle => '言語';
 
   @override
@@ -5386,7 +5408,7 @@ class L10nJa extends L10n {
   String get voiceTextReading => '文字にしています…';
 
   @override
-  String get voiceTextNone => '音声を認識できませんでした';
+  String get voiceTextNone => '（音声を認識できませんでした）';
 
   @override
   String speechDownloading(String done, String size) {
@@ -6122,9 +6144,6 @@ class L10nJa extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote => '新しい処理：雑音をはるかに強く取り除き、音量も自動でそろえます。';
-
-  @override
   String get settingMicClicks => 'マウスとキーボードのクリック音を消す';
 
   @override
@@ -6139,10 +6158,6 @@ class L10nJa extends L10n {
 
   @override
   String get settingNoiseSuppressionDescription => 'ファン、キーボード、街の音などの雑音を取り除きます';
-
-  @override
-  String get voiceLegacyNote =>
-      'ニューラルネットワークを使わない以前の処理です。パソコンへの負荷がほとんどなく、New が合わないときの予備です。';
 
   @override
   String get voiceLegacy => 'Legacy';

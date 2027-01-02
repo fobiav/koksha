@@ -68,6 +68,14 @@ class AppearancePanel extends ConsumerWidget {
         ),
         title(l.backdropTitle),
         _Backdrops(custom: custom),
+        title(l.callBackdropTitle),
+        _BackColor(
+          name: 'stage',
+          title: l.callBackdropTitle,
+          value: custom.color('stage'),
+          current: t.colors.stage,
+          standard: AppColors.stageOf(t.colors.chatBackground),
+        ),
         title(l.fontTitle),
         AppSelect<String?>(
           value: custom.font,
@@ -199,17 +207,12 @@ class _Backdrops extends ConsumerWidget {
           const AppGap.m(),
           AppText.section(l.backdropColor),
           const AppGap.s(),
-          _ColorChoice(
+          _BackColor(
+            name: 'chatBackground',
             title: l.backdropColor,
             value: custom.color('chatBackground'),
             current: t.colors.chatBackground,
-            standard: [standard],
-            standardName: l.backdropLikeTheme,
-            presets: ThemeData.estimateBrightnessForColor(standard) == Brightness.dark
-                ? backdropDarkPresets
-                : backdropLightPresets,
-            outlined: true,
-            apply: (theme, c) => theme.withColor('chatBackground', c),
+            standard: standard,
           ),
         ],
         if (pattern) ...[
@@ -285,6 +288,38 @@ class _Backdrops extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The colour behind everything in a chat or in a call.
+class _BackColor extends StatelessWidget {
+  const _BackColor({
+    required this.name,
+    required this.title,
+    required this.value,
+    required this.current,
+    required this.standard,
+  });
+
+  /// In the theme.
+  final String name;
+  final String title;
+  final Color? value;
+  final Color current;
+  final Color standard;
+
+  @override
+  Widget build(BuildContext context) => _ColorChoice(
+    title: title,
+    value: value,
+    current: current,
+    standard: [standard],
+    standardName: L10n.of(context).backdropLikeTheme,
+    presets: ThemeData.estimateBrightnessForColor(standard) == Brightness.dark
+        ? backdropDarkPresets
+        : backdropLightPresets,
+    outlined: true,
+    apply: (theme, c) => theme.withColor(name, c),
+  );
 }
 
 /// Choosing one colour of the theme: as in the theme, ready ones, any.

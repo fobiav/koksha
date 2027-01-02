@@ -131,7 +131,7 @@ impl Client {
                 return Ok(());
             }
             if live {
-                if ev.sender != self.inner.me {
+                if ev.sender != self.inner.me && s.is_present(&ev.event_id)? {
                     self.notify(UpdateKind::Message, ev, d.body.as_ref());
                 }
                 self.tell_extensions(ev, d.body.as_ref(), false);
@@ -228,6 +228,11 @@ impl Client {
         let s = &self.inner.store;
         let target = str_field(&ev.content, "target");
         match ev.kind.as_str() {
+            event_type::MESSAGE => {
+                if let Some(b) = body {
+                    self.sort_out_report(&ev.room_id, &ev.event_id, &ev.sender, b)?;
+                }
+            }
             event_type::EDIT => {
                 if let (Some(t), Some(b)) = (target, body)
                     && str_field(b, "type") == Some(event_type::MESSAGE)

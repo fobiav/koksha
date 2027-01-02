@@ -25,14 +25,18 @@ class PersonAvatar extends ConsumerWidget {
   final AppPresenceDot? presence;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppAvatar(
-    name: name,
-    seed: address,
-    size: size,
-    image: ref.watch(personImageProvider(address)),
-    color: ref.watch(personColorProvider(address)),
-    presence: presence ?? (dot ? presenceDot(ref.watch(presenceProvider(address))) : null),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final seen = presence == null && dot ? ref.watch(presenceProvider(address)) : null;
+    return AppAvatar(
+      name: name,
+      seed: address,
+      size: size,
+      image: ref.watch(personImageProvider(address)),
+      color: ref.watch(personColorProvider(address)),
+      presence: presence ?? presenceDot(seen),
+      phone: onPhone(seen),
+    );
+  }
 }
 
 /// A chat avatar: the other person, the group picture, "Saved messages" or the

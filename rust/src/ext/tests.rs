@@ -395,6 +395,58 @@ fn windows_timers_and_presses() {
     assert_eq!(b.next("window")["content"]["children"][0]["text"], "1");
 }
 
+/// An update of the app must not break the files people already have: with `"api": 1` every name here
+/// is a promise. The lists only grow; a name that is not needed any more goes on working.
+#[test]
+fn nothing_of_the_first_interface_goes_away() {
+    let mut b = bench();
+    let everywhere = "settings language version storage toast log fetch";
+    let app = "on look effect feel voice control panel mode window";
+    let chat = "on kind react send note draft";
+    let ui = "column row text divider button toggle slider choice input image pad canvas";
+    let events = "button settings call control close";
+    let code = format!(
+        "const lost = (thing, names) => names.split(' ').filter((n) => !(n in thing));
+        koksha.app((app) => {{
+            '{events}'.split(' ').forEach((e) => app.on(e, () => {{}}));
+            app.toast(JSON.stringify([...lost(app, '{everywhere} {app}'), ...lost(ui, '{ui}')]));
+        }});
+        koksha.chat((chat) => {{
+            ['message', 'action', 'command', 'settings'].forEach((e) => chat.on(e, () => {{}}));
+            const names = lost(chat, '{everywhere} {chat}');
+            if (names.length) throw new Error(names.join(' '));
+        }});"
+    );
+    b.put(&json!({}), &code);
+    assert_eq!(b.next("toast"), "[]");
+    assert!(b.journals().iter().all(|e| e.kind != "error"));
+}
+
+/// Written when an extension drew its switch itself, and left turned off by it.
+#[test]
+fn an_extension_with_its_own_switch_works_with_the_switch_of_the_app() {
+    let mut b = bench();
+    let id = b.put(
+        &json!({ "permissions": ["look"] }),
+        "koksha.app((app) => {
+            let on = app.storage.get('on', false);
+            const apply = () => {
+                app.mode({ title: 'Old', icon: '❄️', color: '#545CB4', on, onChange: (v) => {
+                    on = v; app.storage.set('on', on); apply();
+                } });
+                app.look(on ? { radius: 3 } : null);
+            };
+            apply();
+        });",
+    );
+    assert_eq!(b.next("look")["radius"], 3);
+    b.ext.pause(&id, true).expect("pauses");
+    b.next("stopped");
+    b.ext.pause(&id, false).expect("goes on");
+    while b.next("look")["radius"] != 3 {}
+    assert!(b.journals().iter().all(|e| e.kind != "error"));
+}
+
 #[test]
 fn what_is_shown_before_anyone_listens_is_not_lost() {
     let b = bench();

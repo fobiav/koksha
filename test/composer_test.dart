@@ -306,8 +306,10 @@ void main() {
     player.say(ClipEventKind.playing, at: 1000);
     await tester.pumpAndSettle();
     expect(find.byType(AppSpinner), findsNothing);
-    expect(player.rect!.size, place.size);
-    expect(player.seen, closeTo(place.height, 1));
+    final grown = tester.getSize(find.descendant(of: card, matching: find.byType(AspectRatio)));
+    expect(grown.width, greaterThan(place.width), reason: 'larger while it plays');
+    expect(player.rect!.size, grown);
+    expect(player.seen, closeTo(grown.height, 1));
     expect(find.text('0:01 / 1:00'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Pause'));

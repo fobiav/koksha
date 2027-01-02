@@ -19,10 +19,11 @@ class TileOrder extends Notifier<List<String>> {
       if (!state.contains(k)) k,
   ];
 
-  /// Puts one of [shown], as they stand, to another place among them.
-  void move(List<String> shown, int from, int to) {
-    final next = [...shown];
-    next.insert(to, next.removeAt(from));
+  /// Two of [shown], as they stand, change places.
+  void swap(List<String> shown, int one, int other) {
+    final next = [...shown]
+      ..[one] = shown[other]
+      ..[other] = shown[one];
     // Those not shown now keep what they had.
     state = [...next, ...state.where((k) => !next.contains(k))];
   }

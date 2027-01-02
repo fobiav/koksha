@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/messaging/messaging.dart';
 import '../../../core/rust/bridge/client/admin.dart';
+import '../../reports/state/reports_state.dart';
 
 export '../../../core/rust/bridge/client/admin.dart';
 
@@ -26,6 +27,9 @@ final adminServersProvider = FutureProvider.autoDispose<KnownServerList?>((ref) 
 
 /// The setting with the list of trusted servers.
 const _trustedKey = 'KOKSHA_TRUSTED';
+
+/// The setting with the person who gets reports.
+const reportsToKey = 'KOKSHA_REPORTS_TO';
 
 /// Trusted servers; `null` while loading and on a server too old to have them.
 final trustedServersProvider = Provider.autoDispose<List<String>?>((ref) {
@@ -53,6 +57,7 @@ class AdminController {
     await Future<void>.delayed(serverRestartTime);
     ref.invalidate(adminSettingsProvider);
     if (changes.containsKey(_trustedKey)) ref.invalidate(adminServersProvider);
+    if (changes.containsKey(reportsToKey)) ref.invalidate(reportsToProvider);
   }
 
   /// Adds server [domain] to the trusted ones or removes it; [now] is the

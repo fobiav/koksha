@@ -184,39 +184,34 @@ class _FullscreenStreamViewState extends ConsumerState<FullscreenStreamView> wit
       bindings: {if (!controlling) const SingleActivator(LogicalKeyboardKey.escape): close},
       child: Focus(
         autofocus: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Expanded(
-              child: AppIdle(
-                enabled: !drawing && !controlling,
-                child: AppVideoTile(
-                  edge: true,
-                  name: target.screen ? l.callScreenOf(name) : name,
-                  seed: target.identity.split('|').first,
-                  icon: target.screen ? AppIcons.screenShare : null,
-                  video: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      StreamPicture(target: target, drawing: drawing),
-                      if (controlling) RemoteControlSurface(identity: target.identity, aspect: control.aspect),
-                    ],
-                  ),
-                  panel: target.screen && ref.watch(controlTuningProvider.select((t) => t.overlay))
-                      ? StreamLagPanel(identity: target.identity)
-                      : null,
-                  onDoubleTap: drawing || controlling ? null : close,
-                  onMenu: controlling || drawing ? null : menu,
-                  tools: tools,
-                  bottom: _CallButtons(board: canDraw ? board : null),
+            AppIdle(
+              enabled: !controlling,
+              child: AppVideoTile(
+                edge: true,
+                name: target.screen ? l.callScreenOf(name) : name,
+                seed: target.identity.split('|').first,
+                icon: target.screen ? AppIcons.screenShare : null,
+                video: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    StreamPicture(target: target, drawing: drawing),
+                    if (controlling) RemoteControlSurface(identity: target.identity, aspect: control.aspect),
+                  ],
                 ),
+                panel: target.screen && ref.watch(controlTuningProvider.select((t) => t.overlay))
+                    ? StreamLagPanel(identity: target.identity)
+                    : null,
+                onDoubleTap: drawing || controlling ? null : close,
+                onMenu: controlling || drawing ? null : menu,
+                // The tools for drawing are in their place, nothing else lies over the stream.
+                tools: drawing ? const [] : tools,
+                bottom: drawing ? null : _CallButtons(board: canDraw ? board : null),
               ),
             ),
-            if (drawing)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: CallDrawToolbar(board: board),
-              ),
+            if (drawing) Positioned(left: 8, right: 8, top: 8, child: CallDrawToolbar(board: board, top: true)),
           ],
         ),
       ),

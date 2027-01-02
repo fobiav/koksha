@@ -37,17 +37,19 @@ final shownCheckProvider = Provider<void>((ref) {
     final newest = (await ref.read(clientProvider)?.timeline(roomId: roomId))?.items.lastOrNull?.id;
     if (!ref.mounted) return;
     final shown = ref.read(timeline).value;
-    if (newest != null && shown != null && shown.items.lastOrNull?.id != newest) {
-      appLog.add('Timeline', 'a message was not shown, read again');
-      await ref.read(timeline.notifier).reload();
-    }
+    final read = newest == null || shown == null || shown.items.lastOrNull?.id == newest;
     final binding = SchedulerBinding.instance;
-    if (binding.currentSystemFrameTimeStamp == frameBefore) {
-      appLog.add(
-        'Window',
-        'nothing drawn after a message: ${binding.lifecycleState?.name}, '
-            'frames ${binding.framesEnabled ? 'on' : 'off'}, ${binding.hasScheduledFrame ? 'one is waited for' : 'none asked for'}',
-      );
+    final drawn = binding.currentSystemFrameTimeStamp != frameBefore;
+    // Also when all is well: then what hides the message comes after the drawing.
+    appLog.add(
+      'Window',
+      'a message in the open chat, not in front: ${read ? 'read' : 'NOT read'}, ${drawn ? 'drawn' : 'NOT drawn'}, '
+          '${binding.lifecycleState?.name}, frames ${binding.framesEnabled ? 'on' : 'off'}, '
+          '${binding.hasScheduledFrame ? 'one is waited for' : 'none asked for'}, '
+          'windows: ${binding.platformDispatcher.views.length}',
+    );
+    if (!read) await ref.read(timeline.notifier).reload();
+    if (!drawn) {
       // Does not wait for the one that never came.
       binding.scheduleWarmUpFrame();
     } else {

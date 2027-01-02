@@ -3107,6 +3107,9 @@ class L10nTr extends L10n {
   String get backdropTitle => 'Sohbet arka planı';
 
   @override
+  String get callBackdropTitle => 'Arama arka planı';
+
+  @override
   String get backdropGradient => 'Renk geçişi';
 
   @override
@@ -5170,6 +5173,27 @@ class L10nTr extends L10n {
       'Kaydı açık sunucuların imzalı listesini yayımla.';
 
   @override
+  String get setReportsTo => 'Bildirimleri kim alır';
+
+  @override
+  String get setReportsToHelp =>
+      'Bu sunucudaki bir ad veya ad@alan adresi. Buradaki herkes bu kişiye yazabilir, bildirimleri yalnızca o okuyabilir. Boş: bildirim yalnızca dosyaya kaydedilebilir.';
+
+  @override
+  String get setCallMbit => 'Aramalar için bant, Mbit/sn';
+
+  @override
+  String get setCallMbitHelp =>
+      'Sunucudan geçen yayınlar bunu paylaşır ve dolmadan önce kaliteyi düşürür. 0: sınır yok.';
+
+  @override
+  String get setExtensions => 'Uzantı kataloğu';
+
+  @override
+  String get setExtensionsHelp =>
+      'İnsanlar uzantılarını burada herkes için yayımlar.';
+
+  @override
   String get languageTitle => 'Dil';
 
   @override
@@ -5508,7 +5532,7 @@ class L10nTr extends L10n {
   String get voiceTextReading => 'Metne çevriliyor…';
 
   @override
-  String get voiceTextNone => 'Konuşma algılanmadı';
+  String get voiceTextNone => '(Konuşma algılanmadı)';
 
   @override
   String speechDownloading(String done, String size) {
@@ -6267,10 +6291,6 @@ class L10nTr extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'Yeni işleme: gürültüyü çok daha iyi giderir ve ses düzeyini kendisi dengeler.';
-
-  @override
   String get settingMicClicks => 'Fare ve klavye tıklamalarını kaldır';
 
   @override
@@ -6287,10 +6307,6 @@ class L10nTr extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Arka plan gürültüsünü giderir: fan, klavye, sokak';
-
-  @override
-  String get voiceLegacyNote =>
-      'Sinir ağı olmayan önceki işleme. Bilgisayarı neredeyse hiç yormaz: New uygun olmadığında yedek.';
 
   @override
   String get voiceLegacy => 'Legacy';

@@ -579,6 +579,8 @@ pub struct ReportItem {
     pub report: Report,
     pub journal: Option<Attachment>,
     pub solved: bool,
+    /// Came after the list was last opened.
+    pub fresh: bool,
 }
 
 /// What to look for in a chat; an empty field does not limit.

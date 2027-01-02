@@ -134,12 +134,15 @@ Future<void> _imageToScreen(BuildContext context, WidgetRef ref, {bool paste = f
 
 /// The drawing panel of board [board].
 class CallDrawToolbar extends ConsumerWidget {
-  const CallDrawToolbar({super.key, required this.board, this.onScreen = false});
+  const CallDrawToolbar({super.key, required this.board, this.onScreen = false, this.top = false});
 
   final String board;
 
   /// In the panel above the screen: without anything that opens app windows.
   final bool onScreen;
+
+  /// See [AppDrawToolbar.top].
+  final bool top;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -169,6 +172,7 @@ class CallDrawToolbar extends ConsumerWidget {
         brush: drawing.brush,
         onBrush: ctl.setBrush,
         onScreen: onScreen,
+        top: top,
         mouse: onScreen && ref.watch(screenMouseProvider),
         onMouse: ref.read(screenMouseProvider.notifier).set,
         selected: switch (selected == null ? null : content.find(selected)) {

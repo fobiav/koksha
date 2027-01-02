@@ -1,6 +1,7 @@
 // Cards at the top right: messages from other chats while the app window is in
 // front.
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/painting.dart' show EdgeInsets, Size;
@@ -129,6 +130,16 @@ final popupWindowProvider = Provider<void>((ref) {
     windows.openPopup(size);
   }
 
-  ref.listen(popupsProvider, (_, _) => fit());
-  ref.listen(watchedNoticesProvider, (_, _) => fit());
+  // Not right now: the card is added while a change from the core is being handled, and the system
+  // does not return from the opening of a window until it has passed on what waits for the app. The
+  // next change would come into the middle of this one and be lost, and it is the message itself.
+  Timer? turn;
+  ref.onDispose(() => turn?.cancel());
+  void later() {
+    if (turn?.isActive ?? false) return;
+    turn = Timer(Duration.zero, fit);
+  }
+
+  ref.listen(popupsProvider, (_, _) => later());
+  ref.listen(watchedNoticesProvider, (_, _) => later());
 });

@@ -114,6 +114,10 @@ CREATE TABLE dismissed (n INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE);
     r#"
 CREATE INDEX events_by_time ON events(origin_ts) WHERE kind = 'message';
 "#,
+    // 6: reports that came to me: they have a list of their own and are not in the chats.
+    r#"
+CREATE TABLE reports (event_id TEXT PRIMARY KEY);
+"#,
 ];
 
 pub struct Store {

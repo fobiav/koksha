@@ -101,7 +101,7 @@
 
   // A window is a tree of plain objects; functions in it get numbers, the app sends them back.
   let calls = new Map();
-  // The panel and the mode stay when the window is redrawn: their functions are kept apart.
+  // The panel stays when the window is redrawn: their functions are kept apart.
   const kept = new Map();
   const gone = (n) => n === null || n === undefined || n === false;
   // Lists in lists are one list, but a point of a drawing stays a pair.
@@ -169,6 +169,7 @@
     if (start.mode === mode) run(f, thing);
   };
 
+  let switched = false;
   const app =
     start.mode === 'app' &&
     make({
@@ -179,6 +180,14 @@
       voice: (value) => ask({ op: 'voice', value: value ?? null }),
       control: (value) => ask({ op: 'control', value: value ?? null }),
       panel: (value) => ask({ op: 'panel', value: held('panel', value) }),
+      // How extensions had their own switch before the app gave one to each of them (`switch` in the
+      // header). While the file runs the switch of the app is on, and the extension is told so.
+      mode: (value) => {
+        if (value && !value.on && typeof value.onChange === 'function' && !switched) {
+          switched = true;
+          run(value.onChange, true);
+        }
+      },
       window: (title, content) => {
         const fresh = new Map();
         const value = content ? { title: text(title), content: packed(content, fresh) } : null;

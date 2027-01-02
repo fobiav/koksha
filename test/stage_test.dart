@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
@@ -50,7 +53,7 @@ void main() {
     }
   });
 
-  testWidgets('a held tile takes the place under the mouse once, the others fly and stand still', (tester) async {
+  testWidgets('a held tile changes places with the one under the mouse, the others stand still', (tester) async {
     var order = ['a', 'b', 'c', 'd', 'e'];
     final moves = <String>[];
     final keys = {for (final k in order) k: GlobalKey()};
@@ -61,11 +64,11 @@ void main() {
         builder: (context, setState) => AppFlightArea(
           child: AppStageGrid(
             maxWidth: double.infinity,
-            onMove: (from, to) => setState(() {
+            onSwap: (from, to) => setState(() {
               moves.add('$from>$to');
-              final next = [...order];
-              next.insert(to, next.removeAt(from));
-              order = next;
+              order = [...order]
+                ..[from] = order[to]
+                ..[to] = order[from];
             }),
             children: [
               for (final k in order)
@@ -88,10 +91,55 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await mouse.moveBy(Offset(i.isEven ? 1 : -1, 0));
     }
-    expect(moves, hasLength(1));
+    expect(moves, isEmpty, reason: 'only when it is let go');
+    Rect? seen(String k) => AppFlight.seen(keys[k]);
+    expect(seen('d')!.center, offsetMoreOrLessEquals(a.center, epsilon: 2), reason: 'it has given way');
+    final before = seen('a')!;
     await mouse.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(seen('a')!.center, offsetMoreOrLessEquals(before.center, epsilon: 2), reason: 'no jerk when let go');
     await tester.pumpAndSettle();
+    expect(moves, ['0>3']);
     expect(at('a').center, offsetMoreOrLessEquals(d.center, epsilon: 2));
+    expect(order, ['d', 'b', 'c', 'a', 'e']);
+
+    // Past a tile and back: nothing has changed. Esc and a place outside of the tiles do the same.
+    final b = at('b');
+    for (final end in ['back', 'esc', 'outside']) {
+      final again = await tester.startGesture(at('d').center);
+      await again.moveBy(const Offset(30, 0));
+      await again.moveTo(b.center);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      if (end == 'back') await again.moveTo(a.center);
+      if (end == 'esc') await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      if (end == 'outside') await again.moveTo(const Offset(1, 1));
+      await tester.pump();
+      await again.up();
+      await tester.pumpAndSettle();
+      expect(moves, hasLength(1), reason: end);
+      expect(at('b'), b, reason: end);
+      expect(at('d').center, offsetMoreOrLessEquals(a.center, epsilon: 2), reason: end);
+    }
+
+    // Turned on its way, a tile goes on without a jump, and it is taken where it is seen.
+    final mid = await tester.startGesture(at('d').center);
+    await mid.moveBy(const Offset(30, 0));
+    await mid.moveTo(b.center);
+    var was = seen('b')!.center;
+    await tester.pump();
+    var farthest = 0.0;
+    for (var i = 0; i < 12; i++) {
+      if (i == 5) await mid.moveTo(a.center);
+      await tester.pump(const Duration(milliseconds: 16));
+      final now = seen('b')!.center;
+      farthest = max(farthest, (now - was).distance);
+      was = now;
+    }
+    expect(farthest, inExclusiveRange(1, a.width / 4));
+    await mid.up();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the wheel brings a picture closer to the mouse, the button puts it back', (tester) async {

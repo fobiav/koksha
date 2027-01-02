@@ -29,6 +29,9 @@ import '../../../ui/kit/kit.dart';
       'RELAY' => (title: l.setRelay, help: l.setRelayHelp),
       'RELAY_DOMAIN' => (title: l.setRelayDomain, help: l.setRelayDomainHelp),
       'RELAY_MAX' => (title: l.setRelayMax, help: l.setRelayMaxHelp),
+      'REPORTS_TO' => (title: l.setReportsTo, help: l.setReportsToHelp),
+      'CALL_MBIT' => (title: l.setCallMbit, help: l.setCallMbitHelp),
+      'EXTENSIONS' => (title: l.setExtensions, help: l.setExtensionsHelp),
       'DIRECTORY' => (title: l.setDirectory, help: l.setDirectoryHelp),
       _ => (title: key, help: help),
     };

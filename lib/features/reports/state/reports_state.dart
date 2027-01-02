@@ -35,6 +35,16 @@ final reportsProvider = FutureProvider.autoDispose<List<ReportItem>>((ref) async
   return await ref.watch(clientProvider)?.reports() ?? const [];
 });
 
+/// How many have come since the list was last opened.
+final freshReportsProvider = Provider.autoDispose<int>(
+  (ref) => ref.watch(reportsProvider).value?.where((r) => r.fresh).length ?? 0,
+);
+
+/// The list of reports is mine to read: they come to me, or have come before.
+final hasReportsProvider = Provider.autoDispose<bool>(
+  (ref) => ref.watch(reportsAreMineProvider) || (ref.watch(reportsProvider).value?.isNotEmpty ?? false),
+);
+
 /// The journal of a report by its id.
 final reportJournalProvider = FutureProvider.autoDispose.family<String?, String>((ref, id) async {
   final item = (await ref.read(reportsProvider.future)).where((r) => r.id == id).firstOrNull;
@@ -74,6 +84,13 @@ class ReportsController {
 
   Future<void> setSolved(ReportItem item, bool on) async =>
       ref.read(clientProvider)?.setReportSolved(id: item.id, on_: on);
+
+  /// The list is on the screen.
+  void seen(List<ReportItem> items) {
+    final fresh = items.where((r) => r.fresh);
+    if (fresh.isEmpty) return;
+    ref.read(clientProvider)?.reportsSeen(ts: fresh.first.ts).ignore();
+  }
 
   /// Only for me: the message stays with the one who sent it.
   Future<void> delete(ReportItem item) async => ref.read(clientProvider)?.dismissMessages(eventIds: [item.id]);

@@ -128,7 +128,7 @@ class AppColors {
   final Map<String, Color> elements;
 
   /// Separate places and whose colour they take while they have none of their
-  /// own.
+  /// own; [stage] is made from that of a chat.
   static const parents = {
     'sidebar': 'surface',
     'search': 'surfaceRaised',
@@ -139,13 +139,15 @@ class AppColors {
     'window': 'background',
     'rowHover': 'hover',
     'rowActive': 'active',
-    'stage': 'chatBackground',
     'stageTile': 'surface',
     'header': 'surface',
     'titleBar': 'surface',
     'onTitleBar': 'text',
     'bubbleTextMine': 'bubbleText',
   };
+
+  /// All separate places.
+  static final places = [...parents.keys, 'stage'];
 
   Color _element(String name, Color parent) => elements[name] ?? parent;
 
@@ -202,7 +204,12 @@ class AppColors {
   Color get rowActiveSeen => Color.alphaBlend(rowActive, Color.alphaBlend(sidebar, surface));
 
   /// The area of a call and a tile of a person without a picture.
-  Color get stage => _element('stage', chatBackground);
+  Color get stage => _element('stage', stageOf(chatBackground));
+
+  /// The area of a call beside a chat: darker, and lighter only where there is nothing darker.
+  static Color stageOf(Color chat) => chat.computeLuminance() < 0.001
+      ? Color.lerp(chat, const Color(0xFFFFFFFF), 0.07)!
+      : Color.lerp(chat, const Color(0xFF000000), chat.computeLuminance() < 0.4 ? 0.5 : 0.1)!;
   Color get stageTile => _element('stageTile', surface);
 
   /// The header over a chat.
@@ -371,14 +378,14 @@ class AppColors {
     scroll: o['scroll'] ?? scroll,
     bubbleBase: bubbleBase,
     bubbleShare: bubbleShare,
-    elements: {...elements, for (final name in parents.keys) name: ?o[name]},
+    elements: {...elements, for (final name in places) name: ?o[name]},
   );
 
   static Map<String, Color> _lerpElements(AppColors a, AppColors b, double t) {
     if (a.elements.isEmpty && b.elements.isEmpty) return const {};
     if (t >= 1) return b.elements;
     final from = a.toMap(), to = b.toMap();
-    return {for (final name in parents.keys) name: Color.lerp(from[name], to[name], t)!};
+    return {for (final name in places) name: Color.lerp(from[name], to[name], t)!};
   }
 
   static AppColors lerp(AppColors a, AppColors b, double t) {

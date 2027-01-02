@@ -146,7 +146,8 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
                 label: l.reportSend,
                 icon: AppIcons.send,
                 busy: _busy,
-                onPressed: ready && to.hasValue ? _send : null,
+                // Also while it is not known who gets it: sending asks again and says what is wrong.
+                onPressed: ready ? _send : null,
               ),
           ],
         ),

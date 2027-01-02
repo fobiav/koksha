@@ -27,6 +27,7 @@ class AppMessageRow extends StatefulWidget {
     this.first = true,
     this.last = true,
     this.wide = false,
+    this.broad = false,
     this.selecting = false,
     this.selected = false,
     this.selectable = true,
@@ -48,6 +49,9 @@ class AppMessageRow extends StatefulWidget {
 
   /// Without a place for the avatar ("Saved messages").
   final bool wide;
+
+  /// A clip plays in it: on a phone it takes the whole width too.
+  final bool broad;
 
   /// Messages are being selected: a column of ticks on the left, next to the
   /// messages.
@@ -377,7 +381,7 @@ class _TouchRowState extends State<_TouchRow> {
             child: flat
                 ? w.child
                 : ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: width * 0.82),
+                    constraints: BoxConstraints(maxWidth: w.broad ? double.infinity : width * 0.82),
                     child: w.child,
                   ),
           ),

@@ -5,6 +5,7 @@ import 'package:koksha/core/calls/calls.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notifications.dart';
+import 'package:koksha/core/platform.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/sound/sounds.dart';
@@ -106,7 +107,11 @@ void main() {
     sounds = FakeSounds();
   });
 
-  Future<void> flush() => Future<void>.delayed(Duration.zero);
+  // The second turn: a pop-up window is opened on its own one.
+  Future<void> flush() async {
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+  }
 
   test('what came without a connection does not pile up over the chat list', () async {
     ClientUpdate missed(String room) =>
@@ -256,6 +261,40 @@ void main() {
     await flush();
     expect(sys.shown.single.title, 'Koksha');
     expect(sys.shown.single.body, 'New message');
+  });
+
+  test('a phone with the app away: the sound is made by the system, or by nobody', () async {
+    debugPhoneOverride = true;
+    addTearDown(() => debugPhoneOverride = null);
+    final c = container();
+    c.read(appActiveProvider.notifier).set(false);
+    client.push(msg('!a'));
+    await flush();
+    expect(sys.shown, hasLength(1));
+    expect(sys.silent, isEmpty);
+
+    c.read(settingsProvider.notifier).set(messageSoundSetting, false);
+    client.push(msg('!b'));
+    await flush();
+    expect(sys.silent, ['!b']);
+    expect(sounds.played, isEmpty);
+
+    c.read(settingsProvider.notifier).set(messageSoundSetting, true);
+    c.read(appActiveProvider.notifier).set(true);
+    client.push(msg('!c'));
+    await flush();
+    expect(sounds.played, [AppSound.message]);
+  });
+
+  test('a pop-up window is not opened while the change from the core is being handled', () async {
+    final c = container();
+    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    c.read(appActiveProvider.notifier).set(false);
+    c.read(popupsProvider.notifier).add(payload: '!a', address: '', title: 'Anna', text: 'hello');
+    c.read(popupsProvider);
+    expect(windows.opened, isEmpty);
+    await flush();
+    expect(windows.opened, hasLength(1));
   });
 
   test('no sound, no cards, and no more than three cards', () async {

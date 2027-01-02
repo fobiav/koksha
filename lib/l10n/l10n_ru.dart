@@ -3109,6 +3109,9 @@ class L10nRu extends L10n {
   String get backdropTitle => 'Фон чатов';
 
   @override
+  String get callBackdropTitle => 'Фон звонка';
+
+  @override
   String get backdropGradient => 'Градиент';
 
   @override
@@ -5171,6 +5174,27 @@ class L10nRu extends L10n {
       'Публиковать подписанный список серверов с открытой регистрацией.';
 
   @override
+  String get setReportsTo => 'Кому приходят обращения';
+
+  @override
+  String get setReportsToHelp =>
+      'Имя на этом сервере или адрес имя@домен. Написать этому человеку сможет каждый, а прочитать обращения сможет только он. Пусто — обращение можно лишь сохранить в файл.';
+
+  @override
+  String get setCallMbit => 'Канал для звонков, Мбит/с';
+
+  @override
+  String get setCallMbitHelp =>
+      'Трансляции через сервер делят его между собой и снижают качество раньше, чем он заполнится. 0 — без ограничения.';
+
+  @override
+  String get setExtensions => 'Каталог расширений';
+
+  @override
+  String get setExtensionsHelp =>
+      'Люди публикуют здесь свои расширения для всех.';
+
+  @override
   String get languageTitle => 'Язык';
 
   @override
@@ -5511,7 +5535,7 @@ class L10nRu extends L10n {
   String get voiceTextReading => 'Расшифровываю…';
 
   @override
-  String get voiceTextNone => 'Речь не распознана';
+  String get voiceTextNone => '(Речь не распознана)';
 
   @override
   String speechDownloading(String done, String size) {
@@ -6272,10 +6296,6 @@ class L10nRu extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'Новая обработка: убирает шум намного сильнее и сама ровняет громкость.';
-
-  @override
   String get settingMicClicks => 'Убирать щелчки мыши и клавиатуры';
 
   @override
@@ -6292,10 +6312,6 @@ class L10nRu extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Убирает фоновый шум: вентилятор, клавиатуру, улицу';
-
-  @override
-  String get voiceLegacyNote =>
-      'Прежняя обработка, без нейросети. Почти не нагружает компьютер: запасной вариант, если New не подходит.';
 
   @override
   String get voiceLegacy => 'Legacy';

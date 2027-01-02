@@ -241,6 +241,8 @@ Every enabled extension has a switch: its emoji by the name of the app (in the s
 | `caps` | the name of the app in capitals while the extension works. Needs `look` |
 | `words` | two words instead of the emoji, while the setting `setting` has the value `value` |
 
+Files written before the app had these switches call `app.mode({ on, onChange, … })`. They go on working: the switch of the app is used, and `onChange` is told that it is on. New files do not need it.
+
 ### The look
 
 Needs `look`. Everything is optional, what is not named stays as the person has it. One extension paints at a time: the last one that has called `app.look`.
@@ -490,6 +492,10 @@ Errors do not break the app: they get into the journal on the page of the extens
 7. The description says honestly what leaves for sites.
 8. The version is raised.
 9. A look: `base` is there, all grounds and texts are there, and the contrast of every pair of [the list](#what-has-to-be-readable) is counted, not guessed.
+
+## New versions of the app
+
+A file with `"api": 1` goes on working in every next version of the app: functions, events, keys of the header and of what is described are only added, never removed or given another meaning. What is not needed any more still works, as `app.mode` does. Should a new interface ever be needed, it will have the number `2`, and the first one will stay beside it.
 
 ## Sharing it with others
 

@@ -19,6 +19,7 @@ import '../../features/contacts/ui/invite_friend.dart';
 import '../../features/contacts/ui/person_avatar.dart';
 import '../../features/contacts/ui/status_menu.dart';
 import '../../features/extensions/ui/extension_switches.dart';
+import '../../features/reports/state/reports_state.dart';
 import '../../features/reports/ui/report_dialog.dart';
 import '../../features/settings/ui/profile_panel.dart';
 import '../../features/spaces/ui/space_dialogs.dart';
@@ -65,6 +66,7 @@ class _SideMenu extends ConsumerWidget {
     final privacy = ref.watch(privacyProvider);
     final status = privacy?.status ?? UserStatus.online;
     final requests = ref.watch(incomingCountProvider);
+    final reports = ref.watch(freshReportsProvider);
     final switches = ref.watch(extensionsProvider).switches;
     final compact = ref.watch(compactProvider).on;
     final night = watchSetting(ref, themeSetting) != AppThemeId.light;
@@ -189,6 +191,13 @@ class _SideMenu extends ConsumerWidget {
               const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: AppDivider()),
               item(AppIcons.settings, l.navSettings, open(AppSection.settings)),
               item(AppIcons.host, l.navServers, open(AppSection.servers)),
+              if (ref.watch(hasReportsProvider))
+                item(
+                  AppIcons.bug,
+                  l.reportsTitle,
+                  open(AppSection.reports),
+                  trailing: reports > 0 ? AppBadge(count: reports) : null,
+                ),
               AppSideMenuItem(
                 icon: AppIcons.night,
                 label: l.sideNight,

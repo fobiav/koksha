@@ -3127,6 +3127,9 @@ class L10nDe extends L10n {
   String get backdropTitle => 'Chathintergrund';
 
   @override
+  String get callBackdropTitle => 'Hintergrund des Anrufs';
+
+  @override
   String get backdropGradient => 'Farbverlauf';
 
   @override
@@ -5206,6 +5209,27 @@ class L10nDe extends L10n {
       'Eine signierte Liste von Servern mit offener Registrierung veröffentlichen.';
 
   @override
+  String get setReportsTo => 'Wer Meldungen bekommt';
+
+  @override
+  String get setReportsToHelp =>
+      'Ein Name auf diesem Server oder eine Adresse name@domain. Jeder hier darf dieser Person schreiben, und nur sie kann die Meldungen lesen. Leer: Eine Meldung lässt sich nur als Datei speichern.';
+
+  @override
+  String get setCallMbit => 'Leitung für Anrufe, Mbit/s';
+
+  @override
+  String get setCallMbitHelp =>
+      'Übertragungen über den Server teilen sie sich und senken die Qualität, bevor sie voll ist. 0: keine Grenze.';
+
+  @override
+  String get setExtensions => 'Katalog der Erweiterungen';
+
+  @override
+  String get setExtensionsHelp =>
+      'Hier veröffentlichen Leute ihre Erweiterungen für alle.';
+
+  @override
   String get languageTitle => 'Sprache';
 
   @override
@@ -5548,7 +5572,7 @@ class L10nDe extends L10n {
   String get voiceTextReading => 'Wird in Text umgewandelt…';
 
   @override
-  String get voiceTextNone => 'Keine Sprache erkannt';
+  String get voiceTextNone => '(Keine Sprache erkannt)';
 
   @override
   String speechDownloading(String done, String size) {
@@ -6311,10 +6335,6 @@ class L10nDe extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'Die neue Verarbeitung: entfernt Geräusche viel stärker und gleicht die Lautstärke selbst aus.';
-
-  @override
   String get settingMicClicks => 'Maus- und Tastaturklicks entfernen';
 
   @override
@@ -6331,10 +6351,6 @@ class L10nDe extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Entfernt Hintergrundgeräusche: Lüfter, Tastatur, Straße';
-
-  @override
-  String get voiceLegacyNote =>
-      'Die frühere Verarbeitung ohne neuronales Netz. Belastet den Computer kaum: eine Reserve, falls New nicht passt.';
 
   @override
   String get voiceLegacy => 'Legacy';

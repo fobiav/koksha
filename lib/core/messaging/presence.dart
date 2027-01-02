@@ -47,6 +47,9 @@ AppPresenceDot? presenceDot(PresenceInfo? p) {
   };
 }
 
+/// The person is here from a phone: a phone instead of the dot.
+bool onPhone(PresenceInfo? p) => p != null && p.phone && p.activity == PresenceActivity.online;
+
 /// The dot of the own status.
 AppPresenceDot statusDot(UserStatus s) => switch (s) {
   UserStatus.online => AppPresenceDot.online,

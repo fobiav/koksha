@@ -210,9 +210,11 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     // The board in front of me: its button closes it, whoever drew on it.
     final onBoard = focus?.board ?? false;
     final drawingHere = drawTarget != null && drawing.drawingOn == drawTarget && !controllingHere;
-    // A picture takes the whole stage; while I draw or control someone's screen,
-    // nothing may lie over it.
-    final over = focus != null && focusHere && !drawingHere && !controllingHere;
+    // On a stream one draws without moving it: only the tools lie over it.
+    final drawingOver = drawingHere && !onBoard;
+    // A picture takes the whole stage; while I draw on the board or control someone's screen, nothing
+    // may lie over it.
+    final over = focus != null && focusHere && (!drawingHere || drawingOver) && !controllingHere;
     final rec = ref.watch(recordingProvider);
     final recCtl = ref.read(recordingProvider.notifier);
     String names(List<String> ids) => ids.map(call.nameOf).toSet().join(', ');
@@ -349,7 +351,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
     Widget look(_Tile x) {
       final small = focus != null && x.key != focus.key;
       final edge = over && !small;
-      final top = edge && widget.title != null ? chatHeaderHeight : 0.0;
+      final top = edge && !drawingOver && widget.title != null ? chatHeaderHeight : 0.0;
       if (x.board) {
         return AppVideoTile(
           name: l.callBoard,
@@ -491,7 +493,8 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
         onDoubleTap: isAndroid && focus?.key == x.key && video(x) && !unwatched && !drawingHere && !controllingHere
             ? () => full(x)
             : null,
-        tools: small || unwatched
+        // The tools for drawing are in their place.
+        tools: small || unwatched || (drawingOver && focus?.key == x.key)
             ? const []
             : [
                 if (soundTile && !p.local) ...[
@@ -596,6 +599,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             ],
           ),
       ],
+      panel: drawingOver ? CallDrawToolbar(board: drawTarget, top: true) : null,
       above: drawingHere
           ? CallDrawToolbar(board: drawTarget)
           : isAndroid && call.cameraOn
@@ -636,7 +640,7 @@ class _CallPanelState extends ConsumerState<CallPanel> with DrawTargetOwner {
             ? AppStageGrid(
                 corner: miniCorner,
                 maxWidth: views.isEmpty ? 480 : double.infinity,
-                onMove: (from, to) => order.move([for (final x in grid) x.key], from, to),
+                onSwap: (one, other) => order.swap([for (final x in grid) x.key], one, other),
                 children: [for (final x in grid) tile(x)],
               )
             : AppStageFocus(
