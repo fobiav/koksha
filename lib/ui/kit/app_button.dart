@@ -168,17 +168,22 @@ class _AppButtonState extends State<AppButton> {
 /// Buttons side by side, all as wide as the widest one; the main one is the last. Where they do not
 /// fit in a row, they stand one under another over the whole width, the main one first.
 class AppButtons extends MultiChildRenderObjectWidget {
-  const AppButtons({super.key, required super.children, this.end = false});
+  const AppButtons({super.key, required super.children, this.end = false, this.fill = false});
 
   /// At the right edge (in a window), not at the left one.
   final bool end;
 
+  /// Several of them take the whole width.
+  final bool fill;
+
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderButtons(end: end, gap: context.tokens.space.s);
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderButtons(end: end, fill: fill, gap: context.tokens.space.s);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) => (renderObject as _RenderButtons)
     ..end = end
+    ..fill = fill
     ..gap = context.tokens.space.s;
 }
 
@@ -186,12 +191,19 @@ class _ButtonData extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderButtons extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _ButtonData>, RenderBoxContainerDefaultsMixin<RenderBox, _ButtonData> {
-  _RenderButtons({required this._end, required this._gap});
+  _RenderButtons({required this._end, required this._fill, required this._gap});
 
   bool _end;
   set end(bool value) {
     if (_end == value) return;
     _end = value;
+    markNeedsLayout();
+  }
+
+  bool _fill;
+  set fill(bool value) {
+    if (_fill == value) return;
+    _fill = value;
     markNeedsLayout();
   }
 
@@ -228,8 +240,10 @@ class _RenderButtons extends RenderBox
   Size _place(BoxConstraints box, Size Function(RenderBox, BoxConstraints) lay, void Function(RenderBox, Offset)? put) {
     final all = getChildrenAsList();
     if (all.isEmpty) return box.smallest;
-    final width = _widest.ceilToDouble();
-    final row = width * all.length + _gap * (all.length - 1);
+    var width = _widest.ceilToDouble();
+    final gaps = _gap * (all.length - 1);
+    if (_fill && all.length > 1 && box.hasBoundedWidth) width = max(width, (box.maxWidth - gaps) / all.length);
+    final row = width * all.length + gaps;
     if (row <= box.maxWidth) {
       final total = _end && box.hasBoundedWidth ? box.maxWidth : box.constrainWidth(row);
       var height = 0.0;

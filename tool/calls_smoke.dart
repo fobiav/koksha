@@ -282,12 +282,13 @@ class _Client extends FakeClient {
   void handle(Map<String, Object?> m) {
     switch (m['t']) {
       case 'call':
-        push(ClientUpdate(kind: UpdateKind.call, roomId: '!r', users: const [], call: _info(m['call'])));
+        push(ClientUpdate(muted: false, kind: UpdateKind.call, roomId: '!r', users: const [], call: _info(m['call'])));
       case 'answer':
         _asked.remove(m['n'])?.complete(_info(m['call']));
       case 'key':
         push(
           ClientUpdate(
+            muted: false,
             kind: UpdateKind.callKey,
             roomId: '!r',
             users: const [],

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/calls/calls.dart';
+import '../../../core/desktop/compact.dart';
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
@@ -40,12 +41,6 @@ import 'sticker_view.dart';
 import 'texts.dart';
 import 'video_note.dart';
 import 'youtube_card.dart';
-
-/// Quick reactions in the message menu.
-const quickReactions = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
-
-/// The reaction of one press at the corner of a message.
-const favoriteReaction = '❤️';
 
 enum _Action {
   reply,
@@ -203,9 +198,9 @@ class MessageTile extends ConsumerWidget {
             showAppToast(context, l.extActionRefused);
           }
         case _moreReactions:
-          await _pickReaction(context, c);
+          await _pickReaction(context, ref, c);
         case final String key:
-          await c.toggleReaction(roomId: roomId, eventId: item.id, key: key);
+          await _toggleReaction(ref, c, key);
         case _Action.reply:
           ref.read(composerProvider(roomId).notifier).reply(item);
         case _Action.pin:
@@ -272,15 +267,24 @@ class MessageTile extends ConsumerWidget {
     _ => null,
   };
 
+  Future<void> _toggleReaction(WidgetRef ref, KokshaClient c, String key) async {
+    await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
+    // Taken off, it is not one of the used.
+    if (!item.reactions.any((r) => r.mine && r.key == key)) ref.read(recentReactionsProvider.notifier).use(key);
+  }
+
   /// Any reaction from the full emoji set.
-  Future<void> _pickReaction(BuildContext context, KokshaClient c) async {
+  Future<void> _pickReaction(BuildContext context, WidgetRef ref, KokshaClient c) async {
     final l = L10n.of(context);
     final key = await showAppDialog<String>(
       context,
       title: l.msgReact,
-      content: (ctx) => SizedBox(height: 360, child: EmojiPicker(onPicked: (e) => Navigator.of(ctx).pop(e))),
+      content: (ctx) => SizedBox(
+        height: 360,
+        child: EmojiPicker(recent: recentReactionsProvider, onPicked: (e) => Navigator.of(ctx).pop(e)),
+      ),
     );
-    if (key != null) await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
+    if (key != null) await _toggleReaction(ref, c, key);
   }
 
   /// The button at the corner of the message under the mouse: [key], `null` is any other.
@@ -288,8 +292,8 @@ class MessageTile extends ConsumerWidget {
     final c = ref.read(clientProvider);
     if (c == null || room == null) return;
     try {
-      if (key == null) return await _pickReaction(context, c);
-      await c.toggleReaction(roomId: room!.roomId, eventId: item.id, key: key);
+      if (key == null) return await _pickReaction(context, ref, c);
+      await _toggleReaction(ref, c, key);
     } catch (e) {
       if (context.mounted) showError(context, e);
     }
@@ -384,17 +388,23 @@ class MessageTile extends ConsumerWidget {
     final clip =
         item.youtube.isNotEmpty &&
         ref.watch(clipProvider.select((c) => c != null && !c.corner && c.item.eventId == item.id));
-    final broad = clip || (note && ref.watch(playbackProvider.select((p) => p?.item.eventId == item.id)));
+    final broad =
+        (t.touch || ref.watch(compactProvider).on) &&
+        (clip || (note && ref.watch(playbackProvider.select((p) => p?.item.eventId == item.id))));
+    final sender = group && !flat && first && !item.mine
+        ? AppSenderName(
+            item.senderName,
+            color: ref.watch(personColorProvider(item.sender)),
+            onTap: selecting ? null : personMenu,
+          )
+        : null;
+    // Over a video message it is in one line with the buttons, unless something lies between them.
+    final beside = note && item.forwarded == null && item.via == null && item.reply == null;
     final noted = ref.watch(extensionsProvider.select((s) => !s.asking && s.notes[item.id] != null));
     final body =
         content ??
         <Widget>[
-          if (group && !flat && first && !item.mine)
-            AppSenderName(
-              item.senderName,
-              color: ref.watch(personColorProvider(item.sender)),
-              onTap: selecting ? null : personMenu,
-            ),
+          if (!beside) ?sender,
           if (item.forwarded case final f?)
             Padding(
               padding: EdgeInsets.only(bottom: t.space.xs),
@@ -427,8 +437,9 @@ class MessageTile extends ConsumerWidget {
               cursor: SystemMouseCursors.click,
               child: GestureDetector(
                 onTap: () => showStickerPackPreview(context, ref, st, roomId: _live && room != null ? roomId : null),
-                child: AppTooltip(
-                  message: st.emoji ?? st.pack.name,
+                child: Semantics(
+                  button: true,
+                  label: st.emoji ?? st.pack.name,
                   child: item.attachments.isEmpty
                       ? const AppIcon(AppIcons.sticker)
                       : StickerImage(file: item.attachments.first, size: 160),
@@ -444,6 +455,7 @@ class MessageTile extends ConsumerWidget {
                   roomId: roomId,
                   item: item,
                   corner: note && !flat ? _Meta(item: item, roomId: roomId, time: true, onPicture: true) : null,
+                  name: beside ? sender : null,
                   onMenu: selecting || hold != null ? null : (at) => _menu(context, ref, at, file: a),
                 ),
               ),
@@ -455,13 +467,14 @@ class MessageTile extends ConsumerWidget {
           for (final id in item.youtube) YoutubeCard(item: (roomId: roomId, eventId: item.id, videoId: id)),
           if (item.spaceInvite case final i?) SpaceInviteView(invite: i, item: item),
           if (bigEmoji)
-            AppBigEmoji(messagePlain(item).trim())
+            AppBigEmoji.moving(messagePlain(item).trim())
           else if (parts != null)
             AppRichText(
               parts,
               selectable: !selecting && !t.touch,
               onSelectionChanged: (text) => ref.read(selectedTextProvider(roomId).notifier).set(item.id, text),
               onLink: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
+              onPerson: selecting ? null : (address) => showPersonCard(context, ref, address),
             )
           else if (hasText)
             AppBubbleText(serviceText(item, l), italic: true, muted: true),
@@ -485,10 +498,7 @@ class MessageTile extends ConsumerWidget {
                             for (final u in r.users)
                               PersonAvatar(address: u.address, name: u.name, size: 16, dot: false),
                         ],
-                        onTap: () => ref
-                            .read(clientProvider)
-                            ?.toggleReaction(roomId: roomId, eventId: item.id, key: r.key)
-                            .ignore(),
+                        onTap: () => _react(context, ref, r.key),
                       ),
                     ),
                 ],
@@ -497,10 +507,11 @@ class MessageTile extends ConsumerWidget {
         ];
 
     final reactable = _live && item.state == SendState.sent && item.kind == ItemKind.message;
+    final reactions = ref.watch(quickReactionsProvider);
     final meta = _Meta(item: item, roomId: roomId, time: !flat);
     final bubble = AppBubbleContent(
       meta: note && !flat ? const SizedBox.shrink() : meta,
-      lastText: item.reactions.isEmpty && !noted && !closed && !bigEmoji ? parts : null,
+      endsWithText: parts != null && item.reactions.isEmpty && !noted && !closed && !bigEmoji,
       inline: item.reactions.isNotEmpty,
       children: body,
     );
@@ -513,6 +524,7 @@ class MessageTile extends ConsumerWidget {
       selecting: selecting,
       selected: picked,
       selectable: item.state == SendState.sent,
+      called: item.mentionsMe,
       sideTime: formatTime(item.ts),
       mine: item.mine,
       onHold: hold,
@@ -528,13 +540,13 @@ class MessageTile extends ConsumerWidget {
       hoverAction: reactable
           ? ({required down}) => AppReactionButton(
               down: down,
-              emojis: _cornerReactions,
+              emojis: reactions,
               onPicked: (key) => _react(context, ref, key),
               moreTooltip: l.msgReactMore,
               onMore: () => _react(context, ref, null),
             )
           : null,
-      hoverSize: (closed: AppReactionButton.small, open: AppReactionButton.sizeOf(_cornerReactions.length)),
+      hoverSize: (closed: AppReactionButton.small, open: AppReactionButton.sizeOf(reactions.length)),
       onTap: tapToSelect,
       onMenu: (at) => selecting
           ? SelectedMessages(ref, room!).menu(context, at, item)
@@ -575,23 +587,20 @@ class MessageTile extends ConsumerWidget {
   }
 }
 
-/// Of the button at the corner of a message.
-final _cornerReactions = {favoriteReaction, ...quickReactions}.toList();
-
 /// The value of "Other reactions" in the quick row.
 const _moreReactions = '+';
 
-class _QuickReactions extends StatelessWidget {
+class _QuickReactions extends ConsumerWidget {
   const _QuickReactions({required this.onPicked});
 
   final ValueChanged<String> onPicked;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context, WidgetRef ref) => Row(
     mainAxisSize: MainAxisSize.min,
     spacing: 4,
     children: [
-      for (final r in quickReactions) AppEmojiButton(emoji: r, onTap: () => onPicked(r)),
+      for (final r in ref.watch(quickReactionsProvider)) AppEmojiButton(emoji: r, onTap: () => onPicked(r)),
       AppIconButton(
         icon: AppIcons.add,
         tooltip: L10n.of(context).msgReactMore,

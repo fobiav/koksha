@@ -19,6 +19,8 @@ class AppPopup extends StatefulWidget {
     this.width = 380,
     this.height = 400,
     this.below = false,
+    this.side = 1,
+    this.tight = false,
   });
 
   final bool open;
@@ -32,6 +34,12 @@ class AppPopup extends StatefulWidget {
 
   /// Open downwards (for a panel at the top of the screen) instead of upwards.
   final bool below;
+
+  /// Level with the left edge of [child] (-1), its middle (0) or the right edge (1).
+  final double side;
+
+  /// For a list of rows: they have their own space around.
+  final bool tight;
 
   @override
   State<AppPopup> createState() => _AppPopupState();
@@ -75,8 +83,8 @@ class _AppPopupState extends State<AppPopup> {
               alignment: Alignment.topLeft,
               child: CompositedTransformFollower(
                 link: _link,
-                targetAnchor: widget.below ? Alignment.bottomRight : Alignment.topRight,
-                followerAnchor: widget.below ? Alignment.topRight : Alignment.bottomRight,
+                targetAnchor: Alignment(widget.side, widget.below ? 1 : -1),
+                followerAnchor: Alignment(widget.side, widget.below ? -1 : 1),
                 offset: Offset(0, widget.below ? t.space.xs : -t.space.xs),
                 child: TapRegion(
                   groupId: this,
@@ -94,7 +102,10 @@ class _AppPopupState extends State<AppPopup> {
                       constraints: BoxConstraints(maxHeight: max(0, size.height - 140)),
                       child: AppLayer(
                         color: t.colors.surface,
-                        child: Padding(padding: EdgeInsets.all(t.space.m), child: widget.popup(ctx)),
+                        child: Padding(
+                          padding: EdgeInsets.all(widget.tight ? t.space.xs : t.space.m),
+                          child: widget.popup(ctx),
+                        ),
                       ),
                     ),
                   ),

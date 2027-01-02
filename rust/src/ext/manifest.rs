@@ -76,6 +76,10 @@ pub enum Permission {
     ChatReact,
     #[serde(rename = "chat.send")]
     ChatSend,
+    /// The app shows the drawings over the stream of the person to other programs of this computer,
+    /// by a secret link. The extension itself gets neither the drawings nor the link.
+    #[serde(rename = "drawings.local")]
+    DrawingsLocal,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

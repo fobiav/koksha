@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
+
 /// Whether this system can draw over the screen.
 bool overlaySupported() =>
     RustLib.instance.api.crateApiOverlayOverlaySupported();
@@ -54,7 +56,7 @@ class OverlayPart {
   final int canvasWidth;
   final int canvasHeight;
 
-  /// The changed change.
+  /// The changed part.
   final int x;
   final int y;
   final int width;

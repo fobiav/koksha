@@ -25,12 +25,12 @@ import 'support/fake_engine.dart';
 import 'support/fake_video.dart';
 import 'support/fake_voice.dart';
 
-RoomItem _room(String id, String title) => RoomItem(
+RoomItem _room(String id, String title, [RoomKind kind = RoomKind.dm]) => RoomItem(
   canInvite: true,
   canCreateChannels: true,
   proposals: 0,
   roomId: id,
-  kind: RoomKind.dm,
+  kind: kind,
   title: title,
   peer: '$title@example.org',
   memberCount: 2,
@@ -42,10 +42,13 @@ RoomItem _room(String id, String title) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 /// Time for what is done outside of the test: pictures are decoded there.
-Future<void> _wait(WidgetTester tester, [int times = 6]) async {
+Future<void> _wait(WidgetTester tester, [int times = 8]) async {
   for (var i = 0; i < times; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump(const Duration(milliseconds: 50));
@@ -56,9 +59,11 @@ Future<(ProviderContainer, FakeClient)> _start(
   WidgetTester tester, {
   required FakeVideo video,
   FakeVideoRecorder? recorder,
+  bool group = false,
+  Size? size,
 }) async {
   final client = FakeClient()
-    ..roomList = [_room('!a', 'Anna'), _room('!b', 'Bob')]
+    ..roomList = [_room('!a', 'Anna', group ? RoomKind.group : RoomKind.dm), _room('!b', 'Bob')]
     ..timelines['!a'] = [
       message(
         '1',
@@ -107,6 +112,7 @@ Future<(ProviderContainer, FakeClient)> _start(
       namedFileProvider.overrideWithValue((a) async => File(a.name)),
     ],
   );
+  if (size != null) tester.view.physicalSize = size;
   await tester.pumpAndSettle();
   await tester.tap(find.text('Anna'));
   await _wait(tester);
@@ -223,6 +229,56 @@ void main() {
     expect(video.last.closed, isTrue);
     expect(tester.getSize(note).height, 248);
   });
+
+  for (final group in [false, true]) {
+    testWidgets('phone: it takes the whole width in one motion, ${group ? 'group' : 'direct chat'}', (tester) async {
+      debugPhoneOverride = true;
+      addTearDown(() => debugPhoneOverride = null);
+      final video = FakeVideo(length: 600);
+      await _start(tester, video: video, group: group, size: const Size(412, 850));
+      final note = find.descendant(of: find.byType(VideoNoteSquare), matching: find.byType(AppSquareVideo));
+      expect(tester.getSize(note).width, 200);
+      expect(tester.getTopLeft(note).dx, group ? 50 : 8);
+      expect(find.byTooltip('To text'), findsOneWidget);
+      await tester.tap(note);
+      var side = 200.0, left = tester.getTopLeft(note).dx;
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1)));
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = tester.getRect(note);
+        expect(
+          find.descendant(of: find.byType(VideoNoteCorner), matching: find.byType(AppSquareVideo)),
+          findsNothing,
+          reason: 'frame $i',
+        );
+        expect(now.width, greaterThanOrEqualTo(side));
+        expect(now.width - side, lessThan(60), reason: 'no jump');
+        expect(now.left, lessThanOrEqualTo(left));
+        side = now.width;
+        left = now.left;
+      }
+      expect((left, side), (8, 396));
+      final name = find.descendant(of: find.byType(VideoNoteView), matching: find.byType(AppSenderName));
+      expect(name, group ? findsOneWidget : findsNothing, reason: 'in one line with the buttons');
+      // Low: all of it with its buttons is still seen.
+      tester.view.physicalSize = const Size(412, 420);
+      await _wait(tester);
+      final low = tester.getRect(note);
+      expect(low.width, lessThan(396));
+      expect(tester.getTopLeft(find.byTooltip('Close').last).dy, lessThan(low.top));
+      tester.view.physicalSize = const Size(412, 850);
+      await _wait(tester);
+      await tester.tap(find.byTooltip('Close').last);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = tester.getSize(note).width;
+        expect(now, lessThanOrEqualTo(side));
+        side = now;
+      }
+      expect(side, 200);
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('a drag from the edge winds a video message, wherever the mouse goes', (tester) async {
     final video = FakeVideo(length: 600);

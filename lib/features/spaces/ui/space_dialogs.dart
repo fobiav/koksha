@@ -261,7 +261,6 @@ Future<void> showSpaceInviteDialog(BuildContext context, WidgetRef ref, SpaceIte
         ],
       ),
     ),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
   );
 }
 

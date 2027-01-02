@@ -47,6 +47,9 @@ RoomItem _room(String id, RoomKind kind, String title) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 FakeClient _client() =>
@@ -318,6 +321,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Play').last);
     expect(player.log.last, 'resume');
+
+    // The wheel over the page comes to what the clip lies in.
+    final wheel = <double>[];
+    GestureBinding.instance.pointerRouter.addGlobalRoute(
+      (e) => e is PointerScrollEvent ? wheel.add(e.scrollDelta.dy) : null,
+    );
+    player.say(ClipEventKind.wheel, wheel: -100);
+    await tester.pumpAndSettle();
+    expect(wheel, [-100]);
 
     // A menu was opened on top: the player would cover it.
     await tester.tap(find.text('Friends'), buttons: kSecondaryButton);

@@ -115,6 +115,30 @@ double _noise(int a, int b) {
   return v - v.floorToDouble();
 }
 
+/// Where the [parts] of the text inside [box] lie (from and to, in characters); a part on two lines
+/// has two places.
+List<Rect> textPlaces(RenderProxyBox box, List<(int, int)> parts) {
+  RenderBox? text;
+  void find(RenderObject o) {
+    if (o is RenderParagraph || o is RenderEditable) text ??= o as RenderBox;
+    if (text == null) o.visitChildren(find);
+  }
+
+  box.visitChildren(find);
+  final found = text;
+  if (found == null) return const [];
+  final shift = found.localToGlobal(Offset.zero, ancestor: box);
+  List<TextBox> boxes(TextSelection s) => switch (found) {
+    final RenderParagraph p => p.getBoxesForSelection(s),
+    final RenderEditable e => e.getBoxesForSelection(s),
+    _ => const [],
+  };
+  return [
+    for (final (from, to) in parts)
+      for (final b in boxes(TextSelection(baseOffset: from, extentOffset: to))) b.toRect().shift(shift),
+  ];
+}
+
 /// Dust over some parts of the text in [child]: their places are asked from the text itself.
 class AppTextDust extends StatelessWidget {
   const AppTextDust({super.key, required this.parts, required this.color, required this.child});
@@ -172,26 +196,8 @@ class _RenderTextDust extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     super.paint(context, offset);
-    RenderBox? text;
-    void find(RenderObject o) {
-      if (o is RenderParagraph || o is RenderEditable) text ??= o as RenderBox;
-      if (text == null) o.visitChildren(find);
-    }
-
-    visitChildren(find);
-    final found = text;
-    if (found == null) return;
-    final shift = offset + found.localToGlobal(Offset.zero, ancestor: this);
-    for (final (from, to) in parts) {
-      final selection = TextSelection(baseOffset: from, extentOffset: to);
-      final boxes = switch (found) {
-        final RenderParagraph p => p.getBoxesForSelection(selection),
-        final RenderEditable e => e.getBoxesForSelection(selection),
-        _ => const <TextBox>[],
-      };
-      for (final b in boxes) {
-        paintDust(context.canvas, b.toRect().shift(shift), _clock.value, color);
-      }
+    for (final place in textPlaces(this, parts)) {
+      paintDust(context.canvas, place.shift(offset), _clock.value, color);
     }
   }
 }

@@ -294,25 +294,25 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   Future<void> reportsSeen({required int ts}) async {
     calls.add('reports seen $ts');
-    reportList = [for (final r in reportList) _reportCopy(r, solved: r.solved)];
+    reportList = [for (final r in reportList) _reportCopy(r, r.state)];
   }
 
   /// The same report, already seen.
-  static ReportItem _reportCopy(ReportItem r, {required bool solved}) => ReportItem(
+  static ReportItem _reportCopy(ReportItem r, ReportState state) => ReportItem(
     id: r.id,
     sender: r.sender,
     senderName: r.senderName,
     ts: r.ts,
     report: r.report,
     journal: r.journal,
-    solved: solved,
+    state: state,
     fresh: false,
   );
 
   @override
-  Future<void> setReportSolved({required String id, required bool on_}) async {
-    calls.add('solved $id $on_');
-    reportList = [for (final r in reportList) r.id == id ? _reportCopy(r, solved: on_) : r];
+  Future<void> setReportsState({required List<String> ids, required ReportState state}) async {
+    calls.add('reports ${ids.join(' ')} ${state.name}');
+    reportList = [for (final r in reportList) ids.contains(r.id) ? _reportCopy(r, state) : r];
   }
 
   @override
@@ -457,7 +457,9 @@ class FakeClient extends Fake implements KokshaClient {
     final found = [
       for (final MapEntry(key: room, value: items) in timelines.entries)
         for (final i in items)
-          if ((before == null || i.ts < before) &&
+          if ((query.rooms?.contains(room) ?? true) &&
+              (query.sender == null || i.sender == query.sender) &&
+              (before == null || i.ts < before) &&
               (query.from == null || i.ts >= query.from!) &&
               (query.until == null || i.ts < query.until!) &&
               i.spans.map((s) => s.text).join().toLowerCase().contains(query.text.toLowerCase()))
@@ -587,11 +589,31 @@ class FakeClient extends Fake implements KokshaClient {
   /// Notes about people: address → text.
   Map<String, String> notes = {};
 
+  /// What people say about themselves, and where one meets them.
+  Map<String, Person> people = {};
+  List<CommonRoom> common = [];
+
+  @override
+  Future<Person> refreshPerson({required String address}) async =>
+      people[address] ?? Person(address: address, displayName: address.split('@').first, hideCommon: false);
+
+  @override
+  Future<List<CommonRoom>> commonRooms({required String address}) async => common;
+
   @override
   PersonNote personNote({required String address}) => PersonNote(address: address, note: notes[address]);
 
   @override
   Future<void> setPinned({required String roomId, required bool pinned}) async => calls.add('pin $roomId $pinned');
+
+  MentionList mentions = const MentionList(people: [], groups: []);
+
+  @override
+  Future<MentionList> mentionList({required String roomId}) async => mentions;
+
+  @override
+  Future<void> setMentionsQuiet({required String roomId, required bool group, required bool quiet}) async =>
+      calls.add('mentions $roomId ${group ? 'group' : 'me'} ${quiet ? 'quiet' : 'loud'}');
 
   @override
   Future<void> setMuted({required String roomId, PlatformInt64? until}) async =>
@@ -800,7 +822,9 @@ TimelineItem message(
   bool spoiler = false,
   ReplyPreview? reply,
   List<ReactionGroup> reactions = const [],
+  bool mentionsMe = false,
 }) => TimelineItem(
+  mentionsMe: mentionsMe,
   spoiler: spoiler,
   reply: reply,
   id: id,
@@ -901,8 +925,16 @@ Future<ProviderContainer> pumpWithClient(
   return c;
 }
 
-MarkupSpan plainSpan(String text, {bool bold = false, bool spoiler = false}) =>
-    MarkupSpan(text: text, bold: bold, italic: false, underline: false, strike: false, code: false, spoiler: spoiler);
+MarkupSpan plainSpan(String text, {bool bold = false, bool spoiler = false, SpanMention? mention}) => MarkupSpan(
+  text: text,
+  bold: bold,
+  italic: false,
+  underline: false,
+  strike: false,
+  code: false,
+  spoiler: spoiler,
+  mention: mention,
+);
 
 /// An open account for screens that need one (settings, the bottom panel).
 const fakeSession = Session(

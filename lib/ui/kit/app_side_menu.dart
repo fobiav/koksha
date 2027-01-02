@@ -1,9 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
-import 'app_avatar.dart';
-import 'app_hover.dart';
-import 'app_icon.dart';
 import 'app_rows.dart';
 import 'middle.dart';
 
@@ -77,44 +74,6 @@ class AppSideMenuItem extends StatelessWidget {
                 ),
               ),
               ?trailing,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A plate button with the status: a dot, a caption, a down arrow.
-class AppStatusButton extends StatelessWidget {
-  const AppStatusButton({super.key, required this.dot, required this.label, required this.onTap});
-
-  final AppPresenceDot dot;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final c = t.colors;
-    return AppInk(
-      color: c.surfaceRaised,
-      borderRadius: BorderRadius.circular(t.radii.m),
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: t.space.m),
-        child: SizedBox(
-          height: t.sizes.row,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: t.space.s,
-            children: [
-              AppDot(dot),
-              AppLine(
-                label,
-                style: t.text.caption.copyWith(color: c.textStrong, fontWeight: FontWeight.w600),
-              ),
-              Icon(AppIcons.chevronDown, size: t.sizes.iconS, color: c.text),
             ],
           ),
         ),

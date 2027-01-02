@@ -19,6 +19,16 @@ pub struct MarkupSpan {
     pub strike: bool,
     pub code: bool,
     pub spoiler: bool,
+    /// Somebody is called here.
+    pub mention: Option<SpanMention>,
+}
+
+/// Who is called in a piece of text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpanMention {
+    /// `None`: everybody at once.
+    pub user: Option<String>,
+    pub me: bool,
 }
 
 #[derive(Clone, Copy)]

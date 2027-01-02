@@ -12,6 +12,7 @@ import '../../../core/messaging/prefs.dart';
 import '../../../core/messaging/presence.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../../ui/theme/tokens.dart';
 import '../../contacts/ui/address_text.dart';
 import '../../contacts/ui/avatar_picker.dart';
 import '../../contacts/ui/person_avatar.dart';
@@ -54,15 +55,10 @@ class ProfilePanel extends ConsumerWidget {
           const AppGap.xs(),
           Align(
             alignment: Alignment.centerLeft,
-            child: Builder(
-              builder: (bctx) => AppStatusButton(
-                dot: statusDot(privacy.status),
-                label: statusLabel(privacy.status, l, feminine: ref.watch(feminineProvider)),
-                onTap: () {
-                  final box = bctx.findRenderObject()! as RenderBox;
-                  pickStatus(context, ref, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
-                },
-              ),
+            child: AppStateButton(
+              color: presenceColor(statusDot(privacy.status), context.tokens.colors),
+              label: statusLabel(privacy.status, l, feminine: ref.watch(feminineProvider)),
+              onTap: (at) => pickStatus(context, ref, at.bottomLeft),
             ),
           ),
           const AppGap.xs(),
@@ -228,13 +224,14 @@ class _BirthdayRow extends ConsumerWidget {
     return AppSettingRow(
       title: l.profileBirthday,
       description: switch (value) {
-        AsyncData(value: final b?) => formatBirthday(b, l),
-        AsyncData() => l.profileBirthdayNone,
-        _ => l.profileBirthdayDescription,
+        AsyncValue(value: final b?) => formatBirthday(b, l),
+        AsyncValue(hasValue: true) => l.profileBirthdayNone,
+        AsyncValue(hasError: true) => l.profileBirthdayDescription,
+        _ => '',
       },
       control: AppButton(
         label: value.value == null ? l.profileBirthdaySet : l.profileBirthdayChange,
-        onPressed: value.isLoading ? null : () => _edit(context, ref, value.value),
+        onPressed: !value.hasValue ? null : () => _edit(context, ref, value.value),
       ),
     );
   }

@@ -44,18 +44,18 @@ Color presenceColor(AppPresenceDot p, AppColors c) => switch (p) {
   AppPresenceDot.offline => c.textFaint,
 };
 
-/// The dot of a status by itself: in a button, a menu.
+/// The dot of a state by itself: in a button, a menu.
 class AppDot extends StatelessWidget {
-  const AppDot(this.dot, {super.key, this.size = 10});
+  const AppDot(this.color, {super.key, this.size = 10});
 
-  final AppPresenceDot dot;
+  final Color color;
   final double size;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: DecoratedBox(
-      decoration: BoxDecoration(color: presenceColor(dot, context.tokens.colors), shape: BoxShape.circle),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     ),
   );
 }

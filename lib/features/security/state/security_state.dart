@@ -4,24 +4,44 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../../../core/accounts/accounts.dart';
+import '../../../core/accounts/profile.dart';
 import '../../../core/log.dart';
 import '../../../core/messaging/messaging.dart';
+import '../../../core/remembered.dart';
 import '../data/security_repository.dart';
 
 /// Phrase and backup server of the current account.
 final accountStatusProvider = FutureProvider.autoDispose<AccountStatus?>((ref) {
+  ref.remembered();
   final s = ref.watch(currentSessionProvider);
   return s == null ? null : ref.read(securityRepositoryProvider).status(s);
 });
 
 /// Devices where the current account is open.
 final devicesProvider = FutureProvider.autoDispose<List<DeviceSession>>((ref) {
+  ref.remembered();
   // The address and not the session: a new name does not change the devices.
   ref.watch(currentSessionProvider.select((s) => s?.address));
   final s = ref.read(currentSessionProvider);
   return s == null ? const [] : ref.read(securityRepositoryProvider).devices(s);
+});
+
+/// Own data that settings show: asked for when the account opens, so that the first opening of the
+/// settings shows all of it.
+final ownDataWarmupProvider = Provider<void>((ref) {
+  if (ref.watch(clientProvider) == null) return;
+  for (final answer in <ProviderListenable<Object?>>[
+    myProfileProvider,
+    birthdayProvider,
+    discoverableProvider,
+    accountStatusProvider,
+    devicesProvider,
+  ]) {
+    ref.listen(answer, (_, _) {}, onError: (_, _) {}).close();
+  }
 });
 
 /// The server notes that a device is connected once a minute.

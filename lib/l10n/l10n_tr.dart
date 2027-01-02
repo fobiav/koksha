@@ -642,13 +642,6 @@ class L10nTr extends L10n {
   String get settingsSectionDesktop => 'Uygulama';
 
   @override
-  String get settingNotifications => 'Sistem bildirimleri';
-
-  @override
-  String get settingNotificationsDescription =>
-      'Uygulama küçültülmüşken ya da başka bir penceredeyken';
-
-  @override
   String get settingNotifyHide => 'Bildirimlerde gizle';
 
   @override
@@ -2547,9 +2540,6 @@ class L10nTr extends L10n {
   String get personNoteLabel => 'Not';
 
   @override
-  String get personCommon => 'Ortak gruplar ve sunucular';
-
-  @override
   String get personCommonNone => 'Ortak grup veya sunucu yok';
 
   @override
@@ -4325,7 +4315,7 @@ class L10nTr extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Bir çıkartmayı favorilere eklemek için burada veya sohbette sağ tıklayın.';
+      'Çıkartmaları menülerinden favorilere ekleyin; burada görünürler.';
 
   @override
   String stickerFavoritesFull(int max) {
@@ -5483,13 +5473,6 @@ class L10nTr extends L10n {
   String get callStripShow => 'Diğerlerini göster';
 
   @override
-  String get settingPopups => 'Koksha’nın kendi açılır pencereleri';
-
-  @override
-  String get settingPopupsDescription =>
-      'Windows bildirim ayarlarından bağımsız olarak ekranın köşesinde. Kapalıyken bildirimleri Windows gösterir.';
-
-  @override
   String get spaceInviteTitle => 'Sunucu daveti';
 
   @override
@@ -5610,10 +5593,10 @@ class L10nTr extends L10n {
   String get voiceMessage => 'Sesli mesaj';
 
   @override
-  String get voiceHold => 'Kaydetmek için basılı tut, göndermek için bırak';
+  String get voiceHold => 'Kaydetmek için basılı tut, sonra dinle ve gönder';
 
   @override
-  String get voiceSlide => '‹ İptal    Yukarı: kilitle';
+  String get voiceSlide => 'Sola: iptal';
 
   @override
   String get voiceDenied => 'Telefon ayarlarından mikrofona izin ver';
@@ -6644,15 +6627,6 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get reportSolve => 'Çözüldü olarak işaretle';
-
-  @override
-  String get reportReopen => 'Çözülmedi';
-
-  @override
-  String get reportSolved => 'çözüldü';
-
-  @override
   String get reportDelete => 'Sil';
 
   @override
@@ -6816,4 +6790,209 @@ class L10nTr extends L10n {
 
   @override
   String get clipInCorner => 'Köşede oynuyor';
+
+  @override
+  String get voiceStop => 'Durdur ve dinle';
+
+  @override
+  String get voiceDelete => 'Kaydı sil';
+
+  @override
+  String get personTileCommon => 'Ortak gruplar';
+
+  @override
+  String get personTileCommonShort => 'Ortak';
+
+  @override
+  String get personTileSound => 'Ses';
+
+  @override
+  String get personNoteMine => 'Notum';
+
+  @override
+  String personCommonWith(String name) {
+    return '$name ile ortak';
+  }
+
+  @override
+  String get searchScope => 'Nerede ve kimden aransın';
+
+  @override
+  String get searchWhere => 'Nerede';
+
+  @override
+  String get searchWho => 'Kimden';
+
+  @override
+  String get searchInAll => 'Her yerde';
+
+  @override
+  String get searchInDirect => 'Özel sohbetler';
+
+  @override
+  String get searchInGroups => 'Gruplar';
+
+  @override
+  String get searchInServers => 'Sunucular';
+
+  @override
+  String get searchInList => 'Sohbetler ve sunucular';
+
+  @override
+  String get searchPlaceHint => 'Sohbet veya sunucu';
+
+  @override
+  String get searchFromMe => 'Ben';
+
+  @override
+  String get reportsAnyState => 'Tümü';
+
+  @override
+  String get reportsState => 'Durum';
+
+  @override
+  String get reportWaiting => 'Bekliyor';
+
+  @override
+  String get reportWorking => 'Sürüyor';
+
+  @override
+  String get reportChecking => 'Kontrol ediliyor';
+
+  @override
+  String get reportPostponed => 'Ertelendi';
+
+  @override
+  String get reportSolved => 'Çözüldü';
+
+  @override
+  String get mentionedYou => 'Senden bahsedildi';
+
+  @override
+  String get mentionOnline => 'şu anda çevrimiçi olan herkes';
+
+  @override
+  String get mentionHere => 'bu kanala erişimi olan herkes';
+
+  @override
+  String get mentionEveryone => 'tüm üyeler';
+
+  @override
+  String get settingAway => 'Koksha küçültülmüşken';
+
+  @override
+  String get awayPopups => 'Açılır bildirimler';
+
+  @override
+  String get awayPopupsNote =>
+      'Windows bildirimleri kapalı olsa bile Koksha ekranın köşesinde kendisi gösterir';
+
+  @override
+  String get awaySystem => 'Windows bildirimleri';
+
+  @override
+  String get awaySystemNote => 'Sistem gösterir ve bildirim merkezinde saklar';
+
+  @override
+  String get awayShow => 'Göster';
+
+  @override
+  String get awayShowNote => 'Sistem bildirimleri';
+
+  @override
+  String get awayShowPhoneNote => 'Telefon bildirimleri';
+
+  @override
+  String get awayNone => 'Gösterme';
+
+  @override
+  String get awayNoneNote =>
+      'Ses, okunmamış sayısı ve görev çubuğundaki yanıp sönme kalır';
+
+  @override
+  String get awayNonePhoneNote => 'Ses ve okunmamış sayısı kalır';
+
+  @override
+  String get settingMentions => 'Bahsetmeler';
+
+  @override
+  String get settingMentionsMe => 'Benden bahsedildi';
+
+  @override
+  String get settingMentionsMeDescription =>
+      'Sohbet sessizde olsa bile bildir.';
+
+  @override
+  String get settingMentionsAll => 'Herkese: @online, @here, @everyone';
+
+  @override
+  String get settingMentionsAllDescription => 'Herkes birden çağrıldığında.';
+
+  @override
+  String get roomMentionsMe => 'Benden bahsetmeler';
+
+  @override
+  String get roomMentionsAll => 'Herkesten bahsetmeler';
+
+  @override
+  String settingHideConnection(String title) {
+    return '“$title” bildirimini gizle';
+  }
+
+  @override
+  String settingHideConnectionDescription(String channel) {
+    return 'Android ayarları açılır: orada “$channel” seçeneğini kapatın. Mesajlar ve aramalar gelmeye devam eder.';
+  }
+
+  @override
+  String get settingHideConnectionOpen => 'Aç';
+
+  @override
+  String get emojiCredit =>
+      'Emojiler: Google Noto Emoji, OFL 1.1 ve CC BY 4.0 lisansları';
+
+  @override
+  String get extPermDrawings =>
+      'Yayınınızdaki çizimleri bu bilgisayardaki diğer programlara göstermek';
+
+  @override
+  String get obsOff => 'Uzantı kapalı, bağlantı çalışmıyor.';
+
+  @override
+  String get obsLink => 'OBS bağlantısı';
+
+  @override
+  String get obsCopy => 'Kopyala';
+
+  @override
+  String get obsCopied => 'Kopyalandı';
+
+  @override
+  String get obsChange => 'Bağlantıyı değiştir';
+
+  @override
+  String get obsLinkHint =>
+      'Bağlantı yalnızca bu bilgisayarda çalışır ve kendiliğinden değişmez. İzleyiciler yanlışlıkla gördüyse değiştirin.';
+
+  @override
+  String get obsBusy =>
+      'Bu bağlantının adresini başka bir program kullanıyor. Bağlantıyı değiştirip yenisini OBS\'ye yapıştırın.';
+
+  @override
+  String get obsHow => 'Nasıl bağlanır';
+
+  @override
+  String get obsStep1 => 'OBS\'de bir “Tarayıcı” kaynağı ekleyin.';
+
+  @override
+  String get obsStep2 => 'Bağlantıyı yapıştırın, boyutu yayınla aynı yapın.';
+
+  @override
+  String get obsStep3 => 'Kaynağı ekran yakalamanın üstüne koyun.';
+
+  @override
+  String get obsConnected => 'OBS bağlı';
+
+  @override
+  String get obsWaiting => 'OBS henüz bağlı değil';
 }

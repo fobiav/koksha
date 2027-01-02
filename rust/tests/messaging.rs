@@ -7,8 +7,9 @@ use std::time::Duration;
 
 use koksha_core::account::{self, LoginInput, RegisterInput, Session};
 use koksha_core::client::{
-    Client, ItemKind, LinkState, P2pState, Report, ReportItem, ReportKind, SecretState, SendState,
-    ServerFileKind, StickerPackRef, TimelineItem, UpdateKind,
+    Client, ItemKind, LinkState, MentionGroup, MentionKind, P2pState, Report, ReportItem,
+    ReportKind, ReportState, SecretState, SendOptions, SendState, ServerFileKind, StickerPackRef,
+    TimelineItem, UpdateKind,
 };
 use koksha_server::config::Config;
 use koksha_server::storage::Storage;
@@ -1796,6 +1797,14 @@ async fn search_in_a_chat() {
             (dm.as_str(), "Поставили ЁЛКУ на площади")
         ]
     );
+    for (rooms, expected) in [(vec![group.clone()], 1), (vec![dm.clone()], 2), (vec![], 0)] {
+        let only = MessageQuery {
+            rooms: Some(rooms),
+            ..query("елк")
+        };
+        let page = anna.search_everywhere(&only, None).expect("in some");
+        assert_eq!(page.items.len(), expected);
+    }
     let mut next = None;
     let mut count = 0;
     loop {
@@ -2106,10 +2115,10 @@ async fn a_report_gets_to_the_named_person() {
     assert_eq!(journal.as_deref(), Some("line"));
 
     boris
-        .set_report_solved(&bug.id, true)
+        .set_reports_state(std::slice::from_ref(&bug.id), ReportState::Solved)
         .await
         .expect("solved");
-    let solved = |l: Vec<ReportItem>| l.iter().filter(|r| r.solved).count();
+    let solved = |l: Vec<ReportItem>| l.iter().filter(|r| r.state == ReportState::Solved).count();
     assert_eq!(solved(boris.reports().expect("reports")), 1);
 
     let dir = std::env::temp_dir().join(format!("koksha-reports-{}", std::process::id()));
@@ -2129,4 +2138,85 @@ async fn a_report_gets_to_the_named_person() {
         .await
         .expect("deleted");
     assert_eq!(boris.reports().expect("reports").len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mention_gets_through_a_muted_chat() {
+    let base = server().await;
+    let anna = Client::in_memory(&register(&base, "anna").await).expect("anna");
+    let boris = Client::in_memory(&register(&base, "boris").await).expect("boris");
+    for c in [&anna, &boris] {
+        go_online(c).await;
+    }
+    befriend(&anna, &boris).await;
+    let group = anna
+        .create_group("Friends", vec![boris.me().to_owned()])
+        .await
+        .expect("group");
+    for c in [&anna, &boris] {
+        members_known(c, &group, 2).await;
+    }
+    boris.set_muted(&group, Some(0)).await.expect("muted");
+    boris
+        .set_mentions_quiet(&group, true, true)
+        .await
+        .expect("quiet");
+    let mut news = boris.subscribe();
+
+    let list = anna.mention_list(&group).await.expect("list");
+    assert_eq!(
+        list.groups,
+        [MentionGroup::Online, MentionGroup::Everyone],
+        "any member of a group calls everybody"
+    );
+    let [who] = &list.people[..] else {
+        panic!("only the other member: {list:?}")
+    };
+    assert_eq!(who.address, boris.me());
+    let say = |text: String| {
+        anna.send_message(&group, &text, None, None, vec![], SendOptions::default())
+            .expect("sent")
+    };
+    say("nobody in particular".into());
+    say("@everyone come".into());
+    let named = format!("**{}** come", who.text);
+    say(named.clone());
+
+    let told = tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            let u = news.recv().await.expect("update");
+            if u.kind == UpdateKind::Message {
+                return u;
+            }
+        }
+    })
+    .await
+    .expect("told");
+    assert_eq!((told.mention, told.muted), (Some(MentionKind::Me), true));
+    assert_eq!(told.body, Some(format!("{} come", who.text)));
+    let item = sees(&boris, &group, &named).await;
+    assert!(item.mentions_me);
+    let mention = item.spans[0].mention.as_ref().expect("cut out");
+    assert_eq!(
+        (mention.user.as_deref(), mention.me),
+        (Some(boris.me()), true)
+    );
+    assert!(sees(&boris, &group, "@everyone come").await.mentions_me);
+    assert!(
+        !sees(&boris, &group, "nobody in particular")
+            .await
+            .mentions_me
+    );
+    assert!(!sees(&anna, &group, &named).await.mentions_me);
+
+    let room = || boris.room(&group).expect("room").expect("known");
+    assert!(room().mentioned && room().group_mentions_quiet && !room().mentions_quiet);
+    boris.mark_read(&group, &item.id).await.expect("read");
+    for _ in 0..100 {
+        if !room().mentioned {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("still mentioned after reading");
 }

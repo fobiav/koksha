@@ -97,7 +97,7 @@ String typingText(List<String> users, RoomItem room, L10n l, String Function(Str
 /// Pieces of message text for [AppRichText].
 List<AppTextPart> messageParts(TimelineItem i) => [
   for (final s in i.spans)
-    for (final (text, link) in s.code ? [(s.text, false)] : splitLinks(s.text))
+    for (final (text, link) in s.code || s.mention != null ? [(s.text, false)] : splitLinks(s.text))
       AppTextPart(
         text,
         bold: s.bold,
@@ -107,6 +107,12 @@ List<AppTextPart> messageParts(TimelineItem i) => [
         code: s.code,
         spoiler: s.spoiler,
         link: link,
+        call: switch (s.mention) {
+          null => null,
+          SpanMention(me: true) => AppTextCall.me,
+          _ => AppTextCall.other,
+        },
+        person: s.mention?.user,
       ),
 ];
 

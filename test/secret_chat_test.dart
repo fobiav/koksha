@@ -35,7 +35,7 @@ void main() {
       ..secretMsgs = {
         'S1': const [SecretMessage(id: 'x', mine: false, text: 'secret', ts: 0, ttl: 10)],
       };
-    client.push(const ClientUpdate(kind: UpdateKind.secret, roomId: 'S1', users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.secret, roomId: 'S1', users: []));
     await tester.pumpAndSettle();
     expect(find.text('secret'), findsOneWidget);
     expect(client.calls, contains('secretViewed S1 x'), reason: 'the disappearing one was seen: the countdown started');

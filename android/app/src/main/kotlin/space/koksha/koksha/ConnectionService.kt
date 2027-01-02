@@ -22,6 +22,9 @@ import android.os.Looper
 class ConnectionService : Service() {
     private val main = Handler(Looper.getMainLooper())
 
+    /** The title of the notification that is there; another one after a change of the language. */
+    private var shown: String? = null
+
     /** Wi-Fi instead of mobile data and back: the old connection is dead. */
     private val network = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -37,7 +40,9 @@ class ConnectionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        try {
+        // Shown once: shown again, it would return after the person has swiped it away.
+        val title = Connection.title(this)
+        if (shown != title) try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
@@ -48,6 +53,7 @@ class ConnectionService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        shown = title
         if (!Connection.enabled(this)) {
             stopSelf()
             return START_NOT_STICKY
@@ -98,7 +104,7 @@ class ConnectionService : Service() {
 
     companion object {
         private const val ID = 2
-        private const val CHANNEL = "connection"
+        const val CHANNEL = "connection"
 
         var running = false
             private set

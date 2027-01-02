@@ -2,7 +2,7 @@ name: koksha
 description: "Koksha, a federated messenger"
 publish_to: 'none'
 
-version: 0.1.34+33
+version: 0.1.35+34
 
 environment:
   sdk: ^3.14.3
@@ -40,6 +40,7 @@ dependencies:
   nativeapi_flutter: ^0.6.3
   record: ^7.2.0
   image_picker: ^1.2.4
+  clock: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +55,7 @@ flutter:
   assets:
     - assets/tray/
     - assets/emoji/
+    - assets/emoji/animated/
     - docs/EXTENSIONS.md
     # The licences of what processes the voice ask to be given together with it; on a computer they
     # are installed next to the program (`windows/onnxruntime.cmake`, `linux/onnxruntime.cmake`).
@@ -73,6 +75,9 @@ flutter:
     - family: KokshaIcons
       fonts:
         - asset: assets/fonts/KokshaIcons.ttf
+    - family: Noto Color Emoji
+      fonts:
+        - asset: assets/fonts/NotoColorEmoji.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf

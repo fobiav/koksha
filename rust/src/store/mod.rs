@@ -118,6 +118,16 @@ CREATE INDEX events_by_time ON events(origin_ts) WHERE kind = 'message';
     r#"
 CREATE TABLE reports (event_id TEXT PRIMARY KEY);
 "#,
+    // 7: messages that call me, by name or with everybody.
+    r#"
+CREATE TABLE mentions (
+    event_id TEXT PRIMARY KEY,
+    room_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    by_name INTEGER NOT NULL
+);
+CREATE INDEX mentions_by_room ON mentions(room_id, seq);
+"#,
 ];
 
 pub struct Store {

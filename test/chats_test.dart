@@ -34,6 +34,9 @@ const _plainGroup = RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 void main() {
@@ -97,6 +100,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
           last: const LastMessage(
             sender: 'anna@example.org',
             senderName: 'Anna',
@@ -126,6 +132,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ]
       ..timelines = {
@@ -155,13 +164,19 @@ void main() {
       message(r'$1', 'anna@example.org', 'hi all', seq: 1),
       message(r'$2', 'me@example.org', 'hello!', seq: 2),
     ];
-    client.push(const ClientUpdate(kind: UpdateKind.timeline, roomId: '!g@example.org', users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.timeline, roomId: '!g@example.org', users: []));
     await tester.pumpAndSettle();
     expect(find.byType(AppMessageRow), findsNWidgets(2));
     expect(tester.stateList(find.byType(AppMessageRow)), contains(same(row)));
 
     client.push(
-      const ClientUpdate(kind: UpdateKind.messageDeleted, roomId: '!g@example.org', body: '\$1\n\$2', users: []),
+      const ClientUpdate(
+        muted: false,
+        kind: UpdateKind.messageDeleted,
+        roomId: '!g@example.org',
+        body: '\$1\n\$2',
+        users: [],
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.byType(AppMessageRow), findsNothing, reason: 'a deleted message leaves nothing behind');
@@ -185,6 +200,9 @@ void main() {
       pinned: false,
       muted: false,
       markedUnread: false,
+      mentioned: false,
+      mentionsQuiet: false,
+      groupMentionsQuiet: false,
     );
     final client = FakeClient()
       ..roomList = [dm('!a@example.org', 'Anna'), dm('!b@example.org', 'Boris')]
@@ -204,9 +222,16 @@ void main() {
     ];
     // What the core sends about one message.
     client
-      ..push(const ClientUpdate(kind: UpdateKind.message, roomId: '!a@example.org', users: ['anna@example.org']))
-      ..push(const ClientUpdate(kind: UpdateKind.timeline, roomId: '!a@example.org', users: []))
-      ..push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+      ..push(
+        const ClientUpdate(
+          muted: false,
+          kind: UpdateKind.message,
+          roomId: '!a@example.org',
+          users: ['anna@example.org'],
+        ),
+      )
+      ..push(const ClientUpdate(muted: false, kind: UpdateKind.timeline, roomId: '!a@example.org', users: []))
+      ..push(const ClientUpdate(muted: false, kind: UpdateKind.rooms, users: []));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Anna').first);
     await tester.pumpAndSettle();
@@ -223,7 +248,7 @@ void main() {
     c.listen(timelineProvider(room), (_, _) {});
     List<String> shown() => [...?c.read(timelineProvider(room)).value?.items.map((i) => i.text)];
     Future<void> tell([String? id = room]) async {
-      client.push(ClientUpdate(kind: UpdateKind.timeline, roomId: id, users: const []));
+      client.push(ClientUpdate(muted: false, kind: UpdateKind.timeline, roomId: id, users: const []));
       await tester.pump();
     }
 
@@ -278,7 +303,7 @@ void main() {
     expect((now()?.closed, now()?.hasMore), (true, false));
 
     open = true;
-    client.push(const ClientUpdate(kind: UpdateKind.timeline, roomId: room, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.timeline, roomId: room, users: []));
     await tester.pump();
     expect(now()?.items.map((i) => i.seq), [4, 5, 6, 7, 9]);
     expect((now()?.closed, now()?.hasMore), (false, true));
@@ -330,6 +355,9 @@ void main() {
       pinned: false,
       muted: false,
       markedUnread: false,
+      mentioned: false,
+      mentionsQuiet: false,
+      groupMentionsQuiet: false,
     );
     final c = await pumpWithClient(tester, FakeClient()..roomList = [_plainGroup, empty], const HomeScreen());
     Finder row(String name) => find.widgetWithText(AppChatRow, name);
@@ -363,6 +391,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
         _plainGroup,
       ];
@@ -400,6 +431,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ]
       ..timelines[room] = [
@@ -457,6 +491,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ]
       ..timelines = {
@@ -584,6 +621,9 @@ void main() {
           pinned: true,
           muted: false,
           markedUnread: true,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ];
     await pumpWithClient(tester, client, const HomeScreen());
@@ -597,7 +637,7 @@ void main() {
 
     await tester.tap(row, buttons: kSecondaryButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mute'));
+    await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Forever'));
     await tester.pumpAndSettle();
@@ -629,6 +669,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ];
     await pumpWithClient(tester, client, const HomeScreen());
@@ -658,7 +701,7 @@ void main() {
     c.read(selectedRoomProvider.notifier).select(_plainGroup.roomId);
     c.read(appActiveProvider.notifier).set(false);
     await tester.pumpAndSettle();
-    client.push(ClientUpdate(kind: UpdateKind.timeline, roomId: _plainGroup.roomId, users: const []));
+    client.push(ClientUpdate(muted: false, kind: UpdateKind.timeline, roomId: _plainGroup.roomId, users: const []));
     await tester.pump(const Duration(milliseconds: 100));
     client.timelines[_plainGroup.roomId] = [
       ...client.timelines[_plainGroup.roomId]!,

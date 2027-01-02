@@ -50,7 +50,7 @@ Future<void> pickStatus(BuildContext context, WidgetRef ref, Offset at, {double 
     return AppMenuItem(
       (status: s, term: null),
       statusLabel(s, l, feminine: feminine),
-      dot: statusDot(s),
+      dot: presenceColor(statusDot(s), context.tokens.colors),
       note: chosen && until != null ? '$note\n${l.statusUntil(formatWhen(until, l))}' : note,
       selected: chosen,
       more: s == UserStatus.online

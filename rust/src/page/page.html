@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Koksha</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+</style>
+<canvas width="1" height="1"></canvas>
+<script>
+  'use strict';
+  const canvas = document.querySelector('canvas');
+  const paper = canvas.getContext('2d');
+  const wipe = (width, height) => {
+    canvas.width = width;
+    canvas.height = height;
+  };
+
+  // A part: six numbers (the size of the whole picture, where the part is, its size), then pixels.
+  // A picture of no size: nothing is shared now.
+  const head = 24;
+  const draw = (bytes) => {
+    const view = new DataView(bytes.buffer, bytes.byteOffset);
+    const [width, height, x, y, w, h] = [0, 4, 8, 12, 16, 20].map((at) => view.getUint32(at, true));
+    if (!width || !height) return wipe(1, 1);
+    if (canvas.width !== width || canvas.height !== height) wipe(width, height);
+    if (w && h) paper.putImageData(new ImageData(new Uint8ClampedArray(bytes.slice(head).buffer), w, h), x, y);
+  };
+
+  const listen = async () => {
+    const answer = await fetch(location.pathname + '/live', { cache: 'no-store' });
+    if (!answer.ok) return;
+    const reader = answer.body.getReader();
+    let parts = [], have = 0, need = head;
+    const take = () => {
+      const all = new Uint8Array(have);
+      let at = 0;
+      for (const p of parts) {
+        all.set(p, at);
+        at += p.length;
+      }
+      parts = [];
+      have = 0;
+      return all;
+    };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      parts.push(value);
+      have += value.length;
+      while (have >= need) {
+        let all = take();
+        const view = new DataView(all.buffer);
+        need = head + view.getUint32(16, true) * view.getUint32(20, true) * 4;
+        const whole = all.length >= need;
+        if (whole) {
+          draw(all.subarray(0, need));
+          all = all.slice(need);
+          need = head;
+        }
+        parts = all.length ? [all] : [];
+        have = all.length;
+        if (!whole) break;
+      }
+    }
+  };
+
+  // Koksha is opened and closed while the source stays in the scene.
+  (async () => {
+    for (;;) {
+      try {
+        await listen();
+      } catch {
+        // It is not there now.
+      }
+      wipe(1, 1);
+      await new Promise((again) => setTimeout(again, 1000));
+    }
+  })();
+</script>

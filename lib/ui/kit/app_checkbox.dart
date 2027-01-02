@@ -25,13 +25,55 @@ class AppCheckbox extends StatelessWidget {
   final Widget? leading;
 
   @override
+  Widget build(BuildContext context) => _TickRow(
+    value: value,
+    label: label,
+    description: description,
+    leading: leading,
+    onTap: onChanged == null ? null : () => onChanged!(!value),
+  );
+}
+
+/// One of several options that are all seen at once; only one of them is chosen.
+class AppRadio extends StatelessWidget {
+  const AppRadio({super.key, required this.value, required this.onTap, required this.label, this.description});
+
+  final bool value;
+  final VoidCallback? onTap;
+  final String label;
+  final String? description;
+
+  @override
+  Widget build(BuildContext context) =>
+      _TickRow(value: value, label: label, description: description, onTap: onTap, round: true);
+}
+
+/// A tick and a caption with a note under it, pressed anywhere.
+class _TickRow extends StatelessWidget {
+  const _TickRow({
+    required this.value,
+    required this.label,
+    required this.onTap,
+    this.description,
+    this.leading,
+    this.round = false,
+  });
+
+  final bool value;
+  final String label;
+  final VoidCallback? onTap;
+  final String? description;
+  final Widget? leading;
+  final bool round;
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final note = description;
     // The note lies under the caption, so the box is level with the caption itself.
     final title = Row(
       children: [
-        _Box(on: value, enabled: onChanged != null),
+        _Box(on: value, enabled: onTap != null, round: round),
         SizedBox(width: t.space.s),
         if (leading != null) ...[leading!, SizedBox(width: t.space.s)],
         Expanded(child: AppLine(label, style: note == null ? t.text.body : t.text.bodyStrong)),
@@ -41,9 +83,10 @@ class AppCheckbox extends StatelessWidget {
       child: Builder(
         builder: (context) => Semantics(
           checked: value,
-          enabled: onChanged != null,
+          inMutuallyExclusiveGroup: round ? true : null,
+          enabled: onTap != null,
           child: AppLitRow(
-            onTap: onChanged == null ? null : () => onChanged!(!value),
+            onTap: onTap,
             builder: (context, _) => Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppRows.of(context).pad,
@@ -100,12 +143,15 @@ class AppCheck extends StatelessWidget {
 
 /// Only the picture: the whole row is pressed.
 class _Box extends StatelessWidget {
-  const _Box({required this.on, required this.enabled});
+  const _Box({required this.on, required this.enabled, this.round = false});
 
   static const size = 18.0;
 
   final bool on;
   final bool enabled;
+
+  /// A ring with a hole: one of several.
+  final bool round;
 
   @override
   Widget build(BuildContext context) {
@@ -120,13 +166,13 @@ class _Box extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: c.accentStrong.withValues(alpha: on ? 1 : 0),
-            border: Border.all(color: on ? c.accentStrong : c.textFaint, width: 1.5),
-            borderRadius: BorderRadius.circular(t.radii.s),
+            color: c.accentStrong.withValues(alpha: on && !round ? 1 : 0),
+            border: Border.all(color: on ? c.accentStrong : c.textFaint, width: on && round ? size / 3 : 1.5),
+            borderRadius: BorderRadius.circular(round ? size / 2 : t.radii.s),
           ),
           child: AnimatedScale(
             duration: time,
-            scale: on ? 1 : 0,
+            scale: on && !round ? 1 : 0,
             // scale: inside a box of 18
             child: Icon(AppIcons.sent, size: 12, color: c.onAccentStrong),
           ),

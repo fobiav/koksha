@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_windows_host.dart';
 import 'package:koksha/app/shell/home_screen.dart';
+import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notifications.dart';
 import 'package:koksha/core/video_recorder.dart';
@@ -30,6 +31,9 @@ RoomItem _dm(String id, String name) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 void main() {
@@ -52,6 +56,7 @@ void main() {
       overrides: [
         clientProvider.overrideWithValue(client),
         windowBackendProvider.overrideWithValue(windows),
+        desktopShellProvider.overrideWithValue(null),
         videoRecorderProvider.overrideWithValue(FakeVideoRecorder()..supported = false),
       ],
     );
@@ -105,7 +110,7 @@ void main() {
     c.read(appWindowsProvider.notifier).open(const ChatWindowTarget('!a'), 'Anna');
     await tester.pumpAndSettle();
     client.roomList = [_dm('!b', 'Bob')];
-    client.push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.rooms, users: []));
     await tester.pumpAndSettle();
     expect(windows.opened.single.closed, isTrue);
     expect(c.read(appWindowsProvider), isEmpty);

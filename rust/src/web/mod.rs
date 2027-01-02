@@ -44,6 +44,10 @@ pub fn wrapper_url(referer: &str) -> Option<String> {
 /// it is.
 pub const PLAYER: &str = include_str!("player.html");
 
+/// Runs in every frame of the page, also in the one of YouTube: only the frame under the mouse
+/// learns of the wheel, and it tells the page.
+pub const WHEEL: &str = include_str!("wheel.js");
+
 /// What happened in the player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClipEventKind {
@@ -56,6 +60,8 @@ pub enum ClipEventKind {
     Refused,
     /// Esc was pressed in the page.
     Escape,
+    /// The wheel was turned over the page: it is for what the page lies in.
+    Wheel,
     /// There is no page any more.
     Gone,
 }
@@ -66,6 +72,8 @@ pub struct ClipEvent {
     pub at_ms: u32,
     /// 0: not known yet.
     pub of_ms: u32,
+    /// How far the wheel scrolls down, logical pixels.
+    pub wheel: i32,
 }
 
 impl ClipEvent {
@@ -74,6 +82,7 @@ impl ClipEvent {
             kind,
             at_ms: 0,
             of_ms: 0,
+            wheel: 0,
         }
     }
 
@@ -87,8 +96,16 @@ impl ClipEvent {
             at: f64,
             #[serde(default)]
             of: f64,
+            wheel: Option<f64>,
         }
         let said: Said = serde_json::from_str(message).ok()?;
+        // A conversion to a whole number keeps within its limits.
+        if let Some(wheel) = said.wheel {
+            return Some(ClipEvent {
+                wheel: wheel.clamp(-5000.0, 5000.0) as i32,
+                ..ClipEvent::only(ClipEventKind::Wheel)
+            });
+        }
         let kind = match said.state {
             None => return Some(ClipEvent::only(ClipEventKind::Refused)),
             Some(0) => ClipEventKind::Ended,
@@ -96,11 +113,11 @@ impl ClipEvent {
             Some(2) => ClipEventKind::Paused,
             Some(_) => ClipEventKind::Waiting,
         };
-        // A conversion to a whole number keeps within its limits.
         Some(ClipEvent {
             kind,
             at_ms: (said.at * 1000.0) as u32,
             of_ms: (said.of * 1000.0) as u32,
+            wheel: 0,
         })
     }
 }
@@ -249,12 +266,15 @@ mod tests {
             kind: ClipEventKind::Playing,
             at_ms: 2500,
             of_ms: 60000,
+            wheel: 0,
         };
         assert_eq!(said, Some(wanted));
         let kind = |m| ClipEvent::read(m).map(|e| e.kind);
         assert_eq!(kind(r#"{"state":-1}"#), Some(ClipEventKind::Waiting));
         assert_eq!(kind(r#"{"error":150}"#), Some(ClipEventKind::Refused));
         assert_eq!(kind("nothing"), None);
+        let wheel = ClipEvent::read(r#"{"wheel":-120.5}"#).map(|e| (e.kind, e.wheel));
+        assert_eq!(wheel, Some((ClipEventKind::Wheel, -120)));
     }
 
     #[test]

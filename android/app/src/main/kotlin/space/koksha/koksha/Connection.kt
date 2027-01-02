@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
@@ -53,6 +54,10 @@ object Connection {
                         askBattery(context)
                         result.success(null)
                     }
+                    "openSettings" -> {
+                        openSettings(context)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -95,6 +100,18 @@ object Connection {
 
     fun cancelCheck(context: Context) =
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(alarm(context))
+
+    /** The page where the notification "connected" can be turned off; the service goes on without it. */
+    private fun openSettings(context: Context) {
+        val page = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, ConnectionService.CHANNEL)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+        }
+        runCatching { context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     /** Ask once: without this permission a sleeping phone cuts the app off the network. */
     @SuppressLint("BatteryLife")

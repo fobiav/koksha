@@ -26,6 +26,7 @@ class AppChatRow extends StatelessWidget {
     this.muted = false,
     this.unread = 0,
     this.markedUnread = false,
+    this.called,
     this.selected = false,
     this.onTap,
     this.onMenu,
@@ -54,6 +55,9 @@ class AppChatRow extends StatelessWidget {
   final bool muted;
   final int unread;
   final bool markedUnread;
+
+  /// The reader is called in something unread: "@" beside the counter; this is its tooltip.
+  final String? called;
   final bool selected;
   final VoidCallback? onTap;
   final void Function(Offset position)? onMenu;
@@ -84,7 +88,13 @@ class AppChatRow extends StatelessWidget {
           builder: (_, _) => SizedBox(
             height: t.compact ? (t.touch ? 56 : 48) : t.sizes.chat,
             child: Center(
-              child: AppBadged(count: w.unread, muted: w.muted, marked: w.markedUnread, child: w.avatar),
+              child: AppBadged(
+                count: w.unread,
+                muted: w.muted,
+                marked: w.markedUnread,
+                called: w.called != null,
+                child: w.avatar,
+              ),
             ),
           ),
         ),
@@ -164,8 +174,15 @@ class AppChatRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (w.unread > 0 || w.markedUnread) ...[
+                      if (w.called case final hint?) ...[
                         SizedBox(width: t.space.s),
+                        AppTooltip(
+                          message: hint,
+                          child: AppBadge.called(inverted: on),
+                        ),
+                      ],
+                      if (w.unread > 0 || w.markedUnread) ...[
+                        SizedBox(width: w.called == null ? t.space.s : t.space.xs),
                         AppBadge(count: w.unread, muted: w.muted, inverted: on),
                       ] else if (w.pinned) ...[
                         SizedBox(width: t.space.s),

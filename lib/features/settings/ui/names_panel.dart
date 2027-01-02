@@ -72,7 +72,11 @@ class _NamesPanelState extends ConsumerState<NamesPanel> {
         ),
         AppSettingRow(
           title: l.profileRealName,
-          description: names == null || names._full.isEmpty ? l.profileRealNameHint : names._full,
+          description: switch (names) {
+            null => '',
+            Names(_full: '') => l.profileRealNameHint,
+            _ => names._full,
+          },
           control: AppButton(
             label: names == null || names._full.isEmpty ? l.profileBirthdaySet : l.profileBirthdayChange,
             onPressed: ready ? () => _realName(names) : null,

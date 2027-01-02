@@ -1238,18 +1238,6 @@ abstract class L10n {
   /// **'App'**
   String get settingsSectionDesktop;
 
-  /// No description provided for @settingNotifications.
-  ///
-  /// In en, this message translates to:
-  /// **'System notifications'**
-  String get settingNotifications;
-
-  /// No description provided for @settingNotificationsDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'When the app is minimised or you are in another window'**
-  String get settingNotificationsDescription;
-
   /// No description provided for @settingNotifyHide.
   ///
   /// In en, this message translates to:
@@ -4634,12 +4622,6 @@ abstract class L10n {
   /// **'Note'**
   String get personNoteLabel;
 
-  /// No description provided for @personCommon.
-  ///
-  /// In en, this message translates to:
-  /// **'Groups and servers in common'**
-  String get personCommon;
-
   /// No description provided for @personCommonNone.
   ///
   /// In en, this message translates to:
@@ -7847,7 +7829,7 @@ abstract class L10n {
   /// No description provided for @stickerFavoritesEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Right-click a sticker here or in a chat to add it to favorites.'**
+  /// **'Add stickers to favorites from their menu, and they appear here.'**
   String get stickerFavoritesEmpty;
 
   /// No description provided for @stickerFavoritesFull.
@@ -9837,18 +9819,6 @@ abstract class L10n {
   /// **'Show the others'**
   String get callStripShow;
 
-  /// No description provided for @settingPopups.
-  ///
-  /// In en, this message translates to:
-  /// **'Pop-ups drawn by Koksha'**
-  String get settingPopups;
-
-  /// No description provided for @settingPopupsDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.'**
-  String get settingPopupsDescription;
-
   /// No description provided for @spaceInviteTitle.
   ///
   /// In en, this message translates to:
@@ -10062,13 +10032,13 @@ abstract class L10n {
   /// No description provided for @voiceHold.
   ///
   /// In en, this message translates to:
-  /// **'Hold to record, release to send'**
+  /// **'Hold to record, then listen and send'**
   String get voiceHold;
 
   /// No description provided for @voiceSlide.
   ///
   /// In en, this message translates to:
-  /// **'‹ Cancel    Up to lock'**
+  /// **'Left: cancel'**
   String get voiceSlide;
 
   /// No description provided for @voiceDenied.
@@ -11883,24 +11853,6 @@ abstract class L10n {
   /// **'Journal of {n} min'**
   String reportJournalFor(int n);
 
-  /// No description provided for @reportSolve.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark as solved'**
-  String get reportSolve;
-
-  /// No description provided for @reportReopen.
-  ///
-  /// In en, this message translates to:
-  /// **'Not solved'**
-  String get reportReopen;
-
-  /// No description provided for @reportSolved.
-  ///
-  /// In en, this message translates to:
-  /// **'solved'**
-  String get reportSolved;
-
   /// No description provided for @reportDelete.
   ///
   /// In en, this message translates to:
@@ -12188,6 +12140,390 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Plays in the corner'**
   String get clipInCorner;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and listen'**
+  String get voiceStop;
+
+  /// No description provided for @voiceDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the recording'**
+  String get voiceDelete;
+
+  /// No description provided for @personTileCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups in common'**
+  String get personTileCommon;
+
+  /// No description provided for @personTileCommonShort.
+  ///
+  /// In en, this message translates to:
+  /// **'In common'**
+  String get personTileCommonShort;
+
+  /// No description provided for @personTileSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get personTileSound;
+
+  /// No description provided for @personNoteMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My note'**
+  String get personNoteMine;
+
+  /// No description provided for @personCommonWith.
+  ///
+  /// In en, this message translates to:
+  /// **'In common with {name}'**
+  String personCommonWith(String name);
+
+  /// No description provided for @searchScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Where and whose messages'**
+  String get searchScope;
+
+  /// No description provided for @searchWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get searchWhere;
+
+  /// No description provided for @searchWho.
+  ///
+  /// In en, this message translates to:
+  /// **'From whom'**
+  String get searchWho;
+
+  /// No description provided for @searchInAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everywhere'**
+  String get searchInAll;
+
+  /// No description provided for @searchInDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct chats'**
+  String get searchInDirect;
+
+  /// No description provided for @searchInGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get searchInGroups;
+
+  /// No description provided for @searchInServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get searchInServers;
+
+  /// No description provided for @searchInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and servers'**
+  String get searchInList;
+
+  /// No description provided for @searchPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat or server'**
+  String get searchPlaceHint;
+
+  /// No description provided for @searchFromMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get searchFromMe;
+
+  /// No description provided for @reportsAnyState.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get reportsAnyState;
+
+  /// No description provided for @reportsState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get reportsState;
+
+  /// No description provided for @reportWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get reportWaiting;
+
+  /// No description provided for @reportWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get reportWorking;
+
+  /// No description provided for @reportChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Being checked'**
+  String get reportChecking;
+
+  /// No description provided for @reportPostponed.
+  ///
+  /// In en, this message translates to:
+  /// **'Postponed'**
+  String get reportPostponed;
+
+  /// No description provided for @reportSolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Solved'**
+  String get reportSolved;
+
+  /// No description provided for @mentionedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You were mentioned'**
+  String get mentionedYou;
+
+  /// No description provided for @mentionOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'everyone who is online now'**
+  String get mentionOnline;
+
+  /// No description provided for @mentionHere.
+  ///
+  /// In en, this message translates to:
+  /// **'everyone with access to this channel'**
+  String get mentionHere;
+
+  /// No description provided for @mentionEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'all members'**
+  String get mentionEveryone;
+
+  /// No description provided for @settingAway.
+  ///
+  /// In en, this message translates to:
+  /// **'When Koksha is minimized'**
+  String get settingAway;
+
+  /// No description provided for @awayPopups.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop-up notifications'**
+  String get awayPopups;
+
+  /// No description provided for @awayPopupsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Koksha itself shows them in the corner of the screen, even if Windows notifications are off'**
+  String get awayPopupsNote;
+
+  /// No description provided for @awaySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows notifications'**
+  String get awaySystem;
+
+  /// No description provided for @awaySystemNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The system shows them and keeps them in its notification centre'**
+  String get awaySystemNote;
+
+  /// No description provided for @awayShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get awayShow;
+
+  /// No description provided for @awayShowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications of the system'**
+  String get awayShowNote;
+
+  /// No description provided for @awayShowPhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications of the phone'**
+  String get awayShowPhoneNote;
+
+  /// No description provided for @awayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not show'**
+  String get awayNone;
+
+  /// No description provided for @awayNoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound, the unread count and the flashing taskbar button stay'**
+  String get awayNoneNote;
+
+  /// No description provided for @awayNonePhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound and the unread count stay'**
+  String get awayNonePhoneNote;
+
+  /// No description provided for @settingMentions.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions'**
+  String get settingMentions;
+
+  /// No description provided for @settingMentionsMe.
+  ///
+  /// In en, this message translates to:
+  /// **'I am mentioned'**
+  String get settingMentionsMe;
+
+  /// No description provided for @settingMentionsMeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify even if the chat is muted.'**
+  String get settingMentionsMeDescription;
+
+  /// No description provided for @settingMentionsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'To everybody: @online, @here, @everyone'**
+  String get settingMentionsAll;
+
+  /// No description provided for @settingMentionsAllDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'When everybody is called at once.'**
+  String get settingMentionsAllDescription;
+
+  /// No description provided for @roomMentionsMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions of me'**
+  String get roomMentionsMe;
+
+  /// No description provided for @roomMentionsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions of everybody'**
+  String get roomMentionsAll;
+
+  /// No description provided for @settingHideConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the notification “{title}”'**
+  String settingHideConnection(String title);
+
+  /// No description provided for @settingHideConnectionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android settings will open: turn off “{channel}” there. Messages and calls will keep coming.'**
+  String settingHideConnectionDescription(String channel);
+
+  /// No description provided for @settingHideConnectionOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get settingHideConnectionOpen;
+
+  /// No description provided for @emojiCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji: Noto Emoji by Google, licences OFL 1.1 and CC BY 4.0'**
+  String get emojiCredit;
+
+  /// No description provided for @extPermDrawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the drawings on your stream to other programs on this computer'**
+  String get extPermDrawings;
+
+  /// No description provided for @obsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension is off, the link does not work.'**
+  String get obsOff;
+
+  /// No description provided for @obsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link for OBS'**
+  String get obsLink;
+
+  /// No description provided for @obsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get obsCopy;
+
+  /// No description provided for @obsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get obsCopied;
+
+  /// No description provided for @obsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the link'**
+  String get obsChange;
+
+  /// No description provided for @obsLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The link works only on this computer and does not change by itself. Change it if viewers have seen it by accident.'**
+  String get obsLinkHint;
+
+  /// No description provided for @obsBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program has taken the address of this link. Change the link and paste the new one into OBS.'**
+  String get obsBusy;
+
+  /// No description provided for @obsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How to connect'**
+  String get obsHow;
+
+  /// No description provided for @obsStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'In OBS add a “Browser” source.'**
+  String get obsStep1;
+
+  /// No description provided for @obsStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link, set the size to that of the stream.'**
+  String get obsStep2;
+
+  /// No description provided for @obsStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the source above the screen capture.'**
+  String get obsStep3;
+
+  /// No description provided for @obsConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS is connected'**
+  String get obsConnected;
+
+  /// No description provided for @obsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'OBS is not connected yet'**
+  String get obsWaiting;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

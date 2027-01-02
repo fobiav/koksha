@@ -300,12 +300,7 @@ Future<void> _save(
 /// Who may draw on my stream: everyone, nobody or chosen participants.
 Future<void> showDrawPermDialog(BuildContext context) {
   final l = L10n.of(context);
-  return showAppDialog<void>(
-    context,
-    title: l.drawPerm,
-    content: (_) => const _DrawPermForm(),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
-  );
+  return showAppDialog<void>(context, title: l.drawPerm, content: (_) => const _DrawPermForm());
 }
 
 class _DrawPermForm extends ConsumerWidget {

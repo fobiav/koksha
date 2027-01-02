@@ -21,6 +21,7 @@ String permissionText(ExtensionPermission p, L10n l) => switch (p) {
   ExtensionPermission.chatRead => l.extPermRead,
   ExtensionPermission.chatReact => l.extPermReact,
   ExtensionPermission.chatSend => l.extPermSend,
+  ExtensionPermission.drawingsLocal => l.extPermDrawings,
 };
 
 IconData _icon(ExtensionPermission p) => switch (p) {
@@ -31,6 +32,7 @@ IconData _icon(ExtensionPermission p) => switch (p) {
   ExtensionPermission.chatRead => AppIcons.chat,
   ExtensionPermission.chatReact => AppIcons.emoji,
   ExtensionPermission.chatSend => AppIcons.send,
+  ExtensionPermission.drawingsLocal => AppIcons.draw,
 };
 
 /// Everything an extension may do.

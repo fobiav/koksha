@@ -211,7 +211,7 @@ CallInfo callOf(List<CallMemberInfo> members, {String startedBy = me}) =>
     CallInfo(callId: 'c1', roomId: '!r', startedBy: startedBy, startedAt: 1, members: members);
 
 ClientUpdate callUpdate(CallInfo? call) =>
-    ClientUpdate(kind: UpdateKind.call, roomId: '!r', users: const [], call: call);
+    ClientUpdate(muted: false, kind: UpdateKind.call, roomId: '!r', users: const [], call: call);
 
 /// A picture of one pixel.
 final _png = base64Decode(
@@ -310,7 +310,7 @@ void main() {
 
     // Another call, joined later: this device leaves and offers to take that call over.
     final other = CallInfo(callId: 'c2', roomId: '!s', startedBy: bob, startedAt: 1, members: [member(me, 'PC', 20)]);
-    client.push(ClientUpdate(kind: UpdateKind.call, roomId: '!s', users: const [], call: other));
+    client.push(ClientUpdate(muted: false, kind: UpdateKind.call, roomId: '!s', users: const [], call: other));
     await flush();
     await flush();
     expect(c.read(activeCallProvider), isNull);
@@ -466,6 +466,7 @@ void main() {
     final key = Uint8List.fromList(List<int>.filled(32, 5));
     client.push(
       ClientUpdate(
+        muted: false,
         kind: UpdateKind.callKey,
         roomId: '!r',
         users: const [],
@@ -485,6 +486,7 @@ void main() {
   });
 
   ClientUpdate keyUpdate(Uint8List key, int index) => ClientUpdate(
+    muted: false,
     kind: UpdateKind.callKey,
     roomId: '!r',
     users: const [],
@@ -900,6 +902,9 @@ void main() {
         pinned: false,
         muted: false,
         markedUnread: false,
+        mentioned: false,
+        mentionsQuiet: false,
+        groupMentionsQuiet: false,
       ),
     ];
     final alone = callOf([member(me, 'A', 10, self: true)]);
@@ -1081,6 +1086,7 @@ void main() {
       points: [Offset(0.1, 0.1), Offset(0.5, 0.5)],
     );
     c.read(drawingProvider.notifier).draw(sharedBoard, stroke);
+    await flush();
     expect(overlay.shown?.$2.strokes, isEmpty, reason: 'the common board is not over the screen');
     c.read(drawingProvider.notifier).draw(screenBoard('$me|A'), stroke);
     await flush();
@@ -1187,6 +1193,9 @@ void main() {
     pinned: false,
     muted: false,
     markedUnread: false,
+    mentioned: false,
+    mentionsQuiet: false,
+    groupMentionsQuiet: false,
   );
 
   /// A call where Bob already is: the key is mine, the participants are Bob and
@@ -2670,6 +2679,9 @@ void main() {
       pinned: false,
       muted: false,
       markedUnread: false,
+      mentioned: false,
+      mentionsQuiet: false,
+      groupMentionsQuiet: false,
     );
     final c = container();
     await tester.pumpWidget(
@@ -2937,6 +2949,9 @@ void main() {
       pinned: false,
       muted: false,
       markedUnread: false,
+      mentioned: false,
+      mentionsQuiet: false,
+      groupMentionsQuiet: false,
     );
     client
       ..roomList = [withBob()]
@@ -2981,8 +2996,8 @@ void main() {
     client
       ..timelines['!r'] = [...client.timelines['!r']!, message('2', bob, 'After', seq: 2)]
       ..roomList = [withBob(unread: 1)]
-      ..push(const ClientUpdate(kind: UpdateKind.timeline, roomId: '!r', users: []))
-      ..push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+      ..push(const ClientUpdate(muted: false, kind: UpdateKind.timeline, roomId: '!r', users: []))
+      ..push(const ClientUpdate(muted: false, kind: UpdateKind.rooms, users: []));
     await tester.pump();
     await settle();
     expect(client.calls, isNot(contains('read 2')));

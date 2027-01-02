@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -11,6 +12,8 @@ import 'app_dust.dart';
 import 'app_frame.dart';
 import 'app_growing.dart';
 import 'app_hover.dart';
+import 'app_moving.dart';
+import 'app_text_marks.dart';
 import 'app_theme_spot.dart';
 import 'middle.dart';
 
@@ -71,9 +74,11 @@ class AppBubble extends StatelessWidget {
         place: AppFramePlace.bubble,
         shown: mine && !highlighted,
         borderRadius: radius,
-        child: AppGrowing(
-          size: maxWidth,
-          builder: (_, maxWidth) => Container(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: maxWidth),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppOpening.time,
+          curve: AppOpening.motion,
+          builder: (_, maxWidth, _) => Container(
             constraints: BoxConstraints(maxWidth: maxWidth),
             padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
             decoration: BoxDecoration(
@@ -124,12 +129,53 @@ class AppBubbleText extends StatelessWidget {
 
 /// Emoji alone without text are large.
 class AppBigEmoji extends StatelessWidget {
-  const AppBigEmoji(this.text, {super.key});
+  const AppBigEmoji(this.text, {super.key}) : moves = false;
+
+  /// Those that can move do.
+  const AppBigEmoji.moving(this.text, {super.key}) : moves = true;
 
   final String text;
+  final bool moves;
+
+  static const _size = 48.0;
+
+  Widget _still(String text) => AppLine.emoji(text, style: const TextStyle(fontSize: 40, height: 1.2));
 
   @override
-  Widget build(BuildContext context) => AppLine.emoji(text, style: const TextStyle(fontSize: 40, height: 1.2));
+  Widget build(BuildContext context) {
+    if (!moves) return _still(text);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: context.tokens.space.xs,
+      children: [
+        for (final e in text.characters)
+          if (e.trim().isNotEmpty)
+            SizedBox.square(
+              dimension: _size,
+              child: AppMoving(
+                child: Lottie.asset(
+                  movingEmojiAsset(e),
+                  decoder: LottieComposition.decodeGZip,
+                  // Until it is read, and where there is no moving one.
+                  frameBuilder: (_, child, composition) => composition == null ? FittedBox(child: _still(e)) : child,
+                  errorBuilder: (_, _, _) => FittedBox(child: _still(e)),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+/// The moving picture of an emoji (`tool/gen_moving_emoji.py`); not every one has it.
+String movingEmojiAsset(String emoji) {
+  // The sign "as a picture" is often left out.
+  const asPicture = 0xFE0F;
+  final code = [
+    for (final c in emoji.runes)
+      if (c != asPicture) c.toRadixString(16),
+  ].join('_');
+  return 'assets/emoji/animated/$code.json.gz';
 }
 
 /// A closed message: what is inside is seen only after a press.
@@ -156,6 +202,9 @@ class AppHiddenMessage extends StatelessWidget {
   );
 }
 
+/// A mention in a text: of somebody else (coloured) or of the reader (on a filled mark).
+enum AppTextCall { other, me }
+
 /// A piece of formatted text for [AppRichText].
 class AppTextPart {
   const AppTextPart(
@@ -167,6 +216,8 @@ class AppTextPart {
     this.code = false,
     this.spoiler = false,
     this.link = false,
+    this.call,
+    this.person,
   });
 
   final String text;
@@ -179,43 +230,54 @@ class AppTextPart {
 
   /// A link: underlined, a press calls [AppRichText.onLink] with this text.
   final bool link;
+
+  /// Somebody is called by name here, or everybody at once.
+  final AppTextCall? call;
+
+  /// Who is called; a press calls [AppRichText.onPerson].
+  final String? person;
 }
 
 /// Formatted message text: bold, italic, underline, strikethrough, code and
 /// spoilers (hidden until pressed). The colour comes from the bubble. The text
 /// can be selected; the selection goes to [onSelectionChanged].
 class AppRichText extends StatefulWidget {
-  const AppRichText(this.parts, {super.key, this.onSelectionChanged, this.onLink, this.selectable = true});
+  const AppRichText(
+    this.parts, {
+    super.key,
+    this.onSelectionChanged,
+    this.onLink,
+    this.onPerson,
+    this.selectable = true,
+  });
 
   final List<AppTextPart> parts;
   final ValueChanged<String>? onSelectionChanged;
   final ValueChanged<String>? onLink;
+  final ValueChanged<String>? onPerson;
 
   /// Selectable with the mouse. Not while whole messages are being selected.
   final bool selectable;
 
-  static TextStyle _style(AppTextPart p, Color fg, Color link, {required bool hidden}) => TextStyle(
-    fontWeight: p.bold ? FontWeight.w700 : null,
+  static TextStyle _style(AppTextPart p, Color fg, AppColors c, {required bool hidden}) => TextStyle(
+    fontWeight: p.bold ? FontWeight.w700 : (p.call == null ? null : FontWeight.w600),
     fontStyle: p.italic ? FontStyle.italic : null,
     fontFamily: p.code ? 'monospace' : null,
     decoration: TextDecoration.combine([
       if (p.underline || p.link) TextDecoration.underline,
       if (p.strike) TextDecoration.lineThrough,
     ]),
-    decorationColor: p.link ? link : null,
-    color: hidden ? fg.withValues(alpha: 0) : (p.link ? link : null),
+    decorationColor: p.link ? c.link : null,
+    color: hidden
+        ? fg.withValues(alpha: 0)
+        : switch (p.call) {
+            AppTextCall.me => c.onAccent,
+            // Lighter than a link: it stands on bubbles of the accent colour too.
+            AppTextCall.other => Color.lerp(c.link, fg, 0.35),
+            null => p.link ? c.link : null,
+          },
     backgroundColor: p.code && !hidden ? fg.withValues(alpha: 0.12) : null,
   );
-
-  /// The same text without presses, so [AppBubbleContent] knows the width of
-  /// the last line.
-  static TextSpan measure(List<AppTextPart> parts, TextStyle base) {
-    final fg = base.color ?? const Color(0xFF000000);
-    return TextSpan(
-      style: base,
-      children: [for (final p in parts) TextSpan(text: p.text, style: _style(p, fg, fg, hidden: false))],
-    );
-  }
 
   @override
   State<AppRichText> createState() => _AppRichTextState();
@@ -224,7 +286,7 @@ class AppRichText extends StatefulWidget {
 class _AppRichTextState extends State<AppRichText> {
   var _revealed = false;
   final _reveal = TapGestureRecognizer();
-  final _links = <String, TapGestureRecognizer>{};
+  final _taps = <String, TapGestureRecognizer>{};
 
   @override
   void initState() {
@@ -235,7 +297,7 @@ class _AppRichTextState extends State<AppRichText> {
   @override
   void dispose() {
     _reveal.dispose();
-    for (final r in _links.values) {
+    for (final r in _taps.values) {
       r.dispose();
     }
     super.dispose();
@@ -243,8 +305,15 @@ class _AppRichTextState extends State<AppRichText> {
 
   String get _plain => widget.parts.map((p) => p.text).join();
 
-  TapGestureRecognizer _link(String url) =>
-      _links.putIfAbsent(url, TapGestureRecognizer.new)..onTap = () => widget.onLink?.call(url);
+  /// What a press on the piece does.
+  GestureRecognizer? _tap(AppTextPart p) {
+    if (p.spoiler && !_revealed) return _reveal;
+    final w = widget;
+    final person = p.person;
+    if (!p.link && (person == null || w.onPerson == null)) return null;
+    return _taps.putIfAbsent(person ?? p.text, TapGestureRecognizer.new)
+      ..onTap = () => person == null ? w.onLink?.call(p.text) : w.onPerson?.call(person);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -255,17 +324,24 @@ class _AppRichTextState extends State<AppRichText> {
       for (final p in widget.parts)
         TextSpan(
           text: p.text,
-          recognizer: p.spoiler && !_revealed ? _reveal : (p.link ? _link(p.text) : null),
-          style: AppRichText._style(p, fg, t.colors.link, hidden: p.spoiler && !_revealed),
+          recognizer: _tap(p),
+          style: AppRichText._style(p, fg, t.colors, hidden: p.spoiler && !_revealed),
         ),
     ];
-    final hidden = <(int, int)>[];
+    final hidden = <(int, int)>[], marked = <(int, int)>[];
     var at = 0;
     for (final p in widget.parts) {
-      if (p.spoiler && !_revealed) hidden.add((at, at + p.text.length));
+      if (p.spoiler && !_revealed) {
+        hidden.add((at, at + p.text.length));
+      } else if (p.call == AppTextCall.me) {
+        marked.add((at, at + p.text.length));
+      }
       at += p.text.length;
     }
-    final text = _text(spans);
+    var text = _text(spans);
+    if (marked.isNotEmpty) {
+      text = AppTextMarks(parts: marked, color: t.colors.accent, radius: t.radii.s, child: text);
+    }
     return hidden.isEmpty ? text : AppTextDust(parts: hidden, color: fg, child: text);
   }
 
@@ -305,13 +381,19 @@ class _AppRichTextState extends State<AppRichText> {
 /// the bottom right corner. If the last block is text or reactions and there is
 /// room to the right of its last line, the time goes on that line.
 class AppBubbleContent extends StatelessWidget {
-  const AppBubbleContent({super.key, required this.children, required this.meta, this.lastText, this.inline = false});
+  const AppBubbleContent({
+    super.key,
+    required this.children,
+    required this.meta,
+    this.endsWithText = false,
+    this.inline = false,
+  });
 
   final List<Widget> children;
   final Widget meta;
 
-  /// Text of the last block (if it is an [AppRichText]).
-  final List<AppTextPart>? lastText;
+  /// The last block is an [AppRichText]: the time can stand after its last line.
+  final bool endsWithText;
 
   /// The last block is not text, but the time can stand beside it (reactions).
   final bool inline;
@@ -320,10 +402,8 @@ class AppBubbleContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final head = children.length > 1 ? children.sublist(0, children.length - 1) : const <Widget>[];
     return _BubbleFlow(
-      tail: lastText == null ? null : AppRichText.measure(lastText!, DefaultTextStyle.of(context).style),
-      inline: inline || lastText != null,
-      direction: Directionality.of(context),
-      scaler: MediaQuery.textScalerOf(context),
+      text: endsWithText,
+      inline: inline || endsWithText,
       children: [
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: head),
         if (children.isEmpty) const SizedBox.shrink() else children.last,
@@ -334,48 +414,33 @@ class AppBubbleContent extends StatelessWidget {
 }
 
 class _BubbleFlow extends MultiChildRenderObjectWidget {
-  const _BubbleFlow({
-    required this.tail,
-    required this.inline,
-    required this.direction,
-    required this.scaler,
-    required super.children,
-  });
+  const _BubbleFlow({required this.text, required this.inline, required super.children});
 
-  final TextSpan? tail;
+  final bool text;
   final bool inline;
-  final TextDirection direction;
-  final TextScaler scaler;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBubbleFlow(tail, inline, direction, scaler);
+  RenderObject createRenderObject(BuildContext context) => _RenderBubbleFlow(text, inline);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderBubbleFlow r) => r.update(tail, inline, direction, scaler);
+  void updateRenderObject(BuildContext context, _RenderBubbleFlow r) => r.update(text, inline);
 }
 
 class _FlowData extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderBubbleFlow extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _FlowData>, RenderBoxContainerDefaultsMixin<RenderBox, _FlowData> {
-  _RenderBubbleFlow(this._tail, this._inline, this._direction, this._scaler);
+  _RenderBubbleFlow(this._text, this._inline);
 
-  TextSpan? _tail;
+  bool _text;
   bool _inline;
-  TextDirection _direction;
-  TextScaler _scaler;
 
   static const _gap = 8.0;
 
-  /// Room for the cursor in selectable text: its lines are slightly shorter.
-  static const _caret = 3.0;
-
-  void update(TextSpan? tail, bool inline, TextDirection direction, TextScaler scaler) {
-    if (tail == _tail && inline == _inline && direction == _direction && scaler == _scaler) return;
-    _tail = tail;
+  void update(bool text, bool inline) {
+    if (text == _text && inline == _inline) return;
+    _text = text;
     _inline = inline;
-    _direction = direction;
-    _scaler = scaler;
     markNeedsLayout();
   }
 
@@ -384,15 +449,49 @@ class _RenderBubbleFlow extends RenderBox
     if (child.parentData is! _FlowData) child.parentData = _FlowData();
   }
 
-  double _tailWidth(double maxWidth, double lastWidth) {
-    final tail = _tail;
-    if (tail == null) return lastWidth;
-    final p = TextPainter(text: tail, textDirection: _direction, textScaler: _scaler)
-      ..layout(maxWidth: math.max(0, maxWidth - _caret));
-    final lines = p.computeLineMetrics();
-    final w = lines.isEmpty ? 0.0 : lines.last.width;
-    p.dispose();
-    return w + _caret;
+  /// How far the last line of the text in [block] goes, when it is laid out in [maxWidth]. Asked of
+  /// what draws the text, so that it cannot break differently.
+  static double _lastLine(RenderBox block, double maxWidth) {
+    final (painter, width) = switch (_textIn(block)) {
+      final RenderParagraph p => (
+        TextPainter(
+          text: p.text,
+          textDirection: p.textDirection,
+          textScaler: p.textScaler,
+          locale: p.locale,
+          strutStyle: p.strutStyle,
+        ),
+        maxWidth,
+      ),
+      // The cursor of selectable text takes a part of its lines.
+      final RenderEditable e => (
+        TextPainter(
+          text: e.text,
+          textDirection: e.textDirection,
+          textScaler: e.textScaler,
+          locale: e.locale,
+          strutStyle: e.strutStyle,
+        ),
+        maxWidth - _caretGap - e.cursorWidth,
+      ),
+      _ => (null, 0.0),
+    };
+    if (painter == null) return 0;
+    painter.layout(maxWidth: math.max(0, width));
+    final lines = painter.computeLineMetrics();
+    final last = lines.isEmpty ? 0.0 : lines.last.width;
+    painter.dispose();
+    return last + maxWidth - width;
+  }
+
+  /// What [RenderEditable] leaves beside its cursor.
+  static const _caretGap = 1.0;
+
+  static RenderBox? _textIn(RenderObject at) {
+    if (at is RenderParagraph || at is RenderEditable) return at as RenderBox;
+    RenderBox? found;
+    at.visitChildren((child) => found ??= _textIn(child));
+    return found;
   }
 
   Size _measure(BoxConstraints c, Size Function(RenderBox child, BoxConstraints c) lay, {bool place = false}) {
@@ -404,7 +503,7 @@ class _RenderBubbleFlow extends RenderBox
     final l = lay(last, loose);
     final m = lay(meta, loose);
     final max = loose.maxWidth;
-    final tail = _inline ? _tailWidth(max, l.width) : 0.0;
+    final tail = _text ? _lastLine(last, max) : l.width;
     final same = _inline && tail + _gap + m.width <= max;
     final width = [h.width, l.width, m.width, if (same) tail + _gap + m.width].reduce(math.max);
     final height = h.height + (same ? math.max(l.height, m.height) : l.height + m.height + 1);

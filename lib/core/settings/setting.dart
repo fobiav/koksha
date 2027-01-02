@@ -9,9 +9,12 @@ import 'hotkey.dart';
 
 /// An option of a choice setting.
 class SettingOption<T> {
-  const SettingOption(this.value, this.label);
+  const SettingOption(this.value, this.label, {this.note});
   final T value;
   final String Function(L10n l10n) label;
+
+  /// What it means. Options with notes are all seen at once.
+  final String Function(L10n l10n)? note;
 }
 
 /// A section of the settings screen.
@@ -113,10 +116,14 @@ class ToggleSetting extends Setting<bool> {
     required super.section,
     required super.title,
     required super.defaultValue,
+    this.heading,
     super.description,
     super.visible,
     super.advanced,
   });
+
+  /// Over the first one of a group.
+  final String Function(L10n l10n)? heading;
 
   @override
   String encode(bool value) => value ? '1' : '0';

@@ -54,12 +54,61 @@ final lastDarkThemeSetting = ChoiceSetting<AppThemeId>(
   options: themeSetting.options,
 );
 
-/// Notifications about new messages.
-final notificationsSetting = ToggleSetting(
-  key: 'notifications.enabled',
+/// How a message is told about while the window is not in front.
+enum AwayNotify {
+  /// Windows of our own: Windows silently drops those of the system in many cases.
+  popups,
+  system,
+  none,
+}
+
+final awayNotifySetting = _AwayNotifySetting();
+
+class _AwayNotifySetting extends ChoiceSetting<AwayNotify> {
+  _AwayNotifySetting()
+    : super(
+        key: 'notifications.away',
+        section: SettingsSection.notifications,
+        title: (l) => l.settingAway,
+        defaultValue: isWindows ? AwayNotify.popups : AwayNotify.system,
+        options: [
+          if (isWindows) ...[
+            SettingOption(AwayNotify.popups, (l) => l.awayPopups, note: (l) => l.awayPopupsNote),
+            SettingOption(AwayNotify.system, (l) => l.awaySystem, note: (l) => l.awaySystemNote),
+          ] else
+            SettingOption(
+              AwayNotify.system,
+              (l) => l.awayShow,
+              note: (l) => isAndroid ? l.awayShowPhoneNote : l.awayShowNote,
+            ),
+          SettingOption(
+            AwayNotify.none,
+            (l) => l.awayNone,
+            note: (l) => isAndroid ? l.awayNonePhoneNote : l.awayNoneNote,
+          ),
+        ],
+      );
+
+  @override
+  AwayNotify? decode(String raw) => AwayNotify.values.asNameMap()[raw];
+}
+
+/// A message that calls me by name notifies even in a muted chat.
+final mentionsMeSetting = ToggleSetting(
+  key: 'notifications.mentions',
   section: SettingsSection.notifications,
-  title: (l) => l.settingNotifications,
-  description: (l) => l.settingNotificationsDescription,
+  heading: (l) => l.settingMentions,
+  title: (l) => l.settingMentionsMe,
+  description: (l) => l.settingMentionsMeDescription,
+  defaultValue: true,
+);
+
+/// The same for calls to everybody.
+final mentionsAllSetting = ToggleSetting(
+  key: 'notifications.mentions_all',
+  section: SettingsSection.notifications,
+  title: (l) => l.settingMentionsAll,
+  description: (l) => l.settingMentionsAllDescription,
   defaultValue: true,
 );
 
@@ -71,17 +120,6 @@ final stayConnectedSetting = ToggleSetting(
   description: (l) => l.settingStayConnectedDescription,
   defaultValue: true,
   visible: () => isAndroid,
-);
-
-/// Notifications in windows of our own instead of the system ones: Windows
-/// silently drops those of the system in many cases.
-final popupsSetting = ToggleSetting(
-  key: 'notifications.popups',
-  section: SettingsSection.notifications,
-  title: (l) => l.settingPopups,
-  description: (l) => l.settingPopupsDescription,
-  defaultValue: isWindows,
-  visible: () => isWindows,
 );
 
 /// What notifications do not show.
@@ -812,13 +850,14 @@ final List<Setting<Object>> appSettings = [
   languageSetting,
   themeSetting,
   notifyModeSetting,
-  notificationsSetting,
-  stayConnectedSetting,
-  popupsSetting,
+  awayNotifySetting,
   notifyHideSetting,
   notifyHideFromViewersSetting,
   messageSoundSetting,
   noticeCardsSetting,
+  mentionsMeSetting,
+  mentionsAllSetting,
+  stayConnectedSetting,
   soundThemeSetting,
   soundVolumeSetting,
   callSoundsSetting,

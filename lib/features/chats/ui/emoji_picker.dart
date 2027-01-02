@@ -5,21 +5,27 @@ import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../state/stickers_state.dart';
 
-/// All emoji, the recent ones first. What is picked anywhere is recent everywhere.
+/// All emoji, the recent ones first: those typed or, for a reaction, those set as reactions.
 class EmojiPicker extends ConsumerWidget {
-  const EmojiPicker({super.key, required this.onPicked});
+  EmojiPicker({super.key, NotifierProvider<RecentEmoji, List<String>>? recent, required this.onPicked, this.lead})
+    : recent = recent ?? recentEmojiProvider;
 
+  final NotifierProvider<RecentEmoji, List<String>> recent;
   final ValueChanged<String> onPicked;
+
+  /// Before the search, in one line with it.
+  final Widget? lead;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     return AppEmojiPicker(
+      lead: lead,
       searchHint: l.emojiSearch,
-      recent: ref.watch(recentEmojiProvider),
+      recent: ref.watch(recent),
       recentTitle: l.stickerRecent,
       onPicked: (e) {
-        ref.read(recentEmojiProvider.notifier).use(e);
+        ref.read(recent.notifier).use(e);
         onPicked(e);
       },
     );

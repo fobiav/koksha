@@ -18,13 +18,16 @@ import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/shell/sidebar_fold.dart';
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/drawings_page.dart';
 import 'package:koksha/core/desktop/compact.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/media/sound_track.dart';
+import 'package:koksha/core/media/video.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/settings/setting.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/storage/file_cache.dart';
@@ -35,14 +38,18 @@ import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/chats/state/clips.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/features/extensions/ui/extension_page.dart';
+import 'package:koksha/features/reports/ui/reports_screen.dart';
 import 'package:koksha/features/security/state/security_state.dart';
+import 'package:koksha/features/settings/ui/settings_screen.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
-import 'package:koksha/ui/kit/app_side_menu.dart';
+import 'package:koksha/ui/kit/app_square_video.dart';
+import 'package:koksha/ui/kit/app_state_label.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
 import 'package:koksha/ui/kit/app_video_tile.dart';
 import 'package:koksha/ui/kit/app_voice.dart';
 import 'package:koksha/ui/kit/kit.dart'
-    show AppChatRow, AppBackButton, AppBubble, AppIcons, AppRackModule, FrequencyView;
+    show AppChatRow, AppBackButton, AppBubble, AppCheck, AppIcons, AppRackModule, FrequencyView;
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +59,7 @@ import '../test/support/fake_engine.dart';
 import '../test/support/fake_extensions.dart';
 import '../test/support/fake_microphone.dart';
 import '../test/support/fake_sound.dart';
+import '../test/support/fake_video.dart';
 import '../test/support/fake_voice.dart';
 import '../test/support/fake_windows.dart';
 import '../test/support/icon_audit.dart';
@@ -92,7 +100,7 @@ final _fonts = {
     ('Philosopher', ['Philosopher-Regular.ttf', 'Philosopher-Bold.ttf']),
   ])
     name: [for (final f in files) 'assets/fonts/$f'],
-  'Emoji': ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'],
+  'Noto Color Emoji': ['assets/fonts/NotoColorEmoji.ttf'],
 };
 
 Future<void> _loadFonts() async {
@@ -145,6 +153,7 @@ RoomItem _room(
   int members = 2,
   ChannelInfo? channel,
   Role role = Role.owner,
+  bool mentioned = false,
 }) => RoomItem(
   canInvite: true,
   canCreateChannels: true,
@@ -160,8 +169,11 @@ RoomItem _room(
   unused: false,
   archived: false,
   pinned: false,
-  muted: false,
+  muted: mentioned,
   markedUnread: false,
+  mentioned: mentioned,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
   last: last,
   channel: channel,
 );
@@ -184,7 +196,9 @@ TimelineItem _msg(
   List<MarkupSpan>? spans,
   String? voice,
   List<String> youtube = const [],
+  bool mentionsMe = false,
 }) => TimelineItem(
+  mentionsMe: mentionsMe,
   spoiler: false,
   id: id,
   seq: int.parse(id),
@@ -361,6 +375,17 @@ FakeMicrophone _microphone() {
   return _Microphone([for (var i = 0; i < 96; i++) sound(i)], [for (var i = 0; i < 96; i++) curve(i)]);
 }
 
+/// The same picture for every sticker.
+class _Stickers extends FileCache {
+  _Stickers() : super('assets/tray');
+
+  @override
+  File file(String sha256) => File('$dir/tray_64.png');
+
+  @override
+  void touch(File f) {}
+}
+
 class _Microphone extends FakeMicrophone {
   _Microphone(List<double> sound, this.curve) {
     spectrum = FrequencyView(sound: sound, result: [for (final (i, v) in sound.indexed) v + curve[i]]);
@@ -373,6 +398,18 @@ class _Microphone extends FakeMicrophone {
 }
 
 final _frame = FakeFrame();
+
+/// The page for OBS, opened there.
+class _Page extends DrawingsPageCore {
+  const _Page();
+
+  @override
+  int? open(int port, String key) => port;
+  @override
+  Stream<int> watched() => Stream.value(1);
+  @override
+  void close() {}
+}
 
 FakeExtensions _extensions() =>
     FakeExtensions([
@@ -461,6 +498,414 @@ void main() {
   }
 
   tearDownAll(() => debugPrint('Icons:\n${_uneven.join('\n')}'));
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'a voice message on a phone' : 'a voice message on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        _client(),
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+        videoRecorder: FakeVideoRecorder(),
+        overrides: [
+          voiceRecorderProvider.overrideWithValue(
+            FakeVoiceRecorder()
+              ..file = '/nowhere/voice.m4a'
+              ..loud = [for (var i = 0; i < 60; i++) (sin(i / 2) * sin(i / 9)).abs()],
+          ),
+          attachmentFileProvider.overrideWithValue((a) async => File(a.name)),
+        ],
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(800, 560);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kate'));
+      await tester.pumpAndSettle();
+      Future<void> wait() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+      }
+
+      final name = phone ? 'phonevoice' : 'voice';
+      final finger = await tester.startGesture(tester.getCenter(find.byIcon(AppIcons.mic)));
+      await wait();
+      await shoot(tester, '${name}1');
+      await finger.moveBy(const Offset(0, -45));
+      await wait();
+      await shoot(tester, '${name}2');
+      await finger.moveBy(const Offset(0, -45));
+      await wait();
+      await finger.up();
+      await shoot(tester, '${name}3');
+      await tester.tap(find.byIcon(AppIcons.stop));
+      await wait();
+      await shoot(tester, '${name}4');
+      await tester.tap(find.byTooltip(_t('Delete the recording')));
+      await tester.pumpAndSettle();
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'a video message on a phone' : 'a video message on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        FakeClient()
+          ..roomList = [_room('!a', RoomKind.group, 'Friends', last: _last('Video message'))]
+          ..timelines['!a'] = [
+            message('0', 'anna@example.org', 'Look what I have here', seq: 1),
+            message(
+              '1',
+              'anna@example.org',
+              '',
+              seq: 2,
+              attachments: [
+                Attachment(
+                  uri: '1',
+                  name: 'video_message_1.mp4',
+                  mime: 'video/mp4',
+                  size: BigInt.from(2048),
+                  key: 'k',
+                  sha256: 'sha1',
+                ),
+              ],
+            ),
+          ],
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+        speech: FakeSpeech()..here = true,
+        overrides: [
+          videoBackendProvider.overrideWithValue(FakeVideo(length: 600)),
+          dataDirProvider.overrideWith((_) async => '/nowhere'),
+          attachmentFileProvider.overrideWithValue((a) async => File(a.name)),
+          namedFileProvider.overrideWithValue((a) async => File(a.name)),
+        ],
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 700);
+      await tester.pumpAndSettle();
+      Future<void> wait() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      final name = phone ? 'phonenote' : 'note';
+      await tester.tap(find.text('Friends'));
+      await wait();
+      await shoot(tester, '${name}1');
+      await tester.tap(find.byType(AppSquareVideo));
+      await wait();
+      await tester.tap(find.byTooltip(_t('To text')));
+      await wait();
+      await shoot(tester, '${name}2');
+      await tester.tap(find.byTooltip(_t('Close', key: 'close')).last);
+      await wait();
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'the card of a person on a phone' : 'the card of a person on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      const anna = 'Anna@example.org';
+      await pumpWithClient(
+        tester,
+        _client()
+          ..people[anna] = const Person(address: anna, displayName: 'Anna', birthday: '03-14', hideCommon: false)
+          ..notes[anna] = 'Test account'
+          ..common = const [
+            CommonRoom(roomId: '!g', kind: RoomKind.group, title: 'Hiking'),
+            CommonRoom(roomId: '!s', kind: RoomKind.space, title: 'Games'),
+          ],
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 750);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Anna'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_t('More')).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_t('Profile')));
+      await tester.pumpAndSettle();
+      final name = phone ? 'phoneperson' : 'person';
+      await shoot(tester, '${name}1');
+      await tester.tap(find.text(_t(phone ? 'In common' : 'Groups in common')));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'where to search on a phone' : 'where to search on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        _client(),
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 750);
+      await tester.pumpAndSettle();
+      final name = phone ? 'phonewhere' : 'where';
+      final open = find.byTooltip(_t('Where and whose messages'));
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}1');
+      await tester.tap(find.text(_t('Direct chats')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_t('From whom')));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+      await tester.tap(find.text(_t('Me', key: 'searchFromMe')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}3');
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'the stickers on a phone' : 'the stickers on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      Sticker sticker(String id) => Sticker(
+        id: id,
+        emoji: '😺',
+        file: Attachment(uri: id, name: '$id.png', mime: 'image/png', size: BigInt.from(4), key: 'k', sha256: id),
+      );
+      StickerPackRef pack(String name) => StickerPackRef(uri: name, key: 'k', sha256: name, name: name, own: true);
+      await pumpWithClient(
+        tester,
+        _client()
+          ..packs = {
+            for (final name in ['Cats', 'Bears', 'Ghosts'])
+              pack(name): [for (var i = 0; i < 12; i++) sticker('$name$i')],
+          },
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+        overrides: [fileCacheProvider.overrideWith((ref) async => _Stickers())],
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 750);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Anna'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(_t('Emoji and stickers')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_t('Stickers', key: 'panelStickers')));
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final name = phone ? 'phonestickers' : 'stickers';
+      await shoot(tester, '${name}1');
+      await tester.tap(find.byTooltip('Bears'));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+      await tester.tap(find.text(_t('Emoji', key: 'panelEmoji')));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}3');
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'the reports on a phone' : 'the reports on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      const texts = ['The sound is gone after a call', 'Move the tiles in a call', 'A theme with cats'];
+      await pumpWithClient(
+        tester,
+        _client()
+          ..reportList = [
+            for (final (i, state) in [...ReportState.values, ReportState.waiting].indexed)
+              ReportItem(
+                id: 'r$i',
+                sender: 'p$i@example.org',
+                senderName: ['Anna', 'Maxim', 'Olga'][i % 3],
+                ts: DateTime.now().millisecondsSinceEpoch - i * 3600000,
+                report: Report(
+                  kind: i.isEven ? ReportKind.bug : ReportKind.idea,
+                  text: texts[i % 3],
+                  version: '0.1.34',
+                  system: 'Windows 11',
+                ),
+                state: state,
+                fresh: false,
+              ),
+          ],
+        const ReportsScreen(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1100, 750);
+      await tester.pumpAndSettle();
+      final name = phone ? 'phonereports' : 'reports';
+      await tester.tap(find.byType(AppCheck).at(1));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}1');
+      await tester.tap(find.text('Anna').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppStateButton));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}2');
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'mentions on a phone' : 'mentions on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      final name = phone ? 'phonementions' : 'mentions';
+      SpanMention of(String who) => SpanMention(user: who == 'Sergey' ? _me : '$who@example.org', me: who == 'Sergey');
+      await pumpWithClient(
+        tester,
+        _client()
+          ..roomList = [
+            _room('!g', RoomKind.group, 'Friends', members: 5, last: _last('See you at 21:30', who: 'Bob')),
+            _room('!t', RoomKind.group, 'Trip', unread: 12, mentioned: true, last: _last('@everyone', who: 'Kate')),
+            _room('!a', RoomKind.dm, 'Anna', last: _last('Let us call tonight')),
+          ]
+          ..mentions = MentionList(
+            people: [
+              for (final n in ['Anna', 'Bob', 'Kate', 'Max'])
+                MentionPick(address: '$n@example.org', name: n, text: '@$n'),
+            ],
+            groups: const [MentionGroup.online, MentionGroup.everyone],
+          )
+          ..timelines = {
+            '!g': [
+              _msg(
+                '1',
+                'Anna',
+                '@Sergey are you with us?',
+                mentionsMe: true,
+                spans: [
+                  plainSpan('@Sergey', mention: of('Sergey')),
+                  plainSpan(', are you with us?'),
+                ],
+              ),
+              _msg(
+                '2',
+                'Max',
+                '@Kate take the speaker',
+                spans: [
+                  plainSpan('@Kate', mention: of('Kate')),
+                  plainSpan(', take the speaker'),
+                ],
+              ),
+              _msg('4', 'Max', 'Great 👍🏽 ❤️ 😂 🫨 🇫🇷 1️⃣ text goes on'),
+              _msg(
+                '3',
+                'Sergey',
+                '@Anna yes',
+                mine: true,
+                spans: [
+                  plainSpan('@Anna', mention: of('Anna')),
+                  plainSpan(' yes'),
+                ],
+              ),
+            ],
+          },
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 650);
+      await tester.pumpAndSettle();
+      if (phone) await shoot(tester, '${name}0');
+      await tester.tap(find.text('Friends').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, 'hey @');
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}1');
+    });
+
+    testWidgets(phone ? 'notification settings on a phone' : 'notification settings on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        _client(),
+        const SettingsScreen(initial: SettingsSection.notifications),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 1100) : const Size(1000, 850);
+      await tester.pumpAndSettle();
+      await shoot(tester, phone ? 'phonenotify' : 'notify');
+    });
+  }
+
+  testWidgets('drawings for OBS', (tester) async {
+    final c = await pumpWithClient(
+      tester,
+      _client(),
+      SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Consumer(
+          builder: (_, ref, _) => Column(
+            children: [for (final i in ref.watch(extensionsProvider).items) ExtensionPage(item: i, onBack: () {})],
+          ),
+        ),
+      ),
+      session: fakeSession,
+      language: _language,
+      theme: _theme,
+      overrides: [
+        extensionsCoreProvider.overrideWithValue(
+          FakeExtensions([
+            fakeExtension(
+              name: 'Koksha->OBS',
+              origin: ExtensionOrigin.official,
+              permissions: [ExtensionPermission.drawingsLocal],
+            ),
+          ]),
+        ),
+        drawingsPageCoreProvider.overrideWithValue(const _Page()),
+      ],
+    );
+    c.read(extensionsProvider.notifier).start('');
+    tester.view.physicalSize = const Size(620, 860);
+    await tester.pump(const Duration(seconds: 13));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'obs');
+  });
 
   for (final phone in [false, true]) {
     testWidgets(phone ? 'what plays on a phone' : 'what plays in the title bar', (tester) async {
@@ -740,17 +1185,20 @@ void main() {
     // Voice messages: with a text and without, and one being recorded.
     await tap(find.text('Kate'));
     await tap(find.text(_t('To text')).first);
-    await tap(find.byTooltip(_t('Record a voice message')));
+    // The dot blinks while it is recorded: nothing to wait for.
+    await tester.tap(find.byTooltip(_t('Record a voice message')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
     await shoot(tester, 'voicemsg');
-    await tap(find.byTooltip(_t('Cancel')));
+    await tap(find.byTooltip(_t('Delete the recording')));
     await tap(find.text('Anna'));
     await tap(find.byTooltip(_t('More')));
     await tap(find.text(_t('Profile')));
     await shoot(tester, 'person');
-    await tap(find.text(_t('Close')));
+    await tap(find.byTooltip(_t('Close', key: 'close')));
     await tap(find.byTooltip(_t('Menu')));
     await shoot(tester, 'menu');
-    await tap(find.byType(AppStatusButton));
+    await tap(find.byType(AppStateButton));
     final over = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await over.addPointer(location: tester.getCenter(find.text(_t('Do not disturb'))));
     await over.moveTo(tester.getCenter(find.text(_t('Do not disturb'))) + const Offset(1, 0));
@@ -763,7 +1211,7 @@ void main() {
     await tap(find.text('Friends'));
     await shoot(tester, 'group');
     client.pinned['!g'] = client.timelines['!g']!.sublist(0, 2);
-    client.push(const ClientUpdate(kind: UpdateKind.pins, roomId: '!g', users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.pins, roomId: '!g', users: []));
     await tester.pumpAndSettle();
     await shoot(tester, 'pins');
     // What lights up beside something lit, in the list, in the header and in a menu.
@@ -1084,7 +1532,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tap(find.byTooltip(_t('Menu')));
     await shoot(tester, 'phonemenu');
-    await tap(find.byType(AppStatusButton));
+    await tap(find.byType(AppStateButton));
     await shoot(tester, 'phonestatus');
     await tap(find.text(_t('Do not disturb')).last);
     await shoot(tester, 'phonestatustime');

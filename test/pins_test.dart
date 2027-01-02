@@ -27,6 +27,9 @@ FakeClient _client({int unread = 0, int count = 3, String? peer}) => FakeClient(
       pinned: false,
       muted: false,
       markedUnread: false,
+      mentioned: false,
+      mentionsQuiet: false,
+      groupMentionsQuiet: false,
     ),
   ]
   ..timelines = {
@@ -60,11 +63,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(client.calls, contains('pin $_room \$3 false'));
     client.pinned[_room] = [];
-    client.push(const ClientUpdate(kind: UpdateKind.pins, roomId: _room, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.pins, roomId: _room, users: []));
     await tester.pumpAndSettle();
     expect(find.text('No pinned messages.'), findsOneWidget);
     expect(find.byType(AppPinBar), findsNothing);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
     await tester.tap(find.text('message 3', findRichText: true), buttons: kSecondaryButton);

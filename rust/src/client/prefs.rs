@@ -37,6 +37,12 @@ pub(super) struct ChatPrefs {
     pub muted: BTreeMap<String, i64>,
     #[serde(default)]
     pub unread: Vec<String>,
+    /// Rooms where mentions of me do not notify.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mentions_quiet: Vec<String>,
+    /// The same for calls to everybody.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub group_mentions_quiet: Vec<String>,
     #[serde(default)]
     pub aliases: BTreeMap<String, String>,
     #[serde(default)]
@@ -52,6 +58,9 @@ pub(super) struct ChatPrefs {
     /// Reports marked as solved (spec 03 §3.2.1), the latest at the end.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reports_solved: Vec<String>,
+    /// Reports between waiting and solved: `working`, `checking`, `postponed` by the event id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reports_state: BTreeMap<String, String>,
     /// When the newest report I have seen in the list was sent.
     #[serde(default)]
     pub reports_seen: i64,

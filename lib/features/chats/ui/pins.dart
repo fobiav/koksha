@@ -94,6 +94,5 @@ Future<void> showPinsDialog(BuildContext context, WidgetRef ref, RoomItem room) 
         );
       },
     ),
-    actions: (ctx) => [AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop())],
   );
 }

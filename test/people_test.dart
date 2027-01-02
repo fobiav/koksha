@@ -41,6 +41,9 @@ RoomItem _room(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
   channel: channel,
 );
 
@@ -144,7 +147,7 @@ void main() {
     final c = await pumpWithClient(tester, client, const HomeScreen());
     expect(find.textContaining("It is Anna's birthday"), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
-    client.push(const ClientUpdate(kind: UpdateKind.contacts, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.contacts, users: []));
     await tester.pumpAndSettle();
     expect(find.textContaining("It is Anna's birthday"), findsNothing);
     expect(c.read(clientProvider), client);
@@ -205,7 +208,8 @@ void main() {
     expect(find.text('Suggested by Anna'), findsOneWidget);
     await _tap(tester, 'Accept');
     expect(client.calls, contains('answer gleb@example.org true'));
-    await _tap(tester, 'Close');
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pumpAndSettle();
 
     await _menuOn(tester, find.text('general').first);
     await _tap(tester, 'Who sees the channel');

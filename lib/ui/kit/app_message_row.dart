@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
+import 'app_growing.dart';
 import 'app_icon.dart';
 import 'app_menu_area.dart';
 import 'app_tooltip.dart';
@@ -31,6 +33,7 @@ class AppMessageRow extends StatefulWidget {
     this.selecting = false,
     this.selected = false,
     this.selectable = true,
+    this.called = false,
     this.hoverAction,
     this.hoverSize = (closed: 0, open: Size.zero),
     this.sideTime,
@@ -50,7 +53,7 @@ class AppMessageRow extends StatefulWidget {
   /// Without a place for the avatar ("Saved messages").
   final bool wide;
 
-  /// A clip plays in it: on a phone it takes the whole width too.
+  /// A clip plays in it and takes the whole width: there is no avatar beside it.
   final bool broad;
 
   /// Messages are being selected: a column of ticks on the left, next to the
@@ -60,6 +63,14 @@ class AppMessageRow extends StatefulWidget {
 
   /// Whether this row can be selected (a call cannot, it has no tick).
   final bool selectable;
+
+  /// The message calls the reader: the whole row is lit, with a line at its edge.
+  final bool called;
+
+  BoxDecoration _light(AppColors c, Color over) => BoxDecoration(
+    color: called ? Color.alphaBlend(over, c.accent.withValues(alpha: 0.16)) : over,
+    border: called ? Border(left: BorderSide(color: c.accent, width: 3)) : null,
+  );
 
   /// A button at the corner of the message under the mouse (reaction). It opens a column upwards,
   /// or [down].
@@ -268,51 +279,62 @@ class _AppMessageRowState extends State<AppMessageRow> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: w.onTap,
-            child: ColoredBox(
-              color: color,
-              child: Stack(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(left, edge, 16 + _checks - shift, edge),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: CompositedTransformTarget(
-                        link: _link,
-                        child: OverlayPortal(
-                          key: _anchor,
-                          controller: _action,
-                          overlayChildBuilder: _hanging,
-                          child: AppHintsAbove(child: w.child),
+            child: DecoratedBox(
+              decoration: w._light(c, color),
+              child: _spread(
+                w,
+                (broad) => Stack(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        lerpDouble(left, _margin + shift, broad)!,
+                        edge,
+                        lerpDouble(16 + _checks - shift, _margin, broad)!,
+                        edge,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: CompositedTransformTarget(
+                          link: _link,
+                          child: OverlayPortal(
+                            key: _anchor,
+                            controller: _action,
+                            overlayChildBuilder: _hanging,
+                            child: AppHintsAbove(child: w.child),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (w.selecting && w.selectable)
-                    Positioned(
-                      left: 16,
-                      top: 0,
-                      bottom: 0,
-                      child: Icon(
-                        w.selected ? AppIcons.selected : AppIcons.pending,
-                        size: t.sizes.iconL,
-                        color: w.selected ? c.accent : c.textMuted,
+                    if (w.selecting && w.selectable)
+                      Positioned(
+                        left: 16,
+                        top: 0,
+                        bottom: 0,
+                        child: Icon(
+                          w.selected ? AppIcons.selected : AppIcons.pending,
+                          size: t.sizes.iconL,
+                          color: w.selected ? c.accent : c.textMuted,
+                        ),
                       ),
-                    ),
-                  if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
-                    flat
-                        ? Positioned(left: 16 + shift, top: edge, child: w.avatar!)
-                        : Positioned(left: 16 + shift, bottom: edge, child: w.avatar!),
-                  if (flat && !w.first && _hover && w.sideTime != null)
-                    Positioned(
-                      left: 16 + shift,
-                      top: 0,
-                      bottom: 0,
-                      width: 40,
-                      child: Center(
-                        child: AppLine(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
+                    if (w.avatar != null && !w.wide && (flat ? w.first : w.last))
+                      Positioned(
+                        left: 16 + shift,
+                        top: flat ? edge : null,
+                        bottom: flat ? null : edge,
+                        child: _Leaving(broad, child: w.avatar!),
                       ),
-                    ),
-                ],
+                    if (flat && !w.first && _hover && w.sideTime != null)
+                      Positioned(
+                        left: 16 + shift,
+                        top: 0,
+                        bottom: 0,
+                        width: 40,
+                        child: Center(
+                          child: AppLine(w.sideTime!, textAlign: TextAlign.center, style: t.text.meta),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -320,6 +342,27 @@ class _AppMessageRowState extends State<AppMessageRow> {
       ),
     );
   }
+}
+
+/// The gap on both sides of a clip that takes the whole width.
+const _margin = 8.0;
+
+/// A row in a server lies under the name and the avatar above it, so it stays where it is.
+Widget _spread(AppMessageRow w, Widget Function(double broad) builder) =>
+    AppOpening(open: w.broad && w.style != AppMessageStyle.flat, builder: (_, broad) => builder(broad));
+
+/// Gives its place to a clip that opens.
+class _Leaving extends StatelessWidget {
+  const _Leaving(this.broad, {required this.child});
+
+  final double broad;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: broad > 0,
+    child: Opacity(opacity: (1 - 2 * broad).clamp(0, 1), child: child),
+  );
 }
 
 /// The row on a phone, as in Telegram: own bubbles on the right, a tap opens the
@@ -371,35 +414,49 @@ class _TouchRowState extends State<_TouchRow> {
     final pullable = w.onReply != null && !w.selecting;
     final width = MediaQuery.sizeOf(context).width;
 
-    final row = Stack(
-      children: [
-        AnimatedPadding(
-          duration: const Duration(milliseconds: 120),
-          padding: EdgeInsets.fromLTRB(right ? 8 + shift : left, edge, flat ? 12 : 8, edge),
-          child: Align(
-            alignment: right ? Alignment.centerRight : Alignment.centerLeft,
-            child: flat
-                ? w.child
-                : ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: w.broad ? double.infinity : width * 0.82),
-                    child: w.child,
-                  ),
-          ),
-        ),
-        if (w.selecting && w.selectable)
-          Positioned(
-            left: 8,
-            top: 0,
-            bottom: 0,
-            child: Icon(
-              w.selected ? AppIcons.selected : AppIcons.pending,
-              size: 24,
-              color: w.selected ? c.accent : c.textMuted,
+    final row = _spread(
+      w,
+      (broad) => Stack(
+        children: [
+          AnimatedPadding(
+            // The ticks come by themselves, a clip has its own motion.
+            duration: Duration(milliseconds: broad > 0 ? 0 : 120),
+            padding: EdgeInsets.fromLTRB(
+              right ? 8 + shift : lerpDouble(left, _margin + shift, broad)!,
+              edge,
+              flat ? 12 : 8,
+              edge,
+            ),
+            child: Align(
+              alignment: right ? Alignment.centerRight : Alignment.centerLeft,
+              child: flat
+                  ? w.child
+                  : ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: lerpDouble(width * 0.82, width, broad)!),
+                      child: w.child,
+                    ),
             ),
           ),
-        if (avatar != null && (flat ? w.first : w.last))
-          Positioned(left: 8 + shift, top: flat ? edge : null, bottom: flat ? null : edge, child: avatar),
-      ],
+          if (w.selecting && w.selectable)
+            Positioned(
+              left: 8,
+              top: 0,
+              bottom: 0,
+              child: Icon(
+                w.selected ? AppIcons.selected : AppIcons.pending,
+                size: 24,
+                color: w.selected ? c.accent : c.textMuted,
+              ),
+            ),
+          if (avatar != null && (flat ? w.first : w.last))
+            Positioned(
+              left: 8 + shift,
+              top: flat ? edge : null,
+              bottom: flat ? null : edge,
+              child: _Leaving(broad, child: avatar),
+            ),
+        ],
+      ),
     );
     return Padding(
       // Together with the edges of both rows it makes the gap between people.
@@ -419,8 +476,8 @@ class _TouchRowState extends State<_TouchRow> {
           onHorizontalDragUpdate: pullable ? (d) => _move(d.delta.dx) : null,
           onHorizontalDragEnd: pullable ? (_) => _drop() : null,
           onHorizontalDragCancel: pullable ? _drop : null,
-          child: ColoredBox(
-            color: c.accent.withValues(alpha: w.selected ? 0.18 : 0),
+          child: DecoratedBox(
+            decoration: w._light(c, c.accent.withValues(alpha: w.selected ? 0.18 : 0)),
             child: Stack(
               children: [
                 if (_pull > 0)

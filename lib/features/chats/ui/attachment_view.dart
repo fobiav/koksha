@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clipboard.dart';
+import '../../../core/desktop/compact.dart';
 import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/media/sound_focus.dart';
@@ -171,7 +172,7 @@ class _FullImageState extends ConsumerState<_FullImage> {
   Widget build(BuildContext context) => FutureBuilder<File>(
     future: _file,
     builder: (context, snap) => switch (snap) {
-      AsyncSnapshot(:final data?) => Image.file(data, fit: BoxFit.contain),
+      AsyncSnapshot(:final data?) => AppMoving(child: Image.file(data, fit: BoxFit.contain)),
       AsyncSnapshot(hasError: true) => AppText.muted(L10n.of(context).fileUnavailable),
       _ => const AppSpinner(),
     },
@@ -214,7 +215,7 @@ class _AttachmentThumbState extends ConsumerState<AttachmentThumb> {
       child: FutureBuilder<File>(
         future: _file,
         builder: (context, snap) => switch (snap) {
-          AsyncSnapshot(:final data?) => Image.file(data, fit: BoxFit.cover, cacheWidth: 240),
+          AsyncSnapshot(:final data?) => AppMoving(child: Image.file(data, fit: BoxFit.cover, cacheWidth: 240)),
           AsyncSnapshot(hasError: true) => const Center(child: AppIcon(AppIcons.warning, tone: AppIconTone.muted)),
           _ => const Center(child: AppSpinner()),
         },
@@ -234,6 +235,7 @@ class AttachmentView extends ConsumerStatefulWidget {
     required this.item,
     this.onMenu,
     this.corner,
+    this.name,
   });
 
   final Attachment attachment;
@@ -247,6 +249,9 @@ class AttachmentView extends ConsumerStatefulWidget {
 
   /// The time of the message, for what has a place for it on the picture.
   final Widget? corner;
+
+  /// Who sent it, for a video message.
+  final Widget? name;
 
   @override
   ConsumerState<AttachmentView> createState() => _AttachmentViewState();
@@ -286,7 +291,7 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
                   onTap: () => openGallery(context, ref, widget.roomId, a),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 280, maxWidth: 400),
-                    child: Image.file(data, fit: BoxFit.contain),
+                    child: AppMoving(child: Image.file(data, fit: BoxFit.contain)),
                   ),
                 ),
               ),
@@ -311,7 +316,14 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
     }
     final row = AppMenuArea(onMenu: widget.onMenu, child: _row(context, a, l));
     if (showsVideoNote(ref, a)) {
-      return VideoNoteView(item: sound, corner: widget.corner, onMenu: widget.onMenu, fallback: row);
+      return VideoNoteView(
+        item: sound,
+        corner: widget.corner,
+        name: widget.name,
+        whole: context.tokens.touch || ref.watch(compactProvider).on,
+        onMenu: widget.onMenu,
+        fallback: row,
+      );
     }
     if (!isVideo(a) || !ref.read(videoBackendProvider).supported) return row;
     return _covered(

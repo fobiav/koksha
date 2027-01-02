@@ -241,6 +241,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<List<MemberItem>> members({required String roomId});
 
+  /// Whom I may mention in a room.
+  Future<MentionList> mentionList({required String roomId});
+
   /// A disappearing message was opened; returns when it disappears (ms).
   Future<PlatformInt64> messageViewed({
     required String roomId,
@@ -520,6 +523,13 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> setMarkedUnread({required String roomId, required bool unread});
 
+  /// Mentions of me in this room do not notify: by name, or with everybody (`group`).
+  Future<void> setMentionsQuiet({
+    required String roomId,
+    required bool group,
+    required bool quiet,
+  });
+
   /// `until` is until when (ms), `0` forever, `None` turns sound on.
   Future<void> setMuted({required String roomId, PlatformInt64? until});
 
@@ -531,7 +541,10 @@ abstract class KokshaClient implements RustOpaqueInterface {
 
   Future<void> setPrivacy({required PrivacySettings settings});
 
-  Future<void> setReportSolved({required String id, required bool on_});
+  Future<void> setReportsState({
+    required List<String> ids,
+    required ReportState state,
+  });
 
   Future<void> setRole({
     required String roomId,

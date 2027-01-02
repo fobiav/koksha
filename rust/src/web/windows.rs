@@ -9,9 +9,10 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
 };
 use webview2_com::{
-    AcceleratorKeyPressedEventHandler, CoreWebView2EnvironmentOptions,
-    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
-    ExecuteScriptCompletedHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
+    AcceleratorKeyPressedEventHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler,
+    CoreWebView2EnvironmentOptions, CreateCoreWebView2ControllerCompletedHandler,
+    CreateCoreWebView2EnvironmentCompletedHandler, ExecuteScriptCompletedHandler,
+    NavigationCompletedEventHandler, NavigationStartingEventHandler,
     NewWindowRequestedEventHandler, WebMessageReceivedEventHandler,
     WebResourceRequestedEventHandler, take_pwstr,
 };
@@ -28,7 +29,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR, w};
 
-use super::{ClipAsk, ClipEvent, ClipEventKind, PLAYER, Place, external, wrapper_url};
+use super::{ClipAsk, ClipEvent, ClipEventKind, PLAYER, Place, WHEEL, external, wrapper_url};
 
 type Error = webview2_com::Error;
 
@@ -187,6 +188,10 @@ unsafe fn show(
         serve(&environment, &page, home, PLAYER)?;
         keep_inside(&page, home.to_owned())?;
         hear(&controller, &page, listener)?;
+        page.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(WHEEL),
+            &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(()))),
+        )?;
         // What is asked of a page that is not there yet would be lost.
         page.Navigate(&HSTRING::from(home))?;
         let mut early: Option<Vec<String>> = Some(Vec::new());

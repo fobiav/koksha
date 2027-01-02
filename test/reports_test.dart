@@ -27,7 +27,7 @@ ReportItem item(String id, ReportKind kind, String text, {bool journal = false})
   journal: journal
       ? Attachment(uri: 'u', name: 'j.txt', mime: 'text/plain', size: BigInt.one, key: 'k', sha256: 's')
       : null,
-  solved: false,
+  state: ReportState.waiting,
   fresh: true,
 );
 
@@ -86,7 +86,7 @@ void main() {
     expect(find.text('Save to a file'), findsOneWidget);
   });
 
-  testWidgets('the list: filter, solved, export of the picked ones, deleting', (tester) async {
+  testWidgets('the list: filter, states, export of the picked ones, deleting', (tester) async {
     final client = FakeClient()
       ..reportList = [
         item('a', ReportKind.bug, 'no sound', journal: true),
@@ -105,14 +105,32 @@ void main() {
     await tester.tap(find.text('Sender a'));
     await tester.pumpAndSettle();
     expect(find.text('12:41 Call: lost'), findsOneWidget);
-    await tester.tap(find.text('Mark as solved'));
+    final button = find.byType(AppStateButton);
+    await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(client.calls, ['reports seen ${client.reportList.first.ts}', 'solved a true']);
-    expect(find.text('Not solved'), findsOneWidget);
-    expect(find.text('solved'), findsOneWidget);
+    await tester.tap(find.text('Solved').last);
+    await tester.pumpAndSettle();
+    expect(client.calls, ['reports seen ${client.reportList.first.ts}', 'reports a solved']);
+    expect(find.descendant(of: button, matching: find.text('Solved')), findsOneWidget);
+    double top(String who) => tester.getTopLeft(find.text('Sender $who').first).dy;
+    expect(top('a'), greaterThan(top('c')), reason: 'solved ones are at the end');
 
     await tester.tap(find.byType(AppCheck).at(1));
-    await tester.tap(find.byType(AppCheck).at(2));
+    await tester.tap(find.byType(AppCheck).at(0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('State'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('In progress').last);
+    await tester.pumpAndSettle();
+    expect(client.calls.last, 'reports b c working');
+    await tester.tap(find.widgetWithText(AppChip, 'Solved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sender b'), findsNothing);
+    await tester.tap(find.widgetWithText(AppChip, 'Any'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(AppCheck).at(1));
+    await tester.tap(find.byType(AppCheck).at(0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Export selected (2)'));
     await tester.pumpAndSettle();
@@ -133,10 +151,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sender a'));
     await tester.pumpAndSettle();
-    expect(find.text('Mark as solved'), findsOneWidget);
+    expect(find.byType(AppStateButton), findsOneWidget);
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
-    expect(find.text('Mark as solved'), findsNothing);
+    expect(find.byType(AppStateButton), findsNothing);
     expect(find.text('Sender a'), findsOneWidget);
   });
 }

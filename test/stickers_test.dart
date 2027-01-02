@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koksha/app/notice_stack.dart';
 import 'package:koksha/app/shell/home_screen.dart';
 import 'package:koksha/core/messaging/messaging.dart';
+import 'package:koksha/features/chats/ui/sticker_view.dart';
 import 'package:koksha/features/chats/ui/youtube_card.dart';
 import 'package:koksha/features/settings/ui/stickers_panel.dart';
 import 'package:koksha/ui/kit/kit.dart';
@@ -43,6 +44,9 @@ RoomItem _room({LastMessage? last}) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
   last: last,
 );
 
@@ -87,7 +91,7 @@ void main() {
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
     expect(find.text('Mine'), findsOneWidget);
-    await tester.tap(find.byTooltip('😺'));
+    await tester.tap(find.byType(AppLively));
     await _pump(tester);
     expect(client.calls, contains('sticker $_dm cat'));
   });
@@ -103,19 +107,18 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await tester.tap(find.byType(AppLively).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Add to favorites'));
     await _pump(tester);
     expect(client.prefs['favorite_stickers'], contains(_file.uri));
 
-    await tester.tap(find.text('Favorites'));
-    await _pump(tester);
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    expect(find.byType(AppLively), findsNWidgets(2));
+    await tester.tap(find.byType(AppLively).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Remove from favorites'));
     await _pump(tester);
-    expect(find.byTooltip('😺'), findsNothing);
+    expect(find.byType(AppLively), findsOneWidget, reason: 'only in its pack');
     expect(client.prefs['favorite_stickers'], isNull);
   });
 
@@ -145,6 +148,7 @@ void main() {
     expect(find.text('Adding stickers'), findsOneWidget);
     client.push(
       const ClientUpdate(
+        muted: false,
         kind: UpdateKind.stickerImport,
         roomId: 't.me/addstickers/cats',
         users: [],
@@ -172,7 +176,7 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
-    await tester.tap(find.text('Mine'), buttons: kSecondaryButton);
+    await tester.tap(find.byTooltip('Mine'), buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Update from Telegram'));
     await _pump(tester);
@@ -192,11 +196,11 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('Stickers'));
     await _pump(tester);
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await tester.tap(find.byType(AppLively).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Add to favorites'));
     await _pump(tester);
-    await tester.tap(find.text('Mine'), buttons: kSecondaryButton);
+    await tester.tap(find.byTooltip('Mine'), buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Delete completely'));
     await _pump(tester);
@@ -248,7 +252,7 @@ void main() {
 
     // A press opens the pack; a sticker from it goes to the chat at once,
     // without adding the pack.
-    await tester.tap(find.byTooltip('😺'));
+    await tester.tap(find.byType(StickerImage).first);
     await _pump(tester);
     await tester.tap(find.byTooltip('Send').last);
     await _pump(tester);
@@ -256,7 +260,7 @@ void main() {
     expect(client.calls, isNot(contains('add pack Animals')));
     expect(find.widgetWithText(AppButton, 'Add pack “Animals”'), findsNothing);
 
-    await tester.tap(find.byTooltip('😺'), buttons: kSecondaryButton);
+    await tester.tap(find.byType(StickerImage).first, buttons: kSecondaryButton);
     await _pump(tester);
     await tester.tap(find.text('Add pack “Animals”'));
     await _pump(tester);

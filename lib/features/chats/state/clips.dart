@@ -189,6 +189,9 @@ class ClipController extends Notifier<OpenClip?> {
         // Not only this clip: the page itself may be broken.
         _letGo();
         if (now != null) e.kind == ClipEventKind.refused ? _toBrowser() : close();
+      // Scrolls what the picture lies in, see `ClipPicture`.
+      case ClipEventKind.wheel:
+        break;
       case ClipEventKind.escape:
         if (ref.read(fullscreenStreamProvider) == clipTarget) ref.read(fullscreenStreamProvider.notifier).set(null);
       case ClipEventKind.ended:

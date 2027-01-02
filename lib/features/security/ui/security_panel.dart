@@ -30,7 +30,7 @@ class SecurityPanel extends ConsumerWidget {
             else ...[
               AppSettingRow(
                 title: l.recoveryTitle,
-                description: st == null ? null : (st.recovery ? l.recoveryOn : l.recoveryOff),
+                description: st == null ? '' : (st.recovery ? l.recoveryOn : l.recoveryOff),
                 control: AppButtons(
                   children: [
                     AppButton(
@@ -50,7 +50,7 @@ class SecurityPanel extends ConsumerWidget {
               AppSettingRow(
                 title: l.backupServerTitle,
                 description: switch (st) {
-                  null => null,
+                  null => '',
                   AccountStatus(backupServer: null, backupAuto: true) => l.backupServerSearching,
                   AccountStatus(backupServer: null) => l.backupServerNone,
                   AccountStatus(:final backupServer?, backupSyncedAt: final at?) => l.backupServerSynced(

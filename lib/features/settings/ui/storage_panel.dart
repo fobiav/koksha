@@ -5,6 +5,7 @@ import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../core/platform.dart';
+import '../../../core/remembered.dart';
 import '../../../core/settings/settings_registry.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../core/storage/downloads.dart';
@@ -17,12 +18,14 @@ import '../../spaces/state/spaces_state.dart';
 
 /// Cache size on the device (recounted after clearing).
 final cacheSizeProvider = FutureProvider.autoDispose<int>((ref) async {
+  ref.remembered();
   final cache = await ref.watch(fileCacheProvider.future);
   return cache.size();
 });
 
 /// Own files on the server.
 final serverFilesProvider = FutureProvider.autoDispose<ServerFiles?>((ref) async {
+  ref.remembered();
   final client = ref.watch(clientProvider);
   return client?.serverFiles();
 });
@@ -50,7 +53,7 @@ class StoragePanel extends ConsumerWidget {
         AppSettingRow(
           title: l.storageCache,
           description: switch (cacheSize) {
-            AsyncData(:final value) => l.storageCacheSize(formatSize(value, l)),
+            AsyncValue(:final value?) => l.storageCacheSize(formatSize(value, l)),
             _ => l.storageCounting,
           },
           control: AppButton(
@@ -73,8 +76,8 @@ class StoragePanel extends ConsumerWidget {
           AppSettingRow(
             title: l.storageServer,
             description: switch (files) {
-              AsyncData(value: final f?) => _usage(l, f),
-              AsyncError() => l.storageServerFailed,
+              AsyncValue(value: final f?) => _usage(l, f),
+              AsyncValue(hasError: true) => l.storageServerFailed,
               _ => l.storageCounting,
             },
             control: AppButton(
@@ -161,9 +164,6 @@ Future<void> showServerFilesDialog(BuildContext context, WidgetRef ref, {String?
     title: l.storageServerFiles,
     width: 560,
     content: (_) => ServerFilesList(roomId: roomId),
-    actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-    ],
   );
 }
 

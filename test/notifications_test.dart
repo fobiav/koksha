@@ -34,8 +34,14 @@ class _Watched extends Notifier<WatchedNotices> {
   void set(bool on) => state = (screen: on, app: on);
 }
 
-ClientUpdate msg(String room, {String? body = 'hello'}) =>
-    ClientUpdate(kind: UpdateKind.message, roomId: room, users: const ['@anna:x'], title: 'Anna', body: body);
+ClientUpdate msg(String room, {String? body = 'hello'}) => ClientUpdate(
+  muted: false,
+  kind: UpdateKind.message,
+  roomId: room,
+  users: const ['@anna:x'],
+  title: 'Anna',
+  body: body,
+);
 
 RoomItem _room(String id, String title, {int unread = 0}) => RoomItem(
   canInvite: true,
@@ -53,6 +59,9 @@ RoomItem _room(String id, String title, {int unread = 0}) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 void main() {
@@ -67,6 +76,20 @@ void main() {
     expect(ask(NotifyMode.personal, RoomKind.group, null), isFalse);
     expect(ask(NotifyMode.personal, RoomKind.dm, null), isTrue);
     expect(ask(NotifyMode.off, RoomKind.dm, null), isFalse);
+
+    bool called(NotifyMode mode, {required bool called, String? onScreen}) => shouldNotify(
+      mode: mode,
+      kind: RoomKind.group,
+      roomOnScreen: onScreen,
+      roomId: '!a',
+      muted: true,
+      called: called,
+    );
+    expect(called(NotifyMode.all, called: false), isFalse);
+    expect(called(NotifyMode.all, called: true), isTrue);
+    expect(called(NotifyMode.personal, called: true), isTrue);
+    expect(called(NotifyMode.off, called: true), isFalse);
+    expect(called(NotifyMode.all, called: true, onScreen: '!a'), isFalse);
   });
 
   late FakeClient client;
@@ -114,8 +137,14 @@ void main() {
   }
 
   test('what came without a connection does not pile up over the chat list', () async {
-    ClientUpdate missed(String room) =>
-        ClientUpdate(kind: UpdateKind.missed, roomId: room, users: const ['@anna:x'], title: 'Anna', body: 'hello');
+    ClientUpdate missed(String room) => ClientUpdate(
+      muted: false,
+      kind: UpdateKind.missed,
+      roomId: room,
+      users: const ['@anna:x'],
+      title: 'Anna',
+      body: 'hello',
+    );
     final c = container();
     client.push(missed('!a'));
     await flush();
@@ -149,7 +178,7 @@ void main() {
     expect(sys.shown, hasLength(2));
 
     client.roomList = [_room('!a', 'Anna'), _room('!b', 'Boris', unread: 1)];
-    client.push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.rooms, users: []));
     await flush();
     expect(sys.hidden, [sys.shown.first.id]);
     expect(c.read(noticesProvider), isEmpty);
@@ -200,10 +229,40 @@ void main() {
     expect(sys.shown.last.title, 'Koksha');
     expect(sys.shown.last.image, isNull);
 
-    c.read(settingsProvider.notifier).set(notificationsSetting, false);
+    c.read(settingsProvider.notifier).set(awayNotifySetting, AwayNotify.none);
     client.push(msg('!a'));
     await flush();
     expect(sys.shown, hasLength(2));
+  });
+
+  test('a muted chat tells about mentions, each kind by its own switch', () async {
+    final c = container();
+    final set = c.read(settingsProvider.notifier).set;
+    Future<int> cards(MentionKind? mention) async {
+      c.read(noticesProvider.notifier).clearFor('!a');
+      client.push(
+        ClientUpdate(
+          kind: UpdateKind.message,
+          roomId: '!a',
+          users: const ['@anna:x'],
+          title: 'Anna',
+          body: 'hey',
+          mention: mention,
+          muted: true,
+        ),
+      );
+      await flush();
+      return c.read(noticesProvider).length;
+    }
+
+    expect(await cards(null), 0);
+    expect(await cards(MentionKind.me), 1);
+    expect(await cards(MentionKind.group), 1);
+    set(mentionsAllSetting, false);
+    expect(await cards(MentionKind.group), 0);
+    expect(await cards(MentionKind.me), 1);
+    set(mentionsMeSetting, false);
+    expect(await cards(MentionKind.me), 0);
   });
 
   test('the former switch of the text is carried over', () {
@@ -223,7 +282,14 @@ void main() {
       sha256: 's',
     );
     client.push(
-      ClientUpdate(kind: UpdateKind.message, roomId: '!a', users: const ['@anna:x'], title: 'Anna', picture: picture),
+      ClientUpdate(
+        muted: false,
+        kind: UpdateKind.message,
+        roomId: '!a',
+        users: const ['@anna:x'],
+        title: 'Anna',
+        picture: picture,
+      ),
     );
     await flush();
     expect(c.read(noticesProvider).single.text, 'Photo');
@@ -238,7 +304,7 @@ void main() {
         popupsKeptFromShareProvider.overrideWithValue(true),
       ],
     );
-    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    c.read(settingsProvider.notifier).set(awayNotifySetting, AwayNotify.popups);
     c.read(appActiveProvider.notifier).set(false);
     client.push(msg('!a'));
     await flush();
@@ -256,7 +322,7 @@ void main() {
 
     // The system cannot be asked to hide a part: it is told nothing.
     c.read(watched.notifier).set(true);
-    c.read(settingsProvider.notifier).set(popupsSetting, false);
+    c.read(settingsProvider.notifier).set(awayNotifySetting, AwayNotify.system);
     client.push(msg('!b'));
     await flush();
     expect(sys.shown.single.title, 'Koksha');
@@ -288,7 +354,7 @@ void main() {
 
   test('a pop-up window is not opened while the change from the core is being handled', () async {
     final c = container();
-    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    c.read(settingsProvider.notifier).set(awayNotifySetting, AwayNotify.popups);
     c.read(appActiveProvider.notifier).set(false);
     c.read(popupsProvider.notifier).add(payload: '!a', address: '', title: 'Anna', text: 'hello');
     c.read(popupsProvider);
@@ -324,7 +390,7 @@ void main() {
   test('started in the tray: a pop-up, not a card in the hidden window', () async {
     var focused = false;
     final c = container(focus: () => focused);
-    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    c.read(settingsProvider.notifier).set(awayNotifySetting, AwayNotify.popups);
     client.push(msg('!a'));
     await flush();
     expect(c.read(noticesProvider), isEmpty);
@@ -340,7 +406,7 @@ void main() {
 
   test('own popups instead of the system ones', () async {
     final c = container();
-    c.read(settingsProvider.notifier).set(popupsSetting, true);
+    c.read(settingsProvider.notifier).set(awayNotifySetting, AwayNotify.popups);
     c.read(appActiveProvider.notifier).set(false);
     client.push(msg('!a'));
     await flush();

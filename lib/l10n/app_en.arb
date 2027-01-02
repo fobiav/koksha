@@ -362,8 +362,6 @@
   "showcaseFieldError": "Error text",
   "settingsSectionNotifications": "Notifications",
   "settingsSectionDesktop": "App",
-  "settingNotifications": "System notifications",
-  "settingNotificationsDescription": "When the app is minimised or you are in another window",
   "settingNotifyHide": "Hide in notifications",
   "settingNotifyHideDescription": "Hidden things become dots. Put the mouse on a notification to read it.",
   "settingNotifyHideSystem": "The system shows notifications without the hidden things: “New message” instead of the text, Koksha instead of the name.",
@@ -1411,7 +1409,6 @@
   "personCardTitle": "Profile",
   "personBirthday": "Birthday",
   "personNoteLabel": "Note",
-  "personCommon": "Groups and servers in common",
   "personCommonNone": "No groups or servers in common",
   "personCommonFailed": "Could not find out",
   "personCommonGroup": "Group",
@@ -2446,7 +2443,7 @@
   "stickerFavorites": "Favorites",
   "stickerFavoriteAdd": "Add to favorites",
   "stickerFavoriteRemove": "Remove from favorites",
-  "stickerFavoritesEmpty": "Right-click a sticker here or in a chat to add it to favorites.",
+  "stickerFavoritesEmpty": "Add stickers to favorites from their menu, and they appear here.",
   "stickerFavoritesFull": "There is room for {max} favorite stickers. Remove some to add new ones.",
   "@stickerFavoritesFull": {
     "placeholders": {
@@ -3160,8 +3157,6 @@
   "callSideBySide": "Side by side",
   "callStripHide": "Hide the others",
   "callStripShow": "Show the others",
-  "settingPopups": "Pop-ups drawn by Koksha",
-  "settingPopupsDescription": "In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.",
   "spaceInviteTitle": "Server invite",
   "spaceInviteOpen": "Open server",
   "spaceInviteSent": "Invite sent",
@@ -3184,16 +3179,37 @@
   "voiceTextReading": "Listening to the message…",
   "voiceTextNone": "(No speech was heard)",
   "speechDownloading": "Downloading speech recognition, {done} of {size}",
-  "@speechDownloading": {"placeholders": {"done": {"type": "String"}, "size": {"type": "String"}}},
+  "@speechDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "speechDownloadFailed": "Speech recognition was not downloaded. Check the internet and try again.",
   "settingsSectionVoiceMessages": "Voice messages",
   "settingShowVoiceText": "Show the text at once",
   "settingShowVoiceTextDescription": "Voice messages become text when you open a chat.",
   "speechTitle": "Speech recognition",
   "speechHere": "Downloaded, {size}.",
-  "@speechHere": {"placeholders": {"size": {"type": "String"}}},
+  "@speechHere": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "speechLater": "Not downloaded. It comes by itself with the first text, {size}.",
-  "@speechLater": {"placeholders": {"size": {"type": "String"}}},
+  "@speechLater": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "speechNote": "The text is made on your device: the recording is not sent anywhere, and the other person does not see it. Languages: Russian, Ukrainian and English.",
   "videoNote": "Video message",
   "videoNoteRecord": "Record a video message",
@@ -3214,8 +3230,8 @@
   "videoNoteFailed": "Could not record the video. Check the camera and the microphone.",
   "sharedVoice": "Voice",
   "voiceMessage": "Voice message",
-  "voiceHold": "Hold to record, release to send",
-  "voiceSlide": "‹ Cancel    Up to lock",
+  "voiceHold": "Hold to record, then listen and send",
+  "voiceSlide": "Left: cancel",
   "voiceDenied": "Allow the microphone in the settings of the phone",
   "attachCamera": "Camera",
   "settingStayConnected": "Stay connected when closed",
@@ -3755,9 +3771,6 @@
       }
     }
   },
-  "reportSolve": "Mark as solved",
-  "reportReopen": "Not solved",
-  "reportSolved": "solved",
   "reportDelete": "Delete",
   "reportDeleteTitle": "Delete the report?",
   "reportDeleteText": "It will disappear for you, also from the chat with this person.",
@@ -3861,5 +3874,90 @@
   "callOpen": "Open the call",
   "clipToCorner": "To the corner",
   "clipBack": "Back to the chat",
-  "clipInCorner": "Plays in the corner"
+  "clipInCorner": "Plays in the corner",
+  "voiceStop": "Stop and listen",
+  "voiceDelete": "Delete the recording",
+  "personTileCommon": "Groups in common",
+  "personTileCommonShort": "In common",
+  "personTileSound": "Sound",
+  "personNoteMine": "My note",
+  "personCommonWith": "In common with {name}",
+  "@personCommonWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchScope": "Where and whose messages",
+  "searchWhere": "Where",
+  "searchWho": "From whom",
+  "searchInAll": "Everywhere",
+  "searchInDirect": "Direct chats",
+  "searchInGroups": "Groups",
+  "searchInServers": "Servers",
+  "searchInList": "Chats and servers",
+  "searchPlaceHint": "Chat or server",
+  "searchFromMe": "Me",
+  "reportsAnyState": "Any",
+  "reportsState": "State",
+  "reportWaiting": "Waiting",
+  "reportWorking": "In progress",
+  "reportChecking": "Being checked",
+  "reportPostponed": "Postponed",
+  "reportSolved": "Solved",
+  "mentionedYou": "You were mentioned",
+  "mentionOnline": "everyone who is online now",
+  "mentionHere": "everyone with access to this channel",
+  "mentionEveryone": "all members",
+  "settingAway": "When Koksha is minimized",
+  "awayPopups": "Pop-up notifications",
+  "awayPopupsNote": "Koksha itself shows them in the corner of the screen, even if Windows notifications are off",
+  "awaySystem": "Windows notifications",
+  "awaySystemNote": "The system shows them and keeps them in its notification centre",
+  "awayShow": "Show",
+  "awayShowNote": "Notifications of the system",
+  "awayShowPhoneNote": "Notifications of the phone",
+  "awayNone": "Do not show",
+  "awayNoneNote": "The sound, the unread count and the flashing taskbar button stay",
+  "awayNonePhoneNote": "The sound and the unread count stay",
+  "settingMentions": "Mentions",
+  "settingMentionsMe": "I am mentioned",
+  "settingMentionsMeDescription": "Notify even if the chat is muted.",
+  "settingMentionsAll": "To everybody: @online, @here, @everyone",
+  "settingMentionsAllDescription": "When everybody is called at once.",
+  "roomMentionsMe": "Mentions of me",
+  "roomMentionsAll": "Mentions of everybody",
+  "settingHideConnection": "Hide the notification “{title}”",
+  "@settingHideConnection": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "settingHideConnectionDescription": "The Android settings will open: turn off “{channel}” there. Messages and calls will keep coming.",
+  "@settingHideConnectionDescription": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "settingHideConnectionOpen": "Open",
+  "emojiCredit": "Emoji: Noto Emoji by Google, licences OFL 1.1 and CC BY 4.0",
+  "extPermDrawings": "Show the drawings on your stream to other programs on this computer",
+  "obsOff": "The extension is off, the link does not work.",
+  "obsLink": "Link for OBS",
+  "obsCopy": "Copy",
+  "obsCopied": "Copied",
+  "obsChange": "Change the link",
+  "obsLinkHint": "The link works only on this computer and does not change by itself. Change it if viewers have seen it by accident.",
+  "obsBusy": "Another program has taken the address of this link. Change the link and paste the new one into OBS.",
+  "obsHow": "How to connect",
+  "obsStep1": "In OBS add a “Browser” source.",
+  "obsStep2": "Paste the link, set the size to that of the stream.",
+  "obsStep3": "Put the source above the screen capture.",
+  "obsConnected": "OBS is connected",
+  "obsWaiting": "OBS is not connected yet"
 }

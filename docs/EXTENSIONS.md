@@ -77,6 +77,7 @@ Any text (`name`, `description`, `title`, `about`) is a string or several langua
 | `chat.read` | the `message` event: new messages of the chats the person has chosen |
 | `chat.react` | `chat.react` in the chosen chats, in the name of the person |
 | `chat.send` | `chat.send` in the chosen chats, in the name of the person; everyone sees "via …" |
+| `drawings.local` | the app shows the drawings over the stream of the person to other programs of this computer, by a link on the page of the extension (Windows). The extension gets neither the drawings nor the link |
 
 Windows, buttons, commands, notes under messages, drafts, storage and hints need no permission. With `chat.read` and `hosts` together the person has to pick chats one by one and sees a warning that texts may leave for these sites. Do not ask for both without need.
 

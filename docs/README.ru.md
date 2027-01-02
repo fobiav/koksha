@@ -56,4 +56,4 @@ flutter_rust_bridge_codegen generate   # после изменений в rust/s
 
 ## Лицензия
 
-[AGPL-3.0](../LICENSE). Шрифты в `assets/fonts` — под SIL Open Font License 1.1, названия эмодзи в `assets/emoji` — из emojibase (MIT) и Unicode CLDR.
+[AGPL-3.0](../LICENSE). Шрифты в `assets/fonts` — под SIL Open Font License 1.1, названия эмодзи в `assets/emoji` — из emojibase (MIT) и Unicode CLDR, движущиеся смайлики в `assets/emoji/animated` — [Noto Animated Emoji](https://googlefonts.github.io/noto-emoji-animation/) от Google (CC BY 4.0, числа в файлах округлены).

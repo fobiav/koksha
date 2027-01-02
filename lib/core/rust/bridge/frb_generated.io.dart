@@ -9,6 +9,7 @@ import 'api/app.dart';
 import 'api/client.dart';
 import 'api/clipboard.dart';
 import 'api/deploy.dart';
+import 'api/drawings_page.dart';
 import 'api/extensions.dart';
 import 'api/host.dart';
 import 'api/input.dart';
@@ -151,6 +152,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<int> dco_decode_StreamSink_u_32_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<UpdateDownload> dco_decode_StreamSink_update_download_Sse(
     dynamic raw,
   );
@@ -276,6 +280,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LoginInput dco_decode_box_autoadd_login_input(dynamic raw);
 
   @protected
+  MentionKind dco_decode_box_autoadd_mention_kind(dynamic raw);
+
+  @protected
   MessageQuery dco_decode_box_autoadd_message_query(dynamic raw);
 
   @protected
@@ -361,6 +368,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SpaceInviteCard dco_decode_box_autoadd_space_invite_card(dynamic raw);
+
+  @protected
+  SpanMention dco_decode_box_autoadd_span_mention(dynamic raw);
 
   @protected
   SshLogin dco_decode_box_autoadd_ssh_login(dynamic raw);
@@ -608,6 +618,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MemberItem> dco_decode_list_member_item(dynamic raw);
 
   @protected
+  List<MentionGroup> dco_decode_list_mention_group(dynamic raw);
+
+  @protected
+  List<MentionPick> dco_decode_list_mention_pick(dynamic raw);
+
+  @protected
   List<MicBand> dco_decode_list_mic_band(dynamic raw);
 
   @protected
@@ -729,6 +745,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberItem dco_decode_member_item(dynamic raw);
+
+  @protected
+  MentionGroup dco_decode_mention_group(dynamic raw);
+
+  @protected
+  MentionKind dco_decode_mention_kind(dynamic raw);
+
+  @protected
+  MentionList dco_decode_mention_list(dynamic raw);
+
+  @protected
+  MentionPick dco_decode_mention_pick(dynamic raw);
 
   @protected
   MessageQuery dco_decode_message_query(dynamic raw);
@@ -893,6 +921,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkState? dco_decode_opt_box_autoadd_link_state(dynamic raw);
 
   @protected
+  MentionKind? dco_decode_opt_box_autoadd_mention_kind(dynamic raw);
+
+  @protected
   MicCompressor? dco_decode_opt_box_autoadd_mic_compressor(dynamic raw);
 
   @protected
@@ -946,6 +977,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpaceInviteCard? dco_decode_opt_box_autoadd_space_invite_card(dynamic raw);
 
   @protected
+  SpanMention? dco_decode_opt_box_autoadd_span_mention(dynamic raw);
+
+  @protected
   StickerInfo? dco_decode_opt_box_autoadd_sticker_info(dynamic raw);
 
   @protected
@@ -968,6 +1002,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VideoFrame? dco_decode_opt_box_autoadd_video_frame(dynamic raw);
+
+  @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw);
 
   @protected
   Int32List? dco_decode_opt_list_prim_i_32_strict(dynamic raw);
@@ -1063,6 +1100,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReportKind dco_decode_report_kind(dynamic raw);
 
   @protected
+  ReportState dco_decode_report_state(dynamic raw);
+
+  @protected
   RequestItem dco_decode_request_item(dynamic raw);
 
   @protected
@@ -1154,6 +1194,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SpaceItem dco_decode_space_item(dynamic raw);
+
+  @protected
+  SpanMention dco_decode_span_mention(dynamic raw);
 
   @protected
   SpeechDownload dco_decode_speech_download(dynamic raw);
@@ -1328,6 +1371,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<int> sse_decode_StreamSink_u_32_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<UpdateDownload> sse_decode_StreamSink_update_download_Sse(
     SseDeserializer deserializer,
   );
@@ -1465,6 +1513,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LoginInput sse_decode_box_autoadd_login_input(SseDeserializer deserializer);
 
   @protected
+  MentionKind sse_decode_box_autoadd_mention_kind(SseDeserializer deserializer);
+
+  @protected
   MessageQuery sse_decode_box_autoadd_message_query(
     SseDeserializer deserializer,
   );
@@ -1572,6 +1623,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpaceInviteCard sse_decode_box_autoadd_space_invite_card(
     SseDeserializer deserializer,
   );
+
+  @protected
+  SpanMention sse_decode_box_autoadd_span_mention(SseDeserializer deserializer);
 
   @protected
   SshLogin sse_decode_box_autoadd_ssh_login(SseDeserializer deserializer);
@@ -1847,6 +1901,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MemberItem> sse_decode_list_member_item(SseDeserializer deserializer);
 
   @protected
+  List<MentionGroup> sse_decode_list_mention_group(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<MentionPick> sse_decode_list_mention_pick(SseDeserializer deserializer);
+
+  @protected
   List<MicBand> sse_decode_list_mic_band(SseDeserializer deserializer);
 
   @protected
@@ -2000,6 +2062,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemberItem sse_decode_member_item(SseDeserializer deserializer);
+
+  @protected
+  MentionGroup sse_decode_mention_group(SseDeserializer deserializer);
+
+  @protected
+  MentionKind sse_decode_mention_kind(SseDeserializer deserializer);
+
+  @protected
+  MentionList sse_decode_mention_list(SseDeserializer deserializer);
+
+  @protected
+  MentionPick sse_decode_mention_pick(SseDeserializer deserializer);
 
   @protected
   MessageQuery sse_decode_message_query(SseDeserializer deserializer);
@@ -2200,6 +2274,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MentionKind? sse_decode_opt_box_autoadd_mention_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MicCompressor? sse_decode_opt_box_autoadd_mic_compressor(
     SseDeserializer deserializer,
   );
@@ -2273,6 +2352,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SpanMention? sse_decode_opt_box_autoadd_span_mention(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   StickerInfo? sse_decode_opt_box_autoadd_sticker_info(
     SseDeserializer deserializer,
   );
@@ -2305,6 +2389,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VideoFrame? sse_decode_opt_box_autoadd_video_frame(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
   @protected
   Int32List? sse_decode_opt_list_prim_i_32_strict(SseDeserializer deserializer);
@@ -2406,6 +2493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReportKind sse_decode_report_kind(SseDeserializer deserializer);
 
   @protected
+  ReportState sse_decode_report_state(SseDeserializer deserializer);
+
+  @protected
   RequestItem sse_decode_request_item(SseDeserializer deserializer);
 
   @protected
@@ -2505,6 +2595,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SpaceItem sse_decode_space_item(SseDeserializer deserializer);
+
+  @protected
+  SpanMention sse_decode_span_mention(SseDeserializer deserializer);
 
   @protected
   SpeechDownload sse_decode_speech_download(SseDeserializer deserializer);
@@ -2695,6 +2788,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_speech_download_Sse(
     RustStreamSink<SpeechDownload> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_u_32_Sse(
+    RustStreamSink<int> self,
     SseSerializer serializer,
   );
 
@@ -2902,6 +3001,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_mention_kind(
+    MentionKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_message_query(
     MessageQuery self,
     SseSerializer serializer,
@@ -3057,6 +3162,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_space_invite_card(
     SpaceInviteCard self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_span_mention(
+    SpanMention self,
     SseSerializer serializer,
   );
 
@@ -3409,6 +3520,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_mention_group(
+    List<MentionGroup> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_mention_pick(
+    List<MentionPick> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_mic_band(List<MicBand> self, SseSerializer serializer);
 
   @protected
@@ -3629,6 +3752,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_member_item(MemberItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mention_group(MentionGroup self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mention_kind(MentionKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mention_list(MentionList self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_mention_pick(MentionPick self, SseSerializer serializer);
 
   @protected
   void sse_encode_message_query(MessageQuery self, SseSerializer serializer);
@@ -3876,6 +4011,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_mention_kind(
+    MentionKind? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_mic_compressor(
     MicCompressor? self,
     SseSerializer serializer,
@@ -3978,6 +4119,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_span_mention(
+    SpanMention? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_sticker_info(
     StickerInfo? self,
     SseSerializer serializer,
@@ -4015,6 +4162,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     VideoFrame? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_prim_i_32_strict(
@@ -4140,6 +4290,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_report_kind(ReportKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_report_state(ReportState self, SseSerializer serializer);
+
+  @protected
   void sse_encode_request_item(RequestItem self, SseSerializer serializer);
 
   @protected
@@ -4258,6 +4411,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_space_item(SpaceItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_span_mention(SpanMention self, SseSerializer serializer);
 
   @protected
   void sse_encode_speech_download(

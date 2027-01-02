@@ -182,6 +182,7 @@ ThemeData buildThemeData(AppTokens t) {
   return ThemeData(
     useMaterial3: true,
     fontFamily: t.font,
+    fontFamilyFallback: const [emojiFont],
     brightness: t.brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.background,

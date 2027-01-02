@@ -35,6 +35,7 @@ pub enum ExtensionPermission {
     ChatRead,
     ChatReact,
     ChatSend,
+    DrawingsLocal,
 }
 
 pub enum ExtensionFieldKind {
@@ -596,5 +597,6 @@ fn permission(p: Permission) -> ExtensionPermission {
         Permission::ChatRead => ExtensionPermission::ChatRead,
         Permission::ChatReact => ExtensionPermission::ChatReact,
         Permission::ChatSend => ExtensionPermission::ChatSend,
+        Permission::DrawingsLocal => ExtensionPermission::DrawingsLocal,
     }
 }

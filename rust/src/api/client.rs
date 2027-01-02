@@ -16,10 +16,11 @@ pub use crate::client::outage::Outage;
 pub use crate::client::types::{
     Attachment, CallInfo, CallKey, CallLogItem, CallMemberInfo, ClientUpdate, CommonRoom,
     ContactsView, FoundMessage, FoundPage, InviteRight, ItemKind, JoinedCall, LastMessage,
-    LinkState, MemberItem, MessageQuery, MessageSearchPage, OneTimeInviteLink, P2pFile, P2pState,
-    P2pTransfer, Person, PersonalInviteLink, PresenceActivity, PresenceInfo, PrivacySettings,
-    ProposalItem, ReactionGroup, ReactionUser, ReactorItem, ReaderItem, ReplyPreview, Report,
-    ReportItem, ReportKind, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage,
+    LinkState, MemberItem, MentionGroup, MentionKind, MentionList, MentionPick, MessageQuery,
+    MessageSearchPage, OneTimeInviteLink, P2pFile, P2pState, P2pTransfer, Person,
+    PersonalInviteLink, PresenceActivity, PresenceInfo, PrivacySettings, ProposalItem,
+    ReactionGroup, ReactionUser, ReactorItem, ReaderItem, ReplyPreview, Report, ReportItem,
+    ReportKind, ReportState, RequestItem, RoomItem, ScheduledItem, SecretChatItem, SecretMessage,
     SecretState, SendOptions, SendState, ServerFile, ServerFileKind, ServerFiles, ServerLoad,
     ShowOnlineTo, SpaceInviteLink, SpaceItem, Sticker, StickerInfo, StickerPack, StickerPackRef,
     TimelineItem, TimelinePage, UpdateKind, UserStatus,
@@ -348,9 +349,9 @@ impl KokshaClient {
         on_core(async move { c.reports_seen(ts).await }).await
     }
 
-    pub async fn set_report_solved(&self, id: String, on: bool) -> R<()> {
+    pub async fn set_reports_state(&self, ids: Vec<String>, state: ReportState) -> R<()> {
         let c = self.0.clone();
-        on_core(async move { c.set_report_solved(&id, on).await }).await
+        on_core(async move { c.set_reports_state(&ids, state).await }).await
     }
 
     pub async fn report_journal(&self, item: ReportItem) -> R<Option<String>> {
@@ -571,6 +572,18 @@ impl KokshaClient {
     pub async fn set_muted(&self, room_id: String, until: Option<i64>) -> R<()> {
         let c = self.0.clone();
         on_core(async move { c.set_muted(&room_id, until).await }).await
+    }
+
+    /// Whom I may mention in a room.
+    pub async fn mention_list(&self, room_id: String) -> R<MentionList> {
+        let c = self.0.clone();
+        on_core(async move { c.mention_list(&room_id).await }).await
+    }
+
+    /// Mentions of me in this room do not notify: by name, or with everybody (`group`).
+    pub async fn set_mentions_quiet(&self, room_id: String, group: bool, quiet: bool) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.set_mentions_quiet(&room_id, group, quiet).await }).await
     }
 
     pub async fn set_marked_unread(&self, room_id: String, unread: bool) -> R<()> {

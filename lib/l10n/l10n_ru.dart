@@ -645,13 +645,6 @@ class L10nRu extends L10n {
   String get settingsSectionDesktop => 'Приложение';
 
   @override
-  String get settingNotifications => 'Уведомления Windows и телефона';
-
-  @override
-  String get settingNotificationsDescription =>
-      'Когда программа свёрнута или вы в другом окне';
-
-  @override
   String get settingNotifyHide => 'Скрывать в уведомлениях';
 
   @override
@@ -2549,9 +2542,6 @@ class L10nRu extends L10n {
   String get personNoteLabel => 'Заметка';
 
   @override
-  String get personCommon => 'Общие группы и серверы';
-
-  @override
   String get personCommonNone => 'Общих групп и серверов нет';
 
   @override
@@ -4327,7 +4317,7 @@ class L10nRu extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Нажмите на стикер правой кнопкой здесь или в чате, чтобы добавить его в избранное.';
+      'Добавьте стикеры в избранное через их меню, и они появятся здесь.';
 
   @override
   String stickerFavoritesFull(int max) {
@@ -5486,13 +5476,6 @@ class L10nRu extends L10n {
   String get callStripShow => 'Показать остальных';
 
   @override
-  String get settingPopups => 'Всплывающие окошки самой Koksha';
-
-  @override
-  String get settingPopupsDescription =>
-      'В углу экрана, что бы ни стояло в настройках уведомлений Windows. Если выключить, уведомления показывает сама Windows.';
-
-  @override
   String get spaceInviteTitle => 'Приглашение на сервер';
 
   @override
@@ -5614,10 +5597,10 @@ class L10nRu extends L10n {
 
   @override
   String get voiceHold =>
-      'Удерживайте, чтобы записать, отпустите, чтобы отправить';
+      'Удерживайте, чтобы записать, потом прослушайте и отправьте';
 
   @override
-  String get voiceSlide => '‹ Отмена    Вверх: не держать';
+  String get voiceSlide => 'Влево: отмена';
 
   @override
   String get voiceDenied => 'Разрешите микрофон в настройках телефона';
@@ -6651,15 +6634,6 @@ class L10nRu extends L10n {
   }
 
   @override
-  String get reportSolve => 'Отметить решённым';
-
-  @override
-  String get reportReopen => 'Не решено';
-
-  @override
-  String get reportSolved => 'решено';
-
-  @override
   String get reportDelete => 'Удалить';
 
   @override
@@ -6824,4 +6798,210 @@ class L10nRu extends L10n {
 
   @override
   String get clipInCorner => 'Играет в углу';
+
+  @override
+  String get voiceStop => 'Остановить и прослушать';
+
+  @override
+  String get voiceDelete => 'Удалить запись';
+
+  @override
+  String get personTileCommon => 'Общие группы';
+
+  @override
+  String get personTileCommonShort => 'Общие';
+
+  @override
+  String get personTileSound => 'Звук';
+
+  @override
+  String get personNoteMine => 'Моя заметка';
+
+  @override
+  String personCommonWith(String name) {
+    return 'Общие с $name';
+  }
+
+  @override
+  String get searchScope => 'Где и от кого искать';
+
+  @override
+  String get searchWhere => 'Где';
+
+  @override
+  String get searchWho => 'От кого';
+
+  @override
+  String get searchInAll => 'Везде';
+
+  @override
+  String get searchInDirect => 'Личные чаты';
+
+  @override
+  String get searchInGroups => 'Группы';
+
+  @override
+  String get searchInServers => 'Серверы';
+
+  @override
+  String get searchInList => 'Чаты и серверы';
+
+  @override
+  String get searchPlaceHint => 'Чат или сервер';
+
+  @override
+  String get searchFromMe => 'Я';
+
+  @override
+  String get reportsAnyState => 'Любые';
+
+  @override
+  String get reportsState => 'Состояние';
+
+  @override
+  String get reportWaiting => 'Ожидает';
+
+  @override
+  String get reportWorking => 'В работе';
+
+  @override
+  String get reportChecking => 'На проверке';
+
+  @override
+  String get reportPostponed => 'Отложено';
+
+  @override
+  String get reportSolved => 'Решено';
+
+  @override
+  String get mentionedYou => 'Вас упомянули';
+
+  @override
+  String get mentionOnline => 'все, кто сейчас в сети';
+
+  @override
+  String get mentionHere => 'все, у кого есть доступ к каналу';
+
+  @override
+  String get mentionEveryone => 'все участники';
+
+  @override
+  String get settingAway => 'Когда Koksha свёрнута';
+
+  @override
+  String get awayPopups => 'Всплывающие уведомления';
+
+  @override
+  String get awayPopupsNote =>
+      'Показывает сама Koksha в углу экрана, даже если уведомления Windows выключены';
+
+  @override
+  String get awaySystem => 'Уведомления Windows';
+
+  @override
+  String get awaySystemNote =>
+      'Показывает система и хранит в своём центре уведомлений';
+
+  @override
+  String get awayShow => 'Показывать';
+
+  @override
+  String get awayShowNote => 'Уведомления системы';
+
+  @override
+  String get awayShowPhoneNote => 'Уведомления телефона';
+
+  @override
+  String get awayNone => 'Не показывать';
+
+  @override
+  String get awayNoneNote =>
+      'Остаются звук, число непрочитанных и мигание на панели задач';
+
+  @override
+  String get awayNonePhoneNote => 'Остаются звук и число непрочитанных';
+
+  @override
+  String get settingMentions => 'Упоминания';
+
+  @override
+  String get settingMentionsMe => 'Меня упомянули';
+
+  @override
+  String get settingMentionsMeDescription =>
+      'Уведомлять, даже если чат без звука.';
+
+  @override
+  String get settingMentionsAll => 'Общие: @online, @here, @everyone';
+
+  @override
+  String get settingMentionsAllDescription => 'Когда зовут сразу всех.';
+
+  @override
+  String get roomMentionsMe => 'Упоминания меня';
+
+  @override
+  String get roomMentionsAll => 'Общие упоминания';
+
+  @override
+  String settingHideConnection(String title) {
+    return 'Скрыть уведомление «$title»';
+  }
+
+  @override
+  String settingHideConnectionDescription(String channel) {
+    return 'Откроются настройки Android: выключите там «$channel». Сообщения и звонки продолжат приходить.';
+  }
+
+  @override
+  String get settingHideConnectionOpen => 'Открыть';
+
+  @override
+  String get emojiCredit =>
+      'Смайлики: Noto Emoji от Google, лицензии OFL 1.1 и CC BY 4.0';
+
+  @override
+  String get extPermDrawings =>
+      'Показывать рисунки трансляции другим программам на этом компьютере';
+
+  @override
+  String get obsOff => 'Расширение выключено, ссылка не работает.';
+
+  @override
+  String get obsLink => 'Ссылка для OBS';
+
+  @override
+  String get obsCopy => 'Скопировать';
+
+  @override
+  String get obsCopied => 'Скопировано';
+
+  @override
+  String get obsChange => 'Сменить ссылку';
+
+  @override
+  String get obsLinkHint =>
+      'Ссылка работает только на этом компьютере и не меняется сама. Смените её, если случайно показали зрителям.';
+
+  @override
+  String get obsBusy =>
+      'Адрес этой ссылки занят другой программой. Смените ссылку и вставьте новую в OBS.';
+
+  @override
+  String get obsHow => 'Как подключить';
+
+  @override
+  String get obsStep1 => 'В OBS добавьте источник «Браузер».';
+
+  @override
+  String get obsStep2 => 'Вставьте ссылку, размер поставьте как у трансляции.';
+
+  @override
+  String get obsStep3 => 'Поместите источник над захватом экрана.';
+
+  @override
+  String get obsConnected => 'OBS подключён';
+
+  @override
+  String get obsWaiting => 'OBS пока не подключён';
 }

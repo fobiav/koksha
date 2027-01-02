@@ -77,6 +77,10 @@ pub struct ClientUpdate {
     pub body: Option<String>,
     /// The first picture of a new message, if it may be seen before it is opened.
     pub picture: Option<Attachment>,
+    /// The new message calls me.
+    pub mention: Option<MentionKind>,
+    /// The room is muted: only a mention may notify.
+    pub muted: bool,
     pub call: Option<CallInfo>,
     pub call_id: Option<String>,
     pub call_key: Option<CallKey>,
@@ -92,6 +96,8 @@ impl ClientUpdate {
             title: None,
             body: None,
             picture: None,
+            mention: None,
+            muted: false,
             call: None,
             call_id: None,
             call_key: None,
@@ -219,6 +225,12 @@ pub struct RoomItem {
     pub muted: bool,
     /// Marked "unread" by hand.
     pub marked_unread: bool,
+    /// There is an unread message that calls me.
+    pub mentioned: bool,
+    /// Mentions of me here do not notify.
+    pub mentions_quiet: bool,
+    /// The same for calls to everybody.
+    pub group_mentions_quiet: bool,
     /// Picture of the group or server (`koksha-file://…`, see `download_avatar`).
     pub avatar: Option<String>,
     /// Whether I may invite to the server.
@@ -406,6 +418,43 @@ pub struct TimelineItem {
     pub call: Option<CallLogItem>,
     /// Sent by an extension of the author: its name.
     pub via: Option<String>,
+    /// The message calls me.
+    pub mentions_me: bool,
+}
+
+/// How a message calls me.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MentionKind {
+    /// By name.
+    Me,
+    /// With everybody.
+    Group,
+}
+
+/// A call to many at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MentionGroup {
+    /// Those who are online now and see the room.
+    Online,
+    /// All who have access to this channel.
+    Here,
+    /// All in the group or on the server.
+    Everyone,
+}
+
+/// A person to mention: how I see the name and what goes into the text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MentionPick {
+    pub address: String,
+    pub name: String,
+    pub text: String,
+}
+
+/// Whom I may mention in a room.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MentionList {
+    pub people: Vec<MentionPick>,
+    pub groups: Vec<MentionGroup>,
 }
 
 /// An ended call in the timeline.
@@ -568,6 +617,17 @@ pub struct Report {
     pub minutes: Option<u32>,
 }
 
+/// What I have done about a report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReportState {
+    Waiting,
+    Working,
+    /// Done, and being checked.
+    Checking,
+    Postponed,
+    Solved,
+}
+
 /// A report somebody has sent to me.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReportItem {
@@ -578,7 +638,7 @@ pub struct ReportItem {
     pub ts: i64,
     pub report: Report,
     pub journal: Option<Attachment>,
-    pub solved: bool,
+    pub state: ReportState,
     /// Came after the list was last opened.
     pub fresh: bool,
 }
@@ -593,6 +653,8 @@ pub struct MessageQuery {
     pub from: Option<i64>,
     /// Sent before this, ms.
     pub until: Option<i64>,
+    /// Only in these chats (for the search in all of them).
+    pub rooms: Option<Vec<String>>,
 }
 
 /// Found messages, the newest first.

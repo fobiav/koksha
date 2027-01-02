@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../log.dart';
 import '../platform.dart';
+import 'settings_registry.dart';
 import 'settings_store.dart';
 
 class FileSettingsBackend implements SettingsBackend {
@@ -30,10 +31,19 @@ class FileSettingsBackend implements SettingsBackend {
     final folder = dir ?? await _folder();
     final file = File('$folder${Platform.pathSeparator}settings.json');
     final saved = _read(file) ?? _read(_previous(file));
-    if (saved != null) return FileSettingsBackend._(file, saved);
+    if (saved != null) return FileSettingsBackend._(file, _renamed(saved));
     final backend = FileSettingsBackend._(file, await old(folder));
     if (backend._values.isNotEmpty) backend._write();
     return backend;
+  }
+
+  /// Before 0.1.35 notifications had two switches: whether to show them, and own windows or those of
+  /// the system.
+  static Map<String, String> _renamed(Map<String, String> all) {
+    final shown = all.remove('notifications.enabled'), popups = all.remove('notifications.popups');
+    final away = shown == '0' ? AwayNotify.none : (popups == '0' ? AwayNotify.system : null);
+    if (away != null) all.putIfAbsent(awayNotifySetting.key, () => awayNotifySetting.encode(away));
+    return all;
   }
 
   static Future<String> _folder() async {

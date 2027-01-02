@@ -28,10 +28,10 @@ enum _Mode { silent, schedule, spoiler, disappearing }
 /// Lifetimes of disappearing messages, seconds.
 const disappearPresets = [10, 30, 60, 300, 3600, 86399];
 
-/// Menu of the "Send" button. Disappearing ones only in a direct chat.
-Future<SendChoice?> showSendMenu(BuildContext context, Offset at, {required bool dm, DateTime? now}) async {
+/// Menu of the "Send" button, above [button]. Disappearing ones only in a direct chat.
+Future<SendChoice?> showSendMenu(BuildContext context, Rect button, {required bool dm, DateTime? now}) async {
   final l = L10n.of(context);
-  final mode = await showAppMenu<_Mode>(context, at, [
+  final mode = await showAppMenuAbove<_Mode>(context, button, [
     AppMenuItem(_Mode.silent, l.sendSilent, icon: AppIcons.muted),
     AppMenuItem(_Mode.schedule, l.sendSchedule, icon: AppIcons.scheduleSend),
     AppMenuItem(_Mode.spoiler, l.sendSpoiler, icon: AppIcons.spoiler),
@@ -44,10 +44,10 @@ Future<SendChoice?> showSendMenu(BuildContext context, Offset at, {required bool
     case _Mode.spoiler:
       return const SendChoice(SendOptions(silent: false, spoiler: false), spoiler: true);
     case _Mode.disappearing:
-      final ttl = await pickTtl(context, at);
+      final ttl = await pickTtl(context, button);
       return ttl == null ? null : SendChoice(SendOptions(silent: false, ttl: ttl, spoiler: false));
     case _Mode.schedule:
-      final when = await pickSendTime(context, at, now: now);
+      final when = await pickSendTime(context, button, now: now);
       return when == null
           ? null
           : SendChoice(const SendOptions(silent: false, spoiler: false), sendAt: when.millisecondsSinceEpoch);
@@ -56,10 +56,10 @@ Future<SendChoice?> showSendMenu(BuildContext context, Offset at, {required bool
 
 /// How long after viewing it disappears: ready options or a custom time,
 /// seconds.
-Future<int?> pickTtl(BuildContext context, Offset at) async {
+Future<int?> pickTtl(BuildContext context, Rect button) async {
   final l = L10n.of(context);
   const custom = 0;
-  final ttl = await showAppMenu<int>(context, at, [
+  final ttl = await showAppMenuAbove<int>(context, button, [
     for (final s in disappearPresets) AppMenuItem(s, formatTtl(s, l), icon: AppIcons.disappearing),
     AppMenuItem(custom, l.ttlCustom, icon: AppIcons.clock),
   ]);
@@ -121,7 +121,7 @@ Future<int?> pickTtl(BuildContext context, Offset at) async {
 bool ttlValid(int s) => s >= 1 && s <= 86399;
 
 /// When to send a scheduled message: ready options or a custom time.
-Future<DateTime?> pickSendTime(BuildContext context, Offset at, {DateTime? now}) async {
+Future<DateTime?> pickSendTime(BuildContext context, Rect button, {DateTime? now}) async {
   final l = L10n.of(context);
   final n = now ?? DateTime.now();
   final tonight = DateTime(n.year, n.month, n.day, 20);
@@ -132,7 +132,7 @@ Future<DateTime?> pickSendTime(BuildContext context, Offset at, {DateTime? now})
     (tomorrow, l.scheduleTomorrow),
     (null, l.schedulePick),
   ];
-  final i = await showAppMenu<int>(context, at, [
+  final i = await showAppMenuAbove<int>(context, button, [
     for (final (k, p) in presets.indexed) AppMenuItem(k, p.$2, icon: AppIcons.clock),
   ]);
   if (i == null || !context.mounted) return null;
@@ -160,9 +160,6 @@ Future<void> showScheduledDialog(BuildContext context, String roomId) {
     context,
     title: l.scheduledTitle,
     content: (_) => _ScheduledList(roomId: roomId),
-    actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-    ],
   );
 }
 

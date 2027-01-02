@@ -62,8 +62,8 @@ class AppMenuItem<T> {
   final String label;
   final IconData? icon;
 
-  /// Instead of an icon: a status.
-  final AppPresenceDot? dot;
+  /// Instead of an icon: a dot in the colour of a state.
+  final Color? dot;
 
   /// What it does, under the label.
   final String? note;
@@ -87,6 +87,9 @@ class AppMenuItem<T> {
 
 /// Marks the routes of menus: the title bar closes them.
 const _menuRoute = RouteSettings(name: 'menu');
+
+/// On a phone the keyboard stays open under a menu: the field keeps the focus.
+bool? _takesFocus(BuildContext context) => context.tokens.touch ? false : null;
 
 /// Closes the menus on top, leaving dialogs and screens open.
 void closeAppMenus(NavigatorState navigator) => navigator.popUntil((r) => r.settings.name != _menuRoute.name);
@@ -150,6 +153,7 @@ Future<T?> _showMenu<T>(
   return showMenu<T>(
     context: context,
     routeSettings: _menuRoute,
+    requestFocus: _takesFocus(context),
     color: c.menu,
     elevation: t.lift,
     menuPadding: _menuPadding(t),
@@ -202,6 +206,7 @@ Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builde
     context: context,
     useRootNavigator: false,
     routeSettings: _menuRoute,
+    requestFocus: _takesFocus(context),
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: const Color(0x00000000),

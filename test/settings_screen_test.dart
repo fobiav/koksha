@@ -4,7 +4,6 @@ import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/update/update.dart';
 import 'package:koksha/features/settings/ui/settings_screen.dart';
-import 'package:koksha/ui/kit/kit.dart';
 import 'package:koksha/ui/theme/themes.dart';
 import 'package:koksha/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,10 +30,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('STATUS'), findsNothing);
     final store = c.read(settingsProvider.notifier);
-    expect(store.valueOf(notificationsSetting), isTrue);
-    await tester.tap(find.byType(AppCheckbox).first);
+    expect(store.valueOf(awayNotifySetting), AwayNotify.system);
+    await tester.tap(find.text('Do not show'));
     await tester.pumpAndSettle();
-    expect(store.valueOf(notificationsSetting), isFalse);
+    expect(store.valueOf(awayNotifySetting), AwayNotify.none);
 
     await tester.tap(find.text('Personalisation'));
     await tester.pumpAndSettle();

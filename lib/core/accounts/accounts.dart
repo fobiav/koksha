@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../remembered.dart';
 import '../rust/bridge/account/types.dart';
 import '../rust/bridge/api/account.dart' as core;
 import '../rust/bridge/api/client.dart' show deleteLocalData;
@@ -97,6 +98,7 @@ final setAvatarProvider = Provider<Future<void> Function(Session session, Uint8L
 
 /// Own birthday (`MM-DD`) of the current account.
 final birthdayProvider = FutureProvider.autoDispose<String?>((ref) async {
+  ref.remembered();
   final s = ref.watch(currentSessionProvider);
   if (s == null) return null;
   return ref.read(birthdayFnsProvider).read(s);
@@ -104,6 +106,7 @@ final birthdayProvider = FutureProvider.autoDispose<String?>((ref) async {
 
 /// The value for the current account; read again when the account changes.
 final discoverableProvider = FutureProvider.autoDispose<bool>((ref) async {
+  ref.remembered();
   final s = ref.watch(currentSessionProvider);
   if (s == null) return false;
   return ref.read(discoverableFnsProvider).read(s);

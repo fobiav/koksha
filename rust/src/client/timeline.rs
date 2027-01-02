@@ -10,10 +10,11 @@ use koksha_proto::room::{
 };
 use serde_json::{Value, json};
 
+use super::types::MentionKind;
 use super::{
     Attachment, CallLogItem, Client, ClientUpdate, Forwarded, ItemKind, MarkupSpan, ReactionGroup,
     ReactionUser, ReplyPreview, SendOptions, SendState, TimelineItem, TimelinePage, UpdateKind,
-    markup,
+    markup, mentions,
 };
 use crate::crypto::random_id;
 use crate::e2ee::session_of;
@@ -25,6 +26,9 @@ const PAGE: u32 = 50;
 /// Pages in a row with only closed messages (written before I came) that are looked through.
 const CLOSED_PAGES: usize = 5;
 const UNDECRYPTABLE: &str = "undecryptable";
+
+/// A message whose key comes later than this is no news any more.
+const LATE_KEY: i64 = 5 * 60 * 1000;
 
 /// How long the queue of a room waits when the server answers "too often".
 const SEND_PAUSE: Duration = Duration::from_secs(1);
@@ -150,12 +154,15 @@ impl Client {
         self.missed().get_or_insert_default();
     }
 
-    /// The stream goes live: tell about the newest message still unread in every chat.
+    /// The stream goes live: tell about the newest message still unread in every chat, rather one
+    /// that calls me.
     pub(super) fn caught_up(&self) -> CoreResult<()> {
         let s = &self.inner.store;
         let mut told = std::collections::HashSet::new();
         let missed = self.missed().take().unwrap_or_default();
-        for ev in missed.iter().rev() {
+        let calls = |ev: &&RoomEvent| s.mention(&ev.event_id).ok().flatten().is_some();
+        let newest = || missed.iter().rev();
+        for ev in newest().filter(calls).chain(newest()) {
             let unread = ev.sender != self.inner.me
                 && s.room(&ev.room_id)?.is_some_and(|r| ev.seq > r.read_seq);
             if !unread || !s.is_present(&ev.event_id)? || !told.insert(ev.room_id.clone()) {
@@ -202,14 +209,33 @@ impl Client {
             .unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Notification about a new message: who (and where) and the text if already decrypted.
+    /// Notification about a new message: who (and where) and the text if already decrypted. In a
+    /// muted room only about one that calls me.
     fn notify(&self, kind: UpdateKind, ev: &RoomEvent, body: Option<&Value>) {
         let silent = body.is_some_and(is_silent);
-        if silent || self.room_muted(&ev.room_id) || self.do_not_disturb() {
+        if silent || self.do_not_disturb() {
             return;
         }
         let sender = self.display_name(&ev.sender);
         let room = self.inner.store.room(&ev.room_id).ok().flatten();
+        let mention = match self.inner.store.mention(&ev.event_id).ok().flatten() {
+            Some(by_name)
+                if !room
+                    .as_ref()
+                    .is_some_and(|r| self.mentions_quiet(r, !by_name)) =>
+            {
+                Some(if by_name {
+                    MentionKind::Me
+                } else {
+                    MentionKind::Group
+                })
+            }
+            _ => None,
+        };
+        let muted = self.room_muted(&ev.room_id);
+        if muted && mention.is_none() {
+            return;
+        }
         let title = match room.and_then(|r| r.name) {
             Some(group) => format!("{sender} · {group}"),
             None => sender,
@@ -219,6 +245,8 @@ impl Client {
             kind,
             users: vec![ev.sender.clone()],
             picture: body.and_then(open_picture),
+            mention,
+            muted,
             ..ClientUpdate::message(&ev.room_id, title, text)
         });
     }
@@ -231,6 +259,7 @@ impl Client {
             event_type::MESSAGE => {
                 if let Some(b) = body {
                     self.sort_out_report(&ev.room_id, &ev.event_id, &ev.sender, b)?;
+                    self.sort_out_mention(ev, b)?;
                 }
             }
             event_type::EDIT => {
@@ -280,6 +309,21 @@ impl Client {
         Ok(())
     }
 
+    /// The key came after the message. A muted room told nothing about it, and only now it is seen
+    /// that it calls me.
+    fn notify_late(&self, ev: &RoomEvent, body: &Value) -> CoreResult<()> {
+        let s = &self.inner.store;
+        let fresh = now_ms() - ev.origin_ts < LATE_KEY;
+        if fresh
+            && self.room_muted(&ev.room_id)
+            && s.mention(&ev.event_id)?.is_some()
+            && s.room(&ev.room_id)?.is_some_and(|r| ev.seq > r.read_seq)
+        {
+            self.notify(UpdateKind::Message, ev, Some(body));
+        }
+        Ok(())
+    }
+
     /// Session keys arrived: decrypt the events waiting for them.
     pub(super) fn retry_decrypt(&self, sessions: &[String]) -> CoreResult<()> {
         let s = &self.inner.store;
@@ -290,6 +334,7 @@ impl Client {
                 if let Some(body) = d.body {
                     s.set_body(&w.event.event_id, &body)?;
                     self.apply_effects(&w.event, Some(&body))?;
+                    self.notify_late(&w.event, &body)?;
                     self.tell_extensions_decrypted(&w.event, &body);
                     if !rooms.contains(&w.event.room_id) {
                         rooms.push(w.event.room_id.clone());
@@ -488,6 +533,7 @@ impl Client {
             spoiler: false,
             call: None,
             via: None,
+            mentions_me: self.inner.store.mention(id).ok().flatten().is_some(),
         }
     }
 
@@ -504,6 +550,12 @@ impl Client {
                 ..MarkupSpan::default()
             }]
         };
+        item.spans = mentions::mark(
+            std::mem::take(&mut item.spans),
+            &mentions::mentions_of(&c),
+            &self.inner.me,
+            item.mentions_me,
+        );
         item.reply =
             str_field(&c, "reply_to").map(|r| self.reply_preview(r, str_field(&c, "quote")));
         item.forwarded = c.get("forwarded").and_then(|f| {
@@ -686,6 +738,7 @@ impl Client {
         options: &SendOptions,
     ) -> CoreResult<Value> {
         let mut content = text_content(text);
+        self.add_mentions(room_id, &mut content)?;
         if let Some(r) = reply_to {
             content["reply_to"] = json!(r);
             if let Some(q) = quote.filter(|q| !q.trim().is_empty()) {
@@ -940,7 +993,9 @@ impl Client {
 
     /// Edit an own message.
     pub async fn edit_message(&self, room_id: &str, target: &str, text: &str) -> CoreResult<()> {
-        let inner = json!({ "type": event_type::MESSAGE, "content": text_content(text) });
+        let mut content = text_content(text);
+        self.add_mentions(room_id, &mut content)?;
+        let inner = json!({ "type": event_type::MESSAGE, "content": content });
         let enc = self.encrypt_for(room_id, &inner).await?;
         self.send_raw(
             room_id,
@@ -1083,7 +1138,7 @@ fn edited(mut old: Value, new: &Value) -> Value {
         old.get_mut("content").and_then(Value::as_object_mut),
         new.get("content").and_then(Value::as_object),
     ) {
-        for key in ["body", "format"] {
+        for key in ["body", "format", "mentions"] {
             match n.get(key) {
                 Some(v) => o.insert(key.to_owned(), v.clone()),
                 None => o.remove(key),

@@ -43,7 +43,9 @@ final stickerPackProvider = FutureProvider.family<StickerPack, StickerPackRef>((
 
 /// Recent emoji, newest first, the same on all devices.
 class RecentEmoji extends Notifier<List<String>> {
-  static const _key = 'recent_emoji';
+  RecentEmoji(this._key);
+
+  final String _key;
   static const _max = 27;
 
   @override
@@ -61,7 +63,22 @@ class RecentEmoji extends Notifier<List<String>> {
   }
 }
 
-final recentEmojiProvider = NotifierProvider<RecentEmoji, List<String>>(RecentEmoji.new);
+/// Typed into messages.
+final recentEmojiProvider = NotifierProvider<RecentEmoji, List<String>>(() => RecentEmoji('recent_emoji'));
+
+/// Set as reactions.
+final recentReactionsProvider = NotifierProvider<RecentEmoji, List<String>>(() => RecentEmoji('recent_reactions'));
+
+/// The reaction of one press at the corner of a message.
+const favoriteReaction = '❤️';
+
+/// Until there are enough of one's own.
+const _usualReactions = ['👍', '😂', '😮', '😢', '🔥'];
+
+/// What is offered at a message at once: the heart always, then the recent ones.
+final quickReactionsProvider = Provider<List<String>>(
+  (ref) => {favoriteReaction, ...ref.watch(recentReactionsProvider), ..._usualReactions}.take(6).toList(),
+);
 
 /// A sticker and its pack: a recent or a favorite one.
 typedef PackSticker = ({StickerPackRef pack, Sticker sticker});

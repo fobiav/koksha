@@ -643,13 +643,6 @@ class L10nEn extends L10n {
   String get settingsSectionDesktop => 'App';
 
   @override
-  String get settingNotifications => 'System notifications';
-
-  @override
-  String get settingNotificationsDescription =>
-      'When the app is minimised or you are in another window';
-
-  @override
   String get settingNotifyHide => 'Hide in notifications';
 
   @override
@@ -2547,9 +2540,6 @@ class L10nEn extends L10n {
   String get personNoteLabel => 'Note';
 
   @override
-  String get personCommon => 'Groups and servers in common';
-
-  @override
   String get personCommonNone => 'No groups or servers in common';
 
   @override
@@ -4324,7 +4314,7 @@ class L10nEn extends L10n {
 
   @override
   String get stickerFavoritesEmpty =>
-      'Right-click a sticker here or in a chat to add it to favorites.';
+      'Add stickers to favorites from their menu, and they appear here.';
 
   @override
   String stickerFavoritesFull(int max) {
@@ -5485,13 +5475,6 @@ class L10nEn extends L10n {
   String get callStripShow => 'Show the others';
 
   @override
-  String get settingPopups => 'Pop-ups drawn by Koksha';
-
-  @override
-  String get settingPopupsDescription =>
-      'In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.';
-
-  @override
   String get spaceInviteTitle => 'Server invite';
 
   @override
@@ -5612,10 +5595,10 @@ class L10nEn extends L10n {
   String get voiceMessage => 'Voice message';
 
   @override
-  String get voiceHold => 'Hold to record, release to send';
+  String get voiceHold => 'Hold to record, then listen and send';
 
   @override
-  String get voiceSlide => '‹ Cancel    Up to lock';
+  String get voiceSlide => 'Left: cancel';
 
   @override
   String get voiceDenied => 'Allow the microphone in the settings of the phone';
@@ -6651,15 +6634,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get reportSolve => 'Mark as solved';
-
-  @override
-  String get reportReopen => 'Not solved';
-
-  @override
-  String get reportSolved => 'solved';
-
-  @override
   String get reportDelete => 'Delete';
 
   @override
@@ -6825,4 +6799,211 @@ class L10nEn extends L10n {
 
   @override
   String get clipInCorner => 'Plays in the corner';
+
+  @override
+  String get voiceStop => 'Stop and listen';
+
+  @override
+  String get voiceDelete => 'Delete the recording';
+
+  @override
+  String get personTileCommon => 'Groups in common';
+
+  @override
+  String get personTileCommonShort => 'In common';
+
+  @override
+  String get personTileSound => 'Sound';
+
+  @override
+  String get personNoteMine => 'My note';
+
+  @override
+  String personCommonWith(String name) {
+    return 'In common with $name';
+  }
+
+  @override
+  String get searchScope => 'Where and whose messages';
+
+  @override
+  String get searchWhere => 'Where';
+
+  @override
+  String get searchWho => 'From whom';
+
+  @override
+  String get searchInAll => 'Everywhere';
+
+  @override
+  String get searchInDirect => 'Direct chats';
+
+  @override
+  String get searchInGroups => 'Groups';
+
+  @override
+  String get searchInServers => 'Servers';
+
+  @override
+  String get searchInList => 'Chats and servers';
+
+  @override
+  String get searchPlaceHint => 'Chat or server';
+
+  @override
+  String get searchFromMe => 'Me';
+
+  @override
+  String get reportsAnyState => 'Any';
+
+  @override
+  String get reportsState => 'State';
+
+  @override
+  String get reportWaiting => 'Waiting';
+
+  @override
+  String get reportWorking => 'In progress';
+
+  @override
+  String get reportChecking => 'Being checked';
+
+  @override
+  String get reportPostponed => 'Postponed';
+
+  @override
+  String get reportSolved => 'Solved';
+
+  @override
+  String get mentionedYou => 'You were mentioned';
+
+  @override
+  String get mentionOnline => 'everyone who is online now';
+
+  @override
+  String get mentionHere => 'everyone with access to this channel';
+
+  @override
+  String get mentionEveryone => 'all members';
+
+  @override
+  String get settingAway => 'When Koksha is minimized';
+
+  @override
+  String get awayPopups => 'Pop-up notifications';
+
+  @override
+  String get awayPopupsNote =>
+      'Koksha itself shows them in the corner of the screen, even if Windows notifications are off';
+
+  @override
+  String get awaySystem => 'Windows notifications';
+
+  @override
+  String get awaySystemNote =>
+      'The system shows them and keeps them in its notification centre';
+
+  @override
+  String get awayShow => 'Show';
+
+  @override
+  String get awayShowNote => 'Notifications of the system';
+
+  @override
+  String get awayShowPhoneNote => 'Notifications of the phone';
+
+  @override
+  String get awayNone => 'Do not show';
+
+  @override
+  String get awayNoneNote =>
+      'The sound, the unread count and the flashing taskbar button stay';
+
+  @override
+  String get awayNonePhoneNote => 'The sound and the unread count stay';
+
+  @override
+  String get settingMentions => 'Mentions';
+
+  @override
+  String get settingMentionsMe => 'I am mentioned';
+
+  @override
+  String get settingMentionsMeDescription =>
+      'Notify even if the chat is muted.';
+
+  @override
+  String get settingMentionsAll => 'To everybody: @online, @here, @everyone';
+
+  @override
+  String get settingMentionsAllDescription =>
+      'When everybody is called at once.';
+
+  @override
+  String get roomMentionsMe => 'Mentions of me';
+
+  @override
+  String get roomMentionsAll => 'Mentions of everybody';
+
+  @override
+  String settingHideConnection(String title) {
+    return 'Hide the notification “$title”';
+  }
+
+  @override
+  String settingHideConnectionDescription(String channel) {
+    return 'The Android settings will open: turn off “$channel” there. Messages and calls will keep coming.';
+  }
+
+  @override
+  String get settingHideConnectionOpen => 'Open';
+
+  @override
+  String get emojiCredit =>
+      'Emoji: Noto Emoji by Google, licences OFL 1.1 and CC BY 4.0';
+
+  @override
+  String get extPermDrawings =>
+      'Show the drawings on your stream to other programs on this computer';
+
+  @override
+  String get obsOff => 'The extension is off, the link does not work.';
+
+  @override
+  String get obsLink => 'Link for OBS';
+
+  @override
+  String get obsCopy => 'Copy';
+
+  @override
+  String get obsCopied => 'Copied';
+
+  @override
+  String get obsChange => 'Change the link';
+
+  @override
+  String get obsLinkHint =>
+      'The link works only on this computer and does not change by itself. Change it if viewers have seen it by accident.';
+
+  @override
+  String get obsBusy =>
+      'Another program has taken the address of this link. Change the link and paste the new one into OBS.';
+
+  @override
+  String get obsHow => 'How to connect';
+
+  @override
+  String get obsStep1 => 'In OBS add a “Browser” source.';
+
+  @override
+  String get obsStep2 => 'Paste the link, set the size to that of the stream.';
+
+  @override
+  String get obsStep3 => 'Put the source above the screen capture.';
+
+  @override
+  String get obsConnected => 'OBS is connected';
+
+  @override
+  String get obsWaiting => 'OBS is not connected yet';
 }

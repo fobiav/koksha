@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/calls/calls.dart';
+import '../core/calls/drawings_page.dart';
 import '../core/calls/microphone.dart';
 import '../core/calls/screen_overlay.dart';
 import '../core/calls/voice_rack.dart';
@@ -85,6 +86,7 @@ class _SystemServicesState extends ConsumerState<SystemServices> {
     ref.watch(idleTrackerProvider);
     ref.watch(secretProtectionProvider);
     ref.watch(screenDrawingsProvider);
+    ref.watch(drawingsPageProvider);
     ref.watch(micEffectsProvider);
     ref.watch(micProcessingProvider);
     ref.watch(rackStartProvider);

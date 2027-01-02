@@ -162,24 +162,23 @@ Future<void> showEditRoomDialog(BuildContext context, WidgetRef ref, RoomItem ro
 /// contacts, leaving.
 Future<void> showMembersDialog(BuildContext context, WidgetRef ref, RoomItem room) async {
   final l = L10n.of(context);
-  // One does not leave a single channel.
-  final canLeave = room.kind != RoomKind.channel;
   await showAppDialog<void>(
     context,
     title: l.membersTitle,
     content: (_) => _Members(room: room),
-    actions: (ctx) => [
-      if (canLeave)
-        AppButton(
-          label: room.kind == RoomKind.space ? l.spaceLeave : l.groupLeave,
-          variant: AppButtonVariant.danger,
-          icon: AppIcons.exit,
-          onPressed: () async {
-            if (await confirmLeaveGroup(ctx, ref, room) && ctx.mounted) Navigator.of(ctx).pop();
-          },
-        ),
-      AppButton(label: l.close, onPressed: () => Navigator.of(ctx).pop()),
-    ],
+    // One does not leave a single channel.
+    actions: room.kind == RoomKind.channel
+        ? null
+        : (ctx) => [
+            AppButton(
+              label: room.kind == RoomKind.space ? l.spaceLeave : l.groupLeave,
+              variant: AppButtonVariant.danger,
+              icon: AppIcons.exit,
+              onPressed: () async {
+                if (await confirmLeaveGroup(ctx, ref, room) && ctx.mounted) Navigator.of(ctx).pop();
+              },
+            ),
+          ],
   );
 }
 

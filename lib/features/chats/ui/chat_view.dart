@@ -747,7 +747,9 @@ class _Timeline extends ConsumerWidget {
       selected: ref.watch(messageSelectionProvider(roomId)),
       onChanged: ref.read(messageSelectionProvider(roomId).notifier).set,
       controller: controller,
-      child: Align(alignment: Alignment.topCenter, child: list),
+      child: AppListHeight(
+        child: Align(alignment: Alignment.topCenter, child: list),
+      ),
     );
   }
 }

@@ -137,7 +137,6 @@ Future<void> _showFailed(BuildContext context) {
     title: l.updateNow,
     content: (_) => AppStatus(tone: AppStatusTone.warning, text: isAndroid ? l.updateFailedPhone : l.updateFailed),
     actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
       AppButton(
         label: l.updateOpenPage,
         icon: AppIcons.openExternal,

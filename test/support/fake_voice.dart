@@ -11,6 +11,7 @@ class FakeVoiceRecorder implements VoiceRecorder {
   /// What a recording leaves behind.
   String? file;
   bool granted = true;
+  List<double> loud = [0.5];
 
   @override
   Future<bool> allowed() async => granted;
@@ -22,7 +23,7 @@ class FakeVoiceRecorder implements VoiceRecorder {
   }
 
   @override
-  Stream<double> levels() => Stream.value(0.5);
+  Stream<double> levels() => Stream.fromIterable(loud);
 
   @override
   Future<String?> stop() async {

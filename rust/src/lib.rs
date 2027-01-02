@@ -51,6 +51,7 @@ pub mod minimized;
 pub mod net;
 pub mod overlay;
 pub mod p2p;
+pub mod page;
 #[cfg(windows)]
 mod plugin;
 mod power;

@@ -100,7 +100,7 @@ class _StickerImageState extends ConsumerState<StickerImage> {
         errorBuilder: (_, _, _) => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
       ),
       // The first frame stays until the moving picture is decoded.
-      final file? => Image.file(file, fit: BoxFit.contain, gaplessPlayback: true),
+      final file? => AppMoving(child: Image.file(file, fit: BoxFit.contain, gaplessPlayback: true)),
       null when _failed => const Center(child: AppIcon(AppIcons.sticker, tone: AppIconTone.muted)),
       null => const Center(child: AppSpinner()),
     },
@@ -134,140 +134,167 @@ class ComposerPanel extends ConsumerStatefulWidget {
 class _ComposerPanelState extends ConsumerState<ComposerPanel> {
   late _Tab _tab = widget.stickers ? _Tab.stickers : _Tab.emoji;
 
-  /// The open pack (address), [_favorites], or `null` for recent ones or, if
-  /// there are none, the first pack.
-  String? _pack;
+  final _search = TextEditingController();
+  String _query = '';
 
-  static const _favorites = 'favorites';
+  /// What the words of the query mean.
+  List<EmojiGroup> _emoji = const [];
+
+  /// As they were on opening: a sent one must not move the list.
+  late final _recent = ref.read(recentStickersProvider);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    loadEmoji(Localizations.localeOf(context).languageCode).then((groups) => mounted ? _emoji = groups : null);
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final t = context.tokens;
+    final tabs = AppSegmented<_Tab>(
+      segments: [AppSegment(_Tab.emoji, l.panelEmoji), AppSegment(_Tab.stickers, l.panelStickers)],
+      value: _tab,
+      onChanged: (v) => setState(() => _tab = v),
+    );
     return SizedBox.expand(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppSegmented<_Tab>(
-            segments: [AppSegment(_Tab.emoji, l.panelEmoji), AppSegment(_Tab.stickers, l.panelStickers)],
-            value: _tab,
-            onChanged: (v) => setState(() => _tab = v),
-          ),
-          SizedBox(height: t.space.s),
-          Expanded(
-            child: switch (_tab) {
-              _Tab.emoji => EmojiPicker(onPicked: widget.onEmoji),
-              _Tab.stickers => _stickers(context),
-            },
-          ),
-        ],
+      child: switch (_tab) {
+        _Tab.emoji => EmojiPicker(onPicked: widget.onEmoji, lead: tabs),
+        _Tab.stickers => _stickers(context, tabs),
+      },
+    );
+  }
+
+  static const _favorites = 'favorites', _recents = 'recent';
+
+  Widget _stickers(BuildContext context, Widget lead) {
+    final l = L10n.of(context);
+    final packs = ref.watch(stickerPacksProvider);
+    final gone = ref.watch(recentStickersProvider).map((r) => r.sticker.file.sha256).toSet();
+    final recent = [
+      for (final r in _recent)
+        if (gone.contains(r.sticker.file.sha256)) r,
+    ];
+    final favorite = ref.watch(favoriteStickersProvider);
+    return AppSectionGrid(
+      cell: stickerPanelSize,
+      columns: 5,
+      lead: lead,
+      search: _search,
+      searchHint: l.sideSearch,
+      onSearch: (v) => setState(() => _query = v.trim()),
+      found: _query.isEmpty ? null : _section('', '', null, _found(packs), note: l.sideSearchNothing),
+      onAdd: (context, current) => Builder(
+        builder: (bctx) => AppIconButton(
+          icon: AppIcons.add,
+          size: AppIconSize.tool,
+          accent: true,
+          tooltip: l.stickerAdd,
+          onPressed: () {
+            final box = bctx.findRenderObject()! as RenderBox;
+            showStickerAddMenu(
+              context,
+              ref,
+              box.localToGlobal(Offset.zero),
+              pack: packs.where((p) => p.uri == current).firstOrNull,
+            );
+          },
+        ),
+      ),
+      sections: [
+        _section(
+          _favorites,
+          l.stickerFavorites,
+          const AppIcon(AppIcons.favorite),
+          favorite,
+          note: packs.isEmpty ? l.stickerNoPacks : l.stickerFavoritesEmpty,
+        ),
+        if (recent.isNotEmpty)
+          _section(_recents, l.stickerRecent, const AppIcon(AppIcons.recent), recent, recent: true),
+        for (final p in packs) _pack(context, p),
+      ],
+    );
+  }
+
+  /// By the name of the pack, by the emoji of a sticker and by the words of that emoji.
+  List<PackSticker> _found(List<StickerPackRef> packs) {
+    final words = searchEmoji(_emoji, _query).toSet();
+    final byName = <PackSticker>[], byEmoji = <PackSticker>[];
+    for (final p in packs) {
+      final named = p.name.toLowerCase().contains(_query.toLowerCase());
+      for (final s in ref.watch(stickerPackProvider(p)).value?.stickers ?? const <Sticker>[]) {
+        if (named) {
+          byName.add((pack: p, sticker: s));
+        } else if (s.emoji != null && words.contains(s.emoji)) {
+          byEmoji.add((pack: p, sticker: s));
+        }
+      }
+    }
+    return [...byName, ...byEmoji];
+  }
+
+  AppGridSection _pack(BuildContext context, StickerPackRef p) {
+    final l = L10n.of(context);
+    final pack = ref.watch(stickerPackProvider(p));
+    final stickers = pack.value?.stickers ?? const <Sticker>[];
+    return _section(
+      p.uri,
+      p.name,
+      switch (stickers) {
+        [final first, ...] => StickerImage(file: first.file, size: 32),
+        _ => const AppIcon(AppIcons.sticker),
+      },
+      [for (final s in stickers) (pack: p, sticker: s)],
+      note: pack.hasError ? describeError(pack.error!, l) : null,
+      onTabMenu: (at) => _packMenu(context, p, at),
+      action: Builder(
+        builder: (bctx) => AppIconButton(
+          icon: AppIcons.more,
+          tooltip: l.contactsMore,
+          onPressed: () {
+            final box = bctx.findRenderObject()! as RenderBox;
+            _packMenu(context, p, box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+          },
+        ),
       ),
     );
   }
 
-  Widget _stickers(BuildContext context) {
-    final l = L10n.of(context);
-    final t = context.tokens;
-    final packs = ref.watch(stickerPacksProvider);
-    final recent = ref.watch(recentStickersProvider);
-    final favorite = ref.watch(favoriteStickersProvider);
-    final favorites = _pack == _favorites;
-    final current = favorites
-        ? null
-        : packs.where((p) => p.uri == _pack).firstOrNull ?? (recent.isEmpty ? packs.firstOrNull : null);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: AppScrollRow(
-                current: favorites
-                    ? 0
-                    : current == null
-                    ? (recent.isEmpty ? null : 1)
-                    : packs.indexOf(current) + (recent.isEmpty ? 1 : 2),
-                children: [
-                  AppChip(
-                    label: l.stickerFavorites,
-                    selected: favorites,
-                    onTap: () => setState(() => _pack = _favorites),
-                  ),
-                  if (recent.isNotEmpty)
-                    AppChip(
-                      label: l.stickerRecent,
-                      selected: current == null && !favorites,
-                      onTap: () => setState(() => _pack = null),
-                    ),
-                  for (final p in packs)
-                    AppChip(
-                      label: p.name,
-                      selected: p == current,
-                      onTap: () => setState(() => _pack = p.uri),
-                      onMenu: (at) => _packMenu(context, p, at),
-                    ),
-                ],
-              ),
-            ),
-            Builder(
-              builder: (bctx) => AppIconButton(
-                icon: AppIcons.add,
-                tooltip: l.stickerAdd,
-                onPressed: () {
-                  final box = bctx.findRenderObject()! as RenderBox;
-                  showStickerAddMenu(context, ref, box.localToGlobal(Offset.zero), pack: current);
-                },
-              ),
-            ),
-          ],
+  AppGridSection _section(
+    String id,
+    String title,
+    Widget? tab,
+    List<PackSticker> items, {
+    String? note,
+    Widget? action,
+    ValueChanged<Offset>? onTabMenu,
+    bool recent = false,
+  }) => AppGridSection(
+    id: id,
+    title: title,
+    tab: tab ?? const SizedBox.shrink(),
+    count: items.length,
+    note: note == null ? null : AppText.muted(note, align: TextAlign.center),
+    action: action,
+    onTabMenu: onTabMenu,
+    cell: (context, i) {
+      final r = items[i];
+      return AppLively(
+        key: ValueKey(r.sticker.file.sha256),
+        onTap: () => _send(r.pack, r.sticker),
+        onMenu: (at) => _stickerMenu(context, r, at, recent: recent),
+        child: FittedBox(
+          child: StickerImage(file: r.sticker.file, onGone: recent ? () => _forgetRecent(r).ignore() : null),
         ),
-        SizedBox(height: t.space.s),
-        Expanded(
-          child: favorites
-              ? favorite.isEmpty
-                    ? Center(child: AppText.muted(l.stickerFavoritesEmpty, align: TextAlign.center))
-                    : _grid(favorite)
-              : current == null
-              ? recent.isEmpty
-                    ? Center(child: AppText.muted(l.stickerNoPacks, align: TextAlign.center))
-                    : _grid(recent, recent: true)
-              : switch (ref.watch(stickerPackProvider(current))) {
-                  AsyncData(:final value) => _grid([for (final s in value.stickers) (pack: current, sticker: s)]),
-                  AsyncError(:final error) => Center(child: AppText.muted(describeError(error, l))),
-                  _ => const Center(child: AppSpinner()),
-                },
-        ),
-      ],
-    );
-  }
-
-  Widget _grid(List<PackSticker> items, {bool recent = false}) {
-    final t = context.tokens;
-    return GridView.extent(
-      maxCrossAxisExtent: 84,
-      mainAxisSpacing: t.space.xs,
-      crossAxisSpacing: t.space.xs,
-      children: [
-        for (final r in items)
-          AppMenuArea(
-            onMenu: (at) => _stickerMenu(context, r, at, recent: recent),
-            child: AppInk(
-              borderRadius: BorderRadius.circular(t.radii.m),
-              onTap: () => _send(r.pack, r.sticker),
-              child: AppTooltip(
-                message: r.sticker.emoji ?? '',
-                byMouse: true,
-                child: StickerImage(
-                  key: ValueKey(r.sticker.file.sha256),
-                  file: r.sticker.file,
-                  onGone: recent ? () => _forgetRecent(r).ignore() : null,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+      );
+    },
+  );
 
   Future<void> _forgetRecent(PackSticker r) =>
       ref.read(recentStickersProvider.notifier).removeFiles({r.sticker.file.sha256});
@@ -547,24 +574,24 @@ Future<void> showStickerPackPreview(BuildContext context, WidgetRef ref, Sticker
         _ => const Center(child: AppSpinner()),
       },
     ),
-    actions: (ctx) => [
-      AppButton(label: l.close, variant: AppButtonVariant.ghost, onPressed: () => Navigator.of(ctx).pop()),
-      if (!info.added)
-        AppButton(
-          label: l.stickerAddPack(info.pack.name),
-          variant: AppButtonVariant.primary,
-          onPressed: () async {
-            try {
-              await ref.read(clientProvider)?.addStickerPack(pack: info.pack);
-              if (ctx.mounted) {
-                Navigator.of(ctx).pop();
-                showAppToast(ctx, l.stickerAdded(info.pack.name), tone: AppStatusTone.success);
-              }
-            } catch (e) {
-              if (ctx.mounted) showError(ctx, e);
-            }
-          },
-        ),
-    ],
+    actions: info.added
+        ? null
+        : (ctx) => [
+            AppButton(
+              label: l.stickerAddPack(info.pack.name),
+              variant: AppButtonVariant.primary,
+              onPressed: () async {
+                try {
+                  await ref.read(clientProvider)?.addStickerPack(pack: info.pack);
+                  if (ctx.mounted) {
+                    Navigator.of(ctx).pop();
+                    showAppToast(ctx, l.stickerAdded(info.pack.name), tone: AppStatusTone.success);
+                  }
+                } catch (e) {
+                  if (ctx.mounted) showError(ctx, e);
+                }
+              },
+            ),
+          ],
   );
 }

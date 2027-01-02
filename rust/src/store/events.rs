@@ -439,6 +439,46 @@ impl Store {
             .collect()
     }
 
+    /// The message calls me: by name or with everybody.
+    pub fn add_mention(
+        &self,
+        event_id: &str,
+        room_id: &str,
+        seq: i64,
+        by_name: bool,
+    ) -> CoreResult<()> {
+        self.db().execute(
+            "INSERT OR IGNORE INTO mentions (event_id, room_id, seq, by_name)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![event_id, room_id, seq, by_name],
+        )?;
+        Ok(())
+    }
+
+    /// Whether the message calls me, and whether by name.
+    pub fn mention(&self, event_id: &str) -> CoreResult<Option<bool>> {
+        Ok(self
+            .db()
+            .query_row(
+                "SELECT by_name FROM mentions WHERE event_id = ?1",
+                [event_id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    /// Whether a message above `seq` calls me.
+    pub fn mentioned_after(&self, room_id: &str, seq: i64) -> CoreResult<bool> {
+        Ok(self.db().query_row(
+            &format!(
+                "SELECT EXISTS (SELECT 1 FROM events WHERE {PRESENT} AND event_id IN
+                 (SELECT event_id FROM mentions WHERE room_id = ?1 AND seq > ?2))"
+            ),
+            params![room_id, seq],
+            |r| r.get(0),
+        )?)
+    }
+
     /// The message is a report to me: from now on it is only in the list of reports.
     pub fn add_report(&self, event_id: &str) -> CoreResult<()> {
         self.db().execute(
@@ -547,11 +587,17 @@ impl Store {
                  WHERE origin_ts < ?1 AND kind = 'message' AND body IS NOT NULL AND {PRESENT}
                    AND (?2 IS NULL OR sender = ?2) AND (?3 IS NULL OR origin_ts >= ?3)
                    AND room_id IN (SELECT room_id FROM rooms)
+                   AND (?5 IS NULL OR room_id IN (SELECT value FROM json_each(?5)))
                  ORDER BY origin_ts DESC, seq DESC LIMIT ?4"
             ))?;
-            st.query_map(params![before, query.sender, query.from, limit], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
-            })?
+            let rooms = query
+                .rooms
+                .as_ref()
+                .map(|r| serde_json::json!(r).to_string());
+            st.query_map(
+                params![before, query.sender, query.from, limit, rooms],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )?
             .collect::<Result<_, _>>()?
         };
         rows.into_iter()

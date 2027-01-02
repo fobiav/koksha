@@ -12,6 +12,7 @@ class AppListTile extends StatelessWidget {
     super.key,
     this.leading,
     required this.title,
+    this.beside,
     this.subtitle,
     this.trailing,
     this.selected = false,
@@ -23,6 +24,9 @@ class AppListTile extends StatelessWidget {
 
   final Widget? leading;
   final String title;
+
+  /// At the end of the line of the title: a state, a date.
+  final Widget? beside;
   final String? subtitle;
   final Widget? trailing;
   final bool selected;
@@ -36,6 +40,7 @@ class AppListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final name = AppLine(title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis);
     return AppRowHang(
       child: AppLitRow(
         selected: selected,
@@ -52,7 +57,21 @@ class AppListTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppLine(title, style: t.text.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (beside case final beside?)
+                      LayoutBuilder(
+                        builder: (_, box) => Row(
+                          spacing: t.space.s,
+                          children: [
+                            Expanded(child: name),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.75),
+                              child: beside,
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      name,
                     if (subtitle != null)
                       AppLine(
                         subtitle!,
