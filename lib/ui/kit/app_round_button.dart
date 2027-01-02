@@ -16,6 +16,7 @@ class AppRoundButton extends StatelessWidget {
   const AppRoundButton({
     super.key,
     required this.icon,
+    this.glyph,
     required this.tooltip,
     required this.onPressed,
     this.tone = AppRoundTone.normal,
@@ -26,6 +27,9 @@ class AppRoundButton extends StatelessWidget {
   });
 
   final IconData icon;
+
+  /// Instead of [icon]: a sign that is not among them, in the colour and size of an icon.
+  final Widget? glyph;
   final String tooltip;
   final VoidCallback? onPressed;
   final AppRoundTone tone;
@@ -66,7 +70,10 @@ class AppRoundButton extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(icon, size: context.tokens.sizes.iconL, color: fg),
+            child: IconTheme(
+              data: IconThemeData(size: this.size == null ? context.tokens.sizes.iconL : 20, color: fg),
+              child: Center(child: glyph ?? Icon(icon)),
+            ),
           ),
         ),
       ),

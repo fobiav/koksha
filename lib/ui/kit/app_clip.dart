@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -210,11 +212,11 @@ class AppClipCard extends StatelessWidget {
     };
     // As wide as the chat allows, and its controls stay in the window.
     final most = ((MediaQuery.sizeOf(context).height - _around) * 16 / 9).clamp(width, large);
-    return AppGrowing(
-      size: grown ? most : width,
-      reveal: grown,
-      builder: (_, width) => ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: width),
+    return AppOpening(
+      open: grown,
+      reveal: true,
+      builder: (_, open) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: lerpDouble(width, most, open)!),
         child: MouseRegion(
           onEnter: onHover == null ? null : (_) => onHover!(),
           child: DecoratedBox(

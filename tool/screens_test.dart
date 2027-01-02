@@ -22,6 +22,7 @@ import 'package:koksha/core/desktop/compact.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/media/sound_track.dart';
+import 'package:koksha/core/media/video.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
@@ -39,6 +40,7 @@ import 'package:koksha/features/security/state/security_state.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_side_menu.dart';
 import 'package:koksha/ui/kit/app_text_field.dart';
+import 'package:koksha/ui/kit/app_square_video.dart';
 import 'package:koksha/ui/kit/app_video_tile.dart';
 import 'package:koksha/ui/kit/app_voice.dart';
 import 'package:koksha/ui/kit/kit.dart'
@@ -512,6 +514,70 @@ void main() {
       await shoot(tester, '${name}4');
       await tester.tap(find.byTooltip(_t('Delete the recording')));
       await tester.pumpAndSettle();
+    });
+  }
+
+  for (final phone in [false, true]) {
+    testWidgets(phone ? 'a video message on a phone' : 'a video message on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        FakeClient()
+          ..roomList = [_room('!a', RoomKind.group, 'Friends', last: _last('Video message'))]
+          ..timelines['!a'] = [
+            message('0', 'anna@example.org', 'Look what I have here', seq: 1),
+            message(
+              '1',
+              'anna@example.org',
+              '',
+              seq: 2,
+              attachments: [
+                Attachment(
+                  uri: '1',
+                  name: 'video_message_1.mp4',
+                  mime: 'video/mp4',
+                  size: BigInt.from(2048),
+                  key: 'k',
+                  sha256: 'sha1',
+                ),
+              ],
+            ),
+          ],
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+        speech: FakeSpeech()..here = true,
+        overrides: [
+          videoBackendProvider.overrideWithValue(FakeVideo(length: 600)),
+          dataDirProvider.overrideWith((_) async => '/nowhere'),
+          attachmentFileProvider.overrideWithValue((a) async => File(a.name)),
+          namedFileProvider.overrideWithValue((a) async => File(a.name)),
+        ],
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 700);
+      await tester.pumpAndSettle();
+      Future<void> wait() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      final name = phone ? 'phonenote' : 'note';
+      await tester.tap(find.text('Friends'));
+      await wait();
+      await shoot(tester, '${name}1');
+      await tester.tap(find.byType(AppSquareVideo));
+      await wait();
+      await tester.tap(find.byTooltip(_t('To text')));
+      await wait();
+      await shoot(tester, '${name}2');
+      await tester.tap(find.byTooltip(_t('Close', key: 'close')).last);
+      await wait();
     });
   }
 

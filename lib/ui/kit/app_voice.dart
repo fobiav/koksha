@@ -782,6 +782,51 @@ class AppVoiceWordsButton extends StatelessWidget {
   }
 }
 
+/// Speech into letters: an arrow to the letter A.
+class AppWordsGlyph extends StatelessWidget {
+  const AppWordsGlyph({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = IconTheme.of(context);
+    return CustomPaint(size: Size.square(icon.size ?? 20), painter: _WordsPainter(icon.color ?? Colors.white));
+  }
+}
+
+class _WordsPainter extends CustomPainter {
+  const _WordsPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..scale(size.width / 24)
+      ..drawPath(
+        Path()
+          ..moveTo(2, 12)
+          ..lineTo(9, 12)
+          ..moveTo(6, 9)
+          ..lineTo(9, 12)
+          ..lineTo(6, 15)
+          ..moveTo(12, 18)
+          ..lineTo(17, 6)
+          ..lineTo(22, 18)
+          ..moveTo(14, 14)
+          ..lineTo(20, 14),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_WordsPainter old) => old.color != color;
+}
+
 /// The text of [AppVoiceWords] or how it is coming.
 class AppVoiceWordsText extends StatelessWidget {
   const AppVoiceWordsText(this.words, {super.key});

@@ -71,9 +71,11 @@ class AppBubble extends StatelessWidget {
         place: AppFramePlace.bubble,
         shown: mine && !highlighted,
         borderRadius: radius,
-        child: AppGrowing(
-          size: maxWidth,
-          builder: (_, maxWidth) => Container(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: maxWidth),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppOpening.time,
+          curve: AppOpening.motion,
+          builder: (_, maxWidth, _) => Container(
             constraints: BoxConstraints(maxWidth: maxWidth),
             padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
             decoration: BoxDecoration(

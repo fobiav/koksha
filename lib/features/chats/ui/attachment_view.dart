@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clipboard.dart';
+import '../../../core/desktop/compact.dart';
 import '../../../core/errors.dart';
 import '../../../core/format.dart';
 import '../../../core/media/sound_focus.dart';
@@ -234,6 +235,7 @@ class AttachmentView extends ConsumerStatefulWidget {
     required this.item,
     this.onMenu,
     this.corner,
+    this.name,
   });
 
   final Attachment attachment;
@@ -247,6 +249,9 @@ class AttachmentView extends ConsumerStatefulWidget {
 
   /// The time of the message, for what has a place for it on the picture.
   final Widget? corner;
+
+  /// Who sent it, for a video message.
+  final Widget? name;
 
   @override
   ConsumerState<AttachmentView> createState() => _AttachmentViewState();
@@ -311,7 +316,14 @@ class _AttachmentViewState extends ConsumerState<AttachmentView> {
     }
     final row = AppMenuArea(onMenu: widget.onMenu, child: _row(context, a, l));
     if (showsVideoNote(ref, a)) {
-      return VideoNoteView(item: sound, corner: widget.corner, onMenu: widget.onMenu, fallback: row);
+      return VideoNoteView(
+        item: sound,
+        corner: widget.corner,
+        name: widget.name,
+        whole: context.tokens.touch || ref.watch(compactProvider).on,
+        onMenu: widget.onMenu,
+        fallback: row,
+      );
     }
     if (!isVideo(a) || !ref.read(videoBackendProvider).supported) return row;
     return _covered(

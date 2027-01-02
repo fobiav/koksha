@@ -65,12 +65,12 @@ class VoiceDrafts extends Notifier<VoiceDraft?> {
   SoundTrack? _track;
   final _heard = <StreamSubscription<void>>[];
 
-  late VoiceRecorder _recorder;
+  /// The system opens it with the first recording.
+  late final VoiceRecorder _recorder = ref.read(voiceRecorderProvider);
   late SoundFocus _focus;
 
   @override
   VoiceDraft? build() {
-    _recorder = ref.watch(voiceRecorderProvider);
     _focus = ref.watch(soundFocusProvider);
     ref.onDispose(_forget);
     return null;

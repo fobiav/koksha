@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/calls/calls.dart';
+import '../../../core/desktop/compact.dart';
 import '../../../core/errors.dart';
 import '../../../core/extensions/extensions.dart';
 import '../../../core/format.dart';
@@ -387,17 +388,23 @@ class MessageTile extends ConsumerWidget {
     final clip =
         item.youtube.isNotEmpty &&
         ref.watch(clipProvider.select((c) => c != null && !c.corner && c.item.eventId == item.id));
-    final broad = clip || (note && ref.watch(playbackProvider.select((p) => p?.item.eventId == item.id)));
+    final broad =
+        (t.touch || ref.watch(compactProvider).on) &&
+        (clip || (note && ref.watch(playbackProvider.select((p) => p?.item.eventId == item.id))));
+    final sender = group && !flat && first && !item.mine
+        ? AppSenderName(
+            item.senderName,
+            color: ref.watch(personColorProvider(item.sender)),
+            onTap: selecting ? null : personMenu,
+          )
+        : null;
+    // Over a video message it is in one line with the buttons, unless something lies between them.
+    final beside = note && item.forwarded == null && item.via == null && item.reply == null;
     final noted = ref.watch(extensionsProvider.select((s) => !s.asking && s.notes[item.id] != null));
     final body =
         content ??
         <Widget>[
-          if (group && !flat && first && !item.mine)
-            AppSenderName(
-              item.senderName,
-              color: ref.watch(personColorProvider(item.sender)),
-              onTap: selecting ? null : personMenu,
-            ),
+          if (!beside) ?sender,
           if (item.forwarded case final f?)
             Padding(
               padding: EdgeInsets.only(bottom: t.space.xs),
@@ -448,6 +455,7 @@ class MessageTile extends ConsumerWidget {
                   roomId: roomId,
                   item: item,
                   corner: note && !flat ? _Meta(item: item, roomId: roomId, time: true, onPicture: true) : null,
+                  name: beside ? sender : null,
                   onMenu: selecting || hold != null ? null : (at) => _menu(context, ref, at, file: a),
                 ),
               ),
