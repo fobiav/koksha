@@ -234,7 +234,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       mainAxisSize: MainAxisSize.min,
       spacing: context.tokens.space.s,
       children: [
-        AppStateLabel(_stateName(l, r.state), color: _stateColor(context, r.state)),
+        Flexible(child: AppStateLabel(_stateName(l, r.state), color: _stateColor(context, r.state))),
         AppText.caption(formatShortDate(r.ts.toInt(), l)),
       ],
     ),

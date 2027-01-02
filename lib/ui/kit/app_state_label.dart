@@ -25,7 +25,12 @@ class AppStateLabel extends StatelessWidget {
       decoration: BoxDecoration(color: _tint(color), borderRadius: BorderRadius.circular(t.radii.pill)),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: t.space.s, vertical: t.space.xxs),
-        child: AppLine(text, maxLines: 1, style: t.text.caption.copyWith(color: _onTint(color, t.colors))),
+        child: AppLine(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: t.text.caption.copyWith(color: _onTint(color, t.colors)),
+        ),
       ),
     );
   }

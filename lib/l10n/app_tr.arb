@@ -2028,7 +2028,7 @@
   "reportsAnyState": "Tümü",
   "reportsState": "Durum",
   "reportWaiting": "Bekliyor",
-  "reportWorking": "Üzerinde çalışılıyor",
+  "reportWorking": "Sürüyor",
   "reportChecking": "Kontrol ediliyor",
   "reportPostponed": "Ertelendi",
   "reportSolved": "Çözüldü"

@@ -6868,7 +6868,7 @@ class L10nTr extends L10n {
   String get reportWaiting => 'Bekliyor';
 
   @override
-  String get reportWorking => 'Üzerinde çalışılıyor';
+  String get reportWorking => 'Sürüyor';
 
   @override
   String get reportChecking => 'Kontrol ediliyor';

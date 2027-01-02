@@ -116,7 +116,7 @@ void main() {
     expect(top('a'), greaterThan(top('c')), reason: 'solved ones are at the end');
 
     await tester.tap(find.byType(AppCheck).at(1));
-    await tester.tap(find.byType(AppCheck).at(2));
+    await tester.tap(find.byType(AppCheck).at(0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('State'));
     await tester.pumpAndSettle();
@@ -130,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(AppCheck).at(1));
-    await tester.tap(find.byType(AppCheck).at(2));
+    await tester.tap(find.byType(AppCheck).at(0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Export selected (2)'));
     await tester.pumpAndSettle();
