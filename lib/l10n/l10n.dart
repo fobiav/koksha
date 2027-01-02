@@ -5612,6 +5612,12 @@ abstract class L10n {
   /// **'Chat background'**
   String get backdropTitle;
 
+  /// No description provided for @callBackdropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call background'**
+  String get callBackdropTitle;
+
   /// No description provided for @backdropGradient.
   ///
   /// In en, this message translates to:
@@ -9296,6 +9302,42 @@ abstract class L10n {
   /// **'Publish a signed list of servers with open sign-up.'**
   String get setDirectoryHelp;
 
+  /// No description provided for @setReportsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Who gets reports'**
+  String get setReportsTo;
+
+  /// No description provided for @setReportsToHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A name on this server or an address name@domain. Everyone here may write to this person, and only they can read the reports. Empty: a report can only be saved to a file.'**
+  String get setReportsToHelp;
+
+  /// No description provided for @setCallMbit.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel of the calls, Mbit/s'**
+  String get setCallMbit;
+
+  /// No description provided for @setCallMbitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Streams that go through the server share it and get a lower quality before it is full. 0: no limit.'**
+  String get setCallMbitHelp;
+
+  /// No description provided for @setExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue of extensions'**
+  String get setExtensions;
+
+  /// No description provided for @setExtensionsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'People publish their extensions here for everyone.'**
+  String get setExtensionsHelp;
+
   /// No description provided for @languageTitle.
   ///
   /// In en, this message translates to:
@@ -11211,12 +11253,6 @@ abstract class L10n {
   /// **'New'**
   String get voiceNew;
 
-  /// No description provided for @voiceNewNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The new processing: removes noise much better and evens out the volume by itself.'**
-  String get voiceNewNote;
-
   /// No description provided for @settingMicClicks.
   ///
   /// In en, this message translates to:
@@ -11246,12 +11282,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Removes background noise: fans, keyboard, street'**
   String get settingNoiseSuppressionDescription;
-
-  /// No description provided for @voiceLegacyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The former processing, without the neural network. It hardly loads the computer: a reserve for when New does not suit.'**
-  String get voiceLegacyNote;
 
   /// No description provided for @voiceLegacy.
   ///

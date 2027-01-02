@@ -3118,6 +3118,9 @@ class L10nEs extends L10n {
   String get backdropTitle => 'Fondo de los chats';
 
   @override
+  String get callBackdropTitle => 'Fondo de la llamada';
+
+  @override
   String get backdropGradient => 'Degradado';
 
   @override
@@ -5197,6 +5200,27 @@ class L10nEs extends L10n {
       'Publicar una lista firmada de servidores con registro abierto.';
 
   @override
+  String get setReportsTo => 'Quién recibe los avisos';
+
+  @override
+  String get setReportsToHelp =>
+      'Un nombre en este servidor o una dirección nombre@dominio. Cualquiera de aquí puede escribir a esta persona y solo ella puede leer los avisos. Vacío: un aviso solo se puede guardar en un archivo.';
+
+  @override
+  String get setCallMbit => 'Canal para llamadas, Mbit/s';
+
+  @override
+  String get setCallMbitHelp =>
+      'Las transmisiones que pasan por el servidor lo comparten y bajan la calidad antes de que se llene. 0: sin límite.';
+
+  @override
+  String get setExtensions => 'Catálogo de extensiones';
+
+  @override
+  String get setExtensionsHelp =>
+      'Aquí la gente publica sus extensiones para todos.';
+
+  @override
   String get languageTitle => 'Idioma';
 
   @override
@@ -6301,10 +6325,6 @@ class L10nEs extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'El nuevo procesamiento: elimina mucho mejor el ruido e iguala el volumen por sí solo.';
-
-  @override
   String get settingMicClicks => 'Eliminar clics del ratón y del teclado';
 
   @override
@@ -6321,10 +6341,6 @@ class L10nEs extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Elimina el ruido de fondo: ventiladores, teclado, calle';
-
-  @override
-  String get voiceLegacyNote =>
-      'El procesamiento anterior, sin red neuronal. Apenas carga el ordenador: una reserva por si New no va bien.';
 
   @override
   String get voiceLegacy => 'Legacy';

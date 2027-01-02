@@ -193,8 +193,10 @@ void main() {
     expect(find.ancestor(of: note, matching: find.byType(AppBubble)), findsNothing);
     expect(video.last.closed, isTrue, reason: 'only the first frame was read');
 
+    expect(tester.getSize(note).height, 248);
     await tester.tap(note);
     await _wait(tester);
+    expect(tester.getSize(note).height, 408, reason: 'larger while it is open');
     expect(c.read(playbackProvider)?.playing, isTrue);
     expect(c.read(playbackProvider)?.video, isNotNull);
     Finder corner() => find.descendant(of: find.byType(VideoNoteCorner), matching: find.byType(AppSquareVideo));
@@ -215,9 +217,11 @@ void main() {
     await tester.tap(note);
     await _wait(tester);
     expect(c.read(playbackProvider)?.playing, isFalse);
-    c.read(playbackProvider.notifier).close();
+    expect(tester.getSize(note).height, 408, reason: 'a pause does not change it');
+    await tester.tap(find.byTooltip('Close').last);
     await _wait(tester);
     expect(video.last.closed, isTrue);
+    expect(tester.getSize(note).height, 248);
   });
 
   testWidgets('a drag from the edge winds a video message, wherever the mouse goes', (tester) async {
@@ -225,13 +229,13 @@ void main() {
     final (c, _) = await _start(tester, video: video);
     final square = find.byType(AppSquareVideo);
     await tester.tap(square);
-    await _wait(tester);
+    await _wait(tester, 12);
     await c.read(playbackProvider.notifier).pause();
     await _wait(tester);
     Duration now() => c.read(playbackProvider)!.video!.position;
 
     // The middle of the right side is a quarter of the way.
-    final box = tester.getTopLeft(square) + const Offset(0, 4) & const Size.square(240);
+    final box = tester.getTopLeft(square) + const Offset(0, 4) & const Size.square(400);
     final mouse = await tester.startGesture(box.centerRight - const Offset(8, 0), kind: PointerDeviceKind.mouse);
     await _wait(tester, 10);
     expect(now().inMilliseconds, closeTo(15000, 400));
@@ -263,6 +267,11 @@ void main() {
     expect(stage, findsOneWidget);
     expect(find.text('Nothing is being recorded yet'), findsOneWidget);
     expect(recorder.log, isEmpty);
+
+    // The choice of the camera stays within the square.
+    final cameras = tester.getRect(find.byType(AppSelect<String>));
+    expect(cameras.right, lessThanOrEqualTo(tester.getRect(find.byType(AppSquareVideo)).right));
+    expect(cameras.width, greaterThan(100));
 
     await tester.tap(find.byTooltip('Start recording'));
     await _wait(tester);

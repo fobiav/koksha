@@ -72,6 +72,7 @@ class AppAvatar extends StatelessWidget {
     this.image,
     this.color,
     this.presence,
+    this.phone = false,
   }) : square = false,
        icon = null,
        plain = false;
@@ -82,6 +83,7 @@ class AppAvatar extends StatelessWidget {
       color = null,
       icon = null,
       presence = null,
+      phone = false,
       plain = false;
 
   /// A circle with an icon on a blue gradient: "Saved messages".
@@ -92,6 +94,7 @@ class AppAvatar extends StatelessWidget {
       color = null,
       square = false,
       presence = null,
+      phone = false,
       plain = false;
 
   /// A quiet circle with an icon: a thing and not a person or a chat.
@@ -102,6 +105,7 @@ class AppAvatar extends StatelessWidget {
       color = null,
       square = false,
       presence = null,
+      phone = false,
       plain = true;
 
   final String name;
@@ -115,6 +119,9 @@ class AppAvatar extends StatelessWidget {
   final IconData? icon;
   final bool plain;
   final AppPresenceDot? presence;
+
+  /// The dot is a small phone of the same colour: the person is here from a phone.
+  final bool phone;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +176,7 @@ class AppAvatar extends StatelessWidget {
     final c = t.colors;
     final dotColor = presenceColor(p, c);
     final dot = (size * 0.3).clamp(8.0, 16.0).roundToDouble();
+    final edge = dot < 13 ? 2.0 : 3.0;
     return AppCrisp(
       child: SizedBox(
         width: size,
@@ -180,21 +188,51 @@ class AppAvatar extends StatelessWidget {
             Positioned(
               right: 0,
               bottom: 0,
-              child: Container(
-                width: dot,
-                height: dot,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: c.surface, width: dot < 13 ? 2 : 3),
-                ),
-              ),
+              child: phone
+                  ? CustomPaint(
+                      size: Size(dot + 1, (dot * 1.5).roundToDouble()),
+                      painter: _PhonePainter(color: dotColor, edge: c.surface, line: edge),
+                    )
+                  : Container(
+                      width: dot,
+                      height: dot,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.surface, width: edge),
+                      ),
+                    ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// A small phone: a filled body with a screen, and the same edge around as the dot has.
+class _PhonePainter extends CustomPainter {
+  const _PhonePainter({required this.color, required this.edge, required this.line});
+
+  final Color color;
+  final Color edge;
+  final double line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final around = Offset.zero & size;
+    final body = around.deflate(line);
+    final corner = Radius.circular(body.width * 0.25);
+    final side = body.width * 0.25;
+    final screen = Rect.fromLTRB(body.left + side, body.top + side, body.right - side, body.bottom - side * 1.5);
+    canvas
+      ..drawRRect(RRect.fromRectAndRadius(around, corner + Radius.circular(line)), Paint()..color = edge)
+      ..drawRRect(RRect.fromRectAndRadius(body, corner), Paint()..color = color)
+      ..drawRect(screen, Paint()..color = edge);
+  }
+
+  @override
+  bool shouldRepaint(_PhonePainter old) => old.color != color || old.edge != edge || old.line != line;
 }
 
 /// An empty place for a picture: no dashed frame, just "+".

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_audio_player.dart' show clockText;
+import 'app_growing.dart';
 import 'app_hover.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
@@ -121,8 +122,8 @@ class _AppClipBarState extends State<AppClipBar> {
   }
 }
 
-/// A clip in a message: the preview or the clip itself in the same place, what it
-/// is called below, and between them the buttons while it is open.
+/// A clip in a message: what it is called, below the preview or the clip itself in the same place,
+/// and the buttons under it while it is open.
 class AppClipCard extends StatelessWidget {
   const AppClipCard({
     super.key,
@@ -133,6 +134,7 @@ class AppClipCard extends StatelessWidget {
     required this.onPress,
     required this.openTooltip,
     required this.onOpen,
+    this.grown = false,
     this.cover = AppClipCover.play,
     this.cornerLabel = '',
     this.picture,
@@ -143,6 +145,15 @@ class AppClipCard extends StatelessWidget {
   });
 
   static const width = 400.0;
+
+  /// Of one that plays.
+  static const large = 800.0;
+
+  /// What is above and below the picture in the window.
+  static const _around = 300.0;
+
+  /// It plays here: larger, to watch it in comfort.
+  final bool grown;
 
   final ImageProvider preview;
   final String title;
@@ -197,63 +208,70 @@ class AppClipCard extends StatelessWidget {
         ),
       ),
     };
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: width),
-      child: MouseRegion(
-        onEnter: onHover == null ? null : (_) => onHover!(),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: t.colors.surfaceRaised, borderRadius: BorderRadius.circular(t.radii.l)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: ClipRRect(
-                  // The clip is a window of the system and has straight corners.
-                  borderRadius: picture != null && cover == null
-                      ? BorderRadius.zero
-                      : BorderRadius.vertical(top: Radius.circular(t.radii.l)),
-                  child: AppInk(
-                    tooltip: pressTooltip,
-                    onTap: onPress,
-                    light: false,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image(
-                          image: preview,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black),
+    // As wide as the chat allows, and its controls stay in the window.
+    final most = ((MediaQuery.sizeOf(context).height - _around) * 16 / 9).clamp(width, large);
+    return AppGrowing(
+      size: grown ? most : width,
+      reveal: grown,
+      builder: (_, width) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width),
+        child: MouseRegion(
+          onEnter: onHover == null ? null : (_) => onHover!(),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: t.colors.surfaceRaised, borderRadius: BorderRadius.circular(t.radii.l)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(t.space.m, t.space.s, t.space.xs, t.space.s),
+                  child: Row(
+                    spacing: t.space.xs,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(title, style: AppTextStyle.bodyStrong, maxLines: 1),
+                            AppText.caption(author, maxLines: 1),
+                          ],
                         ),
-                        ?picture,
-                        if (over != null) IgnorePointer(child: over),
-                      ],
-                    ),
+                      ),
+                      AppIconButton(icon: AppIcons.openExternal, tooltip: openTooltip, onPressed: onOpen),
+                      if (onClose != null)
+                        AppIconButton(icon: AppIcons.close, tooltip: closeTooltip, onPressed: onClose),
+                    ],
                   ),
                 ),
-              ),
-              if (controls case final c?) AppClipBar(c),
-              Padding(
-                padding: EdgeInsets.fromLTRB(t.space.m, t.space.s, t.space.xs, t.space.s),
-                child: Row(
-                  spacing: t.space.xs,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: ClipRRect(
+                    // The clip is a window of the system and has straight corners.
+                    borderRadius: controls != null || (picture != null && cover == null)
+                        ? BorderRadius.zero
+                        : BorderRadius.vertical(bottom: Radius.circular(t.radii.l)),
+                    child: AppInk(
+                      tooltip: pressTooltip,
+                      onTap: onPress,
+                      light: false,
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          AppText(title, style: AppTextStyle.bodyStrong, maxLines: 1),
-                          AppText.caption(author, maxLines: 1),
+                          Image(
+                            image: preview,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black),
+                          ),
+                          ?picture,
+                          if (over != null) IgnorePointer(child: over),
                         ],
                       ),
                     ),
-                    AppIconButton(icon: AppIcons.openExternal, tooltip: openTooltip, onPressed: onOpen),
-                    if (onClose != null) AppIconButton(icon: AppIcons.close, tooltip: closeTooltip, onPressed: onClose),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+                if (controls case final c?) AppClipBar(c),
+              ],
+            ),
           ),
         ),
       ),

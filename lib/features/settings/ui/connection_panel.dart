@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/navigation.dart';
 import '../../../core/calls/calls.dart';
 import '../../../core/log.dart';
 import '../../../core/messaging/connection.dart';
@@ -10,7 +9,7 @@ import '../../../core/platform.dart';
 import '../../../core/storage/downloads.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
-import '../../reports/state/reports_state.dart';
+import '../../reports/ui/received_reports_row.dart';
 import '../../reports/ui/report_dialog.dart';
 
 /// Connection quality in words.
@@ -87,16 +86,7 @@ class ConnectionPanel extends ConsumerWidget {
           description: l.reportRowHint,
           control: AppButton(label: l.reportOpen, icon: AppIcons.bug, onPressed: () => showReportDialog(context)),
         ),
-        if (ref.watch(reportsAreMineProvider))
-          AppSettingRow(
-            title: l.reportsReceived,
-            description: l.reportsReceivedHint,
-            control: AppButton(
-              label: l.reportsOpen,
-              variant: AppButtonVariant.secondary,
-              onPressed: () => ref.read(navigationProvider.notifier).open(AppSection.reports),
-            ),
-          ),
+        const ReceivedReportsRow(),
         if (isDesktop && appLog.file != null)
           AppSettingRow(
             title: l.logTitle,

@@ -339,6 +339,9 @@ abstract class KokshaClient implements RustOpaqueInterface {
   /// Reports I have got, the newest first.
   Future<List<ReportItem>> reports();
 
+  /// The list has been seen up to the report sent at `ts`.
+  Future<void> reportsSeen({required PlatformInt64 ts});
+
   /// Who gets reports about errors and suggestions; `None`: nobody.
   Future<String?> reportsTo();
 

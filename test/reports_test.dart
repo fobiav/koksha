@@ -28,6 +28,7 @@ ReportItem item(String id, ReportKind kind, String text, {bool journal = false})
       ? Attachment(uri: 'u', name: 'j.txt', mime: 'text/plain', size: BigInt.one, key: 'k', sha256: 's')
       : null,
   solved: false,
+  fresh: true,
 );
 
 void main() {
@@ -106,7 +107,7 @@ void main() {
     expect(find.text('12:41 Call: lost'), findsOneWidget);
     await tester.tap(find.text('Mark as solved'));
     await tester.pumpAndSettle();
-    expect(client.calls, ['solved a true']);
+    expect(client.calls, ['reports seen ${client.reportList.first.ts}', 'solved a true']);
     expect(find.text('Not solved'), findsOneWidget);
     expect(find.text('solved'), findsOneWidget);
 

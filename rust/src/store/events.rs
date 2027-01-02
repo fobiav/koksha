@@ -62,8 +62,9 @@ pub fn visible(kind: &str, members: bool) -> bool {
     }
 }
 
-/// Not deleted, neither for everyone nor for me.
-const PRESENT: &str = "redacted = 0 AND event_id NOT IN (SELECT event_id FROM dismissed)";
+/// In a chat: not deleted, neither for everyone nor for me, and not a report to me.
+const PRESENT: &str = "redacted = 0 AND event_id NOT IN (SELECT event_id FROM dismissed)
+    AND event_id NOT IN (SELECT event_id FROM reports)";
 
 /// Columns of [`RawRow`].
 const ROW_COLUMNS: &str = "event_id, seq, sender, kind, origin_ts, raw, body, redacted, edited";
@@ -435,6 +436,57 @@ impl Store {
             .into_iter()
             .rev()
             .map(|r| self.timeline_row(r))
+            .collect()
+    }
+
+    /// The message is a report to me: from now on it is only in the list of reports.
+    pub fn add_report(&self, event_id: &str) -> CoreResult<()> {
+        self.db().execute(
+            "INSERT OR IGNORE INTO reports (event_id) VALUES (?1)",
+            [event_id],
+        )?;
+        Ok(())
+    }
+
+    pub fn is_report(&self, event_id: &str) -> CoreResult<bool> {
+        Ok(self.db().query_row(
+            "SELECT EXISTS (SELECT 1 FROM reports WHERE event_id = ?1)",
+            [event_id],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// Reports in a room above `seq`: the server counts them as unread messages.
+    pub fn reports_after(&self, room_id: &str, seq: i64) -> CoreResult<u32> {
+        Ok(self.db().query_row(
+            "SELECT COUNT(*) FROM events
+             WHERE room_id = ?1 AND seq > ?2 AND event_id IN (SELECT event_id FROM reports)",
+            params![room_id, seq],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// Reports to me that are not deleted, with their content.
+    pub fn reports(&self) -> CoreResult<Vec<(RoomEvent, serde_json::Value)>> {
+        let rows: Vec<(String, Vec<u8>)> = {
+            let db = self.db();
+            let mut st = db.prepare(
+                "SELECT raw, body FROM events
+                 WHERE event_id IN (SELECT event_id FROM reports) AND redacted = 0
+                   AND body IS NOT NULL
+                   AND event_id NOT IN (SELECT event_id FROM dismissed)
+                 ORDER BY origin_ts DESC",
+            )?;
+            st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<Result<_, _>>()?
+        };
+        rows.into_iter()
+            .map(|(raw, body)| {
+                Ok((
+                    serde_json::from_str(&raw).map_err(json_err)?,
+                    self.open_json(&body)?,
+                ))
+            })
             .collect()
     }
 

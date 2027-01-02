@@ -98,10 +98,15 @@ impl Client {
         };
         let last = self.last_message(&r);
         // The server makes a direct chat for both as soon as one of them opens it.
-        let untouched = r
-            .last_event
-            .as_ref()
-            .is_none_or(|e| e.kind == koksha_proto::room::event_type::MEMBER);
+        let untouched = r.last_event.as_ref().is_none_or(|e| {
+            e.kind == koksha_proto::room::event_type::MEMBER
+                || self.inner.store.is_report(&e.event_id).unwrap_or(false)
+        });
+        let reports = self
+            .inner
+            .store
+            .reports_after(&r.room_id, r.read_seq)
+            .unwrap_or(0);
         let unused = r.kind == RoomKind::Dm && last.is_none() && (untouched || peer_deleted);
         let prefs = self.chat_prefs();
         RoomItem {
@@ -111,7 +116,7 @@ impl Client {
             unused,
             peer: r.peer,
             member_count: r.member_count,
-            unread: r.unread,
+            unread: r.unread.saturating_sub(reports),
             my_role: r.my_role,
             last,
             pinned: if r.kind == RoomKind::Saved {
@@ -145,7 +150,8 @@ impl Client {
             .as_ref()
             .filter(|e| !e.redacted && visible(&e.kind, members))
             .filter(|e| local.as_ref().is_none_or(|l| l.seq < e.seq))
-            .filter(|e| !store.is_dismissed(&e.event_id).unwrap_or(false));
+            .filter(|e| !store.is_dismissed(&e.event_id).unwrap_or(false))
+            .filter(|e| !store.is_report(&e.event_id).unwrap_or(false));
         let row = match newest {
             Some(e) => TimelineRow {
                 event_id: e.event_id.clone(),

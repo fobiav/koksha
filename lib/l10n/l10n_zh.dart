@@ -3018,6 +3018,9 @@ class L10nZh extends L10n {
   String get backdropTitle => '聊天背景';
 
   @override
+  String get callBackdropTitle => '通话背景';
+
+  @override
   String get backdropGradient => '渐变';
 
   @override
@@ -5018,6 +5021,25 @@ class L10nZh extends L10n {
   String get setDirectoryHelp => '发布开放注册的服务器的签名列表。';
 
   @override
+  String get setReportsTo => '谁接收反馈';
+
+  @override
+  String get setReportsToHelp =>
+      '此服务器上的名字，或 名字@域名 形式的地址。这里的每个人都可以给此人写信，只有此人能阅读反馈。留空：反馈只能保存为文件。';
+
+  @override
+  String get setCallMbit => '通话带宽，Mbit/s';
+
+  @override
+  String get setCallMbitHelp => '经过服务器的直播共享此带宽，并在占满之前降低画质。0：不限制。';
+
+  @override
+  String get setExtensions => '扩展目录';
+
+  @override
+  String get setExtensionsHelp => '用户在这里向所有人发布自己的扩展。';
+
+  @override
   String get languageTitle => '语言';
 
   @override
@@ -6072,9 +6094,6 @@ class L10nZh extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote => '新的处理方式：降噪效果强得多，并自动平衡音量。';
-
-  @override
   String get settingMicClicks => '消除鼠标和键盘的点击声';
 
   @override
@@ -6089,9 +6108,6 @@ class L10nZh extends L10n {
 
   @override
   String get settingNoiseSuppressionDescription => '去除背景噪音：风扇、键盘、街道';
-
-  @override
-  String get voiceLegacyNote => '以前的处理方式，不使用神经网络。几乎不占用电脑资源：在 New 不合适时作为备用。';
 
   @override
   String get voiceLegacy => 'Legacy';

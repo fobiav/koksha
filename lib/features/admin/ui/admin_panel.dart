@@ -6,6 +6,7 @@ import '../../../core/format.dart';
 import '../../../core/messaging/messaging.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
+import '../../reports/ui/received_reports_row.dart';
 import '../../servers/ui/server_setting_field.dart';
 import '../state/admin_state.dart';
 import 'server_load_view.dart';
@@ -111,7 +112,7 @@ class _SettingsState extends ConsumerState<_Settings> {
         children: [
           AppText.muted(l.adminSettingsHint),
           const AppGap.s(),
-          for (final s in settings)
+          for (final s in settings) ...[
             ServerSettingField(
               key: ValueKey(s.key),
               name: s.key,
@@ -130,6 +131,8 @@ class _SettingsState extends ConsumerState<_Settings> {
                 }
               }),
             ),
+            if (s.key == reportsToKey) const ReceivedReportsRow(),
+          ],
           const AppGap.m(),
           Align(
             alignment: Alignment.centerRight,

@@ -9,6 +9,7 @@ import '../theme/tokens.dart';
 import 'app_drag_select.dart';
 import 'app_dust.dart';
 import 'app_frame.dart';
+import 'app_growing.dart';
 import 'app_hover.dart';
 import 'app_theme_spot.dart';
 import 'middle.dart';
@@ -23,6 +24,7 @@ class AppBubble extends StatelessWidget {
     this.highlighted = false,
     this.first = true,
     this.last = true,
+    this.maxWidth = width,
   });
 
   final bool mine;
@@ -35,6 +37,11 @@ class AppBubble extends StatelessWidget {
 
   /// Highlight (for example, chosen for a reply).
   final bool highlighted;
+
+  /// More for a clip that plays in it.
+  final double maxWidth;
+
+  static const width = 620.0;
 
   /// The theme inside an own message whose text has a colour of its own.
   static final _inside = Expando<ThemeData>();
@@ -64,21 +71,24 @@ class AppBubble extends StatelessWidget {
         place: AppFramePlace.bubble,
         shown: mine && !highlighted,
         borderRadius: radius,
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 620),
-          padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
-          decoration: BoxDecoration(
-            color: bg,
-            border: highlighted ? Border.all(color: c.warning, width: 2) : null,
-            borderRadius: radius,
-          ),
-          child: Theme(
-            data: inside == null ? theme : _themeInside(theme, t, inside),
-            child: DefaultTextStyle.merge(
-              style: t.text.body.copyWith(color: fg),
-              child: IconTheme.merge(
-                data: IconThemeData(color: fg),
-                child: child,
+        child: AppGrowing(
+          size: maxWidth,
+          builder: (_, maxWidth) => Container(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            padding: EdgeInsets.symmetric(horizontal: t.space.m, vertical: t.space.s),
+            decoration: BoxDecoration(
+              color: bg,
+              border: highlighted ? Border.all(color: c.warning, width: 2) : null,
+              borderRadius: radius,
+            ),
+            child: Theme(
+              data: inside == null ? theme : _themeInside(theme, t, inside),
+              child: DefaultTextStyle.merge(
+                style: t.text.body.copyWith(color: fg),
+                child: IconTheme.merge(
+                  data: IconThemeData(color: fg),
+                  child: child,
+                ),
               ),
             ),
           ),

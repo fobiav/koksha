@@ -213,6 +213,24 @@ void main() {
     await press(find.text('Marker'));
     expect(brush.tool, DrawTool.marker);
 
+    // Or pulled out of the button and let go over one.
+    final pull = await tester.startGesture(tester.getCenter(find.byIcon(AppIcons.marker)));
+    await pull.moveBy(const Offset(0, -30));
+    await tester.pump();
+    await pull.moveTo(tester.getCenter(find.text('Pen')));
+    await tester.pump();
+    await pull.up();
+    await tester.pumpAndSettle();
+    expect(brush.tool, DrawTool.pen);
+    expect(find.text('Marker'), findsNothing);
+    final past = await tester.startGesture(tester.getCenter(find.byIcon(AppIcons.brush)));
+    await past.moveBy(const Offset(0, -30));
+    await tester.pump();
+    await past.moveTo(const Offset(10, 10));
+    await past.up();
+    await tester.pumpAndSettle();
+    expect((brush.tool, find.text('Marker').evaluate().length), (DrawTool.pen, 0));
+
     await press(find.byTooltip('Colour and thickness'));
     await tester.tap(find.byType(AppSwitch));
     await tester.pumpAndSettle();

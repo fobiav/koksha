@@ -342,6 +342,12 @@ impl KokshaClient {
         on_core(async move { c.reports() }).await
     }
 
+    /// The list has been seen up to the report sent at `ts`.
+    pub async fn reports_seen(&self, ts: i64) -> R<()> {
+        let c = self.0.clone();
+        on_core(async move { c.reports_seen(ts).await }).await
+    }
+
     pub async fn set_report_solved(&self, id: String, on: bool) -> R<()> {
         let c = self.0.clone();
         on_core(async move { c.set_report_solved(&id, on).await }).await

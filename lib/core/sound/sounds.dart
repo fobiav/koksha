@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../feel/feel.dart';
+import '../platform.dart';
 import '../settings/setting.dart';
 import '../settings/settings_registry.dart';
 import '../settings/settings_store.dart';
@@ -46,6 +47,14 @@ class AudioSoundPlayer implements SoundPlayer {
 
   static const _preview = 'preview';
 
+  static final _asNotification = AudioContext(
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.notification,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+  );
+
   @override
   void preview(AppSound sound) => unawaited(_play(_preview, sound, ReleaseMode.stop));
 
@@ -68,6 +77,8 @@ class AudioSoundPlayer implements SoundPlayer {
       final p = _players.putIfAbsent(key, AudioPlayer.new);
       await p.stop();
       await p.setReleaseMode(mode);
+      // On a phone a message is as loud as its notifications, and silent with them.
+      if (isAndroid && sound == AppSound.message) await p.setAudioContext(_asNotification);
       // It could have been turned off while being prepared.
       if (_players[key] != p) return;
       await p.play(source, volume: min(1, level));

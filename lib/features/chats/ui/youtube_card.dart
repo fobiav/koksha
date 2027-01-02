@@ -68,6 +68,7 @@ class _YoutubeCardState extends ConsumerState<YoutubeCard> with AutomaticKeepAli
         item: item,
         beat: clip?.position.inSeconds,
         child: AppClipCard(
+          grown: clip != null && !clip.corner,
           preview: NetworkImage('https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg'),
           title: info?.title ?? 'YouTube',
           author: info == null ? 'youtube.com' : 'YouTube · ${info.author}',

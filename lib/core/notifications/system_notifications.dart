@@ -26,6 +26,7 @@ abstract interface class SystemNotifications {
     required String payload,
     String? image,
     String? picture,
+    bool silent = false,
   });
 
   /// Take a notification away: what it told about has been seen elsewhere.
@@ -120,6 +121,7 @@ class LocalSystemNotifications implements SystemNotifications {
     required String payload,
     String? image,
     String? picture,
+    bool silent = false,
   }) async {
     if (!_ready) return;
     await _plugin.show(
@@ -134,6 +136,7 @@ class LocalSystemNotifications implements SystemNotifications {
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.message,
+          silent: silent,
           largeIcon: image == null ? null : FilePathAndroidBitmap(image),
           styleInformation: picture == null
               ? null

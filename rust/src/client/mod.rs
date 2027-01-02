@@ -246,6 +246,7 @@ impl Client {
             }),
         };
         client.load_local_prefs();
+        client.sort_out_old_reports()?;
         Ok(client)
     }
 

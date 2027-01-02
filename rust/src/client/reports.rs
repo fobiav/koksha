@@ -14,6 +14,8 @@ use super::{Client, ClientUpdate, MessageQuery, Report, ReportItem, ReportKind, 
 use crate::error::{CoreError, CoreErrorKind, CoreResult, ErrorCode};
 
 const JOURNAL: &str = "koksha-journal.txt";
+/// Old reports have been moved to the list.
+const SORTED_OUT: &str = "reports.sorted";
 /// Messages read from the database at once.
 const BATCH: u32 = 200;
 /// How many solved ones are remembered.
@@ -114,18 +116,45 @@ impl Client {
         Ok(())
     }
 
-    /// Reports I have got that are on this device, the newest first.
-    pub fn reports(&self) -> CoreResult<Vec<ReportItem>> {
+    /// Whether an event is a report to me: from another person in a direct chat, or an own one in
+    /// "Saved messages".
+    fn is_report_to_me(&self, room: RoomKind, sender: &str, body: &Value) -> bool {
+        let own = match room {
+            RoomKind::Dm => false,
+            RoomKind::Saved => true,
+            _ => return false,
+        };
+        (sender == self.inner.me) == own && body.get("content").and_then(parse_report).is_some()
+    }
+
+    /// A message has come: if it is a report to me, it goes to the list of them.
+    pub(super) fn sort_out_report(
+        &self,
+        room_id: &str,
+        event_id: &str,
+        sender: &str,
+        body: &Value,
+    ) -> CoreResult<()> {
         let s = &self.inner.store;
-        let hidden = self.hidden_messages();
-        let solved = self.chat_prefs().reports_solved;
-        let mut out = Vec::new();
+        if body.pointer("/content/report").is_some()
+            && let Some(room) = s.room(room_id)?
+            && self.is_report_to_me(room.kind, sender, body)
+        {
+            s.add_report(event_id)?;
+        }
+        Ok(())
+    }
+
+    /// Once: reports that came before they had a list of their own.
+    pub(super) fn sort_out_old_reports(&self) -> CoreResult<()> {
+        let s = &self.inner.store;
+        if s.kv_get(SORTED_OUT)?.is_some() {
+            return Ok(());
+        }
         for room in s.rooms()? {
-            let own = match room.kind {
-                RoomKind::Dm => false,
-                RoomKind::Saved => true,
-                _ => continue,
-            };
+            if !matches!(room.kind, RoomKind::Dm | RoomKind::Saved) {
+                continue;
+            }
             let mut cursor = i64::MAX;
             loop {
                 let rows =
@@ -133,37 +162,57 @@ impl Client {
                 let last = rows.len() < BATCH as usize;
                 for row in rows {
                     cursor = row.seq;
-                    let content = row.body.get("content").unwrap_or(&Value::Null);
-                    let Some(report) = parse_report(content) else {
-                        continue;
-                    };
-                    let Some(ev) = s.event(&row.event_id)? else {
-                        continue;
-                    };
-                    if hidden.contains(&row.event_id) || (ev.sender == self.inner.me) != own {
-                        continue;
+                    if row.body.pointer("/content/report").is_some()
+                        && let Some((sender, body)) = s.event_body(&row.event_id)?
+                    {
+                        self.sort_out_report(&room.room_id, &row.event_id, &sender, &body)?;
                     }
-                    out.push(ReportItem {
-                        solved: solved.contains(&row.event_id),
-                        id: row.event_id,
-                        sender_name: self.display_name(&ev.sender),
-                        sender: ev.sender,
-                        ts: ev.origin_ts,
-                        journal: content
-                            .get("attachments")
-                            .and_then(Value::as_array)
-                            .and_then(|a| a.first())
-                            .and_then(parse_attachment),
-                        report,
-                    });
                 }
                 if last {
                     break;
                 }
             }
         }
-        out.sort_by_key(|r| std::cmp::Reverse(r.ts));
-        Ok(out)
+        s.kv_set(SORTED_OUT, b"1")
+    }
+
+    /// Reports I have got that are on this device, the newest first.
+    pub fn reports(&self) -> CoreResult<Vec<ReportItem>> {
+        let hidden = self.hidden_messages();
+        let prefs = self.chat_prefs();
+        Ok(self
+            .inner
+            .store
+            .reports()?
+            .into_iter()
+            .filter(|(ev, _)| !hidden.contains(&ev.event_id))
+            .filter_map(|(ev, body)| {
+                let content = body.get("content")?;
+                let solved = prefs.reports_solved.contains(&ev.event_id);
+                Some(ReportItem {
+                    solved,
+                    fresh: !solved && ev.origin_ts > prefs.reports_seen,
+                    sender_name: self.display_name(&ev.sender),
+                    ts: ev.origin_ts,
+                    journal: content
+                        .get("attachments")
+                        .and_then(Value::as_array)
+                        .and_then(|a| a.first())
+                        .and_then(parse_attachment),
+                    report: parse_report(content)?,
+                    id: ev.event_id,
+                    sender: ev.sender,
+                })
+            })
+            .collect())
+    }
+
+    /// The list of reports has been seen up to the one sent at `ts`, on all own devices.
+    pub async fn reports_seen(&self, ts: i64) -> CoreResult<()> {
+        self.update_prefs(|p| p.reports_seen = p.reports_seen.max(ts))
+            .await?;
+        self.emit(ClientUpdate::of(UpdateKind::ClientPrefs));
+        Ok(())
     }
 
     /// Mark a report solved or not, on all own devices.

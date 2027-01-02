@@ -1175,6 +1175,9 @@ class ReportItem {
   final Attachment? journal;
   final bool solved;
 
+  /// Came after the list was last opened.
+  final bool fresh;
+
   const ReportItem({
     required this.id,
     required this.sender,
@@ -1183,6 +1186,7 @@ class ReportItem {
     required this.report,
     this.journal,
     required this.solved,
+    required this.fresh,
   });
 
   @override
@@ -1193,7 +1197,8 @@ class ReportItem {
       ts.hashCode ^
       report.hashCode ^
       journal.hashCode ^
-      solved.hashCode;
+      solved.hashCode ^
+      fresh.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1206,7 +1211,8 @@ class ReportItem {
           ts == other.ts &&
           report == other.report &&
           journal == other.journal &&
-          solved == other.solved;
+          solved == other.solved &&
+          fresh == other.fresh;
 }
 
 enum ReportKind { bug, idea }

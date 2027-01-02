@@ -15,7 +15,14 @@ class FakeNotifications implements SystemNotifications {
     required String payload,
     String? image,
     String? picture,
-  }) async => shown.add((id: id, title: title, body: body, payload: payload, image: image, picture: picture));
+    bool silent = false,
+  }) async {
+    shown.add((id: id, title: title, body: body, payload: payload, image: image, picture: picture));
+    if (silent) this.silent.add(payload);
+  }
+
+  /// Chats whose notification came without a sound.
+  final silent = <String>[];
 
   final hidden = <int>[];
 

@@ -3107,6 +3107,9 @@ class L10nEn extends L10n {
   String get backdropTitle => 'Chat background';
 
   @override
+  String get callBackdropTitle => 'Call background';
+
+  @override
   String get backdropGradient => 'Gradient';
 
   @override
@@ -5170,6 +5173,27 @@ class L10nEn extends L10n {
       'Publish a signed list of servers with open sign-up.';
 
   @override
+  String get setReportsTo => 'Who gets reports';
+
+  @override
+  String get setReportsToHelp =>
+      'A name on this server or an address name@domain. Everyone here may write to this person, and only they can read the reports. Empty: a report can only be saved to a file.';
+
+  @override
+  String get setCallMbit => 'Channel of the calls, Mbit/s';
+
+  @override
+  String get setCallMbitHelp =>
+      'Streams that go through the server share it and get a lower quality before it is full. 0: no limit.';
+
+  @override
+  String get setExtensions => 'Catalogue of extensions';
+
+  @override
+  String get setExtensionsHelp =>
+      'People publish their extensions here for everyone.';
+
+  @override
   String get languageTitle => 'Language';
 
   @override
@@ -6271,10 +6295,6 @@ class L10nEn extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'The new processing: removes noise much better and evens out the volume by itself.';
-
-  @override
   String get settingMicClicks => 'Remove mouse and keyboard clicks';
 
   @override
@@ -6291,10 +6311,6 @@ class L10nEn extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Removes background noise: fans, keyboard, street';
-
-  @override
-  String get voiceLegacyNote =>
-      'The former processing, without the neural network. It hardly loads the computer: a reserve for when New does not suit.';
 
   @override
   String get voiceLegacy => 'Legacy';

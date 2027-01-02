@@ -28,6 +28,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   final _picked = <String>{};
   var _exporting = false;
 
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(reportsProvider, (_, now) {
+      if (now case AsyncData(isLoading: false, value: final items)) ref.read(reportsControllerProvider).seen(items);
+    }, fireImmediately: true);
+  }
+
   Future<void> _export(List<ReportItem> items) async {
     if (_exporting || items.isEmpty) return;
     setState(() => _exporting = true);

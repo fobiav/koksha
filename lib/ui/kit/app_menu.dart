@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show SemanticsRole;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'app_avatar.dart';
+import 'app_back.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'app_rows.dart';
@@ -188,16 +190,10 @@ Future<T?> showAppLiveMenuAbove<T>(
 ) => _showAbove<T>(
   context,
   anchor,
-  (context) => IntrinsicWidth(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 200, maxWidth: 320),
-      child: build(context, (items) => _MenuItems<T>(items: items, onPicked: (v) => Navigator.of(context).pop(v))),
-    ),
-  ),
+  (context) => build(context, (items) => _MenuItems<T>(items: items, onPicked: (v) => Navigator.of(context).pop(v))),
 );
 
 Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builder) {
-  final t = context.tokens;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
   final at = overlay.globalToLocal(anchor.topLeft) & anchor.size;
   // The colours of the place it is opened from: over a stream they are dark in any theme.
@@ -213,19 +209,7 @@ Future<T?> _showAbove<T>(BuildContext context, Rect anchor, WidgetBuilder builde
     pageBuilder: (context, _, _) => themes.wrap(
       CustomSingleChildLayout(
         delegate: _AboveLayout(at),
-        child: Material(
-          color: t.colors.menu,
-          elevation: t.lift,
-          clipBehavior: Clip.antiAlias,
-          shape: _menuShape(t),
-          child: SingleChildScrollView(
-            padding: _menuPadding(t),
-            child: AppRows(
-              pad: t.space.s,
-              child: Builder(builder: builder),
-            ),
-          ),
-        ),
+        child: _MenuCard(child: Builder(builder: builder)),
       ),
     ),
   );
@@ -256,25 +240,177 @@ class _AboveLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_AboveLayout old) => old.anchor != anchor;
 }
 
-/// Menu items in a column.
-class _MenuItems<T> extends StatelessWidget {
-  const _MenuItems({required this.items, required this.onPicked});
+/// A button with a menu that is opened in two ways: with a press, when the button asks for it, and by
+/// pulling it out of the button: released over an item, it is picked. Above the button, or below where
+/// there is no room above.
+///
+/// Not a route: a new route takes the pointer away from what is under it.
+class AppPullMenu<T> extends StatefulWidget {
+  const AppPullMenu({super.key, required this.items, required this.onPicked, required this.builder});
 
   final List<AppMenuItem<T>> items;
   final ValueChanged<T> onPicked;
+
+  /// The button; [open] opens the menu, and closes the open one.
+  final Widget Function(BuildContext context, VoidCallback open) builder;
+
+  @override
+  State<AppPullMenu<T>> createState() => _AppPullMenuState<T>();
+}
+
+class _AppPullMenuState<T> extends State<AppPullMenu<T>> {
+  final _portal = OverlayPortalController();
+  late List<GlobalKey> _keys;
+  Rect _anchor = Rect.zero;
+
+  /// The pointer that holds the button, where it was pressed, and whether the menu has been pulled out.
+  int? _pointer;
+  Offset _from = Offset.zero;
+  bool _pulled = false;
+  int? _lit;
+
+  void _open() {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    _keys = [for (final _ in widget.items) GlobalKey()];
+    setState(() {
+      _anchor = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+      _portal.show();
+    });
+  }
+
+  void _close() {
+    if (!_portal.isShowing) return;
+    setState(() {
+      _lit = null;
+      _portal.hide();
+    });
+  }
+
+  void _pick(T value) {
+    _close();
+    widget.onPicked(value);
+  }
+
+  int? _at(Offset global) {
+    for (final (n, key) in _keys.indexed) {
+      final box = key.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.size.contains(box.globalToLocal(global))) return n;
+    }
+    return null;
+  }
+
+  void _down(PointerDownEvent e) {
+    if (e.buttons != kPrimaryButton) return;
+    _pointer = e.pointer;
+    _from = e.position;
+    _pulled = false;
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (e.pointer != _pointer) return;
+    // Less than this is a press, the button itself takes it.
+    if (!_pulled && (e.position - _from).distance <= kTouchSlop) return;
+    if (!_pulled) {
+      _pulled = true;
+      if (!_portal.isShowing) _open();
+    }
+    // A mouse lights the rows by itself.
+    final lit = e.kind == PointerDeviceKind.mouse ? null : _at(e.position);
+    if (lit != _lit) setState(() => _lit = lit);
+  }
+
+  void _up(PointerEvent e) {
+    if (e.pointer != _pointer) return;
+    _pointer = null;
+    if (!_pulled) return;
+    final n = e is PointerUpEvent ? _at(e.position) : null;
+    final value = n == null ? null : widget.items[n].value;
+    value == null ? _close() : _pick(value);
+  }
+
+  @override
+  Widget build(BuildContext context) => TapRegion(
+    groupId: this,
+    child: AppBack(
+      enabled: _portal.isShowing,
+      onBack: _close,
+      child: Listener(
+        onPointerDown: _down,
+        onPointerMove: _move,
+        onPointerUp: _up,
+        onPointerCancel: _up,
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (_) => CustomSingleChildLayout(
+            delegate: _AboveLayout(_anchor),
+            child: TapRegion(
+              groupId: this,
+              onTapOutside: (_) => _close(),
+              child: _MenuCard(
+                child: _MenuItems<T>(items: widget.items, keys: _keys, lit: _lit, onPicked: _pick),
+              ),
+            ),
+          ),
+          child: widget.builder(context, () => _portal.isShowing ? _close() : _open()),
+        ),
+      ),
+    ),
+  );
+}
+
+/// What a menu at a button lies on.
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: t.colors.menu,
+      elevation: t.lift,
+      clipBehavior: Clip.antiAlias,
+      shape: _menuShape(t),
+      child: SingleChildScrollView(
+        padding: _menuPadding(t),
+        child: AppRows(
+          pad: t.space.s,
+          child: IntrinsicWidth(
+            child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 200, maxWidth: 320), child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Menu items in a column.
+class _MenuItems<T> extends StatelessWidget {
+  const _MenuItems({required this.items, required this.onPicked, this.keys, this.lit});
+
+  final List<AppMenuItem<T>> items;
+  final ValueChanged<T> onPicked;
+
+  /// Of the rows, to know where they are.
+  final List<GlobalKey>? keys;
+
+  /// The row under a finger that is still down.
+  final int? lit;
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final i in items)
+      for (final (n, i) in items.indexed)
         if (i.divider)
           Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 2), color: _line(context.tokens))
         else if (i.child case final child?)
           child
         else
-          _MenuRow<T>(i, onPicked: onPicked),
+          _MenuRow<T>(i, key: keys?[n], focused: n == lit, onPicked: onPicked),
     ],
   );
 }
@@ -373,7 +509,7 @@ class _MenuPickState<T> extends State<_MenuPick<T>> {
 }
 
 class _MenuRow<T> extends StatefulWidget {
-  const _MenuRow(this.item, {required this.onPicked, this.focused = false});
+  const _MenuRow(this.item, {super.key, required this.onPicked, this.focused = false});
 
   final AppMenuItem<T> item;
   final bool focused;

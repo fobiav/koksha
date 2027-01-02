@@ -3114,6 +3114,9 @@ class L10nPt extends L10n {
   String get backdropTitle => 'Fundo das conversas';
 
   @override
+  String get callBackdropTitle => 'Fundo da chamada';
+
+  @override
   String get backdropGradient => 'Gradiente';
 
   @override
@@ -5189,6 +5192,27 @@ class L10nPt extends L10n {
       'Publicar uma lista assinada de servidores com cadastro aberto.';
 
   @override
+  String get setReportsTo => 'Quem recebe os relatos';
+
+  @override
+  String get setReportsToHelp =>
+      'Um nome neste servidor ou um endereço nome@domínio. Todos aqui podem escrever para essa pessoa, e só ela pode ler os relatos. Vazio: um relato só pode ser salvo em arquivo.';
+
+  @override
+  String get setCallMbit => 'Canal para chamadas, Mbit/s';
+
+  @override
+  String get setCallMbitHelp =>
+      'As transmissões que passam pelo servidor o dividem e reduzem a qualidade antes que ele fique cheio. 0: sem limite.';
+
+  @override
+  String get setExtensions => 'Catálogo de extensões';
+
+  @override
+  String get setExtensionsHelp =>
+      'As pessoas publicam aqui suas extensões para todos.';
+
+  @override
   String get languageTitle => 'Idioma';
 
   @override
@@ -6293,10 +6317,6 @@ class L10nPt extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'O novo processamento: remove muito melhor o ruído e nivela o volume sozinho.';
-
-  @override
   String get settingMicClicks => 'Remover cliques do mouse e do teclado';
 
   @override
@@ -6313,10 +6333,6 @@ class L10nPt extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Remove ruído de fundo: ventiladores, teclado, rua';
-
-  @override
-  String get voiceLegacyNote =>
-      'O processamento anterior, sem rede neural. Quase não exige do computador: uma reserva para quando o New não servir.';
 
   @override
   String get voiceLegacy => 'Legacy';

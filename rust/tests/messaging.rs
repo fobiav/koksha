@@ -2079,6 +2079,23 @@ async fn a_report_gets_to_the_named_person() {
     })
     .await;
     assert!(anna.reports().expect("none").is_empty());
+    // Only in the list: the chat with the sender is not even shown, and nothing is unread.
+    assert!(list.iter().all(|r| r.fresh));
+    for room in boris.rooms().expect("rooms") {
+        let page = boris.timeline(&room.room_id, None).await.expect("timeline");
+        assert!(
+            page.items.iter().all(|i| i.kind == ItemKind::Member),
+            "{:?}",
+            page.items
+        );
+        assert_eq!((room.unread, room.last.is_none()), (0, true));
+        assert!(room.unused || room.kind == koksha_proto::room::RoomKind::Saved);
+    }
+    let sent = anna.rooms().expect("rooms");
+    assert!(sent.iter().any(|r| r.last.is_some()), "the sender keeps it");
+    let newest = list.iter().map(|r| r.ts).max().expect("newest");
+    boris.reports_seen(newest).await.expect("seen");
+    assert!(boris.reports().expect("reports").iter().all(|r| !r.fresh));
     let bug = list
         .iter()
         .find(|r| r.report.kind == ReportKind::Bug)

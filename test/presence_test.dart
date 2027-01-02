@@ -46,6 +46,15 @@ void main() {
     );
   });
 
+  test('a phone beside the avatar only while the person is here from it', () {
+    PresenceInfo info(PresenceActivity activity, {required bool phone}) =>
+        PresenceInfo(user: 'a@b', activity: activity, phone: phone);
+    expect(onPhone(info(PresenceActivity.online, phone: true)), isTrue);
+    expect(onPhone(info(PresenceActivity.online, phone: false)), isFalse);
+    expect(onPhone(info(PresenceActivity.offline, phone: true)), isFalse);
+    expect(onPhone(null), isFalse);
+  });
+
   testWidgets('a status chosen for a time ends by itself', (tester) async {
     final client = FakeClient();
     final c = await pumpWithClient(tester, client, const SizedBox());

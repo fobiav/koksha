@@ -135,8 +135,12 @@ final messageNotificationsProvider = Provider<void>((ref) {
     Attachment? picture,
     bool call = false,
   }) async {
-    if (!call && setting(messageSoundSetting)) ref.read(soundPlayerProvider).play(AppSound.message);
-    if (ref.read(appActiveProvider.notifier).check() || (!call && ref.read(activeWindowProvider) != null)) {
+    final inFront = ref.read(appActiveProvider.notifier).check() || (!call && ref.read(activeWindowProvider) != null);
+    final sound = setting(messageSoundSetting);
+    // A phone with the app away: the system sounds the notification itself, as loud or as silent as
+    // the person has made notifications on this phone.
+    if (!call && sound && (inFront || !isAndroid)) ref.read(soundPlayerProvider).play(AppSound.message);
+    if (inFront) {
       if (setting(noticeCardsSetting)) {
         ref
             .read(noticesProvider.notifier)
@@ -169,6 +173,7 @@ final messageNotificationsProvider = Provider<void>((ref) {
       payload: payload,
       image: image,
       picture: file?.path,
+      silent: !sound,
     );
   }
 

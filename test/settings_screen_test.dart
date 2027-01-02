@@ -48,17 +48,22 @@ void main() {
     final theme = c.read(customThemeProvider);
     expect(theme.colors['accent'], 0xFF8E5EF2);
     expect(theme.backdrop.kind, ChatBackdropKind.dots);
-    Future<void> tapLast(String tooltip) async {
-      await tester.ensureVisible(find.byTooltip(tooltip).last);
-      await tester.tap(find.byTooltip(tooltip).last);
+    Future<void> tap(Finder at) async {
+      await tester.ensureVisible(at);
+      await tester.tap(at);
       await tester.pumpAndSettle();
     }
 
-    await tapLast('#F1E8D3');
-    await tapLast('#ED4245');
+    // From above: the chat, its dots, a call.
+    await tap(find.byTooltip('#F1E8D3').first);
+    await tap(find.byTooltip('#ED4245').last);
     expect(c.read(customThemeProvider).colors['chatBackground'], 0xFFF1E8D3);
     expect(c.read(customThemeProvider).backdrop.mark, const Color(0xFFED4245));
-    await tapLast('As in the theme');
+    await tap(find.byTooltip('#12283A').last);
+    expect(c.read(customThemeProvider).colors['stage'], 0xFF12283A);
+    await tap(find.byTooltip('As in the theme').last);
+    expect(c.read(customThemeProvider).colors['stage'], isNull);
+    await tap(find.byTooltip('As in the theme').at(1));
     expect(c.read(customThemeProvider).backdrop.mark, isNull);
     expect(c.read(customThemeProvider).colors['chatBackground'], 0xFFF1E8D3);
     await tester.ensureVisible(find.text('Compact chat list'));

@@ -73,6 +73,7 @@ class AppDrawToolbar extends StatefulWidget {
     this.background,
     this.onBackground,
     this.onScreen = false,
+    this.top = false,
     this.mouse = false,
     this.onMouse,
     this.selected,
@@ -91,6 +92,9 @@ class AppDrawToolbar extends StatefulWidget {
   final DrawBackground? background;
   final ValueChanged<DrawBackground>? onBackground;
   final bool onScreen;
+
+  /// It lies at the top of the picture: everything opens downwards.
+  final bool top;
 
   /// On the screen: the ordinary mouse is on, no tool is.
   final bool mouse;
@@ -117,16 +121,10 @@ class _AppDrawToolbarState extends State<AppDrawToolbar> {
     widget.onBrush(widget.brush.copyWith(tool: tool));
   }
 
-  void _press(BuildContext button, DrawTool tool, List<DrawTool> kind) {
+  /// [more] opens the other tools of the same kind.
+  void _press(DrawTool tool, [VoidCallback? more]) {
     if (widget.mouse || widget.brush.tool != tool) return _use(tool);
-    if (kind.length == 1) return widget.onMouse?.call(true);
-    if (widget.onScreen) return _show(_Part.tools);
-    final l = L10n.of(context);
-    unawaited(
-      _menu(button, [
-        for (final t in kind) AppMenuItem(() => _use(t), drawToolName(t, l), icon: _iconOf(t), selected: t == tool),
-      ]),
-    );
+    more == null ? widget.onMouse?.call(true) : more();
   }
 
   Future<void> _menu(BuildContext button, List<AppMenuItem<VoidCallback>> items) async {
@@ -135,19 +133,27 @@ class _AppDrawToolbarState extends State<AppDrawToolbar> {
     if (mounted) picked?.call();
   }
 
-  Widget _tool(DrawTool tool, [List<DrawTool>? kind]) => Builder(
-    builder: (button) => Stack(
+  Widget _tool(DrawTool tool, [List<DrawTool>? kind]) {
+    final l = L10n.of(context);
+    Widget button([VoidCallback? more]) => Stack(
       children: [
         AppIconButton(
           icon: _iconOf(tool),
-          tooltip: _nameOf(tool, L10n.of(context)),
+          tooltip: _nameOf(tool, l),
           active: tool == widget.brush.tool && !widget.mouse,
-          onPressed: () => _press(button, tool, kind ?? [tool]),
+          onPressed: () => _press(tool, more),
         ),
         if (kind != null) const Positioned(right: 4, bottom: 4, child: IgnorePointer(child: _MoreMark())),
       ],
-    ),
-  );
+    );
+    if (kind == null) return button();
+    if (widget.onScreen) return button(() => _show(_Part.tools));
+    return AppPullMenu<DrawTool>(
+      items: [for (final t in kind) AppMenuItem(t, drawToolName(t, l), icon: _iconOf(t), selected: t == tool)],
+      onPicked: _use,
+      builder: (_, open) => button(open),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -203,6 +209,7 @@ class _AppDrawToolbarState extends State<AppDrawToolbar> {
       heightFactor: 1,
       child: AppPopup(
         open: _part == _Part.look,
+        below: widget.top,
         width: 320,
         height: null,
         onClose: () => setState(() => _part = _Part.none),
@@ -433,7 +440,10 @@ class _Swatch extends StatelessWidget {
             : const SweepGradient(
                 colors: [
                   Color(0xFFFF0000), Color(0xFFFFFF00), Color(0xFF00FF00), //
-                  Color(0xFF00FFFF), Color(0xFF0000FF), Color(0xFFFF00FF), Color(0xFFFF0000),
+                  Color(0xFF00FFFF),
+                  Color(0xFF0000FF),
+                  Color(0xFFFF00FF),
+                  Color(0xFFFF0000),
                 ],
               ),
         shape: BoxShape.circle,

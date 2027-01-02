@@ -3130,6 +3130,9 @@ class L10nFr extends L10n {
   String get backdropTitle => 'Fond des discussions';
 
   @override
+  String get callBackdropTitle => 'Fond de l’appel';
+
+  @override
   String get backdropGradient => 'Dégradé';
 
   @override
@@ -5215,6 +5218,26 @@ class L10nFr extends L10n {
       'Publier une liste signée de serveurs dont l\'inscription est ouverte.';
 
   @override
+  String get setReportsTo => 'Qui reçoit les signalements';
+
+  @override
+  String get setReportsToHelp =>
+      'Un nom sur ce serveur ou une adresse nom@domaine. Tout le monde ici peut écrire à cette personne, et elle seule peut lire les signalements. Vide : un signalement peut seulement être enregistré dans un fichier.';
+
+  @override
+  String get setCallMbit => 'Débit pour les appels, Mbit/s';
+
+  @override
+  String get setCallMbitHelp =>
+      'Les diffusions qui passent par le serveur se le partagent et baissent en qualité avant qu\'il soit plein. 0 : sans limite.';
+
+  @override
+  String get setExtensions => 'Catalogue d\'extensions';
+
+  @override
+  String get setExtensionsHelp => 'Chacun publie ici ses extensions pour tous.';
+
+  @override
   String get languageTitle => 'Langue';
 
   @override
@@ -6323,10 +6346,6 @@ class L10nFr extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'Le nouveau traitement : supprime bien mieux le bruit et égalise lui-même le volume.';
-
-  @override
   String get settingMicClicks => 'Supprimer les clics de souris et de clavier';
 
   @override
@@ -6343,10 +6362,6 @@ class L10nFr extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Élimine le bruit de fond : ventilateurs, clavier, rue';
-
-  @override
-  String get voiceLegacyNote =>
-      'L’ancien traitement, sans réseau neuronal. Il ne charge presque pas l’ordinateur : une solution de secours si New ne convient pas.';
 
   @override
   String get voiceLegacy => 'Legacy';

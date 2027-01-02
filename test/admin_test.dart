@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koksha/app/navigation.dart';
 import 'package:koksha/core/messaging/outage.dart';
 import 'package:koksha/core/rust/bridge/client/admin.dart';
 import 'package:koksha/features/admin/ui/admin_panel.dart';
@@ -63,6 +64,28 @@ void main() {
     expect(client.calls, contains('set X_MIRRORS=off'));
     expect(client.calls.where((c) => c.startsWith('set ')), hasLength(1));
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('settings: the received reports are opened beside the address they come to', (tester) async {
+    final client = FakeClient()
+      ..reportsAddress = 'me@example.org'
+      ..settings = const [
+        ServerSettingItem(
+          key: 'KOKSHA_REPORTS_TO',
+          help: '',
+          kind: ServerSettingKind.text,
+          value: 'me@example.org',
+          set_: true,
+          choices: [],
+        ),
+      ];
+    final c = await pumpWithClient(tester, client, _panel);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Open'));
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    expect(c.read(navigationProvider), AppSection.reports);
   });
 
   testWidgets('servers: trusting and no longer trusting', (tester) async {

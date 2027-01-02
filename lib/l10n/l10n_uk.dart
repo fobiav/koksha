@@ -3112,6 +3112,9 @@ class L10nUk extends L10n {
   String get backdropTitle => 'Фон чатів';
 
   @override
+  String get callBackdropTitle => 'Фон дзвінка';
+
+  @override
   String get backdropGradient => 'Градієнт';
 
   @override
@@ -5174,6 +5177,27 @@ class L10nUk extends L10n {
       'Публікувати підписаний список серверів із відкритою реєстрацією.';
 
   @override
+  String get setReportsTo => 'Кому надходять звернення';
+
+  @override
+  String get setReportsToHelp =>
+      'Ім\'я на цьому сервері або адреса ім\'я@домен. Написати цій людині зможе кожен, а прочитати звернення зможе лише вона. Порожньо — звернення можна тільки зберегти у файл.';
+
+  @override
+  String get setCallMbit => 'Канал для дзвінків, Мбіт/с';
+
+  @override
+  String get setCallMbitHelp =>
+      'Трансляції через сервер ділять його між собою і знижують якість раніше, ніж він заповниться. 0 — без обмеження.';
+
+  @override
+  String get setExtensions => 'Каталог розширень';
+
+  @override
+  String get setExtensionsHelp =>
+      'Люди публікують тут свої розширення для всіх.';
+
+  @override
   String get languageTitle => 'Мова';
 
   @override
@@ -6275,10 +6299,6 @@ class L10nUk extends L10n {
   String get voiceNew => 'New';
 
   @override
-  String get voiceNewNote =>
-      'Нова обробка: прибирає шум набагато сильніше й сама вирівнює гучність.';
-
-  @override
   String get settingMicClicks => 'Прибирати клацання миші та клавіатури';
 
   @override
@@ -6295,10 +6315,6 @@ class L10nUk extends L10n {
   @override
   String get settingNoiseSuppressionDescription =>
       'Прибирає фоновий шум: вентилятори, клавіатуру, вулицю';
-
-  @override
-  String get voiceLegacyNote =>
-      'Попередня обробка, без нейромережі. Майже не навантажує комп\'ютер: запасний варіант, якщо New не підходить.';
 
   @override
   String get voiceLegacy => 'Legacy';

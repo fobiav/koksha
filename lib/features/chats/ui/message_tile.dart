@@ -25,6 +25,8 @@ import '../../contacts/ui/person_menu.dart';
 import '../../extensions/ui/chat_parts.dart';
 import '../../spaces/ui/space_invite_card.dart';
 import '../state/chats_state.dart';
+import '../state/clips.dart';
+import '../state/playback.dart';
 import '../state/stickers_state.dart';
 import 'attachment_view.dart';
 import 'dialogs.dart';
@@ -378,6 +380,11 @@ class MessageTile extends ConsumerWidget {
         : null;
     // A video message needs no bubble: the time is on its picture.
     final note = !closed && item.attachments.length == 1 && showsVideoNote(ref, item.attachments.single);
+    // A clip that plays here is larger.
+    final clip =
+        item.youtube.isNotEmpty &&
+        ref.watch(clipProvider.select((c) => c != null && !c.corner && c.item.eventId == item.id));
+    final broad = clip || (note && ref.watch(playbackProvider.select((p) => p?.item.eventId == item.id)));
     final noted = ref.watch(extensionsProvider.select((s) => !s.asking && s.notes[item.id] != null));
     final body =
         content ??
@@ -502,6 +509,7 @@ class MessageTile extends ConsumerWidget {
       first: first,
       last: last,
       wide: saved,
+      broad: broad,
       selecting: selecting,
       selected: picked,
       selectable: item.state == SendState.sent,
@@ -555,7 +563,13 @@ class MessageTile extends ConsumerWidget {
                   (note && parts == null) ||
                   (bigEmoji && item.reply == null && item.forwarded == null)
             ? bubble
-            : AppBubble(mine: item.mine, first: first, last: last, child: bubble),
+            : AppBubble(
+                mine: item.mine,
+                first: first,
+                last: last,
+                maxWidth: clip ? AppClipCard.large + 2 * t.space.m : AppBubble.width,
+                child: bubble,
+              ),
       ),
     );
   }
