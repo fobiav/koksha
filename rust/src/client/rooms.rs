@@ -384,6 +384,8 @@ impl Client {
                 None::<&()>,
             )
             .await?;
+        // What I write right after this is for them too: the event about them may come later.
+        self.refresh_members_soon(room_id);
         // The server passes messages only between those who share a room.
         if history {
             self.send_history_grant(room_id, address).await?;
@@ -400,7 +402,10 @@ impl Client {
                 &["rooms", room_id, "members", address],
                 None::<&()>,
             )
-            .await
+            .await?;
+        // What I write next is no longer for them.
+        self.refresh_members_soon(room_id);
+        Ok(())
     }
 }
 

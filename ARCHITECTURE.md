@@ -109,7 +109,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 
 ## Emoji
 
-Emoji look the same everywhere: `NotoColorEmoji.ttf` is the fallback of every font (`emojiFont`), and `tool/fonts_without_emoji.py` takes the few emoji out of the other fonts. A message of emoji alone moves (`assets/emoji/animated`, made by `tool/gen_moving_emoji.py`) unless animations are off.
+Emoji look the same everywhere: `NotoColorEmoji.ttf` is the fallback of every font (`emojiFont`), and `tool/fonts_without_emoji.py` takes the few emoji out of the other fonts. A message of emoji alone moves (`assets/emoji/animated`, made by `tool/gen_moving_emoji.py`), as stickers do, whatever the system says about animations.
 
 ## The feel
 

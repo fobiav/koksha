@@ -1185,7 +1185,10 @@ void main() {
     // Voice messages: with a text and without, and one being recorded.
     await tap(find.text('Kate'));
     await tap(find.text(_t('To text')).first);
-    await tap(find.byTooltip(_t('Record a voice message')));
+    // The dot blinks while it is recorded: nothing to wait for.
+    await tester.tap(find.byTooltip(_t('Record a voice message')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
     await shoot(tester, 'voicemsg');
     await tap(find.byTooltip(_t('Delete the recording')));
     await tap(find.text('Anna'));
