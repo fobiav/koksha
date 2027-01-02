@@ -39,6 +39,9 @@ RoomItem _dm(String id, String title, {int unread = 0}) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 void main() {

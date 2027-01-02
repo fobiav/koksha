@@ -31,6 +31,9 @@ FakeClient _client() => FakeClient()
       pinned: false,
       muted: false,
       markedUnread: false,
+      mentioned: false,
+      mentionsQuiet: false,
+      groupMentionsQuiet: false,
     ),
   ];
 
@@ -124,7 +127,7 @@ void main() {
     expect(client.scheduledItems.single.sendAt, greaterThan(DateTime.now().millisecondsSinceEpoch));
 
     // The bar appears when the list is read again.
-    client.push(const ClientUpdate(kind: UpdateKind.scheduled, roomId: _dm, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.scheduled, roomId: _dm, users: []));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Send now'), findsOneWidget);
     await tester.tap(find.text('later'));
@@ -137,7 +140,7 @@ void main() {
     client.scheduledItems.add(
       const ScheduledItem(id: 's9', roomId: _dm, sendAt: 1798000000000, text: 'more', hasAttachments: false),
     );
-    client.push(const ClientUpdate(kind: UpdateKind.scheduled, roomId: _dm, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.scheduled, roomId: _dm, users: []));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Send now'));
     await tester.pumpAndSettle();
@@ -168,7 +171,7 @@ void main() {
       _dm: [message(r'$1', _peer, 'secret', ttl: 10, expiresAt: DateTime.now().millisecondsSinceEpoch + 9000)],
     };
     await tester.tap(find.textContaining('Press to open'));
-    client.push(const ClientUpdate(kind: UpdateKind.timeline, roomId: _dm, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.timeline, roomId: _dm, users: []));
     await tester.pumpAndSettle();
     expect(client.calls, contains(r'viewed $1'));
     expect(find.text('secret', findRichText: true), findsOneWidget);

@@ -107,6 +107,12 @@ impl Client {
             .store
             .reports_after(&r.room_id, r.read_seq)
             .unwrap_or(0);
+        let mentioned = r.unread > 0
+            && self
+                .inner
+                .store
+                .mentioned_after(&r.room_id, r.read_seq)
+                .unwrap_or(false);
         let unused = r.kind == RoomKind::Dm && last.is_none() && (untouched || peer_deleted);
         let prefs = self.chat_prefs();
         RoomItem {
@@ -126,6 +132,9 @@ impl Client {
             },
             archived: self.inner.store.is_archived(&r.room_id),
             muted: prefs.is_muted(&r.room_id, crate::store::now_ms()),
+            mentioned,
+            mentions_quiet: prefs.mentions_quiet.contains(&r.room_id),
+            group_mentions_quiet: prefs.group_mentions_quiet.contains(&r.room_id),
             marked_unread: prefs.unread.contains(&r.room_id),
             avatar: r.avatar,
             can_invite: r.can_invite,

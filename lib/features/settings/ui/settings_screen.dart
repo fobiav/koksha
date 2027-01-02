@@ -17,7 +17,7 @@ import 'accounts_panel.dart';
 import 'appearance_panel.dart';
 import 'connection_panel.dart';
 import 'hotkey_row.dart';
-import 'muted_panel.dart';
+import 'notifications_extra.dart';
 import 'privacy_panel.dart';
 import 'profile_panel.dart';
 import 'settings_list.dart';
@@ -144,7 +144,7 @@ class SettingsScreen extends ConsumerWidget {
             label: SettingsSection.hotkeys.label(l),
             builder: (_) => const HotkeysPanel(),
           ),
-        section(SettingsSection.notifications, AppIcons.unmuted, below: const MutedPanel()),
+        section(SettingsSection.notifications, AppIcons.unmuted, below: const NotificationsExtra()),
         tabs('personal', AppIcons.palette, l.settingsPersonal, [
           for (final s in [SettingsSection.appearance, SettingsSection.sounds]) (s, s.label(l)),
         ]),

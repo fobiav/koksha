@@ -66,45 +66,142 @@ class OverlayPoint {
   final ui.Offset at;
 }
 
-class RustScreenOverlay implements ScreenOverlay {
-  /// At most 60 times a second (the next frame waits for the previous one).
-  static const _frame = Duration(milliseconds: 16);
-
-  /// The window could have been resized: check the size even without new
-  /// drawings.
-  static const _follow = Duration(milliseconds: 300);
-
-  ScreenSource? _source;
-  DrawBoard? _board;
-  Timer? _next;
-  Timer? _watch;
-  bool _busy = false;
-  bool _dirty = false;
-  BoardPatches? _patches;
-  bool _onScreen = false;
-  String? _selected;
-
-  @override
-  void show(ScreenSource source, DrawBoard board) {
-    if (!bridge.overlaySupported() || (source.id == _source?.id && identical(board, _board))) return;
-    _detach();
-    _source = source;
-    _board = board..addListener(_changed);
+/// Follows a board and hands over the parts of its picture that have changed, at most 60 times a
+/// second: the next one waits for the previous one.
+class BoardFeed {
+  BoardFeed(
+    this.board, {
+    required this.size,
+    required this.onStart,
+    required this.onPart,
+    this.format = ui.ImageByteFormat.rawRgba,
+  }) {
+    board.addListener(_changed);
     _watch = Timer.periodic(_follow, (_) {
-      if (_source != null && sizeOf(_source!) != _patches?.size) _changed();
+      if (size() != _patches?.size) _changed();
     });
     _changed();
   }
 
-  @override
-  void hide() => _detach();
+  static const _frame = Duration(milliseconds: 16);
 
-  @override
+  /// The window could have been resized: check the size even without new drawings.
+  static const _follow = Duration(milliseconds: 300);
+
+  final DrawBoard board;
+
+  /// The size of the whole picture now, `null` if there is nothing under it.
+  final ui.Size? Function() size;
+
+  /// The picture begins anew, for example its size is another.
+  final void Function() onStart;
+  final void Function(bridge.OverlayPart part) onPart;
+  final ui.ImageByteFormat format;
+
+  Timer? _next;
+  late final Timer _watch;
+  bool _busy = false;
+  bool _dirty = false;
+  bool _closed = false;
+  BoardPatches? _patches;
+  String? _selected;
+
+  /// The drawing in a frame.
   void select(String? id) {
     if (id == _selected) return;
     _selected = id;
     _changed();
   }
+
+  void close() {
+    _closed = true;
+    board.removeListener(_changed);
+    _next?.cancel();
+    _watch.cancel();
+  }
+
+  void _changed() {
+    _dirty = true;
+    if (!_busy) _next ??= Timer(_frame, _paint);
+  }
+
+  Future<void> _paint() async {
+    _next = null;
+    final area = size();
+    if (area == null) return;
+    if (_patches?.size != area) {
+      _patches = BoardPatches(board, area);
+      onStart();
+    }
+    final patches = _patches!;
+    _busy = true;
+    _dirty = false;
+    try {
+      board.dropFaded();
+      final part = await patches.next(selected: _selected == null ? null : board.find(_selected!));
+      if (part == null) return;
+      final (image, at) = part;
+      final data = await image.toByteData(format: format);
+      if (data != null && !_closed) {
+        onPart(
+          bridge.OverlayPart(
+            canvasWidth: area.width.round(),
+            canvasHeight: area.height.round(),
+            x: at.dx.round(),
+            y: at.dy.round(),
+            width: image.width,
+            height: image.height,
+            rgba: data.buffer.asUint8List(),
+            empty: patches.empty,
+          ),
+        );
+      }
+      image.dispose();
+    } finally {
+      _busy = false;
+      // The pointer trail fades even without new points.
+      if (!_closed && (_dirty || board.fading)) _next ??= Timer(_frame, _paint);
+    }
+  }
+}
+
+class RustScreenOverlay implements ScreenOverlay {
+  ScreenSource? _source;
+  BoardFeed? _feed;
+  bool _onScreen = false;
+
+  @override
+  void show(ScreenSource source, DrawBoard board) {
+    if (!supported || (source.id == _source?.id && identical(board, _feed?.board))) return;
+    hide();
+    _source = source;
+    _feed = BoardFeed(
+      board,
+      size: () => sizeOf(source),
+      onStart: _clear,
+      onPart: (part) {
+        final ok = bridge.overlayShow(sourceId: source.id, window: source.window, change: part);
+        if (!_onScreen) _report(source, '${part.canvasWidth}x${part.canvasHeight}', ok);
+        _onScreen = true;
+      },
+    );
+  }
+
+  @override
+  void hide() {
+    _feed?.close();
+    _feed = _source = null;
+    _clear();
+  }
+
+  /// The picture of the old source must not stay, and the new one starts from a clean window.
+  void _clear() {
+    if (_onScreen) bridge.overlayHide();
+    _onScreen = false;
+  }
+
+  @override
+  void select(String? id) => _feed?.select(id);
 
   @override
   bool get supported => bridge.overlaySupported();
@@ -135,113 +232,48 @@ class RustScreenOverlay implements ScreenOverlay {
   @override
   List<bool> keysDown(List<int> keys) => input.keysDown(hids: keys);
 
-  void _detach() {
-    _board?.removeListener(_changed);
-    _board = _source = _patches = _selected = null;
-    // The picture of the old source must not stay, and the new one starts from a clean window.
-    if (_onScreen) bridge.overlayHide();
-    _onScreen = false;
-    _next?.cancel();
-    _watch?.cancel();
-    _next = _watch = null;
-  }
-
   @override
   ui.Size? sizeOf(ScreenSource source) {
     final area = input.sourceSize(sourceId: source.id, window: source.window);
     return area == null ? null : ui.Size(area.width.toDouble(), area.height.toDouble());
   }
 
-  void _changed() {
-    _dirty = true;
-    if (!_busy) _next ??= Timer(_frame, _paint);
-  }
-
   /// For the log: why the drawings may be not seen or get into the stream.
-  void _report(ScreenSource source, ui.Size size, bool shown) => Timer(const Duration(seconds: 1), () {
-    final area = '${size.width.round()}x${size.height.round()}';
-    appLog.add(
+  void _report(ScreenSource source, String area, bool shown) => Timer(
+    const Duration(seconds: 1),
+    () => appLog.add(
       'Overlay',
       '${source.window ? 'window' : 'screen'} ${source.id}, $area, '
           '${shown ? 'shown' : 'failed'}, ${bridge.overlayExcluded() ? 'kept out of the stream' : 'gets into the stream'}',
-    );
-  });
-
-  Future<void> _paint() async {
-    _next = null;
-    final board = _board;
-    final source = _source;
-    final size = source == null ? null : sizeOf(source);
-    if (board == null || source == null || size == null) return;
-    if (_patches?.board != board || _patches?.size != size) {
-      _patches = BoardPatches(board, size);
-      if (_onScreen) bridge.overlayHide();
-      _onScreen = false;
-    }
-    final patches = _patches!;
-    _busy = true;
-    _dirty = false;
-    try {
-      board.dropFaded();
-      final part = await patches.next(selected: _selected == null ? null : board.find(_selected!));
-      if (part == null || !identical(patches, _patches)) return;
-      final (image, at) = part;
-      final data = await image.toByteData();
-      if (data != null && identical(patches, _patches)) {
-        final ok = bridge.overlayShow(
-          sourceId: source.id,
-          window: source.window,
-          change: bridge.OverlayPart(
-            canvasWidth: size.width.round(),
-            canvasHeight: size.height.round(),
-            x: at.dx.round(),
-            y: at.dy.round(),
-            width: image.width,
-            height: image.height,
-            rgba: data.buffer.asUint8List(),
-            empty: patches.empty,
-          ),
-        );
-        if (!_onScreen) _report(source, size, ok);
-        _onScreen = true;
-      }
-      image.dispose();
-    } finally {
-      _busy = false;
-      // The pointer trail fades even without new points.
-      if (identical(board, _board) && (_dirty || board.fading)) _next ??= Timer(_frame, _paint);
-    }
-  }
+    ),
+  );
 }
 
 final screenOverlayProvider = Provider<ScreenOverlay>((ref) => RustScreenOverlay());
 
-/// Follows the stream and its drawings; lives as long as the app runs.
+/// What I share now and the board of drawings over it, `null` while I share nothing.
+final sharedScreenProvider = Provider<(ScreenSource, DrawBoard)?>((ref) {
+  ref
+    ..watch(activeCallProvider.select((c) => (c?.call.callId, c?.screenOn, c?.sharing, c?.sharedId)))
+    ..watch(drawingProvider.select((d) => d.used));
+  final source = ref.read(activeCallProvider.notifier).sharedSource;
+  final me = ref.read(activeCallProvider)?.participants.where((p) => p.local).firstOrNull?.identity;
+  if (me == null || source == null) return null;
+  return (source, ref.read(drawingProvider.notifier).board(screenBoard(me)));
+});
+
+/// Keeps the drawings over the shared screen; lives as long as the app runs.
 final screenDrawingsProvider = Provider<void>((ref) {
   final overlay = ref.watch(screenOverlayProvider);
-  var shown = false;
-  void update() {
-    final call = ref.read(activeCallProvider);
-    final source = ref.read(activeCallProvider.notifier).sharedSource;
-    final me = call?.participants.where((p) => p.local).firstOrNull?.identity;
-    if (me == null || source == null) {
-      if (shown) overlay.hide();
-      shown = false;
-      return;
+  ref.listen(sharedScreenProvider, fireImmediately: true, (before, now) {
+    if (now != null) {
+      overlay.show(now.$1, now.$2);
+    } else if (before != null) {
+      overlay.hide();
     }
-    shown = true;
-    overlay.show(source, ref.read(drawingProvider.notifier).board(screenBoard(me)));
-  }
-
-  ref.listen(
-    activeCallProvider.select((c) => (c?.call.callId, c?.screenOn, c?.sharing, c?.sharedId)),
-    (_, _) => update(),
-  );
-  ref.listen(drawingProvider.select((d) => d.used), (_, _) => update());
-  ref.listen(screenSelectionProvider, (_, id) => overlay.select(id));
-  ref.onDispose(() {
-    if (shown) overlay.hide();
   });
+  ref.listen(screenSelectionProvider, (_, id) => overlay.select(id));
+  ref.onDispose(overlay.hide);
 });
 
 /// The drawing selected right on the screen.

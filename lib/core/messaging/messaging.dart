@@ -14,7 +14,7 @@ import '../rust/bridge/client/types.dart';
 
 export '../rust/bridge/account/types.dart' show SpaceCode;
 export '../rust/bridge/api/client.dart' show KokshaClient, RoomKind, Role, ChannelInfo;
-export '../rust/bridge/client/markup.dart' show MarkupSpan;
+export '../rust/bridge/client/markup.dart' show MarkupSpan, SpanMention;
 export '../rust/bridge/client/prefs.dart' show PersonNote;
 export '../rust/bridge/client/types.dart';
 

@@ -27,6 +27,9 @@ abstract interface class ConnectionKeeper {
 
   /// Ask once to let the app work while the phone sleeps.
   Future<void> askBattery();
+
+  /// The page of the phone where its silent notification can be turned off.
+  Future<void> openSettings();
 }
 
 class AndroidConnectionKeeper implements ConnectionKeeper {
@@ -49,6 +52,9 @@ class AndroidConnectionKeeper implements ConnectionKeeper {
 
   @override
   Future<void> askBattery() => _channel.invokeMethod('askBattery');
+
+  @override
+  Future<void> openSettings() => _channel.invokeMethod('openSettings');
 }
 
 final connectionKeeperProvider = Provider<ConnectionKeeper>((ref) => AndroidConnectionKeeper());
@@ -118,7 +124,7 @@ final phoneRingProvider = Provider<void>((ref) {
   if (!isAndroid) return;
   final system = ref.watch(systemNotificationsProvider);
   final call = ref.watch(ringingCallProvider);
-  if (call == null || ref.watch(appActiveProvider) || !readSetting(ref, notificationsSetting)) return;
+  if (call == null || ref.watch(appActiveProvider)) return;
   final caller = call.members.where((m) => m.user == call.startedBy).firstOrNull?.name ?? call.startedBy;
   var over = false;
   ref.onDispose(() {

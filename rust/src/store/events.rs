@@ -439,6 +439,46 @@ impl Store {
             .collect()
     }
 
+    /// The message calls me: by name or with everybody.
+    pub fn add_mention(
+        &self,
+        event_id: &str,
+        room_id: &str,
+        seq: i64,
+        by_name: bool,
+    ) -> CoreResult<()> {
+        self.db().execute(
+            "INSERT OR IGNORE INTO mentions (event_id, room_id, seq, by_name)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![event_id, room_id, seq, by_name],
+        )?;
+        Ok(())
+    }
+
+    /// Whether the message calls me, and whether by name.
+    pub fn mention(&self, event_id: &str) -> CoreResult<Option<bool>> {
+        Ok(self
+            .db()
+            .query_row(
+                "SELECT by_name FROM mentions WHERE event_id = ?1",
+                [event_id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    /// Whether a message above `seq` calls me.
+    pub fn mentioned_after(&self, room_id: &str, seq: i64) -> CoreResult<bool> {
+        Ok(self.db().query_row(
+            &format!(
+                "SELECT EXISTS (SELECT 1 FROM events WHERE {PRESENT} AND event_id IN
+                 (SELECT event_id FROM mentions WHERE room_id = ?1 AND seq > ?2))"
+            ),
+            params![room_id, seq],
+            |r| r.get(0),
+        )?)
+    }
+
     /// The message is a report to me: from now on it is only in the list of reports.
     pub fn add_report(&self, event_id: &str) -> CoreResult<()> {
         self.db().execute(

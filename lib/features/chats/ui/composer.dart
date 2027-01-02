@@ -23,11 +23,11 @@ import '../../../core/video_recorder.dart';
 import '../../../l10n/l10n.dart';
 import '../../../ui/kit/kit.dart';
 import '../../../ui/theme/tokens.dart';
-import '../../extensions/ui/chat_parts.dart';
 import '../state/chats_state.dart';
 import '../state/video_notes.dart';
 import '../state/voice_draft.dart';
 import 'attach_dialog.dart';
+import 'composer_hints.dart';
 import 'formatting.dart';
 import 'send_options.dart';
 import 'sticker_view.dart';
@@ -244,7 +244,7 @@ class _ComposerState extends ConsumerState<Composer> {
     await _attachFiles([file.path]);
   }
 
-  final _hints = GlobalKey<CommandHintsState>();
+  final _hints = GlobalKey<ComposerHintsState>();
 
   KeyEventResult _onKey(KeyEvent e) {
     if (_hints.currentState?.onKey(e) ?? false) return KeyEventResult.handled;
@@ -533,89 +533,93 @@ class _ComposerState extends ConsumerState<Composer> {
       onPressed: () => _toggle(phone ? _panel ?? _Panel.emoji : _Panel.emoji),
     );
 
-    final box = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ScheduledStrip(roomId: _roomId),
-        CommandHints(key: _hints, text: _text),
-        if (bar != null)
-          Padding(
-            padding: EdgeInsets.fromLTRB(t.space.m, t.space.xs, t.space.xs, 0),
-            child: Row(
-              children: [
-                AppIcon(mode.editing != null ? AppIcons.edit : AppIcons.reply, tone: AppIconTone.accent),
-                SizedBox(width: t.space.m),
-                Expanded(
-                  child: AppText.caption(
-                    mode.editing != null
-                        ? l.composerEditing
-                        : l.composerReplyTo(
-                            bar.senderName,
-                            mode.quote != null ? l.quoted(mode.quote!) : messagePlain(bar),
-                          ),
-                    maxLines: 1,
-                  ),
-                ),
-                AppIconButton(icon: AppIcons.close, tooltip: l.authCancel, onPressed: _finish),
-              ],
-            ),
-          ),
-        Padding(
-          padding: EdgeInsets.all(t.space.xs),
-          child: ListenableBuilder(
-            listenable: _text,
-            builder: (context, _) => Consumer(
-              builder: (context, ref, field) =>
-                  _voiceRow(context, ref, l, editing: mode.editing != null, field: field!),
+    final box = ComposerHints(
+      key: _hints,
+      roomId: _roomId,
+      text: _text,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ScheduledStrip(roomId: _roomId),
+          if (bar != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(t.space.m, t.space.xs, t.space.xs, 0),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 4,
                 children: [
-                  phone ? emoji : attach,
+                  AppIcon(mode.editing != null ? AppIcons.edit : AppIcons.reply, tone: AppIconTone.accent),
+                  SizedBox(width: t.space.m),
                   Expanded(
-                    child: CallbackShortcuts(
-                      bindings: formatShortcuts(_text),
-                      child: AppFeelField(
-                        controller: _text,
-                        focusNode: _focus,
-                        child: AppTextField(
-                          bare: true,
-                          controller: _text,
-                          focusNode: _focus,
-                          hint: hint,
-                          maxLines: 10,
-                          minLines: 1,
-                          // On a phone Enter starts a new line, there is a button to send.
-                          submitOnEnter: !phone,
-                          onKey: _onKey,
-                          onPaste: _paste,
-                          selectionBar: FormatBar(_text),
-                          autofocus: !phone,
-                          onChanged: _onChanged,
-                          onSubmitted: (_) => _send(),
-                        ),
-                      ),
+                    child: AppText.caption(
+                      mode.editing != null
+                          ? l.composerEditing
+                          : l.composerReplyTo(
+                              bar.senderName,
+                              mode.quote != null ? l.quoted(mode.quote!) : messagePlain(bar),
+                            ),
+                      maxLines: 1,
                     ),
                   ),
-                  if (phone)
-                    attach
-                  else ...[
-                    AppIconButton(
-                      size: AppIconSize.tool,
-                      icon: AppIcons.sticker,
-                      tooltip: l.composerStickers,
-                      active: _panel == _Panel.stickers,
-                      onPressed: () => _toggle(_Panel.stickers),
-                    ),
-                    emoji,
-                  ],
+                  AppIconButton(icon: AppIcons.close, tooltip: l.authCancel, onPressed: _finish),
                 ],
               ),
             ),
+          Padding(
+            padding: EdgeInsets.all(t.space.xs),
+            child: ListenableBuilder(
+              listenable: _text,
+              builder: (context, _) => Consumer(
+                builder: (context, ref, field) =>
+                    _voiceRow(context, ref, l, editing: mode.editing != null, field: field!),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 4,
+                  children: [
+                    phone ? emoji : attach,
+                    Expanded(
+                      child: CallbackShortcuts(
+                        bindings: formatShortcuts(_text),
+                        child: AppFeelField(
+                          controller: _text,
+                          focusNode: _focus,
+                          child: AppTextField(
+                            bare: true,
+                            controller: _text,
+                            focusNode: _focus,
+                            hint: hint,
+                            maxLines: 10,
+                            minLines: 1,
+                            // On a phone Enter starts a new line, there is a button to send.
+                            submitOnEnter: !phone,
+                            onKey: _onKey,
+                            onPaste: _paste,
+                            selectionBar: FormatBar(_text),
+                            autofocus: !phone,
+                            onChanged: _onChanged,
+                            onSubmitted: (_) => _send(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (phone)
+                      attach
+                    else ...[
+                      AppIconButton(
+                        size: AppIconSize.tool,
+                        icon: AppIcons.sticker,
+                        tooltip: l.composerStickers,
+                        active: _panel == _Panel.stickers,
+                        onPressed: () => _toggle(_Panel.stickers),
+                      ),
+                      emoji,
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
     if (phone) {
       return AppBack(

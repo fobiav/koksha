@@ -41,6 +41,9 @@ RoomItem _room(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
   channel: channel,
 );
 
@@ -144,7 +147,7 @@ void main() {
     final c = await pumpWithClient(tester, client, const HomeScreen());
     expect(find.textContaining("It is Anna's birthday"), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
-    client.push(const ClientUpdate(kind: UpdateKind.contacts, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.contacts, users: []));
     await tester.pumpAndSettle();
     expect(find.textContaining("It is Anna's birthday"), findsNothing);
     expect(c.read(clientProvider), client);

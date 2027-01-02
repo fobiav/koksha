@@ -68,6 +68,7 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - A message first goes to the `pending` queue (it is seen at once), then it is encrypted and sent with a `txn_id`. After a reconnection the queue is sent again and the server does not create a duplicate.
 - An event that came without its key is kept with its `session_id` and decrypted when the key arrives over Olm or from the key backup.
 - What was written before a newcomer (`client/history.rs`, spec 05 §5.3.2) opens only by a signed permission of the one who invited them: over Olm in a group, in the link of a server. With it the device asks the members for the keys; closed messages are not in the timeline, `TimelinePage.closed` tells that some are on their way.
+- Mentions (`client/mentions.rs`): the text says "@name", the field `mentions` says who is meant; whether it calls me is decided by my own device when the message arrives. `ComposerHints` offers people and commands over the message field, one list for both.
 - A window that is not in front is looked after by `shown_check.dart`: a second after a change of the open chat it makes sure that the change has been read and drawn, and writes to the log what was not.
 - The local database is `<data folder>/accounts/<address hash>/<device>.db`. Its encryption key is derived from the device key, which is kept in the protected storage of the system. Logging out deletes the database.
 - A voice message is recorded by `voice_recorder.dart`, on a phone while the button is held, on a computer from a press to Send (`composer.dart`). Its text is made when the person asks or, with `showVoiceTextSetting`, when the message is seen; it is kept only in memory.
@@ -103,7 +104,12 @@ The interface knows nothing about encryption and network. It reads ready data fr
 - The tiles of a call keep their widgets wherever they lie (`GlobalKey` in `call_panel.dart`), so a video never starts anew, and fly to a new place (`AppFlight`) when the arrangement changes; when only the size of the stage does, they follow at once. Where a dragged tile goes is counted from the places of the grid, which stand still. Who watches whose stream is `streamViewersProvider`; everything else about viewers asks it.
 - While a call goes on the screen stays on (`screen_awake.dart`): Windows is asked by the core, Linux and Android by their runners. On Android 12 and later the screen still turns off at the ear while the voice comes from the earpiece (`PhoneScreen.kt`).
 - Windows of the system (the command line, the registry, the task manager, combinations with Win: `rust/src/input/system.rs`) take no input of the controller until the owner opens one or all, at the longest until the end of control. Only the core decides, on both ways of the input; an answer is about exactly the window that was refused. It is a guard, not a wall: what is started from a folder still starts.
+- Drawings of viewers for OBS (`rust/src/page`, `drawings_page.dart`): a transparent page served on 127.0.0.1 by a secret link while an extension with the right `drawings.local` works. `BoardFeed` draws the changed parts both for it and for the window over the screen (`rust/src/overlay`). The extension itself gets neither the drawings nor the link.
 - Remote control (`rust/src/input/`) types and clicks with `SendInput`, as a mouse and a keyboard would. The input goes from core to core over a connection of its own (`line.rs`), past the interface; without a direct way, as messages of the call. The controller sees one cursor, the one of the other computer. The own one instead of it, how it looks, how the picture is sent meanwhile and the numbers of the delay are `lib/core/calls/control_tuning.dart`: only an extension with the right `control` turns these knobs, the app itself has no settings for them.
+
+## Emoji
+
+Emoji look the same everywhere: `NotoColorEmoji.ttf` is the fallback of every font (`emojiFont`), and `tool/fonts_without_emoji.py` takes the few emoji out of the other fonts. A message of emoji alone moves (`assets/emoji/animated`, made by `tool/gen_moving_emoji.py`) unless animations are off.
 
 ## The feel
 

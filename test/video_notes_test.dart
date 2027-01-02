@@ -42,6 +42,9 @@ RoomItem _room(String id, String title, [RoomKind kind = RoomKind.dm]) => RoomIt
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 /// Time for what is done outside of the test: pictures are decoded there.

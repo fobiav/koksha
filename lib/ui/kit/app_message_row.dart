@@ -33,6 +33,7 @@ class AppMessageRow extends StatefulWidget {
     this.selecting = false,
     this.selected = false,
     this.selectable = true,
+    this.called = false,
     this.hoverAction,
     this.hoverSize = (closed: 0, open: Size.zero),
     this.sideTime,
@@ -62,6 +63,14 @@ class AppMessageRow extends StatefulWidget {
 
   /// Whether this row can be selected (a call cannot, it has no tick).
   final bool selectable;
+
+  /// The message calls the reader: the whole row is lit, with a line at its edge.
+  final bool called;
+
+  BoxDecoration _light(AppColors c, Color over) => BoxDecoration(
+    color: called ? Color.alphaBlend(over, c.accent.withValues(alpha: 0.16)) : over,
+    border: called ? Border(left: BorderSide(color: c.accent, width: 3)) : null,
+  );
 
   /// A button at the corner of the message under the mouse (reaction). It opens a column upwards,
   /// or [down].
@@ -270,8 +279,8 @@ class _AppMessageRowState extends State<AppMessageRow> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: w.onTap,
-            child: ColoredBox(
-              color: color,
+            child: DecoratedBox(
+              decoration: w._light(c, color),
               child: _spread(
                 w,
                 (broad) => Stack(
@@ -467,8 +476,8 @@ class _TouchRowState extends State<_TouchRow> {
           onHorizontalDragUpdate: pullable ? (d) => _move(d.delta.dx) : null,
           onHorizontalDragEnd: pullable ? (_) => _drop() : null,
           onHorizontalDragCancel: pullable ? _drop : null,
-          child: ColoredBox(
-            color: c.accent.withValues(alpha: w.selected ? 0.18 : 0),
+          child: DecoratedBox(
+            decoration: w._light(c, c.accent.withValues(alpha: w.selected ? 0.18 : 0)),
             child: Stack(
               children: [
                 if (_pull > 0)

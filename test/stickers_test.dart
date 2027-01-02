@@ -44,6 +44,9 @@ RoomItem _room({LastMessage? last}) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
   last: last,
 );
 
@@ -145,6 +148,7 @@ void main() {
     expect(find.text('Adding stickers'), findsOneWidget);
     client.push(
       const ClientUpdate(
+        muted: false,
         kind: UpdateKind.stickerImport,
         roomId: 't.me/addstickers/cats',
         users: [],

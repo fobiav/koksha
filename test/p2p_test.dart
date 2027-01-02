@@ -29,7 +29,7 @@ void main() {
         note: '',
         path: s == P2pState.seeding ? '/tmp/movie.mkv' : null,
       );
-      client.push(const ClientUpdate(kind: UpdateKind.p2P, roomId: 'F1', users: []));
+      client.push(const ClientUpdate(muted: false, kind: UpdateKind.p2P, roomId: 'F1', users: []));
     }
 
     expect(find.text('4.0 MB · direct'), findsOneWidget);

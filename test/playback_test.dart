@@ -34,6 +34,9 @@ RoomItem _room(String id, String title) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 TimelineItem _sound(String id, String name, {int? ttl}) => message(
@@ -155,7 +158,7 @@ void main() {
     expect(tracks.now.log.last, 'seek 0');
 
     // A deleted message is not heard any more.
-    client.push(const ClientUpdate(kind: UpdateKind.messageDeleted, roomId: '!a', body: '1', users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.messageDeleted, roomId: '!a', body: '1', users: []));
     await tester.pumpAndSettle();
     expect(c.read(playbackProvider), isNull);
     expect(tracks.now.log.last, 'close');

@@ -71,7 +71,7 @@ void main() {
     // It ended while the app was closed: another device has not told the server either.
     client
       ..privacySettings = dnd(const Duration(minutes: -5))
-      ..push(const ClientUpdate(kind: UpdateKind.privacy, users: []));
+      ..push(const ClientUpdate(muted: false, kind: UpdateKind.privacy, users: []));
     await tester.pump();
     await tester.pump();
     expect(c.read(privacyProvider)!.status, UserStatus.online);
@@ -138,6 +138,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ]
       ..timelines = {
@@ -162,7 +165,7 @@ void main() {
     expect(find.byIcon(AppIcons.sent), findsOneWidget);
 
     client.presence[peer] = const PresenceInfo(user: peer, activity: PresenceActivity.idle, phone: false);
-    client.push(const ClientUpdate(kind: UpdateKind.presence, users: [peer]));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.presence, users: [peer]));
     await tester.pumpAndSettle();
     expect(find.text('sleeping'), findsOneWidget);
   });

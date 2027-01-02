@@ -104,7 +104,7 @@ class ConnectionService : Service() {
 
     companion object {
         private const val ID = 2
-        private const val CHANNEL = "connection"
+        const val CHANNEL = "connection"
 
         var running = false
             private set

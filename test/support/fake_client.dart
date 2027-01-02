@@ -606,6 +606,15 @@ class FakeClient extends Fake implements KokshaClient {
   @override
   Future<void> setPinned({required String roomId, required bool pinned}) async => calls.add('pin $roomId $pinned');
 
+  MentionList mentions = const MentionList(people: [], groups: []);
+
+  @override
+  Future<MentionList> mentionList({required String roomId}) async => mentions;
+
+  @override
+  Future<void> setMentionsQuiet({required String roomId, required bool group, required bool quiet}) async =>
+      calls.add('mentions $roomId ${group ? 'group' : 'me'} ${quiet ? 'quiet' : 'loud'}');
+
   @override
   Future<void> setMuted({required String roomId, PlatformInt64? until}) async =>
       calls.add(until == null ? 'unmute $roomId' : 'mute $roomId ${until == 0 ? 'forever' : 'until'}');
@@ -813,7 +822,9 @@ TimelineItem message(
   bool spoiler = false,
   ReplyPreview? reply,
   List<ReactionGroup> reactions = const [],
+  bool mentionsMe = false,
 }) => TimelineItem(
+  mentionsMe: mentionsMe,
   spoiler: spoiler,
   reply: reply,
   id: id,
@@ -914,8 +925,16 @@ Future<ProviderContainer> pumpWithClient(
   return c;
 }
 
-MarkupSpan plainSpan(String text, {bool bold = false, bool spoiler = false}) =>
-    MarkupSpan(text: text, bold: bold, italic: false, underline: false, strike: false, code: false, spoiler: spoiler);
+MarkupSpan plainSpan(String text, {bool bold = false, bool spoiler = false, SpanMention? mention}) => MarkupSpan(
+  text: text,
+  bold: bold,
+  italic: false,
+  underline: false,
+  strike: false,
+  code: false,
+  spoiler: spoiler,
+  mention: mention,
+);
 
 /// An open account for screens that need one (settings, the bottom panel).
 const fakeSession = Session(

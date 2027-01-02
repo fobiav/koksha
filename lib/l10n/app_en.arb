@@ -362,8 +362,6 @@
   "showcaseFieldError": "Error text",
   "settingsSectionNotifications": "Notifications",
   "settingsSectionDesktop": "App",
-  "settingNotifications": "System notifications",
-  "settingNotificationsDescription": "When the app is minimised or you are in another window",
   "settingNotifyHide": "Hide in notifications",
   "settingNotifyHideDescription": "Hidden things become dots. Put the mouse on a notification to read it.",
   "settingNotifyHideSystem": "The system shows notifications without the hidden things: “New message” instead of the text, Koksha instead of the name.",
@@ -3159,8 +3157,6 @@
   "callSideBySide": "Side by side",
   "callStripHide": "Hide the others",
   "callStripShow": "Show the others",
-  "settingPopups": "Pop-ups drawn by Koksha",
-  "settingPopupsDescription": "In the corner of the screen, whatever the notification settings of Windows. When off, Windows shows the notifications.",
   "spaceInviteTitle": "Server invite",
   "spaceInviteOpen": "Open server",
   "spaceInviteSent": "Invite sent",
@@ -3909,5 +3905,59 @@
   "reportWorking": "In progress",
   "reportChecking": "Being checked",
   "reportPostponed": "Postponed",
-  "reportSolved": "Solved"
+  "reportSolved": "Solved",
+  "mentionedYou": "You were mentioned",
+  "mentionOnline": "everyone who is online now",
+  "mentionHere": "everyone with access to this channel",
+  "mentionEveryone": "all members",
+  "settingAway": "When Koksha is minimized",
+  "awayPopups": "Pop-up notifications",
+  "awayPopupsNote": "Koksha itself shows them in the corner of the screen, even if Windows notifications are off",
+  "awaySystem": "Windows notifications",
+  "awaySystemNote": "The system shows them and keeps them in its notification centre",
+  "awayShow": "Show",
+  "awayShowNote": "Notifications of the system",
+  "awayShowPhoneNote": "Notifications of the phone",
+  "awayNone": "Do not show",
+  "awayNoneNote": "The sound, the unread count and the flashing taskbar button stay",
+  "awayNonePhoneNote": "The sound and the unread count stay",
+  "settingMentions": "Mentions",
+  "settingMentionsMe": "I am mentioned",
+  "settingMentionsMeDescription": "Notify even if the chat is muted.",
+  "settingMentionsAll": "To everybody: @online, @here, @everyone",
+  "settingMentionsAllDescription": "When everybody is called at once.",
+  "roomMentionsMe": "Mentions of me",
+  "roomMentionsAll": "Mentions of everybody",
+  "settingHideConnection": "Hide the notification “{title}”",
+  "@settingHideConnection": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "settingHideConnectionDescription": "The Android settings will open: turn off “{channel}” there. Messages and calls will keep coming.",
+  "@settingHideConnectionDescription": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "settingHideConnectionOpen": "Open",
+  "emojiCredit": "Emoji: Noto Emoji by Google, licences OFL 1.1 and CC BY 4.0",
+  "extPermDrawings": "Show the drawings on your stream to other programs on this computer",
+  "obsOff": "The extension is off, the link does not work.",
+  "obsLink": "Link for OBS",
+  "obsCopy": "Copy",
+  "obsCopied": "Copied",
+  "obsChange": "Change the link",
+  "obsLinkHint": "The link works only on this computer and does not change by itself. Change it if viewers have seen it by accident.",
+  "obsBusy": "Another program has taken the address of this link. Change the link and paste the new one into OBS.",
+  "obsHow": "How to connect",
+  "obsStep1": "In OBS add a “Browser” source.",
+  "obsStep2": "Paste the link, set the size to that of the stream.",
+  "obsStep3": "Put the source above the screen capture.",
+  "obsConnected": "OBS is connected",
+  "obsWaiting": "OBS is not connected yet"
 }

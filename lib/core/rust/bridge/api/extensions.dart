@@ -496,6 +496,7 @@ enum ExtensionPermission {
   chatRead,
   chatReact,
   chatSend,
+  drawingsLocal,
 }
 
 /// The switch of an extension in the title bar.

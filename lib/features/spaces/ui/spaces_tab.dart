@@ -50,6 +50,7 @@ class _SpaceList extends ConsumerWidget {
             preview: l.membersCount(s.space.memberCount),
             mark: s.space.myRole == Role.owner ? AppIcons.owner : null,
             unread: s.unread,
+            called: s.channels.any((c) => c.mentioned) ? l.mentionedYou : null,
             muted: s.space.muted,
             onTap: () {
               ref.read(selectedSpaceProvider.notifier).select(s.space.roomId);
@@ -186,6 +187,7 @@ class _ChannelList extends ConsumerWidget {
         selected: ch.roomId == ref.watch(selectedRoomProvider),
         unread: ch.unread,
         muted: ch.muted,
+        called: ch.mentioned,
         trailing: _ChannelTrailing(channel: ch),
         onTap: () => ch.channel?.voice == true
             ? startCall(context, ref, ch.roomId)
@@ -250,6 +252,7 @@ class _ChannelTrailing extends ConsumerWidget {
     final icons = [
       if (channel.channel?.private == true) const AppIcon(AppIcons.lock, tone: AppIconTone.muted, size: 16),
       if (channel.muted) const AppIcon(AppIcons.muted, tone: AppIconTone.muted, size: 16),
+      if (channel.mentioned) AppTooltip(message: l.mentionedYou, child: const AppBadge.called()),
       if (channel.unread > 0 || channel.markedUnread) AppBadge(count: channel.unread, muted: channel.muted),
       // The row itself joins the call, this only opens the chat.
       if (voice)

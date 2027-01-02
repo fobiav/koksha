@@ -43,6 +43,8 @@ class StickersPanel extends ConsumerWidget {
           ],
         ),
         for (final p in packs) ...[const AppGap.l(), _Pack(pack: p)],
+        const AppGap.l(),
+        AppText.caption(l.emojiCredit),
       ],
     );
   }

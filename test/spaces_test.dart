@@ -36,6 +36,9 @@ RoomItem _room(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
   channel: channel,
 );
 
@@ -117,7 +120,7 @@ void main() {
     Future<void> mute(String title, String time) async {
       await tester.tap(find.text(title).first, buttons: 2);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mute'));
+      await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(time));
       await tester.pumpAndSettle();
@@ -208,7 +211,7 @@ void main() {
     expect(client.calls, contains('dismiss e1'));
 
     client.spaceList = [_friends()];
-    client.push(const ClientUpdate(kind: UpdateKind.rooms, users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.rooms, users: []));
     await tester.pumpAndSettle();
     expect(find.text('Open server'), findsOneWidget);
     expect(find.text('Join'), findsNothing);

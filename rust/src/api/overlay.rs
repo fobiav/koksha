@@ -33,7 +33,7 @@ pub struct OverlayPart {
     /// Size of the whole picture, that is, of the source in pixels.
     pub canvas_width: u32,
     pub canvas_height: u32,
-    /// The changed change.
+    /// The changed part.
     pub x: u32,
     pub y: u32,
     pub width: u32,
@@ -44,24 +44,26 @@ pub struct OverlayPart {
     pub empty: bool,
 }
 
+impl From<OverlayPart> for Layer {
+    fn from(p: OverlayPart) -> Self {
+        Self {
+            size: (p.canvas_width, p.canvas_height),
+            patch: Patch {
+                x: p.x,
+                y: p.y,
+                width: p.width,
+                height: p.height,
+                rgba: p.rgba,
+            },
+            empty: p.empty,
+        }
+    }
+}
+
 /// Change a part of the picture over the shared source.
 #[frb(sync)]
 pub fn overlay_show(source_id: String, window: bool, change: OverlayPart) -> bool {
-    overlay::show(
-        &source_id,
-        window,
-        Layer {
-            size: (change.canvas_width, change.canvas_height),
-            patch: Patch {
-                x: change.x,
-                y: change.y,
-                width: change.width,
-                height: change.height,
-                rgba: change.rgba,
-            },
-            empty: change.empty,
-        },
-    )
+    overlay::show(&source_id, window, change.into())
 }
 
 /// Whether the system keeps the drawings out of the stream.

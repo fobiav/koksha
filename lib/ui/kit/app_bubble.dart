@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
@@ -11,6 +12,8 @@ import 'app_dust.dart';
 import 'app_frame.dart';
 import 'app_growing.dart';
 import 'app_hover.dart';
+import 'app_moving.dart';
+import 'app_text_marks.dart';
 import 'app_theme_spot.dart';
 import 'middle.dart';
 
@@ -126,12 +129,53 @@ class AppBubbleText extends StatelessWidget {
 
 /// Emoji alone without text are large.
 class AppBigEmoji extends StatelessWidget {
-  const AppBigEmoji(this.text, {super.key});
+  const AppBigEmoji(this.text, {super.key}) : moves = false;
+
+  /// Those that can move do.
+  const AppBigEmoji.moving(this.text, {super.key}) : moves = true;
 
   final String text;
+  final bool moves;
+
+  static const _size = 48.0;
+
+  Widget _still(String text) => AppLine.emoji(text, style: const TextStyle(fontSize: 40, height: 1.2));
 
   @override
-  Widget build(BuildContext context) => AppLine.emoji(text, style: const TextStyle(fontSize: 40, height: 1.2));
+  Widget build(BuildContext context) {
+    if (!moves) return _still(text);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: context.tokens.space.xs,
+      children: [
+        for (final e in text.characters)
+          if (e.trim().isNotEmpty)
+            SizedBox.square(
+              dimension: _size,
+              child: AppMoving(
+                child: Lottie.asset(
+                  movingEmojiAsset(e),
+                  decoder: LottieComposition.decodeGZip,
+                  // Until it is read, and where there is no moving one.
+                  frameBuilder: (_, child, composition) => composition == null ? FittedBox(child: _still(e)) : child,
+                  errorBuilder: (_, _, _) => FittedBox(child: _still(e)),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+/// The moving picture of an emoji (`tool/gen_moving_emoji.py`); not every one has it.
+String movingEmojiAsset(String emoji) {
+  // The sign "as a picture" is often left out.
+  const asPicture = 0xFE0F;
+  final code = [
+    for (final c in emoji.runes)
+      if (c != asPicture) c.toRadixString(16),
+  ].join('_');
+  return 'assets/emoji/animated/$code.json.gz';
 }
 
 /// A closed message: what is inside is seen only after a press.
@@ -158,6 +202,9 @@ class AppHiddenMessage extends StatelessWidget {
   );
 }
 
+/// A mention in a text: of somebody else (coloured) or of the reader (on a filled mark).
+enum AppTextCall { other, me }
+
 /// A piece of formatted text for [AppRichText].
 class AppTextPart {
   const AppTextPart(
@@ -169,6 +216,8 @@ class AppTextPart {
     this.code = false,
     this.spoiler = false,
     this.link = false,
+    this.call,
+    this.person,
   });
 
   final String text;
@@ -181,31 +230,52 @@ class AppTextPart {
 
   /// A link: underlined, a press calls [AppRichText.onLink] with this text.
   final bool link;
+
+  /// Somebody is called by name here, or everybody at once.
+  final AppTextCall? call;
+
+  /// Who is called; a press calls [AppRichText.onPerson].
+  final String? person;
 }
 
 /// Formatted message text: bold, italic, underline, strikethrough, code and
 /// spoilers (hidden until pressed). The colour comes from the bubble. The text
 /// can be selected; the selection goes to [onSelectionChanged].
 class AppRichText extends StatefulWidget {
-  const AppRichText(this.parts, {super.key, this.onSelectionChanged, this.onLink, this.selectable = true});
+  const AppRichText(
+    this.parts, {
+    super.key,
+    this.onSelectionChanged,
+    this.onLink,
+    this.onPerson,
+    this.selectable = true,
+  });
 
   final List<AppTextPart> parts;
   final ValueChanged<String>? onSelectionChanged;
   final ValueChanged<String>? onLink;
+  final ValueChanged<String>? onPerson;
 
   /// Selectable with the mouse. Not while whole messages are being selected.
   final bool selectable;
 
-  static TextStyle _style(AppTextPart p, Color fg, Color link, {required bool hidden}) => TextStyle(
-    fontWeight: p.bold ? FontWeight.w700 : null,
+  static TextStyle _style(AppTextPart p, Color fg, AppColors c, {required bool hidden}) => TextStyle(
+    fontWeight: p.bold ? FontWeight.w700 : (p.call == null ? null : FontWeight.w600),
     fontStyle: p.italic ? FontStyle.italic : null,
     fontFamily: p.code ? 'monospace' : null,
     decoration: TextDecoration.combine([
       if (p.underline || p.link) TextDecoration.underline,
       if (p.strike) TextDecoration.lineThrough,
     ]),
-    decorationColor: p.link ? link : null,
-    color: hidden ? fg.withValues(alpha: 0) : (p.link ? link : null),
+    decorationColor: p.link ? c.link : null,
+    color: hidden
+        ? fg.withValues(alpha: 0)
+        : switch (p.call) {
+            AppTextCall.me => c.onAccent,
+            // Lighter than a link: it stands on bubbles of the accent colour too.
+            AppTextCall.other => Color.lerp(c.link, fg, 0.35),
+            null => p.link ? c.link : null,
+          },
     backgroundColor: p.code && !hidden ? fg.withValues(alpha: 0.12) : null,
   );
 
@@ -216,7 +286,7 @@ class AppRichText extends StatefulWidget {
 class _AppRichTextState extends State<AppRichText> {
   var _revealed = false;
   final _reveal = TapGestureRecognizer();
-  final _links = <String, TapGestureRecognizer>{};
+  final _taps = <String, TapGestureRecognizer>{};
 
   @override
   void initState() {
@@ -227,7 +297,7 @@ class _AppRichTextState extends State<AppRichText> {
   @override
   void dispose() {
     _reveal.dispose();
-    for (final r in _links.values) {
+    for (final r in _taps.values) {
       r.dispose();
     }
     super.dispose();
@@ -235,8 +305,15 @@ class _AppRichTextState extends State<AppRichText> {
 
   String get _plain => widget.parts.map((p) => p.text).join();
 
-  TapGestureRecognizer _link(String url) =>
-      _links.putIfAbsent(url, TapGestureRecognizer.new)..onTap = () => widget.onLink?.call(url);
+  /// What a press on the piece does.
+  GestureRecognizer? _tap(AppTextPart p) {
+    if (p.spoiler && !_revealed) return _reveal;
+    final w = widget;
+    final person = p.person;
+    if (!p.link && (person == null || w.onPerson == null)) return null;
+    return _taps.putIfAbsent(person ?? p.text, TapGestureRecognizer.new)
+      ..onTap = () => person == null ? w.onLink?.call(p.text) : w.onPerson?.call(person);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -247,17 +324,24 @@ class _AppRichTextState extends State<AppRichText> {
       for (final p in widget.parts)
         TextSpan(
           text: p.text,
-          recognizer: p.spoiler && !_revealed ? _reveal : (p.link ? _link(p.text) : null),
-          style: AppRichText._style(p, fg, t.colors.link, hidden: p.spoiler && !_revealed),
+          recognizer: _tap(p),
+          style: AppRichText._style(p, fg, t.colors, hidden: p.spoiler && !_revealed),
         ),
     ];
-    final hidden = <(int, int)>[];
+    final hidden = <(int, int)>[], marked = <(int, int)>[];
     var at = 0;
     for (final p in widget.parts) {
-      if (p.spoiler && !_revealed) hidden.add((at, at + p.text.length));
+      if (p.spoiler && !_revealed) {
+        hidden.add((at, at + p.text.length));
+      } else if (p.call == AppTextCall.me) {
+        marked.add((at, at + p.text.length));
+      }
       at += p.text.length;
     }
-    final text = _text(spans);
+    var text = _text(spans);
+    if (marked.isNotEmpty) {
+      text = AppTextMarks(parts: marked, color: t.colors.accent, radius: t.radii.s, child: text);
+    }
     return hidden.isEmpty ? text : AppTextDust(parts: hidden, color: fg, child: text);
   }
 

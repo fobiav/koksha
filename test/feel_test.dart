@@ -113,6 +113,9 @@ void main() {
           muted: false,
           archived: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ]
       ..timelines = {

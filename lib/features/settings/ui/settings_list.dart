@@ -54,11 +54,21 @@ class SettingsList extends ConsumerWidget {
   static Widget _row(WidgetRef ref, L10n l, Setting<Object> s, {required bool enabled}) {
     final store = ref.read(settingsProvider.notifier);
     return switch (s) {
-      ToggleSetting() => AppCheckbox(
-        value: store.valueOf(s),
-        label: s.title(l),
-        description: s.description?.call(l) ?? '',
-        onChanged: enabled ? (v) => store.set(s, v) : null,
+      ToggleSetting() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (s.heading?.call(l) case final heading?) ...[
+            const AppGap.m(),
+            AppText.section(heading),
+            const AppGap.xs(),
+          ],
+          AppCheckbox(
+            value: store.valueOf(s),
+            label: s.title(l),
+            description: s.description?.call(l) ?? '',
+            onChanged: enabled ? (v) => store.set(s, v) : null,
+          ),
+        ],
       ),
       DeviceSetting() => _DeviceSelect(s),
       RangeSetting() => _RangeRow(s, enabled: enabled),
@@ -76,6 +86,14 @@ class SettingsList extends ConsumerWidget {
             const SizedBox(height: 8),
             if (identical(s, themeSetting))
               const _ThemeCards()
+            else if (s.options.any((o) => o.note != null))
+              for (final o in s.options)
+                AppRadio(
+                  value: o.value == store.valueOf(s),
+                  label: o.label(l),
+                  description: o.note?.call(l),
+                  onTap: enabled ? () => store.set(s, o.value) : null,
+                )
             else
               AppSelect<Object>(
                 value: store.valueOf(s),

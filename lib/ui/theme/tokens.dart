@@ -11,6 +11,9 @@ import 'decor.dart';
 
 export 'decor.dart';
 
+/// Emoji look the same on every system, and none of them is an empty box.
+const emojiFont = 'Noto Color Emoji';
+
 /// Theme colours.
 @immutable
 class AppColors {

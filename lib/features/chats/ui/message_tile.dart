@@ -467,13 +467,14 @@ class MessageTile extends ConsumerWidget {
           for (final id in item.youtube) YoutubeCard(item: (roomId: roomId, eventId: item.id, videoId: id)),
           if (item.spaceInvite case final i?) SpaceInviteView(invite: i, item: item),
           if (bigEmoji)
-            AppBigEmoji(messagePlain(item).trim())
+            AppBigEmoji.moving(messagePlain(item).trim())
           else if (parts != null)
             AppRichText(
               parts,
               selectable: !selecting && !t.touch,
               onSelectionChanged: (text) => ref.read(selectedTextProvider(roomId).notifier).set(item.id, text),
               onLink: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
+              onPerson: selecting ? null : (address) => showPersonCard(context, ref, address),
             )
           else if (hasText)
             AppBubbleText(serviceText(item, l), italic: true, muted: true),
@@ -523,6 +524,7 @@ class MessageTile extends ConsumerWidget {
       selecting: selecting,
       selected: picked,
       selectable: item.state == SendState.sent,
+      called: item.mentionsMe,
       sideTime: formatTime(item.ts),
       mine: item.mine,
       onHold: hold,

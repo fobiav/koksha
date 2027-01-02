@@ -31,6 +31,9 @@ class FakeKeeper implements ConnectionKeeper {
 
   @override
   Future<void> askBattery() async => calls.add('battery');
+
+  @override
+  Future<void> openSettings() async => calls.add('settings');
 }
 
 class FakeAccounts extends AccountsController {
@@ -155,7 +158,7 @@ void main() {
     await window([AppLifecycleState.resumed, ...hide]);
     container();
     void push(CallInfo? call) =>
-        client.push(ClientUpdate(kind: UpdateKind.call, roomId: '!r', users: const [], call: call));
+        client.push(ClientUpdate(muted: false, kind: UpdateKind.call, roomId: '!r', users: const [], call: call));
     push(callFrom('@anna:x'));
     await flush();
     expect(system.calls, ['ring Anna !r']);

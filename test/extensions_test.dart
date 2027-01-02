@@ -12,7 +12,7 @@ import 'package:koksha/core/extensions/extensions.dart';
 import 'package:koksha/core/feel/feel.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/sound/sound_themes.dart';
-import 'package:koksha/features/extensions/ui/chat_parts.dart';
+import 'package:koksha/features/chats/ui/composer_hints.dart';
 import 'package:koksha/features/extensions/ui/consent.dart';
 import 'package:koksha/features/extensions/ui/extension_layer.dart';
 import 'package:koksha/features/extensions/ui/extension_page.dart';
@@ -46,6 +46,9 @@ FakeClient _client() => FakeClient()
       pinned: false,
       muted: false,
       markedUnread: false,
+      mentioned: false,
+      mentionsQuiet: false,
+      groupMentionsQuiet: false,
     ),
   ]
   ..timelines = {
@@ -205,7 +208,7 @@ void main() {
     String marked() => tester
         .widget<AppListTile>(
           find.descendant(
-            of: find.byType(CommandHints),
+            of: find.byType(ComposerHints),
             matching: find.byWidgetPredicate((w) => w is AppListTile && w.selected),
           ),
         )
@@ -330,7 +333,7 @@ void main() {
     final field = find.byType(TextField).last;
     await tester.enterText(field, '/we');
     await tester.pumpAndSettle();
-    expect(find.byType(CommandHints), findsOneWidget);
+    expect(find.byType(ComposerHints), findsOneWidget);
     await tester.tap(find.text('Weather in a city'));
     await tester.pumpAndSettle();
     await tester.enterText(field, '/weather Riga');

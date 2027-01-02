@@ -627,12 +627,6 @@ class L10nZh extends L10n {
   String get settingsSectionDesktop => '应用';
 
   @override
-  String get settingNotifications => '系统通知';
-
-  @override
-  String get settingNotificationsDescription => '当应用最小化或你在其他窗口时';
-
-  @override
   String get settingNotifyHide => '在通知中隐藏';
 
   @override
@@ -5317,13 +5311,6 @@ class L10nZh extends L10n {
   String get callStripShow => '显示其他';
 
   @override
-  String get settingPopups => '使用 Koksha 自己的弹窗';
-
-  @override
-  String get settingPopupsDescription =>
-      '显示在屏幕角落，不受 Windows 通知设置影响。关闭后由 Windows 显示通知。';
-
-  @override
   String get spaceInviteTitle => '服务器邀请';
 
   @override
@@ -6655,4 +6642,128 @@ class L10nZh extends L10n {
 
   @override
   String get reportSolved => '已解决';
+
+  @override
+  String get mentionedYou => '有人提到了你';
+
+  @override
+  String get mentionOnline => '所有当前在线的人';
+
+  @override
+  String get mentionHere => '所有可以访问此频道的人';
+
+  @override
+  String get mentionEveryone => '所有成员';
+
+  @override
+  String get settingAway => 'Koksha 最小化时';
+
+  @override
+  String get awayPopups => '弹出通知';
+
+  @override
+  String get awayPopupsNote => '由 Koksha 在屏幕角落显示，即使 Windows 通知已关闭';
+
+  @override
+  String get awaySystem => 'Windows 通知';
+
+  @override
+  String get awaySystemNote => '由系统显示并保存在通知中心';
+
+  @override
+  String get awayShow => '显示';
+
+  @override
+  String get awayShowNote => '系统通知';
+
+  @override
+  String get awayShowPhoneNote => '手机通知';
+
+  @override
+  String get awayNone => '不显示';
+
+  @override
+  String get awayNoneNote => '保留声音、未读数和任务栏闪烁';
+
+  @override
+  String get awayNonePhoneNote => '保留声音和未读数';
+
+  @override
+  String get settingMentions => '提及';
+
+  @override
+  String get settingMentionsMe => '有人提到我';
+
+  @override
+  String get settingMentionsMeDescription => '即使聊天已静音也通知。';
+
+  @override
+  String get settingMentionsAll => '全体：@online、@here、@everyone';
+
+  @override
+  String get settingMentionsAllDescription => '当有人同时呼叫所有人时。';
+
+  @override
+  String get roomMentionsMe => '提到我';
+
+  @override
+  String get roomMentionsAll => '提到所有人';
+
+  @override
+  String settingHideConnection(String title) {
+    return '隐藏通知“$title”';
+  }
+
+  @override
+  String settingHideConnectionDescription(String channel) {
+    return '将打开 Android 设置：在那里关闭“$channel”。消息和通话仍会送达。';
+  }
+
+  @override
+  String get settingHideConnectionOpen => '打开';
+
+  @override
+  String get emojiCredit => '表情符号：Google 的 Noto Emoji，许可 OFL 1.1 和 CC BY 4.0';
+
+  @override
+  String get extPermDrawings => '向此电脑上的其他程序显示您直播中的涂鸦';
+
+  @override
+  String get obsOff => '扩展已关闭，链接无效。';
+
+  @override
+  String get obsLink => 'OBS 链接';
+
+  @override
+  String get obsCopy => '复制';
+
+  @override
+  String get obsCopied => '已复制';
+
+  @override
+  String get obsChange => '更换链接';
+
+  @override
+  String get obsLinkHint => '链接仅在此电脑上有效，不会自行改变。如果不小心让观众看到了，请更换它。';
+
+  @override
+  String get obsBusy => '此链接的地址已被其他程序占用。请更换链接并将新链接粘贴到 OBS。';
+
+  @override
+  String get obsHow => '如何连接';
+
+  @override
+  String get obsStep1 => '在 OBS 中添加“浏览器”来源。';
+
+  @override
+  String get obsStep2 => '粘贴链接，尺寸设置为与直播相同。';
+
+  @override
+  String get obsStep3 => '将该来源放在屏幕采集之上。';
+
+  @override
+  String get obsConnected => 'OBS 已连接';
+
+  @override
+  String get obsWaiting => 'OBS 尚未连接';
 }

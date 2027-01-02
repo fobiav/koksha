@@ -32,6 +32,9 @@ void main() {
           pinned: false,
           muted: false,
           markedUnread: false,
+          mentioned: false,
+          mentionsQuiet: false,
+          groupMentionsQuiet: false,
         ),
       ]
       ..timelines = {

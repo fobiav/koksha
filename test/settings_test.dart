@@ -27,28 +27,28 @@ void main() {
   });
 
   test('values are read from the storage and written to it', () {
-    final backend = MemorySettingsBackend({'appearance.theme': 'light', 'notifications.enabled': 'garbage'});
+    final backend = MemorySettingsBackend({'appearance.theme': 'light', 'notifications.sound': 'garbage'});
     final c = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(backend)]);
     addTearDown(c.dispose);
     final store = c.read(settingsProvider.notifier);
     expect(store.valueOf(themeSetting), AppThemeId.light);
     // An unrecognised value is the default value.
-    expect(store.valueOf(notificationsSetting), isTrue);
+    expect(store.valueOf(messageSoundSetting), isTrue);
 
-    store.set(notificationsSetting, false);
+    store.set(messageSoundSetting, false);
     store.set(themeSetting, AppThemeId.night);
-    expect(backend.values, {'appearance.theme': 'night', 'notifications.enabled': '0'});
+    expect(backend.values, {'appearance.theme': 'night', 'notifications.sound': '0'});
 
     final again = ProviderContainer(overrides: [settingsBackendProvider.overrideWithValue(backend)]);
     addTearDown(again.dispose);
-    expect(again.read(settingsProvider.notifier).valueOf(notificationsSetting), isFalse);
+    expect(again.read(settingsProvider.notifier).valueOf(messageSoundSetting), isFalse);
   });
 
   test('app settings are seen only on a computer', () {
     debugDesktopOverride = false;
     addTearDown(() => debugDesktopOverride = null);
     expect(closeToTraySetting.isVisible, isFalse);
-    expect(notificationsSetting.isVisible, isTrue);
+    expect(messageSoundSetting.isVisible, isTrue);
   });
 
   test('settings are written at once, a dragged slider does not write every step', () async {

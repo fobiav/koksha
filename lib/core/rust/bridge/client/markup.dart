@@ -17,6 +17,9 @@ class MarkupSpan {
   final bool code;
   final bool spoiler;
 
+  /// Somebody is called here.
+  final SpanMention? mention;
+
   const MarkupSpan({
     required this.text,
     required this.bold,
@@ -25,6 +28,7 @@ class MarkupSpan {
     required this.strike,
     required this.code,
     required this.spoiler,
+    this.mention,
   });
 
   @override
@@ -35,7 +39,8 @@ class MarkupSpan {
       underline.hashCode ^
       strike.hashCode ^
       code.hashCode ^
-      spoiler.hashCode;
+      spoiler.hashCode ^
+      mention.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -48,5 +53,26 @@ class MarkupSpan {
           underline == other.underline &&
           strike == other.strike &&
           code == other.code &&
-          spoiler == other.spoiler;
+          spoiler == other.spoiler &&
+          mention == other.mention;
+}
+
+/// Who is called in a piece of text.
+class SpanMention {
+  /// `None`: everybody at once.
+  final String? user;
+  final bool me;
+
+  const SpanMention({this.user, required this.me});
+
+  @override
+  int get hashCode => user.hashCode ^ me.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpanMention &&
+          runtimeType == other.runtimeType &&
+          user == other.user &&
+          me == other.me;
 }

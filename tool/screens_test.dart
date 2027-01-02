@@ -18,6 +18,7 @@ import 'package:koksha/app/app_root.dart';
 import 'package:koksha/app/app_shell.dart';
 import 'package:koksha/app/shell/sidebar_fold.dart';
 import 'package:koksha/core/calls/calls.dart';
+import 'package:koksha/core/calls/drawings_page.dart';
 import 'package:koksha/core/desktop/compact.dart';
 import 'package:koksha/core/desktop/desktop.dart';
 import 'package:koksha/core/extensions/extensions.dart';
@@ -26,6 +27,7 @@ import 'package:koksha/core/media/video.dart';
 import 'package:koksha/core/messaging/messaging.dart';
 import 'package:koksha/core/notifications/notices.dart';
 import 'package:koksha/core/platform.dart';
+import 'package:koksha/core/settings/setting.dart';
 import 'package:koksha/core/settings/settings_registry.dart';
 import 'package:koksha/core/settings/settings_store.dart';
 import 'package:koksha/core/storage/file_cache.dart';
@@ -36,8 +38,10 @@ import 'package:koksha/core/windows/windows.dart';
 import 'package:koksha/features/calls/ui/call_panel.dart';
 import 'package:koksha/features/chats/state/clips.dart';
 import 'package:koksha/features/chats/ui/attach_dialog.dart';
+import 'package:koksha/features/extensions/ui/extension_page.dart';
 import 'package:koksha/features/reports/ui/reports_screen.dart';
 import 'package:koksha/features/security/state/security_state.dart';
+import 'package:koksha/features/settings/ui/settings_screen.dart';
 import 'package:koksha/ui/kit/app_reaction_button.dart';
 import 'package:koksha/ui/kit/app_square_video.dart';
 import 'package:koksha/ui/kit/app_state_label.dart';
@@ -96,7 +100,7 @@ final _fonts = {
     ('Philosopher', ['Philosopher-Regular.ttf', 'Philosopher-Bold.ttf']),
   ])
     name: [for (final f in files) 'assets/fonts/$f'],
-  'Emoji': ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'],
+  'Noto Color Emoji': ['assets/fonts/NotoColorEmoji.ttf'],
 };
 
 Future<void> _loadFonts() async {
@@ -149,6 +153,7 @@ RoomItem _room(
   int members = 2,
   ChannelInfo? channel,
   Role role = Role.owner,
+  bool mentioned = false,
 }) => RoomItem(
   canInvite: true,
   canCreateChannels: true,
@@ -164,8 +169,11 @@ RoomItem _room(
   unused: false,
   archived: false,
   pinned: false,
-  muted: false,
+  muted: mentioned,
   markedUnread: false,
+  mentioned: mentioned,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
   last: last,
   channel: channel,
 );
@@ -188,7 +196,9 @@ TimelineItem _msg(
   List<MarkupSpan>? spans,
   String? voice,
   List<String> youtube = const [],
+  bool mentionsMe = false,
 }) => TimelineItem(
+  mentionsMe: mentionsMe,
   spoiler: false,
   id: id,
   seq: int.parse(id),
@@ -388,6 +398,18 @@ class _Microphone extends FakeMicrophone {
 }
 
 final _frame = FakeFrame();
+
+/// The page for OBS, opened there.
+class _Page extends DrawingsPageCore {
+  const _Page();
+
+  @override
+  int? open(int port, String key) => port;
+  @override
+  Stream<int> watched() => Stream.value(1);
+  @override
+  void close() {}
+}
 
 FakeExtensions _extensions() =>
     FakeExtensions([
@@ -760,6 +782,132 @@ void main() {
   }
 
   for (final phone in [false, true]) {
+    testWidgets(phone ? 'mentions on a phone' : 'mentions on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      final name = phone ? 'phonementions' : 'mentions';
+      SpanMention of(String who) => SpanMention(user: who == 'Sergey' ? _me : '$who@example.org', me: who == 'Sergey');
+      await pumpWithClient(
+        tester,
+        _client()
+          ..roomList = [
+            _room('!g', RoomKind.group, 'Friends', members: 5, last: _last('See you at 21:30', who: 'Bob')),
+            _room('!t', RoomKind.group, 'Trip', unread: 12, mentioned: true, last: _last('@everyone', who: 'Kate')),
+            _room('!a', RoomKind.dm, 'Anna', last: _last('Let us call tonight')),
+          ]
+          ..mentions = MentionList(
+            people: [
+              for (final n in ['Anna', 'Bob', 'Kate', 'Max'])
+                MentionPick(address: '$n@example.org', name: n, text: '@$n'),
+            ],
+            groups: const [MentionGroup.online, MentionGroup.everyone],
+          )
+          ..timelines = {
+            '!g': [
+              _msg(
+                '1',
+                'Anna',
+                '@Sergey are you with us?',
+                mentionsMe: true,
+                spans: [
+                  plainSpan('@Sergey', mention: of('Sergey')),
+                  plainSpan(', are you with us?'),
+                ],
+              ),
+              _msg(
+                '2',
+                'Max',
+                '@Kate take the speaker',
+                spans: [
+                  plainSpan('@Kate', mention: of('Kate')),
+                  plainSpan(', take the speaker'),
+                ],
+              ),
+              _msg('4', 'Max', 'Great 👍🏽 ❤️ 😂 🫨 🇫🇷 1️⃣ text goes on'),
+              _msg(
+                '3',
+                'Sergey',
+                '@Anna yes',
+                mine: true,
+                spans: [
+                  plainSpan('@Anna', mention: of('Anna')),
+                  plainSpan(' yes'),
+                ],
+              ),
+            ],
+          },
+        const AppShell(),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 850) : const Size(1000, 650);
+      await tester.pumpAndSettle();
+      if (phone) await shoot(tester, '${name}0');
+      await tester.tap(find.text('Friends').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, 'hey @');
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}1');
+    });
+
+    testWidgets(phone ? 'notification settings on a phone' : 'notification settings on a computer', (tester) async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      debugPhoneOverride = phone;
+      // ignore: invalid_use_of_visible_for_testing_member
+      addTearDown(() => debugPhoneOverride = null);
+      await pumpWithClient(
+        tester,
+        _client(),
+        const SettingsScreen(initial: SettingsSection.notifications),
+        session: fakeSession,
+        language: _language,
+        theme: _theme,
+      );
+      tester.view.physicalSize = phone ? const Size(412, 1100) : const Size(1000, 850);
+      await tester.pumpAndSettle();
+      await shoot(tester, phone ? 'phonenotify' : 'notify');
+    });
+  }
+
+  testWidgets('drawings for OBS', (tester) async {
+    final c = await pumpWithClient(
+      tester,
+      _client(),
+      SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Consumer(
+          builder: (_, ref, _) => Column(
+            children: [for (final i in ref.watch(extensionsProvider).items) ExtensionPage(item: i, onBack: () {})],
+          ),
+        ),
+      ),
+      session: fakeSession,
+      language: _language,
+      theme: _theme,
+      overrides: [
+        extensionsCoreProvider.overrideWithValue(
+          FakeExtensions([
+            fakeExtension(
+              name: 'Koksha->OBS',
+              origin: ExtensionOrigin.official,
+              permissions: [ExtensionPermission.drawingsLocal],
+            ),
+          ]),
+        ),
+        drawingsPageCoreProvider.overrideWithValue(const _Page()),
+      ],
+    );
+    c.read(extensionsProvider.notifier).start('');
+    tester.view.physicalSize = const Size(620, 860);
+    await tester.pump(const Duration(seconds: 13));
+    await tester.pumpAndSettle();
+    await shoot(tester, 'obs');
+  });
+
+  for (final phone in [false, true]) {
     testWidgets(phone ? 'what plays on a phone' : 'what plays in the title bar', (tester) async {
       // ignore: invalid_use_of_visible_for_testing_member
       debugPhoneOverride = phone;
@@ -1060,7 +1208,7 @@ void main() {
     await tap(find.text('Friends'));
     await shoot(tester, 'group');
     client.pinned['!g'] = client.timelines['!g']!.sublist(0, 2);
-    client.push(const ClientUpdate(kind: UpdateKind.pins, roomId: '!g', users: []));
+    client.push(const ClientUpdate(muted: false, kind: UpdateKind.pins, roomId: '!g', users: []));
     await tester.pumpAndSettle();
     await shoot(tester, 'pins');
     // What lights up beside something lit, in the list, in the header and in a menu.

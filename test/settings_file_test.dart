@@ -32,6 +32,18 @@ void main() {
     expect((await open()).load(), {'b': '3'});
   });
 
+  test('the two former switches of notifications become one choice', () async {
+    Future<Object?> away(Map<String, String> old) async {
+      file('settings.json').writeAsStringSync(jsonEncode(old));
+      return (await open()).load()['notifications.away'];
+    }
+
+    expect(await away({'notifications.enabled': '0', 'notifications.popups': '1'}), 'none');
+    expect(await away({'notifications.enabled': '1', 'notifications.popups': '0'}), 'system');
+    expect(await away({'notifications.popups': '1'}), isNull);
+    expect(await away({'notifications.popups': '0', 'notifications.away': 'none'}), 'none');
+  });
+
   test('settings of older versions are taken over, a cut off file is not a hindrance', () async {
     final old = jsonEncode({
       'setting.language': 'ru',

@@ -30,6 +30,9 @@ RoomItem _item(RoomKind kind, String title) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 /// Four hundred messages of Anna and Boris; the words are in three of them.

@@ -44,8 +44,13 @@ enum _RoomAction {
 
 bool _canBeSecret(RoomItem r) => r.kind == RoomKind.dm && r.peer != null && !r.archived && !r.peerDeleted;
 
+/// Whether somebody can be called in the room: its notifications have more choices.
+bool _withMentions(RoomItem r) => r.kind != RoomKind.dm && r.kind != RoomKind.saved;
+
 /// Notifications in the menu of a chat, a channel or a server (`switchMute`).
-AppMenuItem<T> muteMenuItem<T>(T action, RoomItem r, L10n l) => r.muted
+AppMenuItem<T> muteMenuItem<T>(T action, RoomItem r, L10n l) => _withMentions(r)
+    ? AppMenuItem(action, l.settingsSectionNotifications, icon: r.muted ? AppIcons.muted : AppIcons.unmuted)
+    : r.muted
     ? AppMenuItem(action, l.roomUnmute, icon: AppIcons.unmuted)
     : AppMenuItem(action, l.roomMute, icon: AppIcons.muted);
 
@@ -141,9 +146,10 @@ Future<void> showRoomMenu(BuildContext context, WidgetRef ref, RoomItem r, Offse
   }
 }
 
-/// Turns notifications on, or asks for how long to turn them off.
+/// Turns notifications on, or asks for how long to turn them off; where people are called, asks
+/// about that too.
 Future<void> switchMute(BuildContext context, WidgetRef ref, RoomItem r, Offset at) async {
-  if (!r.muted) return showMuteMenu(context, ref, r, at);
+  if (!r.muted || _withMentions(r)) return showMuteMenu(context, ref, r, at);
   try {
     await ref.read(clientProvider)?.setMuted(roomId: r.roomId);
   } catch (e) {
@@ -151,23 +157,37 @@ Future<void> switchMute(BuildContext context, WidgetRef ref, RoomItem r, Offset 
   }
 }
 
-/// How long to mute the chat (or unmute it).
+/// How long to mute the chat (or unmute it), and whether mentions in it notify.
 Future<void> showMuteMenu(BuildContext context, WidgetRef ref, RoomItem r, Offset at) async {
   final l = L10n.of(context);
   final c = ref.read(clientProvider);
   if (c == null) return;
   const hour = 3600 * 1000;
-  const on = -1;
+  const on = -1, mentionsMe = -2, mentionsAll = -3;
   final until = await showAppMenu<int>(context, at, [
     if (r.muted) AppMenuItem(on, l.roomUnmute, icon: AppIcons.unmuted),
     AppMenuItem(hour, l.roomMuteHour),
     AppMenuItem(8 * hour, l.roomMute8h),
     AppMenuItem(24 * hour, l.roomMuteDay),
     AppMenuItem(0, l.roomMuteForever),
+    if (_withMentions(r)) ...[
+      const AppMenuItem.divider(),
+      AppMenuItem(mentionsMe, l.roomMentionsMe, selected: !r.mentionsQuiet),
+      AppMenuItem(mentionsAll, l.roomMentionsAll, selected: !r.groupMentionsQuiet),
+    ],
   ]);
   if (until == null) return;
   final now = DateTime.now().millisecondsSinceEpoch;
   try {
+    if (until == mentionsMe || until == mentionsAll) {
+      final group = until == mentionsAll;
+      await c.setMentionsQuiet(
+        roomId: r.roomId,
+        group: group,
+        quiet: !(group ? r.groupMentionsQuiet : r.mentionsQuiet),
+      );
+      return;
+    }
     await c.setMuted(roomId: r.roomId, until: until == on ? null : (until == 0 ? 0 : now + until));
   } catch (e) {
     if (context.mounted) showError(context, e);
@@ -293,6 +313,7 @@ class RoomRow extends ConsumerWidget {
       muted: r.muted,
       unread: r.unread,
       markedUnread: r.markedUnread,
+      called: r.mentioned ? l.mentionedYou : null,
       selected: selected,
       onTap: () => ref.read(selectedRoomProvider.notifier).select(r.roomId),
       onMenu: (at) => showRoomMenu(context, ref, r, at),

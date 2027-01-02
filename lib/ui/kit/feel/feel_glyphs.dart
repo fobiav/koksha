@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui';
 
+import '../../theme/tokens.dart' show emojiFont;
+
 /// Pixels of a letter: their places from its middle, and the size of one in cells of the letter.
 typedef FeelGlyph = ({List<Offset> cells, double unit});
 
@@ -79,7 +81,15 @@ class FeelGlyphs {
 
   static Future<ByteData?> _draw(String text, int side, {String? font, required double size}) async {
     final builder = ParagraphBuilder(ParagraphStyle(textAlign: TextAlign.center, maxLines: 1))
-      ..pushStyle(TextStyle(color: const Color(0xFFFFFFFF), fontFamily: font, fontSize: size, height: 1))
+      ..pushStyle(
+        TextStyle(
+          color: const Color(0xFFFFFFFF),
+          fontFamily: font,
+          fontFamilyFallback: const [emojiFont],
+          fontSize: size,
+          height: 1,
+        ),
+      )
       ..addText(text);
     final p = builder.build()..layout(ParagraphConstraints(width: side * 3));
     final recorder = PictureRecorder();

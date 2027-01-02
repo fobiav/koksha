@@ -18,6 +18,7 @@ class AppChannelRow extends StatelessWidget {
     this.selected = false,
     this.unread = 0,
     this.muted = false,
+    this.called = false,
     this.trailing,
     this.onTap,
     this.onMenu,
@@ -36,6 +37,9 @@ class AppChannelRow extends StatelessWidget {
   /// For the strip: there is no room for [trailing] in it.
   final int unread;
   final bool muted;
+
+  /// The reader is called in something unread.
+  final bool called;
   final Widget? trailing;
   final VoidCallback? onTap;
   final void Function(Offset position)? onMenu;
@@ -90,6 +94,7 @@ class AppChannelRow extends StatelessWidget {
                     count: w.unread,
                     muted: w.muted,
                     marked: w.strong,
+                    called: w.called,
                     child: SizedBox(
                       // The number stands beside the icon.
                       width: 3 * t.sizes.iconM,

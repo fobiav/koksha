@@ -37,6 +37,12 @@ pub(super) struct ChatPrefs {
     pub muted: BTreeMap<String, i64>,
     #[serde(default)]
     pub unread: Vec<String>,
+    /// Rooms where mentions of me do not notify.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mentions_quiet: Vec<String>,
+    /// The same for calls to everybody.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub group_mentions_quiet: Vec<String>,
     #[serde(default)]
     pub aliases: BTreeMap<String, String>,
     #[serde(default)]

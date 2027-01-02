@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/tokens.dart' show emojiFont;
 import 'draw_model.dart';
 import 'draw_smooth.dart';
 
@@ -29,7 +30,7 @@ TextPainter _textPainter(DrawStroke s, Size size) {
 TextStyle drawTextStyle(DrawTextStyle style, int color, double size) => TextStyle(
   color: Color(style.background != null && style.background == color ? drawInkOn(color) : color),
   fontFamily: style.font.families.first,
-  fontFamilyFallback: style.font.families.skip(1).toList(),
+  fontFamilyFallback: [...style.font.families.skip(1), emojiFont],
   fontSize: size,
   height: 1.25,
   fontWeight: style.bold ? FontWeight.w700 : FontWeight.w400,

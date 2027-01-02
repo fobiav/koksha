@@ -27,6 +27,9 @@ RoomItem _room(String id, RoomKind kind, String title) => RoomItem(
   pinned: false,
   muted: false,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 void main() {

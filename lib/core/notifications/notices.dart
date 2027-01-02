@@ -96,7 +96,7 @@ class Notices extends Notifier<List<Notice>> {
 final noticesProvider = NotifierProvider<Notices, List<Notice>>(Notices.new);
 
 /// The same cards in a small window in the corner of the screen, while the app
-/// is not in front (`popupsSetting`).
+/// is not in front (`awayNotifySetting`).
 final popupsProvider = NotifierProvider<Notices, List<Notice>>(Notices.new);
 
 /// Height of one card in that window, the gap between two of them, and the room for their shadows; the

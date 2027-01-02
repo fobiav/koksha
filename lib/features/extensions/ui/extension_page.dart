@@ -20,6 +20,7 @@ import '../../contacts/ui/person_avatar.dart';
 import '../../settings/ui/color_dialog.dart';
 import 'catalogue.dart';
 import 'consent.dart';
+import 'drawings_link.dart';
 import 'extensions_held.dart';
 import 'extensions_panel.dart';
 
@@ -80,6 +81,7 @@ class ExtensionPage extends ConsumerWidget {
               ),
             ],
           ],
+          if (item.permissions.contains(ExtensionPermission.drawingsLocal)) ...[const AppGap.m(), const DrawingsLink()],
           if (item.worksInChats) ...[
             const AppGap.m(),
             AppText.section(l.extChats),

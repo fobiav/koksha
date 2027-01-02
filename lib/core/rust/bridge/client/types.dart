@@ -229,6 +229,12 @@ class ClientUpdate {
 
   /// The first picture of a new message, if it may be seen before it is opened.
   final Attachment? picture;
+
+  /// The new message calls me.
+  final MentionKind? mention;
+
+  /// The room is muted: only a mention may notify.
+  final bool muted;
   final CallInfo? call;
   final String? callId;
   final CallKey? callKey;
@@ -241,6 +247,8 @@ class ClientUpdate {
     this.title,
     this.body,
     this.picture,
+    this.mention,
+    required this.muted,
     this.call,
     this.callId,
     this.callKey,
@@ -255,6 +263,8 @@ class ClientUpdate {
       title.hashCode ^
       body.hashCode ^
       picture.hashCode ^
+      mention.hashCode ^
+      muted.hashCode ^
       call.hashCode ^
       callId.hashCode ^
       callKey.hashCode;
@@ -271,6 +281,8 @@ class ClientUpdate {
           title == other.title &&
           body == other.body &&
           picture == other.picture &&
+          mention == other.mention &&
+          muted == other.muted &&
           call == other.call &&
           callId == other.callId &&
           callKey == other.callKey;
@@ -590,6 +602,71 @@ class MemberItem {
           active == other.active &&
           canInvite == other.canInvite &&
           canCreateChannels == other.canCreateChannels;
+}
+
+/// A call to many at once.
+enum MentionGroup {
+  /// Those who are online now and see the room.
+  online,
+
+  /// All who have access to this channel.
+  here,
+
+  /// All in the group or on the server.
+  everyone,
+}
+
+/// How a message calls me.
+enum MentionKind {
+  /// By name.
+  me,
+
+  /// With everybody.
+  group,
+}
+
+/// Whom I may mention in a room.
+class MentionList {
+  final List<MentionPick> people;
+  final List<MentionGroup> groups;
+
+  const MentionList({required this.people, required this.groups});
+
+  @override
+  int get hashCode => people.hashCode ^ groups.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MentionList &&
+          runtimeType == other.runtimeType &&
+          people == other.people &&
+          groups == other.groups;
+}
+
+/// A person to mention: how I see the name and what goes into the text.
+class MentionPick {
+  final String address;
+  final String name;
+  final String text;
+
+  const MentionPick({
+    required this.address,
+    required this.name,
+    required this.text,
+  });
+
+  @override
+  int get hashCode => address.hashCode ^ name.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MentionPick &&
+          runtimeType == other.runtimeType &&
+          address == other.address &&
+          name == other.name &&
+          text == other.text;
 }
 
 /// What to look for in a chat; an empty field does not limit.
@@ -1302,6 +1379,15 @@ class RoomItem {
   /// Marked "unread" by hand.
   final bool markedUnread;
 
+  /// There is an unread message that calls me.
+  final bool mentioned;
+
+  /// Mentions of me here do not notify.
+  final bool mentionsQuiet;
+
+  /// The same for calls to everybody.
+  final bool groupMentionsQuiet;
+
   /// Picture of the group or server (`koksha-file://…`, see `download_avatar`).
   final String? avatar;
 
@@ -1332,6 +1418,9 @@ class RoomItem {
     required this.unused,
     required this.muted,
     required this.markedUnread,
+    required this.mentioned,
+    required this.mentionsQuiet,
+    required this.groupMentionsQuiet,
     this.avatar,
     required this.canInvite,
     required this.canCreateChannels,
@@ -1355,6 +1444,9 @@ class RoomItem {
       unused.hashCode ^
       muted.hashCode ^
       markedUnread.hashCode ^
+      mentioned.hashCode ^
+      mentionsQuiet.hashCode ^
+      groupMentionsQuiet.hashCode ^
       avatar.hashCode ^
       canInvite.hashCode ^
       canCreateChannels.hashCode ^
@@ -1380,6 +1472,9 @@ class RoomItem {
           unused == other.unused &&
           muted == other.muted &&
           markedUnread == other.markedUnread &&
+          mentioned == other.mentioned &&
+          mentionsQuiet == other.mentionsQuiet &&
+          groupMentionsQuiet == other.groupMentionsQuiet &&
           avatar == other.avatar &&
           canInvite == other.canInvite &&
           canCreateChannels == other.canCreateChannels &&
@@ -1974,6 +2069,9 @@ class TimelineItem {
   /// Sent by an extension of the author: its name.
   final String? via;
 
+  /// The message calls me.
+  final bool mentionsMe;
+
   const TimelineItem({
     required this.id,
     required this.seq,
@@ -2004,6 +2102,7 @@ class TimelineItem {
     required this.spoiler,
     this.call,
     this.via,
+    required this.mentionsMe,
   });
 
   @override
@@ -2036,7 +2135,8 @@ class TimelineItem {
       p2P.hashCode ^
       spoiler.hashCode ^
       call.hashCode ^
-      via.hashCode;
+      via.hashCode ^
+      mentionsMe.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2071,7 +2171,8 @@ class TimelineItem {
           p2P == other.p2P &&
           spoiler == other.spoiler &&
           call == other.call &&
-          via == other.via;
+          via == other.via &&
+          mentionsMe == other.mentionsMe;
 }
 
 /// A timeline page: events in ascending order; `has_more` tells whether there are earlier ones.

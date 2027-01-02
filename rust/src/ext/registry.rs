@@ -28,6 +28,9 @@ const OFFICIAL: &[&str] = &[
     include_str!("../../extensions/microphone.js"),
     include_str!("../../extensions/weather.js"),
     include_str!("../../extensions/translator.js"),
+    // Drawings are laid over the screen only there, see `overlay::supported`.
+    #[cfg(any(windows, test))]
+    include_str!("../../extensions/obs.js"),
 ];
 
 const OFFICIAL_ID: &str = "official";

@@ -64,18 +64,22 @@ final onNotificationTapProvider = Provider<void Function()>(
       () => ref.read(desktopShellProvider)?.show(),
 );
 
-/// Whether a message from a room of [kind] should disturb in [mode]. Muted
-/// chats and "Do not disturb" are filtered by the core.
+/// Whether a message from a room of [kind] should disturb in [mode]. A mention ([called]) gets
+/// through a muted chat too. "Do not disturb" is filtered by the core.
 bool shouldNotify({
   required NotifyMode mode,
   required RoomKind? kind,
   required String? roomOnScreen,
   required String roomId,
+  bool muted = false,
+  bool called = false,
 }) => switch (mode) {
   _ when roomOnScreen == roomId => false,
+  NotifyMode.off => false,
+  _ when called => true,
+  _ when muted => false,
   NotifyMode.all => true,
   NotifyMode.personal => kind == null || kind == RoomKind.dm,
-  NotifyMode.off => false,
 };
 
 /// Flash the taskbar button (replaced in tests).
@@ -125,8 +129,6 @@ final messageNotificationsProvider = Provider<void>((ref) {
     if (told.remove(payload)) unawaited(sys.hide(idOf(payload)));
   }
 
-  bool popups() => setting(popupsSetting) && ref.read(appWindowsProvider.notifier).available;
-
   Future<void> tell({
     required String payload,
     required String address,
@@ -137,9 +139,12 @@ final messageNotificationsProvider = Provider<void>((ref) {
   }) async {
     final inFront = ref.read(appActiveProvider.notifier).check() || (!call && ref.read(activeWindowProvider) != null);
     final sound = setting(messageSoundSetting);
+    final away = setting(awayNotifySetting);
     // A phone with the app away: the system sounds the notification itself, as loud or as silent as
     // the person has made notifications on this phone.
-    if (!call && sound && (inFront || !isAndroid)) ref.read(soundPlayerProvider).play(AppSound.message);
+    if (!call && sound && (inFront || !isAndroid || away == AwayNotify.none)) {
+      ref.read(soundPlayerProvider).play(AppSound.message);
+    }
     if (inFront) {
       if (setting(noticeCardsSetting)) {
         ref
@@ -149,8 +154,9 @@ final messageNotificationsProvider = Provider<void>((ref) {
       return;
     }
     ref.read(flashWindowProvider)();
-    if (!setting(notificationsSetting)) return;
-    if (popups()) {
+    // A call is always told about: somebody is waiting.
+    if (away == AwayNotify.none && !call) return;
+    if (away != AwayNotify.system && ref.read(appWindowsProvider.notifier).available) {
       ref
           .read(popupsProvider.notifier)
           .add(payload: payload, address: address, title: title, text: text, picture: picture, call: call);
@@ -210,6 +216,12 @@ final messageNotificationsProvider = Provider<void>((ref) {
       kind: ref.read(clientProvider)?.room(roomId: roomId)?.kind,
       roomOnScreen: ref.read(roomOnScreenProvider),
       roomId: roomId,
+      muted: u.muted,
+      called: switch (u.mention) {
+        null => false,
+        MentionKind.me => setting(mentionsMeSetting),
+        MentionKind.group => setting(mentionsAllSetting),
+      },
     );
     if (!show) return;
     final fallback = l().notificationNewMessage;

@@ -630,12 +630,6 @@ class L10nJa extends L10n {
   String get settingsSectionDesktop => 'アプリ';
 
   @override
-  String get settingNotifications => 'システム通知';
-
-  @override
-  String get settingNotificationsDescription => 'アプリを最小化しているとき、または別のウィンドウにいるとき';
-
-  @override
   String get settingNotifyHide => '通知で隠す内容';
 
   @override
@@ -5357,13 +5351,6 @@ class L10nJa extends L10n {
   String get callStripShow => 'ほかを表示';
 
   @override
-  String get settingPopups => 'Koksha 独自のポップアップ';
-
-  @override
-  String get settingPopupsDescription =>
-      'Windows の通知設定に関係なく画面の隅に表示します。オフにすると Windows が通知を表示します。';
-
-  @override
   String get spaceInviteTitle => 'サーバーへの招待';
 
   @override
@@ -6709,4 +6696,130 @@ class L10nJa extends L10n {
 
   @override
   String get reportSolved => '解決済み';
+
+  @override
+  String get mentionedYou => 'あなたへのメンションがあります';
+
+  @override
+  String get mentionOnline => '今オンラインの全員';
+
+  @override
+  String get mentionHere => 'このチャンネルを見られる全員';
+
+  @override
+  String get mentionEveryone => 'メンバー全員';
+
+  @override
+  String get settingAway => 'Koksha を最小化しているとき';
+
+  @override
+  String get awayPopups => 'ポップアップ通知';
+
+  @override
+  String get awayPopupsNote => 'Windows の通知がオフでも、Koksha が画面の隅に表示します';
+
+  @override
+  String get awaySystem => 'Windows の通知';
+
+  @override
+  String get awaySystemNote => 'システムが表示し、通知センターに残します';
+
+  @override
+  String get awayShow => '表示する';
+
+  @override
+  String get awayShowNote => 'システムの通知';
+
+  @override
+  String get awayShowPhoneNote => 'スマートフォンの通知';
+
+  @override
+  String get awayNone => '表示しない';
+
+  @override
+  String get awayNoneNote => '音、未読の数、タスクバーの点滅は残ります';
+
+  @override
+  String get awayNonePhoneNote => '音と未読の数は残ります';
+
+  @override
+  String get settingMentions => 'メンション';
+
+  @override
+  String get settingMentionsMe => '自分へのメンション';
+
+  @override
+  String get settingMentionsMeDescription => 'チャットがミュート中でも通知します。';
+
+  @override
+  String get settingMentionsAll => '全員宛て: @online、@here、@everyone';
+
+  @override
+  String get settingMentionsAllDescription => '全員がまとめて呼ばれたとき。';
+
+  @override
+  String get roomMentionsMe => '自分へのメンション';
+
+  @override
+  String get roomMentionsAll => '全員へのメンション';
+
+  @override
+  String settingHideConnection(String title) {
+    return '通知「$title」を隠す';
+  }
+
+  @override
+  String settingHideConnectionDescription(String channel) {
+    return 'Android の設定が開きます。「$channel」をオフにしてください。メッセージと通話は引き続き届きます。';
+  }
+
+  @override
+  String get settingHideConnectionOpen => '開く';
+
+  @override
+  String get emojiCredit => '絵文字：Google の Noto Emoji（OFL 1.1、CC BY 4.0）';
+
+  @override
+  String get extPermDrawings => '配信への描き込みをこのパソコンの他のプログラムに表示する';
+
+  @override
+  String get obsOff => '拡張機能がオフのため、リンクは使えません。';
+
+  @override
+  String get obsLink => 'OBS 用リンク';
+
+  @override
+  String get obsCopy => 'コピー';
+
+  @override
+  String get obsCopied => 'コピーしました';
+
+  @override
+  String get obsChange => 'リンクを変更';
+
+  @override
+  String get obsLinkHint =>
+      'リンクはこのパソコンでのみ有効で、自動では変わりません。誤って視聴者に見せてしまったら変更してください。';
+
+  @override
+  String get obsBusy =>
+      'このリンクのアドレスは他のプログラムが使用中です。リンクを変更し、新しいリンクを OBS に貼り付けてください。';
+
+  @override
+  String get obsHow => '接続方法';
+
+  @override
+  String get obsStep1 => 'OBS で「ブラウザ」ソースを追加します。';
+
+  @override
+  String get obsStep2 => 'リンクを貼り付け、サイズを配信と同じにします。';
+
+  @override
+  String get obsStep3 => 'ソースを画面キャプチャの上に置きます。';
+
+  @override
+  String get obsConnected => 'OBS に接続しました';
+
+  @override
+  String get obsWaiting => 'OBS はまだ接続されていません';
 }

@@ -27,6 +27,9 @@ RoomItem room(String id, String title, {RoomKind kind = RoomKind.dm, bool muted 
   pinned: false,
   muted: muted,
   markedUnread: false,
+  mentioned: false,
+  mentionsQuiet: false,
+  groupMentionsQuiet: false,
 );
 
 const _day = 86400000;
